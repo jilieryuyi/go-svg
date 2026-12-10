@@ -40,6 +40,38 @@ func tokenizePath(data string) ([]pathToken,error) {
 	return out,nil
 }
 
+
+func pointLineDistance(p,a,b pathPoint) float64 {
+ dx,dy:=b.x-a.x,b.y-a.y
+ if dx==0&&dy==0{return math.Hypot(p.x-a.x,p.y-a.y)}
+ return math.Abs(dy*p.x-dx*p.y+b.x*a.y-b.y*a.x)/math.Hypot(dx,dy)
+}
+
+func flattenCubic(out *[]pathPoint,p0,p1,p2,p3 pathPoint,tolerance float64,depth int) {
+ if depth>=18 || math.Max(pointLineDistance(p1,p0,p3),pointLineDistance(p2,p0,p3))<=tolerance {
+  *out=append(*out,p3);return
+ }
+ p01:=pathPoint{(p0.x+p1.x)/2,(p0.y+p1.y)/2}
+ p12:=pathPoint{(p1.x+p2.x)/2,(p1.y+p2.y)/2}
+ p23:=pathPoint{(p2.x+p3.x)/2,(p2.y+p3.y)/2}
+ p012:=pathPoint{(p01.x+p12.x)/2,(p01.y+p12.y)/2}
+ p123:=pathPoint{(p12.x+p23.x)/2,(p12.y+p23.y)/2}
+ mid:=pathPoint{(p012.x+p123.x)/2,(p012.y+p123.y)/2}
+ flattenCubic(out,p0,p01,p012,mid,tolerance,depth+1)
+ flattenCubic(out,mid,p123,p23,p3,tolerance,depth+1)
+}
+
+func flattenQuadratic(out *[]pathPoint,p0,p1,p2 pathPoint,tolerance float64,depth int) {
+ if depth>=18 || pointLineDistance(p1,p0,p2)<=tolerance {
+  *out=append(*out,p2);return
+ }
+ p01:=pathPoint{(p0.x+p1.x)/2,(p0.y+p1.y)/2}
+ p12:=pathPoint{(p1.x+p2.x)/2,(p1.y+p2.y)/2}
+ mid:=pathPoint{(p01.x+p12.x)/2,(p01.y+p12.y)/2}
+ flattenQuadratic(out,p0,p01,mid,tolerance,depth+1)
+ flattenQuadratic(out,mid,p12,p2,tolerance,depth+1)
+}
+
 func parsePath(data string) ([]pathSubpath,error) {
 	tokens,err:=tokenizePath(data);if err!=nil{return nil,err}
 	var paths []pathSubpath
@@ -80,13 +112,13 @@ func parsePath(data string) ([]pathSubpath,error) {
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			for k:=1;k<=16;k++{t:=float64(k)/16;u:=1-t;px:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;py:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;current.points=append(current.points,pathPoint{px,py})}
+			flattenCubic(&current.points,p0,p1,p2,p3,0.25,0)
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			for k:=1;k<=16;k++{t:=float64(k)/16;u:=1-t;px:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;py:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;current.points=append(current.points,pathPoint{px,py})}
+			flattenCubic(&current.points,p0,p1,p2,p3,0.25,0)
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
 			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
@@ -101,7 +133,7 @@ func parsePath(data string) ([]pathSubpath,error) {
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			for k:=1;k<=16;k++{t:=float64(k)/16;u:=1-t;px:=u*u*p0.x+2*u*t*p1.x+t*t*p2.x;py:=u*u*p0.y+2*u*t*p1.y+t*t*p2.y;current.points=append(current.points,pathPoint{px,py})}
+			flattenQuadratic(&current.points,p0,p1,p2,0.25,0)
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
