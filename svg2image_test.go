@@ -33,6 +33,10 @@ func TestPathSupportsRelativeAndSmoothCommands(t *testing.T) {
 	img,err:=Render(src,Options{Width:64,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(4,4).(color.RGBA).A==0 {t.Fatal("relative path stroke missing")}
 }
+func TestTransformIsRejectedExplicitly(t *testing.T) {
+	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><g transform="translate(2 2)"><rect width="4" height="4"/></g></svg>`),Options{Width:10,Height:10})
+	if !errors.Is(err,ErrUnsupportedTransform) {t.Fatalf("got %v, want ErrUnsupportedTransform",err)}
+}
 func TestPathRejectsArcUntilImplemented(t *testing.T) {
 	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 0 1 9 9"/></svg>`),Options{Width:10,Height:10})
 	if err==nil {t.Fatal("expected unsupported arc command error")}
