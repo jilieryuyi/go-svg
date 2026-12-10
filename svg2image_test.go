@@ -187,3 +187,22 @@ func TestPathFillCoverageProducesPartialEdgePixels(t *testing.T) {
 	for y:=0;y<20;y++{for x:=0;x<20;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}}
 	if !partial{t.Fatal("path fill should contain partially covered edge pixels")}
 }
+
+func TestFloatPathFillPreservesFractionalCoordinates(t *testing.T) {
+ img:=image.NewRGBA(image.Rect(0,0,12,12))
+ paths:=[][]pathPoint{{{1.25,1.25},{9.25,3.25},{2.25,9.25}}}
+ fillFloatSubpaths(img,paths,color.RGBA{255,0,0,255},"nonzero")
+ partial:=false
+ for y:=0;y<12;y++ { for x:=0;x<12;x++ { a:=img.RGBAAt(x,y).A; if a>0&&a<255 {partial=true} } }
+ if !partial {t.Fatal("fractional path coordinates should produce partial edge coverage")}
+}
+func TestFloatPathFillHonorsEvenOddHoles(t *testing.T) {
+ img:=image.NewRGBA(image.Rect(0,0,20,20))
+ paths:=[][]pathPoint{
+  {{1.25,1.25},{18.75,1.25},{18.75,18.75},{1.25,18.75}},
+  {{5.25,5.25},{14.75,5.25},{14.75,14.75},{5.25,14.75}},
+ }
+ fillFloatSubpaths(img,paths,color.RGBA{0,255,0,255},"evenodd")
+ if img.RGBAAt(2,2).A==0 {t.Fatal("outer ring was not filled")}
+ if img.RGBAAt(10,10).A!=0 {t.Fatal("evenodd hole should remain transparent")}
+}
