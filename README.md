@@ -54,6 +54,6 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 MIT
 
 ### Affine stroke behavior
-Solid stroke outlines are constructed in local SVG coordinates and transformed as geometry. Non-uniform scaling therefore scales the stroke normal independently from the path tangent. Dashed strokes remain on the legacy approximation and are not yet fully affine-correct.
+Solid and dashed stroke outlines are constructed in local SVG coordinates and transformed as geometry. Non-uniform scaling and shear therefore affect the stroke normal and dash geometry consistently. Dash lengths and offsets are measured along the original SVG path.
 
 Stroke outlines are rasterized as a union before compositing, avoiding repeated alpha accumulation where segment, join, and cap geometry overlap. Dash lengths and offsets are measured in SVG user space before affine transformation.
