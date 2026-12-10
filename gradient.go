@@ -54,7 +54,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		href:=strings.TrimSpace(n.attrs["href"])
 		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
 		parentID:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
-		if parentID!="" && parentID!=href { parent=resolve(parentID) }
+		if parentID!="" && parentID!=href { parent=resolve(parentID); if nodes[parentID]!=nil && parent==nil { return nil } }
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
@@ -107,7 +107,6 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 				g.stops=append(g.stops,gradientStop{offset,c})
 			}
 		}
-		if len(g.stops)==0 { return nil }
 		resolved[id]=g
 		return g
 	}
