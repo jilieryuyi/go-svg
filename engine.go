@@ -557,8 +557,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	case "rect":
 		x:=number(n.attrs["x"],0);y:=number(n.attrs["y"],0);w:=number(n.attrs["width"],0);h:=number(n.attrs["height"],0)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
-		local:=make([]pathPoint,4);coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
-		for i,p:=range coords{local[i]=pathPoint{p[0],p[1]}}
+		rx,hasRX:=n.attrs["rx"];ry,hasRY:=n.attrs["ry"]
+		radiusX,radiusY:=number(rx,0),number(ry,0)
+		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
+		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
+		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		pts:=transformFloatPoints(local,m)
 		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
