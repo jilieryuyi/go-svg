@@ -141,7 +141,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
 	fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
 	stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
 	allPoints:=make([][]image.Point,0,len(paths))
-	transformed:=make([][]image.Point,0,len(paths))
+	transformed:=make([][]image.Point,len(paths))
 	for _,sub:=range paths {
 		if len(sub.points)==0{continue}
 		pts:=make([]image.Point,len(sub.points))
