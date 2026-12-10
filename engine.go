@@ -2,159 +2,221 @@ package svg2image
 
 import (
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"io"
 	"math"
 	"strconv"
 	"strings"
 )
 
-type element struct {
-	Name string
-	Attrs map[string]string
-	Children []*element
+var ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
+
+type svgNode struct {
+	name string
+	attrs map[string]string
+	children []*svgNode
 }
 
-func parseDocument(src []byte) (*element, error) {
-	dec := xml.NewDecoder(strings.NewReader(string(src)))
-	var stack []*element
-	var root *element
+type svgStyle struct {
+	fill color.Color
+	stroke color.Color
+	strokeWidth float64
+	opacity float64
+	fillOpacity float64
+	strokeOpacity float64
+}
+
+type matrix struct { a,b,c,d,e,f float64 }
+
+func identity() matrix { return matrix{a:1,d:1} }
+func (m matrix) point(x,y float64) (float64,float64) { return m.a*x+m.c*y+m.e, m.b*x+m.d*y+m.f }
+func (m matrix) mul(n matrix) matrix {
+	return matrix{
+		a:m.a*n.a+m.c*n.b, b:m.b*n.a+m.d*n.b,
+		c:m.a*n.c+m.c*n.d, d:m.b*n.c+m.d*n.d,
+		e:m.a*n.e+m.c*n.f+m.e, f:m.b*n.e+m.d*n.f,
+	}
+}
+
+func parseSVG(r io.Reader) (*svgNode,error) {
+	dec:=xml.NewDecoder(r)
+	var root *svgNode
+	stack:=make([]*svgNode,0,16)
 	for {
-		tok, err := dec.Token()
-		if err != nil {
-			if err.Error() == "EOF" { break }
-			return nil, fmt.Errorf("invalid XML: %w", err)
-		}
-		switch t := tok.(type) {
+		tok,err:=dec.Token()
+		if err==io.EOF { break }
+		if err!=nil { return nil,fmt.Errorf("invalid XML: %w",err) }
+		switch t:=tok.(type) {
 		case xml.StartElement:
-			n := &element{Name: t.Name.Local, Attrs: make(map[string]string, len(t.Attr))}
-			for _, a := range t.Attr { n.Attrs[a.Name.Local] = a.Value }
-			if len(stack) == 0 {
-				if root != nil { return nil, fmt.Errorf("multiple root elements") }
-				root = n
-			} else { stack[len(stack)-1].Children = append(stack[len(stack)-1].Children, n) }
-			stack = append(stack, n)
+			n:=&svgNode{name:t.Name.Local,attrs:make(map[string]string,len(t.Attr))}
+			for _,a:=range t.Attr { n.attrs[a.Name.Local]=strings.TrimSpace(a.Value) }
+			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
+			stack=append(stack,n)
 		case xml.EndElement:
-			if len(stack) == 0 { return nil, fmt.Errorf("unexpected closing element") }
-			stack = stack[:len(stack)-1]
+			if len(stack)==0 { return nil,errors.New("unexpected closing element") }
+			stack=stack[:len(stack)-1]
+		case xml.Directive:
+			if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(string(t))),"DOCTYPE") { return nil,errors.New("DOCTYPE is not supported") }
 		}
 	}
-	if root == nil || root.Name != "svg" { return nil, fmt.Errorf("document root must be svg") }
-	if len(stack) != 0 { return nil, fmt.Errorf("unclosed XML element") }
-	return root, nil
+	if root==nil || len(stack)!=0 { return nil,errors.New("incomplete SVG document") }
+	if root.name!="svg" { return nil,errors.New("root element must be svg") }
+	return root,nil
 }
 
-type viewport struct { x, y, w, h float64 }
-
-func documentViewport(root *element) viewport {
-	if v := root.Attrs["viewBox"]; v != "" {
-		f := numbers(v)
-		if len(f) == 4 && f[2] > 0 && f[3] > 0 { return viewport{f[0], f[1], f[2], f[3]} }
-	}
-	w, h := length(root.Attrs["width"]), length(root.Attrs["height"])
-	if w <= 0 { w = 300 }; if h <= 0 { h = 150 }
-	return viewport{0, 0, w, h}
-}
-
-func length(s string) float64 {
-	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(s, "px"), "pt"))
-	v, _ := strconv.ParseFloat(s, 64)
+func number(s string, fallback float64) float64 {
+	s=strings.TrimSpace(s)
+	if s=="" { return fallback }
+	i:=0
+	for i<len(s) && (s[i]=='+'||s[i]=='-'||s[i]=='.'||s[i]>='0'&&s[i]<='9'||s[i]=='e'||s[i]=='E') { i++ }
+	if i==0 { return fallback }
+	v,err:=strconv.ParseFloat(s[:i],64); if err!=nil||math.IsNaN(v)||math.IsInf(v,0) { return fallback }
 	return v
 }
 
-func numbers(s string) []float64 {
-	fields := strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' || r == '\t' || r == '\r' })
-	out := make([]float64, 0, len(fields))
-	for _, f := range fields { if v, err := strconv.ParseFloat(f, 64); err == nil { out = append(out, v) } }
-	return out
-}
-
-func parseColor(s string) color.RGBA {
-	s = strings.TrimSpace(strings.ToLower(s))
+func parseColor(s string) color.Color {
+	s=strings.TrimSpace(strings.ToLower(s))
 	switch s {
-	case "", "black": return color.RGBA{A:255}
-	case "none", "transparent": return color.RGBA{}
-	case "red": return color.RGBA{R:255,A:255}
-	case "green": return color.RGBA{G:128,A:255}
-	case "blue": return color.RGBA{B:255,A:255}
-	case "white": return color.RGBA{R:255,G:255,B:255,A:255}
-	case "yellow": return color.RGBA{R:255,G:255,A:255}
-	case "magenta", "fuchsia": return color.RGBA{R:255,B:255,A:255}
-	case "cyan", "aqua": return color.RGBA{G:255,B:255,A:255}
+	case "", "none": return nil
+	case "black": return color.RGBA{0,0,0,255}
+	case "white": return color.RGBA{255,255,255,255}
+	case "red": return color.RGBA{255,0,0,255}
+	case "green": return color.RGBA{0,128,0,255}
+	case "blue": return color.RGBA{0,0,255,255}
+	case "yellow": return color.RGBA{255,255,0,255}
+	case "gray","grey": return color.RGBA{128,128,128,255}
+	case "transparent": return color.RGBA{}
 	}
-	if strings.HasPrefix(s, "#") {
-		h := strings.TrimPrefix(s, "#")
-		if len(h)==3 { h = string([]byte{h[0],h[0],h[1],h[1],h[2],h[2]}) }
-		if len(h)==6 { if v,e:=strconv.ParseUint(h,16,32); e==nil { return color.RGBA{uint8(v>>16),uint8(v>>8),uint8(v),255} } }
-		if len(h)==8 { if v,e:=strconv.ParseUint(h,16,32); e==nil { return color.RGBA{uint8(v>>24),uint8(v>>16),uint8(v>>8),uint8(v)} } }
+	if strings.HasPrefix(s,"#") {
+		h:=s[1:]
+		if len(h)==3 { return color.RGBA{hex(h[0])*17,hex(h[1])*17,hex(h[2])*17,255} }
+		if len(h)==4 { return color.RGBA{hex(h[0])*17,hex(h[1])*17,hex(h[2])*17,hex(h[3])*17} }
+		if len(h)==6 || len(h)==8 {
+			v:=make([]byte,len(h)/2)
+			for i:=range v { x,e:=strconv.ParseUint(h[i*2:i*2+2],16,8); if e!=nil{return nil}; v[i]=byte(x) }
+			if len(v)==3 { return color.RGBA{v[0],v[1],v[2],255} }
+			return color.RGBA{v[0],v[1],v[2],v[3]}
+		}
 	}
 	if strings.HasPrefix(s,"rgb(") && strings.HasSuffix(s,")") {
-		n:=numbers(s[4:len(s)-1]); if len(n)==3 { return color.RGBA{uint8(clamp(n[0],0,255)),uint8(clamp(n[1],0,255)),uint8(clamp(n[2],0,255)),255} }
+		p:=strings.Split(s[4:len(s)-1],","); if len(p)==3 {
+			v:=[3]uint8{}
+			for i:=range p { n:=number(p[i],-1); if n<0||n>255{return nil}; v[i]=uint8(n+0.5) }
+			return color.RGBA{v[0],v[1],v[2],255}
+		}
 	}
-	return color.RGBA{}
+	return nil
+}
+func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
+
+func styleFor(n *svgNode, parent svgStyle) svgStyle {
+	s:=parent
+	if s.opacity==0 { s.opacity=1 }; if s.fillOpacity==0 { s.fillOpacity=1 }; if s.strokeOpacity==0 { s.strokeOpacity=1 }
+	if v,ok:=n.attrs["fill"]; ok { s.fill=parseColor(v) }
+	if v,ok:=n.attrs["stroke"]; ok { s.stroke=parseColor(v) }
+	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
+	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
+	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
+	if v,ok:=n.attrs["stroke-opacity"]; ok { s.strokeOpacity=number(v,1) }
+	if raw:=n.attrs["style"]; raw!="" {
+		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
+			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1) }
+		}
+	}
+	return s
 }
 
-func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi,v)) }
-
-func renderDocument(dst *image.RGBA, root *element) error {
-	vp:=documentViewport(root)
-	if vp.w<=0 || vp.h<=0 { return fmt.Errorf("invalid SVG viewport") }
-	sx:=float64(dst.Bounds().Dx())/vp.w; sy:=float64(dst.Bounds().Dy())/vp.h
-	for _, child := range root.Children { renderElement(dst, child, vp, sx, sy, color.RGBA{A:255}) }
+func withOpacity(c color.Color, opacity float64) color.Color {
+	if c==nil { return nil }; if opacity<0 {opacity=0}; if opacity>1 {opacity=1}
+	r,g,b,a:=c.RGBA()
+	return color.NRGBA{uint8(r>>8),uint8(g>>8),uint8(b>>8),uint8(float64(a>>8)*opacity+0.5)}
+}
+func blend(dst *image.RGBA,x,y int,c color.Color) {
+	if c==nil || !image.Pt(x,y).In(dst.Bounds()) {return}
+	dst.Set(x,y,c)
+}
+func fillRect(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color) {
+	if c==nil{return}; r:=image.Rect(x0,y0,x1,y1).Intersect(dst.Bounds())
+	for y:=r.Min.Y;y<r.Max.Y;y++ { for x:=r.Min.X;x<r.Max.X;x++ { blend(dst,x,y,c) } }
+}
+func fillCircle(dst *image.RGBA,cx,cy,rx,ry float64,c color.Color) {
+	if c==nil||rx<=0||ry<=0{return}
+	x0:=max(dst.Bounds().Min.X,int(math.Floor(cx-rx))); x1:=min(dst.Bounds().Max.X,int(math.Ceil(cx+rx)))
+	y0:=max(dst.Bounds().Min.Y,int(math.Floor(cy-ry))); y1:=min(dst.Bounds().Max.Y,int(math.Ceil(cy+ry)))
+	for y:=y0;y<y1;y++ { for x:=x0;x<x1;x++ { dx:=(float64(x)+0.5-cx)/rx; dy:=(float64(y)+0.5-cy)/ry; if dx*dx+dy*dy<=1 { blend(dst,x,y,c) } } }
+}
+func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
+	if c==nil||len(pts)<3{return}
+	minY,maxY:=pts[0].Y,pts[0].Y; for _,p:=range pts[1:] {if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}
+	minY=max(minY,dst.Bounds().Min.Y); maxY=min(maxY,dst.Bounds().Max.Y-1)
+	for y:=minY;y<=maxY;y++ {
+		xs:=make([]float64,0,len(pts))
+		for i,p:=range pts { q:=pts[(i+1)%len(pts)]; if p.Y==q.Y {continue}; if y>=min(p.Y,q.Y)&&y<max(p.Y,q.Y) { xs=append(xs,float64(p.X)+(float64(y-p.Y))*float64(q.X-p.X)/float64(q.Y-p.Y)) } }
+		for i:=1;i<len(xs);i++ { for j:=i;j>0&&xs[j]<xs[j-1];j-- {xs[j],xs[j-1]=xs[j-1],xs[j]} }
+		for i:=0;i+1<len(xs);i+=2 { a:=max(dst.Bounds().Min.X,int(math.Ceil(xs[i]))); b:=min(dst.Bounds().Max.X-1,int(math.Floor(xs[i+1]))); for x:=a;x<=b;x++ {blend(dst,x,y,c)} }
+	}
+}
+func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
+	if c==nil{return}; dx:=float64(x1-x0);dy:=float64(y1-y0); steps:=int(math.Max(math.Abs(dx),math.Abs(dy))); radius:=max(0,int(math.Ceil(width/2)))
+	if steps==0 {fillCircle(dst,float64(x0),float64(y0),float64(radius+1),float64(radius+1),c);return}
+	for i:=0;i<=steps;i++ {t:=float64(i)/float64(steps); x:=int(math.Round(float64(x0)+dx*t)); y:=int(math.Round(float64(y0)+dy*t)); fillCircle(dst,float64(x),float64(y),float64(radius)+0.5,float64(radius)+0.5,c)}
+}
+func parsePoints(s string) []image.Point {
+	f:=strings.FieldsFunc(strings.TrimSpace(s),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
+	out:=make([]image.Point,0,len(f)/2); for i:=0;i+1<len(f);i+=2 {x,e1:=strconv.ParseFloat(f[i],64);y,e2:=strconv.ParseFloat(f[i+1],64);if e1==nil&&e2==nil{out=append(out,image.Pt(int(math.Round(x)),int(math.Round(y))))}}
+	return out
+}
+func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
+	s:=styleFor(n,parent)
+	switch n.name {
+	case "svg","g":
+	case "title","desc","metadata","defs":
+		return nil
+	case "rect":
+		x:=number(n.attrs["x"],0); y:=number(n.attrs["y"],0); w:=number(n.attrs["width"],0); h:=number(n.attrs["height"],0)
+		if w<0||h<0{return errors.New("negative rectangle dimensions")}
+		pts:=make([]image.Point,4); coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
+		for i,p:=range coords {a,b:=m.point(p[0],p[1]);pts[i]=image.Pt(int(math.Round(a)),int(math.Round(b)))}
+		fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,pts[i].X,pts[i].Y,q.X,q.Y,c,s.strokeWidth)}}
+	case "circle","ellipse":
+		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
+		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
+		ax,ay:=m.point(cx,cy); ex,ey:=m.point(cx+rx,cy+ry)
+		fillCircle(dst,ax,ay,math.Abs(ex-ax),math.Abs(ey-ay),withOpacity(s.fill,s.opacity*s.fillOpacity))
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity); for i:=0;i<360;i++ {a:=float64(i)*math.Pi/180;b:=float64(i+1)*math.Pi/180;x0,y0:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));x1,y1:=m.point(cx+rx*math.Cos(b),cy+ry*math.Sin(b));drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),c,s.strokeWidth)}}
+	case "line":
+		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
+		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth)
+	case "polygon","polyline":
+		pts:=parsePoints(n.attrs["points"]); for i,p:=range pts {x,y:=m.point(float64(p.X),float64(p.Y));pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
+		if n.name=="polygon" {fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,c,s.strokeWidth)};if n.name=="polygon"&&len(pts)>2{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,c,s.strokeWidth)}}
+	case "path","text","image","use","pattern","filter","mask","clipPath":
+		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
+	default:
+		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
+	}
+	for _,child:=range n.children {if err:=renderNode(dst,child,s,m);err!=nil{return err}}
 	return nil
 }
 
-func renderElement(dst *image.RGBA, n *element, vp viewport, sx, sy float64, inherited color.RGBA) {
-	fill:=inherited
-	if s,ok:=n.Attrs["fill"]; ok { fill=parseColor(s) }
-	point:=func(x,y float64) image.Point { return image.Pt(int(math.Round((x-vp.x)*sx)),int(math.Round((y-vp.y)*sy))) }
-	switch n.Name {
-	case "g", "a", "svg":
-		for _, c:=range n.Children { renderElement(dst,c,vp,sx,sy,fill) }
-		return
-	case "rect":
-		x,y:=length(n.Attrs["x"]),length(n.Attrs["y"]); w,h:=length(n.Attrs["width"]),length(n.Attrs["height"])
-		if w>0 && h>0 { fillPolygon(dst,[]image.Point{point(x,y),point(x+w,y),point(x+w,y+h),point(x,y+h)},fill) }
-	case "circle":
-		cx,cy,r:=length(n.Attrs["cx"]),length(n.Attrs["cy"]),length(n.Attrs["r"])
-		if r>0 { fillEllipse(dst,point(cx,cy),r*sx,r*sy,fill) }
-	case "ellipse":
-		cx,cy,rx,ry:=length(n.Attrs["cx"]),length(n.Attrs["cy"]),length(n.Attrs["rx"]),length(n.Attrs["ry"])
-		if rx>0 && ry>0 { fillEllipse(dst,point(cx,cy),rx*sx,ry*sy,fill) }
-	case "polygon", "polyline":
-		a:=numbers(n.Attrs["points"]); pts:=make([]image.Point,0,len(a)/2)
-		for i:=0;i+1<len(a);i+=2 { pts=append(pts,point(a[i],a[i+1])) }
-		if n.Name=="polygon" { fillPolygon(dst,pts,fill) }
-	}
-}
-
-func fillEllipse(dst *image.RGBA, c image.Point, rx,ry float64, col color.RGBA) {
-	if col.A==0 || rx<=0 || ry<=0 { return }
-	b:=image.Rect(int(float64(c.X)-rx),int(float64(c.Y)-ry),int(math.Ceil(float64(c.X)+rx)),int(math.Ceil(float64(c.Y)+ry))).Intersect(dst.Bounds())
-	for y:=b.Min.Y;y<b.Max.Y;y++ { for x:=b.Min.X;x<b.Max.X;x++ {
-		dx:=(float64(x)+0.5-float64(c.X))/rx; dy:=(float64(y)+0.5-float64(c.Y))/ry
-		if dx*dx+dy*dy<=1 { blend(dst,x,y,col) }
-	} }
-}
-
-func fillPolygon(dst *image.RGBA, pts []image.Point, col color.RGBA) {
-	if len(pts)<3 || col.A==0 { return }
-	minX,maxX,minY,maxY:=pts[0].X,pts[0].X,pts[0].Y,pts[0].Y
-	for _,p:=range pts[1:] { if p.X<minX {minX=p.X};if p.X>maxX {maxX=p.X};if p.Y<minY {minY=p.Y};if p.Y>maxY {maxY=p.Y} }
-	b:=image.Rect(minX,minY,maxX+1,maxY+1).Intersect(dst.Bounds())
-	for y:=b.Min.Y;y<b.Max.Y;y++ { for x:=b.Min.X;x<b.Max.X;x++ {
-		inside:=false
-		for i,j:=0,len(pts)-1;i<len(pts);j,i=i,i+1 {
-			a,c:=pts[i],pts[j]
-			if (a.Y>y) != (c.Y>y) && float64(x)<float64(c.X-a.X)*float64(y-a.Y)/float64(c.Y-a.Y)+float64(a.X) { inside=!inside }
-		}
-		if inside { blend(dst,x,y,col) }
-	} }
-}
-
-func blend(dst *image.RGBA,x,y int,src color.RGBA) {
-	if src.A==255 { dst.SetRGBA(x,y,src); return }
-	d:=dst.RGBAAt(x,y); a:=uint32(src.A); inv:=uint32(255)-a
-	dst.SetRGBA(x,y,color.RGBA{uint8((uint32(src.R)*a+uint32(d.R)*inv)/255),uint8((uint32(src.G)*a+uint32(d.G)*inv)/255),uint8((uint32(src.B)*a+uint32(d.B)*inv)/255),uint8(a+uint32(d.A)*inv/255)})
+func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
+	root,err:=parseSVG(src);if err!=nil{return 0,0,err}
+	vb:=strings.Fields(strings.ReplaceAll(root.attrs["viewBox"],","," "))
+	var vx,vy,vw,vh float64
+	if len(vb)==4 {vx=number(vb[0],0);vy=number(vb[1],0);vw=number(vb[2],0);vh=number(vb[3],0)}
+	if vw<=0||vh<=0 {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()));vx=0;vy=0}
+	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
+	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
+	scale:=math.Min(sx,sy)
+	tx:=(float64(dst.Bounds().Dx())-vw*scale)/2-vx*scale
+	ty:=(float64(dst.Bounds().Dy())-vh*scale)/2-vy*scale
+	m:=matrix{a:scale,d:scale,e:tx,f:ty}
+	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
+	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
+	return vw,vh,nil
 }
