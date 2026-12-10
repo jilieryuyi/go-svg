@@ -10,7 +10,7 @@ PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RG
 
 The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/A/Z commands), inherited fill/stroke styles, solid colors, linear and radial gradients (`linearGradient`, `radialGradient`, gradient stops, `objectBoundingBox`/`userSpaceOnUse`, `gradientTransform`, `href` inheritance, and pad/repeat/reflect spread), opacity, line caps/joins, dash arrays, rounded rectangles (`rx`/`ry`), and viewBox fitting. Local `<use href="#id">` references can instantiate supported shapes and groups with `x`/`y` translation and inherited presentation properties. Absolute CSS physical length units (`in`, `cm`, `mm`, `Q`, `pt`, and `pc`) are converted to CSS pixels at 96 dpi; unitless values and `px` are unchanged. Unsupported elements (including text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
 
-This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, alpha compositing, adaptively flattened Bezier curves and ellipses with output-scale-aware tolerance, stroke caps and joins, stroke dash arrays, rounded rectangle corner radii with SVG radius inheritance and clamping, and 4x4 subpixel coverage sampling for primitive, path-fill, and line-stroke edges; Primitive and Path geometry retain floating-point transformed coordinates through fill and stroke rasterization. Gradient inheritance, clipping, text, and filters remain planned as independent engine milestones.
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, alpha compositing, adaptively flattened Bezier curves and ellipses with output-scale-aware tolerance, stroke caps and joins, stroke dash arrays, rounded rectangle corner radii with SVG radius inheritance and clamping, and 4x4 subpixel coverage sampling for primitive, path-fill, and line-stroke edges; Primitive and Path geometry retain floating-point transformed coordinates through fill and stroke rasterization. Gradient inheritance and local `<use>` references are implemented for the supported element subset. Clipping, group compositing, text, and filters remain planned as independent engine milestones.
 
 ## Install
 
@@ -45,7 +45,7 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 1. Validate remaining SVG path grammar edge cases and improve arc flattening tolerance.
 2. Improve non-uniform transform stroke scaling and optimize adaptive coverage sampling.
 3. Improve stroke geometry precision and closed-path dash continuity.
-4. Add gradients, clipping, and group compositing.
+4. Add clipPath geometry, clipping rules, and group compositing.
 5. Add text shaping and font handling.
 6. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
 
