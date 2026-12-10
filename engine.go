@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"image"
 	"image/color"
 	"io"
@@ -221,4 +222,12 @@ func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
 	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
 	return vw,vh,nil
+}
+
+func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,col color.RGBA) {
+	if col.A==0{return}
+	dx:=int(math.Abs(float64(x1-x0))); sx:=-1; if x0<x1{sx=1}
+	dy:=-int(math.Abs(float64(y1-y0))); sy:=-1; if y0<y1{sy=1}
+	err:=dx+dy
+	for { if image.Pt(x0,y0).In(dst.Bounds()){blend(dst,x0,y0,col)}; if x0==x1&&y0==y1{break}; e2:=2*err; if e2>=dy{err+=dy;x0+=sx};if e2<=dx{err+=dx;y0+=sy} }
 }
