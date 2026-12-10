@@ -190,8 +190,8 @@ func parsePoints(s string) []image.Point {
 func strokePixels(s svgStyle,m matrix) float64 { return s.strokeWidth*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)) }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
-	if strings.TrimSpace(n.attrs["transform"])!="" || hasStyleProperty(n.attrs["style"],"transform") {
-		return ErrUnsupportedTransform
+	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
+		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
 	s:=styleFor(n,parent)
 	switch n.name {
@@ -246,6 +246,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	ty:=(float64(dst.Bounds().Dy())-vh*scale)/2-vy*scale
 	m:=matrix{a:scale,d:scale,e:tx,f:ty}
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
+	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
 	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
 	return vw,vh,nil
 }
