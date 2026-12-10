@@ -182,19 +182,16 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
  fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
  stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
  floatPaths:=make([][]pathPoint,0,len(paths))
- transformed:=make([][]image.Point,len(paths))
  for pathIndex,sub:=range paths {
   if len(sub.points)==0{continue}
   fp:=make([]pathPoint,len(sub.points))
-  ip:=make([]image.Point,len(sub.points))
-  for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y};ip[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
+  for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y}}
   floatPaths=append(floatPaths,fp)
-  transformed[pathIndex]=ip
  }
  fillFloatSubpaths(dst,floatPaths,fill,s.fillRule)
  for pathIndex,sub:=range paths {
   if len(sub.points)==0||stroke==nil{continue}
-  drawStyledPolyline(dst,transformed[pathIndex],sub.closed,stroke,strokePixels(s,m),s)
+  drawStyledPolylineFloat(dst,floatPaths[pathIndex],sub.closed,stroke,strokePixels(s,m),s)
  }
  return nil
 }
