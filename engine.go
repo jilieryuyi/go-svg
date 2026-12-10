@@ -600,47 +600,58 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if raw=="" && n.attrs["style"]!="" {
-		for _,decl:=range strings.Split(n.attrs["style"],";") {
-			p:=strings.SplitN(decl,":",2)
-			if len(p)==2 && strings.TrimSpace(p[0])=="clip-path" { raw=strings.TrimSpace(p[1]) }
-		}
+		for _,decl:=range strings.Split(n.attrs["style"],";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="clip-path"{raw=strings.TrimSpace(p[1])} }
 	}
 	ref:=parseGradientReference(raw)
-	if ref=="" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack) }
-	clip:=ids[ref]
-	if clip==nil || clip.name!="clipPath" { return nil }
-	if clipStack[ref] { return nil }
-	if units:=clip.attrs["clipPathUnits"];units!="" && units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
-	layer:=image.NewRGBA(dst.Bounds())
-	if err:=renderNodeContent(layer,n,parent,m,gradients,ids,useStack,clipStack);err!=nil{return err}
-	mask:=image.NewRGBA(dst.Bounds())
-	clipStack[ref]=true
-	clipMatrix:=m
-	if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" {
-		local,err:=parseTransformList(raw);if err!=nil {delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-		clipMatrix=clipMatrix.mul(local)
+	if ref!="" {
+		clip:=ids[ref]
+		if clip==nil||clip.name!="clipPath" { return nil }
+		if clipStack[ref] { return nil }
+		if units:=clip.attrs["clipPathUnits"];units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
+		layer:=image.NewRGBA(dst.Bounds())
+		clipStack[ref]=true
+		if err:=renderNode(layer,n,parent,m,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err}
+		mask:=image.NewRGBA(dst.Bounds())
+		clipMatrix:=m
+		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
+		clipStyle:=svgStyle{fill:color.White,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+		for _,child:=range clip.children { if err:=renderNode(mask,child,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
+		delete(clipStack,ref)
+		compositeMasked(dst,layer,mask)
+		return nil
 	}
-	clipStyle:=svgStyle{fill:color.White,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-	for _,child:=range clip.children {
-		if err:=renderNode(mask,child,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil {delete(clipStack,ref);return err}
-	}
-	delete(clipStack,ref)
-	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ {
-		for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
-			mi:=mask.PixOffset(x,y);li:=layer.PixOffset(x,y)
-			maskAlpha:=uint32(mask.Pix[mi+3]);layerAlpha:=uint32(layer.Pix[li+3])
-			if maskAlpha==0 || layerAlpha==0 {continue}
-			alpha:=uint8(layerAlpha*maskAlpha/255)
-			src:=color.NRGBA{
-				R:uint8(min(255,uint32(layer.Pix[li])*255/layerAlpha)),
-				G:uint8(min(255,uint32(layer.Pix[li+1])*255/layerAlpha)),
-				B:uint8(min(255,uint32(layer.Pix[li+2])*255/layerAlpha)),
-				A:alpha,
-			}
-			blend(dst,x,y,src)
+	if n.name=="g" {
+		groupStyle:=styleFor(n,parent)
+		opacity:=groupStyle.opacity
+		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
+		if opacity<1 {
+			layer:=image.NewRGBA(dst.Bounds())
+			childParent:=parent;childParent.opacity=1
+			if err:=renderNodeContent(layer,n,childParent,m,gradients,ids,useStack,clipStack);err!=nil{return err}
+			compositeOpacity(dst,layer,opacity)
+			return nil
 		}
 	}
-	return nil
+	return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack)
+}
+
+func compositeMasked(dst,layer,mask *image.RGBA) {
+	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
+		mi,li:=mask.PixOffset(x,y),layer.PixOffset(x,y)
+		ma,la:=uint32(mask.Pix[mi+3]),uint32(layer.Pix[li+3]);if ma==0||la==0{continue}
+		a:=uint8(la*ma/255)
+		src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[li])*255/la)),G:uint8(min(255,uint32(layer.Pix[li+1])*255/la)),B:uint8(min(255,uint32(layer.Pix[li+2])*255/la)),A:a}
+		blend(dst,x,y,src)
+	} }
+}
+
+func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
+	if opacity<=0{return}
+	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
+		i:=layer.PixOffset(x,y);a:=layer.Pix[i+3];if a==0{continue}
+		c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
+		blend(dst,x,y,c)
+	} }
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
