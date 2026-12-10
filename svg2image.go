@@ -40,22 +40,27 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if opts.MaxInputBytes<=0{opts.MaxInputBytes=16<<20}
 	if int64(len(src))>opts.MaxInputBytes{return nil,ErrInputTooLarge}
 	if opts.Width<0||opts.Height<0{return nil,ErrInvalidSize}
-	w,h:=opts.Width,opts.Height
-	if w==0&&h==0{w,h=256,256}
-	// Parse once to determine the intrinsic viewport before allocating output.
-	root,e:=parseSVG(bytes.NewReader(src));if e!=nil{return nil,fmt.Errorf("svg2image: parse SVG: %w",e)}
-	vb:=strings.Fields(strings.ReplaceAll(root.attrs["viewBox"],","," "))
-	vw,vh:=0.0,0.0
-	if len(vb)==4{vw=number(vb[2],0);vh=number(vb[3],0)}
-	if vw<=0||vh<=0{vw=number(root.attrs["width"],float64(max(w,1)));vh=number(root.attrs["height"],float64(max(h,1)))}
-	if w==0{if vw<=0||vh<=0{return nil,ErrInvalidSize};w=max(1,int(float64(h)*vw/vh+0.5))}
-	if h==0{if vw<=0||vh<=0{return nil,ErrInvalidSize};h=max(1,int(float64(w)*vh/vw+0.5))}
-	if w<=0||h<=0{return nil,ErrInvalidSize}
-	limit:=opts.MaxPixels;if limit<=0{limit=64<<20};if int64(w)>limit/int64(h){return nil,ErrPixelLimit}
-	dst:=image.NewRGBA(image.Rect(0,0,w,h))
-	if opts.Background!=nil{draw.Draw(dst,dst.Bounds(),&image.Uniform{C:opts.Background},image.Point{},draw.Src)}
-	if _,_,e=renderDocument(bytes.NewReader(src),dst);e!=nil{return nil,fmt.Errorf("svg2image: render SVG: %w",e)}
-	return dst,nil
+	root, e := parseDocument(src)
+	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
+	vp := documentViewport(root)
+	w, h := opts.Width, opts.Height
+	if w == 0 && h == 0 { w, h = 256, 256 }
+	if w == 0 {
+		if vp.w <= 0 || vp.h <= 0 { return nil, ErrInvalidSize }
+		w = max(1, int(float64(h)*vp.w/vp.h+0.5))
+	}
+	if h == 0 {
+		if vp.w <= 0 || vp.h <= 0 { return nil, ErrInvalidSize }
+		h = max(1, int(float64(w)*vp.h/vp.w+0.5))
+	}
+	if w <= 0 || h <= 0 { return nil, ErrInvalidSize }
+	limit := opts.MaxPixels
+	if limit <= 0 { limit = 64 << 20 }
+	if int64(w) > limit/int64(h) { return nil, ErrPixelLimit }
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	if opts.Background != nil { draw.Draw(dst, dst.Bounds(), &image.Uniform{C: opts.Background}, image.Point{}, draw.Src) }
+	if e := renderDocument(dst, root); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
+	return dst, nil
 }
 
 func RenderReader(r io.Reader,opts Options)(*image.RGBA,error){limit:=opts.MaxInputBytes;if limit<=0{limit=16<<20};data,err:=io.ReadAll(io.LimitReader(r,limit+1));if err!=nil{return nil,fmt.Errorf("svg2image: read SVG: %w",err)};return Render(data,opts)}
