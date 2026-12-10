@@ -195,3 +195,94 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  }
  return nil
 }
+
+
+func addQuadraticExtremaBounds(b *floatBounds,p0,p1,p2 pathPoint) {
+	b.addPoint(p0.x,p0.y); b.addPoint(p2.x,p2.y)
+	for axis:=0;axis<2;axis++ {
+		v0,v1,v2:=p0.x,p1.x,p2.x
+		if axis==1 {v0,v1,v2=p0.y,p1.y,p2.y}
+		den:=v0-2*v1+v2
+		if math.Abs(den)<1e-14 {continue}
+		t:=(v0-v1)/den
+		if t>0&&t<1 {
+			u:=1-t
+			x:=u*u*p0.x+2*u*t*p1.x+t*t*p2.x
+			y:=u*u*p0.y+2*u*t*p1.y+t*t*p2.y
+			b.addPoint(x,y)
+		}
+	}
+}
+
+func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) {
+	b.addPoint(p0.x,p0.y);b.addPoint(p3.x,p3.y)
+	for axis:=0;axis<2;axis++ {
+		v0,v1,v2,v3:=p0.x,p1.x,p2.x,p3.x
+		if axis==1 {v0,v1,v2,v3=p0.y,p1.y,p2.y,p3.y}
+		a:=-v0+3*v1-3*v2+v3
+		bb:=2*(v0-2*v1+v2)
+		c:=v1-v0
+		if math.Abs(a)<1e-14 {
+			if math.Abs(bb)>1e-14 {t:=-c/bb;if t>0&&t<1 {u:=1-t;b.addPoint(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y)}}
+			continue
+		}
+		d:=bb*bb-4*3*a*c
+		if d<0 {continue}
+		root:=math.Sqrt(d)
+		for _,t:=range []float64{(-bb+root)/(6*a),(-bb-root)/(6*a)} {
+			if t<=0||t>=1 {continue}
+			u:=1-t
+			x:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x
+			y:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y
+			b.addPoint(x,y)
+		}
+	}
+}
+
+// exactPathBounds computes polynomial Bezier extrema analytically. Elliptical arcs
+// are conservatively sampled at a much tighter tolerance than the rasterizer.
+func exactPathBounds(data string) (floatBounds,error) {
+	var bounds floatBounds
+	tokens,err:=tokenizePath(data);if err!=nil{return bounds,err}
+	x,y,startX,startY:=0.0,0.0,0.0,0.0
+	var command byte
+	var lastC,lastQ pathPoint
+	lastWasC,lastWasQ:=false,false
+	i:=0
+	for i<len(tokens) {
+		if tokens[i].isCommand {command=tokens[i].command;i++}
+		if command==0{return bounds,fmt.Errorf("path data is missing a command")}
+		upper:=command>='A'&&command<='Z';op:=command;if !upper{op-=32};relative:=!upper
+		if op=='Z' {bounds.addPoint(startX,startY);x,y=startX,startY;lastWasC,lastWasQ=false,false;command=0;continue}
+		count:=0
+		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':count=7;default:return bounds,fmt.Errorf("unsupported path command %q",command)}
+		if i+count>len(tokens){return bounds,fmt.Errorf("incomplete %c path command",command)}
+		v:=make([]float64,count);for j:=0;j<count;j++ {if tokens[i+j].isCommand{return bounds,fmt.Errorf("incomplete %c path command",command)};v[j]=tokens[i+j].value};i+=count
+		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
+		switch op {
+		case 'M':
+			p:=point(v[0],v[1]);x,y=p.x,p.y;startX,startY=x,y;bounds.addPoint(x,y);if relative{command='l'}else{command='L'}
+		case 'L':
+			p:=point(v[0],v[1]);x,y=p.x,p.y;bounds.addPoint(x,y)
+		case 'H':
+			if relative{x+=v[0]}else{x=v[0]};bounds.addPoint(x,y)
+		case 'V':
+			if relative{y+=v[0]}else{y=v[0]};bounds.addPoint(x,y)
+		case 'C','S':
+			p0:=pathPoint{x,y};p1:=pathPoint{x,y}
+			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y
+			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y}
+			lastWasC=true;lastWasQ=false
+		case 'Q','T':
+			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
+			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
+			addQuadraticExtremaBounds(&bounds,p0,p1,p2);x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
+		case 'A':
+			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
+			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
+			end:=point(v[5],v[6]);bounds.addPoint(x,y);for _,p:=range arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,0.0001){bounds.addPoint(p.x,p.y)};x,y=end.x,end.y;lastWasC,lastWasQ=false,false
+		}
+		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
+	}
+	return bounds,nil
+}
