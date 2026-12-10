@@ -28,7 +28,7 @@ func TestExactPathBoundsSmoothAndRelativeBezierCommands(t *testing.T) {
 	b,err:=exactPathBounds("M10 10 c0 40 40 40 40 0 s40 -40 40 0")
 	if err!=nil {t.Fatal(err)}
 	assertNear(t,b.minX,10);assertNear(t,b.maxX,90)
-	assertNear(t,b.minY,-5);assertNear(t,b.maxY,40)
+	assertNear(t,b.minY,-20);assertNear(t,b.maxY,40)
 }
 
 func TestExactPathBoundsRejectsMalformedBezier(t *testing.T) {
