@@ -72,7 +72,10 @@ func flattenQuadratic(out *[]pathPoint,p0,p1,p2 pathPoint,tolerance float64,dept
  flattenQuadratic(out,mid,p12,p2,tolerance,depth+1)
 }
 
-func parsePath(data string) ([]pathSubpath,error) {
+func parsePath(data string) ([]pathSubpath,error) { return parsePathWithTolerance(data,0.25) }
+
+func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error) {
+ if tolerance<=0||math.IsNaN(tolerance)||math.IsInf(tolerance,0){tolerance=0.25}
 	tokens,err:=tokenizePath(data);if err!=nil{return nil,err}
 	var paths []pathSubpath
 	var current *pathSubpath
@@ -112,19 +115,19 @@ func parsePath(data string) ([]pathSubpath,error) {
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenCubic(&current.points,p0,p1,p2,p3,0.25,0)
+			flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0)
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenCubic(&current.points,p0,p1,p2,p3,0.25,0)
+			flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0)
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
 			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
 			end:=point(v[5],v[6])
-			arc:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1)
+			arc:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance)
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
 			x,y=end.x,end.y
@@ -133,7 +136,7 @@ func parsePath(data string) ([]pathSubpath,error) {
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenQuadratic(&current.points,p0,p1,p2,0.25,0)
+			flattenQuadratic(&current.points,p0,p1,p2,tolerance,0)
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
@@ -142,7 +145,7 @@ func parsePath(data string) ([]pathSubpath,error) {
 }
 
 
-func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) []pathPoint {
+func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64) []pathPoint {
  if rx==0||ry==0{return []pathPoint{end}}
  if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil}
  phi:=rotation*math.Pi/180;cosPhi,sinPhi:=math.Cos(phi),math.Sin(phi)
@@ -161,7 +164,11 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool)
  ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry;vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
  theta:=math.Atan2(uy,ux);delta:=angle(ux,uy,vx,vy)
  if !sweep&&delta>0{delta-=2*math.Pi};if sweep&&delta<0{delta+=2*math.Pi}
- steps:=int(math.Ceil(math.Abs(delta)*math.Max(rx,ry)/2));if steps<4{steps=4};if steps>4096{steps=4096}
+ radius:=math.Max(rx,ry)
+ maxAngle:=math.Pi/8
+ if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
+ if maxAngle<1e-4{maxAngle=1e-4}
+ steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1};if steps>4096{steps=4096}
  out:=make([]pathPoint,0,steps)
  for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);out=append(out,pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y})}
  out[len(out)-1]=end
@@ -169,7 +176,8 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool)
 }
 
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
-	paths,err:=parsePath(n.attrs["d"]);if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
+	scale:=matrixMaxScale(m)
+	paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale);if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
 	fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
 	stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
 	allPoints:=make([][]image.Point,0,len(paths))
