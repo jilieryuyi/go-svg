@@ -181,10 +181,18 @@ func fillRect(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color) {
 }
 func fillCircle(dst *image.RGBA,cx,cy,rx,ry float64,c color.Color) {
 	if c==nil||rx<=0||ry<=0{return}
-	x0:=max(dst.Bounds().Min.X,int(math.Floor(cx-rx))); x1:=min(dst.Bounds().Max.X,int(math.Ceil(cx+rx)))
-	y0:=max(dst.Bounds().Min.Y,int(math.Floor(cy-ry))); y1:=min(dst.Bounds().Max.Y,int(math.Ceil(cy+ry)))
-	for y:=y0;y<y1;y++ { for x:=x0;x<x1;x++ { dx:=(float64(x)+0.5-cx)/rx; dy:=(float64(y)+0.5-cy)/ry; if dx*dx+dy*dy<=1 { blend(dst,x,y,c) } } }
+	x0:=max(dst.Bounds().Min.X,int(math.Floor(cx-rx-1)));x1:=min(dst.Bounds().Max.X-1,int(math.Ceil(cx+rx+1)))
+	y0:=max(dst.Bounds().Min.Y,int(math.Floor(cy-ry-1)));y1:=min(dst.Bounds().Max.Y-1,int(math.Ceil(cy+ry+1)))
+	const samples=4
+	const total=samples*samples
+	for y:=y0;y<=y1;y++{for x:=x0;x<=x1;x++{hits:=0
+		for sy:=0;sy<samples;sy++{py:=(float64(y)+(float64(sy)+0.5)/samples-cy)/ry
+			for sx:=0;sx<samples;sx++{px:=(float64(x)+(float64(sx)+0.5)/samples-cx)/rx;if px*px+py*py<=1{hits++}}
+		}
+		if hits>0{blendCoverage(dst,x,y,c,float64(hits)/total)}
+	}}
 }
+
 func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 	if c==nil||len(pts)<3{return}
 	minX,maxX:=pts[0].X,pts[0].X
