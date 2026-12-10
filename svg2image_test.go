@@ -148,3 +148,19 @@ func TestOddStrokeDashArrayRepeats(t *testing.T) {
  dash:=parseDashArray("2,3,4")
  if len(dash)!=6{t.Fatalf("odd dash list must repeat: %v",dash)}
 }
+
+func TestPathStrokeCapAndDashAttributes(t *testing.T) {
+ butt,err:=Render([]byte(`<svg viewBox="0 0 20 10"><path d="M5 5 H15" fill="none" stroke="red" stroke-width="4" stroke-linecap="butt"/></svg>`),Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
+ round,err:=Render([]byte(`<svg viewBox="0 0 20 10"><path d="M5 5 H15" fill="none" stroke="red" stroke-width="4" stroke-linecap="round"/></svg>`),Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
+ if butt.RGBAAt(3,5).A!=0||round.RGBAAt(3,5).A==0{t.Fatal("linecap attribute was not applied")}
+ dashed,err:=Render([]byte(`<svg viewBox="0 0 20 10"><path d="M1 5 H19" fill="none" stroke="blue" stroke-width="2" stroke-dasharray="3 3"/></svg>`),Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
+ if dashed.RGBAAt(2,5).A==0||dashed.RGBAAt(5,5).A!=0||dashed.RGBAAt(8,5).A==0{t.Fatal("stroke-dasharray attribute was not applied")}
+}
+func TestStrokeJoinModes(t *testing.T) {
+ for _,join:=range []string{"round","bevel","miter"} {
+  img:=image.NewRGBA(image.Rect(0,0,20,20))
+  style:=svgStyle{lineCap:"butt",lineJoin:join,miterLimit:4}
+  drawStyledPolyline(img,[]image.Point{{4,14},{10,4},{16,14}},false,color.RGBA{255,0,0,255},4,style)
+  if img.RGBAAt(10,5).A==0{t.Fatalf("%s join did not cover the vertex region",join)}
+ }
+}
