@@ -45,7 +45,7 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 1. Validate remaining SVG path grammar edge cases and improve arc flattening tolerance.
 2. Improve non-uniform transform stroke scaling and optimize adaptive coverage sampling.
 3. Improve stroke geometry precision and closed-path dash continuity.
-4. Improve exact curve-extrema bounds, nested clip composition, and broader SVG conformance fixtures.
+4. Analytic cubic/quadratic Bezier extrema are used for path geometry bounds; improve exact elliptical-arc extrema, nested clip composition, and broader SVG conformance fixtures.
 5. Add text shaping and font handling.
 6. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
 
