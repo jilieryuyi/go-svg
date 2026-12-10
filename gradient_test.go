@@ -48,3 +48,42 @@ func TestRenderRadialGradient(t *testing.T) {
 	edge:=color.NRGBAModel.Convert(img.At(98,50)).(color.NRGBA)
 	if center.R<=edge.R {t.Fatalf("radial center should be brighter than edge: center=%#v edge=%#v",center,edge)}
 }
+
+func TestGradientHrefInheritsStopsAndAttributes(t *testing.T) {
+	root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient>
+		<linearGradient id="derived" href="#base" x2="0"/>
+	</defs></svg>`))
+	if err!=nil {t.Fatal(err)}
+	gradients:=parseGradients(root)
+	g:=gradients["derived"]
+	if g==nil {t.Fatal("derived gradient was not resolved")}
+	if len(g.stops)!=2 {t.Fatalf("inherited stop count = %d, want 2",len(g.stops))}
+	if g.x2!=0 {t.Fatalf("derived x2 = %v, want explicit override 0",g.x2)}
+	if got:=color.NRGBAModel.Convert(g.sample(0,0,image.Rect(0,0,10,10),identity())).(color.NRGBA);got.R<=got.B {
+		t.Fatalf("inherited first stop should be red: %#v",got)
+	}
+}
+
+func TestGradientHrefChildStopsReplaceParentStops(t *testing.T) {
+	root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<linearGradient id="base"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+		<linearGradient id="child" href="#base"><stop offset="0" stop-color="lime"/><stop offset="1" stop-color="lime"/></linearGradient>
+	</defs></svg>`))
+	if err!=nil {t.Fatal(err)}
+	g:=parseGradients(root)["child"]
+	if g==nil||len(g.stops)!=2 {t.Fatalf("child gradient stops = %#v",g)}
+	if got:=g.stops[0].col;got.G<=got.R {t.Fatalf("child stop should replace inherited stops: %#v",got)}
+}
+
+func TestGradientHrefCycleDoesNotResolve(t *testing.T) {
+	root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+	<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/></defs></svg>`))
+	if err!=nil {t.Fatal(err)}
+	gradients:=parseGradients(root)
+	if gradients["a"]!=nil||gradients["b"]!=nil {t.Fatalf("cyclic gradients should not resolve: %#v",gradients)}
+}
