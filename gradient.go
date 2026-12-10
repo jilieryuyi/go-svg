@@ -46,24 +46,20 @@ func parseLinearGradients(root *svgNode) map[string]*linearGradient {
 					offset:=parseGradientNumber(child.attrs["offset"],0)
 					if offset<0 {offset=0};if offset>1 {offset=1}
 					raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
-					c:=color.NRGBAModel.Convert(parseColor(raw)).(color.NRGBA)
+					stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black};c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 					opacity:=number(child.attrs["stop-opacity"],1)
-					if style:=child.attrs["style"];style!="" {for _,decl:=range strings.Split(style,";"){p:=strings.SplitN(decl,":",2);if len(p)!=2{continue};k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1]);switch k{case "stop-color":c=color.NRGBAModel.Convert(parseColor(v)).(color.NRGBA);case "stop-opacity":opacity=number(v,1)}}}
+					if style:=child.attrs["style"];style!="" {for _,decl:=range strings.Split(style,";"){p:=strings.SplitN(decl,":",2);if len(p)!=2{continue};k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1]);switch k{case "stop-color":stopColor:=parseColor(v);if stopColor==nil {stopColor=color.Black};c=color.NRGBAModel.Convert(stopColor).(color.NRGBA);case "stop-opacity":opacity=number(v,1)}}}
 					if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 					c.A=uint8(float64(c.A)*opacity+0.5)
-					g.stops=append(g.stops,gradientStop{offset,c})
+					if len(g.stops)>0&&offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset};g.stops=append(g.stops,gradientStop{offset,c})
 				}}
-				if len(g.stops)>0 {sortGradientStops(g.stops);out[id]=g}
+				if len(g.stops)>0 {out[id]=g}
 			}
 		}
 		for _,c:=range n.children {walk(c)}
 	}
 	walk(root)
 	return out
-}
-
-func sortGradientStops(stops []gradientStop) {
-	for i:=1;i<len(stops);i++ {v:=stops[i];j:=i-1;for j>=0&&stops[j].offset>v.offset {stops[j+1]=stops[j];j--};stops[j+1]=v}
 }
 
 func (g *linearGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
