@@ -5,7 +5,6 @@ import (
 	"image"
 	"math"
 	"strconv"
-	"strings"
 )
 
 type pathToken struct {
@@ -118,4 +117,3 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
 	return nil
 }
 
-var _ = strings.Builder{}
