@@ -175,7 +175,7 @@ func hasStyleProperty(style,key string) bool {
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s:=parent
-	if v,ok:=n.attrs["fill"]; ok { s.fill=parseColor(v) }
+	if v,ok:=n.attrs["fill"]; ok { s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) } }
 	if v,ok:=n.attrs["stroke"]; ok { s.stroke=parseColor(v) }
 	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
 	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
@@ -186,7 +186,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
 	if raw:=n.attrs["style"]; raw!="" {
 		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
+			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) }; case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
 		}
 	}
 	return s
@@ -580,7 +580,22 @@ func transformFloatPoints(pts []pathPoint,m matrix) []pathPoint {
  return out
 }
 
-func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
+
+func localBounds(pts []pathPoint) image.Rectangle {
+	if len(pts)==0{return image.Rectangle{}}
+	minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
+	for _,p:=range pts {minX=math.Min(minX,p.x);minY=math.Min(minY,p.y);maxX=math.Max(maxX,p.x);maxY=math.Max(maxY,p.y)}
+	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
+}
+
+func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*linearGradient,bounds image.Rectangle) {
+	if s.fillRef!="" {
+		if g:=gradients[s.fillRef];g!=nil {mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpathsGradient(dst,mapped,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule);return}
+	}
+	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
+	for _,p:=range paths {fillFloatPolygon(dst,transformFloatPoints(p,m),col)}
+}
+\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*linearGradient) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
@@ -598,7 +613,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		pts:=transformFloatPoints(local,m)
-		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
+		fillShape(dst,[][]pathPoint{pts},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "circle","ellipse":
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
@@ -606,7 +621,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		pts:=transformFloatPoints(local,m)
-		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
+		fillShape(dst,[][]pathPoint{pts},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "line":
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
@@ -616,13 +631,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		if n.name=="polygon"{fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
 		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "path":
-		if err:=renderPathElement(dst,n,s,m);err!=nil{return err}
+		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
 	case "text","image","use","pattern","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
-	for _,child:=range n.children {if err:=renderNode(dst,child,s,m);err!=nil{return err}}
+	for _,child:=range n.children {if err:=renderNode(dst,child,s,m,gradients);err!=nil{return err}}
 	return nil
 }
 
@@ -654,7 +669,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
-	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
+	gradients:=parseLinearGradients(root)\n\tfor _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients);err!=nil{return 0,0,err}}
 	return vw,vh,nil
 }
 
