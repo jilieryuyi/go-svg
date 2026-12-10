@@ -243,7 +243,7 @@ func drawStrokeSegment(dst *image.RGBA,x0,y0,x1,y1 float64,c color.Color,width f
 	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
 		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
 			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;rx,ry:=px-x0,py-y0;along:=rx*ux+ry*uy;perp:=math.Abs(rx*uy-ry*ux);inside:=false
-				if capStyle=="round"{if along<0{inside:=math.Hypot(rx,ry)<=radius;_ = inside}else if along>length{inside=math.Hypot(px-x1,py-y1)<=radius}else{inside=perp<=radius}
+				if capStyle=="round"{if along<0{inside=math.Hypot(rx,ry)<=radius}else if along>length{inside=math.Hypot(px-x1,py-y1)<=radius}else{inside=perp<=radius}
 				}else if capStyle=="square"{inside=along>=-radius&&along<=length+radius&&perp<=radius
 				}else{inside=along>=0&&along<=length&&perp<=radius}
 				if inside{hits++}
