@@ -12,7 +12,10 @@ import (
 	"strings"
 )
 
-var ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
+var (
+	ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
+	ErrUnsupportedTransform = errors.New("svg2image: SVG transforms are not implemented yet")
+)
 
 type svgNode struct {
 	name string
@@ -112,6 +115,14 @@ func parseColor(s string) color.Color {
 }
 func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
 
+func hasStyleProperty(style,key string) bool {
+	for _,decl:=range strings.Split(style,";") {
+		p:=strings.SplitN(decl,":",2)
+		if len(p)==2 && strings.TrimSpace(p[0])==key { return true }
+	}
+	return false
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s:=parent
 	if v,ok:=n.attrs["fill"]; ok { s.fill=parseColor(v) }
@@ -172,6 +183,9 @@ func parsePoints(s string) []image.Point {
 func strokePixels(s svgStyle,m matrix) float64 { return s.strokeWidth*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)) }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
+	if strings.TrimSpace(n.attrs["transform"])!="" || hasStyleProperty(n.attrs["style"],"transform") {
+		return ErrUnsupportedTransform
+	}
 	s:=styleFor(n,parent)
 	switch n.name {
 	case "svg","g":
