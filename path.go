@@ -110,7 +110,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
 		for i,p:=range sub.points{x,y:=m.point(p.x,p.y);pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
 		fillPolygon(dst,pts,fill)
 		if stroke!=nil {
-			for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,stroke,strokePixels(s,m))}
+			for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,stroke,s.strokeWidth)}
 			if sub.closed&&len(pts)>1{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,stroke,strokePixels(s,m))}
 		}
 	}
