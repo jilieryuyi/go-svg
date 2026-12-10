@@ -625,8 +625,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
-		paths,err:=parsePathWithTolerance(n.attrs["d"],0.01);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
-		for _,sub:=range paths{for _,p:=range sub.points{b.addPoint(p.x,p.y)}}
+		pathBounds,err:=exactPathBounds(n.attrs["d"]);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
+		b=pathBounds
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"]);if href==""{href=strings.TrimSpace(n.attrs["xlink:href"])}
 		id:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
