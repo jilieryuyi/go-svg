@@ -48,11 +48,11 @@ func main() {
 
 Set one of Width or Height to zero to derive it from the SVG viewBox aspect ratio. Set Background to a `color.Color` to composite onto an opaque background; leave it nil to preserve transparency.
 
-Default resource limits are 16 MiB of SVG source and 64 megapixels of output. Adjust `MaxInputBytes` and `MaxPixels` when constructing Options.
+Default resource limits are 16 MiB of SVG source and 64 megapixels of output. Adjust `MaxInputBytes` and `MaxPixels` when constructing Options. Reader-based APIs enforce the input limit while reading. Renderer panics are recovered and returned as `ErrRenderPanic`, so malformed input cannot take down the caller process.
 
 ## Scope and roadmap
 
-The project exposes a stable conversion API first. The next engineering stages are SVG compatibility fixtures, renderer regression tests, improved font/text support, filter support, and a CLI. SVG compatibility will be tracked by feature rather than claiming full SVG 1.1/2.0 compliance.
+The project exposes a stable conversion API first. The API currently has regression coverage for aspect-ratio sizing, PNG encoding, background compositing, empty/oversized input, reader limits, and early output-format validation. The next engineering stages are broader SVG compatibility fixtures, improved font/text support, filter support, and a CLI. SVG compatibility will be tracked by feature rather than claiming full SVG 1.1/2.0 compliance.
 
 ## License
 
