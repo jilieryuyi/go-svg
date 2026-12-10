@@ -179,3 +179,11 @@ func TestStrokeCoverageProducesPartialEdgePixels(t *testing.T) {
 	for y:=0;y<12;y++{for x:=0;x<16;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}}
 	if !partial{t.Fatal("diagonal stroke should contain partially covered pixels")}
 }
+
+func TestPathFillCoverageProducesPartialEdgePixels(t *testing.T) {
+	img,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 L9 3 L2 9 Z" fill="red"/></svg>`),Options{Width:20,Height:20})
+	if err!=nil{t.Fatal(err)}
+	partial:=false
+	for y:=0;y<20;y++{for x:=0;x<20;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}}
+	if !partial{t.Fatal("path fill should contain partially covered edge pixels")}
+}
