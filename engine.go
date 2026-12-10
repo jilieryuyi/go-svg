@@ -208,6 +208,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 
 func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
 	root,err:=parseSVG(src);if err!=nil{return 0,0,err}
+	return renderTree(root,dst)
+}
+
+func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	vb:=strings.Fields(strings.ReplaceAll(root.attrs["viewBox"],","," "))
 	var vx,vy,vw,vh float64
 	if len(vb)==4 {vx=number(vb[0],0);vy=number(vb[1],0);vw=number(vb[2],0);vh=number(vb[3],0)}
