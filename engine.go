@@ -706,7 +706,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
-	for _,child:=range n.children {if err:=renderNode(dst,child,s,m,gradients,ids,useStack,clipStack);err!=nil{return err}}
+	childStyle:=s
+	if n.name=="g" { childStyle.opacity=1 }
+	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,ids,useStack,clipStack);err!=nil{return err}}
 	return nil
 }
 
