@@ -599,6 +599,12 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
+	if raw=="" && n.attrs["style"]!="" {
+		for _,decl:=range strings.Split(n.attrs["style"],";") {
+			p:=strings.SplitN(decl,":",2)
+			if len(p)==2 && strings.TrimSpace(p[0])=="clip-path" { raw=strings.TrimSpace(p[1]) }
+		}
+	}
 	ref:=parseGradientReference(raw)
 	if ref=="" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack) }
 	clip:=ids[ref]
