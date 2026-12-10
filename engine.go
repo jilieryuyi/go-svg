@@ -603,10 +603,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for _,decl:=range strings.Split(n.attrs["style"],";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="clip-path"{raw=strings.TrimSpace(p[1])} }
 	}
 	ref:=parseGradientReference(raw)
-	if ref!="" {
+	if ref!="" && !clipStack[ref] {
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return nil }
-		if clipStack[ref] { return nil }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack) }
 		if units:=clip.attrs["clipPathUnits"];units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer:=image.NewRGBA(dst.Bounds())
 		clipStack[ref]=true
