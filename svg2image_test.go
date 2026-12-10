@@ -235,3 +235,14 @@ func TestPrimitiveFloatStrokeJoin(t *testing.T) {
  if err!=nil{t.Fatal(err)}
  if img.RGBAAt(10,3).A==0{t.Fatal("floating-point polyline join was not rasterized")}
 }
+
+func TestStrokeWidthUsesFullAffineTransform(t *testing.T) {
+ src:=[]byte(`<svg viewBox="0 0 80 20"><g transform="scale(4 1)"><line x1="1" y1="5" x2="10" y2="5" stroke="red" stroke-width="2"/><line x1="12" y1="2" x2="12" y2="18" stroke="blue" stroke-width="2"/></g></svg>`)
+ img,err:=Render(src,Options{Width:80,Height:20});if err!=nil{t.Fatal(err)}
+ horizontal:=0
+ for y:=0;y<20;y++{if img.RGBAAt(20,y).A>0{horizontal++}}
+ vertical:=0
+ for x:=40;x<56;x++{if img.RGBAAt(x,10).A>0{vertical++}}
+ if horizontal<1||horizontal>3{t.Fatalf("horizontal stroke thickness=%d, want about 2 pixels",horizontal)}
+ if vertical<6||vertical>10{t.Fatalf("vertical stroke thickness=%d, want about 8 pixels",vertical)}
+}
