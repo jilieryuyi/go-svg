@@ -29,7 +29,7 @@ func TestRenderLinearGradientOnPath(t *testing.T) {
 }
 
 func TestLinearGradientSpreadRepeat(t *testing.T) {
-	g:=&linearGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{0,color.NRGBA{R:255,A:255}},{1,color.NRGBA{B:255,A:255}}}}}
+	g:=&svgGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{0,color.NRGBA{R:255,A:255}},{1,color.NRGBA{B:255,A:255}}}}}
 	bounds:=imageRectForGradientTest()
 	a:=color.NRGBAModel.Convert(g.sample(5,5,bounds,identity())).(color.NRGBA)
 	b:=color.NRGBAModel.Convert(g.sample(105,5,bounds,identity())).(color.NRGBA)
@@ -37,3 +37,14 @@ func TestLinearGradientSpreadRepeat(t *testing.T) {
 }
 
 func imageRectForGradientTest() image.Rectangle { return image.Rect(0,0,100,10) }
+
+func TestRenderRadialGradient(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+	<defs><radialGradient id="spot" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient></defs>
+	<rect width="100" height="100" fill="url(#spot)"/></svg>`)
+	opts:=DefaultOptions();opts.Width=100;opts.Height=100
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	center:=color.NRGBAModel.Convert(img.At(50,50)).(color.NRGBA)
+	edge:=color.NRGBAModel.Convert(img.At(98,50)).(color.NRGBA)
+	if center.R<=edge.R {t.Fatalf("radial center should be brighter than edge: center=%#v edge=%#v",center,edge)}
+}
