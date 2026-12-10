@@ -196,7 +196,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	case "polygon","polyline":
 		pts:=parsePoints(n.attrs["points"]); for i,p:=range pts {x,y:=m.point(float64(p.X),float64(p.Y));pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
 		if n.name=="polygon" {fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,c,s.strokeWidth)};if n.name=="polygon"&&len(pts)>2{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,c,s.strokeWidth)}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,c,strokePixels(s,m))};if n.name=="polygon"&&len(pts)>2{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,c,strokePixels(s,m))}}
 	case "path":
 		if err:=renderPathElement(dst,n,s,m);err!=nil{return err}
 	case "text","image","use","pattern","filter","mask","clipPath":
