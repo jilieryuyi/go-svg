@@ -62,7 +62,7 @@ func parsePath(data string) ([]pathSubpath,error) {
 			continue
 		}
 		count:=0
-		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':return nil,fmt.Errorf("elliptical arc path command is not implemented yet");default:return nil,fmt.Errorf("unsupported path command %q",command)}
+		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':count=7;default:return nil,fmt.Errorf("unsupported path command %q",command)}
 		if i+count>len(tokens){return nil,fmt.Errorf("incomplete %c path command",command)}
 		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return nil,fmt.Errorf("incomplete %c path command",command)}}
 		v:=make([]float64,count);for j:=range v{v[j]=tokens[i+j].value};i+=count
@@ -88,6 +88,15 @@ func parsePath(data string) ([]pathSubpath,error) {
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			for k:=1;k<=16;k++{t:=float64(k)/16;u:=1-t;px:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;py:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;current.points=append(current.points,pathPoint{px,py})}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
+		case 'A':
+			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
+			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
+			end:=point(v[5],v[6])
+			arc:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1)
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
+			current.points=append(current.points,arc...)
+			x,y=end.x,end.y
+			lastWasC,lastWasQ=false,false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
@@ -98,6 +107,33 @@ func parsePath(data string) ([]pathSubpath,error) {
 		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
 	}
 	return paths,nil
+}
+
+
+func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) []pathPoint {
+ if rx==0||ry==0{return []pathPoint{end}}
+ if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil}
+ phi:=rotation*math.Pi/180;cosPhi,sinPhi:=math.Cos(phi),math.Sin(phi)
+ dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
+ xp:=cosPhi*dx+sinPhi*dy;yp:=-sinPhi*dx+cosPhi*dy
+ rx,ry=math.Abs(rx),math.Abs(ry)
+ lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
+ if lambda>1{scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
+ num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
+ den:=rx*rx*yp*yp+ry*ry*xp*xp
+ coef:=0.0;if den>0{coef=math.Sqrt(math.Max(0,num/den))};if largeArc==sweep{coef=-coef}
+ cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
+ cx:=cosPhi*cxp-sinPhi*cyp+(start.x+end.x)/2
+ cy:=sinPhi*cxp+cosPhi*cyp+(start.y+end.y)/2
+ angle:=func(ux,uy,vx,vy float64)float64{return math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)}
+ ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry;vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
+ theta:=math.Atan2(uy,ux);delta:=angle(ux,uy,vx,vy)
+ if !sweep&&delta>0{delta-=2*math.Pi};if sweep&&delta<0{delta+=2*math.Pi}
+ steps:=int(math.Ceil(math.Abs(delta)*math.Max(rx,ry)/2));if steps<4{steps=4};if steps>4096{steps=4096}
+ out:=make([]pathPoint,0,steps)
+ for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);out=append(out,pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y})}
+ out[len(out)-1]=end
+ return out
 }
 
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
