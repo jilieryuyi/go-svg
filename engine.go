@@ -597,6 +597,53 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 	mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpaths(dst,mapped,col,s.fillRule)
 }
 
+type floatBounds struct { minX,minY,maxX,maxY float64; valid bool }
+
+func (b *floatBounds) addPoint(x,y float64) {
+	if math.IsNaN(x)||math.IsNaN(y)||math.IsInf(x,0)||math.IsInf(y,0){return}
+	if !b.valid { b.minX,b.maxX,b.minY,b.maxY=x,x,y,y;b.valid=true;return }
+	b.minX=math.Min(b.minX,x);b.maxX=math.Max(b.maxX,x);b.minY=math.Min(b.minY,y);b.maxY=math.Max(b.maxY,y)
+}
+func (b *floatBounds) addBounds(other floatBounds,m matrix) {
+	if !other.valid{return}
+	for _,p:=range [][2]float64{{other.minX,other.minY},{other.maxX,other.minY},{other.maxX,other.maxY},{other.minX,other.maxY}} {x,y:=m.point(p[0],p[1]);b.addPoint(x,y)}
+}
+func nodeGeometryBounds(n *svgNode) (floatBounds,error) {
+	var b floatBounds
+	switch n.name {
+	case "rect":
+		x,y,w,h:=number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0)
+		if w<0||h<0{return b,errors.New("negative rectangle dimensions")}
+		b.addPoint(x,y);b.addPoint(x+w,y+h)
+	case "circle","ellipse":
+		cx,cy:=number(n.attrs["cx"],0),number(n.attrs["cy"],0);rx,ry:=number(n.attrs["r"],0),number(n.attrs["r"],0)
+		if n.name=="ellipse"{rx,ry=number(n.attrs["rx"],0),number(n.attrs["ry"],0)}
+		if rx<0||ry<0{return b,errors.New("negative ellipse radius")}
+		b.addPoint(cx-rx,cy-ry);b.addPoint(cx+rx,cy+ry)
+	case "line":
+		b.addPoint(number(n.attrs["x1"],0),number(n.attrs["y1"],0));b.addPoint(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
+	case "polygon","polyline":
+		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
+	case "path":
+		paths,err:=parsePathWithTolerance(n.attrs["d"],0.25);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
+		for _,sub:=range paths{for _,p:=range sub.points{b.addPoint(p.x,p.y)}}
+	case "g","svg":
+		for _,child:=range n.children {
+			cb,err:=nodeGeometryBounds(child);if err!=nil{return b,err}
+			cm:=identity()
+			if raw:=strings.TrimSpace(child.attrs["transform"]);raw!=""{cm,err=parseTransformList(raw);if err!=nil{return b,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}}
+			b.addBounds(cb,cm)
+		}
+	}
+	return b,nil
+}
+
+func nodeTransform(n *svgNode) (matrix,error) {
+	m:=identity()
+	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" { return parseTransformList(raw) }
+	return m,nil
+}
+
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if raw=="" && n.attrs["style"]!="" {
@@ -606,12 +653,20 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if ref!="" && !clipStack[ref] {
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack) }
-		if units:=clip.attrs["clipPathUnits"];units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
+		units:=clip.attrs["clipPathUnits"]
+		clipBase:=m
+		if units=="objectBoundingBox" {
+			bounds,err:=nodeGeometryBounds(n);if err!=nil{return err}
+			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
+			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
+			clipBase=m.mul(targetTransform).mul(bbox)
+		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer:=image.NewRGBA(dst.Bounds())
 		clipStack[ref]=true
 		if err:=renderNode(layer,n,parent,m,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err}
 		mask:=image.NewRGBA(dst.Bounds())
-		clipMatrix:=m
+		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
 		clipStyle:=svgStyle{fill:color.White,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 		for _,child:=range clip.children { if err:=renderNode(mask,child,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
