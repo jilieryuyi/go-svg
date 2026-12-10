@@ -37,6 +37,15 @@ type matrix struct { a,b,c,d,e,f float64 }
 
 func identity() matrix { return matrix{a:1,d:1} }
 func (m matrix) point(x,y float64) (float64,float64) { return m.a*x+m.c*y+m.e, m.b*x+m.d*y+m.f }
+func matrixMaxScale(m matrix) float64 {
+	trace:=m.a*m.a+m.b*m.b+m.c*m.c+m.d*m.d
+	det:=m.a*m.d-m.b*m.c
+	disc:=math.Max(0,trace*trace-4*det*det)
+	s:=math.Sqrt(math.Max(0,(trace+math.Sqrt(disc))/2))
+	if s<1e-12||math.IsNaN(s)||math.IsInf(s,0){return 1}
+	return s
+}
+
 func (m matrix) mul(n matrix) matrix {
 	return matrix{
 		a:m.a*n.a+m.c*n.b, b:m.b*n.a+m.d*n.b,
