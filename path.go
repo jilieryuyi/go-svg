@@ -142,17 +142,17 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
 	stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
 	allPoints:=make([][]image.Point,0,len(paths))
 	transformed:=make([][]image.Point,len(paths))
-	for _,sub:=range paths {
+	for pathIndex,sub:=range paths {
 		if len(sub.points)==0{continue}
 		pts:=make([]image.Point,len(sub.points))
 		for i,p:=range sub.points{x,y:=m.point(p.x,p.y);pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
 		allPoints=append(allPoints,pts)
-		transformed=append(transformed,pts)
+		transformed[pathIndex]=pts
 	}
 	fillSubpaths(dst,allPoints,fill,s.fillRule)
-	for i,sub:=range paths {
+	for pathIndex,sub:=range paths {
 		if len(sub.points)==0{continue}
-		pts:=transformed[i]
+		pts:=transformed[pathIndex]
 		if stroke!=nil {
 			for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,stroke,strokePixels(s,m))}
 			if sub.closed&&len(pts)>1{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,stroke,strokePixels(s,m))}
@@ -160,4 +160,3 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
 	}
 	return nil
 }
-
