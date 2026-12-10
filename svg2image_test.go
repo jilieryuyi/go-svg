@@ -221,3 +221,17 @@ func TestEmptySubpathBeforeStrokedSubpath(t *testing.T) {
  if err!=nil {t.Fatal(err)}
  if img.RGBAAt(10,2).A==0 {t.Fatal("stroke after empty subpath was lost")}
 }
+
+func TestPrimitiveFloatGeometryKeepsFractionalEdges(t *testing.T) {
+ cases:=[]string{
+  `<svg viewBox="0 0 10 10"><rect x="1.25" y="1.25" width="7.5" height="7.5" fill="red"/></svg>`,
+  `<svg viewBox="0 0 10 10"><polygon points="1.25,1.25 8.75,2.5 2.5,8.75" fill="red"/></svg>`,
+  `<svg viewBox="0 0 10 10"><ellipse cx="5.25" cy="5.25" rx="3.5" ry="2.25" fill="red"/></svg>`,
+ }
+ for i,src:=range cases{img,err:=Render([]byte(src),Options{Width:20,Height:20});if err!=nil{t.Fatalf("case %d: %v",i,err)};partial:=false;for y:=0;y<20;y++{for x:=0;x<20;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}};if !partial{t.Fatalf("case %d did not retain fractional coverage",i)}}
+}
+func TestPrimitiveFloatStrokeJoin(t *testing.T) {
+ img,err:=Render([]byte(`<svg viewBox="0 0 10 10"><polyline points="1.25,8.25 5.25,1.25 8.75,8.25" fill="none" stroke="blue" stroke-width="1.5" stroke-linejoin="miter"/></svg>`),Options{Width:20,Height:20})
+ if err!=nil{t.Fatal(err)}
+ if img.RGBAAt(10,3).A==0{t.Fatal("floating-point polyline join was not rasterized")}
+}
