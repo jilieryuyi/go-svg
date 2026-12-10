@@ -23,17 +23,17 @@ SVG bytes
 - XML parsing rejects malformed documents, multiple roots, invalid root elements, and DOCTYPE declarations.
 - The element tree stores attributes and child order; unsupported rendering elements return ErrUnsupportedElement.
 - Primitive geometry includes rectangles, circles, ellipses, lines, polygons, and polylines.
-- Path parsing supports M/L/H/V/C/S/Q/T/Z in absolute and relative forms. Curves are currently flattened to fixed subdivisions; elliptical arcs are not implemented.
-- Solid colors, basic presentation attributes, inline style declarations, opacity, fill, stroke, and a centered meet-style viewport fit are implemented.
-- Raster output uses standard-library image types and standard-library PNG/JPEG/GIF encoders. BMP encoding is implemented locally.
+- Path parsing supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative forms. Cubic and quadratic curves use fixed subdivisions; elliptical arcs use bounded angular subdivision.
+- Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, fill, stroke, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
+- Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
 ## Deliberate gaps
-This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide complete CSS cascade/inheritance, transform attributes, exact fill-rule handling, stroke joins/caps/dashes, antialiasing, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
+This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, adaptive curve flattening, antialiasing, accurate non-uniform stroke scaling, stroke joins/caps/dashes, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
 
 ## Next implementation order
-1. Finish path grammar, including elliptical arcs, robust number tokenization, and malformed-input tests.
-2. Implement SVG transform lists and preserveAspectRatio.
-3. Add antialiased scan conversion, nonzero/evenodd fill rules, and stroke caps/joins/dashes.
+1. Improve path grammar edge cases, robust number tokenization, adaptive curve flattening, and malformed-input tests.
+2. Improve non-uniform transformed stroke geometry and add antialiased scan conversion.
+3. Add stroke caps/joins/dashes and validate fill-rule behavior against specification-derived fixtures.
 4. Add gradient paint servers and clipping.
 5. Add text layout and font abstractions without CGO.
 6. Add filters, masks, patterns, and embedded raster images with strict resource budgets.
