@@ -686,7 +686,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		compositeMasked(dst,layer,mask)
 		return nil
 	}
-	if n.name=="g" {
+	if n.name=="g" || n.name=="svg" {
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
@@ -773,7 +773,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
 	childStyle:=s
-	if n.name=="g" { childStyle.opacity=1 }
+	if n.name=="g" || n.name=="svg" { childStyle.opacity=1 }
 	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,ids,useStack,clipStack);err!=nil{return err}}
 	return nil
 }
@@ -805,6 +805,8 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
+	rootOpacity:=base.opacity
+	base.opacity=1
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
 	gradients:=parseGradients(root)
 	ids:=make(map[string]*svgNode)
@@ -812,7 +814,11 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
 	useStack:=make(map[string]bool)
-	for _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients,ids,useStack,make(map[string]bool));err!=nil{return 0,0,err}}
+	target:=dst
+	var rootLayer *image.RGBA
+	if rootOpacity<1 { rootLayer=image.NewRGBA(dst.Bounds());target=rootLayer }
+	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,ids,useStack,make(map[string]bool));err!=nil{return 0,0,err}}
+	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
 	return vw,vh,nil
 }
 
