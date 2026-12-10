@@ -483,6 +483,12 @@ func ellipsePolygon(cx,cy,rx,ry float64,m matrix,segments int) []image.Point {
 	return pts
 }
 
+func transformFloatPoints(pts []pathPoint,m matrix) []pathPoint {
+ out:=make([]pathPoint,len(pts))
+ for i,p:=range pts{x,y:=m.point(p.x,p.y);out[i]=pathPoint{x,y}}
+ return out
+}
+
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
@@ -495,24 +501,26 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	case "rect":
 		x:=number(n.attrs["x"],0);y:=number(n.attrs["y"],0);w:=number(n.attrs["width"],0);h:=number(n.attrs["height"],0)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
-		pts:=make([]pathPoint,4);coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
-		for i,p:=range coords{a,b:=m.point(p[0],p[1]);pts[i]=pathPoint{a,b}}
+		local:=make([]pathPoint,4);coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
+		for i,p:=range coords{local[i]=pathPoint{p[0],p[1]}}
+		pts:=transformFloatPoints(local,m)
 		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil{drawStyledPolylineFloat(dst,pts,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m),s)}
+		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "circle","ellipse":
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
-		pts:=ellipseFloatPolygon(cx,cy,rx,ry,m,96)
+		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),96)
+		pts:=transformFloatPoints(local,m)
 		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil{drawStyledPolylineFloat(dst,pts,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m),s)}
+		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "line":
-		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
-		drawStrokeSegment(dst,x0,y0,x1,y1,withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m),s.lineCap)
+		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
+		affineStrokePolygon(dst,local,false,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)
 	case "polygon","polyline":
-		pts:=parseFloatPoints(n.attrs["points"]);for i,p:=range pts{x,y:=m.point(p.x,p.y);pts[i]=pathPoint{x,y}}
+		local:=parseFloatPoints(n.attrs["points"]);pts:=transformFloatPoints(local,m)
 		if n.name=="polygon"{fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
-		if s.stroke!=nil{drawStyledPolylineFloat(dst,pts,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m),s)}
+		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "path":
 		if err:=renderPathElement(dst,n,s,m);err!=nil{return err}
 	case "text","image","use","pattern","filter","mask","clipPath":
