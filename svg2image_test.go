@@ -44,3 +44,29 @@ func TestBackground(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if _, _, _, a := img.At(0,0).RGBA(); a == 0 { t.Fatal("expected opaque output") }
 }
+
+
+func TestConvertRejectsUnsupportedFormatBeforeParsing(t *testing.T) {
+	_, err := Convert([]byte("<not-svg"), " tiff ", DefaultOptions())
+	if !errors.Is(err, ErrUnsupportedFormat) {
+		t.Fatalf("got %v, want ErrUnsupportedFormat", err)
+	}
+}
+
+func TestRenderReaderEnforcesInputLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.MaxInputBytes = 8
+	_, err := RenderReader(bytes.NewBufferString(testSVG), opts)
+	if !errors.Is(err, ErrInputTooLarge) {
+		t.Fatalf("got %v, want ErrInputTooLarge", err)
+	}
+}
+
+func TestConvertReaderEnforcesInputLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.MaxInputBytes = 8
+	_, err := ConvertReader(bytes.NewBufferString(testSVG), "png", opts)
+	if !errors.Is(err, ErrInputTooLarge) {
+		t.Fatalf("got %v, want ErrInputTooLarge", err)
+	}
+}
