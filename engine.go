@@ -596,7 +596,8 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
 	for _,p:=range paths {fillFloatPolygon(dst,transformFloatPoints(p,m),col)}
 }
-\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool) error {
+
+func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
