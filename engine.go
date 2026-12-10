@@ -589,14 +589,14 @@ func localBounds(pts []pathPoint) image.Rectangle {
 	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
 }
 
-func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*linearGradient,bounds image.Rectangle) {
+func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,bounds image.Rectangle) {
 	if s.fillRef!="" {
 		if g:=gradients[s.fillRef];g!=nil {mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpathsGradient(dst,mapped,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule);return}
 	}
 	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
 	for _,p:=range paths {fillFloatPolygon(dst,transformFloatPoints(p,m),col)}
 }
-\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*linearGradient) error {
+\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
@@ -668,7 +668,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
-	gradients:=parseLinearGradients(root)\n\tfor _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients);err!=nil{return 0,0,err}}
+	gradients:=parseGradients(root)\n\tfor _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients);err!=nil{return 0,0,err}}
 	return vw,vh,nil
 }
 
