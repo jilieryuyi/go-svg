@@ -191,7 +191,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
  fillFloatSubpaths(dst,floatPaths,fill,s.fillRule)
  for pathIndex,sub:=range paths {
   if len(sub.points)==0||stroke==nil{continue}
-  drawStyledPolylineFloat(dst,floatPaths[pathIndex],sub.closed,stroke,strokePixels(s,m),s)
+  affineStrokePolygon(dst,sub.points,sub.closed,stroke,s.strokeWidth,s,m)
  }
  return nil
 }
