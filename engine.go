@@ -229,6 +229,33 @@ func parsePoints(s string) []image.Point {
 	out:=make([]image.Point,0,len(f)/2); for i:=0;i+1<len(f);i+=2 {x,e1:=strconv.ParseFloat(f[i],64);y,e2:=strconv.ParseFloat(f[i+1],64);if e1==nil&&e2==nil{out=append(out,image.Pt(int(math.Round(x)),int(math.Round(y))))}}
 	return out
 }
+
+func parseDashArray(raw string) []float64 {
+ raw=strings.TrimSpace(raw);if raw==""||raw=="none"{return nil}
+ fields:=strings.FieldsFunc(raw,func(r rune)bool{return r==','||r==' '||r=='\\n'||r=='\\t'||r=='\\r'})
+ out:=make([]float64,0,len(fields));sum:=0.0
+ for _,field:=range fields{v,err:=strconv.ParseFloat(field,64);if err!=nil||v<0||math.IsNaN(v)||math.IsInf(v,0){return nil};out=append(out,v);sum+=v}
+ if len(out)%2==1{out=append(out,out...);sum*=2}
+ if sum<=0{return nil};return out
+}
+
+func drawStyledPolyline(dst *image.RGBA,pts []image.Point,closed bool,c color.Color,width float64,s svgStyle) {
+ if c==nil||width<=0||len(pts)<2{return}
+ path:=append([]image.Point(nil),pts...);if closed&&len(path)>1&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
+ dash:=s.dashArray
+ if len(dash)==0 {for i:=0;i+1<len(path);i++{drawStrokeSegment(dst,float64(path[i].X),float64(path[i].Y),float64(path[i+1].X),float64(path[i+1].Y),c,width,s.lineCap)};if s.lineJoin=="round"{start,end:=1,len(path)-1;if closed{start=0;end=len(path)-1};for i:=start;i<end;i++{fillCircle(dst,float64(path[i].X),float64(path[i].Y),width/2,width/2,c)}};return}
+ total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
+ phase:=math.Mod(s.dashOffset,total);if phase<0{phase+=total}
+ idx:=0;for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
+ remain:=dash[idx]-phase;on:=idx%2==0
+ for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];dx,dy:=float64(b.X-a.X),float64(b.Y-a.Y);length:=math.Hypot(dx,dy);if length==0{continue};pos:=0.0
+  for pos<length-1e-9{if remain<=1e-9{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain<=1e-9{continue}}
+   step:=math.Min(remain,length-pos);if on{t0,t1:=pos/length,(pos+step)/length;drawStrokeSegment(dst,float64(a.X)+dx*t0,float64(a.Y)+dy*t0,float64(a.X)+dx*t1,float64(a.Y)+dy*t1,c,width,s.lineCap)}
+   pos+=step;remain-=step
+  }
+ }
+}
+
 func strokePixels(s svgStyle,m matrix) float64 { return s.strokeWidth*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)) }
 
 func ellipsePolygon(cx,cy,rx,ry float64,m matrix,segments int) []image.Point {
@@ -253,21 +280,21 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		pts:=make([]image.Point,4); coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
 		for i,p:=range coords {a,b:=m.point(p[0],p[1]);pts[i]=image.Pt(int(math.Round(a)),int(math.Round(b)))}
 		fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,pts[i].X,pts[i].Y,q.X,q.Y,c,strokePixels(s,m))}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=range pts{q:=pts[(i+1)%len(pts)];drawStyledPolyline(dst,[]image.Point{pts[i],q},false,c,strokePixels(s,m),s)}}
 	case "circle","ellipse":
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		pts:=ellipsePolygon(cx,cy,rx,ry,m,96)
 		fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i,p:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,p.X,p.Y,q.X,q.Y,c,strokePixels(s,m))}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i,p:=range pts{q:=pts[(i+1)%len(pts)];drawStyledPolyline(dst,[]image.Point{p,q},false,c,strokePixels(s,m),s)}}
 	case "line":
 		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
 		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m))
 	case "polygon","polyline":
 		pts:=parsePoints(n.attrs["points"]); for i,p:=range pts {x,y:=m.point(float64(p.X),float64(p.Y));pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
 		if n.name=="polygon" {fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=0;i+1<len(pts);i++{drawLine(dst,pts[i].X,pts[i].Y,pts[i+1].X,pts[i+1].Y,c,strokePixels(s,m))};if n.name=="polygon"&&len(pts)>2{drawLine(dst,pts[len(pts)-1].X,pts[len(pts)-1].Y,pts[0].X,pts[0].Y,c,strokePixels(s,m))}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=0;i+1<len(pts);i++{drawStyledPolyline(dst,pts,n.name=="polygon",c,strokePixels(s,m),s)};if n.name=="polygon"&&len(pts)>2{drawStyledPolyline(dst,pts,true,c,strokePixels(s,m),s)}}
 	case "path":
 		if err:=renderPathElement(dst,n,s,m);err!=nil{return err}
 	case "text","image","use","pattern","filter","mask","clipPath":
