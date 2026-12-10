@@ -261,3 +261,17 @@ func TestAffineDashMeasuredBeforeTransform(t *testing.T) {
  if img.RGBAAt(15,5).A!=0{t.Fatal("dash gap should remain empty after anisotropic transform")}
  if img.RGBAAt(26,5).A==0{t.Fatal("second dash should be visible")}
 }
+
+func TestAffineSquareCapsExtendOutwardAtBothEnds(t *testing.T) {
+ src:=[]byte(`<svg viewBox="0 0 20 10"><path d="M5 5 H15" fill="none" stroke="red" stroke-width="4" stroke-linecap="square"/></svg>`)
+ img,err:=Render(src,Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
+ if img.RGBAAt(3,5).A==0{t.Fatal("square start cap must extend before the first point")}
+ if img.RGBAAt(16,5).A==0{t.Fatal("square end cap must extend beyond the last point")}
+ if img.RGBAAt(2,5).A!=0||img.RGBAAt(17,5).A!=0{t.Fatal("square caps extended too far")}
+}
+
+func TestClosedAffineStrokeJoinsAtSeam(t *testing.T) {
+ src:=[]byte(`<svg viewBox="0 0 20 20"><path d="M5 5 L15 5 L15 15 L5 15 Z" fill="none" stroke="red" stroke-width="4" stroke-linejoin="round"/></svg>`)
+ img,err:=Render(src,Options{Width:20,Height:20});if err!=nil{t.Fatal(err)}
+ if img.RGBAAt(5,5).A==0{t.Fatal("closed-path seam join was not rasterized")}
+}
