@@ -368,7 +368,10 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
  if len(style.dashArray)>0 {
   runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
-  for _,run:=range runs { affineStrokeSolid(dst,run,false,col,width,solid,m) }
+  for _,run:=range runs {
+   runClosed:=closed&&len(runs)==1&&len(run)>2&&math.Hypot(run[0].x-run[len(run)-1].x,run[0].y-run[len(run)-1].y)<1e-8
+   affineStrokeSolid(dst,run,runClosed,col,width,solid,m)
+  }
   return
  }
  affineStrokeSolid(dst,pts,closed,col,width,style,m)
