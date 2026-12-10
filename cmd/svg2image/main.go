@@ -22,15 +22,22 @@ func run() error {
 		return fmt.Errorf("both -input and -output are required")
 	}
 	src, err := os.ReadFile(*input)
-	if err != nil { return fmt.Errorf("read input: %w", err) }
+	if err != nil {
+		return fmt.Errorf("read input: %w", err)
+	}
 	opts := svg2image.DefaultOptions()
-	if *width != 0 { opts.Width = *width }
-	if *height != 0 { opts.Height = *height }
+	opts.Width, opts.Height = *width, *height
 	kind := strings.TrimPrefix(strings.ToLower(*format), ".")
-	if kind == "" { kind = strings.TrimPrefix(strings.ToLower(filepath.Ext(*output)), ".") }
+	if kind == "" {
+		kind = strings.TrimPrefix(strings.ToLower(filepath.Ext(*output)), ".")
+	}
 	data, err := svg2image.Convert(src, kind, opts)
-	if err != nil { return err }
-	if err := os.WriteFile(*output, data, 0644); err != nil { return fmt.Errorf("write output: %w", err) }
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*output, data, 0644); err != nil {
+		return fmt.Errorf("write output: %w", err)
+	}
 	return nil
 }
 
