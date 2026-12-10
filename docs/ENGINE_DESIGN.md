@@ -38,3 +38,6 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 5. Add text layout and font abstractions without CGO.
 6. Add filters, masks, patterns, and embedded raster images with strict resource budgets.
 7. Build a specification-derived conformance fixture suite, fuzz targets, golden images, and benchmarks.
+
+## Affine stroke geometry
+Solid strokes are expanded into outline geometry in element-local coordinates and the outline vertices are then mapped through the complete affine matrix. This preserves the expected anisotropic behavior under non-uniform scale and shear instead of approximating stroke width with the square root of the matrix determinant. Dashed strokes still use the prior transformed-centerline path and are a known follow-up: dash measurement and phase must be made explicit in SVG user space before applying the affine transform.
