@@ -52,3 +52,6 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 ## License
 
 MIT
+
+### Affine stroke behavior
+Solid stroke outlines are constructed in local SVG coordinates and transformed as geometry. Non-uniform scaling therefore scales the stroke normal independently from the path tangent. Dashed strokes remain on the legacy approximation and are not yet fully affine-correct.
