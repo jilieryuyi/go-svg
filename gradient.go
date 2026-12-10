@@ -30,45 +30,90 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 }
 
 func parseGradients(root *svgNode) map[string]*svgGradient {
-	out:=make(map[string]*svgGradient)
-	var walk func(*svgNode)
-	walk=func(n *svgNode) {
-		if n.name=="linearGradient"||n.name=="radialGradient" {
-			id:=n.attrs["id"]
-			if id!="" {
-				g:=&svgGradient{id:id,kind:n.name,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,units:"objectBoundingBox",spread:"pad",transform:identity()}
-				if v:=n.attrs["gradientUnits"];v!="" {g.units=v}
-				if v:=n.attrs["spreadMethod"];v!="" {g.spread=v}
-				if v:=n.attrs["x1"];v!="" {g.x1=parseGradientNumber(v,0)}
-				if v:=n.attrs["cx"];v!="" {g.cx=parseGradientNumber(v,.5);g.fx=g.cx}
-				if v:=n.attrs["cy"];v!="" {g.cy=parseGradientNumber(v,.5);g.fy=g.cy}
-				if v:=n.attrs["r"];v!="" {g.r=parseGradientNumber(v,.5)}
-				if v:=n.attrs["fx"];v!="" {g.fx=parseGradientNumber(v,g.cx)}
-				if v:=n.attrs["fy"];v!="" {g.fy=parseGradientNumber(v,g.cy)}
-				if v:=n.attrs["y1"];v!="" {g.y1=parseGradientNumber(v,0)}
-				if v:=n.attrs["x2"];v!="" {g.x2=parseGradientNumber(v,1)}
-				if v:=n.attrs["y2"];v!="" {g.y2=parseGradientNumber(v,0)}
-				if v:=n.attrs["gradientTransform"];v!="" {if m,err:=parseTransformList(v);err==nil {g.transform=m}}
-				for _,child:=range n.children {if child.name=="stop" {
-					offset:=parseGradientNumber(child.attrs["offset"],0)
-					if offset<0 {offset=0};if offset>1 {offset=1}
-					raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
-					stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black};c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
-					opacity:=number(child.attrs["stop-opacity"],1)
-					if style:=child.attrs["style"];style!="" {for _,decl:=range strings.Split(style,";"){p:=strings.SplitN(decl,":",2);if len(p)!=2{continue};k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1]);switch k{case "stop-color":stopColor:=parseColor(v);if stopColor==nil {stopColor=color.Black};c=color.NRGBAModel.Convert(stopColor).(color.NRGBA);case "stop-opacity":opacity=number(v,1)}}}
-					if opacity<0 {opacity=0};if opacity>1 {opacity=1}
-					c.A=uint8(float64(c.A)*opacity+0.5)
-					if len(g.stops)>0&&offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset};g.stops=append(g.stops,gradientStop{offset,c})
-				}}
-				if len(g.stops)>0 {out[id]=g}
+	nodes:=make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect=func(n *svgNode) {
+		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" {
+			nodes[n.attrs["id"]]=n
+		}
+		for _,child:=range n.children { collect(child) }
+	}
+	collect(root)
+
+	resolved:=make(map[string]*svgGradient,len(nodes))
+	visiting:=make(map[string]bool)
+	var resolve func(string) *svgGradient
+	resolve=func(id string) *svgGradient {
+		if g,ok:=resolved[id];ok { return g }
+		n:=nodes[id]
+		if n==nil || visiting[id] { return nil }
+		visiting[id]=true
+		defer delete(visiting,id)
+
+		var parent *svgGradient
+		href:=strings.TrimSpace(n.attrs["href"])
+		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
+		parentID:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
+		if parentID!="" && parentID!=href { parent=resolve(parentID) }
+
+		kind:=n.name
+		if kind=="" && parent!=nil { kind=parent.kind }
+		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,units:"objectBoundingBox",spread:"pad",transform:identity() }
+		if parent!=nil {
+			g.kind=parent.kind
+			g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
+			g.cx,g.cy,g.r,g.fx,g.fy=parent.cx,parent.cy,parent.r,parent.fx,parent.fy
+			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
+			g.stops=append([]gradientStop(nil),parent.stops...)
+		}
+		if n.name=="linearGradient"||n.name=="radialGradient" { g.kind=n.name }
+		if v,ok:=n.attrs["gradientUnits"];ok { g.units=v }
+		if v,ok:=n.attrs["spreadMethod"];ok { g.spread=v }
+		if v,ok:=n.attrs["gradientTransform"];ok {
+			m,err:=parseTransformList(v);if err!=nil{return nil};g.transform=m
+		}
+		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy} {
+			if v,ok:=n.attrs[key];ok { *target=parseGradientNumber(v,*target) }
+		}
+		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx} }
+		if _,ok:=n.attrs["cy"];ok { if _,hasFY:=n.attrs["fy"];!hasFY {g.fy=g.cy} }
+		hasOwnStops:=false
+		for _,child:=range n.children { if child.name=="stop" {hasOwnStops=true;break} }
+		if hasOwnStops {
+			g.stops=nil
+			for _,child:=range n.children {
+				if child.name!="stop" {continue}
+				offset:=parseGradientNumber(child.attrs["offset"],0)
+				offset=math.Max(0,math.Min(1,offset))
+				if len(g.stops)>0 && offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset}
+				raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
+				stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black}
+				c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
+				opacity:=number(child.attrs["stop-opacity"],1)
+				if style:=child.attrs["style"];style!="" {
+					for _,decl:=range strings.Split(style,";") {
+						p:=strings.SplitN(decl,":",2);if len(p)!=2 {continue}
+						k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
+						switch k {
+						case "stop-color":
+							stopColor=parseColor(v);if stopColor==nil {stopColor=color.Black}
+							c=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
+						case "stop-opacity": opacity=number(v,1)
+						}
+					}
+				}
+				opacity=math.Max(0,math.Min(1,opacity))
+				c.A=uint8(float64(c.A)*opacity+0.5)
+				g.stops=append(g.stops,gradientStop{offset,c})
 			}
 		}
-		for _,c:=range n.children {walk(c)}
+		if len(g.stops)==0 { return nil }
+		resolved[id]=g
+		return g
 	}
-	walk(root)
-	return out
+	for id:=range nodes { resolve(id) }
+	return resolved
 }
-
 func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
 	if g==nil||len(g.stops)==0{return nil}
 	base:=m
