@@ -628,8 +628,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ {
 		for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
 			mi:=mask.PixOffset(x,y);li:=layer.PixOffset(x,y)
-			a:=uint32(mask.Pix[mi+3]);if a==0 {continue}
-			src:=color.RGBA{R:uint8(uint32(layer.Pix[li])*a/255),G:uint8(uint32(layer.Pix[li+1])*a/255),B:uint8(uint32(layer.Pix[li+2])*a/255),A:uint8(uint32(layer.Pix[li+3])*a/255)}
+			maskAlpha:=uint32(mask.Pix[mi+3]);layerAlpha:=uint32(layer.Pix[li+3])
+			if maskAlpha==0 || layerAlpha==0 {continue}
+			alpha:=uint8(layerAlpha*maskAlpha/255)
+			src:=color.NRGBA{
+				R:uint8(min(255,uint32(layer.Pix[li])*255/layerAlpha)),
+				G:uint8(min(255,uint32(layer.Pix[li+1])*255/layerAlpha)),
+				B:uint8(min(255,uint32(layer.Pix[li+2])*255/layerAlpha)),
+				A:alpha,
+			}
 			blend(dst,x,y,src)
 		}
 	}
