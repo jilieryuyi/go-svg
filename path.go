@@ -226,10 +226,10 @@ func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) {
 			if math.Abs(bb)>1e-14 {t:=-c/bb;if t>0&&t<1 {u:=1-t;b.addPoint(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y)}}
 			continue
 		}
-		d:=bb*bb-4*3*a*c
+		d:=bb*bb-4*a*c
 		if d<0 {continue}
 		root:=math.Sqrt(d)
-		for _,t:=range []float64{(-bb+root)/(6*a),(-bb-root)/(6*a)} {
+		for _,t:=range []float64{(-bb+root)/(2*a),(-bb-root)/(2*a)} {
 			if t<=0||t>=1 {continue}
 			u:=1-t
 			x:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x
