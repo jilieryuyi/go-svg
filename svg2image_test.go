@@ -44,6 +44,11 @@ func TestRotateTransform(t *testing.T) {
 	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(34,18).(color.RGBA).B==0 {t.Fatal("rotated rectangle missing")}
 }
+func TestRootPresentationAttributesAreInherited(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 10 10" fill="red"><g><rect width="10" height="10"/></g></svg>`)
+	img,err:=Render(src,Options{Width:10,Height:10});if err!=nil{t.Fatal(err)}
+	if img.At(5,5).(color.RGBA).R==0 {t.Fatal("root fill was not inherited")}
+}
 func TestPreserveAspectRatioNone(t *testing.T) {
 	src:=[]byte(`<svg viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="red"/></svg>`)
 	img,err:=Render(src,Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
