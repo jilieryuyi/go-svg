@@ -171,9 +171,16 @@ func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 	}
 }
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
-	if c==nil||width<=0{return}; dx:=float64(x1-x0);dy:=float64(y1-y0); steps:=int(math.Max(math.Abs(dx),math.Abs(dy))); radius:=max(0,int(math.Ceil(width/2)))
-	if steps==0 {fillCircle(dst,float64(x0),float64(y0),float64(radius+1),float64(radius+1),c);return}
-	for i:=0;i<=steps;i++ {t:=float64(i)/float64(steps); x:=int(math.Round(float64(x0)+dx*t)); y:=int(math.Round(float64(y0)+dy*t)); fillCircle(dst,float64(x),float64(y),float64(radius)+0.5,float64(radius)+0.5,c)}
+	if c==nil||width<=0{return}
+	dx:=float64(x1-x0);dy:=float64(y1-y0)
+	steps:=int(math.Max(math.Abs(dx),math.Abs(dy)))
+	radius:=math.Max(0.5,width/2)
+	if steps==0 {fillCircle(dst,float64(x0),float64(y0),radius,radius,c);return}
+	for i:=0;i<=steps;i++ {
+		t:=float64(i)/float64(steps)
+		x:=int(math.Round(float64(x0)+dx*t));y:=int(math.Round(float64(y0)+dy*t))
+		fillCircle(dst,float64(x),float64(y),radius,radius,c)
+	}
 }
 func parsePoints(s string) []image.Point {
 	f:=strings.FieldsFunc(strings.TrimSpace(s),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
