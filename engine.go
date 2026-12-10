@@ -596,7 +596,7 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
 	for _,p:=range paths {fillFloatPolygon(dst,transformFloatPoints(p,m),col)}
 }
-\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient) error {
+\nfunc renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
@@ -631,12 +631,24 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "path":
 		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
-	case "text","image","use","pattern","filter","mask","clipPath":
+	case "use":
+		href:=strings.TrimSpace(n.attrs["href"])
+		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
+		id:=strings.TrimPrefix(strings.Trim(href,`'" `),"#")
+		target:=ids[id]
+		if id!="" && target!=nil && !useStack[id] {
+			useStack[id]=true
+			useMatrix:=m.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)})
+			err:=renderNode(dst,target,s,useMatrix,gradients,ids,useStack)
+			delete(useStack,id)
+			if err!=nil{return err}
+		}
+	case "text","image","pattern","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
-	for _,child:=range n.children {if err:=renderNode(dst,child,s,m,gradients);err!=nil{return err}}
+	for _,child:=range n.children {if err:=renderNode(dst,child,s,m,gradients,ids,useStack);err!=nil{return err}}
 	return nil
 }
 
@@ -668,7 +680,13 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
-	gradients:=parseGradients(root)\n\tfor _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients);err!=nil{return 0,0,err}}
+	gradients:=parseGradients(root)
+	ids:=make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
+	collectIDs(root)
+	useStack:=make(map[string]bool)
+	for _,child:=range root.children {if err:=renderNode(dst,child,base,m,gradients,ids,useStack);err!=nil{return 0,0,err}}
 	return vw,vh,nil
 }
 
