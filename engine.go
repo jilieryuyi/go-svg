@@ -638,6 +638,18 @@ func nodeGeometryBounds(n *svgNode) (floatBounds,error) {
 	return b,nil
 }
 
+func clipGeometryNode(n *svgNode) *svgNode {
+	clone:=&svgNode{name:n.name,attrs:make(map[string]string,len(n.attrs)),children:make([]*svgNode,0,len(n.children))}
+	for k,v:=range n.attrs { if k!="stroke" { clone.attrs[k]=v } }
+	if raw:=clone.attrs["style"];raw!="" {
+		kept:=make([]string,0)
+		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="stroke"{continue};if strings.TrimSpace(decl)!=""{kept=append(kept,strings.TrimSpace(decl))} }
+		clone.attrs["style"]=strings.Join(kept,";")
+	}
+	for _,child:=range n.children { clone.children=append(clone.children,clipGeometryNode(child)) }
+	return clone
+}
+
 func nodeTransform(n *svgNode) (matrix,error) {
 	m:=identity()
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" { return parseTransformList(raw) }
@@ -669,7 +681,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
 		clipStyle:=svgStyle{fill:color.White,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-		for _,child:=range clip.children { if err:=renderNode(mask,child,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
 		return nil
