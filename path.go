@@ -175,7 +175,7 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  return out
 }
 
-func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
+func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*linearGradient) error {
  scale:=matrixMaxScale(m)
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
@@ -188,7 +188,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
   for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y}}
   floatPaths[pathIndex]=fp
  }
- fillFloatSubpaths(dst,floatPaths,fill,s.fillRule)
+ if s.fillRef!="" { if g:=gradients[s.fillRef];g!=nil { local:=make([]pathPoint,0);for _,sub:=range paths {local=append(local,sub.points...)};bounds:=localBounds(local);fillFloatSubpathsGradient(dst,floatPaths,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule) } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) } } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) }
  for pathIndex,sub:=range paths {
   if len(sub.points)==0||stroke==nil{continue}
   affineStrokePolygon(dst,sub.points,sub.closed,stroke,s.strokeWidth,s,m)
