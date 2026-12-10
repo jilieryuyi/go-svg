@@ -226,10 +226,10 @@ func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) {
 			if math.Abs(bb)>1e-14 {t:=-c/bb;if t>0&&t<1 {u:=1-t;b.addPoint(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y)}}
 			continue
 		}
-		d:=bb*bb-4*a*c
+		d:=bb*bb-12*a*c
 		if d<0 {continue}
 		root:=math.Sqrt(d)
-		for _,t:=range []float64{(-bb+root)/(2*a),(-bb-root)/(2*a)} {
+		for _,t:=range []float64{(-bb+root)/(6*a),(-bb-root)/(6*a)} {
 			if t<=0||t>=1 {continue}
 			u:=1-t
 			x:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x
@@ -280,9 +280,60 @@ func exactPathBounds(data string) (floatBounds,error) {
 		case 'A':
 			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
-			end:=point(v[5],v[6]);bounds.addPoint(x,y);for _,p:=range arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,0.0001){bounds.addPoint(p.x,p.y)};x,y=end.x,end.y;lastWasC,lastWasQ=false,false
+			end:=point(v[5],v[6]);exactArcBounds(&bounds,pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1);x,y=end.x,end.y;lastWasC,lastWasQ=false,false
 		}
 		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
 	}
 	return bounds,nil
+}
+
+func normalizeAngle(a float64) float64 {
+	for a<0 {a+=2*math.Pi}
+	for a>=2*math.Pi {a-=2*math.Pi}
+	return a
+}
+
+func angleWithinSweep(angle,start,delta float64) bool {
+	const eps=1e-10
+	if delta>=0 {return normalizeAngle(angle-start)<=delta+eps}
+	return normalizeAngle(start-angle)<=-delta+eps
+}
+
+// exactArcBounds computes the extrema of an SVG elliptical arc from its
+// center parameterization, rather than approximating the arc with line segments.
+func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) {
+	bounds.addPoint(start.x,start.y);bounds.addPoint(end.x,end.y)
+	if rx==0||ry==0||(math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12) {return}
+	phi:=rotation*math.Pi/180;cp,sp:=math.Cos(phi),math.Sin(phi)
+	dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
+	xp:=cp*dx+sp*dy;yp:=-sp*dx+cp*dy
+	rx,ry=math.Abs(rx),math.Abs(ry)
+	lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
+	if lambda>1 {scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
+	num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
+	den:=rx*rx*yp*yp+ry*ry*xp*xp
+	coef:=0.0
+	if den>0 {coef=math.Sqrt(math.Max(0,num/den))}
+	if largeArc==sweep {coef=-coef}
+	cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
+	cx:=cp*cxp-sp*cyp+(start.x+end.x)/2
+	cy:=sp*cxp+cp*cyp+(start.y+end.y)/2
+	ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry
+	vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
+	theta:=math.Atan2(uy,ux)
+	delta:=math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)
+	if !sweep&&delta>0 {delta-=2*math.Pi}
+	if sweep&&delta<0 {delta+=2*math.Pi}
+	candidates:=[]float64{
+		math.Atan2(-sp*ry,cp*rx),
+		math.Atan2(-sp*ry,cp*rx)+math.Pi,
+		math.Atan2(cp*ry,sp*rx),
+		math.Atan2(cp*ry,sp*rx)+math.Pi,
+	}
+	for _,a:=range candidates {
+		if !angleWithinSweep(a,theta,delta) {continue}
+		x:=cx+cp*rx*math.Cos(a)-sp*ry*math.Sin(a)
+		y:=cy+sp*rx*math.Cos(a)+cp*ry*math.Sin(a)
+		bounds.addPoint(x,y)
+	}
 }
