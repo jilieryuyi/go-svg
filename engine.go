@@ -371,8 +371,8 @@ func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color
  if len(dash)==0 {
   for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];drawStrokeSegment(dst,a.x,a.y,b.x,b.y,c,width,"butt")}
   if !closed{drawFloatStrokeCap(dst,path[0],path[1],c,width,s.lineCap);drawFloatStrokeCap(dst,path[len(path)-1],path[len(path)-2],c,width,s.lineCap)}
-  for i:=1;i<len(path)-1;i++{a,b,d:=path[i-1],path[i],path[i+1];drawStrokeJoin(dst,image.Pt(int(math.Round(a.x)),int(math.Round(a.y))),image.Pt(int(math.Round(b.x)),int(math.Round(b.y))),image.Pt(int(math.Round(d.x)),int(math.Round(d.y))),c,width,s.lineJoin,s.miterLimit)}
-  if closed&&len(path)>3{a,b,d:=path[len(path)-2],path[0],path[1];drawStrokeJoin(dst,image.Pt(int(math.Round(a.x)),int(math.Round(a.y))),image.Pt(int(math.Round(b.x)),int(math.Round(b.y))),image.Pt(int(math.Round(d.x)),int(math.Round(d.y))),c,width,s.lineJoin,s.miterLimit)}
+  for i:=1;i<len(path)-1;i++{drawFloatStrokeJoin(dst,path[i-1],path[i],path[i+1],c,width,s.lineJoin,s.miterLimit)}
+  if closed&&len(path)>3{drawFloatStrokeJoin(dst,path[len(path)-2],path[0],path[1],c,width,s.lineJoin,s.miterLimit)}
   return
  }
  total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
