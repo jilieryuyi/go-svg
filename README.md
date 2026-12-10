@@ -10,7 +10,7 @@ PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RG
 
 The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/A/Z commands), basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
 
-This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`). Gradients, clipping, text, and filters remain planned as independent engine milestones.
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, and alpha compositing. Gradients, clipping, text, and filters remain planned as independent engine milestones.
 
 ## Install
 
@@ -42,10 +42,10 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 ## Development direction
 
-1. Complete elliptical arc (`A`) path commands and SVG fill-rule semantics.
-2. Complete `preserveAspectRatio` behavior and transformed ellipse/stroke geometry.
-3. Add stroke joins/caps, fill rules, and antialiasing.
-4. Add gradients, clipping, and compositing.
+1. Improve curve flattening tolerance and validate SVG path edge cases.
+2. Improve non-uniform transform stroke scaling and transformed primitive coverage.
+3. Add stroke joins/caps, dash arrays, and antialiasing.
+4. Add gradients, clipping, and group compositing.
 5. Add text shaping and font handling.
 6. Expand conformance fixtures and fuzz testing.
 
