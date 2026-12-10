@@ -83,7 +83,24 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 	if g.units=="objectBoundingBox" { // percentages and unit coordinates share the normalized box.
 	} 
 	t:=0.0
-	if g.kind=="radialGradient" { if g.r<=0{return nil}; t=math.Hypot(lx-g.fx,ly-g.fy)/g.r } else { dx,dy:=x2-x1,y2-y1;den:=dx*dx+dy*dy;if den>1e-20 {t=((lx-x1)*dx+(ly-y1)*dy)/den} }
+	if g.kind=="radialGradient" {
+		if g.r<=0{return nil}
+		dx,dy:=lx-g.fx,ly-g.fy
+		a:=dx*dx+dy*dy
+		if a>1e-20 {
+			fcx,fcy:=g.fx-g.cx,g.fy-g.cy
+			b:=2*(dx*fcx+dy*fcy)
+			c:=fcx*fcx+fcy*fcy-g.r*g.r
+			disc:=b*b-4*a*c
+			if disc>=0 {
+				hit:=(-b+math.Sqrt(disc))/(2*a)
+				if hit>1e-20 {t=1/hit}
+			}
+		}
+	} else {
+		dx,dy:=x2-x1,y2-y1;den:=dx*dx+dy*dy
+		if den>1e-20 {t=((lx-x1)*dx+(ly-y1)*dy)/den}
+	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
 	if t<=g.stops[0].offset{return g.stops[0].col}
 	for i:=1;i<len(g.stops);i++ {a,b:=g.stops[i-1],g.stops[i];if t<=b.offset {span:=b.offset-a.offset;u:=0.0;if span>0{u=(t-a.offset)/span};return color.NRGBA{lerp8(a.col.R,b.col.R,u),lerp8(a.col.G,b.col.G,u),lerp8(a.col.B,b.col.B,u),lerp8(a.col.A,b.col.A,u)}}}
