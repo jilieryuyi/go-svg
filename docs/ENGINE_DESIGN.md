@@ -14,7 +14,7 @@ SVG bytes
   -> viewport and presentation-style resolution
   -> geometry/path parsing
   -> affine coordinate mapping
-  -> scan conversion and stroke rasterization
+  -> subpixel coverage scan conversion and stroke rasterization
   -> image.RGBA
   -> PNG / JPEG / GIF / BMP encoder
 ```
@@ -24,15 +24,15 @@ SVG bytes
 - The element tree stores attributes and child order; unsupported rendering elements return ErrUnsupportedElement.
 - Primitive geometry includes rectangles, circles, ellipses, lines, polygons, and polylines.
 - Path parsing supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative forms. Cubic and quadratic curves use recursive de Casteljau subdivision with a geometric flatness tolerance and a hard recursion bound; elliptical arcs use bounded angular subdivision.
-- Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, fill, stroke line caps (butt/round/square), joins (miter/round/bevel), dash arrays and offsets, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
+- Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, 4x4 subpixel coverage for primitive/path fills and stroke segments, fill, stroke line caps (butt/round/square), joins (miter/round/bevel), dash arrays and offsets, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
 - Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
 ## Deliberate gaps
-This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, antialiasing, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
+This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
 
 ## Next implementation order
 1. Improve path grammar edge cases, robust number tokenization, and arc subdivision tolerance.
-2. Improve non-uniform transformed stroke geometry and add antialiased scan conversion.
+2. Improve non-uniform transformed stroke geometry and optimize adaptive coverage sampling.
 3. Improve stroke joins, dash continuity on closed paths, and validate stroke behavior against specification-derived fixtures.
 4. Add gradient paint servers and clipping.
 5. Add text layout and font abstractions without CGO.
