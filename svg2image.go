@@ -40,6 +40,8 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if opts.MaxInputBytes<=0{opts.MaxInputBytes=16<<20}
 	if int64(len(src))>opts.MaxInputBytes{return nil,ErrInputTooLarge}
 	if opts.Width<0||opts.Height<0{return nil,ErrInvalidSize}
+	w,h:=opts.Width,opts.Height
+	if w==0&&h==0{w,h=256,256}
 	root, e := parseSVG(bytes.NewReader(src))
 	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
 	vb := strings.Fields(strings.ReplaceAll(root.attrs["viewBox"], ",", " "))
