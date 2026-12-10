@@ -187,14 +187,30 @@ func fillCircle(dst *image.RGBA,cx,cy,rx,ry float64,c color.Color) {
 }
 func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 	if c==nil||len(pts)<3{return}
-	minY,maxY:=pts[0].Y,pts[0].Y; for _,p:=range pts[1:] {if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}
-	minY=max(minY,dst.Bounds().Min.Y); maxY=min(maxY,dst.Bounds().Max.Y-1)
-	for y:=minY;y<=maxY;y++ {
-		xs:=make([]float64,0,len(pts))
-		for i,p:=range pts { q:=pts[(i+1)%len(pts)]; if p.Y==q.Y {continue}; if y>=min(p.Y,q.Y)&&y<max(p.Y,q.Y) { xs=append(xs,float64(p.X)+(float64(y-p.Y))*float64(q.X-p.X)/float64(q.Y-p.Y)) } }
-		for i:=1;i<len(xs);i++ { for j:=i;j>0&&xs[j]<xs[j-1];j-- {xs[j],xs[j-1]=xs[j-1],xs[j]} }
-		for i:=0;i+1<len(xs);i+=2 { a:=max(dst.Bounds().Min.X,int(math.Ceil(xs[i]))); b:=min(dst.Bounds().Max.X-1,int(math.Floor(xs[i+1]))); for x:=a;x<=b;x++ {blend(dst,x,y,c)} }
-	}
+	minX,maxX:=pts[0].X,pts[0].X
+	minY,maxY:=pts[0].Y,pts[0].Y
+	for _,p:=range pts[1:]{if p.X<minX{minX=p.X};if p.X>maxX{maxX=p.X};if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}
+	minX=max(minX,dst.Bounds().Min.X);maxX=min(maxX,dst.Bounds().Max.X-1)
+	minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y-1)
+	const samples=4
+	const total=samples*samples
+	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{
+		hits:=0
+		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
+			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;inside:=false
+				for i,a:=range pts{b:=pts[(i+1)%len(pts)];if (float64(a.Y)>py)!=(float64(b.Y)>py){cross:=float64(b.X-a.X)*(py-float64(a.Y))/float64(b.Y-a.Y)+float64(a.X);if px<cross{inside=!inside}}}
+				if inside{hits++}
+			}
+		}
+		if hits>0{blendCoverage(dst,x,y,c,float64(hits)/total)}
+	}}
+}
+
+func blendCoverage(dst *image.RGBA,x,y int,c color.Color,coverage float64) {
+	if c==nil||coverage<=0||!image.Pt(x,y).In(dst.Bounds()){return}
+	n:=color.NRGBAModel.Convert(c).(color.NRGBA)
+	n.A=uint8(float64(n.A)*math.Min(1,coverage)+0.5)
+	blend(dst,x,y,n)
 }
 
 func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule string) {
@@ -216,14 +232,27 @@ func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule st
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) { drawStrokeSegment(dst,float64(x0),float64(y0),float64(x1),float64(y1),c,width,"round") }
 func drawStrokeSegment(dst *image.RGBA,x0,y0,x1,y1 float64,c color.Color,width float64,capStyle string) {
 	if c==nil||width<=0{return}
-	dx:=x1-x0;dy:=y1-y0;length:=math.Hypot(dx,dy);radius:=math.Max(0.5,width/2)
-	if length==0 {if capStyle=="round"{fillCircle(dst,x0,y0,radius,radius,c)};return}
+	dx,dy:=x1-x0,y1-y0;length:=math.Hypot(dx,dy);radius:=width/2
+	if length==0{if capStyle=="round"{fillCircle(dst,x0,y0,radius,radius,c)};return}
 	ux,uy:=dx/length,dy/length
 	extend:=0.0;if capStyle=="square"{extend=radius}
-	minX:=max(dst.Bounds().Min.X,int(math.Floor(math.Min(x0,x1)-radius-extend)));maxX:=min(dst.Bounds().Max.X-1,int(math.Ceil(math.Max(x0,x1)+radius+extend)))
-	minY:=max(dst.Bounds().Min.Y,int(math.Floor(math.Min(y0,y1)-radius-extend)));maxY:=min(dst.Bounds().Max.Y-1,int(math.Ceil(math.Max(y0,y1)+radius+extend)))
-	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{px:=float64(x)+0.5-x0;py:=float64(y)+0.5-y0;along:=px*ux+py*uy;perp:=math.Abs(px*uy-py*ux);if capStyle=="square"{if along < -radius||along>length+radius{continue}}else if capStyle=="round"{if along<0{if math.Hypot(px,py)<=radius{blend(dst,x,y,c)};continue};if along>length{if math.Hypot(float64(x)+0.5-x1,float64(y)+0.5-y1)<=radius{blend(dst,x,y,c)};continue}}else if along<0||along>length{continue};if perp<=radius{blend(dst,x,y,c)}}}
+	minX:=max(dst.Bounds().Min.X,int(math.Floor(math.Min(x0,x1)-radius-extend-1)));maxX:=min(dst.Bounds().Max.X-1,int(math.Ceil(math.Max(x0,x1)+radius+extend+1)))
+	minY:=max(dst.Bounds().Min.Y,int(math.Floor(math.Min(y0,y1)-radius-extend-1)));maxY:=min(dst.Bounds().Max.Y-1,int(math.Ceil(math.Max(y0,y1)+radius+extend+1)))
+	const samples=4
+	const total=samples*samples
+	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
+		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
+			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;rx,ry:=px-x0,py-y0;along:=rx*ux+ry*uy;perp:=math.Abs(rx*uy-ry*ux);inside:=false
+				if capStyle=="round"{if along<0{inside:=math.Hypot(rx,ry)<=radius;_ = inside}else if along>length{inside=math.Hypot(px-x1,py-y1)<=radius}else{inside=perp<=radius}
+				}else if capStyle=="square"{inside=along>=-radius&&along<=length+radius&&perp<=radius
+				}else{inside=along>=0&&along<=length&&perp<=radius}
+				if inside{hits++}
+			}
+		}
+		if hits>0{blendCoverage(dst,x,y,c,float64(hits)/total)}
+	}}
 }
+
 func parsePoints(s string) []image.Point {
 	f:=strings.FieldsFunc(strings.TrimSpace(s),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
 	out:=make([]image.Point,0,len(f)/2); for i:=0;i+1<len(f);i+=2 {x,e1:=strconv.ParseFloat(f[i],64);y,e2:=strconv.ParseFloat(f[i+1],64);if e1==nil&&e2==nil{out=append(out,image.Pt(int(math.Round(x)),int(math.Round(y))))}}
