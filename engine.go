@@ -347,8 +347,20 @@ func parseFloatPoints(raw string) []pathPoint {
  return out
 }
 
+func adaptiveEllipseSegments(rx,ry float64,m matrix) int {
+ radius:=math.Max(math.Abs(rx),math.Abs(ry))*matrixMaxScale(m)
+ if radius<=0.25||math.IsNaN(radius)||math.IsInf(radius,0){return 12}
+ // Bound the transformed circle's sagitta to a quarter output pixel.
+ angle:=math.Acos(math.Max(-1,math.Min(1,1-0.25/radius)))
+ if angle<=0||math.IsNaN(angle){return 4096}
+ n:=int(math.Ceil(math.Pi/angle))
+ return min(4096,max(12,n))
+}
+
 func ellipseFloatPolygon(cx,cy,rx,ry float64,m matrix,segments int) []pathPoint {
- if segments<12{segments=12};out:=make([]pathPoint,segments)
+ if segments<=0{segments=adaptiveEllipseSegments(rx,ry,m)}
+ if segments<12{segments=12}
+ out:=make([]pathPoint,segments)
  for i:=0;i<segments;i++{a:=2*math.Pi*float64(i)/float64(segments);x,y:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));out[i]=pathPoint{x,y}}
  return out
 }
@@ -554,7 +566,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
-		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),96)
+		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		pts:=transformFloatPoints(local,m)
 		fillFloatPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
