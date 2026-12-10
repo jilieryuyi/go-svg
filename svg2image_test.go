@@ -44,6 +44,16 @@ func TestRotateTransform(t *testing.T) {
 	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(34,18).(color.RGBA).B==0 {t.Fatal("rotated rectangle missing")}
 }
+func TestPreserveAspectRatioNone(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="red"/></svg>`)
+	img,err:=Render(src,Options{Width:20,Height:10});if err!=nil{t.Fatal(err)}
+	if img.At(1,5).(color.RGBA).R==0||img.At(18,5).(color.RGBA).R==0 {t.Fatal("none should stretch to the full output viewport")}
+}
+func TestRotatedEllipse(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="6" ry="2" transform="rotate(90 10 10)" fill="blue"/></svg>`)
+	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(20,10).(color.RGBA).B==0 {t.Fatal("rotated ellipse geometry missing")}
+}
 func TestEllipticalArcPathCommand(t *testing.T) {
 	src:=[]byte(`<svg viewBox="0 0 20 20"><path d="M2 10 A8 8 0 0 1 18 10" fill="none" stroke="red" stroke-width="1"/></svg>`)
 	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
