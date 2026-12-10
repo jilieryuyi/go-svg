@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"image/color"
+	"image"
 	"image/png"
 	"math"
 	"testing"
@@ -125,4 +126,25 @@ func FuzzParseTransformList(f *testing.F) {
 func FuzzRenderBounded(f *testing.F) {
 	for _,seed:=range []string{testSVG,`<svg viewBox="0 0 10 10"><path d="M0 0 A5 5 0 1 1 10 10"/></svg>`,`<svg><g transform="rotate(45)"><circle r="4"/></g></svg>`}{f.Add([]byte(seed))}
 	f.Fuzz(func(t *testing.T,data []byte){if len(data)>1<<16{return};opts:=Options{Width:64,Height:64,MaxInputBytes:1<<16,MaxPixels:4096};_,_ = Render(data,opts)})
+}
+
+func TestStrokeLineCaps(t *testing.T) {
+ for _,tc:=range []struct{name string;cap string;outside bool}{{"butt","butt",false},{"square","square",true},{"round","round",true}} {
+  img:=image.NewRGBA(image.Rect(0,0,24,12));style:=svgStyle{lineCap:tc.cap,lineJoin:"miter"}
+  drawStyledPolyline(img,[]image.Point{{6,6},{18,6}},false,color.RGBA{255,0,0,255},4,style)
+  got:=img.RGBAAt(4,6).A!=0
+  if got!=tc.outside{t.Fatalf("%s cap outside pixel=%v want %v",tc.name,got,tc.outside)}
+ }
+}
+func TestStrokeDashArray(t *testing.T) {
+ dash:=parseDashArray("4 3")
+ if len(dash)!=2||dash[0]!=4||dash[1]!=3{t.Fatalf("unexpected dash pattern: %v",dash)}
+ img:=image.NewRGBA(image.Rect(0,0,24,10))
+ style:=svgStyle{lineCap:"butt",dashArray:dash}
+ drawStyledPolyline(img,[]image.Point{{1,5},{22,5}},false,color.RGBA{0,0,255,255},2,style)
+ if img.RGBAAt(2,5).A==0||img.RGBAAt(7,5).A!=0||img.RGBAAt(9,5).A==0{t.Fatal("dash pattern was not applied continuously")}
+}
+func TestOddStrokeDashArrayRepeats(t *testing.T) {
+ dash:=parseDashArray("2,3,4")
+ if len(dash)!=6{t.Fatalf("odd dash list must repeat: %v",dash)}
 }
