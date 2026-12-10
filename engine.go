@@ -613,7 +613,6 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
-		pts:=transformFloatPoints(local,m)
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "circle","ellipse":
@@ -621,14 +620,13 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
-		pts:=transformFloatPoints(local,m)
 		fillShape(dst,[][]pathPoint{pts},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "line":
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
 		affineStrokePolygon(dst,local,false,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)
 	case "polygon","polyline":
-		local:=parseFloatPoints(n.attrs["points"]);pts:=transformFloatPoints(local,m)
+		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
 		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "path":
