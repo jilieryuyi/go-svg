@@ -221,6 +221,26 @@ func blendCoverage(dst *image.RGBA,x,y int,c color.Color,coverage float64) {
 	blend(dst,x,y,n)
 }
 
+func fillFloatSubpaths(dst *image.RGBA, paths [][]pathPoint, c color.Color, rule string) {
+ if c == nil { return }
+ minX,minY := float64(dst.Bounds().Max.X),float64(dst.Bounds().Max.Y)
+ maxX,maxY := float64(dst.Bounds().Min.X),float64(dst.Bounds().Min.Y)
+ for _, pts := range paths { for _, p := range pts { minX=math.Min(minX,p.x); maxX=math.Max(maxX,p.x); minY=math.Min(minY,p.y); maxY=math.Max(maxY,p.y) } }
+ x0:=max(dst.Bounds().Min.X,int(math.Floor(minX))); x1:=min(dst.Bounds().Max.X-1,int(math.Ceil(maxX)))
+ y0:=max(dst.Bounds().Min.Y,int(math.Floor(minY))); y1:=min(dst.Bounds().Max.Y-1,int(math.Ceil(maxY)))
+ const samples=4
+ const total=samples*samples
+ for y:=y0;y<=y1;y++ { for x:=x0;x<=x1;x++ { hits:=0
+  for sy:=0;sy<samples;sy++ { py:=float64(y)+(float64(sy)+0.5)/samples
+   for sx:=0;sx<samples;sx++ { px:=float64(x)+(float64(sx)+0.5)/samples; winding:=0; crossings:=0
+    for _,pts:=range paths { if len(pts)<2 {continue}; for i,a:=range pts { b:=pts[(i+1)%len(pts)]; if (a.y>py)==(b.y>py) {continue}; ix:=a.x+(py-a.y)*(b.x-a.x)/(b.y-a.y); if ix>px {crossings++;if b.y>a.y {winding++} else {winding--}} } }
+    inside:=winding!=0; if rule=="evenodd" {inside=crossings%2==1}; if inside {hits++}
+   }
+  }
+  if hits>0 {blendCoverage(dst,x,y,c,float64(hits)/total)}
+ } }
+}
+
 func fillSubpaths(dst *image.RGBA,paths [][]image.Point,c color.Color,rule string) {
 	if c==nil{return}
 	minX,minY:=dst.Bounds().Max.X,dst.Bounds().Max.Y
