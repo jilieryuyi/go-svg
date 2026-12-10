@@ -246,3 +246,18 @@ func TestStrokeWidthUsesFullAffineTransform(t *testing.T) {
  if horizontal<1||horizontal>3{t.Fatalf("horizontal stroke thickness=%d, want about 2 pixels",horizontal)}
  if vertical<6||vertical>10{t.Fatalf("vertical stroke thickness=%d, want about 8 pixels",vertical)}
 }
+
+func TestAffineStrokeOverlapsCompositeOnce(t *testing.T) {
+ src:=[]byte("<svg viewBox=\"0 0 20 20\"><polyline points=\"3,16 10,3 17,16\" fill=\"none\" stroke=\"red\" stroke-opacity=\"0.5\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>")
+ img,err:=Render(src,Options{Width:20,Height:20});if err!=nil{t.Fatal(err)}
+ a:=img.RGBAAt(10,3).A
+ if a<110||a>145{t.Fatalf("join alpha=%d, want approximately 128 without overdraw",a)}
+}
+
+func TestAffineDashMeasuredBeforeTransform(t *testing.T) {
+ src:=[]byte("<svg viewBox=\"0 0 50 12\"><g transform=\"scale(4 1)\"><line x1=\"1\" y1=\"5\" x2=\"11\" y2=\"5\" stroke=\"blue\" stroke-width=\"2\" stroke-dasharray=\"2 2\"/></g></svg>")
+ img,err:=Render(src,Options{Width:50,Height:12});if err!=nil{t.Fatal(err)}
+ if img.RGBAAt(6,5).A==0{t.Fatal("first dash should be visible")}
+ if img.RGBAAt(15,5).A!=0{t.Fatal("dash gap should remain empty after anisotropic transform")}
+ if img.RGBAAt(26,5).A==0{t.Fatal("second dash should be visible")}
+}
