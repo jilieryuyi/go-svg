@@ -24,7 +24,7 @@ SVG bytes
 - The element tree stores attributes and child order; unsupported rendering elements return ErrUnsupportedElement.
 - Primitive geometry includes rectangles, circles, ellipses, lines, polygons, and polylines.
 - Path parsing supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative forms. Cubic and quadratic curves use recursive de Casteljau subdivision with a geometric flatness tolerance and a hard recursion bound; elliptical arcs use bounded angular subdivision.
-- Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, 4x4 subpixel coverage for primitive fills and stroke segments; Path fill scan conversion retains float64 transformed coordinates, fill, stroke line caps (butt/round/square), joins (miter/round/bevel), dash arrays and offsets, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
+- Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, 4x4 subpixel coverage for primitive fills and stroke segments; Path fill and centerline stroke geometry retain float64 transformed coordinates through rasterization, fill, stroke line caps (butt/round/square), joins (miter/round/bevel), dash arrays and offsets, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
 - Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
 ## Deliberate gaps
