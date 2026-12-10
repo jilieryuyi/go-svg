@@ -275,3 +275,12 @@ func TestClosedAffineStrokeJoinsAtSeam(t *testing.T) {
  img,err:=Render(src,Options{Width:20,Height:20});if err!=nil{t.Fatal(err)}
  if img.RGBAAt(5,5).A==0{t.Fatal("closed-path seam join was not rasterized")}
 }
+
+func TestEllipseTessellationAdaptsToOutputScale(t *testing.T) {
+ small:=adaptiveEllipseSegments(10,10,identity())
+ large:=adaptiveEllipseSegments(1000,1000,identity())
+ stretched:=adaptiveEllipseSegments(100,10,matrix{a:8,d:1})
+ if small<12||large<=small{t.Fatalf("expected larger ellipses to receive more segments: small=%d large=%d",small,large)}
+ if stretched<=adaptiveEllipseSegments(100,10,identity()){t.Fatal("ellipse tessellation did not account for affine output scale")}
+ if large>4096{t.Fatalf("segment limit exceeded: %d",large)}
+}
