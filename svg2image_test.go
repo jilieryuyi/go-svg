@@ -11,62 +11,21 @@ import (
 const testSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10"><rect width="20" height="10" fill="#ff0000"/></svg>`
 
 func TestRenderAndAspectRatio(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Width, opts.Height = 40, 0
-	img, err := Render([]byte(testSVG), opts)
-	if err != nil { t.Fatal(err) }
-	if got := img.Bounds().Dx(); got != 40 { t.Fatalf("width = %d", got) }
-	if got := img.Bounds().Dy(); got != 20 { t.Fatalf("height = %d, want 20", got) }
-	r, g, b, a := img.At(10, 10).RGBA()
-	if r < 0xff00 || g != 0 || b != 0 || a < 0xff00 { t.Fatalf("unexpected pixel: %04x %04x %04x %04x", r,g,b,a) }
+	opts:=DefaultOptions();opts.Width,opts.Height=40,0
+	img,err:=Render([]byte(testSVG),opts);if err!=nil{t.Fatal(err)}
+	if img.Bounds().Dx()!=40||img.Bounds().Dy()!=20{t.Fatalf("bounds=%v",img.Bounds())}
+	r,g,b,a:=img.At(10,10).RGBA();if r<0xff00||g!=0||b!=0||a<0xff00{t.Fatalf("pixel=%04x %04x %04x %04x",r,g,b,a)}
 }
-
-func TestConvertPNG(t *testing.T) {
-	data, err := ToPNG([]byte(testSVG), 20, 10)
-	if err != nil { t.Fatal(err) }
-	img, err := png.Decode(bytes.NewReader(data))
-	if err != nil { t.Fatal(err) }
-	if img.Bounds().Dx() != 20 || img.Bounds().Dy() != 10 { t.Fatalf("unexpected bounds: %v", img.Bounds()) }
+func TestPrimitiveShapes(t *testing.T){
+	src:=[]byte(`<svg viewBox="0 0 40 20"><circle cx="8" cy="8" r="5" fill="blue"/><ellipse cx="24" cy="8" rx="6" ry="4" fill="red"/><polygon points="5,15 15,15 10,19" fill="green"/></svg>`)
+	img,err:=Render(src,Options{Width:80,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(16,16).(color.RGBA).B==0 {t.Fatal("circle was not rasterized")}
+	if img.At(48,16).(color.RGBA).R==0 {t.Fatal("ellipse was not rasterized")}
 }
-
-func TestInputLimitsAndEmptyInput(t *testing.T) {
-	opts := DefaultOptions()
-	opts.MaxInputBytes = 4
-	if _, err := Render([]byte(testSVG), opts); !errors.Is(err, ErrInputTooLarge) { t.Fatalf("got %v", err) }
-	if _, err := Render([]byte("  "), opts); !errors.Is(err, ErrEmptySVG) { t.Fatalf("got %v", err) }
-}
-
-func TestBackground(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Width, opts.Height = 20, 10
-	opts.Background = color.White
-	img, err := Render([]byte(testSVG), opts)
-	if err != nil { t.Fatal(err) }
-	if _, _, _, a := img.At(0,0).RGBA(); a == 0 { t.Fatal("expected opaque output") }
-}
-
-
-func TestConvertRejectsUnsupportedFormatBeforeParsing(t *testing.T) {
-	_, err := Convert([]byte("<not-svg"), " tiff ", DefaultOptions())
-	if !errors.Is(err, ErrUnsupportedFormat) {
-		t.Fatalf("got %v, want ErrUnsupportedFormat", err)
-	}
-}
-
-func TestRenderReaderEnforcesInputLimit(t *testing.T) {
-	opts := DefaultOptions()
-	opts.MaxInputBytes = 8
-	_, err := RenderReader(bytes.NewBufferString(testSVG), opts)
-	if !errors.Is(err, ErrInputTooLarge) {
-		t.Fatalf("got %v, want ErrInputTooLarge", err)
-	}
-}
-
-func TestConvertReaderEnforcesInputLimit(t *testing.T) {
-	opts := DefaultOptions()
-	opts.MaxInputBytes = 8
-	_, err := ConvertReader(bytes.NewBufferString(testSVG), "png", opts)
-	if !errors.Is(err, ErrInputTooLarge) {
-		t.Fatalf("got %v, want ErrInputTooLarge", err)
-	}
-}
+func TestConvertPNG(t *testing.T){data,err:=ToPNG([]byte(testSVG),20,10);if err!=nil{t.Fatal(err)};img,err:=png.Decode(bytes.NewReader(data));if err!=nil{t.Fatal(err)};if img.Bounds().Dx()!=20||img.Bounds().Dy()!=10{t.Fatalf("bounds=%v",img.Bounds())}}
+func TestInputLimitsAndEmptyInput(t *testing.T){opts:=DefaultOptions();opts.MaxInputBytes=4;if _,err:=Render([]byte(testSVG),opts);!errors.Is(err,ErrInputTooLarge){t.Fatalf("got %v",err)};if _,err:=Render([]byte("  "),opts);!errors.Is(err,ErrEmptySVG){t.Fatalf("got %v",err)}}
+func TestBackground(t *testing.T){opts:=DefaultOptions();opts.Width,opts.Height=20,10;opts.Background=color.White;img,err:=Render([]byte(testSVG),opts);if err!=nil{t.Fatal(err)};if _,_,_,a:=img.At(0,0).RGBA();a==0{t.Fatal("expected opaque output")}}
+func TestUnsupportedElement(t *testing.T){_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>`),Options{Width:10,Height:10});if !errors.Is(err,ErrUnsupportedElement){t.Fatalf("got %v",err)}}
+func TestReaderLimit(t *testing.T){opts:=DefaultOptions();opts.MaxInputBytes=8;if _,err:=RenderReader(bytes.NewBufferString(testSVG),opts);!errors.Is(err,ErrInputTooLarge){t.Fatalf("got %v",err)};if _,err:=ConvertReader(bytes.NewBufferString(testSVG),"png",opts);!errors.Is(err,ErrInputTooLarge){t.Fatalf("got %v",err)}}
+func TestUnsupportedFormatBeforeParsing(t *testing.T){_,err:=Convert([]byte("<bad"),"tiff",DefaultOptions());if !errors.Is(err,ErrUnsupportedFormat){t.Fatalf("got %v",err)}}
+func TestBMPEncoding(t *testing.T){data,err:=Convert([]byte(testSVG),"bmp",Options{Width:20,Height:10});if err!=nil{t.Fatal(err)};if len(data)<54||data[0]!='B'||data[1]!='M'{t.Fatalf("invalid BMP header: %v",data[:min(2,len(data))])}}
