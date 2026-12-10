@@ -1,7 +1,7 @@
 package svg2image
 
 import (
-	"image/color"
+	"image"\n\t"image/color"\n\t"strings"
 	"testing"
 )
 
