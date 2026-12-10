@@ -25,6 +25,7 @@ type svgNode struct {
 
 type svgStyle struct {
 	fill color.Color
+	fillRef string
 	stroke color.Color
 	strokeWidth float64
 	opacity float64
