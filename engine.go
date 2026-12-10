@@ -443,7 +443,7 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,col color.Col
   cross:=ax*by-ay*bx;if math.Abs(cross)<1e-10{return}
   side:=1.0;if cross>0{side=-1}
   p1:=pathPoint{v.x+side*-ay*r,v.y+side*ax*r};p2:=pathPoint{v.x+side*-by*r,v.y+side*bx*r}
-  if style.lineJoin=="round"{disk:=make([]pathPoint,32);for k:=range disk{a:=2*math.Pi*float64(k)/float64(len(disk));disk[k]=pathPoint{v.x+r*math.Cos(a),v.y+r*math.Sin(a)}};polys=append(polys,disk);return}
+  if style.lineJoin=="round"{disk:=ellipseFloatPolygon(v.x,v.y,r,r,identity(),adaptiveEllipseSegments(r,r,m));polys=append(polys,disk);return}
   poly:=[]pathPoint{v,p1,p2}
   if style.lineJoin=="miter"{dx,dy:=p2.x-p1.x,p2.y-p1.y;t:=(dx*by-dy*bx)/cross;mx,my:=p1.x+ax*t,p1.y+ay*t;limit:=style.miterLimit;if limit<=0{limit=4};if math.Hypot(mx-v.x,my-v.y)<=limit*r{poly=[]pathPoint{p1,{mx,my},p2}}}
   polys=append(polys,poly)
@@ -455,7 +455,7 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,col color.Col
   for i:=1;i<len(path)-1;i++{joinAt(path[i-1],path[i],path[i+1])}
   capAt:=func(end,adj pathPoint){
    if style.lineCap=="butt"{return}
-   if style.lineCap=="round"{disk:=make([]pathPoint,32);for k:=range disk{a:=2*math.Pi*float64(k)/float64(len(disk));disk[k]=pathPoint{end.x+r*math.Cos(a),end.y+r*math.Sin(a)}};polys=append(polys,disk);return}
+   if style.lineCap=="round"{disk:=ellipseFloatPolygon(end.x,end.y,r,r,identity(),adaptiveEllipseSegments(r,r,m));polys=append(polys,disk);return}
    dx,dy:=end.x-adj.x,end.y-adj.y;l:=math.Hypot(dx,dy);if l==0{return};ux,uy:=dx/l,dy/l;nx,ny:=-uy*r,ux*r
    polys=append(polys,[]pathPoint{{end.x+nx,end.y+ny},{end.x+ux*r+nx,end.y+uy*r+ny},{end.x+ux*r-nx,end.y+uy*r-ny},{end.x-nx,end.y-ny}})
   }
