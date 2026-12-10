@@ -53,6 +53,18 @@ func TestArcRejectsInvalidFlags(t *testing.T) {
 	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 2 1 9 9"/></svg>`),Options{Width:10,Height:10})
 	if err==nil {t.Fatal("expected invalid arc flag error")}
 }
+func TestEvenOddFillRuleAcrossSubpaths(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 20 20"><path fill-rule="evenodd" fill="green" d="M1 1 H19 V19 H1 Z M5 5 H15 V15 H5 Z"/></svg>`)
+	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(4,4).(color.RGBA).G==0 {t.Fatal("outer ring missing")}
+	if img.At(20,20).(color.RGBA).A!=0 {t.Fatal("evenodd inner hole should remain transparent")}
+}
+func TestAlphaCompositing(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="red" opacity="0.5"/></svg>`)
+	img,err:=Render(src,Options{Width:10,Height:10,Background:color.White});if err!=nil{t.Fatal(err)}
+	r,g,b,a:=img.At(5,5).RGBA()
+	if a!=0xffff||r<0xffff||g<0x7f00||g>0x8100||b<0x7f00||b>0x8100 {t.Fatalf("expected opaque pink, got %04x %04x %04x %04x",r,g,b,a)}
+}
 func TestConvertPNG(t *testing.T){data,err:=ToPNG([]byte(testSVG),20,10);if err!=nil{t.Fatal(err)};img,err:=png.Decode(bytes.NewReader(data));if err!=nil{t.Fatal(err)};if img.Bounds().Dx()!=20||img.Bounds().Dy()!=10{t.Fatalf("bounds=%v",img.Bounds())}}
 func TestInputLimitsAndEmptyInput(t *testing.T){opts:=DefaultOptions();opts.MaxInputBytes=4;if _,err:=Render([]byte(testSVG),opts);!errors.Is(err,ErrInputTooLarge){t.Fatalf("got %v",err)};if _,err:=Render([]byte("  "),opts);!errors.Is(err,ErrEmptySVG){t.Fatalf("got %v",err)}}
 func TestBackground(t *testing.T){opts:=DefaultOptions();opts.Width,opts.Height=20,10;opts.Background=color.White;img,err:=Render([]byte(testSVG),opts);if err!=nil{t.Fatal(err)};if _,_,_,a:=img.At(0,0).RGBA();a==0{t.Fatal("expected opaque output")}}
