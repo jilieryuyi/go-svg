@@ -26,7 +26,7 @@ func TestPathLineAndBezierCommands(t *testing.T) {
 	src:=[]byte(`<svg viewBox="0 0 40 20"><path d="M2 2 L18 2 L18 18 L2 18 Z" fill="#ff0000"/><path d="M22 16 Q30 0 38 16" fill="none" stroke="blue" stroke-width="1"/></svg>`)
 	img,err:=Render(src,Options{Width:80,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(10,10).(color.RGBA).R==0 {t.Fatal("closed path fill missing")}
-	if img.At(60,20).(color.RGBA).B==0 && img.At(60,21).(color.RGBA).B==0 {t.Fatal("quadratic path stroke missing")}
+	if img.At(60,16).(color.RGBA).B==0 && img.At(60,17).(color.RGBA).B==0 {t.Fatal("quadratic path stroke missing")}
 }
 func TestPathRejectsArcUntilImplemented(t *testing.T) {
 	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 0 1 9 9"/></svg>`),Options{Width:10,Height:10})
