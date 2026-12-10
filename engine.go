@@ -340,6 +340,29 @@ func drawFloatStrokeCap(dst *image.RGBA,end,adjacent pathPoint,c color.Color,wid
  fillFloatPolygon(dst,[]pathPoint{{end.x+nx,end.y+ny},{ex+nx,ey+ny},{ex-nx,ey-ny},{end.x-nx,end.y-ny}},c)
 }
 
+func parseFloatPoints(raw string) []pathPoint {
+ fields:=strings.FieldsFunc(strings.TrimSpace(raw),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
+ out:=make([]pathPoint,0,len(fields)/2)
+ for i:=0;i+1<len(fields);i+=2{x,e1:=strconv.ParseFloat(fields[i],64);y,e2:=strconv.ParseFloat(fields[i+1],64);if e1==nil&&e2==nil&&!math.IsNaN(x)&&!math.IsNaN(y)&&!math.IsInf(x,0)&&!math.IsInf(y,0){out=append(out,pathPoint{x,y})}}
+ return out
+}
+
+func ellipseFloatPolygon(cx,cy,rx,ry float64,m matrix,segments int) []pathPoint {
+ if segments<12{segments=12};out:=make([]pathPoint,segments)
+ for i:=0;i<segments;i++{a:=2*math.Pi*float64(i)/float64(segments);x,y:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));out[i]=pathPoint{x,y}}
+ return out
+}
+
+func drawFloatStrokeJoin(dst *image.RGBA,prev,vertex,next pathPoint,c color.Color,width float64,join string,miterLimit float64) {
+ if c==nil||width<=0{return};ax,ay:=vertex.x-prev.x,vertex.y-prev.y;bx,by:=next.x-vertex.x,next.y-vertex.y;al,bl:=math.Hypot(ax,ay),math.Hypot(bx,by);if al==0||bl==0{return};ax/=al;ay/=al;bx/=bl;by/=bl
+ cross:=ax*by-ay*bx;if math.Abs(cross)<1e-9{return};side:=1.0;if cross>0{side=-1};r:=width/2
+ p1:=pathPoint{vertex.x+side*-ay*r,vertex.y+side*ax*r};p2:=pathPoint{vertex.x+side*-by*r,vertex.y+side*bx*r}
+ if join=="round"{fillCircle(dst,vertex.x,vertex.y,r,r,c);return}
+ pts:=[]pathPoint{vertex,p1,p2}
+ if join=="miter"{dx,dy:=p2.x-p1.x,p2.y-p1.y;t:=(dx*by-dy*bx)/cross;mx,my:=p1.x+ax*t,p1.y+ay*t;limit:=miterLimit;if limit<=0{limit=4};if math.Hypot(mx-vertex.x,my-vertex.y)<=limit*r{pts=[]pathPoint{p1,{mx,my},p2}}}
+ fillFloatPolygon(dst,pts,c)
+}
+
 func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color.Color,width float64,s svgStyle) {
  if c==nil||width<=0||len(pts)<2{return}
  path:=append([]pathPoint(nil),pts...)
