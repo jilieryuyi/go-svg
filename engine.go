@@ -85,13 +85,48 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	return root,nil
 }
 
+// number parses an SVG numeric value. Absolute CSS length units are converted
+// to CSS pixels (96 dpi), which is the SVG user-unit basis for physical units.
+// Unitless values and px values retain their numeric value.
 func number(s string, fallback float64) float64 {
-	s=strings.TrimSpace(s)
-	if s=="" { return fallback }
-	i:=0
-	for i<len(s) && (s[i]=='+'||s[i]=='-'||s[i]=='.'||s[i]>='0'&&s[i]<='9'||s[i]=='e'||s[i]=='E') { i++ }
-	if i==0 { return fallback }
-	v,err:=strconv.ParseFloat(s[:i],64); if err!=nil||math.IsNaN(v)||math.IsInf(v,0) { return fallback }
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return fallback
+	}
+	i := 0
+	for i < len(s) && (s[i] == '+' || s[i] == '-' || s[i] == '.' ||
+		s[i] >= '0' && s[i] <= '9' || s[i] == 'e' || s[i] == 'E') {
+		i++
+	}
+	if i == 0 {
+		return fallback
+	}
+	v, err := strconv.ParseFloat(s[:i], 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		return fallback
+	}
+	unit := strings.ToLower(strings.TrimSpace(s[i:]))
+	switch unit {
+	case "", "px":
+		// CSS pixel / SVG user unit.
+	case "in":
+		v *= 96
+	case "cm":
+		v *= 96 / 2.54
+	case "mm":
+		v *= 96 / 25.4
+	case "q":
+		v *= 96 / 101.6
+	case "pt":
+		v *= 96 / 72
+	case "pc":
+		v *= 16
+	default:
+		return fallback
+	}
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return fallback
+	}
 	return v
 }
 
