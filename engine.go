@@ -216,6 +216,13 @@ func parsePoints(s string) []image.Point {
 }
 func strokePixels(s svgStyle,m matrix) float64 { return s.strokeWidth*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)) }
 
+func ellipsePolygon(cx,cy,rx,ry float64,m matrix,segments int) []image.Point {
+	if segments<12{segments=12}
+	pts:=make([]image.Point,segments)
+	for i:=0;i<segments;i++{a:=2*math.Pi*float64(i)/float64(segments);x,y:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
+	return pts
+}
+
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
@@ -235,9 +242,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	case "circle","ellipse":
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
-		ax,ay:=m.point(cx,cy); ex,ey:=m.point(cx+rx,cy+ry)
-		fillCircle(dst,ax,ay,math.Abs(ex-ax),math.Abs(ey-ay),withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity); for i:=0;i<360;i++ {a:=float64(i)*math.Pi/180;b:=float64(i+1)*math.Pi/180;x0,y0:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));x1,y1:=m.point(cx+rx*math.Cos(b),cy+ry*math.Sin(b));drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),c,strokePixels(s,m))}}
+		if rx<0||ry<0{return errors.New("negative ellipse radius")}
+		pts:=ellipsePolygon(cx,cy,rx,ry,m,96)
+		fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i,p:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,p.X,p.Y,q.X,q.Y,c,strokePixels(s,m))}}
 	case "line":
 		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
 		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m))
@@ -268,10 +276,19 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	if vw<=0||vh<=0 {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()));vx=0;vy=0}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
-	scale:=math.Min(sx,sy)
-	tx:=(float64(dst.Bounds().Dx())-vw*scale)/2-vx*scale
-	ty:=(float64(dst.Bounds().Dy())-vh*scale)/2-vy*scale
-	m:=matrix{a:scale,d:scale,e:tx,f:ty}
+	par:=strings.Fields(root.attrs["preserveAspectRatio"])
+	align:="xMidYMid";mode:="meet"
+	if len(par)>0 {if par[0]=="defer"&&len(par)>1{par=par[1:]};if len(par)>0{align=par[0]};if len(par)>1{mode=par[1]}}
+	var scaleX,scaleY,tx,ty float64
+	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
+		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}else if mode!="meet"{return 0,0,fmt.Errorf("unsupported preserveAspectRatio mode %q",mode)}
+		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
+		offsetX,offsetY:=0.0,0.0
+		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}else if !strings.HasPrefix(align,"xMin"){return 0,0,fmt.Errorf("invalid preserveAspectRatio alignment %q",align)}
+		if strings.Contains(align,"YMid"){offsetY=extraY/2}else if strings.Contains(align,"YMax"){offsetY=extraY}else if !strings.Contains(align,"YMin"){return 0,0,fmt.Errorf("invalid preserveAspectRatio alignment %q",align)}
+		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
+	}
+	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
 	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
