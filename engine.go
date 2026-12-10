@@ -31,6 +31,11 @@ type svgStyle struct {
 	fillOpacity float64
 	strokeOpacity float64
 	fillRule string
+	lineCap string
+	lineJoin string
+	miterLimit float64
+	dashArray []float64
+	dashOffset float64
 }
 
 type matrix struct { a,b,c,d,e,f float64 }
@@ -142,9 +147,11 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
 	if v,ok:=n.attrs["stroke-opacity"]; ok { s.strokeOpacity=number(v,1) }
 	if v,ok:=n.attrs["fill-rule"]; ok { s.fillRule=v }
+	if v,ok:=n.attrs["stroke-linecap"];ok{s.lineCap=v};if v,ok:=n.attrs["stroke-linejoin"];ok{s.lineJoin=v};if v,ok:=n.attrs["stroke-miterlimit"];ok{s.miterLimit=number(v,4)}
+	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
 	if raw:=n.attrs["style"]; raw!="" {
 		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v }
+			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
 		}
 	}
 	return s
@@ -206,17 +213,16 @@ func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule st
  }
 }
 
-func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
+func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) { drawStrokeSegment(dst,float64(x0),float64(y0),float64(x1),float64(y1),c,width,"round") }
+func drawStrokeSegment(dst *image.RGBA,x0,y0,x1,y1 float64,c color.Color,width float64,capStyle string) {
 	if c==nil||width<=0{return}
-	dx:=float64(x1-x0);dy:=float64(y1-y0)
-	steps:=int(math.Max(math.Abs(dx),math.Abs(dy)))
-	radius:=math.Max(0.75,width/2)
-	if steps==0 {fillCircle(dst,float64(x0),float64(y0),radius,radius,c);return}
-	for i:=0;i<=steps;i++ {
-		t:=float64(i)/float64(steps)
-		x:=int(math.Round(float64(x0)+dx*t));y:=int(math.Round(float64(y0)+dy*t))
-		fillCircle(dst,float64(x),float64(y),radius,radius,c)
-	}
+	dx:=x1-x0;dy:=y1-y0;length:=math.Hypot(dx,dy);radius:=math.Max(0.5,width/2)
+	if length==0 {if capStyle=="round"{fillCircle(dst,x0,y0,radius,radius,c)};return}
+	ux,uy:=dx/length,dy/length
+	extend:=0.0;if capStyle=="square"{extend=radius}
+	minX:=max(dst.Bounds().Min.X,int(math.Floor(math.Min(x0,x1)-radius-extend)));maxX:=min(dst.Bounds().Max.X-1,int(math.Ceil(math.Max(x0,x1)+radius+extend)))
+	minY:=max(dst.Bounds().Min.Y,int(math.Floor(math.Min(y0,y1)-radius-extend)));maxY:=min(dst.Bounds().Max.Y-1,int(math.Ceil(math.Max(y0,y1)+radius+extend)))
+	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{px:=float64(x)+0.5-x0;py:=float64(y)+0.5-y0;along:=px*ux+py*uy;perp:=math.Abs(px*uy-py*ux);if capStyle=="square"{if along < -radius||along>length+radius{continue}}else if capStyle=="round"{if along<0{if math.Hypot(px,py)<=radius{blend(dst,x,y,c)};continue};if along>length{if math.Hypot(float64(x)+0.5-x1,float64(y)+0.5-y1)<=radius{blend(dst,x,y,c)};continue}}else if along<0||along>length{continue};if perp<=radius{blend(dst,x,y,c)}}}
 }
 func parsePoints(s string) []image.Point {
 	f:=strings.FieldsFunc(strings.TrimSpace(s),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
@@ -298,7 +304,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
-	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
+	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
 	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
