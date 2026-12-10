@@ -41,6 +41,11 @@ func TestAdaptiveBezierFlattening(t *testing.T) {
 	last:=paths[0].points[len(paths[0].points)-1]
 	if math.Abs(last.x-100)>1e-9||math.Abs(last.y)>1e-9 {t.Fatalf("curve endpoint drifted: %+v",last)}
 }
+func TestBezierToleranceTracksOutputScale(t *testing.T) {
+	coarse,err:=parsePathWithTolerance("M0 0 C0 100 100 100 100 0",0.25);if err!=nil{t.Fatal(err)}
+	fine,err:=parsePathWithTolerance("M0 0 C0 100 100 100 100 0",0.025);if err!=nil{t.Fatal(err)}
+	if len(fine[0].points)<=len(coarse[0].points){t.Fatalf("fine tolerance should generate more points: coarse=%d fine=%d",len(coarse[0].points),len(fine[0].points))}
+}
 func TestAdaptiveQuadraticFlattening(t *testing.T) {
 	paths,err:=parsePath("M0 0 Q50 100 100 0")
 	if err!=nil{t.Fatal(err)}
