@@ -206,3 +206,18 @@ func TestFloatPathFillHonorsEvenOddHoles(t *testing.T) {
  if img.RGBAAt(2,2).A==0 {t.Fatal("outer ring was not filled")}
  if img.RGBAAt(10,10).A!=0 {t.Fatal("evenodd hole should remain transparent")}
 }
+
+func TestFloatPathStrokePreservesFractionalCoordinates(t *testing.T) {
+ img:=image.NewRGBA(image.Rect(0,0,16,12))
+ style:=svgStyle{lineCap:"round",lineJoin:"round"}
+ drawStyledPolylineFloat(img,[]pathPoint{{2.25,2.25},{13.25,8.75}},false,color.RGBA{0,0,255,255},1.5,style)
+ partial:=false
+ for y:=0;y<12;y++ { for x:=0;x<16;x++ { a:=img.RGBAAt(x,y).A; if a>0&&a<255 {partial=true} } }
+ if !partial {t.Fatal("fractional stroke geometry should produce partial edge coverage")}
+}
+func TestEmptySubpathBeforeStrokedSubpath(t *testing.T) {
+ src:=[]byte(`<svg viewBox="0 0 10 10"><path d="M0 0 M1 1 L9 1" fill="none" stroke="red" stroke-width="1"/></svg>`)
+ img,err:=Render(src,Options{Width:20,Height:20})
+ if err!=nil {t.Fatal(err)}
+ if img.RGBAAt(10,2).A==0 {t.Fatal("stroke after empty subpath was lost")}
+}
