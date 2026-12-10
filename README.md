@@ -10,7 +10,7 @@ PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RG
 
 The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/A/Z commands), basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
 
-This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, and alpha compositing. Gradients, clipping, text, and filters remain planned as independent engine milestones.
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, and alpha compositing. Gradients, clipping, text, and filters remain planned as independent engine milestones.
 
 ## Install
 
