@@ -363,6 +363,70 @@ func drawFloatStrokeJoin(dst *image.RGBA,prev,vertex,next pathPoint,c color.Colo
  fillFloatPolygon(dst,pts,c)
 }
 
+func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
+ if col==nil || width<=0 || len(pts)<2 { return }
+ // Dashes retain the established path-length implementation until their
+ // coordinate-space semantics are migrated together.
+ if len(style.dashArray)>0 {
+  mapped:=make([]pathPoint,len(pts))
+  for i,p:=range pts { x,y:=m.point(p.x,p.y); mapped[i]=pathPoint{x,y} }
+  drawStyledPolylineFloat(dst,mapped,closed,col,width*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)),style)
+  return
+ }
+ path:=append([]pathPoint(nil),pts...)
+ if closed && path[0]!=path[len(path)-1] { path=append(path,path[0]) }
+ r:=width/2
+ for i:=0;i+1<len(path);i++ {
+  a,b:=path[i],path[i+1]; dx,dy:=b.x-a.x,b.y-a.y; length:=math.Hypot(dx,dy)
+  if length==0 { continue }
+  nx,ny:=-dy/length*r,dx/length*r
+  corners:=[]pathPoint{{a.x+nx,a.y+ny},{b.x+nx,b.y+ny},{b.x-nx,b.y-ny},{a.x-nx,a.y-ny}}
+  mapped:=make([]pathPoint,4)
+  for j,p:=range corners { x,y:=m.point(p.x,p.y); mapped[j]=pathPoint{x,y} }
+  fillFloatPolygon(dst,mapped,col)
+ }
+ // Joins are built in local coordinates, then transformed as geometry.
+ for i:=1;i<len(path)-1;i++ {
+  prev,v,next:=path[i-1],path[i],path[i+1]
+  ax,ay:=v.x-prev.x,v.y-prev.y; bx,by:=next.x-v.x,next.y-v.y
+  al,bl:=math.Hypot(ax,ay),math.Hypot(bx,by); if al==0||bl==0 { continue }
+  ax,ay= ax/al,ay/al; bx,by=bx/bl,by/bl
+  cross:=ax*by-ay*bx; if math.Abs(cross)<1e-10 { continue }
+  side:=1.0; if cross>0 { side=-1 }
+  p1:=pathPoint{v.x+side*-ay*r,v.y+side*ax*r}
+  p2:=pathPoint{v.x+side*-by*r,v.y+side*bx*r}
+  join:=[]pathPoint{v,p1,p2}
+  if style.lineJoin=="miter" {
+   dx,dy:=p2.x-p1.x,p2.y-p1.y; t:=(dx*by-dy*bx)/cross
+   mx,my:=p1.x+ax*t,p1.y+ay*t; limit:=style.miterLimit; if limit<=0 { limit=4 }
+   if math.Hypot(mx-v.x,my-v.y)<=limit*r { join=[]pathPoint{p1,{mx,my},p2} }
+  } else if style.lineJoin=="round" {
+   // A bounded local-space disk gives a round join under the same affine map.
+   join=make([]pathPoint,24)
+   for k:=range join { a:=2*math.Pi*float64(k)/float64(len(join)); join[k]=pathPoint{v.x+r*math.Cos(a),v.y+r*math.Sin(a)} }
+  }
+  mapped:=make([]pathPoint,len(join))
+  for j,p:=range join { x,y:=m.point(p.x,p.y); mapped[j]=pathPoint{x,y} }
+  fillFloatPolygon(dst,mapped,col)
+ }
+ if !closed {
+  addCap:=func(end,adj pathPoint) {
+   if style.lineCap=="butt" { return }
+   dx,dy:=end.x-adj.x,end.y-adj.y; length:=math.Hypot(dx,dy); if length==0{return}
+   if style.lineCap=="round" {
+    disk:=make([]pathPoint,24)
+    for k:=range disk { a:=2*math.Pi*float64(k)/float64(len(disk)); x,y:=m.point(end.x+r*math.Cos(a),end.y+r*math.Sin(a)); disk[k]=pathPoint{x,y} }
+    fillFloatPolygon(dst,disk,col); return
+   }
+   ux,uy:=dx/length,dy/length; nx,ny:=-uy*r,ux*r
+   quad:=[]pathPoint{{end.x+nx,end.y+ny},{end.x+ux*r+nx,end.y+uy*r+ny},{end.x+ux*r-nx,end.y+uy*r-ny},{end.x-nx,end.y-ny}}
+   for j,p:=range quad { x,y:=m.point(p.x,p.y); quad[j]=pathPoint{x,y} }
+   fillFloatPolygon(dst,quad,col)
+  }
+  addCap(path[0],path[1]); addCap(path[len(path)-1],path[len(path)-2])
+ }
+}
+
 func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color.Color,width float64,s svgStyle) {
  if c==nil||width<=0||len(pts)<2{return}
  path:=append([]pathPoint(nil),pts...)
