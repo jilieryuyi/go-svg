@@ -31,10 +31,40 @@ func TestClipPathSupportsTransformAndCSSProperty(t *testing.T) {
 	if outside.A!=0{t.Fatalf("outside transformed clip should be transparent: %#v",outside)}
 }
 
-func TestClipPathRejectsUnsupportedObjectBoundingBoxUnits(t *testing.T) {
-	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
-	<defs><clipPath id="c" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath></defs>
-	<rect width="10" height="10" clip-path="url(#c)"/></svg>`)
-	opts:=DefaultOptions();opts.Width=10;opts.Height=10
-	if _,err:=Render(src,opts);err==nil{t.Fatal("expected explicit unsupported clipPathUnits error")}
+func TestClipPathObjectBoundingBoxMapsNormalizedRectangle(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+	<defs><clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath></defs>
+	<rect x="10" y="5" width="20" height="10" fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=40;opts.Height=20
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inside:=color.NRGBAModel.Convert(img.At(14,10)).(color.NRGBA)
+	outside:=color.NRGBAModel.Convert(img.At(25,10)).(color.NRGBA)
+	if inside.R<200||inside.A<200{t.Fatalf("first half of object bbox should be painted: %#v",inside)}
+	if outside.A!=0{t.Fatalf("second half should be clipped: %#v",outside)}
+}
+
+func TestClipPathObjectBoundingBoxIncludesTargetTransform(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">
+	<defs><clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath></defs>
+	<rect x="2" y="2" width="20" height="10" transform="translate(10 5)" fill="blue" clip-path="url(#half)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=40;opts.Height=30
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inside:=color.NRGBAModel.Convert(img.At(15,10)).(color.NRGBA)
+	outside:=color.NRGBAModel.Convert(img.At(23,10)).(color.NRGBA)
+	if inside.B<200||inside.A<200{t.Fatalf("transformed object interior should be painted: %#v",inside)}
+	if outside.A!=0{t.Fatalf("outside transformed bbox clip should be transparent: %#v",outside)}
+}
+
+func TestClipPathIgnoresStrokeGeometry(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+	<defs><clipPath id="c"><rect x="5" y="5" width="10" height="10" fill="none" stroke="white" stroke-width="8"/></clipPath></defs>
+	<rect width="20" height="20" fill="red" clip-path="url(#c)"/></svg>`)
+	opts:=DefaultOptions();opts.Width=20;opts.Height=20
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	edge:=color.NRGBAModel.Convert(img.At(3,10)).(color.NRGBA)
+	center:=color.NRGBAModel.Convert(img.At(10,10)).(color.NRGBA)
+	if edge.A!=0{t.Fatalf("clip stroke must not expand clipping geometry: %#v",edge)}
+	if center.A!=0{t.Fatalf("fill=none clip geometry should not paint: %#v",center)}
 }
