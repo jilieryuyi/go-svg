@@ -14,7 +14,7 @@ import (
 
 var (
 	ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
-	ErrUnsupportedTransform = errors.New("svg2image: SVG transforms are not implemented yet")
+	ErrUnsupportedTransform = errors.New("svg2image: invalid or unsupported SVG transform")
 )
 
 type svgNode struct {
