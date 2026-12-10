@@ -290,6 +290,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
 	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1}
+	base=styleFor(root,base)
 	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
 	for _,child:=range root.children {if err:=renderNode(dst,child,base,m);err!=nil{return 0,0,err}}
 	return vw,vh,nil
