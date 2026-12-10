@@ -30,6 +30,7 @@ type svgStyle struct {
 	opacity float64
 	fillOpacity float64
 	strokeOpacity float64
+	fillRule string
 }
 
 type matrix struct { a,b,c,d,e,f float64 }
@@ -131,9 +132,10 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
 	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
 	if v,ok:=n.attrs["stroke-opacity"]; ok { s.strokeOpacity=number(v,1) }
+	if v,ok:=n.attrs["fill-rule"]; ok { s.fillRule=v }
 	if raw:=n.attrs["style"]; raw!="" {
 		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1) }
+			switch k { case "fill": s.fill=parseColor(v); case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v }
 		}
 	}
 	return s
@@ -147,7 +149,15 @@ func withOpacity(c color.Color, opacity float64) color.Color {
 }
 func blend(dst *image.RGBA,x,y int,c color.Color) {
 	if c==nil || !image.Pt(x,y).In(dst.Bounds()) {return}
-	dst.Set(x,y,c)
+	sr,sg,sb,sa:=c.RGBA()
+	if sa==0{return}
+	i:=dst.PixOffset(x,y)
+	inv:=uint32(65535)-sa
+	dr,dg,db,da:=uint32(dst.Pix[i]),uint32(dst.Pix[i+1]),uint32(dst.Pix[i+2]),uint32(dst.Pix[i+3])
+	dst.Pix[i]=uint8((sr+dr*257*inv/65535+128)/257)
+	dst.Pix[i+1]=uint8((sg+dg*257*inv/65535+128)/257)
+	dst.Pix[i+2]=uint8((sb+db*257*inv/65535+128)/257)
+	dst.Pix[i+3]=uint8((sa+da*257*inv/65535+128)/257)
 }
 func fillRect(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color) {
 	if c==nil{return}; r:=image.Rect(x0,y0,x1,y1).Intersect(dst.Bounds())
@@ -170,6 +180,23 @@ func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 		for i:=0;i+1<len(xs);i+=2 { a:=max(dst.Bounds().Min.X,int(math.Ceil(xs[i]))); b:=min(dst.Bounds().Max.X-1,int(math.Floor(xs[i+1]))); for x:=a;x<=b;x++ {blend(dst,x,y,c)} }
 	}
 }
+
+func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule string) {
+ if c==nil{return}
+ minY,maxY:=dst.Bounds().Max.Y,dst.Bounds().Min.Y
+ for _,pts:=range paths{for _,p:=range pts{if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}}
+ minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y)
+ for y:=minY;y<maxY;y++{
+  scan:=float64(y)+0.5
+  type crossing struct{x float64;w int}
+  events:=make([]crossing,0)
+  for _,pts:=range paths{if len(pts)<2{continue};for i,p:=range pts{q:=pts[(i+1)%len(pts)];if p.Y==q.Y{continue};lo,hi:=float64(p.Y),float64(q.Y);if scan<math.Min(lo,hi)||scan>=math.Max(lo,hi){continue};x:=float64(p.X)+(scan-float64(p.Y))*float64(q.X-p.X)/float64(q.Y-p.Y);w:=1;if q.Y<p.Y{w=-1};events=append(events,crossing{x,w})}}
+  for i:=1;i<len(events);i++{for j:=i;j>0&&events[j].x<events[j-1].x;j--{events[j],events[j-1]=events[j-1],events[j]}}
+  winding:=0;inside:=false;start:=0.0
+  for _,ev:=range events{was:=inside;if rule=="evenodd"{inside=!inside}else{winding+=ev.w;inside=winding!=0};if !was&&inside{start=ev.x}else if was&&!inside{left:=max(dst.Bounds().Min.X,int(math.Ceil(start-0.5)));right:=min(dst.Bounds().Max.X-1,int(math.Ceil(ev.x-0.5))-1);for x:=left;x<=right;x++{blend(dst,x,y,c)}}}
+ }
+}
+
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
 	if c==nil||width<=0{return}
 	dx:=float64(x1-x0);dy:=float64(y1-y0)
