@@ -326,6 +326,44 @@ func drawStrokeJoin(dst *image.RGBA,prev,vertex,next image.Point,c color.Color,w
  fillPolygon(dst,pts,c)
 }
 
+func fillFloatPolygon(dst *image.RGBA,pts []pathPoint,c color.Color) {
+ if len(pts)<3{return}
+ fillFloatSubpaths(dst,[][]pathPoint{pts},c,"nonzero")
+}
+
+func drawFloatStrokeCap(dst *image.RGBA,end,adjacent pathPoint,c color.Color,width float64,style string) {
+ if style=="round"{fillCircle(dst,end.x,end.y,width/2,width/2,c);return}
+ if style!="square"{return}
+ dx,dy:=end.x-adjacent.x,end.y-adjacent.y;length:=math.Hypot(dx,dy);if length==0{return}
+ ux,uy:=dx/length,dy/length;r:=width/2
+ ex,ey:=end.x+ux*r,end.y+uy*r;nx,ny:=-uy*r,ux*r
+ fillFloatPolygon(dst,[]pathPoint{{end.x+nx,end.y+ny},{ex+nx,ey+ny},{ex-nx,ey-ny},{end.x-nx,end.y-ny}},c)
+}
+
+func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color.Color,width float64,s svgStyle) {
+ if c==nil||width<=0||len(pts)<2{return}
+ path:=append([]pathPoint(nil),pts...)
+ if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
+ dash:=s.dashArray
+ if len(dash)==0 {
+  for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];drawStrokeSegment(dst,a.x,a.y,b.x,b.y,c,width,"butt")}
+  if !closed{drawFloatStrokeCap(dst,path[0],path[1],c,width,s.lineCap);drawFloatStrokeCap(dst,path[len(path)-1],path[len(path)-2],c,width,s.lineCap)}
+  for i:=1;i<len(path)-1;i++{a,b,d:=path[i-1],path[i],path[i+1];drawStrokeJoin(dst,image.Pt(int(math.Round(a.x)),int(math.Round(a.y))),image.Pt(int(math.Round(b.x)),int(math.Round(b.y))),image.Pt(int(math.Round(d.x)),int(math.Round(d.y))),c,width,s.lineJoin,s.miterLimit)}
+  if closed&&len(path)>3{a,b,d:=path[len(path)-2],path[0],path[1];drawStrokeJoin(dst,image.Pt(int(math.Round(a.x)),int(math.Round(a.y))),image.Pt(int(math.Round(b.x)),int(math.Round(b.y))),image.Pt(int(math.Round(d.x)),int(math.Round(d.y))),c,width,s.lineJoin,s.miterLimit)}
+  return
+ }
+ total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
+ phase:=math.Mod(s.dashOffset,total);if phase<0{phase+=total}
+ idx:=0;for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
+ remain:=dash[idx]-phase;on:=idx%2==0
+ for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y;length:=math.Hypot(dx,dy);if length==0{continue};pos:=0.0
+  for pos<length-1e-9{if remain<=1e-9{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain<=1e-9{continue}}
+   step:=math.Min(remain,length-pos);if on{t0,t1:=pos/length,(pos+step)/length;drawStrokeSegment(dst,a.x+dx*t0,a.y+dy*t0,a.x+dx*t1,a.y+dy*t1,c,width,s.lineCap)}
+   pos+=step;remain-=step
+  }
+ }
+}
+
 func drawStyledPolyline(dst *image.RGBA,pts []image.Point,closed bool,c color.Color,width float64,s svgStyle) {
  if c==nil||width<=0||len(pts)<2{return}
  path:=append([]image.Point(nil),pts...);if closed&&len(path)>1&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
