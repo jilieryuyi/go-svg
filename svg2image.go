@@ -57,7 +57,7 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if int64(w) > limit/int64(h) { return nil, ErrPixelLimit }
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	if opts.Background != nil { draw.Draw(dst, dst.Bounds(), &image.Uniform{C: opts.Background}, image.Point{}, draw.Src) }
-	if _, _, e = renderDocument(bytes.NewReader(src), dst); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
+	if _, _, e = renderTree(root, dst); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
 	return dst, nil
 }
 
