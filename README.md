@@ -1,12 +1,16 @@
 # svg2image
 
-Pure-Go SVG to raster image conversion. It renders SVG in-process and does not invoke browsers, Node.js, ImageMagick, Inkscape, or external commands. CGO is not required.
+A self-contained, pure-Go SVG-to-raster converter. The renderer is implemented in this repository and uses only the Go standard library. It does not invoke browsers, Node.js, ImageMagick, Inkscape, CGO, or third-party SVG engines.
 
-## Supported output
+## Output formats
 
-PNG, JPEG, GIF, and BMP. Rendering returns a standard-library `*image.RGBA`.
+PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RGBA`.
 
-The rasterizer is backed by [svgx](https://github.com/ironpark/svgx), a pure-Go SVG parser and CPU renderer. Its SVG feature coverage is a documented subset, not the entire SVG specification. SVG text, filters, patterns, embedded images, and foreign content are not currently supported by the backend; unsupported constructs return parse errors instead of being silently ignored.
+## Current SVG support
+
+The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, and `polyline` elements, basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including path, text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
+
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. Path commands, transforms, gradients, clipping, text, and filters are planned as independent engine milestones.
 
 ## Install
 
@@ -17,25 +21,13 @@ go get github.com/jilieryuyi/svg2image
 ## Quick start
 
 ```go
-package main
-
-import (
-    "os"
-
-    "github.com/jilieryuyi/svg2image"
-)
-
-func main() {
-    source, err := os.ReadFile("input.svg")
-    if err != nil { panic(err) }
-
-    opts := svg2image.DefaultOptions()
-    opts.Width, opts.Height = 512, 512
-    pngData, err := svg2image.Convert(source, "png", opts)
-    if err != nil { panic(err) }
-
-    if err := os.WriteFile("output.png", pngData, 0644); err != nil { panic(err) }
-}
+source, err := os.ReadFile("input.svg")
+if err != nil { panic(err) }
+opts := svg2image.DefaultOptions()
+opts.Width, opts.Height = 512, 512
+pngData, err := svg2image.Convert(source, "png", opts)
+if err != nil { panic(err) }
+if err := os.WriteFile("output.png", pngData, 0644); err != nil { panic(err) }
 ```
 
 ## API
@@ -46,13 +38,16 @@ func main() {
 - `ConvertReader(io.Reader, format, Options) ([]byte, error)`
 - `ToPNG([]byte, width, height) ([]byte, error)`
 
-Set one of Width or Height to zero to derive it from the SVG viewBox aspect ratio. Set Background to a `color.Color` to composite onto an opaque background; leave it nil to preserve transparency.
+Set one output dimension to zero to derive it from the SVG viewport aspect ratio. A nil Background preserves transparency. Default limits are 16 MiB input and 64 megapixels output.
 
-Default resource limits are 16 MiB of SVG source and 64 megapixels of output. Adjust `MaxInputBytes` and `MaxPixels` when constructing Options. Reader-based APIs enforce the input limit while reading. Renderer panics are recovered and returned as `ErrRenderPanic`, so malformed input cannot take down the caller process.
+## Development direction
 
-## Scope and roadmap
-
-The project exposes a stable conversion API first. The API currently has regression coverage for aspect-ratio sizing, PNG encoding, background compositing, empty/oversized input, reader limits, and early output-format validation. The next engineering stages are broader SVG compatibility fixtures, improved font/text support, filter support, and a CLI. SVG compatibility will be tracked by feature rather than claiming full SVG 1.1/2.0 compliance.
+1. Complete path data parsing (all SVG path commands).
+2. Add affine transforms and preserveAspectRatio behavior.
+3. Add stroke joins/caps, fill rules, and antialiasing.
+4. Add gradients, clipping, and compositing.
+5. Add text shaping and font handling.
+6. Expand conformance fixtures and fuzz testing.
 
 ## License
 
