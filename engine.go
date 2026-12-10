@@ -608,7 +608,7 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 	if !other.valid{return}
 	for _,p:=range [][2]float64{{other.minX,other.minY},{other.maxX,other.minY},{other.maxX,other.maxY},{other.minX,other.maxY}} {x,y:=m.point(p[0],p[1]);b.addPoint(x,y)}
 }
-func nodeGeometryBounds(n *svgNode) (floatBounds,error) {
+func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
 	var b floatBounds
 	switch n.name {
 	case "rect":
@@ -625,11 +625,25 @@ func nodeGeometryBounds(n *svgNode) (floatBounds,error) {
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
-		paths,err:=parsePathWithTolerance(n.attrs["d"],0.25);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
+		paths,err:=parsePathWithTolerance(n.attrs["d"],0.01);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
 		for _,sub:=range paths{for _,p:=range sub.points{b.addPoint(p.x,p.y)}}
+	case "use":
+		href:=strings.TrimSpace(n.attrs["href"]);if href==""{href=strings.TrimSpace(n.attrs["xlink:href"])}
+		id:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
+		if id!=""&&id!=href&&!useStack[id] {
+			target:=ids[id]
+			if target!=nil {
+				useStack[id]=true
+				tb,err:=nodeGeometryBounds(target,ids,useStack)
+				delete(useStack,id)
+				if err!=nil{return b,err}
+				tm,err:=nodeTransform(target);if err!=nil{return b,err}
+				b.addBounds(tb,tm.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}))
+			}
+		}
 	case "g","svg":
 		for _,child:=range n.children {
-			cb,err:=nodeGeometryBounds(child);if err!=nil{return b,err}
+			cb,err:=nodeGeometryBounds(child,ids,useStack);if err!=nil{return b,err}
 			cm:=identity()
 			if raw:=strings.TrimSpace(child.attrs["transform"]);raw!=""{cm,err=parseTransformList(raw);if err!=nil{return b,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}}
 			b.addBounds(cb,cm)
@@ -668,7 +682,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		if units=="objectBoundingBox" {
-			bounds,err:=nodeGeometryBounds(n);if err!=nil{return err}
+			bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return err}
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
 			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
