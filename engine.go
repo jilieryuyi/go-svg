@@ -232,7 +232,7 @@ func parsePoints(s string) []image.Point {
 
 func parseDashArray(raw string) []float64 {
  raw=strings.TrimSpace(raw);if raw==""||raw=="none"{return nil}
- fields:=strings.FieldsFunc(raw,func(r rune)bool{return r==','||r==' '||r=='\\n'||r=='\\t'||r=='\\r'})
+ fields:=strings.FieldsFunc(raw,func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
  out:=make([]float64,0,len(fields));sum:=0.0
  for _,field:=range fields{v,err:=strconv.ParseFloat(field,64);if err!=nil||v<0||math.IsNaN(v)||math.IsInf(v,0){return nil};out=append(out,v);sum+=v}
  if len(out)%2==1{out=append(out,out...);sum*=2}
