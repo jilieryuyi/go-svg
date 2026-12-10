@@ -12,7 +12,9 @@ type gradientStop struct {
 	col color.NRGBA
 }
 
-type linearGradient struct {
+type svgGradient struct {
+	kind string
+	cx,cy,r,fx,fy float64
 	id string
 	x1,y1,x2,y2 float64
 	units string
@@ -27,17 +29,22 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	return number(raw,fallback)
 }
 
-func parseLinearGradients(root *svgNode) map[string]*linearGradient {
-	out:=make(map[string]*linearGradient)
+func parseGradients(root *svgNode) map[string]*svgGradient {
+	out:=make(map[string]*svgGradient)
 	var walk func(*svgNode)
 	walk=func(n *svgNode) {
-		if n.name=="linearGradient" {
+		if n.name=="linearGradient"||n.name=="radialGradient" {
 			id:=n.attrs["id"]
 			if id!="" {
-				g:=&linearGradient{id:id,x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"pad",transform:identity()}
+				g:=&svgGradient{id:id,kind:n.name,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,units:"objectBoundingBox",spread:"pad",transform:identity()}
 				if v:=n.attrs["gradientUnits"];v!="" {g.units=v}
 				if v:=n.attrs["spreadMethod"];v!="" {g.spread=v}
 				if v:=n.attrs["x1"];v!="" {g.x1=parseGradientNumber(v,0)}
+				if v:=n.attrs["cx"];v!="" {g.cx=parseGradientNumber(v,.5);g.fx=g.cx}
+				if v:=n.attrs["cy"];v!="" {g.cy=parseGradientNumber(v,.5);g.fy=g.cy}
+				if v:=n.attrs["r"];v!="" {g.r=parseGradientNumber(v,.5)}
+				if v:=n.attrs["fx"];v!="" {g.fx=parseGradientNumber(v,g.cx)}
+				if v:=n.attrs["fy"];v!="" {g.fy=parseGradientNumber(v,g.cy)}
 				if v:=n.attrs["y1"];v!="" {g.y1=parseGradientNumber(v,0)}
 				if v:=n.attrs["x2"];v!="" {g.x2=parseGradientNumber(v,1)}
 				if v:=n.attrs["y2"];v!="" {g.y2=parseGradientNumber(v,0)}
@@ -62,7 +69,7 @@ func parseLinearGradients(root *svgNode) map[string]*linearGradient {
 	return out
 }
 
-func (g *linearGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
+func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
 	if g==nil||len(g.stops)==0{return nil}
 	base:=m
 	if g.units=="objectBoundingBox" {
@@ -91,7 +98,7 @@ func (m matrix) inverse() (matrix,bool) {
 	return matrix{a:a,b:b,c:c,d:d,e:-(a*m.e+c*m.f),f:-(b*m.e+d*m.f)},true
 }
 
-func fillFloatSubpathsGradient(dst *image.RGBA,paths [][]pathPoint,g *linearGradient,bounds image.Rectangle,m matrix,opacity float64,rule string) {
+func fillFloatSubpathsGradient(dst *image.RGBA,paths [][]pathPoint,g *svgGradient,bounds image.Rectangle,m matrix,opacity float64,rule string) {
 	if g==nil||len(paths)==0{return}
 	minX,minY:=float64(dst.Bounds().Max.X),float64(dst.Bounds().Max.Y);maxX,maxY:=float64(dst.Bounds().Min.X),float64(dst.Bounds().Min.Y)
 	for _,pts:=range paths {for _,p:=range pts {minX=math.Min(minX,p.x);maxX=math.Max(maxX,p.x);minY=math.Min(minY,p.y);maxY=math.Max(maxY,p.y)}}
