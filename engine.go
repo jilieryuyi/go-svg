@@ -213,20 +213,24 @@ func blendCoverage(dst *image.RGBA,x,y int,c color.Color,coverage float64) {
 	blend(dst,x,y,n)
 }
 
-func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule string) {
- if c==nil{return}
- minY,maxY:=dst.Bounds().Max.Y,dst.Bounds().Min.Y
- for _,pts:=range paths{for _,p:=range pts{if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}}
- minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y)
- for y:=minY;y<maxY;y++{
-  scan:=float64(y)+0.5
-  type crossing struct{x float64;w int}
-  events:=make([]crossing,0)
-  for _,pts:=range paths{if len(pts)<2{continue};for i,p:=range pts{q:=pts[(i+1)%len(pts)];if p.Y==q.Y{continue};lo,hi:=float64(p.Y),float64(q.Y);if scan<math.Min(lo,hi)||scan>=math.Max(lo,hi){continue};x:=float64(p.X)+(scan-float64(p.Y))*float64(q.X-p.X)/float64(q.Y-p.Y);w:=1;if q.Y<p.Y{w=-1};events=append(events,crossing{x,w})}}
-  for i:=1;i<len(events);i++{for j:=i;j>0&&events[j].x<events[j-1].x;j--{events[j],events[j-1]=events[j-1],events[j]}}
-  winding:=0;inside:=false;start:=0.0
-  for _,ev:=range events{was:=inside;if rule=="evenodd"{inside=!inside}else{winding+=ev.w;inside=winding!=0};if !was&&inside{start=ev.x}else if was&&!inside{left:=max(dst.Bounds().Min.X,int(math.Ceil(start-0.5)));right:=min(dst.Bounds().Max.X-1,int(math.Ceil(ev.x-0.5))-1);for x:=left;x<=right;x++{blend(dst,x,y,c)}}}
- }
+func fillSubpaths(dst *image.RGBA,paths [][]image.Point,c color.Color,rule string) {
+	if c==nil{return}
+	minX,minY:=dst.Bounds().Max.X,dst.Bounds().Max.Y
+	maxX,maxY:=dst.Bounds().Min.X-1,dst.Bounds().Min.Y-1
+	for _,pts:=range paths{for _,p:=range pts{if p.X<minX{minX=p.X};if p.X>maxX{maxX=p.X};if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}}
+	minX=max(minX,dst.Bounds().Min.X);maxX=min(maxX,dst.Bounds().Max.X-1)
+	minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y-1)
+	const samples=4
+	const total=samples*samples
+	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
+		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
+			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
+				for _,pts:=range paths{if len(pts)<2{continue};for i,a:=range pts{b:=pts[(i+1)%len(pts)];ay,by:=float64(a.Y),float64(b.Y);if (ay>py)==(by>py){continue};ix:=float64(a.X)+(py-ay)*float64(b.X-a.X)/(by-ay);if ix>px{crossings++;if by>ay{winding++}else{winding--}}}}
+				inside:=winding!=0;if rule=="evenodd"{inside=crossings%2==1};if inside{hits++}
+			}
+		}
+		if hits>0{blendCoverage(dst,x,y,c,float64(hits)/total)}
+	}}
 }
 
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) { drawStrokeSegment(dst,float64(x0),float64(y0),float64(x1),float64(y1),c,width,"round") }
