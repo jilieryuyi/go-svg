@@ -160,7 +160,7 @@ func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 	}
 }
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
-	if c==nil{return}; dx:=float64(x1-x0);dy:=float64(y1-y0); steps:=int(math.Max(math.Abs(dx),math.Abs(dy))); radius:=max(0,int(math.Ceil(width/2)))
+	if c==nil||width<=0{return}; dx:=float64(x1-x0);dy:=float64(y1-y0); steps:=int(math.Max(math.Abs(dx),math.Abs(dy))); radius:=max(0,int(math.Ceil(width/2)))
 	if steps==0 {fillCircle(dst,float64(x0),float64(y0),float64(radius+1),float64(radius+1),c);return}
 	for i:=0;i<=steps;i++ {t:=float64(i)/float64(steps); x:=int(math.Round(float64(x0)+dx*t)); y:=int(math.Round(float64(y0)+dy*t)); fillCircle(dst,float64(x),float64(y),float64(radius)+0.5,float64(radius)+0.5,c)}
 }
@@ -169,6 +169,8 @@ func parsePoints(s string) []image.Point {
 	out:=make([]image.Point,0,len(f)/2); for i:=0;i+1<len(f);i+=2 {x,e1:=strconv.ParseFloat(f[i],64);y,e2:=strconv.ParseFloat(f[i+1],64);if e1==nil&&e2==nil{out=append(out,image.Pt(int(math.Round(x)),int(math.Round(y))))}}
 	return out
 }
+func strokePixels(s svgStyle,m matrix) float64 { return s.strokeWidth*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c)) }
+
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 	s:=styleFor(n,parent)
 	switch n.name {
@@ -181,7 +183,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		pts:=make([]image.Point,4); coords:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
 		for i,p:=range coords {a,b:=m.point(p[0],p[1]);pts[i]=image.Pt(int(math.Round(a)),int(math.Round(b)))}
 		fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,pts[i].X,pts[i].Y,q.X,q.Y,c,s.strokeWidth)}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity);for i:=range pts{q:=pts[(i+1)%len(pts)];drawLine(dst,pts[i].X,pts[i].Y,q.X,q.Y,c,strokePixels(s,m))}}
 	case "circle","ellipse":
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
@@ -190,7 +192,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity); for i:=0;i<360;i++ {a:=float64(i)*math.Pi/180;b:=float64(i+1)*math.Pi/180;x0,y0:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));x1,y1:=m.point(cx+rx*math.Cos(b),cy+ry*math.Sin(b));drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),c,s.strokeWidth)}}
 	case "line":
 		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
-		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth)
+		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m))
 	case "polygon","polyline":
 		pts:=parsePoints(n.attrs["points"]); for i,p:=range pts {x,y:=m.point(float64(p.X),float64(p.Y));pts[i]=image.Pt(int(math.Round(x)),int(math.Round(y)))}
 		if n.name=="polygon" {fillPolygon(dst,pts,withOpacity(s.fill,s.opacity*s.fillOpacity))}
