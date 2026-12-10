@@ -114,7 +114,6 @@ func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s:=parent
-	if s.opacity==0 { s.opacity=1 }; if s.fillOpacity==0 { s.fillOpacity=1 }; if s.strokeOpacity==0 { s.strokeOpacity=1 }
 	if v,ok:=n.attrs["fill"]; ok { s.fill=parseColor(v) }
 	if v,ok:=n.attrs["stroke"]; ok { s.stroke=parseColor(v) }
 	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
@@ -131,8 +130,9 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 
 func withOpacity(c color.Color, opacity float64) color.Color {
 	if c==nil { return nil }; if opacity<0 {opacity=0}; if opacity>1 {opacity=1}
-	r,g,b,a:=c.RGBA()
-	return color.NRGBA{uint8(r>>8),uint8(g>>8),uint8(b>>8),uint8(float64(a>>8)*opacity+0.5)}
+	n:=color.NRGBAModel.Convert(c).(color.NRGBA)
+	n.A=uint8(float64(n.A)*opacity+0.5)
+	return n
 }
 func blend(dst *image.RGBA,x,y int,c color.Color) {
 	if c==nil || !image.Pt(x,y).In(dst.Bounds()) {return}
