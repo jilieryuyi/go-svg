@@ -28,6 +28,11 @@ func TestPathLineAndBezierCommands(t *testing.T) {
 	if img.At(10,10).(color.RGBA).R==0 {t.Fatal("closed path fill missing")}
 	if img.At(60,16).(color.RGBA).B==0 && img.At(60,17).(color.RGBA).B==0 {t.Fatal("quadratic path stroke missing")}
 }
+func TestPathSupportsRelativeAndSmoothCommands(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 32 20"><path d="M2 2 h8 v8 h-8 z M14 2 c2 0 2 4 4 4 s2 4 4 4 q2 2 4 0 t4 0" fill="none" stroke="red"/></svg>`)
+	img,err:=Render(src,Options{Width:64,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(4,4).(color.RGBA).A==0 {t.Fatal("relative path stroke missing")}
+}
 func TestPathRejectsArcUntilImplemented(t *testing.T) {
 	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 0 1 9 9"/></svg>`),Options{Width:10,Height:10})
 	if err==nil {t.Fatal("expected unsupported arc command error")}
