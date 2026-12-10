@@ -33,13 +33,25 @@ func TestPathSupportsRelativeAndSmoothCommands(t *testing.T) {
 	img,err:=Render(src,Options{Width:64,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(4,4).(color.RGBA).A==0 {t.Fatal("relative path stroke missing")}
 }
-func TestTransformIsRejectedExplicitly(t *testing.T) {
-	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><g transform="translate(2 2)"><rect width="4" height="4"/></g></svg>`),Options{Width:10,Height:10})
-	if !errors.Is(err,ErrUnsupportedTransform) {t.Fatalf("got %v, want ErrUnsupportedTransform",err)}
+func TestNestedAffineTransforms(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 20 10"><g transform="translate(5 0)"><g transform="scale(2)"><rect width="2" height="2" fill="red"/></g></g></svg>`)
+	img,err:=Render(src,Options{Width:40,Height:20});if err!=nil{t.Fatal(err)}
+	if img.At(12,2).(color.RGBA).R==0 {t.Fatal("transformed rectangle missing")}
+	if img.At(2,2).(color.RGBA).R!=0 {t.Fatal("transform was not applied")}
 }
-func TestPathRejectsArcUntilImplemented(t *testing.T) {
-	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 0 1 9 9"/></svg>`),Options{Width:10,Height:10})
-	if err==nil {t.Fatal("expected unsupported arc command error")}
+func TestRotateTransform(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 20 20"><rect x="8" y="1" width="2" height="4" transform="rotate(90 10 10)" fill="blue"/></svg>`)
+	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(34,18).(color.RGBA).B==0 {t.Fatal("rotated rectangle missing")}
+}
+func TestEllipticalArcPathCommand(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 20 20"><path d="M2 10 A8 8 0 0 1 18 10" fill="none" stroke="red" stroke-width="1"/></svg>`)
+	img,err:=Render(src,Options{Width:40,Height:40});if err!=nil{t.Fatal(err)}
+	if img.At(20,4).(color.RGBA).R==0 {t.Fatal("arc stroke missing")}
+}
+func TestArcRejectsInvalidFlags(t *testing.T) {
+	_,err:=Render([]byte(`<svg viewBox="0 0 10 10"><path d="M1 1 A4 4 0 2 1 9 9"/></svg>`),Options{Width:10,Height:10})
+	if err==nil {t.Fatal("expected invalid arc flag error")}
 }
 func TestConvertPNG(t *testing.T){data,err:=ToPNG([]byte(testSVG),20,10);if err!=nil{t.Fatal(err)};img,err:=png.Decode(bytes.NewReader(data));if err!=nil{t.Fatal(err)};if img.Bounds().Dx()!=20||img.Bounds().Dy()!=10{t.Fatalf("bounds=%v",img.Bounds())}}
 func TestInputLimitsAndEmptyInput(t *testing.T){opts:=DefaultOptions();opts.MaxInputBytes=4;if _,err:=Render([]byte(testSVG),opts);!errors.Is(err,ErrInputTooLarge){t.Fatalf("got %v",err)};if _,err:=Render([]byte("  "),opts);!errors.Is(err,ErrEmptySVG){t.Fatalf("got %v",err)}}
