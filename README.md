@@ -8,9 +8,9 @@ PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RG
 
 ## Current SVG support
 
-The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, and `polyline` elements, basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including path, text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
+The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/Z commands), basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including path, text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
 
-This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. Path commands, transforms, gradients, clipping, text, and filters are planned as independent engine milestones.
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. Elliptical arc (`A`) commands, transforms, gradients, clipping, text, and filters remain planned as independent engine milestones.
 
 ## Install
 
