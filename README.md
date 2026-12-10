@@ -8,9 +8,9 @@ PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RG
 
 ## Current SVG support
 
-The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/A/Z commands), basic inherited fill/stroke styles, solid colors, opacity, and viewBox fitting. Unsupported elements (including text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
+The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path` elements (M/L/H/V/C/S/Q/T/A/Z commands), inherited fill/stroke styles, solid colors, opacity, line caps/joins, dash arrays, and viewBox fitting. Unsupported elements (including text, image, filters, masks, and patterns) return an explicit error; they are not silently dropped.
 
-This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, alpha compositing, and adaptively flattened Bezier curves with tolerance scaled to the output transform. Gradients, clipping, text, and filters remain planned as independent engine milestones.
+This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, alpha compositing, adaptively flattened Bezier curves with output-scale-aware tolerance, stroke caps and joins, and stroke dash arrays. Gradients, clipping, text, and filters remain planned as independent engine milestones.
 
 ## Install
 
@@ -43,8 +43,8 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 ## Development direction
 
 1. Improve arc flattening tolerance and validate remaining SVG path grammar edge cases.
-2. Improve non-uniform transform stroke scaling and transformed primitive coverage.
-3. Add stroke joins/caps, dash arrays, and antialiasing.
+2. Improve non-uniform transform stroke scaling and antialiased primitive coverage.
+3. Improve stroke geometry precision and add coverage-based antialiasing.
 4. Add gradients, clipping, and group compositing.
 5. Add text shaping and font handling.
 6. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
