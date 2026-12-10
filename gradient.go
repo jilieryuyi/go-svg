@@ -4,7 +4,6 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"strconv"
 	"strings"
 )
 
@@ -116,4 +115,3 @@ func parseGradientReference(raw string) string {
 	return ""
 }
 
-var _ = strconv.ErrSyntax
