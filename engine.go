@@ -239,11 +239,43 @@ func parseDashArray(raw string) []float64 {
  if sum<=0{return nil};return out
 }
 
+
+func drawStrokeCap(dst *image.RGBA,end,adjacent image.Point,c color.Color,width float64,style string) {
+ if style=="round"{fillCircle(dst,float64(end.X),float64(end.Y),width/2,width/2,c);return}
+ if style!="square"{return}
+ dx,dy:=float64(end.X-adjacent.X),float64(end.Y-adjacent.Y);length:=math.Hypot(dx,dy);if length==0{return};ux,uy:=dx/length,dy/length;r:=width/2
+ ex,ey:=float64(end.X)+ux*r,float64(end.Y)+uy*r
+ nx,ny:=-uy*r,ux*r
+ pts:=[]image.Point{image.Pt(int(math.Round(float64(end.X)+nx)),int(math.Round(float64(end.Y)+ny))),image.Pt(int(math.Round(ex+nx)),int(math.Round(ey+ny))),image.Pt(int(math.Round(ex-nx)),int(math.Round(ey-ny))),image.Pt(int(math.Round(float64(end.X)-nx)),int(math.Round(float64(end.Y)-ny)))}
+ fillPolygon(dst,pts,c)
+}
+
+func drawStrokeJoin(dst *image.RGBA,prev,vertex,next image.Point,c color.Color,width float64,join string,miterLimit float64) {
+ if c==nil||width<=0{return}
+ ax,ay:=float64(vertex.X-prev.X),float64(vertex.Y-prev.Y);bx,by:=float64(next.X-vertex.X),float64(next.Y-vertex.Y)
+ al,bl:=math.Hypot(ax,ay),math.Hypot(bx,by);if al==0||bl==0{return};ax/=al;ay/=al;bx/=bl;by/=bl
+ cross:=ax*by-ay*bx;if math.Abs(cross)<1e-9{return}
+ r:=width/2;side:=1.0;if cross>0{side=-1}
+ n1x,n1y:=side*-ay,side*ax;n2x,n2y:=side*-by,side*bx
+ vx,vy:=float64(vertex.X),float64(vertex.Y)
+ p1:=pathPoint{vx+n1x*r,vy+n1y*r};p2:=pathPoint{vx+n2x*r,vy+n2y*r}
+ if join=="round"{fillCircle(dst,vx,vy,r,r,c);return}
+ pts:=[]image.Point{vertex,image.Pt(int(math.Round(p1.x)),int(math.Round(p1.y))),image.Pt(int(math.Round(p2.x)),int(math.Round(p2.y)))}
+ if join=="miter"{dx,dy:=p2.x-p1.x,p2.y-p1.y;t:=(dx*by-dy*bx)/cross;mx,my:=p1.x+ax*t,p1.y+ay*t;limit:=miterLimit;if limit<=0{limit=4};if math.Hypot(mx-vx,my-vy)<=limit*r{pts=[]image.Point{pts[1],image.Pt(int(math.Round(mx)),int(math.Round(my))),pts[2],vertex}}}
+ fillPolygon(dst,pts,c)
+}
+
 func drawStyledPolyline(dst *image.RGBA,pts []image.Point,closed bool,c color.Color,width float64,s svgStyle) {
  if c==nil||width<=0||len(pts)<2{return}
  path:=append([]image.Point(nil),pts...);if closed&&len(path)>1&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  dash:=s.dashArray
- if len(dash)==0 {for i:=0;i+1<len(path);i++{drawStrokeSegment(dst,float64(path[i].X),float64(path[i].Y),float64(path[i+1].X),float64(path[i+1].Y),c,width,s.lineCap)};if s.lineJoin=="round"{start,end:=1,len(path)-1;if closed{start=0;end=len(path)-1};for i:=start;i<end;i++{fillCircle(dst,float64(path[i].X),float64(path[i].Y),width/2,width/2,c)}};return}
+ if len(dash)==0 {
+  for i:=0;i+1<len(path);i++{drawStrokeSegment(dst,float64(path[i].X),float64(path[i].Y),float64(path[i+1].X),float64(path[i+1].Y),c,width,"butt")}
+  if !closed {drawStrokeCap(dst,path[0],path[1],c,width,s.lineCap);drawStrokeCap(dst,path[len(path)-1],path[len(path)-2],c,width,s.lineCap)}
+  for i:=1;i<len(path)-1;i++{drawStrokeJoin(dst,path[i-1],path[i],path[i+1],c,width,s.lineJoin,s.miterLimit)}
+  if closed&&len(path)>3{drawStrokeJoin(dst,path[len(path)-2],path[0],path[1],c,width,s.lineJoin,s.miterLimit)}
+  return
+ }
  total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
  phase:=math.Mod(s.dashOffset,total);if phase<0{phase+=total}
  idx:=0;for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
