@@ -174,7 +174,7 @@ func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) {
 	if c==nil||width<=0{return}
 	dx:=float64(x1-x0);dy:=float64(y1-y0)
 	steps:=int(math.Max(math.Abs(dx),math.Abs(dy)))
-	radius:=math.Max(0.5,width/2)
+	radius:=math.Max(0.75,width/2)
 	if steps==0 {fillCircle(dst,float64(x0),float64(y0),radius,radius,c);return}
 	for i:=0;i<=steps;i++ {
 		t:=float64(i)/float64(steps)
