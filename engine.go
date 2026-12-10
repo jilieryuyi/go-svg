@@ -189,7 +189,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix) error {
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		ax,ay:=m.point(cx,cy); ex,ey:=m.point(cx+rx,cy+ry)
 		fillCircle(dst,ax,ay,math.Abs(ex-ax),math.Abs(ey-ay),withOpacity(s.fill,s.opacity*s.fillOpacity))
-		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity); for i:=0;i<360;i++ {a:=float64(i)*math.Pi/180;b:=float64(i+1)*math.Pi/180;x0,y0:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));x1,y1:=m.point(cx+rx*math.Cos(b),cy+ry*math.Sin(b));drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),c,s.strokeWidth)}}
+		if s.stroke!=nil {c:=withOpacity(s.stroke,s.opacity*s.strokeOpacity); for i:=0;i<360;i++ {a:=float64(i)*math.Pi/180;b:=float64(i+1)*math.Pi/180;x0,y0:=m.point(cx+rx*math.Cos(a),cy+ry*math.Sin(a));x1,y1:=m.point(cx+rx*math.Cos(b),cy+ry*math.Sin(b));drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),c,strokePixels(s,m))}}
 	case "line":
 		x0,y0:=m.point(number(n.attrs["x1"],0),number(n.attrs["y1"],0));x1,y1:=m.point(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
 		drawLine(dst,int(math.Round(x0)),int(math.Round(y0)),int(math.Round(x1)),int(math.Round(y1)),withOpacity(s.stroke,s.opacity*s.strokeOpacity),strokePixels(s,m))
