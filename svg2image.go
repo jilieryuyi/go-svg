@@ -71,16 +71,3 @@ func Convert(src []byte,format string,opts Options)([]byte,error){
 }
 func ConvertReader(r io.Reader,format string,opts Options)([]byte,error){limit:=opts.MaxInputBytes;if limit<=0{limit=16<<20};data,err:=io.ReadAll(io.LimitReader(r,limit+1));if err!=nil{return nil,fmt.Errorf("svg2image: read SVG: %w",err)};return Convert(data,format,opts)}
 func ToPNG(src []byte,width,height int)([]byte,error){opts:=DefaultOptions();opts.Width,opts.Height=width,height;return Convert(src,"png",opts)}
-
-// encodeBMP writes an uncompressed 24-bit Windows bitmap using only the standard library.
-func encodeBMP(w io.Writer,img image.Image)error{
-	b:=img.Bounds();width,height:=b.Dx(),b.Dy();stride:=(width*3+3)&^3;size:=54+stride*height
-	if size<54{return errors.New("BMP dimensions overflow")}
-	h:=make([]byte,54);h[0]='B';h[1]='M';put32(h,2,uint32(size));put32(h,10,54);put32(h,14,40);put32(h,18,uint32(width));put32(h,22,uint32(height));put16(h,26,1);put16(h,28,24);put32(h,34,uint32(stride*height))
-	if _,err:=w.Write(h);err!=nil{return err}
-	row:=make([]byte,stride)
-	for y:=height-1;y>=0;y--{clear(row);for x:=0;x<width;x++{r,g,bl,_:=img.At(b.Min.X+x,b.Min.Y+y).RGBA();i:=x*3;row[i]=byte(bl>>8);row[i+1]=byte(g>>8);row[i+2]=byte(r>>8)};if _,err:=w.Write(row);err!=nil{return err}}
-	return nil
-}
-func put16(b []byte,o int,v uint16){b[o]=byte(v);b[o+1]=byte(v>>8)}
-func put32(b []byte,o int,v uint32){b[o]=byte(v);b[o+1]=byte(v>>8);b[o+2]=byte(v>>16);b[o+3]=byte(v>>24)}
