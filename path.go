@@ -181,12 +181,12 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix) error {
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
  fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
  stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
- floatPaths:=make([][]pathPoint,0,len(paths))
+ floatPaths:=make([][]pathPoint,len(paths))
  for pathIndex,sub:=range paths {
   if len(sub.points)==0{continue}
   fp:=make([]pathPoint,len(sub.points))
   for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y}}
-  floatPaths=append(floatPaths,fp)
+  floatPaths[pathIndex]=fp
  }
  fillFloatSubpaths(dst,floatPaths,fill,s.fillRule)
  for pathIndex,sub:=range paths {
