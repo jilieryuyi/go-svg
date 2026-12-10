@@ -28,7 +28,7 @@ SVG bytes
 - Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
 ## Deliberate gaps
-This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
+This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
 
 ## Next implementation order
 1. Improve path grammar edge cases, robust number tokenization, and arc subdivision tolerance.
