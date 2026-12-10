@@ -175,7 +175,7 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  return out
 }
 
-func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*linearGradient) error {
+func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient) error {
  scale:=matrixMaxScale(m)
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
