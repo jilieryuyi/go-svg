@@ -24,6 +24,7 @@ var (
 	ErrInvalidSize = errors.New("svg2image: output dimensions must be positive")
 	ErrPixelLimit = errors.New("svg2image: output exceeds configured pixel limit")
 	ErrUnsupportedFormat = errors.New("svg2image: unsupported output format")
+	ErrRenderPanic = errors.New("svg2image: renderer panicked")
 )
 
 // Options controls SVG parsing and raster output.
@@ -45,7 +46,14 @@ func DefaultOptions() Options {
 
 // Render parses and rasterizes SVG data into an RGBA image.
 // If one dimension is zero, it is derived from the SVG viewBox aspect ratio.
-func Render(src []byte, opts Options) (*image.RGBA, error) {
+func Render(src []byte, opts Options) (img *image.RGBA, err error) {
+	// A malformed or adversarial SVG must not crash the embedding application.
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			img = nil
+			err = fmt.Errorf("%w: %v", ErrRenderPanic, recovered)
+		}
+	}()
 	if len(bytes.TrimSpace(src)) == 0 {
 		return nil, ErrEmptySVG
 	}
@@ -90,10 +98,16 @@ func RenderReader(r io.Reader, opts Options) (*image.RGBA, error) {
 
 // Convert renders SVG data and encodes it as png, jpeg, gif, or bmp.
 func Convert(src []byte, format string, opts Options) ([]byte, error) {
+	format = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(format), "."))
+	switch format {
+	case "png", "jpg", "jpeg", "gif", "bmp":
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrUnsupportedFormat, format)
+	}
 	img, err := Render(src, opts)
 	if err != nil { return nil, err }
 	var out bytes.Buffer
-	switch strings.ToLower(strings.TrimPrefix(format, ".")) {
+	switch format {
 	case "png":
 		err = png.Encode(&out, img)
 	case "jpg", "jpeg":
