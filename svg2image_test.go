@@ -164,3 +164,18 @@ func TestStrokeJoinModes(t *testing.T) {
   if img.RGBAAt(10,5).A==0{t.Fatalf("%s join did not cover the vertex region",join)}
  }
 }
+
+func TestCoverageRasterizerProducesPartialEdgePixels(t *testing.T) {
+	img:=image.NewRGBA(image.Rect(0,0,12,12))
+	fillPolygon(img,[]image.Point{{2,2},{9,5},{2,9}},color.RGBA{255,0,0,255})
+	partial:=false
+	for y:=0;y<12;y++{for x:=0;x<12;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}}
+	if !partial{t.Fatal("polygon edge should contain partially covered pixels")}
+}
+func TestStrokeCoverageProducesPartialEdgePixels(t *testing.T) {
+	img:=image.NewRGBA(image.Rect(0,0,16,12))
+	drawStrokeSegment(img,2,2,13,9,color.RGBA{0,0,255,255},2,"butt")
+	partial:=false
+	for y:=0;y<12;y++{for x:=0;x<16;x++{a:=img.RGBAAt(x,y).A;if a>0&&a<255{partial=true}}}
+	if !partial{t.Fatal("diagonal stroke should contain partially covered pixels")}
+}
