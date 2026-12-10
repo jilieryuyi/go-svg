@@ -41,3 +41,6 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 
 ## Affine stroke geometry
 Solid strokes are expanded into outline geometry in element-local coordinates and the outline vertices are then mapped through the complete affine matrix. This preserves the expected anisotropic behavior under non-uniform scale and shear instead of approximating stroke width with the square root of the matrix determinant. Dashed strokes still use the prior transformed-centerline path and are a known follow-up: dash measurement and phase must be made explicit in SVG user space before applying the affine transform.
+
+## Stroke outline union and dash metrics
+Stroke segments, joins, and caps are assembled as local-space outline polygons. The polygons are transformed by the complete affine matrix and rasterized as a geometric union, so overlapping pieces contribute coverage only once before alpha compositing. Dash arrays are measured along the untransformed SVG path and split into independent on-runs before their stroke outlines are transformed. This keeps dash lengths and phase in user space under non-uniform scale and shear.
