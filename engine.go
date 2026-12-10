@@ -182,12 +182,12 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
 	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
 	if v,ok:=n.attrs["stroke-opacity"]; ok { s.strokeOpacity=number(v,1) }
-	if v,ok:=n.attrs["fill-rule"]; ok { s.fillRule=v }
+	if v,ok:=n.attrs["fill-rule"]; ok { s.fillRule=v }; if v,ok:=n.attrs["clip-rule"]; ok { s.fillRule=v }
 	if v,ok:=n.attrs["stroke-linecap"];ok{s.lineCap=v};if v,ok:=n.attrs["stroke-linejoin"];ok{s.lineJoin=v};if v,ok:=n.attrs["stroke-miterlimit"];ok{s.miterLimit=number(v,4)}
 	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
 	if raw:=n.attrs["style"]; raw!="" {
 		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) }; case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
+			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) }; case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule","clip-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
 		}
 	}
 	return s
@@ -594,7 +594,7 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 		if g:=gradients[s.fillRef];g!=nil {mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpathsGradient(dst,mapped,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule);return}
 	}
 	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
-	for _,p:=range paths {fillFloatPolygon(dst,transformFloatPoints(p,m),col)}
+	mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpaths(dst,mapped,col,s.fillRule)
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
