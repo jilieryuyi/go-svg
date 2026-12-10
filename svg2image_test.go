@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image/color"
 	"image/png"
+	"math"
 	"testing"
 )
 
@@ -32,6 +33,23 @@ func TestPathSupportsRelativeAndSmoothCommands(t *testing.T) {
 	src:=[]byte(`<svg viewBox="0 0 32 20"><path d="M2 2 h8 v8 h-8 z M14 2 c2 0 2 4 4 4 s2 4 4 4 q2 2 4 0 t4 0" fill="none" stroke="red"/></svg>`)
 	img,err:=Render(src,Options{Width:64,Height:40});if err!=nil{t.Fatal(err)}
 	if img.At(4,4).(color.RGBA).A==0 {t.Fatal("relative path stroke missing")}
+}
+func TestAdaptiveBezierFlattening(t *testing.T) {
+	paths,err:=parsePath("M0 0 C0 100 100 100 100 0")
+	if err!=nil{t.Fatal(err)}
+	if len(paths)!=1||len(paths[0].points)<=16 {t.Fatalf("expected adaptive curve subdivision beyond fixed 16 segments, got %d",len(paths[0].points))}
+	last:=paths[0].points[len(paths[0].points)-1]
+	if math.Abs(last.x-100)>1e-9||math.Abs(last.y)>1e-9 {t.Fatalf("curve endpoint drifted: %+v",last)}
+}
+func TestAdaptiveQuadraticFlattening(t *testing.T) {
+	paths,err:=parsePath("M0 0 Q50 100 100 0")
+	if err!=nil{t.Fatal(err)}
+	if len(paths[0].points)<=16 {t.Fatalf("expected adaptive quadratic subdivision, got %d",len(paths[0].points))}
+}
+func TestEmptySubpathBeforeVisibleSubpath(t *testing.T) {
+	src:=[]byte(`<svg viewBox="0 0 10 10"><path d="M0 0 M1 1 L9 1 L9 9 L1 9 Z" fill="red"/></svg>`)
+	img,err:=Render(src,Options{Width:20,Height:20});if err!=nil{t.Fatal(err)}
+	if img.At(10,10).(color.RGBA).R==0 {t.Fatal("visible subpath after empty move was lost")}
 }
 func TestNestedAffineTransforms(t *testing.T) {
 	src:=[]byte(`<svg viewBox="0 0 20 10"><g transform="translate(5 0)"><g transform="scale(2)"><rect width="2" height="2" fill="red"/></g></g></svg>`)
