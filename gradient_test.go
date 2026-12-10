@@ -72,7 +72,7 @@ func TestGradientHrefChildStopsReplaceParentStops(t *testing.T) {
 	root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
 	<defs>
 		<linearGradient id="base"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
-		<linearGradient id="child" href="#base"><stop offset="0" stop-color="lime"/><stop offset="1" stop-color="lime"/></linearGradient>
+		<linearGradient id="child" href="#base"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
 	</defs></svg>`))
 	if err!=nil {t.Fatal(err)}
 	g:=parseGradients(root)["child"]
