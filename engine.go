@@ -186,10 +186,10 @@ func parseColor(s string) color.Color {
 }
 
 func clampUnit(v float64) float64 { if v<0{return 0};if v>1{return 1};return v }
-func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil{return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
+func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
 func parseRGBChannel(s string)(uint8,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
 func parsePercent(s string)(float64,bool) { if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
-func parseHue(s string)(float64,bool) { unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
+func parseHue(s string)(float64,bool) { unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
 func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
  var r,g,b float64
  if s==0 {r=l;g=l;b=l} else {
