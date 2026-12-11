@@ -176,12 +176,6 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
 }
 
 
-func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient) {
-	paint:=resolveStrokeSVGPaint(style,gradients)
-	if paint==nil || len(points)<2 { return }
-	affineStrokePaintPolygon(dst,points,closed,paint,localBounds(points),style.opacity*style.strokeOpacity,style.strokeWidth,style,transform)
-}
-
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient) error {
  scale:=matrixMaxScale(m)
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
