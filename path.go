@@ -180,7 +180,6 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
  fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
- stroke:=withOpacity(s.stroke,s.opacity*s.strokeOpacity)
  floatPaths:=make([][]pathPoint,len(paths))
  for pathIndex,sub:=range paths {
   if len(sub.points)==0{continue}
@@ -189,9 +188,9 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   floatPaths[pathIndex]=fp
  }
  if s.fillRef!="" { if g:=gradients[s.fillRef];g!=nil { local:=make([]pathPoint,0);for _,sub:=range paths {local=append(local,sub.points...)};bounds:=localBounds(local);fillFloatSubpathsGradient(dst,floatPaths,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule) } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) } } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) }
- for pathIndex,sub:=range paths {
-  if len(sub.points)==0||stroke==nil{continue}
-  affineStrokePolygon(dst,sub.points,sub.closed,stroke,s.strokeWidth,s,m)
+ for _,sub:=range paths {
+  if len(sub.points)==0 {continue}
+  renderStrokePaint(dst,sub.points,sub.closed,s,m,gradients)
  }
  return nil
 }
