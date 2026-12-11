@@ -92,7 +92,7 @@ func TestGradientHrefCycleDoesNotResolve(t *testing.T) {
 
 func TestRenderLinearGradientStrokeOnRect(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30" viewBox="0 0 100 30">
-	<defs><linearGradient id="strokePaint"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<defs><linearGradient id="strokePaint" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="98" y2="0"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
 	<rect x="2" y="2" width="96" height="26" fill="none" stroke="url(#strokePaint)" stroke-width="4"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width=100;opts.Height=30
@@ -117,7 +117,7 @@ func TestRenderLinearGradientStrokeOnPath(t *testing.T) {
 
 func TestGradientStrokeUsesCSSStyleAndOpacity(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="24" viewBox="0 0 60 24">
-	<defs><linearGradient id="line"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<defs><linearGradient id="line" gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="56" y2="0"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
 	<g style="stroke:url(#line);stroke-width:8;stroke-opacity:0.5">
 	  <path d="M4 12H56" fill="none"/>
 	</g></svg>`)
