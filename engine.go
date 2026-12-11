@@ -560,6 +560,28 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
  affineStrokeSolid(dst,pts,closed,func(_, _ float64) color.Color { return col },width,style,m)
 }
 
+func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds image.Rectangle, opacity,width float64, style svgStyle, m matrix) {
+	if paint==nil || width<=0 || len(pts)<2 { return }
+	sample:=func(x,y float64) color.Color { return withOpacity(paint.colorAt(x,y,bounds,m),opacity) }
+	if len(style.dashArray)>0 {
+		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
+		solid:=style;solid.dashArray=nil;solid.dashOffset=0
+		for _,run:=range runs {
+			runClosed:=closed&&len(runs)==1&&len(run)>2&&math.Hypot(run[0].x-run[len(run)-1].x,run[0].y-run[len(run)-1].y)<1e-8
+			affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
+		}
+		return
+	}
+	affineStrokeSolid(dst,pts,closed,sample,width,style,m)
+}
+
+func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient) svgPaint {
+	fillStyle:=style
+	fillStyle.fill=style.stroke
+	fillStyle.fillRef=style.strokeRef
+	return resolveSVGPaint(fillStyle,gradients)
+}
+
 func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
  if len(pts)<2||len(pattern)==0{return nil}
  dash:=append([]float64(nil),pattern...)
