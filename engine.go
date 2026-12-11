@@ -26,6 +26,7 @@ type svgNode struct {
 type svgStyle struct {
 	fill color.Color
 	fillRef string
+	visibility string
 	stroke color.Color
 	strokeWidth float64
 	opacity float64
@@ -190,7 +191,15 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) }; case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule","clip-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
 		}
 	}
+	if v,ok:=n.attrs["visibility"];ok { s.visibility=v }
+	if raw:=n.attrs["style"];raw!="" { for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="visibility" {s.visibility=strings.TrimSpace(p[1])} } }
 	return s
+}
+
+func nodeProperty(n *svgNode,key string) string {
+	value:=n.attrs[key]
+	if raw:=n.attrs["style"];raw!="" { for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])==key {value=strings.TrimSpace(p[1])} } }
+	return strings.TrimSpace(value)
 }
 
 func withOpacity(c color.Color, opacity float64) color.Color {
@@ -671,6 +680,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
+	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if n.attrs["style"]!="" {
 		for _,decl:=range strings.Split(n.attrs["style"],";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="clip-path"{raw=strings.TrimSpace(p[1])} }
@@ -694,7 +704,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		mask:=image.NewRGBA(dst.Bounds())
 		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
-		clipStyle:=svgStyle{fill:color.White,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
@@ -739,11 +749,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
 	s:=styleFor(n,parent)
+	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
 	case "svg","g":
 	case "title","desc","metadata","defs":
 		return nil
 	case "rect":
+		if !drawVisible { break }
 		x:=number(n.attrs["x"],0);y:=number(n.attrs["y"],0);w:=number(n.attrs["width"],0);h:=number(n.attrs["height"],0)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
 		rx,hasRX:=n.attrs["rx"];ry,hasRY:=n.attrs["ry"]
@@ -754,6 +766,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "circle","ellipse":
+		if !drawVisible { break }
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
@@ -761,13 +774,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
 		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "line":
+		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
 		affineStrokePolygon(dst,local,false,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)
 	case "polygon","polyline":
+		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
 		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
 	case "path":
+		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"])
@@ -817,7 +833,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
-	base:=svgStyle{fill:color.Black,strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	base:=svgStyle{fill:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
