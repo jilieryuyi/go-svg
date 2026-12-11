@@ -28,10 +28,13 @@ func (p gradientSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transfor
 	return p.gradient.sample(x, y, bounds, transform)
 }
 
-func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient) svgPaint {
+func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
 	if style.fillRef != "" {
 		if gradient := gradients[style.fillRef]; gradient != nil {
 			return gradientSVGPaint{gradient: gradient}
+		}
+		if pattern := patterns[style.fillRef]; pattern != nil {
+			return patternSVGPaint{pattern: pattern}
 		}
 	}
 	if style.fill == nil {
@@ -110,8 +113,8 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 	}
 }
 
-func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient) {
-	paint := resolveStrokeSVGPaint(style, gradients)
+func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern) {
+	paint := resolveStrokeSVGPaint(style, gradients, patterns)
 	if paint == nil || len(points) < 2 {
 		return
 	}
