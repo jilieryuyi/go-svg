@@ -88,13 +88,24 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode) map[string]*svgPattern {
 	patterns := make(map[string]*svgPattern)
 	count := 0
+	const maxPatterns = 64
+	const maxAggregatePixels = 4 << 20
+	aggregatePixels := 0
 	var walk func(*svgNode)
 	walk = func(n *svgNode) {
 		if n.name == "pattern" {
-			if id := n.attrs["id"]; id != "" && count < 64 {
-				if tile := buildPatternTile(n, gradients, ids); tile != nil {
-					patterns[id] = tile
-					count++
+			if id := n.attrs["id"]; id != "" && count < maxPatterns {
+				w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
+				if n.attrs["patternUnits"] == "userSpaceOnUse" && w > 0 && h > 0 && w <= 128 && h <= 128 {
+					pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+					pixels := pw * ph
+					if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
+						if tile := buildPatternTile(n, gradients, ids); tile != nil {
+							patterns[id] = tile
+							count++
+							aggregatePixels += pixels
+						}
+					}
 				}
 			}
 		}
