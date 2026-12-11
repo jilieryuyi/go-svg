@@ -58,3 +58,28 @@ func TestPaintInitialAndInheritKeywords(t *testing.T) {
 	if initial.R<240||initial.G>15||initial.B>15 {t.Fatalf("fill:initial should use initial black paint: %#v",initial)}
 	if unset.G<150||unset.R>20 {t.Fatalf("fill:unset should inherit parent paint: %#v",unset)}
 }
+
+func TestCSSInheritOverridesPresentationAttribute(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<g fill="#00aa00">
+			<rect width="10" height="10" fill="#ff0000" style="fill:inherit"/>
+			<rect x="10" width="10" height="10" fill="#ff0000" style="fill:unset"/>
+		</g>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=20;opts.Height=10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	for _,x:=range []int{5,15} {
+		got:=color.NRGBAModel.Convert(img.At(x,5)).(color.NRGBA)
+		if got.G<150||got.R>20 {t.Fatalf("CSS inherit/unset must override presentation attribute at x=%d: %#v",x,got)}
+	}
+}
+
+func TestCurrentColorInitialResetsToBlack(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<g color="#ff0000"><rect width="10" height="10" style="color:initial;fill:currentColor"/></g>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=10;opts.Height=10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
+	if got.R>5||got.G>5||got.B>5||got.A<240 {t.Fatalf("color:initial should reset currentColor to black: %#v",got)}
+}
