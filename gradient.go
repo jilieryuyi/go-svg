@@ -21,6 +21,7 @@ type svgGradient struct {
 	spread string
 	transform matrix
 	stops []gradientStop
+	pattern *svgPattern
 }
 
 func parseGradientNumber(raw string, fallback float64) float64 {
@@ -31,11 +32,13 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode)
+	patterns:=make(map[string]*svgNode)
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
 		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" {
 			nodes[n.attrs["id"]]=n
 		}
+		if n.name=="pattern" && n.attrs["id"]!="" { patterns[n.attrs["id"]]=n }
 		for _,child:=range n.children { collect(child) }
 	}
 	collect(root)
@@ -111,10 +114,20 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		return g
 	}
 	for id:=range nodes { resolve(id) }
+	ids:=make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" { ids[id]=n }; for _,child:=range n.children { collectIDs(child) } }
+	collectIDs(root)
+	for id,node:=range patterns {
+		p:=buildPatternTile(node,resolved,ids)
+		if p!=nil { resolved[id]=&svgGradient{id:id,pattern:p,transform:identity(),units:"userSpaceOnUse",spread:"pad",stops:[]gradientStop{{0,color.NRGBA{A:255}}}} }
+	}
 	return resolved
 }
 func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
-	if g==nil||len(g.stops)==0{return nil}
+	if g==nil{return nil}
+	if g.pattern!=nil { return g.pattern.sample(x,y,bounds,m) }
+	if len(g.stops)==0{return nil}
 	base:=m
 	if g.units=="objectBoundingBox" {
 		w,h:=float64(bounds.Dx()),float64(bounds.Dy());if w==0||h==0{return nil}
