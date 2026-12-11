@@ -12,8 +12,10 @@ import (
 
 func embeddedPNG(t *testing.T) string {
 	t.Helper()
+	img:=image.NewRGBA(image.Rect(0,0,2,2))
+	for y:=0;y<2;y++ { for x:=0;x<2;x++ { img.Set(x,y,color.NRGBA{R:220,G:30,B:40,A:255}) } }
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, image.NewUniform(color.NRGBA{R:220,G:30,B:40,A:255})); err != nil { t.Fatal(err) }
+	if err := png.Encode(&buf, img); err != nil { t.Fatal(err) }
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
 
