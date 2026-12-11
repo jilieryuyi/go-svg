@@ -795,7 +795,7 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
 	var b floatBounds
 	switch n.name {
-	case "rect":
+	case "rect","image":
 		x,y,w,h:=number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0)
 		if w<0||h<0{return b,errors.New("negative rectangle dimensions")}
 		b.addPoint(x,y);b.addPoint(x+w,y+h)
