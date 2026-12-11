@@ -134,37 +134,70 @@ func number(s string, fallback float64) float64 {
 }
 
 func parseColor(s string) color.Color {
-	s=strings.TrimSpace(strings.ToLower(s))
-	switch s {
-	case "", "none": return nil
-	case "black": return color.RGBA{0,0,0,255}
-	case "white": return color.RGBA{255,255,255,255}
-	case "red": return color.RGBA{255,0,0,255}
-	case "green": return color.RGBA{0,128,0,255}
-	case "blue": return color.RGBA{0,0,255,255}
-	case "yellow": return color.RGBA{255,255,0,255}
-	case "gray","grey": return color.RGBA{128,128,128,255}
-	case "transparent": return color.RGBA{}
-	}
-	if strings.HasPrefix(s,"#") {
-		h:=s[1:]
-		if len(h)==3 { return color.RGBA{hex(h[0])*17,hex(h[1])*17,hex(h[2])*17,255} }
-		if len(h)==4 { return color.RGBA{hex(h[0])*17,hex(h[1])*17,hex(h[2])*17,hex(h[3])*17} }
-		if len(h)==6 || len(h)==8 {
-			v:=make([]byte,len(h)/2)
-			for i:=range v { x,e:=strconv.ParseUint(h[i*2:i*2+2],16,8); if e!=nil{return nil}; v[i]=byte(x) }
-			if len(v)==3 { return color.RGBA{v[0],v[1],v[2],255} }
-			return color.RGBA{v[0],v[1],v[2],v[3]}
-		}
-	}
-	if strings.HasPrefix(s,"rgb(") && strings.HasSuffix(s,")") {
-		p:=strings.Split(s[4:len(s)-1],","); if len(p)==3 {
-			v:=[3]uint8{}
-			for i:=range p { n:=number(p[i],-1); if n<0||n>255{return nil}; v[i]=uint8(n+0.5) }
-			return color.RGBA{v[0],v[1],v[2],255}
-		}
-	}
-	return nil
+ s=strings.TrimSpace(strings.ToLower(s))
+ switch s {
+ case "", "none": return nil
+ case "black": return color.RGBA{0,0,0,255}
+ case "white": return color.RGBA{255,255,255,255}
+ case "red": return color.RGBA{255,0,0,255}
+ case "green": return color.RGBA{0,128,0,255}
+ case "blue": return color.RGBA{0,0,255,255}
+ case "yellow": return color.RGBA{255,255,0,255}
+ case "gray","grey": return color.RGBA{128,128,128,255}
+ case "silver": return color.RGBA{192,192,192,255}
+ case "maroon": return color.RGBA{128,0,0,255}
+ case "olive": return color.RGBA{128,128,0,255}
+ case "lime": return color.RGBA{0,255,0,255}
+ case "aqua","cyan": return color.RGBA{0,255,255,255}
+ case "teal": return color.RGBA{0,128,128,255}
+ case "navy": return color.RGBA{0,0,128,255}
+ case "fuchsia","magenta": return color.RGBA{255,0,255,255}
+ case "purple": return color.RGBA{128,0,128,255}
+ case "orange": return color.RGBA{255,165,0,255}
+ case "pink": return color.RGBA{255,192,203,255}
+ case "rebeccapurple": return color.RGBA{102,51,153,255}
+ case "transparent": return color.RGBA{}
+ }
+ if strings.HasPrefix(s,"#") {
+  h:=s[1:]
+  if len(h)==3 || len(h)==4 {
+   v:=[4]byte{0,0,0,255}; for i:=0;i<len(h);i++ { n,e:=strconv.ParseUint(string(h[i]),16,8);if e!=nil{return nil};v[i]=byte(n)*17 };return color.RGBA{v[0],v[1],v[2],v[3]}
+  }
+  if len(h)==6 || len(h)==8 {
+   v:=[4]byte{0,0,0,255};for i:=0;i<len(h)/2;i++ {n,e:=strconv.ParseUint(h[i*2:i*2+2],16,8);if e!=nil{return nil};v[i]=byte(n)};return color.RGBA{v[0],v[1],v[2],v[3]}
+  }
+  return nil
+ }
+ if i:=strings.IndexByte(s,'(');i>0 && strings.HasSuffix(s,")") {
+  name:=strings.TrimSpace(s[:i]);body:=strings.TrimSpace(s[i+1:len(s)-1]);
+  body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
+  alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
+  if slash>=0 {if slash+1>=len(fields)||slash+2!=len(fields){return nil};var ok bool;alpha,ok=parseCSSAlpha(fields[slash+1]);if !ok{return nil};fields=fields[:slash]}
+  if slash<0 && len(fields)==4 {var ok bool;alpha,ok=parseCSSAlpha(fields[3]);if !ok{return nil};fields=fields[:3]}
+  if len(fields)!=3{return nil}
+  if name=="rgb"||name=="rgba" {
+   vals:=[3]uint8{};for j,v:=range fields {n,ok:=parseRGBChannel(v);if !ok{return nil};vals[j]=n};return color.NRGBA{R:vals[0],G:vals[1],B:vals[2],A:uint8(clampUnit(alpha)*255+0.5)}
+  }
+  if name=="hsl"||name=="hsla" {
+   h,ok:=parseHue(fields[0]);if !ok{return nil};sat,ok:=parsePercent(fields[1]);if !ok{return nil};light,ok:=parsePercent(fields[2]);if !ok{return nil};r,g,b:=hslToRGB(h,sat,light);return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
+  }
+ }
+ return nil
+}
+
+func clampUnit(v float64) float64 { if v<0{return 0};if v>1{return 1};return v }
+func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil{return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
+func parseRGBChannel(s string)(uint8,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
+func parsePercent(s string)(float64,bool) { if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
+func parseHue(s string)(float64,bool) { unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
+func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
+ var r,g,b float64
+ if s==0 {r=l;g=l;b=l} else {
+  q:=l*(1+s);if l>=0.5{q=l+s-l*s};p:=2*l-q
+  hue:=func(t float64)float64{if t<0{t++};if t>1{t--};if t<1.0/6{return p+(q-p)*6*t};if t<0.5{return q};if t<2.0/3{return p+(q-p)*(2.0/3-t)*6};return p}
+  r=hue(h+1.0/3);g=hue(h);b=hue(h-1.0/3)
+ }
+ return uint8(clampUnit(r)*255+0.5),uint8(clampUnit(g)*255+0.5),uint8(clampUnit(b)*255+0.5)
 }
 func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
 
