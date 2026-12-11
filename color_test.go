@@ -37,6 +37,7 @@ func TestParseHexColorPreservesAlpha(t *testing.T) {
 func TestParseExtendedCSSNamedColors(t *testing.T) {
 	tests:=map[string]color.NRGBA{
 		"aliceblue":{R:240,G:248,B:255,A:255},
+		"brown":{R:165,G:42,B:42,A:255},
 		"cornflowerblue":{R:100,G:149,B:237,A:255},
 		"darkslategray":{R:47,G:79,B:79,A:255},
 		"goldenrod":{R:218,G:165,B:32,A:255},
