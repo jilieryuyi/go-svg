@@ -89,3 +89,28 @@ func TestGradientHrefCycleDoesNotResolve(t *testing.T) {
 	gradients:=parseGradients(root)
 	if gradients["a"]!=nil||gradients["b"]!=nil {t.Fatalf("cyclic gradients should not resolve: %#v",gradients)}
 }
+
+func TestRenderLinearGradientStrokeOnRect(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30" viewBox="0 0 100 30">
+	<defs><linearGradient id="strokePaint"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<rect x="2" y="2" width="96" height="26" fill="none" stroke="url(#strokePaint)" stroke-width="4"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=100;opts.Height=30
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	left:=color.NRGBAModel.Convert(img.At(3,3)).(color.NRGBA)
+	right:=color.NRGBAModel.Convert(img.At(96,3)).(color.NRGBA)
+	if left.A==0||right.A==0 {t.Fatalf("gradient stroke missing at edges: left=%#v right=%#v",left,right)}
+	if left.R<=left.B||right.B<=right.R {t.Fatalf("stroke should sample gradient across geometry: left=%#v right=%#v",left,right)}
+}
+
+func TestRenderLinearGradientStrokeOnPath(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30" viewBox="0 0 80 30">
+	<defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<path d="M2 15H78" fill="none" stroke="url(#g)" stroke-width="8"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=80;opts.Height=30
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	left:=color.NRGBAModel.Convert(img.At(4,15)).(color.NRGBA)
+	right:=color.NRGBAModel.Convert(img.At(76,15)).(color.NRGBA)
+	if left.A==0||right.A==0||left.R<=left.B||right.B<=right.R {t.Fatalf("unexpected gradient path stroke: left=%#v right=%#v",left,right)}
+}
