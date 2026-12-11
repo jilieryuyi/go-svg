@@ -1,0 +1,76 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"math"
+)
+
+type svgPattern struct {
+	x, y, width, height float64
+	scaleX, scaleY float64
+	transform matrix
+	tile *image.RGBA
+}
+
+// sample maps the output pixel back into the pattern coordinate system and
+// repeats the pre-rasterized tile. The first implementation deliberately
+// supports userSpaceOnUse; unsupported coordinate systems return no paint.
+func (p *svgPattern) sample(x, y float64, _ image.Rectangle, m matrix) color.Color {
+	if p == nil || p.tile == nil || p.width <= 0 || p.height <= 0 {
+		return nil
+	}
+	base := m.mul(p.transform)
+	inv, ok := base.inverse()
+	if !ok {
+		return nil
+	}
+	lx, ly := inv.point(x, y)
+	tx := math.Mod(lx-p.x, p.width)
+	ty := math.Mod(ly-p.y, p.height)
+	if tx < 0 { tx += p.width }
+	if ty < 0 { ty += p.height }
+	px := int(math.Floor(tx * p.scaleX))
+	py := int(math.Floor(ty * p.scaleY))
+	if !image.Pt(px, py).In(p.tile.Bounds()) { return nil }
+	return p.tile.At(px, py)
+}
+
+func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode) *svgPattern {
+	if node == nil || node.attrs["patternUnits"] != "userSpaceOnUse" {
+		return nil
+	}
+	if units := node.attrs["patternContentUnits"]; units != "" && units != "userSpaceOnUse" {
+		return nil
+	}
+	if node.attrs["viewBox"] != "" {
+		return nil
+	}
+	x, y := number(node.attrs["x"], 0), number(node.attrs["y"], 0)
+	w, h := number(node.attrs["width"], 0), number(node.attrs["height"], 0)
+	if w <= 0 || h <= 0 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+		return nil
+	}
+	const rasterScale = 4.0
+	pw, ph := int(math.Ceil(w*rasterScale)), int(math.Ceil(h*rasterScale))
+	if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
+		return nil
+	}
+	p := &svgPattern{x:x, y:y, width:w, height:h, scaleX:float64(pw)/w, scaleY:float64(ph)/h, transform:identity(), tile:image.NewRGBA(image.Rect(0,0,pw,ph))}
+	if raw := node.attrs["patternTransform"]; raw != "" {
+		m, err := parseTransformList(raw)
+		if err != nil { return nil }
+		p.transform = m
+	}
+	contentTransform := matrix{a:p.scaleX, d:p.scaleY, e:-x*p.scaleX, f:-y*p.scaleY}
+	base := svgStyle{fill:color.Black, currentColor:color.Black, visibility:"visible", strokeWidth:1, opacity:1, fillOpacity:1, strokeOpacity:1, lineCap:"butt", lineJoin:"miter", miterLimit:4}
+	useStack := make(map[string]bool)
+	for _, child := range node.children {
+		// A pattern is a paint server, not a visible element. Nested pattern
+		// references are intentionally not resolved in this initial stage.
+		if err := renderNode(p.tile, child, base, contentTransform, gradients, ids, useStack, make(map[string]bool)); err != nil {
+			return nil
+		}
+	}
+	return p
+}
