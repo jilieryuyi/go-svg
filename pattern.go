@@ -48,7 +48,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	}
 	x, y := number(node.attrs["x"], 0), number(node.attrs["y"], 0)
 	w, h := number(node.attrs["width"], 0), number(node.attrs["height"], 0)
-	if w <= 0 || h <= 0 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
 		return nil
 	}
 	const rasterScale = 4.0
