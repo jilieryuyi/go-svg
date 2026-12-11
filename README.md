@@ -4,7 +4,7 @@ A self-contained, pure-Go SVG-to-raster converter. The renderer is implemented i
 
 ## Output formats
 
-PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RGBA`. CSS color parsing supports short/long hexadecimal forms, common named colors (including `rebeccapurple`), `rgb()`/`rgba()` numeric and percentage channels, and `hsl()`/`hsla()` with degree, radian, and turn hue units, including slash alpha syntax.
+PNG, JPEG, GIF, and BMP. The rendering API returns a standard-library `*image.RGBA`. CSS color parsing supports short/long hexadecimal forms, CSS named colors (including `rebeccapurple`), `rgb()`/`rgba()` numeric and percentage channels, and `hsl()`/`hsla()` with degree, radian, and turn hue units, including slash alpha syntax.
 
 ## Current SVG support
 
