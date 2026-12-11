@@ -269,7 +269,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v,ok:=styleProperty(n,"fill"); ok { s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parsePaintColor(v,s.currentColor) } }
-	if v,ok:=styleProperty(n,"stroke"); ok { s.stroke=parsePaintColor(v,s.currentColor) }
+	if v,ok:=styleProperty(n,"stroke"); ok { s.strokeRef=parseGradientReference(v); if s.strokeRef=="" { s.stroke=parsePaintColor(v,s.currentColor) } }
 	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
 	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
 	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
@@ -300,9 +300,9 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				if strings.EqualFold(v,"initial") { s.fill=color.Black;s.fillRef="";break }
 				s.fillRef=parseGradientReference(v);if s.fillRef=="" {s.fill=parsePaintColor(v,s.currentColor)}
 			case "stroke":
-				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") {s.stroke=parent.stroke;break}
-				if strings.EqualFold(v,"initial") {s.stroke=nil;break}
-				s.stroke=parsePaintColor(v,s.currentColor)
+				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") {s.stroke=parent.stroke;s.strokeRef=parent.strokeRef;break}
+				if strings.EqualFold(v,"initial") {s.stroke=nil;s.strokeRef="";break}
+				s.strokeRef=parseGradientReference(v);if s.strokeRef=="" {s.stroke=parsePaintColor(v,s.currentColor)}
 			case "stroke-width": s.strokeWidth=number(v,1)
 			case "opacity": s.opacity=number(v,1)
 			case "color": // resolved in the pre-pass above
