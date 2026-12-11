@@ -49,6 +49,38 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 5. Add text shaping and font handling, beginning with deterministic text layout and a self-contained glyph-outline strategy.
 6. Add embedded raster image support for `<image>` using standard-library decoders; external resource loading remains intentionally disabled for deterministic, network-free rendering.\n7. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
 
+## Validation
+
+Run the deterministic test and static-analysis suite:
+
+```sh
+go test ./...
+go vet ./...
+```
+
+Run the renderer fuzz targets (for example, for 30 seconds each):
+
+```sh
+go test -run=^$ -fuzz=FuzzParseGradientReference -fuzztime=30s
+go test -run=^$ -fuzz=FuzzRenderSmallSVG -fuzztime=30s
+```
+
+Measure gradient-stroke rendering cost and allocations:
+
+```sh
+go test -run=^$ -bench=BenchmarkRenderGradientStroke -benchmem
+```
+
+The fuzz targets are regression guards for malformed paint references and small SVG documents. The benchmark is a baseline for future rasterizer optimizations; it is not a performance claim.
+
+## Development direction
+
+1. Add pattern paint servers with explicit handling of patternUnits, patternContentUnits, patternTransform, viewBox, and reference inheritance.
+2. Implement alpha/luminance masks and nested mask composition.
+3. Add a filter graph with a bounded intermediate-surface budget and a first set of standard filter primitives.
+4. Improve non-uniform transform stroke scaling, closed-path dash continuity, and adaptive coverage performance.
+5. Add text layout and glyph-outline rendering with deterministic font resolution.
+6. Expand SVG conformance fixtures, fuzz coverage, golden images, and benchmarks.
 ## License
 
 MIT
