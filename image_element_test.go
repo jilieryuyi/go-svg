@@ -1,0 +1,33 @@
+package svg2image
+
+import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	"image/color"
+	"image/png"
+	"strings"
+	"testing"
+)
+
+func embeddedPNG(t *testing.T) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewUniform(color.NRGBA{R:220,G:30,B:40,A:255})); err != nil { t.Fatal(err) }
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+func TestRenderEmbeddedImageDataURI(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><image x="0" y="0" width="10" height="10" href="`+embeddedPNG(t)+`" /></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=10,10
+	img,err:=Render(svg,opts);if err!=nil{t.Fatal(err)}
+	got:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
+	if got.R<200 || got.G>60 || got.B>70 || got.A<240 { t.Fatalf("unexpected embedded image pixel: %#v",got) }
+}
+
+func TestRejectExternalImageReference(t *testing.T) {
+	svg:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image href="https://example.invalid/image.png" width="4" height="4"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=4,4
+	_,err:=Render(svg,opts)
+	if err==nil || !strings.Contains(err.Error(),"external SVG image references are not supported") { t.Fatalf("expected explicit external-reference error, got %v",err) }
+}
