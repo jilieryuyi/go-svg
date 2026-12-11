@@ -161,10 +161,10 @@ func parseColor(s string) color.Color {
  if strings.HasPrefix(s,"#") {
   h:=s[1:]
   if len(h)==3 || len(h)==4 {
-   v:=[4]byte{0,0,0,255}; for i:=0;i<len(h);i++ { n,e:=strconv.ParseUint(string(h[i]),16,8);if e!=nil{return nil};v[i]=byte(n)*17 };return color.RGBA{v[0],v[1],v[2],v[3]}
+   v:=[4]byte{0,0,0,255}; for i:=0;i<len(h);i++ { n,e:=strconv.ParseUint(string(h[i]),16,8);if e!=nil{return nil};v[i]=byte(n)*17 };return color.NRGBA{R:v[0],G:v[1],B:v[2],A:v[3]}
   }
   if len(h)==6 || len(h)==8 {
-   v:=[4]byte{0,0,0,255};for i:=0;i<len(h)/2;i++ {n,e:=strconv.ParseUint(h[i*2:i*2+2],16,8);if e!=nil{return nil};v[i]=byte(n)};return color.RGBA{v[0],v[1],v[2],v[3]}
+   v:=[4]byte{0,0,0,255};for i:=0;i<len(h)/2;i++ {n,e:=strconv.ParseUint(h[i*2:i*2+2],16,8);if e!=nil{return nil};v[i]=byte(n)};return color.NRGBA{R:v[0],G:v[1],B:v[2],A:v[3]}
   }
   return nil
  }
