@@ -87,7 +87,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64) error 
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx,ly:=inv.point(float64(px)+0.5,float64(py)+0.5)
-		if lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
+		if lx<x || ly<y || lx>=x+w || ly>=y+h || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
 		c:=bilinearImageColor(src,u,v)
@@ -103,13 +103,21 @@ func bilinearImageColor(src image.Image, x,y float64) color.Color {
 	b:=src.Bounds()
 	x0,y0:=int(math.Floor(x)),int(math.Floor(y))
 	fx,fy:=x-float64(x0),y-float64(y0)
-	sample:=func(px,py int) color.NRGBA {
+	sample:=func(px,py int) [4]float64 {
 		if px<b.Min.X {px=b.Min.X}; if py<b.Min.Y {py=b.Min.Y}
 		if px>=b.Max.X {px=b.Max.X-1}; if py>=b.Max.Y {py=b.Max.Y-1}
-		return color.NRGBAModel.Convert(src.At(px,py)).(color.NRGBA)
+		r,g,bl,a:=src.At(px,py).RGBA()
+		return [4]float64{float64(r),float64(g),float64(bl),float64(a)}
 	}
-	c00,c10,c01,c11:=sample(x0+b.Min.X,y0+b.Min.Y),sample(x0+1+b.Min.X,y0+b.Min.Y),sample(x0+b.Min.X,y0+1+b.Min.Y),sample(x0+1+b.Min.X,y0+1+b.Min.Y)
-	mix:=func(a,b uint8,t float64) float64{return float64(a)*(1-t)+float64(b)*t}
-	channel:=func(a,b,c,d uint8) uint8{return uint8(math.Max(0,math.Min(255,mix(uint8(mix(a,b,fx)+0.5),uint8(mix(c,d,fx)+0.5),fy)+0.5)))}
-	return color.NRGBA{R:channel(c00.R,c10.R,c01.R,c11.R),G:channel(c00.G,c10.G,c01.G,c11.G),B:channel(c00.B,c10.B,c01.B,c11.B),A:channel(c00.A,c10.A,c01.A,c11.A)}
+	c00,c10:=sample(x0+b.Min.X,y0+b.Min.Y),sample(x0+1+b.Min.X,y0+b.Min.Y)
+	c01,c11:=sample(x0+b.Min.X,y0+1+b.Min.Y),sample(x0+1+b.Min.X,y0+1+b.Min.Y)
+	var out [4]uint8
+	for i:=0;i<4;i++ {
+		top:=c00[i]*(1-fx)+c10[i]*fx
+		bottom:=c01[i]*(1-fx)+c11[i]*fx
+		v:=(top*(1-fy)+bottom*fy)/257
+		if v<0 {v=0}; if v>255 {v=255}
+		out[i]=uint8(v+0.5)
+	}
+	return color.RGBA{R:out[0],G:out[1],B:out[2],A:out[3]}
 }
