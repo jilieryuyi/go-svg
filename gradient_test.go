@@ -114,3 +114,17 @@ func TestRenderLinearGradientStrokeOnPath(t *testing.T) {
 	right:=color.NRGBAModel.Convert(img.At(76,15)).(color.NRGBA)
 	if left.A==0||right.A==0||left.R<=left.B||right.B<=right.R {t.Fatalf("unexpected gradient path stroke: left=%#v right=%#v",left,right)}
 }
+
+func TestGradientStrokeUsesCSSStyleAndOpacity(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="24" viewBox="0 0 60 24">
+	<defs><linearGradient id="line"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<g style="stroke:url(#line);stroke-width:8;stroke-opacity:0.5">
+	  <path d="M4 12H56" fill="none"/>
+	</g></svg>`)
+	opts:=DefaultOptions();opts.Width=60;opts.Height=24
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	left:=color.NRGBAModel.Convert(img.At(5,12)).(color.NRGBA)
+	right:=color.NRGBAModel.Convert(img.At(54,12)).(color.NRGBA)
+	if left.A<100||left.A>155||right.A<100||right.A>155 {t.Fatalf("stroke opacity was not applied: left=%#v right=%#v",left,right)}
+	if left.R<=left.B||right.B<=right.R {t.Fatalf("inherited gradient paint not sampled: left=%#v right=%#v",left,right)}
+}
