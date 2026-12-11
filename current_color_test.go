@@ -40,3 +40,21 @@ func TestCurrentColorDefaultsToBlack(t *testing.T) {
 	got:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
 	if got.R>5||got.G>5||got.B>5||got.A<240 {t.Fatalf("default currentColor should be black: %#v",got)}
 }
+
+func TestPaintInitialAndInheritKeywords(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+		<g fill="#00aa00" stroke="#0000ff" stroke-width="2">
+			<rect width="10" height="10" style="fill:inherit"/>
+			<rect x="10" width="10" height="10" style="fill:initial;stroke:initial"/>
+			<rect x="20" width="10" height="10" style="fill:unset"/>
+		</g>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=30;opts.Height=10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inherited:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
+	initial:=color.NRGBAModel.Convert(img.At(15,5)).(color.NRGBA)
+	unset:=color.NRGBAModel.Convert(img.At(25,5)).(color.NRGBA)
+	if inherited.G<150||inherited.R>20 {t.Fatalf("fill:inherit should preserve parent paint: %#v",inherited)}
+	if initial.R<240||initial.G>15||initial.B>15 {t.Fatalf("fill:initial should use initial black paint: %#v",initial)}
+	if unset.G<150||unset.R>20 {t.Fatalf("fill:unset should inherit parent paint: %#v",unset)}
+}
