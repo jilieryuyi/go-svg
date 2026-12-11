@@ -109,3 +109,12 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 		}
 	}
 }
+
+func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient) {
+	paint := resolveStrokeSVGPaint(style, gradients)
+	if paint == nil || len(points) < 2 {
+		return
+	}
+	affineStrokePaintPolygon(dst, points, closed, paint, localBounds(points), style.opacity*style.strokeOpacity, style.strokeWidth, style, transform)
+}
+
