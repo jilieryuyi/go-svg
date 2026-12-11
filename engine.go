@@ -553,11 +553,11 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
   for _,run:=range runs {
    runClosed:=closed&&len(runs)==1&&len(run)>2&&math.Hypot(run[0].x-run[len(run)-1].x,run[0].y-run[len(run)-1].y)<1e-8
-   affineStrokeSolid(dst,run,runClosed,col,width,solid,m)
+   affineStrokeSolid(dst,run,runClosed,func(_, _ float64) color.Color { return col },width,solid,m)
   }
   return
  }
- affineStrokeSolid(dst,pts,closed,col,width,style,m)
+ affineStrokeSolid(dst,pts,closed,func(_, _ float64) color.Color { return col },width,style,m)
 }
 
 func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
@@ -596,7 +596,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  return runs
 }
 
-func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,col color.Color,width float64,style svgStyle,m matrix) {
+func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x,y float64) color.Color,width float64,style svgStyle,m matrix) {
  path:=append([]pathPoint(nil),pts...)
  if len(path)<2{return}
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
@@ -634,7 +634,31 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,col color.Col
  }
  mapped:=make([][]pathPoint,len(polys))
  for i,poly:=range polys{mapped[i]=transformFloatPoints(poly,m)}
- fillFloatPolygonUnion(dst,mapped,col)
+ fillFloatPolygonUnionPaint(dst,mapped,sample)
+}
+
+
+func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample func(x,y float64) color.Color) {
+	if dst == nil || sample == nil || len(polys) == 0 { return }
+	minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
+	for _,poly:=range polys { for _,p:=range poly { if !math.IsNaN(p.x)&&!math.IsInf(p.x,0)&&!math.IsNaN(p.y)&&!math.IsInf(p.y,0) { minX=math.Min(minX,p.x);maxX=math.Max(maxX,p.x);minY=math.Min(minY,p.y);maxY=math.Max(maxY,p.y) } } }
+	b:=dst.Bounds()
+	if math.IsInf(minX,0)||maxX<float64(b.Min.X)||minX>float64(b.Max.X)||maxY<float64(b.Min.Y)||minY>float64(b.Max.Y) { return }
+	x0:=int(math.Max(float64(b.Min.X),math.Floor(math.Max(minX,float64(b.Min.X)-1))))
+	y0:=int(math.Max(float64(b.Min.Y),math.Floor(math.Max(minY,float64(b.Min.Y)-1))))
+	x1:=int(math.Min(float64(b.Max.X-1),math.Ceil(math.Min(maxX,float64(b.Max.X)))))
+	y1:=int(math.Min(float64(b.Max.Y-1),math.Ceil(math.Min(maxY,float64(b.Max.Y)))))
+	inside:=func(poly []pathPoint,x,y float64)bool { if len(poly)<3{return false};hit:=false;for i,a:=range poly{z:=poly[(i+1)%len(poly)];if (a.y>y)!=(z.y>y){ix:=a.x+(y-a.y)*(z.x-a.x)/(z.y-a.y);if ix>x{hit=!hit}}};return hit }
+	const samples=4
+	for y:=y0;y<=y1;y++ { for x:=x0;x<=x1;x++ { hits:=0
+		for sy:=0;sy<samples;sy++ { py:=float64(y)+(float64(sy)+0.5)/samples
+			for sx:=0;sx<samples;sx++ { px:=float64(x)+(float64(sx)+0.5)/samples;covered:=false
+				for _,poly:=range polys { if inside(poly,px,py){covered=true;break} }
+				if covered {hits++}
+			}
+		}
+		if hits>0 { if col:=sample(float64(x)+0.5,float64(y)+0.5);col!=nil {blendCoverage(dst,x,y,col,float64(hits)/(samples*samples))} }
+	} }
 }
 
 func fillFloatPolygonUnion(dst *image.RGBA,polys [][]pathPoint,col color.Color) {
