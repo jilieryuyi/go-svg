@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+  "image/color"
 	"fmt"
 	"image"
 	"math"
@@ -180,15 +181,22 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  scale:=matrixMaxScale(m)
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
- fill:=withOpacity(s.fill,s.opacity*s.fillOpacity)
  floatPaths:=make([][]pathPoint,len(paths))
+ localPoints:=make([]pathPoint,0)
  for pathIndex,sub:=range paths {
   if len(sub.points)==0{continue}
   fp:=make([]pathPoint,len(sub.points))
   for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y}}
   floatPaths[pathIndex]=fp
+  localPoints=append(localPoints,sub.points...)
  }
- if s.fillRef!="" { if g:=gradients[s.fillRef];g!=nil { local:=make([]pathPoint,0);for _,sub:=range paths {local=append(local,sub.points...)};bounds:=localBounds(local);fillFloatSubpathsGradient(dst,floatPaths,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule) } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) } } else { fillFloatSubpaths(dst,floatPaths,fill,s.fillRule) }
+ paint:=resolveSVGPaint(s,gradients,patterns)
+ if paint!=nil {
+  bounds:=localBounds(localPoints)
+  rasterizeFloatPaint(dst,floatPaths,s.fillRule,func(x,y float64) color.Color {
+   return withOpacity(paint.colorAt(x,y,bounds,m),s.opacity*s.fillOpacity)
+  })
+ }
  for _,sub:=range paths {
   if len(sub.points)==0 {continue}
   renderStrokePaint(dst,sub.points,sub.closed,s,m,gradients,patterns)
