@@ -575,11 +575,11 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 	affineStrokeSolid(dst,pts,closed,sample,width,style,m)
 }
 
-func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient) svgPaint {
+func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
 	fillStyle:=style
 	fillStyle.fill=style.stroke
 	fillStyle.fillRef=style.strokeRef
-	return resolveSVGPaint(fillStyle,gradients)
+	return resolveSVGPaint(fillStyle,gradients,patterns)
 }
 
 func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
@@ -770,10 +770,10 @@ func localBounds(pts []pathPoint) image.Rectangle {
 	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
 }
 
-func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,bounds image.Rectangle) {
+func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,bounds image.Rectangle) {
 	mapped:=make([][]pathPoint,len(paths))
 	for i,p:=range paths { mapped[i]=transformFloatPoints(p,m) }
-	paint:=resolveSVGPaint(s,gradients)
+	paint:=resolveSVGPaint(s,gradients,patterns)
 	if paint==nil { return }
 	opacity:=s.opacity*s.fillOpacity
 	rasterizeFloatPaint(dst,mapped,s.fillRule,func(x,y float64) color.Color {
@@ -854,7 +854,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
+func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if n.attrs["style"]!="" {
@@ -863,7 +863,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	ref:=parseGradientReference(raw)
 	if ref!="" && !clipStack[ref] {
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack) }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack) }
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		if units=="objectBoundingBox" {
@@ -875,12 +875,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer:=image.NewRGBA(dst.Bounds())
 		clipStack[ref]=true
-		if err:=renderNode(layer,n,parent,m,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err}
+		if err:=renderNode(layer,n,parent,m,gradients,patterns,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err}
 		mask:=image.NewRGBA(dst.Bounds())
 		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
 		return nil
@@ -892,7 +892,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if opacity<1 {
 			layer:=image.NewRGBA(dst.Bounds())
 			childParent:=parent;childParent.opacity=1
-			if err:=renderNodeContent(layer,n,childParent,m,gradients,ids,useStack,clipStack);err!=nil{return err}
+			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack);err!=nil{return err}
 			compositeOpacity(dst,layer,opacity)
 			return nil
 		}
@@ -919,7 +919,7 @@ func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 	} }
 }
 
-func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
+func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
@@ -938,8 +938,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		renderStrokePaint(dst,local,true,s,m,gradients)
+		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))
+		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
 	case "circle","ellipse":
 		if !drawVisible { break }
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
@@ -951,15 +951,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "line":
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
-		renderStrokePaint(dst,local,false,s,m,gradients)
+		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
-		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients)
+		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
 	case "path":
 		if !drawVisible { break }
-		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
+		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"])
 		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
@@ -968,21 +968,21 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if id!="" && target!=nil && !useStack[id] {
 			useStack[id]=true
 			useMatrix:=m.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)})
-			err:=renderNode(dst,target,s,useMatrix,gradients,ids,useStack,clipStack)
+			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack)
 			delete(useStack,id)
 			if err!=nil{return err}
 		}
 	case "image":
 		if !drawVisible { break }
 		if err := drawSVGImage(dst, n, m, s.opacity); err != nil { return err }
-	case "text","pattern","filter","mask","clipPath":
+	case "text","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
 	childStyle:=s
 	if n.name=="g" || n.name=="svg" { childStyle.opacity=1 }
-	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,ids,useStack,clipStack);err!=nil{return err}}
+	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,patterns,ids,useStack,clipStack);err!=nil{return err}}
 	return nil
 }
 
@@ -1021,11 +1021,12 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
+	patterns := buildPatterns(root, gradients, ids)
 	useStack:=make(map[string]bool)
 	target:=dst
 	var rootLayer *image.RGBA
 	if rootOpacity<1 { rootLayer=image.NewRGBA(dst.Bounds());target=rootLayer }
-	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,ids,useStack,make(map[string]bool));err!=nil{return 0,0,err}}
+	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool));err!=nil{return 0,0,err}}
 	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
 	return vw,vh,nil
 }
