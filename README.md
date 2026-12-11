@@ -49,6 +49,11 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 5. Add text shaping and font handling, beginning with deterministic text layout and a self-contained glyph-outline strategy.
 6. Add embedded raster image support for `<image>` using standard-library decoders; external resource loading remains intentionally disabled for deterministic, network-free rendering.\n7. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
 
+## SVG pattern paint servers
+
+The renderer has an initial pure-Go pattern paint path for patterns that explicitly use `patternUnits="userSpaceOnUse"` and `patternContentUnits="userSpaceOnUse"`. It rasterizes each tile into a bounded RGBA surface, then samples that tile through the shared paint pipeline. `patternTransform`, tile repetition, transparent tile regions, and fill opacity are covered by tests.
+
+This first slice intentionally does not claim support for the SVG defaults or advanced pattern features: `objectBoundingBox` units, `viewBox`, pattern `href` inheritance, and nested pattern paint servers are not implemented yet. Unsupported patterns remain unpainted rather than being silently interpreted in a different coordinate system. Pattern rasterization is bounded to 64 tiles and a 4-megapixel aggregate tile budget.
 ## Validation
 
 Run the deterministic test and static-analysis suite:
