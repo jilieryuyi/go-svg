@@ -926,7 +926,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			delete(useStack,id)
 			if err!=nil{return err}
 		}
-	case "text","image","pattern","filter","mask","clipPath":
+	case "image":
+		if !drawVisible { break }
+		if err := drawSVGImage(dst, n, m, s.opacity); err != nil { return err }
+	case "text","pattern","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
