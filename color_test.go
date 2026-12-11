@@ -34,3 +34,15 @@ func TestParseHexColorPreservesAlpha(t *testing.T) {
 		got:=color.NRGBAModel.Convert(parseColor(tt.input)).(color.NRGBA);if got!=tt.want{t.Errorf("parseColor(%q)=%#v want %#v",tt.input,got,tt.want)}
 	}
 }
+func TestParseExtendedCSSNamedColors(t *testing.T) {
+	tests:=map[string]color.NRGBA{
+		"aliceblue":{R:240,G:248,B:255,A:255},
+		"cornflowerblue":{R:100,G:149,B:237,A:255},
+		"darkslategray":{R:47,G:79,B:79,A:255},
+		"goldenrod":{R:218,G:165,B:32,A:255},
+		"hotpink":{R:255,G:105,B:180,A:255},
+		"rebeccapurple":{R:102,G:51,B:153,A:255},
+		"whitesmoke":{R:245,G:245,B:245,A:255},
+	}
+	for input,want:=range tests {t.Run(input,func(t *testing.T){got:=color.NRGBAModel.Convert(parseColor(input)).(color.NRGBA);if got!=want{t.Fatalf("parseColor(%q)=%#v want %#v",input,got,want)}})}
+}
