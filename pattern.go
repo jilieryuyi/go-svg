@@ -68,9 +68,38 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Nested pattern
 		// references are intentionally not resolved in this initial stage.
-		if err := renderNode(p.tile, child, base, contentTransform, gradients, ids, useStack, make(map[string]bool)); err != nil {
+		if err := renderNode(p.tile, child, base, contentTransform, gradients, nil, ids, useStack, make(map[string]bool)); err != nil {
 			return nil
 		}
 	}
 	return p
+}
+
+type patternSVGPaint struct{ pattern *svgPattern }
+
+func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform matrix) color.Color {
+	if p.pattern == nil { return nil }
+	return p.pattern.sample(x, y, bounds, transform)
+}
+
+// buildPatterns indexes pattern definitions once, in document order. Tile
+// construction is bounded per tile; unsupported pattern coordinate systems
+// are intentionally left unresolved rather than approximated.
+func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode) map[string]*svgPattern {
+	patterns := make(map[string]*svgPattern)
+	count := 0
+	var walk func(*svgNode)
+	walk = func(n *svgNode) {
+		if n.name == "pattern" {
+			if id := n.attrs["id"]; id != "" && count < 64 {
+				if tile := buildPatternTile(n, gradients, ids); tile != nil {
+					patterns[id] = tile
+					count++
+				}
+			}
+		}
+		for _, child := range n.children { walk(child) }
+	}
+	walk(root)
+	return patterns
 }
