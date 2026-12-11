@@ -21,7 +21,7 @@ func TestRenderLinearGradientOnRect(t *testing.T) {
 
 func TestRenderLinearGradientOnPath(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
-	<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="78" y2="0"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="40" y2="0"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
 	<path d="M0 0H40V20H0Z" fill="url(#g)"/></svg>`)
 	opts:=DefaultOptions();opts.Width=40;opts.Height=20
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
@@ -105,7 +105,7 @@ func TestRenderLinearGradientStrokeOnRect(t *testing.T) {
 
 func TestRenderLinearGradientStrokeOnPath(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30" viewBox="0 0 80 30">
-	<defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+	<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="78" y2="0"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
 	<path d="M2 15H78" fill="none" stroke="url(#g)" stroke-width="8"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width=80;opts.Height=30
