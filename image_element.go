@@ -26,6 +26,11 @@ func decodeEmbeddedSVGImage(uri string) (image.Image, error) {
 	}
 	data, err := base64.StdEncoding.DecodeString(payload)
 	if err != nil { return nil, fmt.Errorf("invalid SVG image data URI: %w", err) }
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil { return nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > (64<<20)/int64(cfg.Height) {
+		return nil, errors.New("embedded SVG image exceeds the 64-megapixel decode limit")
+	}
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil { return nil, fmt.Errorf("decode embedded SVG image: %w", err) }
 	return img, nil
