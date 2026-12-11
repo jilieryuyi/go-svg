@@ -939,7 +939,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
+		renderStrokePaint(dst,local,true,s,m,gradients)
 	case "circle","ellipse":
 		if !drawVisible { break }
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
@@ -947,16 +947,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		if s.stroke!=nil{affineStrokePolygon(dst,local,true,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
+		renderStrokePaint(dst,local,true,s,m,gradients)
 	case "line":
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
-		affineStrokePolygon(dst,local,false,withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)
+		renderStrokePaint(dst,local,false,s,m,gradients)
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
-		if s.stroke!=nil{affineStrokePolygon(dst,local,n.name=="polygon",withOpacity(s.stroke,s.opacity*s.strokeOpacity),s.strokeWidth,s,m)}
+		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients)
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
@@ -1029,4 +1029,3 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
 	return vw,vh,nil
 }
-
