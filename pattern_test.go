@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"testing"
@@ -79,4 +80,28 @@ func TestPatternPaintComposesWithGradientInTile(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	left, right := img.RGBAAt(0,2), img.RGBAAt(3,2)
 	if left.R <= left.B || right.B <= right.R { t.Fatalf("gradient inside pattern tile not sampled: left=%#v right=%#v", left, right) }
+}
+
+func TestPatternDefinitionsRespectCountAndAggregateBudgets(t *testing.T) {
+	root := &svgNode{name:"svg", attrs:map[string]string{}, children:make([]*svgNode,0,70)}
+	for i:=0;i<70;i++ {
+		root.children=append(root.children,&svgNode{name:"pattern",attrs:map[string]string{
+			"id":fmt.Sprintf("p%d",i),"patternUnits":"userSpaceOnUse","width":"1","height":"1",
+		},children:[]*svgNode{{name:"rect",attrs:map[string]string{"width":"1","height":"1","fill":"red"}}}})
+	}
+	ids:=make(map[string]*svgNode)
+	for _,n:=range root.children { ids[n.attrs["id"]]=n }
+	patterns:=buildPatterns(root,nil,ids)
+	if len(patterns)!=64 { t.Fatalf("pattern count = %d, want 64",len(patterns)) }
+
+	large:=&svgNode{name:"svg",attrs:map[string]string{},children:make([]*svgNode,0,20)}
+	largeIDs:=make(map[string]*svgNode)
+	for i:=0;i<20;i++ {
+		n:=&svgNode{name:"pattern",attrs:map[string]string{
+			"id":fmt.Sprintf("large%d",i),"patternUnits":"userSpaceOnUse","width":"128","height":"128",
+		}}
+		large.children=append(large.children,n);largeIDs[n.attrs["id"]]=n
+	}
+	bounded:=buildPatterns(large,nil,largeIDs)
+	if len(bounded)!=16 { t.Fatalf("aggregate tile budget admitted %d patterns, want 16",len(bounded)) }
 }
