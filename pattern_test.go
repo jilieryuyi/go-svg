@@ -105,3 +105,16 @@ func TestPatternDefinitionsRespectCountAndAggregateBudgets(t *testing.T) {
 	bounded:=buildPatterns(large,nil,largeIDs)
 	if len(bounded)!=16 { t.Fatalf("aggregate tile budget admitted %d patterns, want 16",len(bounded)) }
 }
+
+func TestPatternPaintOnPathFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="green"/></pattern></defs>
+		<path d="M0 0H8V4H0Z" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	first, gap, repeat := img.RGBAAt(0,2), img.RGBAAt(3,2), img.RGBAAt(4,2)
+	if first.G < 100 || first.A < 200 { t.Fatalf("path pattern fill missing: %#v", first) }
+	if gap.A != 0 { t.Fatalf("path pattern transparent gap was lost: %#v", gap) }
+	if repeat.G < 100 || repeat.A < 200 { t.Fatalf("path pattern did not repeat: %#v", repeat) }
+}
