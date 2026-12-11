@@ -34,9 +34,9 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 1. Improve path grammar edge cases, robust number tokenization, and arc subdivision tolerance.
 2. Improve non-uniform transformed stroke geometry and define stroke width under arbitrary affine transforms.
 3. Improve stroke joins, dash continuity on closed paths, and validate stroke behavior against specification-derived fixtures.
-4. Add gradient paint servers and clipping.
+4. Expand pattern paint servers with objectBoundingBox units, viewBox mapping, and href inheritance.
 5. Add text layout and font abstractions without CGO.
-6. Add filters, masks, patterns, and embedded raster images with strict resource budgets.
+6. Add filters, masks, and embedded raster images with strict resource budgets.
 7. Build a specification-derived conformance fixture suite, fuzz targets, golden images, and benchmarks.
 
 ## Affine stroke geometry
