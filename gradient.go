@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -120,7 +121,11 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 	collectIDs(root)
 	patternPixels := 0
 	patternCount := 0
-	for id,node:=range patterns {
+	patternIDs := make([]string, 0, len(patterns))
+	for id := range patterns { patternIDs = append(patternIDs, id) }
+	sort.Strings(patternIDs)
+	for _, id := range patternIDs {
+		node := patterns[id]
 		if patternCount >= 64 { break }
 		p:=buildPatternTile(node,resolved,ids)
 		if p == nil { continue }
