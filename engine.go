@@ -202,8 +202,43 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["stroke-linecap"];ok{s.lineCap=v};if v,ok:=n.attrs["stroke-linejoin"];ok{s.lineJoin=v};if v,ok:=n.attrs["stroke-miterlimit"];ok{s.miterLimit=number(v,4)}
 	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
 	if raw:=n.attrs["style"]; raw!="" {
-		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parsePaintColor(v,s.currentColor) }; case "stroke": s.stroke=parsePaintColor(v,s.currentColor); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "color": if parsed:=parseColor(v);parsed!=nil{s.currentColor=parsed}; case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule","clip-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
+		decls:=strings.Split(raw,";")
+		// Resolve color before paint properties. CSS declaration order does not
+		// affect computed values: currentColor always refers to computed color.
+		for _,decl:=range decls {
+			p:=strings.SplitN(decl,":",2)
+			if len(p)==2 && strings.TrimSpace(p[0])=="color" {
+				v:=strings.TrimSpace(p[1])
+				if strings.EqualFold(v,"initial") { s.currentColor=color.Black
+				} else if !strings.EqualFold(v,"inherit") && !strings.EqualFold(v,"unset") {
+					if parsed:=parseColor(v); parsed!=nil { s.currentColor=parsed }
+				}
+			}
+		}
+		for _,decl:=range decls {
+			p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}
+			k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
+			switch k {
+			case "fill":
+				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") { break }
+				if strings.EqualFold(v,"initial") { s.fill=color.Black;s.fillRef="";break }
+				s.fillRef=parseGradientReference(v);if s.fillRef=="" {s.fill=parsePaintColor(v,s.currentColor)}
+			case "stroke":
+				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") {break}
+				if strings.EqualFold(v,"initial") {s.stroke=nil;break}
+				s.stroke=parsePaintColor(v,s.currentColor)
+			case "stroke-width": s.strokeWidth=number(v,1)
+			case "opacity": s.opacity=number(v,1)
+			case "color": // resolved in the pre-pass above
+			case "fill-opacity": s.fillOpacity=number(v,1)
+			case "stroke-opacity": s.strokeOpacity=number(v,1)
+			case "fill-rule","clip-rule": s.fillRule=v
+			case "stroke-linecap": s.lineCap=v
+			case "stroke-linejoin": s.lineJoin=v
+			case "stroke-miterlimit": s.miterLimit=number(v,4)
+			case "stroke-dasharray": s.dashArray=parseDashArray(v)
+			case "stroke-dashoffset": s.dashOffset=number(v,0)
+			}
 		}
 	}
 	if v,ok:=n.attrs["visibility"];ok { s.visibility=v }
