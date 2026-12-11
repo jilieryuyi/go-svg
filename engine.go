@@ -724,11 +724,14 @@ func localBounds(pts []pathPoint) image.Rectangle {
 }
 
 func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,bounds image.Rectangle) {
-	if s.fillRef!="" {
-		if g:=gradients[s.fillRef];g!=nil {mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpathsGradient(dst,mapped,g,bounds,m,s.opacity*s.fillOpacity,s.fillRule);return}
-	}
-	col:=withOpacity(s.fill,s.opacity*s.fillOpacity)
-	mapped:=make([][]pathPoint,len(paths));for i,p:=range paths{mapped[i]=transformFloatPoints(p,m)};fillFloatSubpaths(dst,mapped,col,s.fillRule)
+	mapped:=make([][]pathPoint,len(paths))
+	for i,p:=range paths { mapped[i]=transformFloatPoints(p,m) }
+	paint:=resolveSVGPaint(s,gradients)
+	if paint==nil { return }
+	opacity:=s.opacity*s.fillOpacity
+	rasterizeFloatPaint(dst,mapped,s.fillRule,func(x,y float64) color.Color {
+		return withOpacity(paint.colorAt(x,y,bounds,m),opacity)
+	})
 }
 
 type floatBounds struct { minX,minY,maxX,maxY float64; valid bool }
