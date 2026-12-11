@@ -118,9 +118,17 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" { ids[id]=n }; for _,child:=range n.children { collectIDs(child) } }
 	collectIDs(root)
+	patternPixels := 0
+	patternCount := 0
 	for id,node:=range patterns {
+		if patternCount >= 64 { break }
 		p:=buildPatternTile(node,resolved,ids)
-		if p!=nil { resolved[id]=&svgGradient{id:id,pattern:p,transform:identity(),units:"userSpaceOnUse",spread:"pad",stops:[]gradientStop{{0,color.NRGBA{A:255}}}} }
+		if p == nil { continue }
+		pixels := p.tile.Bounds().Dx() * p.tile.Bounds().Dy()
+		if pixels > (4<<20)-patternPixels { continue }
+		patternPixels += pixels
+		patternCount++
+		resolved[id]=&svgGradient{id:id,pattern:p,transform:identity(),units:"userSpaceOnUse",spread:"pad",stops:[]gradientStop{{0,color.NRGBA{A:255}}}}
 	}
 	return resolved
 }
