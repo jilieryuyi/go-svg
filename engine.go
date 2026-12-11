@@ -26,6 +26,7 @@ type svgNode struct {
 type svgStyle struct {
 	fill color.Color
 	fillRef string
+	currentColor color.Color
 	visibility string
 	stroke color.Color
 	strokeWidth float64
@@ -175,10 +176,24 @@ func hasStyleProperty(style,key string) bool {
 	return false
 }
 
+func styleProperty(n *svgNode,key string) (string,bool) {
+	value,ok:=n.attrs[key]
+	if raw:=n.attrs["style"];raw!="" {
+		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])==key {return strings.TrimSpace(p[1]),true} }
+	}
+	return value,ok
+}
+
+func parsePaintColor(value string,current color.Color) color.Color {
+	if strings.EqualFold(strings.TrimSpace(value),"currentcolor") { return current }
+	return parseColor(value)
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s:=parent
-	if v,ok:=n.attrs["fill"]; ok { s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) } }
-	if v,ok:=n.attrs["stroke"]; ok { s.stroke=parseColor(v) }
+	if value,ok:=styleProperty(n,"color");ok { if parsed:=parseColor(value);parsed!=nil {s.currentColor=parsed} }
+	if v,ok:=styleProperty(n,"fill"); ok { s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parsePaintColor(v,s.currentColor) } }
+	if v,ok:=styleProperty(n,"stroke"); ok { s.stroke=parsePaintColor(v,s.currentColor) }
 	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
 	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
 	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
@@ -188,7 +203,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
 	if raw:=n.attrs["style"]; raw!="" {
 		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}; k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parseColor(v) }; case "stroke": s.stroke=parseColor(v); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule","clip-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
+			switch k { case "fill": s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parsePaintColor(v,s.currentColor) }; case "stroke": s.stroke=parsePaintColor(v,s.currentColor); case "stroke-width": s.strokeWidth=number(v,1); case "opacity": s.opacity=number(v,1); case "color": if parsed:=parseColor(v);parsed!=nil{s.currentColor=parsed}; case "fill-opacity": s.fillOpacity=number(v,1); case "stroke-opacity": s.strokeOpacity=number(v,1); case "fill-rule","clip-rule": s.fillRule=v; case "stroke-linecap":s.lineCap=v;case "stroke-linejoin":s.lineJoin=v;case "stroke-miterlimit":s.miterLimit=number(v,4);case "stroke-dasharray":s.dashArray=parseDashArray(v);case "stroke-dashoffset":s.dashOffset=number(v,0) }
 		}
 	}
 	if v,ok:=n.attrs["visibility"];ok { s.visibility=v }
@@ -833,7 +848,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
-	base:=svgStyle{fill:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
