@@ -955,7 +955,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
-		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
+		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))}
 		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
 	case "path":
 		if !drawVisible { break }
