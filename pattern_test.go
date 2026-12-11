@@ -57,3 +57,26 @@ func TestUnsupportedPatternUnitsDoNotPaint(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if got := img.RGBAAt(4,4); got.A != 0 { t.Fatalf("unsupported default objectBoundingBox pattern must not be misinterpreted: %#v", got) }
 }
+
+func TestPatternPaintCanBeUsedForStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="blue"/></pattern></defs>
+		<path d="M1 4H15" fill="none" stroke="url(#p)" stroke-width="4"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(1,4); got.B < 200 || got.A < 200 { t.Fatalf("pattern stroke was not painted: %#v", got) }
+}
+
+func TestPatternPaintComposesWithGradientInTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#g)"/></pattern>
+		</defs><rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	left, right := img.RGBAAt(0,2), img.RGBAAt(3,2)
+	if left.R <= left.B || right.B <= right.R { t.Fatalf("gradient inside pattern tile not sampled: left=%#v right=%#v", left, right) }
+}
