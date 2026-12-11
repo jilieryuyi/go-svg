@@ -190,7 +190,7 @@ func parseColor(s string) color.Color {
 var cssNamedColors=map[string]uint32{
  "aliceblue":0xF0F8FF,"antiquewhite":0xFAEBD7,"aquamarine":0x7FFFD4,"azure":0xF0FFFF,
  "beige":0xF5F5DC,"bisque":0xFFE4C4,"blanchedalmond":0xFFEBCD,"blueviolet":0x8A2BE2,
- "burlywood":0xDEB887,"cadetblue":0x5F9EA0,"chartreuse":0x7FFF00,"chocolate":0xD2691E,
+ "burlywood":0xDEB887,"brown":0xA52A2A,"cadetblue":0x5F9EA0,"chartreuse":0x7FFF00,"chocolate":0xD2691E,
  "coral":0xFF7F50,"cornflowerblue":0x6495ED,"cornsilk":0xFFF8DC,"crimson":0xDC143C,
  "darkblue":0x00008B,"darkcyan":0x008B8B,"darkgoldenrod":0xB8860B,"darkgray":0xA9A9A9,
  "darkgreen":0x006400,"darkgrey":0xA9A9A9,"darkkhaki":0xBDB76B,"darkmagenta":0x8B008B,
