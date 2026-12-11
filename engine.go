@@ -939,7 +939,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		renderStrokePaint(dst,local,true,s,m,gradients)
+		affineStrokePaintPolygon(dst,local,true,resolveStrokeSVGPaint(s,gradients),localBounds(local),s.opacity*s.strokeOpacity,s.strokeWidth,s,m)
 	case "circle","ellipse":
 		if !drawVisible { break }
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
@@ -947,16 +947,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		renderStrokePaint(dst,local,true,s,m,gradients)
+		affineStrokePaintPolygon(dst,local,true,resolveStrokeSVGPaint(s,gradients),localBounds(local),s.opacity*s.strokeOpacity,s.strokeWidth,s,m)
 	case "line":
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
-		renderStrokePaint(dst,local,false,s,m,gradients)
+		affineStrokePaintPolygon(dst,local,false,resolveStrokeSVGPaint(s,gradients),localBounds(local),s.opacity*s.strokeOpacity,s.strokeWidth,s,m)
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))}
-		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients)
+		affineStrokePaintPolygon(dst,local,n.name=="polygon",resolveStrokeSVGPaint(s,gradients),localBounds(local),s.opacity*s.strokeOpacity,s.strokeWidth,s,m)
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients);err!=nil{return err}
