@@ -28,3 +28,8 @@ func TestParseCSSColorClampsOutOfRangeChannels(t *testing.T) {
 	got:=color.NRGBAModel.Convert(parseColor("rgb(300 -10 20)")).(color.NRGBA)
 	want:=color.NRGBA{R:255,G:0,B:20,A:255};if got!=want{t.Fatalf("got %#v want %#v",got,want)}
 }
+func TestParseHexColorPreservesAlpha(t *testing.T) {
+	for _,tt:=range []struct{input string;want color.NRGBA}{{"#ff000080",color.NRGBA{R:255,A:128}},{"#f008",color.NRGBA{R:255,A:0x88}}} {
+		got:=color.NRGBAModel.Convert(parseColor(tt.input)).(color.NRGBA);if got!=tt.want{t.Errorf("parseColor(%q)=%#v want %#v",tt.input,got,tt.want)}
+	}
+}
