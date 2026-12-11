@@ -897,7 +897,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			return nil
 		}
 	}
-	return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack)
+	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack)
 }
 
 func compositeMasked(dst,layer,mask *image.RGBA) {
@@ -946,8 +946,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,localBounds(local))
-		renderStrokePaint(dst,local,true,s,m,gradients)
+		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))
+		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
 	case "line":
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
