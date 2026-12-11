@@ -26,7 +26,7 @@ func TestGradientStrokeOnPrimitiveAndPath(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">
-				<defs><linearGradient id="paint" x1="0%" y1="0%" x2="100%" y2="0%">
+				<defs><linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="0">
 					<stop offset="0%" stop-color="#ff0000"/>
 					<stop offset="100%" stop-color="#0000ff"/>
 				</linearGradient></defs>` + tt.body + `</svg>`)
