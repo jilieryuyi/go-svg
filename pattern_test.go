@@ -352,3 +352,48 @@ func TestPatternInvalidViewBoxDoesNotPaint(t *testing.T) {
 		t.Fatalf("invalid pattern viewBox must not paint: %#v", got)
 	}
 }
+
+func TestNestedPatternPaintServerRendersInsidePatternTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="inner" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+			<pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#inner)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#outer)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	for _, x := range []int{0, 1, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("nested pattern paint missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("nested pattern transparent region lost at x=%d: %#v", x, got)
+		}
+	}
+}
+
+func TestNestedPatternReferenceCycleTerminates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="a" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#b)"/>
+			</pattern>
+			<pattern id="b" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#a)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#a)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatalf("cyclic nested pattern should safely render as transparent: %v", err) }
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("cyclic nested pattern should not produce recursive paint: %#v", got)
+	}
+}
