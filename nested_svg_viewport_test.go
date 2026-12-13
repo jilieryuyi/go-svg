@@ -1,0 +1,38 @@
+package svg2image
+
+import (
+	"image/color"
+	"testing"
+)
+
+func TestNestedSVGViewBoxAppliesViewportAndAspectRatio(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+		<svg x="20" y="30" width="40" height="20" viewBox="0 0 10 10">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 100})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R: 255, A: 255}
+	for _, point := range []struct{x,y int; want color.RGBA}{
+		{35,35,red}, {45,35,red}, {35,45,red}, {25,35,color.RGBA{}}, {55,35,color.RGBA{}}, {35,55,color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
+
+func TestNestedSVGWithoutViewBoxTranslatesChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+		<svg x="12" y="14" width="20" height="20"><rect width="5" height="5" fill="blue"/></svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 50, Height: 50})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(13, 15); got != (color.RGBA{B:255,A:255}) {
+		t.Fatalf("translated child pixel = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(2, 2); got != (color.RGBA{}) {
+		t.Fatalf("untranslated pixel = %#v, want transparent", got)
+	}
+}
