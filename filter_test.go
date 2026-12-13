@@ -1517,3 +1517,27 @@ func TestSVGFilterGaussianBlurRejectsUnsupportedColorInterpolation(t *testing.T)
 		t.Fatal("unsupported color-interpolation-filters value should fail")
 	}
 }
+
+
+func TestGaussianBlurLinearRGBDiffersFromSRGB(t *testing.T) {
+	bounds := image.Rect(0, 0, 5, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(2, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+
+	srgb := image.NewRGBA(bounds)
+	gaussianBlurRGBAOneAxis(srgb, src, 1, 0)
+
+	linearInput := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearInput, src, true)
+	linearBlur := image.NewRGBA(bounds)
+	gaussianBlurRGBAOneAxis(linearBlur, linearInput, 1, 0)
+	linearOutput := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearOutput, linearBlur, false)
+
+	if got, plain := linearOutput.RGBAAt(2, 0).R, srgb.RGBAAt(2, 0).R; got <= plain {
+		t.Fatalf("linearRGB blur center red = %d, sRGB blur = %d; linear-light result should be brighter", got, plain)
+	}
+	if got := linearOutput.RGBAAt(2, 0).A; got != srgb.RGBAAt(2, 0).A {
+		t.Fatalf("linearRGB blur changed alpha: got %d, want %d", got, srgb.RGBAAt(2, 0).A)
+	}
+}
