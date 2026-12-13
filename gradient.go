@@ -114,7 +114,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 				raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
 				stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black}
 				c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
-				opacity:=number(child.attrs["stop-opacity"],1)
+				opacity:=parseOpacity(child.attrs["stop-opacity"],1)
 				if style:=child.attrs["style"];style!="" {
 					// Reuse the renderer's CSS declaration parser so duplicate
 					// declarations and !important follow the same cascade rules.
@@ -123,7 +123,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 						case "stop-color":
 							stopColor=parseColor(v);if stopColor==nil {stopColor=color.Black}
 							c=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
-						case "stop-opacity": opacity=number(v,1)
+						case "stop-opacity": opacity=parseOpacity(v,1)
 						}
 					}
 				}
