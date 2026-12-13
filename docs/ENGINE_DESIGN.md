@@ -58,3 +58,6 @@ Local filter references are evaluated in isolated RGBA surfaces. Supported primi
 Pattern definitions are indexed alongside gradients and exposed through the existing paint-server lookup, so fill opacity, geometry coverage, and transformed stroke sampling continue to use the common paint path. The first implementation supports explicit `patternUnits=userSpaceOnUse` and `patternContentUnits=userSpaceOnUse`; each tile is rasterized once per document at a bounded 4x sampling scale and sampled periodically after inverse mapping through `patternTransform` and the element transform. Transparent pixels in the tile remain transparent.
 
 Pattern tile construction is constrained to 512 pixels per dimension, 64 supported pattern definitions, and a 4-megapixel aggregate tile budget. Unsupported coordinate systems, pattern viewBox, and nested pattern references are not silently approximated. Follow-up work is required for object-bounding-box coordinate systems, viewBox mapping, href inheritance, and nested paint servers.
+
+
+`feTurbulence` uses a deterministic seeded gradient-noise generator with bounded octave accumulation to produce the SVG `turbulence` and `fractalNoise` modes. The implementation validates frequency, seed, octave count, and stitch mode inputs.
