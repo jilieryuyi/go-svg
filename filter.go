@@ -479,19 +479,24 @@ func renderTurbulence(dst *image.RGBA,cfg turbulenceConfig){
 	for ch:=0;ch<4;ch++{perms[ch]=turbulencePermutation(cfg.seed+int64(ch)*1013)}
 	baseX,baseY:=cfg.frequencyX,cfg.frequencyY
 	if cfg.stitch { baseX=stitchedTurbulenceFrequency(baseX,tile.Dx());baseY=stitchedTurbulenceFrequency(baseY,tile.Dy()) }
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{i:=dst.PixOffset(x,y);for ch:=0;ch<3;ch++{
-		fx,fy:=baseX,baseY;amplitude,total:=1.0,0.0;sum:=0.0
-		for octave:=0;octave<cfg.octaves;octave++{
-			periodX,periodY:=0,0;sampleX,sampleY:=float64(x),float64(y)
-			if cfg.stitch {
-				periodX=int(math.Round(fx*float64(tile.Dx())));periodY=int(math.Round(fy*float64(tile.Dy())))
-				sampleX=float64(x-tile.Min.X);sampleY=float64(y-tile.Min.Y)
+	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{i:=dst.PixOffset(x,y);var channels [4]uint8
+		for ch:=0;ch<4;ch++{
+			fx,fy:=baseX,baseY;amplitude,total:=1.0,0.0;sum:=0.0
+			for octave:=0;octave<cfg.octaves;octave++{
+				periodX,periodY:=0,0;sampleX,sampleY:=float64(x),float64(y)
+				if cfg.stitch {
+					periodX=int(math.Round(fx*float64(tile.Dx())));periodY=int(math.Round(fy*float64(tile.Dy())))
+					sampleX=float64(x-tile.Min.X);sampleY=float64(y-tile.Min.Y)
+				}
+				n:=turbulenceNoise(sampleX*fx,sampleY*fy,&perms[ch],periodX,periodY)
+				if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2
 			}
-			n:=turbulenceNoise(sampleX*fx,sampleY*fy,&perms[ch],periodX,periodY)
-			if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2
+			value:=sum/total;if cfg.fractal{value=value*0.5+0.5};channels[ch]=filterByte(value*255)
 		}
-		value:=sum/total;if cfg.fractal{value=value*0.5+0.5};dst.Pix[i+ch]=filterByte(value*255)
-	};dst.Pix[i+3]=255}}}
+		// image.RGBA stores premultiplied color components. Turbulence's
+		// independently generated alpha channel must therefore premultiply RGB.
+		alpha:=uint16(channels[3]);dst.Pix[i]=uint8(uint16(channels[0])*alpha/255);dst.Pix[i+1]=uint8(uint16(channels[1])*alpha/255);dst.Pix[i+2]=uint8(uint16(channels[2])*alpha/255);dst.Pix[i+3]=channels[3]
+	}}}
 }
 
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
