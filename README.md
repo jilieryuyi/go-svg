@@ -55,7 +55,7 @@ Basic local SVG masks are rendered in isolated intermediate surfaces and support
 
 ## SVG filters
 
-The initial local filter pipeline supports `feGaussianBlur` and `feOffset` in document order. Filtered elements are rendered to isolated RGBA surfaces; blur uses separable Gaussian kernels and a bounded deviation (maximum 64 user units per axis), and each intermediate/scratch surface is charged to the shared temporary pixel budget. Filter chains are limited to 32 primitives. Named `in`/`result` graph routing, filter-region clipping, `feFlood`, `feBlend`, `feComposite`, color-interpolation modes, and external filter references are not yet implemented; unsupported primitives return `ErrUnsupportedElement` rather than being ignored.
+The initial local filter pipeline supports `feGaussianBlur` and `feOffset` in document order. Filtered elements are rendered to isolated RGBA surfaces; blur uses separable Gaussian kernels and a bounded deviation (maximum 64 user units per axis), and each intermediate/scratch surface is charged to the shared temporary pixel budget. Filter chains are limited to 32 primitives. Named `in`/`result` graph routing, filter-region clipping, `feBlend`, `feComposite`, named input/result routing, filter-region clipping, color-interpolation modes, and external filter references are not yet implemented; unsupported primitives return `ErrUnsupportedElement` rather than being ignored.
 
 ## SVG pattern paint servers
 
