@@ -352,20 +352,38 @@ func decodeFilterImageDataURI(uri string) (image.Image,error) {
 	return img,nil
 }
 
-func tileFilterSurface(dst,src *image.RGBA) {
-	b:=src.Bounds()
-	// The source subregion is the non-transparent extent of the input.
-	minX,minY,maxX,maxY:=b.Max.X,b.Max.Y,b.Min.X,b.Min.Y
-	for y:=b.Min.Y;y<b.Max.Y;y++ { for x:=b.Min.X;x<b.Max.X;x++ {
-		if src.Pix[src.PixOffset(x,y)+3]!=0 { if x<minX{minX=x};if y<minY{minY=y};if x+1>maxX{maxX=x+1};if y+1>maxY{maxY=y+1} }
-	} }
-	if maxX<=minX||maxY<=minY{return}
-	w,h:=maxX-minX,maxY-minY
-	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
-		sx:=minX+((x-minX)%w+w)%w;sy:=minY+((y-minY)%h+h)%h
-		si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y)
-		copy(dst.Pix[di:di+4],src.Pix[si:si+4])
-	} }
+func tileFilterSurface(dst, src *image.RGBA) {
+	sourceBounds := src.Bounds()
+	// The source subregion is the non-transparent extent of the input. Keep
+	// transparent pixels inside that extent so holes and spacing are tiled.
+	minX, minY := sourceBounds.Max.X, sourceBounds.Max.Y
+	maxX, maxY := sourceBounds.Min.X, sourceBounds.Min.Y
+	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
+		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
+			if src.Pix[src.PixOffset(x, y)+3] != 0 {
+				if x < minX { minX = x }
+				if y < minY { minY = y }
+				if x+1 > maxX { maxX = x+1 }
+				if y+1 > maxY { maxY = y+1 }
+			}
+		}
+	}
+	if maxX <= minX || maxY <= minY { return }
+
+	tileWidth, tileHeight := maxX-minX, maxY-minY
+	destBounds := dst.Bounds()
+	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+		sourceY := minY + ((y-minY)%tileHeight+tileHeight)%tileHeight
+		x := destBounds.Min.X
+		for x < destBounds.Max.X {
+			phase := ((x-minX)%tileWidth + tileWidth) % tileWidth
+			count := min(tileWidth-phase, destBounds.Max.X-x)
+			sourceOffset := src.PixOffset(minX+phase, sourceY)
+			destOffset := dst.PixOffset(x, y)
+			copy(dst.Pix[destOffset:destOffset+count*4], src.Pix[sourceOffset:sourceOffset+count*4])
+			x += count
+		}
+	}
 }
 
 func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
