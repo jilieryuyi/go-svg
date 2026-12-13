@@ -61,20 +61,39 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			blurInput := in1
+			var releaseLinearInput func()
+			if colorSpace == "linearRGB" && (sx != 0 || sy != 0) {
+				blurInput, releaseLinearInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				convertFilterSurfaceColorSpace(blurInput, in1, true)
+			}
 			out, release, err = budget.allocate(dst.Bounds())
-			if err != nil { return err }
+			if err != nil {
+				if releaseLinearInput != nil { releaseLinearInput() }
+				return err
+			}
 			if sx == 0 && sy == 0 {
-				// A zero-deviation blur is an identity operation.
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				// A single-axis blur needs no intermediate full-size surface.
-				gaussianBlurRGBAOneAxis(out, in1, sx, sy)
+				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
 			} else {
 				tmp, releaseTmp, e := budget.allocate(dst.Bounds())
-				if e != nil { release(); return e }
-				gaussianBlurRGBA(out, tmp, in1, sx, sy)
+				if e != nil {
+					release()
+					if releaseLinearInput != nil { releaseLinearInput() }
+					return e
+				}
+				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
 				releaseTmp()
 			}
+			if releaseLinearInput != nil {
+				releaseLinearInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
+
 		case "feColorMatrix":
 			mode := strings.TrimSpace(p.attrs["type"])
 			if mode == "" { mode = "matrix" }
