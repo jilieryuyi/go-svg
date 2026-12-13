@@ -319,3 +319,56 @@ func TestMorphologyLineMatchesWindowReference(t *testing.T) {
 		}
 	}
 }
+
+
+func TestMorphologyRGBAAgainstRectangularReference(t *testing.T) {
+	bounds := image.Rect(-2, 3, 4, 8)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := uint8((x*31 + y*17 + 190) & 255)
+			src.SetRGBA(x, y, color.RGBA{
+				R: uint8(uint16(uint8((x*13+y*7+90)&255)) * uint16(alpha) / 255),
+				G: uint8(uint16(uint8((x*5+y*23+140)&255)) * uint16(alpha) / 255),
+				B: uint8(uint16(uint8((x*19+y*11+60)&255)) * uint16(alpha) / 255),
+				A: alpha,
+			})
+		}
+	}
+
+	for _, radius := range [][2]int{{0, 0}, {1, 1}, {2, 1}, {4, 3}} {
+		for _, dilate := range []bool{false, true} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			morphologyRGBA(got, tmp, src, radius[0], radius[1], dilate)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					var want [4]uint8
+					for channel := 0; channel < 4; channel++ {
+						first := true
+						for sy := y-radius[1]; sy <= y+radius[1]; sy++ {
+							for sx := x-radius[0]; sx <= x+radius[0]; sx++ {
+								value := uint8(0)
+								if image.Pt(sx, sy).In(bounds) {
+									value = src.Pix[src.PixOffset(sx, sy)+channel]
+								}
+								if first {
+									want[channel] = value
+									first = false
+								} else if dilate && value > want[channel] {
+									want[channel] = value
+								} else if !dilate && value < want[channel] {
+									want[channel] = value
+								}
+							}
+						}
+					}
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[got.PixOffset(x, y)+channel] != want[channel] {
+							t.Fatalf("radius=%v dilate=%v pixel=(%d,%d) channel=%d: got %d, want %d", radius, dilate, x, y, channel, got.Pix[got.PixOffset(x, y)+channel], want[channel])
+						}
+					}
+				}
+			}
+		}
+	}
+}
