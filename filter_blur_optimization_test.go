@@ -222,8 +222,8 @@ func TestSampleFilterBilinearInterpolatesTransparentImageFringe(t *testing.T) {
 
 func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
-	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 64})
-	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 192})
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 64})
+	src.SetRGBA(1, 0, color.RGBA{B: 192, A: 192})
 	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
 
 	sampleFilterBilinear(dst, 0, 0, src, 0.5, 0)
