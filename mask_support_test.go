@@ -478,3 +478,19 @@ func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
 		t.Fatalf("nested mask pixel = %#v, want approximately 50%% alpha", got)
 	}
 }
+
+func TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="objectBoundingBox" x="-1e300" y="-1e300" width="2e300" height="2e300" mask-type="alpha">
+			<rect width="1" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("extreme but intersecting mask region should remain bounded and visible: %#v", got)
+	}
+}
