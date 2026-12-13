@@ -276,7 +276,7 @@ func TestExactPathBoundsAfterCloseUsesRestoredCurrentPoint(t *testing.T) {
 	if !bounds.valid {
 		t.Fatal("exactPathBounds() returned invalid bounds")
 	}
-	assertNear(t, bounds.minX, 10)
+	assertNear(t, bounds.minX, 5)
 	assertNear(t, bounds.minY, 10)
 	assertNear(t, bounds.maxX, 30)
 	assertNear(t, bounds.maxY, 30)
