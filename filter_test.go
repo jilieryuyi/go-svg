@@ -1791,7 +1791,7 @@ func TestSVGFilterDisplacementMapUsesConfiguredColorInterpolation(t *testing.T) 
 		if err != nil {
 			t.Fatalf("Render(%s): %v", interpolation, err)
 		}
-		return img.RGBAAt(3, 3)
+		return img.RGBAAt(6, 6)
 	}
 
 	srgb := render("sRGB")
