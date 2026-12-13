@@ -618,6 +618,17 @@ func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChan
 				mi := mapImage.PixOffset(x, y)
 				mapR, mapG, mapB, mapA = mapImage.Pix[mi], mapImage.Pix[mi+1], mapImage.Pix[mi+2], mapImage.Pix[mi+3]
 			}
+			// image.RGBA stores premultiplied channels, while SVG channel
+			// selectors operate on the unpremultiplied color values. Recover
+			// those values before deriving the displacement vector; alpha
+			// itself remains unchanged for the A selector.
+			if mapA != 0 {
+				unpremultiply := func(channel uint8) uint8 {
+					value := math.Round(float64(channel) * 255 / float64(mapA))
+					return filterByte(value)
+				}
+				mapR, mapG, mapB = unpremultiply(mapR), unpremultiply(mapG), unpremultiply(mapB)
+			}
 			channels := [4]uint8{mapR, mapG, mapB, mapA}
 			dx := scale * (float64(channels[xChannel])/255 - 0.5)
 			dy := scale * (float64(channels[yChannel])/255 - 0.5)
