@@ -20,7 +20,7 @@ func TestRadialGradientRayHitAtExtremeScales(t *testing.T) {
 func TestRadialGradientRayHitUsesStableQuadraticRoots(t *testing.T) {
 	// The positive root is approximately 1; the direct subtraction
 	// loses precision when b is large and positive.
-	hit, ok := radialGradientRayHit(-1, 0, 1e8, 0, 1e8+1)
+	hit, ok := radialGradientRayHit(-1, 0, -1e8, 0, 1e8+1)
 	if !ok {
 		t.Fatal("radialGradientRayHit rejected a valid tangent-scale intersection")
 	}
