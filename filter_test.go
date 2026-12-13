@@ -224,3 +224,58 @@ func TestSVGFilterPrimitiveRegionRejectsUnsupportedUnits(t *testing.T) {
 	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
 	if _, err := Render(src, opts); err == nil { t.Fatal("unsupported primitiveUnits should be rejected") }
 }
+
+
+func TestSVGFilterColorMatrixSaturateRemovesColor(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feColorMatrix type="saturate" values="0"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.A < 240 || got.R < 45 || got.R > 65 || got.G < 45 || got.G > 65 || got.B < 45 || got.B > 65 {
+		t.Fatalf("saturate(0) result = %#v, want opaque neutral gray", got)
+	}
+}
+
+func TestSVGFilterColorMatrixLuminanceToAlpha(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feColorMatrix type="luminanceToAlpha"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.A < 48 || got.A > 62 || got.R != 0 || got.G != 0 || got.B != 0 {
+		t.Fatalf("luminanceToAlpha result = %#v, want transparent black with red luminance alpha", got)
+	}
+}
+
+func TestSVGFilterColorMatrixCustomMatrix(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feColorMatrix values="0 0 0 0 0  0 0 0 0 1  0 0 0 0 0  0 0 0 1 0"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.G < 240 || got.R > 5 || got.B > 5 || got.A < 240 {
+		t.Fatalf("custom matrix result = %#v, want opaque green", got)
+	}
+}
+
+func TestSVGFilterColorMatrixRejectsInvalidParameters(t *testing.T) {
+	for _, tc := range []struct{ kind, values string }{
+		{"matrix", "1 0 0"},
+		{"saturate", "0.5 0.5"},
+		{"unknown", "1"},
+		{"luminanceToAlpha", "1"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feColorMatrix type="` + tc.kind + `" values="` + tc.values + `"/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			if _, err := Render(src, opts); err == nil { t.Fatal("invalid color matrix parameters should be rejected") }
+		})
+	}
+}
