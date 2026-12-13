@@ -3,6 +3,7 @@ package svg2image
 import (
 	"bytes"
 	"image"
+	"strconv"
 	"testing"
 )
 
@@ -64,7 +65,7 @@ func gaussianBlurReference(src *image.RGBA, sx, sy float64) *image.RGBA {
 
 func BenchmarkGaussianBlurRGBA(b *testing.B) {
 	for _, size := range []int{128, 512} {
-		b.Run(benchmarkSizeName(size), func(b *testing.B) {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
 			bounds := image.Rect(0, 0, size, size)
 			src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
 			for i := 3; i < len(src.Pix); i += 4 {
