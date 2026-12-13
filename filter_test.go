@@ -1918,3 +1918,29 @@ func TestSVGFilterOnNestedSVGUsesItsOwnViewBoxTransform(t *testing.T) {
 		t.Fatalf("pixel outside nested SVG filter region = %#v, want transparent", got)
 	}
 }
+
+
+func TestSVGFilterOnNestedSVGIsClippedToItsViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
+		<svg x="8" y="0" width="16" height="16" viewBox="0 0 16 16" filter="url(#f)">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="0%" width="200%" height="100%">
+				<feFlood flood-color="red"/>
+			</filter></defs>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 32, 16
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(4, 8); got.A != 0 {
+		t.Fatalf("pixel outside nested SVG viewport = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(12, 8); got.R < 240 || got.A < 240 {
+		t.Fatalf("pixel inside nested SVG viewport = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(26, 8); got.A != 0 {
+		t.Fatalf("pixel beyond nested SVG viewport = %#v, want transparent", got)
+	}
+}
