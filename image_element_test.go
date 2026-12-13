@@ -122,3 +122,57 @@ func TestDrawSVGImageAcceptsDeferredPreserveAspectRatio(t *testing.T) {
 		t.Fatalf("drawSVGImage rejected deferred preserveAspectRatio: %v", err)
 	}
 }
+
+func TestDrawSVGImagePreserveAspectRatioHorizontalAlignment(t *testing.T) {
+	tests := []struct {
+		name string
+		align string
+		start int
+	}{
+		{name: "xMin", align: "xMinYMid", start: 0},
+		{name: "xMid", align: "xMidYMid", start: 1},
+		{name: "xMax", align: "xMaxYMid", start: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+			n := &svgNode{attrs: map[string]string{
+				"href": embeddedPNG(t),
+				"width": "4",
+				"height": "2",
+				"preserveAspectRatio": tt.align + " meet",
+			}}
+			if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+				t.Fatalf("drawSVGImage: %v", err)
+			}
+			for x := 0; x < 4; x++ {
+				got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+				if x >= tt.start && x < tt.start+2 {
+					if got.A == 0 {
+						t.Errorf("pixel (%d,0) is transparent inside aligned image", x)
+					}
+				} else if got.A != 0 {
+					t.Errorf("pixel (%d,0) = %#v, want transparent outside aligned image", x, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDrawSVGImagePreserveAspectRatioNoneStretchesToViewport(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": embeddedPNG(t),
+		"width": "4",
+		"height": "2",
+		"preserveAspectRatio": "none",
+	}}
+	if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+		t.Fatalf("drawSVGImage: %v", err)
+	}
+	for x := 0; x < 4; x++ {
+		if got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA); got.A == 0 {
+			t.Errorf("pixel (%d,0) is transparent; none should stretch across viewport", x)
+		}
+	}
+}
