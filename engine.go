@@ -929,7 +929,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool }
+type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool; filterStack map[string]bool }
 const maxTemporarySurfacePixels int64 = 16 << 20
 func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
  if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
