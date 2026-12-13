@@ -210,3 +210,36 @@ func FuzzGaussianBlurPreservesPremultipliedAlpha(f *testing.F) {
 		}
 	})
 }
+
+
+// FuzzGaussianKernelIsNormalizedAndSymmetric checks the numerical properties
+// required by the separable Gaussian blur implementation.
+func FuzzGaussianKernelIsNormalizedAndSymmetric(f *testing.F) {
+	f.Add(0.0)
+	f.Add(0.125)
+	f.Add(1.5)
+	f.Add(63.999)
+	f.Fuzz(func(t *testing.T, sigma float64) {
+		if math.IsNaN(sigma) || math.IsInf(sigma, 0) {
+			return
+		}
+		sigma = math.Mod(math.Abs(sigma), 64)
+		kernel := gaussianKernel(sigma)
+		if len(kernel) == 0 || len(kernel)%2 == 0 {
+			t.Fatalf("kernel length must be positive and odd, got %d", len(kernel))
+		}
+		sum := 0.0
+		for i, weight := range kernel {
+			if math.IsNaN(weight) || math.IsInf(weight, 0) || weight < 0 {
+				t.Fatalf("invalid kernel weight at %d: %v", i, weight)
+			}
+			sum += weight
+			if math.Abs(weight-kernel[len(kernel)-1-i]) > 1e-12 {
+				t.Fatalf("kernel is not symmetric at %d: %g != %g", i, weight, kernel[len(kernel)-1-i])
+			}
+		}
+		if math.Abs(sum-1) > 1e-12 {
+			t.Fatalf("kernel weights sum to %.17g, want 1", sum)
+		}
+	})
+}
