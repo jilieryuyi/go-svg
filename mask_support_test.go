@@ -306,3 +306,91 @@ func TestNodeGeometryBoundsDisplayNoneGroupIsEmpty(t *testing.T) {
 		t.Fatalf("display:none group contributed geometry bounds: %+v", bounds)
 	}
 }
+
+func TestAlphaMaskAppliesSourceAlpha(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 120 || got.A > 136 {
+		t.Fatalf("alpha mask pixel = %#v, want red with about 50%% alpha", got)
+	}
+}
+
+func TestLuminanceMaskUsesMaskColorBrightness(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m">
+			<rect width="4" height="8" fill="white"/>
+			<rect x="4" width="4" height="8" fill="black"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("white luminance mask should reveal source: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("black luminance mask should hide source: %#v", got)
+	}
+}
+
+func TestObjectBoundingBoxMaskContentUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskContentUnits="objectBoundingBox" mask-type="alpha">
+			<rect width="0.5" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="blue" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("objectBoundingBox mask should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("objectBoundingBox mask should hide second half: %#v", got)
+	}
+}
+
+func TestMaskCombinesWithClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white"/></mask>
+			<clipPath id="c"><rect width="4" height="8"/></clipPath>
+		</defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)" clip-path="url(#c)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("combined mask and clip should reveal clipped source: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("clip path should still hide second half: %#v", got)
+	}
+}
+
+func TestMaskReferenceCycleTerminates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m"><rect width="8" height="8" fill="white" mask="url(#m)"/></mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("cyclic mask reference should terminate safely: %v", err) }
+	if got := img.RGBAAt(4, 4); got.A != 0 {
+		t.Fatalf("cyclic mask content should be transparent: %#v", got)
+	}
+}
