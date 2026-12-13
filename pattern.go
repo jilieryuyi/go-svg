@@ -91,8 +91,8 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 }
 
 // sample maps the output pixel back into the pattern coordinate system and
-// repeats the pre-rasterized tile. The first implementation deliberately
-// supports userSpaceOnUse; unsupported coordinate systems return no paint.
+// repeats the pre-rasterized tile. objectBoundingBox patterns use the target
+// geometry bounds supplied by the shared paint pipeline.
 func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
 	if p == nil || p.tile == nil || p.width <= 0 || p.height <= 0 {
 		return nil
