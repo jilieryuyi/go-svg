@@ -286,3 +286,28 @@ func TestArcToPointsDoesNotClampAwayRequestedTolerance(t *testing.T) {
 		t.Fatalf("arcToPoints error = %v, want %v", err, ErrDocumentTooComplex)
 	}
 }
+
+
+// TestArcToPointsRejectsInvalidToleranceAndBudget keeps invalid caller
+// limits from being mistaken for a geometry or subdivision success.
+func TestArcToPointsRejectsInvalidToleranceAndBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		tolerance float64
+		maxPoints int
+	}{
+		{name: "zero tolerance", tolerance: 0, maxPoints: 10},
+		{name: "negative tolerance", tolerance: -1, maxPoints: 10},
+		{name: "negative point budget", tolerance: 1, maxPoints: -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := arcToPoints(
+				pathPoint{x: 0, y: 0}, pathPoint{x: 10, y: 0},
+				10, 10, 0, false, true, tc.tolerance, tc.maxPoints,
+			)
+			if err == nil {
+				t.Fatal("arcToPoints unexpectedly accepted invalid limits")
+			}
+		})
+	}
+}
