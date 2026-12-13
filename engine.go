@@ -289,15 +289,18 @@ func parseColor(s string) color.Color {
   if name=="color" {
    if len(fields)!=4 { return nil }
    space:=fields[0]
-   if space!="srgb" && space!="srgb-linear" && space!="display-p3" { return nil }
+   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="a98-rgb" { return nil }
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
     if space=="display-p3" { value=decodeSRGB(value) }
+    if space=="a98-rgb" { value=decodeA98RGB(value) }
     channels[j]=value
    }
    if space=="display-p3" {
     channels=displayP3ToSRGB(channels)
+   } else if space=="a98-rgb" {
+    channels=a98RGBToSRGB(channels)
    } else if space=="srgb-linear" {
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
@@ -356,6 +359,24 @@ func encodeSRGB(value float64) float64 {
 }
 
 // displayP3ToSRGB converts linear Display-P3 channels through XYZ D65.
+// decodeA98RGB converts an encoded Adobe RGB (1998) channel to linear light.
+func decodeA98RGB(value float64) float64 {
+ return math.Copysign(math.Pow(math.Abs(value),563.0/256.0),value)
+}
+
+// a98RGBToSRGB converts linear Adobe RGB (1998) through XYZ D65 to sRGB.
+func a98RGBToSRGB(a98 [3]float64) [3]float64 {
+ r,g,b:=a98[0],a98[1],a98[2]
+ x:=0.5766690429101305*r+0.1855582379065463*g+0.1882286462349947*b
+ y:=0.29734497525053605*r+0.6273635662554661*g+0.0752914584939979*b
+ z:=0.02703136138641234*r+0.07068885253582723*g+0.9913375368376388*b
+ return [3]float64{
+  encodeSRGB(3.2409699419045226*x-1.537383177570094*y-0.498610760293*z),
+  encodeSRGB(-0.9692436362808796*x+1.8759675015077202*y+0.04155505740717559*z),
+  encodeSRGB(0.05563007969699366*x-0.20397695888897652*y+1.0569715142428786*z),
+ }
+}
+
 func displayP3ToSRGB(p3 [3]float64) [3]float64 {
  r,g,b:=p3[0],p3[1],p3[2]
  x:=0.4865709486482162*r+0.26566769316909306*g+0.1982172852343625*b
