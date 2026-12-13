@@ -22,10 +22,16 @@ func FuzzMorphologyLineMatchesNaiveWindow(f *testing.F) {
 		want := make([]uint8, len(src))
 		for i := range src {
 			left, right := i-radius, i+radius
-			if left < 0 || right >= len(src) {
-				// Samples outside the source surface are transparent black.
+			if !dilate && (left < 0 || right >= len(src)) {
+				// Erosion treats samples outside the source surface as zero.
 				want[i] = 0
 				continue
+			}
+			if left < 0 {
+				left = 0
+			}
+			if right >= len(src) {
+				right = len(src) - 1
 			}
 			value := src[left]
 			for j := left + 1; j <= right; j++ {
