@@ -67,26 +67,34 @@ func finiteMatrixValue(v float64) bool {
 }
 
 func identity() matrix { return matrix{a:1,d:1} }
-func (m matrix) point(x,y float64) (float64,float64) { return m.a*x+m.c*y+m.e, m.b*x+m.d*y+m.f }
-func matrixMaxScale(m matrix) float64 {
-	// Normalize before squaring so large but finite matrix coefficients do
-	// not overflow the singular-value calculation.
-	scale:=math.Max(math.Max(math.Abs(m.a),math.Abs(m.b)),math.Max(math.Abs(m.c),math.Abs(m.d)))
-	if math.IsNaN(scale)||math.IsInf(scale,0){return math.Inf(1)}
-	if scale==0{return 0}
-	a,b,c,d:=m.a/scale,m.b/scale,m.c/scale,m.d/scale
-	trace:=a*a+b*b+c*c+d*d
-	det:=a*d-b*c
-	disc:=math.Max(0,trace*trace-4*det*det)
-	s:=math.Sqrt(math.Max(0,(trace+math.Sqrt(disc))/2))
-	return scale*s
+func (m matrix) point(x, y float64) (float64, float64) {
+	return math.FMA(m.a, x, math.FMA(m.c, y, m.e)),
+		math.FMA(m.b, x, math.FMA(m.d, y, m.f))
 }
-
+func matrixMaxScale(m matrix) float64 {
+	// For a 2x2 matrix, the largest singular value can be written as the
+	// average of two hypot terms. This avoids squaring the determinant and
+	// subtracting nearly equal values in the discriminant.
+	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
+		math.Max(math.Abs(m.c), math.Abs(m.d)))
+	if !finiteMatrixValue(scale) {
+		return math.Inf(1)
+	}
+	if scale == 0 {
+		return 0
+	}
+	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
+	singular := (math.Hypot(a+d, b-c) + math.Hypot(a-d, b+c)) / 2
+	return scale * singular
+}
 func (m matrix) mul(n matrix) matrix {
 	return matrix{
-		a:m.a*n.a+m.c*n.b, b:m.b*n.a+m.d*n.b,
-		c:m.a*n.c+m.c*n.d, d:m.b*n.c+m.d*n.d,
-		e:m.a*n.e+m.c*n.f+m.e, f:m.b*n.e+m.d*n.f,
+		a: math.FMA(m.a, n.a, m.c*n.b),
+		b: math.FMA(m.b, n.a, m.d*n.b),
+		c: math.FMA(m.a, n.c, m.c*n.d),
+		d: math.FMA(m.b, n.c, m.d*n.d),
+		e: math.FMA(m.a, n.e, math.FMA(m.c, n.f, m.e)),
+		f: math.FMA(m.b, n.e, math.FMA(m.d, n.f, m.f)),
 	}
 }
 
