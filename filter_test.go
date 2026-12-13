@@ -775,3 +775,34 @@ func TestConvolveMatrixPreservesPremultipliedAlpha(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterCompositeArithmeticPreservesPremultipliedAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
+	empty := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	// k2=-1 and k4=1 intentionally make the red channel exceed alpha
+	// before premultiplied-channel normalization.
+	compositeFilterSurfaces(dst, src, empty, "arithmetic", [4]float64{0, -1, 0, 1})
+	got := dst.RGBAAt(0, 0)
+	if got.A == 0 {
+		t.Fatalf("arithmetic result unexpectedly became transparent: %#v", got)
+	}
+	if got.R > got.A || got.G > got.A || got.B > got.A {
+		t.Fatalf("arithmetic result is not premultiplied: %#v", got)
+	}
+	if got.R != got.A {
+		t.Fatalf("red channel = %d, want clamped to alpha %d", got.R, got.A)
+	}
+}
+
+func TestSVGFilterCompositeArithmeticKeepsTransparentOutputTransparent(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	a, b, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, 0, 0, 0})
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("zero arithmetic result = %#v, want transparent black", got)
+	}
+}
