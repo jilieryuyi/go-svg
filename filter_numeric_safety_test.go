@@ -90,7 +90,7 @@ func TestSVGFilterPrimitiveRegionClipsDefaultRegionToViewport(t *testing.T) {
 	}}
 	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
-		"x": " ", "y": "\\t", "width": "\\n", "height": " ",
+		"x": " ", "y": "\t", "width": "\n", "height": " ",
 	}}
 	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, target, filter, primitive, identity(), nil)
 	if err != nil {
