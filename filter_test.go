@@ -230,6 +230,63 @@ func TestSVGFilterPrimitiveRegionRejectsUnsupportedUnits(t *testing.T) {
 }
 
 
+func TestApplyColorMatrixFullHueRotationIsIdentity(t *testing.T) {
+	bounds := image.Rect(-2, 4, 3, 5)
+	src := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		i := src.PixOffset(x, bounds.Min.Y)
+		alpha := uint8(80 + (x-bounds.Min.X)*40)
+		src.Pix[i] = alpha / 2
+		src.Pix[i+1] = alpha / 3
+		src.Pix[i+2] = alpha / 4
+		src.Pix[i+3] = alpha
+	}
+	for _, degrees := range []float64{360, -360, 720} {
+		dst := image.NewRGBA(bounds)
+		applyColorMatrix(dst, src, "hueRotate", []float64{degrees})
+		if !bytes.Equal(dst.Pix, src.Pix) {
+			t.Fatalf("hue rotation %v degrees changed pixels: got %v, want %v", degrees, dst.Pix, src.Pix)
+		}
+	}
+}
+
+func TestApplyColorMatrixPreservesPremultipliedAlpha(t *testing.T) {
+	bounds := image.Rect(2, -3, 7, -2)
+	src := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		i := src.PixOffset(x, bounds.Min.Y)
+		alpha := uint8((x - bounds.Min.X) * 53)
+		src.Pix[i] = alpha * 3 / 4
+		src.Pix[i+1] = alpha / 2
+		src.Pix[i+2] = alpha / 4
+		src.Pix[i+3] = alpha
+	}
+	tests := []struct {
+		name string
+		mode string
+		values []float64
+	}{
+		{name: "matrix", mode: "matrix", values: []float64{
+			2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0,
+		}},
+		{name: "saturate", mode: "saturate", values: []float64{0}},
+		{name: "hueRotate", mode: "hueRotate", values: []float64{137}},
+		{name: "luminanceToAlpha", mode: "luminanceToAlpha"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			applyColorMatrix(dst, src, tt.mode, tt.values)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, bounds.Min.Y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("%s produced non-premultiplied pixel at x=%d: %#v", tt.mode, x, pixel)
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterColorMatrixSaturateRemovesColor(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f"><feColorMatrix type="saturate" values="0"/></filter></defs>
