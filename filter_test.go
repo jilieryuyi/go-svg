@@ -76,3 +76,14 @@ func TestSVGFilterFloodCreatesConfiguredColorAndOpacity(t *testing.T) {
 	got:=img.RGBAAt(4,4)
 	if got.G<240||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want green with about 50%% alpha",got)}
 }
+
+func TestSVGFilterFloodDefaultsToBlack(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feFlood/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.R>5||got.G>5||got.B>5||got.A<240{t.Fatalf("default flood result = %#v, want opaque black",got)}
+}
