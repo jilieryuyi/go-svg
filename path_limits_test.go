@@ -7,7 +7,7 @@ import (
 )
 
 func TestTokenizePathRejectsExcessiveTokens(t *testing.T) {
-	input := strings.Repeat("1 ", maxSVGPathTokens/2+1)
+	input := strings.Repeat("1 ", maxSVGPathTokens+1)
 	_, err := tokenizePath(input)
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("tokenizePath error = %v, want ErrDocumentTooComplex", err)
