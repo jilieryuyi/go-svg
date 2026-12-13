@@ -904,7 +904,11 @@ func clipGeometryNode(n *svgNode) *svgNode {
 	for k,v:=range n.attrs { if k!="stroke" { clone.attrs[k]=v } }
 	if raw:=clone.attrs["style"];raw!="" {
 		kept:=make([]string,0)
-		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="stroke"{continue};if strings.TrimSpace(decl)!=""{kept=append(kept,strings.TrimSpace(decl))} }
+		for _,decl:=range strings.Split(raw,";") {
+			p:=strings.SplitN(decl,":",2)
+			if len(p)==2&&strings.EqualFold(strings.TrimSpace(p[0]),"stroke"){continue}
+			if strings.TrimSpace(decl)!=""{kept=append(kept,strings.TrimSpace(decl))}
+		}
 		clone.attrs["style"]=strings.Join(kept,";")
 	}
 	for _,child:=range n.children { clone.children=append(clone.children,clipGeometryNode(child)) }
