@@ -132,3 +132,12 @@ func TestSVGFilterRejectsUnknownNamedInput(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	if _,err:=Render(src,opts);err==nil{t.Fatal("unresolved filter input should be rejected")}
 }
+
+func TestSVGFilterReferenceCycleTerminates(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><rect width="2" height="2" fill="red" filter="url(#f)"/></filter></defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	if _,err:=Render(src,opts);err==nil{t.Fatal("cyclic filter reference should be rejected")}
+}
