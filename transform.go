@@ -29,23 +29,48 @@ func parseTransformList(src string) (matrix,error) {
  return result,nil
 }
 
-func transformNumbers(src string)([]float64,error){
- var out []float64
- for i:=0;i<len(src);{
-  for i<len(src)&&(src[i]==' '||src[i]=='\n'||src[i]=='\r'||src[i]=='\t'||src[i]==','){i++}
-  if i>=len(src){break}
-  start:=i
-  if src[i]=='+'||src[i]=='-'{i++}
-  digits:=0
-  for i<len(src)&&src[i]>='0'&&src[i]<='9'{i++;digits++}
-  if i<len(src)&&src[i]=='.'{i++;for i<len(src)&&src[i]>='0'&&src[i]<='9'{i++;digits++}}
-  if digits==0{return nil,fmt.Errorf("invalid number near %q",src[start:])}
-  if i<len(src)&&(src[i]=='e'||src[i]=='E'){i++;if i<len(src)&&(src[i]=='+'||src[i]=='-'){i++};es:=i;for i<len(src)&&src[i]>='0'&&src[i]<='9'{i++};if es==i{return nil,fmt.Errorf("invalid exponent")}}
-  v,err:=strconv.ParseFloat(src[start:i],64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return nil,fmt.Errorf("invalid finite number")}
-  out=append(out,v)
-  if i<len(src)&&src[i]!=' '&&src[i]!='\n'&&src[i]!='\r'&&src[i]!='\t'&&src[i]!=','&&src[i]!='+'&&src[i]!='-'&&src[i]!='.'{return nil,fmt.Errorf("invalid transform separator")}
- }
- return out,nil
+func transformNumbers(src string) ([]float64, error) {
+	var out []float64
+	for i := 0; i < len(src); {
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		if i >= len(src) { break }
+		if src[i] == ',' { return nil, fmt.Errorf("unexpected comma in number list") }
+
+		start := i
+		if src[i] == '+' || src[i] == '-' { i++ }
+		digits := 0
+		for i < len(src) && src[i] >= '0' && src[i] <= '9' { i++; digits++ }
+		if i < len(src) && src[i] == '.' {
+			i++
+			for i < len(src) && src[i] >= '0' && src[i] <= '9' { i++; digits++ }
+		}
+		if digits == 0 { return nil, fmt.Errorf("invalid number near %q", src[start:]) }
+		if i < len(src) && (src[i] == 'e' || src[i] == 'E') {
+			i++
+			if i < len(src) && (src[i] == '+' || src[i] == '-') { i++ }
+			exponentStart := i
+			for i < len(src) && src[i] >= '0' && src[i] <= '9' { i++ }
+			if exponentStart == i { return nil, fmt.Errorf("invalid exponent") }
+		}
+		value, err := strconv.ParseFloat(src[start:i], 64)
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) { return nil, fmt.Errorf("invalid finite number") }
+		out = append(out, value)
+
+		spaceStart := i
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		hadWhitespace := i > spaceStart
+		if i >= len(src) { break }
+		if src[i] == ',' {
+			i++
+			for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+			if i >= len(src) || src[i] == ',' { return nil, fmt.Errorf("invalid comma separator") }
+			continue
+		}
+		if !hadWhitespace && src[i] != '+' && src[i] != '-' {
+			return nil, fmt.Errorf("invalid number separator near %q", src[i:])
+		}
+	}
+	return out, nil
 }
 
 func makeTransform(name string,v []float64)(matrix,error){
