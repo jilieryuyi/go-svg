@@ -1248,6 +1248,38 @@ func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
 	return renderTree(root,dst)
 }
 
+
+func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
+	align, mode = "xMidYMid", "meet"
+	fields := strings.Fields(raw)
+	if len(fields) == 0 { return align, mode, nil }
+	if fields[0] == "defer" {
+		fields = fields[1:]
+		if len(fields) == 0 { return "", "", errors.New("preserveAspectRatio defer requires an alignment") }
+	}
+	if len(fields) < 1 || len(fields) > 2 {
+		return "", "", fmt.Errorf("invalid preserveAspectRatio value %q", raw)
+	}
+	align = fields[0]
+	switch align {
+	case "none", "xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax":
+	default:
+		return "", "", fmt.Errorf("invalid preserveAspectRatio alignment %q", align)
+	}
+	if align == "none" && len(fields) == 2 {
+		return "", "", errors.New("preserveAspectRatio none must not specify meet or slice")
+	}
+	if len(fields) == 2 {
+		mode = fields[1]
+		if mode != "meet" && mode != "slice" {
+			return "", "", fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
+		}
+	}
+	return align, mode, nil
+}
+
 func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	vb:=strings.Fields(strings.ReplaceAll(root.attrs["viewBox"],","," "))
 	var vx,vy,vw,vh float64
@@ -1255,16 +1287,15 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	if vw<=0||vh<=0 {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()));vx=0;vy=0}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
-	par:=strings.Fields(root.attrs["preserveAspectRatio"])
-	align:="xMidYMid";mode:="meet"
-	if len(par)>0 {if par[0]=="defer"&&len(par)>1{par=par[1:]};if len(par)>0{align=par[0]};if len(par)>1{mode=par[1]}}
+	align, mode, parErr := parsePreserveAspectRatio(root.attrs["preserveAspectRatio"])
+	if parErr != nil { return 0, 0, parErr }
 	var scaleX,scaleY,tx,ty float64
 	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
-		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}else if mode!="meet"{return 0,0,fmt.Errorf("unsupported preserveAspectRatio mode %q",mode)}
+		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
 		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
 		offsetX,offsetY:=0.0,0.0
-		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}else if !strings.HasPrefix(align,"xMin"){return 0,0,fmt.Errorf("invalid preserveAspectRatio alignment %q",align)}
-		if strings.Contains(align,"YMid"){offsetY=extraY/2}else if strings.Contains(align,"YMax"){offsetY=extraY}else if !strings.Contains(align,"YMin"){return 0,0,fmt.Errorf("invalid preserveAspectRatio alignment %q",align)}
+		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
+		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
