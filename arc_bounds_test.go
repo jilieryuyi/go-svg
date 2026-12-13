@@ -9,14 +9,14 @@ func TestExactPathBoundsEllipticalArcSemicircle(t *testing.T) {
 	b,err:=exactPathBounds("M0 0 A10 10 0 0 1 20 0")
 	if err!=nil {t.Fatal(err)}
 	assertNear(t,b.minX,0);assertNear(t,b.maxX,20)
-	assertNear(t,b.minY,0);assertNear(t,b.maxY,10)
+	assertNear(t,b.minY,-10);assertNear(t,b.maxY,0)
 }
 
 func TestExactPathBoundsRotatedEllipticalArc(t *testing.T) {
 	b,err:=exactPathBounds("M-5 0 A10 5 90 0 1 5 0")
 	if err!=nil {t.Fatal(err)}
 	assertNear(t,b.minX,-5);assertNear(t,b.maxX,5)
-	assertNear(t,b.minY,0);assertNear(t,b.maxY,10)
+	assertNear(t,b.minY,-10);assertNear(t,b.maxY,0)
 }
 
 func TestExactPathBoundsArcRadiusCorrection(t *testing.T) {
