@@ -3,6 +3,7 @@ package svg2image
 import (
 	"bytes"
 	"image"
+	"image/color"
 	"strconv"
 	"testing"
 )
@@ -96,5 +97,24 @@ func TestOffsetRGBAHandlesPartiallyOverlappingBounds(t *testing.T) {
 	}
 	if got := dst.RGBAAt(2, 0); got != (color.RGBA{G: 255, A: 255}) {
 		t.Fatalf("second overlapping pixel = %#v, want opaque green", got)
+	}
+}
+
+
+func TestOffsetRGBAUsesDestinationBoundsAfterTranslation(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 3, 2))
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{R: 255, A: 255})
+
+	// A positive X offset moves source pixels into destination coordinates
+	// that are outside the source's original bounds.
+	offsetRGBA(dst, src, 1, 0)
+
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("translated first pixel = %#v, want opaque blue", got)
+	}
+	if got := dst.RGBAAt(3, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("translated second pixel = %#v, want opaque red", got)
 	}
 }
