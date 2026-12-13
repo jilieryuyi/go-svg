@@ -459,3 +459,28 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterDisplacementMapUsesSelectedChannels(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f"><feFlood flood-color="#ff8080" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter></defs><rect x="4" y="3" width="3" height="4" fill="red" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=12,10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	if got:=img.RGBAAt(3,4);got.A<200||got.R<200{t.Fatalf("displaced pixel = %#v, want red shifted left",got)}
+	if got:=img.RGBAAt(7,4);got.A>20{t.Fatalf("original right edge = %#v, want transparent",got)}
+}
+
+func TestSVGFilterDisplacementMapDefaultsAndValidation(t *testing.T) {
+	for _,primitive:=range []string{
+		`<feDisplacementMap in2="SourceGraphic"/>`,
+		`<feDisplacementMap in2="SourceGraphic" scale="1" xChannelSelector="Q"/>`,
+		`<feDisplacementMap in2="SourceGraphic" scale="1" yChannelSelector="Q"/>`,
+		`<feDisplacementMap in2="SourceGraphic" scale="NaN"/>`,
+		`<feDisplacementMap in2="SourceGraphic" scale="100000"/>`,
+	} {
+		t.Run(primitive,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts:=DefaultOptions();opts.Width,opts.Height=8,8
+			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid displacement map parameters should fail")}
+		})
+	}
+}
