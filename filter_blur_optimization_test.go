@@ -163,3 +163,30 @@ func TestOffsetRGBAFloatRejectsNonFiniteAndExtremeCoordinates(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSampleFilterBilinearRejectsExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 200, 255
+	}
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	coordinates := [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+		{float64(maxInt), 0}, {float64(minInt), 0},
+	}
+	for _, point := range coordinates {
+		clear(dst.Pix)
+		sampleFilterBilinear(dst, 0, 0, src, point[0], point[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("sample at %v wrote destination byte %d = %d; want transparent output", point, i, value)
+			}
+		}
+	}
+}
