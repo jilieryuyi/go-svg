@@ -34,3 +34,35 @@ func TestRenderFillAndElementOpacityPercentages(t *testing.T) {
 		})
 	}
 }
+
+func TestRenderStrokeOpacityPercentage(t *testing.T) {
+	for _, attr := range []string{`stroke-opacity="50%"`, `style="stroke-opacity:50%"`} {
+		t.Run(attr, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<path d="M2 6H10" fill="none" stroke="red" stroke-width="4" ` + attr + `/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 12
+			img, err := Render(src, opts)
+			if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(6, 6)
+			if got.R < 240 || got.A < 126 || got.A > 129 {
+				t.Fatalf("stroke pixel = %#v, want red with half alpha", got)
+			}
+		})
+	}
+}
+
+func TestRenderCombinedOpacityPercentages(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<rect width="8" height="8" fill="red" opacity="50%" fill-opacity="50%"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 62 || got.A > 65 {
+		t.Fatalf("combined opacity pixel = %#v, want red with quarter alpha", got)
+	}
+}
