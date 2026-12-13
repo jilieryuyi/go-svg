@@ -204,9 +204,9 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		if op == 'L' || op == 'H' || op == 'V' {
 			additional := 1
 			if current == nil {
-				additional++
+				additional++ // implicit subpath start plus the line endpoint
 			}
-			if additional > maxSVGPathPoints-pointCount {
+			if pathPointBudgetExceeded(pointCount, additional) {
 				return nil, ErrDocumentTooComplex
 			}
 		}
@@ -288,6 +288,15 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 }
 
 
+
+
+// pathPointBudgetExceeded reports whether adding additional points would
+// exceed the aggregate path-point limit. It also rejects invalid counts so
+// callers never rely on subtraction that could overflow.
+func pathPointBudgetExceeded(pointCount, additional int) bool {
+	return pointCount < 0 || pointCount > maxSVGPathPoints ||
+		additional < 0 || additional > maxSVGPathPoints-pointCount
+}
 
 // appendMovePath records the initial point of a new subpath against the
 // same aggregate point budget used by line and curve segments.
