@@ -58,3 +58,40 @@ func TestTokenizePathRejectsMalformedCommaSeparators(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParsePathRelativeMovetoPairsUseImplicitLineto(t *testing.T) {
+	paths, err := parsePath("m10 10 5 0 0 5")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	want := []pathPoint{{10, 10}, {15, 10}, {15, 15}}
+	if len(paths) != 1 || len(paths[0].points) != len(want) {
+		t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, want)
+	}
+	for i := range want {
+		if paths[0].points[i] != want[i] {
+			t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], want[i])
+		}
+	}
+}
+
+func TestParsePathRelativeMovetoAfterCloseStartsAtSubpathOrigin(t *testing.T) {
+	paths, err := parsePath("M10 10 L20 10 Z m2 3")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("got %d subpaths, want 2: %#v", len(paths), paths)
+	}
+	if !paths[0].closed {
+		t.Fatal("first subpath should be closed")
+	}
+	if len(paths[1].points) != 1 {
+		t.Fatalf("second subpath points = %#v, want one point", paths[1].points)
+	}
+	want := pathPoint{12, 13}
+	if got := paths[1].points[0]; got != want {
+		t.Fatalf("second subpath starts at %#v, want %#v", got, want)
+	}
+}
