@@ -165,8 +165,30 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
 			if e != nil { return e }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			displacementMapRGBA(out, in1, in2, scale, xChannel, yChannel)
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			displacementInput, displacementMap := in1, in2
+			var releaseInput, releaseMap func()
+			if colorSpace == "linearRGB" {
+				displacementInput, releaseInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				displacementMap, releaseMap, e = budget.allocate(dst.Bounds())
+				if e != nil { releaseInput(); return e }
+				convertFilterSurfaceColorSpace(displacementInput, in1, true)
+				convertFilterSurfaceColorSpace(displacementMap, in2, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil {
+				if releaseMap != nil { releaseMap() }
+				if releaseInput != nil { releaseInput() }
+				return err
+			}
+			displacementMapRGBA(out, displacementInput, displacementMap, scale, xChannel, yChannel)
+			if colorSpace == "linearRGB" {
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
+			if releaseMap != nil { releaseMap() }
+			if releaseInput != nil { releaseInput() }
 		case "feDropShadow":
 			dx, e := parseFilterNumber(p.attrs["dx"], 2)
 			if e != nil { return e }
