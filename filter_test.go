@@ -1655,3 +1655,31 @@ func TestSVGFilterCompositeArithmeticHonorsLinearRGB(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterFractionalOffsetUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><filter id="f" x="-2" y="-2" width="5" height="5" color-interpolation-filters="` + interpolation + `">
+				<feOffset dx="0.5" dy="0"/>
+			</filter></defs>
+			<rect x="2" y="1" width="2" height="2" fill="white" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 4
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(%s): %v", interpolation, err)
+		}
+		return img.RGBAAt(2, 1)
+	}
+
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	if srgb.A == 0 || linear.A != srgb.A {
+		t.Fatalf("fractional offset alpha: linearRGB=%d sRGB=%d; want matching non-zero alpha", linear.A, srgb.A)
+	}
+	if linear.R <= srgb.R+20 {
+		t.Fatalf("linearRGB fractional offset red = %d, sRGB = %d; expected linear-light interpolation to be brighter", linear.R, srgb.R)
+	}
+}
