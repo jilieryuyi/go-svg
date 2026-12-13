@@ -240,7 +240,7 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
 func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,error){
 	fields:=strings.Fields(strings.ReplaceAll(strings.TrimSpace(node.attrs["baseFrequency"]),","," "))
-	if len(fields)==0||len(fields)>2{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}
+	if len(fields)>2{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")};if len(fields)==0{fields=[]string{"0"}}
 	fx,err:=strconv.ParseFloat(fields[0],64);if err!=nil||math.IsNaN(fx)||math.IsInf(fx,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}
 	fy:=fx;if len(fields)==2{fy,err=strconv.ParseFloat(fields[1],64);if err!=nil||math.IsNaN(fy)||math.IsInf(fy,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}}
 	if fx<0||fy<0||fx>4||fy>4{return turbulenceConfig{},fmt.Errorf("SVG feTurbulence baseFrequency outside supported range")}
