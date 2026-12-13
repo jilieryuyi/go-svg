@@ -1,6 +1,8 @@
 package svg2image
 
 import (
+	"math"
+	"image"
 	"image/color"
 	"testing"
 )
@@ -97,5 +99,40 @@ func TestNestedSVGPercentageOriginClipsAtTranslatedViewport(t *testing.T) {
 		if got := img.RGBAAt(point.x, point.y); got != point.want {
 			t.Errorf("pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
 		}
+	}
+}
+
+func TestCompositeNestedSVGViewportClipsAfterRotation(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 50, 50))
+	layer := image.NewRGBA(dst.Bounds())
+	blue := color.RGBA{B: 255, A: 255}
+	for y := 0; y < 50; y++ {
+		for x := 0; x < 50; x++ { layer.SetRGBA(x, y, blue) }
+	}
+	angle := math.Pi / 4
+	transform := matrix{a: math.Cos(angle), b: math.Sin(angle), c: -math.Sin(angle), d: math.Cos(angle), e: 20, f: 20}
+	if err := compositeNestedSVGViewport(dst, layer, transform, 0, 0, 10, 10, 1); err != nil { t.Fatal(err) }
+	if got := dst.RGBAAt(20, 27); got != blue {
+		t.Fatalf("pixel inside rotated viewport = %#v, want %#v", got, blue)
+	}
+	if got := dst.RGBAAt(20, 34); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside rotated viewport = %#v, want transparent", got)
+	}
+}
+
+func TestCompositeNestedSVGViewportClipsAfterNonUniformScale(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 50, 20))
+	layer := image.NewRGBA(dst.Bounds())
+	red := color.RGBA{R: 255, A: 255}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 50; x++ { layer.SetRGBA(x, y, red) }
+	}
+	transform := matrix{a: 2, d: 1, e: 10, f: 0}
+	if err := compositeNestedSVGViewport(dst, layer, transform, 0, 0, 10, 10, 1); err != nil { t.Fatal(err) }
+	if got := dst.RGBAAt(29, 5); got != red {
+		t.Fatalf("pixel inside scaled viewport = %#v, want %#v", got, red)
+	}
+	if got := dst.RGBAAt(30, 5); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside scaled viewport = %#v, want transparent", got)
 	}
 }
