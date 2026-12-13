@@ -282,7 +282,7 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 		return []pathPoint{end}, nil
 	}
 
-	phi := rotation * math.Pi / 180
+	phi := math.Mod(rotation, 360) * (math.Pi / 180)
 	cosPhi, sinPhi := math.Cos(phi), math.Sin(phi)
 	dx, dy := halfDifference(start.x, end.x), halfDifference(start.y, end.y)
 	xp := cosPhi*dx + sinPhi*dy
@@ -587,7 +587,7 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 		return nil
 	}
 
-	phi := rotation * math.Pi / 180
+	phi := math.Mod(rotation, 360) * (math.Pi / 180)
 	cp, sp := math.Cos(phi), math.Sin(phi)
 	dx, dy := halfDifference(start.x, end.x), halfDifference(start.y, end.y)
 	xp := cp*dx + sp*dy
