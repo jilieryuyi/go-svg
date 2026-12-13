@@ -14,6 +14,18 @@ type svgPattern struct {
 	tile                 *image.RGBA
 }
 
+func hasPatternContentChildren(children []*svgNode) bool {
+	for _, child := range children {
+		switch child.name {
+		case "title", "desc", "metadata":
+			continue
+		default:
+			return true
+		}
+	}
+	return false
+}
+
 // resolvePatternDefinition follows local href references with a strict depth
 // bound. Attributes inherit from the referenced pattern when absent on the
 // referencing node; child content inherits only when the referencing pattern
@@ -56,10 +68,12 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 	for key, value := range node.attrs {
 		resolved.attrs[key] = value
 	}
-	if len(node.children) > 0 {
+	if hasPatternContentChildren(node.children) {
 		resolved.children = node.children
 	} else if inherited != nil {
 		resolved.children = inherited.children
+	} else {
+		resolved.children = node.children
 	}
 	return resolved, true
 }
