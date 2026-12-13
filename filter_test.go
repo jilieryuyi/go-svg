@@ -141,3 +141,18 @@ func TestSVGFilterReferenceCycleTerminates(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	if _,err:=Render(src,opts);err==nil{t.Fatal("cyclic filter reference should be rejected")}
 }
+
+func TestSVGFilterMergeComposesNamedResultsInOrder(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="red" result="redLayer"/>
+			<feFlood flood-color="blue" flood-opacity="0.5" result="blueLayer"/>
+			<feMerge><feMergeNode in="redLayer"/><feMergeNode in="blueLayer"/></feMerge>
+		</filter></defs>
+		<rect width="8" height="8" fill="white" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.R<115||got.R>140||got.B<115||got.B>140||got.A<240{t.Fatalf("merge result = %#v, want opaque red/blue mix",got)}
+}
