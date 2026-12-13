@@ -799,7 +799,6 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 	bounds := src.Bounds()
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		destinationRow := dst.PixOffset(bounds.Min.X, y)
-		sourceRow := src.PixOffset(bounds.Min.X, y)
 		for x := 0; x < bounds.Dx(); x++ {
 			var sums [4]float64
 			for k, weight := range kernel {
@@ -814,7 +813,6 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 			pixel := destinationRow+x*4
 			for channel := 0; channel < 4; channel++ { dst.Pix[pixel+channel] = uint8(math.Round(sums[channel])) }
 		}
-		_ = sourceRow
 	}
 }
 

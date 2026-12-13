@@ -729,3 +729,24 @@ func TestSVGFilterGaussianBlurZeroDeviationIsIdentity(t *testing.T) {
 		}
 	}
 }
+
+
+func TestGaussianBlurRGBAOneAxisMatchesSeparableBlur(t *testing.T) {
+	bounds := image.Rect(-3, 5, 6, 12)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := src.PixOffset(x, y)
+			for c := 0; c < 4; c++ { src.Pix[i+c] = uint8((x*17+y*29+c*43+512)%256) }
+		}
+	}
+	for _, deviation := range [][2]float64{{0, 1.7}, {1.3, 0}} {
+		want, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+		gaussianBlurRGBA(want, tmp, src, deviation[0], deviation[1])
+		got := image.NewRGBA(bounds)
+		gaussianBlurRGBAOneAxis(got, src, deviation[0], deviation[1])
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("single-axis blur (%v, %v) differs from separable blur", deviation[0], deviation[1])
+		}
+	}
+}
