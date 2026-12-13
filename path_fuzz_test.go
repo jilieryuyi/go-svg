@@ -77,6 +77,7 @@ func FuzzExactPathBoundsMatchesParserOutput(f *testing.F) {
 		"M-10 -20 h40 v30 a5 8 15 0 1 10 12z",
 		"M0 0 A1 1 0 2 0 4 4",
 		"M0 0 C1e308 1e308 1e308 1e308 1e308 1e308",
+		"M0 0 C1.7e308 1.7e308 1.7e308 1.7e308 0 0",
 		"M0 0" + string(make([]byte, 1024)),
 	} {
 		f.Add(seed)
@@ -108,4 +109,20 @@ func FuzzExactPathBoundsMatchesParserOutput(f *testing.F) {
 			}
 		}
 	})
+}
+
+
+// TestPathMidpointAndHalfDifferenceStayFinite verifies the arithmetic used by
+// curve subdivision and elliptical-arc center calculations at float64 limits.
+func TestPathMidpointAndHalfDifferenceStayFinite(t *testing.T) {
+	const large = 1.7e308
+	if got := midpoint(large, large); math.IsInf(got, 0) || math.IsNaN(got) || got != large {
+		t.Fatalf("midpoint(%g, %g) = %g, want finite %g", large, large, got, large)
+	}
+	if got := halfDifference(large, -large); math.IsInf(got, 0) || math.IsNaN(got) || got != large {
+		t.Fatalf("halfDifference(%g, %g) = %g, want finite %g", large, -large, got, large)
+	}
+	if got := midpoint(large, -large); got != 0 {
+		t.Fatalf("midpoint(%g, %g) = %g, want 0", large, -large, got)
+	}
 }
