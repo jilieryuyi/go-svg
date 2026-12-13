@@ -176,3 +176,57 @@ func TestDrawSVGImagePreserveAspectRatioNoneStretchesToViewport(t *testing.T) {
 		}
 	}
 }
+
+func TestDrawSVGImagePreserveAspectRatioVerticalAlignment(t *testing.T) {
+	tests := []struct {
+		name string
+		align string
+		start int
+	}{
+		{name: "YMin", align: "xMidYMin", start: 0},
+		{name: "YMid", align: "xMidYMid", start: 1},
+		{name: "YMax", align: "xMidYMax", start: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 4))
+			n := &svgNode{attrs: map[string]string{
+				"href": embeddedPNG(t),
+				"width": "2",
+				"height": "4",
+				"preserveAspectRatio": tt.align + " meet",
+			}}
+			if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+				t.Fatalf("drawSVGImage: %v", err)
+			}
+			for y := 0; y < 4; y++ {
+				got := color.NRGBAModel.Convert(dst.At(0, y)).(color.NRGBA)
+				if y >= tt.start && y < tt.start+2 {
+					if got.A == 0 {
+						t.Errorf("pixel (0,%d) is transparent inside aligned image", y)
+					}
+				} else if got.A != 0 {
+					t.Errorf("pixel (0,%d) = %#v, want transparent outside aligned image", y, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDrawSVGImagePreserveAspectRatioSliceCoversViewport(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": embeddedPNG(t),
+		"width": "4",
+		"height": "2",
+		"preserveAspectRatio": "xMidYMid slice",
+	}}
+	if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+		t.Fatalf("drawSVGImage: %v", err)
+	}
+	for x := 0; x < 4; x++ {
+		if got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA); got.A == 0 {
+			t.Errorf("pixel (%d,0) is transparent; slice should cover viewport", x)
+		}
+	}
+}
