@@ -106,12 +106,15 @@ func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) colo
 	} else if p.units != "userSpaceOnUse" {
 		return nil
 	}
+	if !base.finite() { return nil }
 	base = base.mul(p.transform)
+	if !base.finite() { return nil }
 	inv, ok := base.inverse()
 	if !ok {
 		return nil
 	}
 	lx, ly := inv.point(x, y)
+	if !finiteMatrixValue(lx) || !finiteMatrixValue(ly) { return nil }
 	tx := math.Mod(lx-p.x, p.width)
 	ty := math.Mod(ly-p.y, p.height)
 	if tx < 0 {
