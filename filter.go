@@ -798,6 +798,7 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 	}
 
 	// Vertical convolution uses row strides directly as well.
+	tmpOrigin := tmp.PixOffset(bounds.Min.X, bounds.Min.Y)
 	for y := 0; y < bounds.Dy(); y++ {
 		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
 		for x := 0; x < bounds.Dx(); x++ {
@@ -805,7 +806,7 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 			for k, weight := range vertical {
 				sampleY := y + k - radiusY
 				if sampleY < 0 || sampleY >= bounds.Dy() { continue }
-				sample := tmp.PixOffset(bounds.Min.X+x, bounds.Min.Y+sampleY)
+				sample := tmpOrigin + sampleY*tmp.Stride + x*4
 				for channel := 0; channel < 4; channel++ {
 					sums[channel] += float64(tmp.Pix[sample+channel]) * weight
 				}
