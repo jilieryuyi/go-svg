@@ -232,25 +232,23 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
-	parsePositiveInt := func(key string, fallback int) (int,error) {
-		raw:=strings.TrimSpace(node.attrs[key]); if raw=="" { return fallback,nil }
-		v,err:=strconv.Atoi(raw); if err!=nil||v<1||v>9 { return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key) }; return v,nil
+	parseOrder := func() (int,int,error) {
+		raw:=strings.TrimSpace(node.attrs["order"]);if raw==""{return 3,3,nil}
+		parts:=strings.Fields(raw);if len(parts)==1{v,e:=strconv.Atoi(parts[0]);if e!=nil||v<1||v>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return v,v,nil}
+		if len(parts)!=2{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")}
+		x,e1:=strconv.Atoi(parts[0]);y,e2:=strconv.Atoi(parts[1]);if e1!=nil||e2!=nil||x<1||x>9||y<1||y>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return x,y,nil
 	}
-	columns,err:=parsePositiveInt("order",3); if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	rows:=columns
-	if raw:=strings.TrimSpace(node.attrs["order"]);raw!="" {
-		parts:=strings.Fields(raw); if len(parts)==2 { rows,err=strconv.Atoi(parts[1]);if err!=nil||rows<1||rows>9{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix order")} } else if len(parts)!=1 { return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix order") }
-	}
+	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
-	raw:=strings.TrimSpace(node.attrs["kernelMatrix"]); if raw=="" { return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix") }
-	fields:=strings.Fields(strings.ReplaceAll(raw,","," ")); if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
+	raw:=strings.TrimSpace(node.attrs["kernelMatrix"]);if raw==""{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")}
+	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
 	kernel:=make([]float64,len(fields));sum:=0.0
-	for i,field:=range fields { kernel[i],err=parseFilterNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i] }
+	for i,field:=range fields{kernel[i],err=parseFilterNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i]}
 	divisor,err:=parseFilterNumber(node.attrs["divisor"],sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
 	bias,err:=parseFilterNumber(node.attrs["bias"],0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	targetX,err:=parsePositiveInt("targetX",columns/2);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	targetY,err:=parsePositiveInt("targetY",rows/2);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	if targetX>=columns||targetY>=rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix target outside kernel")}
+	parseTarget:=func(key string,fallback,limit int)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{return fallback,nil};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
+	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	edge:=strings.TrimSpace(node.attrs["edgeMode"]);if edge==""{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
 	preserve:=strings.TrimSpace(node.attrs["preserveAlpha"]);if preserve!=""&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
