@@ -939,6 +939,11 @@ func compositeFilterSurfaces(dst,a,b *image.RGBA,op string,k [4]float64){
 		// the color channels before exposing the surface to later primitives.
 		alpha:=dst.Pix[di+3]
 		for ch:=0;ch<3;ch++{if dst.Pix[di+ch]>alpha{dst.Pix[di+ch]=alpha}}
+		// image.RGBA stores premultiplied channels. Arithmetic coefficients
+		// can produce RGB values greater than the resulting alpha, so clamp
+		// the color channels before exposing the surface to later primitives.
+		alpha:=dst.Pix[di+3]
+		for ch:=0;ch<3;ch++{if dst.Pix[di+ch]>alpha{dst.Pix[di+ch]=alpha}}
 	}}
 }
 
