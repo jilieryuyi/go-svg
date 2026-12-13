@@ -32,6 +32,10 @@ func FuzzExactPathBoundsContainsFlattenedPoints(f *testing.F) {
 		if parseErr != nil || boundsErr != nil {
 			return
 		}
+		if bounds.valid && (!finitePathPoint(pathPoint{x: bounds.minX, y: bounds.minY}) ||
+			!finitePathPoint(pathPoint{x: bounds.maxX, y: bounds.maxY})) {
+			t.Fatalf("exact bounds contain non-finite coordinates: %#v", bounds)
+		}
 		if !bounds.valid {
 			for _, path := range paths {
 				if len(path.points) != 0 {
@@ -46,6 +50,9 @@ func FuzzExactPathBoundsContainsFlattenedPoints(f *testing.F) {
 		margin := math.Max(scale*1e-12, math.SmallestNonzeroFloat64)
 		for pathIndex, path := range paths {
 			for pointIndex, point := range path.points {
+				if !finitePathPoint(point) {
+					t.Fatalf("flattened point %d:%d is non-finite: %#v", pathIndex, pointIndex, point)
+				}
 				if point.x < bounds.minX-margin || point.x > bounds.maxX+margin ||
 					point.y < bounds.minY-margin || point.y > bounds.maxY+margin {
 					t.Fatalf("flattened point %d:%d %#v escaped exact bounds %#v (margin %g)",
