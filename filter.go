@@ -23,6 +23,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 	viewportOriginX, viewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+	nestedViewportClip := false
+	clipTransform := identity()
+	clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, 0.0, 0.0
 	if n.name == "svg" {
 		parentWidth, parentHeight := viewportWidth, viewportHeight
 		if parentWidth <= 0 || parentHeight <= 0 {
@@ -30,6 +33,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentWidth, parentHeight)
 		viewportWidth, viewportHeight = physicalWidth, physicalHeight
+		clipWidth, clipHeight = physicalWidth, physicalHeight
+		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight)
+		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		viewportOriginX, viewportOriginY = 0, 0
@@ -41,6 +47,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			local, transformErr := parseTransformList(raw)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			filterMatrix, transformErr = multiplyFiniteMatrices(filterMatrix, local)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		}
+		clipTransform = m
+		if raw := strings.TrimSpace(n.attrs["transform"]); raw != "" {
+			local, transformErr := parseTransformList(raw)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipTransform, transformErr = multiplyFiniteMatrices(clipTransform, local)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		}
 		var visible bool
@@ -444,11 +457,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
 	for y:=region.Min.Y;y<region.Max.Y;y++{for x:=region.Min.X;x<region.Max.X;x++{
+		if nestedViewportClip && !nestedSVGViewportContains(clipTransform, clipX, clipY, clipWidth, clipHeight, float64(x)+0.5, float64(y)+0.5) { continue }
 		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0 || opacity==0{continue}
 		outA:=uint8(math.Round(float64(a)*opacity))
 		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:outA})
 	}}
 	return nil
+}
+
+
+func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py float64) bool {
+	det := transform.a*transform.d - transform.b*transform.c
+	if !finiteMatrixValue(det) || det == 0 { return false }
+	sx, sy := px-transform.e, py-transform.f
+	ux := (transform.d*sx-transform.c*sy)/det
+	uy := (-transform.b*sx+transform.a*sy)/det
+	return ux >= x && ux < x+width && uy >= y && uy < y+height
 }
 
 func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
