@@ -604,13 +604,33 @@ func ellipseFloatPolygon(cx,cy,rx,ry float64,m matrix,segments int) []pathPoint 
 }
 
 func drawFloatStrokeJoin(dst *image.RGBA,prev,vertex,next pathPoint,c color.Color,width float64,join string,miterLimit float64) {
- if c==nil||width<=0{return};ax,ay:=vertex.x-prev.x,vertex.y-prev.y;bx,by:=next.x-vertex.x,next.y-vertex.y;al,bl:=math.Hypot(ax,ay),math.Hypot(bx,by);if al==0||bl==0{return};ax/=al;ay/=al;bx/=bl;by/=bl
+ if c==nil||width<=0||math.IsNaN(width)||math.IsInf(width,0){return}
+ ax,ay:=vertex.x-prev.x,vertex.y-prev.y;bx,by:=next.x-vertex.x,next.y-vertex.y
+ al,bl:=math.Hypot(ax,ay),math.Hypot(bx,by);if al==0||bl==0||math.IsInf(al,0)||math.IsInf(bl,0){return};ax/=al;ay/=al;bx/=bl;by/=bl
  cross:=ax*by-ay*bx;if math.Abs(cross)<1e-9{return};side:=1.0;if cross>0{side=-1};r:=width/2
  p1:=pathPoint{vertex.x+side*-ay*r,vertex.y+side*ax*r};p2:=pathPoint{vertex.x+side*-by*r,vertex.y+side*bx*r}
  if join=="round"{fillCircle(dst,vertex.x,vertex.y,r,r,c);return}
  pts:=[]pathPoint{vertex,p1,p2}
- if join=="miter"{dx,dy:=p2.x-p1.x,p2.y-p1.y;t:=(dx*by-dy*bx)/cross;mx,my:=p1.x+ax*t,p1.y+ay*t;limit:=miterLimit;if limit<=0{limit=4};if math.Hypot(mx-vertex.x,my-vertex.y)<=limit*r{pts=[]pathPoint{p1,{mx,my},p2}}}
+ if join=="miter"{if miter,ok:=strokeMiterPoint(vertex,p1,p2,ax,ay,bx,by,r,miterLimit);ok{pts=[]pathPoint{p1,miter,p2}}}
  fillFloatPolygon(dst,pts,c)
+}
+
+// strokeMiterPoint returns the intersection of the two offset edge lines only
+// when every intermediate value is finite and the miter remains within the
+// SVG miter limit. An unstable or excessively long miter falls back to bevel.
+func strokeMiterPoint(vertex,p1,p2 pathPoint,ax,ay,bx,by,r,limit float64)(pathPoint,bool){
+ if r<=0||math.IsNaN(r)||math.IsInf(r,0)||math.IsNaN(limit)||math.IsInf(limit,0){return pathPoint{},false}
+ if limit<=0{limit=4}
+ cross:=ax*by-ay*bx
+ if math.Abs(cross)<1e-12{return pathPoint{},false}
+ dx,dy:=p2.x-p1.x,p2.y-p1.y
+ t:=(dx*by-dy*bx)/cross
+ if math.IsNaN(t)||math.IsInf(t,0){return pathPoint{},false}
+ mx,my:=p1.x+ax*t,p1.y+ay*t
+ if math.IsNaN(mx)||math.IsInf(mx,0)||math.IsNaN(my)||math.IsInf(my,0){return pathPoint{},false}
+ distance:=math.Hypot(mx-vertex.x,my-vertex.y)
+ if math.IsNaN(distance)||math.IsInf(distance,0)||distance/r>limit{return pathPoint{},false}
+ return pathPoint{mx,my},true
 }
 
 func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
@@ -695,7 +715,9 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
 }
 
 func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x,y float64) color.Color,width float64,style svgStyle,m matrix) {
+ if dst==nil||sample==nil||width<=0||math.IsNaN(width)||math.IsInf(width,0){return}
  path:=append([]pathPoint(nil),pts...)
+ for _,p:=range path{if math.IsNaN(p.x)||math.IsInf(p.x,0)||math.IsNaN(p.y)||math.IsInf(p.y,0){return}}
  if len(path)<2{return}
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  r:=width/2
@@ -714,7 +736,7 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x
   p1:=pathPoint{v.x+side*-ay*r,v.y+side*ax*r};p2:=pathPoint{v.x+side*-by*r,v.y+side*bx*r}
   if style.lineJoin=="round"{disk:=ellipseFloatPolygon(v.x,v.y,r,r,identity(),adaptiveEllipseSegments(r,r,m));polys=append(polys,disk);return}
   poly:=[]pathPoint{v,p1,p2}
-  if style.lineJoin=="miter"{dx,dy:=p2.x-p1.x,p2.y-p1.y;t:=(dx*by-dy*bx)/cross;mx,my:=p1.x+ax*t,p1.y+ay*t;limit:=style.miterLimit;if limit<=0{limit=4};if math.Hypot(mx-v.x,my-v.y)<=limit*r{poly=[]pathPoint{p1,{mx,my},p2}}}
+  if style.lineJoin=="miter"{if miter,ok:=strokeMiterPoint(v,p1,p2,ax,ay,bx,by,r,style.miterLimit);ok{poly=[]pathPoint{p1,miter,p2}}}
   polys=append(polys,poly)
  }
  if closed{
