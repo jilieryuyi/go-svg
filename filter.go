@@ -1278,10 +1278,10 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 	return v,nil
 }
 func parseFilterDeviation(raw string)(float64,float64,error){
-	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)==0{return 0,0,nil};if len(fields)>2{return 0,0,fmt.Errorf("invalid feGaussianBlur stdDeviation")}
+	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)==0{return 0,0,nil};if len(fields)>2{return 0,0,fmt.Errorf("invalid SVG filter deviation")}
 	x,err:=parseFilterNumber(fields[0],0);if err!=nil{return 0,0,err};y:=x
 	if len(fields)==2{y,err=parseFilterNumber(fields[1],0);if err!=nil{return 0,0,err}}
-	if x<0||y<0{return 0,0,fmt.Errorf("negative feGaussianBlur stdDeviation")};return x,y,nil
+	if x<0||y<0{return 0,0,fmt.Errorf("negative SVG filter deviation")};return x,y,nil
 }
 func gaussianKernel(sigma float64)[]float64{
 	if sigma<=0{return []float64{1}}
