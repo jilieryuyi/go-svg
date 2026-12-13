@@ -52,6 +52,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if surfaces>=32{return ErrDocumentTooComplex}
 		var in1 *image.RGBA
 		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
+		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids)
+		if regionErr != nil { return regionErr }
 		var out *image.RGBA
 		var release func()
 		switch p.name {
@@ -80,13 +82,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				decoded, decodeErr := decodeFilterImageDataURI(href)
 				if decodeErr != nil { return decodeErr }
 				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-				bounds := decoded.Bounds()
-				for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++ { for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++ {
-					sx:=bounds.Min.X+int(float64(x-out.Bounds().Min.X)*float64(bounds.Dx())/float64(max(1,out.Bounds().Dx())))
-					sy:=bounds.Min.Y+int(float64(y-out.Bounds().Min.Y)*float64(bounds.Dy())/float64(max(1,out.Bounds().Dy())))
-					if sx>=bounds.Max.X {sx=bounds.Max.X-1}; if sy>=bounds.Max.Y {sy=bounds.Max.Y-1}
-					out.Set(x,y,decoded.At(sx,sy))
-				} }
+				drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"])
 			} else {
 				if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI") }
 				id := strings.TrimPrefix(href, "#")
@@ -175,8 +171,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
-		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids)
-		if regionErr != nil { release(); return regionErr }
 		clipFilterSurface(out, primitiveRegion)
 		surfaces++;releases=append(releases,release);current=out
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
@@ -258,6 +252,55 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	maxY := math.Min(float64(filterRegion.Max.Y), b.maxY)
 	if maxX <= minX || maxY <= minY { return image.Rectangle{}, nil }
 	return image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(viewport), nil
+}
+
+
+// drawFilterRaster places an embedded raster image into the filter primitive
+// subregion. The default preserveAspectRatio behavior is xMidYMid meet.
+func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, preserveAspectRatio string) {
+	if dst == nil || src == nil { return }
+	region = region.Intersect(dst.Bounds())
+	bounds := src.Bounds()
+	if region.Empty() || bounds.Empty() { return }
+
+	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
+	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
+	align, mode := "xMidYMid", "meet"
+	if len(fields) > 0 { align = fields[0] }
+	if len(fields) > 1 { mode = fields[1] }
+	if len(fields) > 2 { return }
+	if align != "none" && align != "xMinYMin" && align != "xMidYMin" && align != "xMaxYMin" &&
+		align != "xMinYMid" && align != "xMidYMid" && align != "xMaxYMid" &&
+		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return }
+	if mode != "meet" && mode != "slice" { return }
+
+	regionW, regionH := float64(region.Dx()), float64(region.Dy())
+	sourceW, sourceH := float64(bounds.Dx()), float64(bounds.Dy())
+	scaleX, scaleY := regionW/sourceW, regionH/sourceH
+	left, top := float64(region.Min.X), float64(region.Min.Y)
+	if align != "none" {
+		scale := math.Min(scaleX, scaleY)
+		if mode == "slice" { scale = math.Max(scaleX, scaleY) }
+		scaleX, scaleY = scale, scale
+		contentW, contentH := sourceW*scale, sourceH*scale
+		if strings.Contains(align, "xMid") { left += (regionW-contentW)/2 } else if strings.Contains(align, "xMax") { left += regionW-contentW }
+		if strings.Contains(align, "YMid") { top += (regionH-contentH)/2 } else if strings.Contains(align, "YMax") { top += regionH-contentH }
+	}
+	contentRight := left + sourceW*scaleX
+	contentBottom := top + sourceH*scaleY
+	for y := region.Min.Y; y < region.Max.Y; y++ {
+		cy := float64(y) + 0.5
+		if cy < top || cy >= contentBottom { continue }
+		sy := bounds.Min.Y + int((cy-top)/scaleY)
+		if sy < bounds.Min.Y { sy = bounds.Min.Y }; if sy >= bounds.Max.Y { sy = bounds.Max.Y-1 }
+		for x := region.Min.X; x < region.Max.X; x++ {
+			cx := float64(x) + 0.5
+			if cx < left || cx >= contentRight { continue }
+			sx := bounds.Min.X + int((cx-left)/scaleX)
+			if sx < bounds.Min.X { sx = bounds.Min.X }; if sx >= bounds.Max.X { sx = bounds.Max.X-1 }
+			dst.Set(x, y, src.At(sx, sy))
+		}
+	}
 }
 
 func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {

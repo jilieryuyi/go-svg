@@ -552,3 +552,26 @@ func TestSVGFilterImageRejectsUnsupportedDataURIs(t *testing.T) {
 		if _,err:=Render(src,opts);err==nil{t.Fatalf("expected data URI %q to be rejected",href)}
 	}
 }
+
+
+// Raster feImage content is fitted into its primitive subregion, rather than
+// being stretched across the entire output surface.
+func TestSVGFilterImageRasterUsesPrimitiveRegionAndPreserveAspectRatio(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	fixture.Set(0, 0, color.RGBA{R: 255, A: 255})
+	fixture.Set(1, 0, color.RGBA{G: 255, A: 255})
+	if err := png.Encode(&encoded, fixture); err != nil { t.Fatal(err) }
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feImage href="`+href+`" x="2" y="2" width="4" height="4"/>
+		</filter></defs><rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(3, 2); got.A != 0 { t.Fatalf("meet should leave top letterbox transparent, got %#v", got) }
+	if got := img.RGBAAt(2, 3); got.R < 240 || got.A < 240 { t.Fatalf("left fitted image pixel = %#v, want red", got) }
+	if got := img.RGBAAt(5, 3); got.G < 240 || got.A < 240 { t.Fatalf("right fitted image pixel = %#v, want green", got) }
+	if got := img.RGBAAt(1, 3); got.A != 0 { t.Fatalf("pixel outside primitive region should be transparent, got %#v", got) }
+}
