@@ -964,7 +964,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		regionMatrix=regionMatrix.mul(matrix{a:w,d:h,e:x,f:y})
 		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
 		minX,minY,maxX,maxY:=pts[0][0],pts[0][1],pts[0][0],pts[0][1]; for _,p:=range pts[1:] {minX=math.Min(minX,p[0]);minY=math.Min(minY,p[1]);maxX=math.Max(maxX,p[0]);maxY=math.Max(maxY,p[1])}
-		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(dst.Bounds()); if region.Empty(){return nil}
+		if math.IsNaN(minX)||math.IsNaN(minY)||math.IsNaN(maxX)||math.IsNaN(maxY)||math.IsInf(minX,0)||math.IsInf(minY,0)||math.IsInf(maxX,0)||math.IsInf(maxY,0){return nil}
+		bounds:=dst.Bounds(); minX=math.Max(minX,float64(bounds.Min.X));minY=math.Max(minY,float64(bounds.Min.Y));maxX=math.Min(maxX,float64(bounds.Max.X));maxY=math.Min(maxY,float64(bounds.Max.Y));if maxX<=minX||maxY<=minY{return nil}
+		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))); if region.Empty(){return nil}
 		layer,releaseLayer,e:=budget.allocate(dst.Bounds()); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(dst.Bounds()); if e!=nil{return e}; defer releaseMask()
 		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
