@@ -262,6 +262,9 @@ func parseColor(s string) color.Color {
  }
  if i:=strings.IndexByte(s,'(');i>0 && strings.HasSuffix(s,")") {
   name:=strings.TrimSpace(s[:i]);body:=strings.TrimSpace(s[i+1:len(s)-1]);
+  // HWB is defined with space-separated components; unlike legacy RGB/HSL,
+  // comma-separated HWB syntax is not part of CSS Color 4.
+  if name=="hwb" && strings.Contains(body,",") { return nil }
   body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
   alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
   if slash>=0 {if slash+1>=len(fields)||slash+2!=len(fields){return nil};var ok bool;alpha,ok=parseCSSAlpha(fields[slash+1]);if !ok{return nil};fields=fields[:slash]}
