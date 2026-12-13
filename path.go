@@ -318,24 +318,28 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
 }
 
 
-func addQuadraticExtremaBounds(b *floatBounds,p0,p1,p2 pathPoint) {
+func addQuadraticExtremaBounds(b *floatBounds,p0,p1,p2 pathPoint) bool {
 	b.addPoint(p0.x,p0.y); b.addPoint(p2.x,p2.y)
 	for axis:=0;axis<2;axis++ {
 		v0,v1,v2:=p0.x,p1.x,p2.x
 		if axis==1 {v0,v1,v2=p0.y,p1.y,p2.y}
 		den:=v0-2*v1+v2
+		if math.IsNaN(den)||math.IsInf(den,0) { return false }
 		if math.Abs(den)<1e-14 {continue}
 		t:=(v0-v1)/den
+		if math.IsNaN(t)||math.IsInf(t,0) { return false }
 		if t>0&&t<1 {
 			u:=1-t
 			x:=u*u*p0.x+2*u*t*p1.x+t*t*p2.x
 			y:=u*u*p0.y+2*u*t*p1.y+t*t*p2.y
+			if !finitePathPoint(pathPoint{x,y}) { return false }
 			b.addPoint(x,y)
 		}
 	}
+	return true
 }
 
-func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) {
+func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) bool {
 	b.addPoint(p0.x,p0.y);b.addPoint(p3.x,p3.y)
 	for axis:=0;axis<2;axis++ {
 		v0,v1,v2,v3:=p0.x,p1.x,p2.x,p3.x
@@ -343,21 +347,26 @@ func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) {
 		a:=-v0+3*v1-3*v2+v3
 		bb:=2*(v0-2*v1+v2)
 		c:=v1-v0
+		if !finitePathPoint(pathPoint{a,bb}) || math.IsNaN(c) || math.IsInf(c,0) { return false }
 		if math.Abs(a)<1e-14 {
-			if math.Abs(bb)>1e-14 {t:=-c/bb;if t>0&&t<1 {u:=1-t;b.addPoint(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y)}}
+			if math.Abs(bb)>1e-14 {t:=-c/bb;if math.IsNaN(t)||math.IsInf(t,0){return false};if t>0&&t<1 {u:=1-t;bx:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;by:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;if !finitePathPoint(pathPoint{bx,by}){return false};b.addPoint(bx,by)}}
 			continue
 		}
 		d:=bb*bb-4*a*c
+		if math.IsNaN(d)||math.IsInf(d,0) { return false }
 		if d<0 {continue}
 		root:=math.Sqrt(d)
 		for _,t:=range []float64{(-bb+root)/(2*a),(-bb-root)/(2*a)} {
+			if math.IsNaN(t)||math.IsInf(t,0) { return false }
 			if t<=0||t>=1 {continue}
 			u:=1-t
 			x:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x
 			y:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y
+			if !finitePathPoint(pathPoint{x,y}) { return false }
 			b.addPoint(x,y)
 		}
 	}
+	return true
 }
 
 // exactPathBounds computes polynomial Bezier and elliptical-arc extrema analytically.
@@ -390,13 +399,13 @@ func exactPathBounds(data string) (floatBounds,error) {
 			if relative{y+=v[0]}else{y=v[0]};bounds.addPoint(x,y)
 		case 'C','S':
 			p0:=pathPoint{x,y};p1:=pathPoint{x,y}
-			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y
+			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y
 			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y}
 			lastWasC=true;lastWasQ=false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
-			if !finitePathPoint(p1)||!finitePathPoint(p2){return bounds,fmt.Errorf("invalid path bounds geometry")};addQuadraticExtremaBounds(&bounds,p0,p1,p2);x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
+			if !finitePathPoint(p1)||!finitePathPoint(p2){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addQuadraticExtremaBounds(&bounds,p0,p1,p2) { return bounds,fmt.Errorf("invalid path bounds geometry") };x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		case 'A':
 			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
