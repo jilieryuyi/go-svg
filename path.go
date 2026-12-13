@@ -123,9 +123,9 @@ func flattenQuadratic(out *[]pathPoint,p0,p1,p2 pathPoint,tolerance float64,dept
   if len(*out)>=maxPoints { return ErrDocumentTooComplex }
   *out=append(*out,p2);return nil
  }
- p01:=pathPoint{(p0.x+p1.x)/2,(p0.y+p1.y)/2}
- p12:=pathPoint{(p1.x+p2.x)/2,(p1.y+p2.y)/2}
- mid:=pathPoint{(p01.x+p12.x)/2,(p01.y+p12.y)/2}
+ p01:=pathPoint{midpoint(p0.x,p1.x),midpoint(p0.y,p1.y)}
+ p12:=pathPoint{midpoint(p1.x,p2.x),midpoint(p1.y,p2.y)}
+ mid:=pathPoint{midpoint(p01.x,p12.x),midpoint(p01.y,p12.y)}
  if err:=flattenQuadratic(out,p0,p01,mid,tolerance,depth+1,maxPoints);err!=nil{return err}
  return flattenQuadratic(out,mid,p12,p2,tolerance,depth+1,maxPoints)
 }
