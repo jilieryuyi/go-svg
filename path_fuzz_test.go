@@ -99,6 +99,31 @@ func FuzzExactPathBoundsMatchesParserOutput(f *testing.F) {
 		if got != again {
 			t.Fatalf("non-deterministic bounds: %#v != %#v", got, again)
 		}
+
+		// The renderer and bounds walker intentionally parse the same path
+		// independently. Fuzz their acceptance boundary and ensure analytic
+		// bounds enclose every point emitted by curve and arc flattening.
+		paths, parseErr := parsePathWithTolerance(data, 0.5)
+		if parseErr != nil {
+			t.Fatalf("exactPathBounds accepted path rejected by parsePath: %v", parseErr)
+		}
+		var pointScale float64
+		for _, path := range paths {
+			for _, point := range path.points {
+				pointScale = math.Max(pointScale, math.Max(math.Abs(point.x), math.Abs(point.y)))
+			}
+		}
+		margin := pointScale * 1e-12
+		for pathIndex, path := range paths {
+			for pointIndex, point := range path.points {
+				if !got.valid ||
+					point.x < got.minX-margin || point.x > got.maxX+margin ||
+					point.y < got.minY-margin || point.y > got.maxY+margin {
+					t.Fatalf("bounds %#v do not enclose flattened point %d:%d %#v (margin %g)",
+						got, pathIndex, pointIndex, point, margin)
+				}
+			}
+		}
 		if got.valid {
 			for _, value := range []float64{got.minX, got.minY, got.maxX, got.maxY} {
 				if math.IsNaN(value) || math.IsInf(value, 0) {
