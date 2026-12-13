@@ -400,7 +400,7 @@ func exactPathBounds(data string) (floatBounds,error) {
 		case 'C','S':
 			p0:=pathPoint{x,y};p1:=pathPoint{x,y}
 			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y
-			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y}
+			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y}
 			lastWasC=true;lastWasQ=false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
@@ -445,8 +445,13 @@ func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float
 	if math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0) { return fmt.Errorf("invalid arc bounds geometry") }
 	num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
 	den:=rx*rx*yp*yp+ry*ry*xp*xp
+	if math.IsNaN(num)||math.IsInf(num,0)||math.IsNaN(den)||math.IsInf(den,0) { return fmt.Errorf("invalid arc bounds geometry") }
 	coef:=0.0
-	if den>0 {coef=math.Sqrt(math.Max(0,num/den))}
+	if den>0 {
+		ratio:=num/den
+		if math.IsNaN(ratio)||math.IsInf(ratio,0) { return fmt.Errorf("invalid arc bounds geometry") }
+		coef=math.Sqrt(math.Max(0,ratio))
+	}
 	if largeArc==sweep {coef=-coef}
 	cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
 	cx:=cp*cxp-sp*cyp+midpoint(start.x,end.x)
