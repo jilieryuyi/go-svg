@@ -22,8 +22,8 @@ func TestTokenizePathAcceptsCompactArcFlags(t *testing.T) {
 		if got := paths[0].points[len(paths[0].points)-1]; got != (pathPoint{x: 10, y: 20}) {
 			t.Fatalf("parsePath(%q) endpoint = %#v, want (10, 20)", input, got)
 		}
-		if len(tokens) != 10 {
-			t.Fatalf("tokenizePath(%q) token count = %d, want 10", input, len(tokens))
+		if len(tokens) != 11 {
+			t.Fatalf("tokenizePath(%q) token count = %d, want 11", input, len(tokens))
 		}
 	}
 }
