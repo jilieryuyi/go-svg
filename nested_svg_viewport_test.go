@@ -371,6 +371,7 @@ func TestNestedSVGViewportContainsExtremeUniformScales(t *testing.T) {
 	}{
 		{name: "large", transform: matrix{a: 1e200, d: 1e200}, px: 5e199, py: 5e199},
 		{name: "small", transform: matrix{a: 1e-200, d: 1e-200}, px: 5e-201, py: 5e-201},
+		{name: "anisotropic", transform: matrix{a: 1e308, d: 1e-308}, px: 5e307, py: 5e-309},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if !nestedSVGViewportContains(tt.transform, 0, 0, 1, 1, tt.px, tt.py) {
