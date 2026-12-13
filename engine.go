@@ -1057,9 +1057,10 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	target:=dst
 	var rootLayer *image.RGBA
 	var releaseRoot func()
+	var allocErr error
 	budget:=&temporarySurfaceBudget{}
-	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};target=rootLayer }
+	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};defer releaseRoot();target=rootLayer }
 	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool),budget);err!=nil{return 0,0,err}}
-	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity)));releaseRoot() }
+	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
 	return vw,vh,nil
 }
