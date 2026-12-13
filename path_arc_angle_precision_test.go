@@ -65,3 +65,51 @@ func TestNearlyCollinearArcVectorsRemainFiniteAndBounded(t *testing.T) {
 		}
 	}
 }
+
+func TestNearCollinearArcBoundsMatchCompensatedSamplingAngle(t *testing.T) {
+	cases := []struct {
+		name string
+		start, end pathPoint
+		rx, ry, rotation float64
+	}{
+		{
+			name: "shallow chord",
+			start: pathPoint{-1e8, 3},
+			end: pathPoint{1e8, 3.000001},
+			rx: 1e8, ry: 1e8, rotation: 17,
+		},
+		{
+			name: "tiny vertical separation",
+			start: pathPoint{0, 0},
+			end: pathPoint{20, 1e-12},
+			rx: 10.0000001, ry: 10, rotation: 0,
+		},
+	}
+	for _, tc := range cases {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				t.Run(tc.name, func(t *testing.T) {
+					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep, 0.1, maxSVGPathPoints)
+					if err != nil {
+						t.Fatalf("arcToPoints: %v", err)
+					}
+					var bounds floatBounds
+					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep); err != nil {
+						t.Fatalf("exactArcBounds: %v", err)
+					}
+					scale := math.Max(1, math.Max(math.Abs(tc.start.x),
+						math.Max(math.Abs(tc.start.y), math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)))))
+					margin := scale * 2e-12
+					for i, point := range points {
+						if point.x < bounds.minX-margin || point.x > bounds.maxX+margin ||
+							point.y < bounds.minY-margin || point.y > bounds.maxY+margin {
+							t.Fatalf("sample %d escaped exact bounds: point=%#v bounds=%#v", i, point, bounds)
+						}
+					}
+				})
+			}
+		}
+	}
+}
