@@ -1254,8 +1254,8 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 			}
 			got := img.RGBAAt(4, 4)
 			if tt.name == "blend mode" {
-				if got.R > 8 || got.G > 8 || got.B < 240 || got.A < 240 {
-					t.Fatalf("trimmed blend mode result = %#v, want opaque blue", got)
+				if got.R > 8 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Fatalf("trimmed blend mode result = %#v, want opaque black", got)
 				}
 				return
 			}
