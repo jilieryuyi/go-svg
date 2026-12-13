@@ -192,3 +192,42 @@ func TestPatternHrefInheritsThroughDescriptiveOnlyChildren(t *testing.T) {
 		t.Fatalf("inherited transparent tile area lost: %#v", got)
 	}
 }
+
+func TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" x="0" y="0" width="50%" height="100%">
+				<rect width="50%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:12, Height:6})
+	if err != nil { t.Fatal(err) }
+	for _, x := range []int{2, 6} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("objectBoundingBox pattern tile missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{4, 8} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("objectBoundingBox pattern gap should remain transparent at x=%d: %#v", x, got)
+		}
+	}
+}
+
+func TestObjectBoundingBoxPatternRejectsMixedContentUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" width="0.5" height="1">
+				<rect width="0.5" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("mixed pattern coordinate systems must remain unsupported: %#v", got)
+	}
+}
