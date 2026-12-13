@@ -190,3 +190,48 @@ func TestSampleFilterBilinearRejectsExtremeCoordinates(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSampleFilterBilinearInterpolatesTransparentImageFringe(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	tests := []struct {
+		name string
+		x    float64
+		want color.RGBA
+	}{
+		{name: "left half-pixel fringe", x: -0.5, want: color.RGBA{R: 128, A: 128}},
+		{name: "between source pixels", x: 0.5, want: color.RGBA{R: 128, G: 128, A: 255}},
+		{name: "right half-pixel fringe", x: 1.5, want: color.RGBA{G: 128, A: 128}},
+		{name: "outside left fringe", x: -1, want: color.RGBA{}},
+		{name: "outside right fringe", x: 2, want: color.RGBA{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			clear(dst.Pix)
+			sampleFilterBilinear(dst, 0, 0, src, test.x, 0)
+			if got := dst.RGBAAt(0, 0); got != test.want {
+				t.Fatalf("sample at x=%v = %#v, want %#v", test.x, got, test.want)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 64})
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 192})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	sampleFilterBilinear(dst, 0, 0, src, 0.5, 0)
+	got := dst.RGBAAt(0, 0)
+	if got != (color.RGBA{R: 32, B: 96, A: 128}) {
+		t.Fatalf("interpolated premultiplied pixel = %#v, want {R:32 B:96 A:128}", got)
+	}
+	if got.R > got.A || got.G > got.A || got.B > got.A {
+		t.Fatalf("interpolated pixel is not premultiplied: %#v", got)
+	}
+}
