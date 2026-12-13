@@ -232,11 +232,37 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
-			mode:=strings.TrimSpace(p.attrs["mode"]);if mode==""{mode="normal"}
-			if mode!="normal"&&mode!="multiply"&&mode!="screen"&&mode!="darken"&&mode!="lighten"{return fmt.Errorf("unsupported SVG feBlend mode %q",mode)}
-			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
-			blendFilterSurfaces(out,in1,in2,mode)
+			in2, e := lookup(p.attrs["in2"])
+			if e != nil { return e }
+			mode := strings.TrimSpace(p.attrs["mode"])
+			if mode == "" { mode = "normal" }
+			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
+				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
+			}
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			blendA, blendB := in1, in2
+			var releaseA, releaseB func()
+			if colorSpace == "linearRGB" {
+				blendA, releaseA, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				blendB, releaseB, e = budget.allocate(dst.Bounds())
+				if e != nil { releaseA(); return e }
+				convertFilterSurfaceColorSpace(blendA, in1, true)
+				convertFilterSurfaceColorSpace(blendB, in2, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil {
+				if releaseA != nil { releaseA() }
+				if releaseB != nil { releaseB() }
+				return err
+			}
+			blendFilterSurfaces(out, blendA, blendB, mode)
+			if releaseA != nil {
+				releaseA()
+				releaseB()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feComposite":
 			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
 			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
