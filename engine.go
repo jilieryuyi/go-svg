@@ -45,6 +45,7 @@ type svgStyle struct {
 	fillOpacity float64
 	strokeOpacity float64
 	fillRule string
+	clipRule string
 	lineCap string
 	lineJoin string
 	miterLimit float64
@@ -357,7 +358,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = number(v, 1) }
 	}
 	if v, ok := property("fill-rule"); ok { s.fillRule = v }
-	if v, ok := property("clip-rule"); ok { s.fillRule = v }
+	if v, ok := property("clip-rule"); ok { s.clipRule = v }
 	if v, ok := property("stroke-linecap"); ok { s.lineCap = v }
 	if v, ok := property("stroke-linejoin"); ok { s.lineJoin = v }
 	if v, ok := property("stroke-miterlimit"); ok { s.miterLimit = number(v, 4) }
@@ -970,6 +971,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// clipPath presentation properties (notably clip-rule) inherit into
 		// its geometry children, just like properties on an ordinary group.
 		clipStyle=styleFor(clip,clipStyle)
+		// clip-rule affects geometry only while it is being used as a clip;
+		// it must not override fill-rule on ordinary rendered shapes.
+		if clipStyle.clipRule!="" { clipStyle.fillRule=clipStyle.clipRule }
 		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
