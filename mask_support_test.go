@@ -260,3 +260,49 @@ func TestNodeGeometryBoundsUseTransformOrder(t *testing.T) {
 		t.Fatalf("use bounds = %+v, want x=[7,11] y=[11,17]", bounds)
 	}
 }
+
+func TestNodeGeometryBoundsIgnoresDisplayNoneDescendants(t *testing.T) {
+	group := &svgNode{
+		name: "g",
+		children: []*svgNode{
+			{
+				name: "rect",
+				attrs: map[string]string{
+					"x": "100", "y": "100", "width": "500", "height": "500",
+					"style": "display: none",
+				},
+			},
+			{
+				name: "rect",
+				attrs: map[string]string{
+					"x": "2", "y": "3", "width": "4", "height": "5",
+				},
+			},
+		},
+	}
+	bounds, err := nodeGeometryBounds(group, nil, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 2 || bounds.maxX != 6 || bounds.minY != 3 || bounds.maxY != 8 {
+		t.Fatalf("group bounds = %+v, want x=[2,6] y=[3,8]", bounds)
+	}
+}
+
+func TestNodeGeometryBoundsDisplayNoneGroupIsEmpty(t *testing.T) {
+	group := &svgNode{
+		name: "g",
+		attrs: map[string]string{"display": "none"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "20", "height": "30"},
+		}},
+	}
+	bounds, err := nodeGeometryBounds(group, nil, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if bounds.valid {
+		t.Fatalf("display:none group contributed geometry bounds: %+v", bounds)
+	}
+}
