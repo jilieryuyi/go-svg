@@ -51,3 +51,14 @@ func TestMatrixInverseRejectsSingularAndNonFiniteMatrices(t *testing.T) {
 		}
 	}
 }
+
+func TestMatrixInversePreservesExtremeAnisotropy(t *testing.T) {
+	m := matrix{a: 1e308, d: 1e-308}
+	inv, ok := m.inverse()
+	if !ok {
+		t.Fatal("inverse() rejected an invertible, highly anisotropic matrix")
+	}
+	if math.Abs(inv.a/1e-308-1) > 1e-14 || math.Abs(inv.d/1e308-1) > 1e-14 {
+		t.Fatalf("inverse() = %#v, want diagonal 1e-308 and 1e308", inv)
+	}
+}
