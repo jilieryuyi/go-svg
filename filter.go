@@ -381,8 +381,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
 			// Porter-Duff operators combine premultiplied color channels just
-				// like arithmetic compositing. Convert both inputs to the selected
-				// interpolation space before applying any feComposite operator.
+			// like arithmetic compositing. Convert both inputs to the selected
+			// interpolation space before applying any feComposite operator.
 			if colorSpace=="linearRGB" {
 				compositeA,releaseA,e=budget.allocate(dst.Bounds());if e!=nil{return e}
 				compositeB,releaseB,e=budget.allocate(dst.Bounds());if e!=nil{releaseA();return e}
