@@ -286,6 +286,21 @@ func parseColor(s string) color.Color {
    r,g,b:=hwbToRGB(h,whiteness,blackness)
    return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
   }
+  if name=="color" {
+   if slash>=0 { fields=append(fields[:slash],fields[slash+1:]...) }
+   if len(fields)!=4 { return nil }
+   space:=fields[0]
+   if space!="srgb" && space!="srgb-linear" { return nil }
+   channels:=[3]float64{}
+   for j,raw:=range fields[1:] {
+    value,ok:=parseColorComponent(raw);if !ok{return nil}
+    if space=="srgb-linear" {
+     if value<=0.0031308 { value*=12.92 } else { value=1.055*math.Pow(value,1.0/2.4)-0.055 }
+    }
+    channels[j]=clampUnit(value)
+   }
+   return color.NRGBA{R:uint8(channels[0]*255+0.5),G:uint8(channels[1]*255+0.5),B:uint8(channels[2]*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
+  }
  }
  return nil
 }
@@ -327,6 +342,17 @@ var cssNamedColors=map[string]uint32{
 }
 
 func clampUnit(v float64) float64 { if v<0{return 0};if v>1{return 1};return v }
+func parseColorComponent(raw string) (float64,bool) {
+ if strings.HasSuffix(raw,"%") {
+  value,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw,"%")),64)
+  if err!=nil||math.IsNaN(value)||math.IsInf(value,0){return 0,false}
+  return value/100,true
+ }
+ value,err:=strconv.ParseFloat(raw,64)
+ if err!=nil||math.IsNaN(value)||math.IsInf(value,0){return 0,false}
+ return value,true
+}
+
 func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
 func parseRGBChannel(s string)(uint8,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
 func parsePercent(s string)(float64,bool) { if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
