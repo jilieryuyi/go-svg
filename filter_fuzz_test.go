@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 // FuzzMorphologyLineMatchesNaiveWindow checks the optimized monotonic-deque
 // implementation against a straightforward sliding-window reference.
@@ -69,5 +72,50 @@ func FuzzRenderFilterPrimitives(f *testing.F) {
 		opts := DefaultOptions()
 		opts.Width, opts.Height = 16, 16
 		_, _ = Render([]byte(source), opts)
+	})
+}
+
+
+// FuzzRenderTurbulenceBounded checks that accepted turbulence configurations
+// render safely on non-zero image bounds and preserve premultiplied RGBA.
+func FuzzRenderTurbulenceBounded(f *testing.F) {
+	for _, seed := range []struct {
+		frequency, octaves, noiseSeed, kind, stitch string
+	}{
+		{".1 .2", "2", "7", "turbulence", "noStitch"},
+		{".17", "4", "-12", "fractalNoise", "stitch"},
+		{"0", "1", "0", "fractalNoise", "noStitch"},
+		{"4 4", "8", "100", "turbulence", "stitch"},
+	} {
+		f.Add(seed.frequency, seed.octaves, seed.noiseSeed, seed.kind, seed.stitch)
+	}
+	f.Fuzz(func(t *testing.T, frequency, octaves, noiseSeed, kind, stitch string) {
+		if len(frequency) > 64 || len(octaves) > 16 || len(noiseSeed) > 32 || len(kind) > 32 || len(stitch) > 32 {
+			return
+		}
+		bounds := image.Rect(-3, 2, 13, 18)
+		node := &svgNode{name: "feTurbulence", attrs: map[string]string{
+			"baseFrequency": frequency,
+			"numOctaves":   octaves,
+			"seed":         noiseSeed,
+			"type":         kind,
+			"stitchTiles":  stitch,
+		}}
+		cfg, err := parseTurbulence(node, bounds)
+		if err != nil {
+			return
+		}
+		cfg.stitch = stitch == "stitch"
+		cfg.tile = bounds
+		dst := image.NewRGBA(bounds)
+		renderTurbulence(dst, cfg)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("non-premultiplied turbulence pixel at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
 	})
 }
