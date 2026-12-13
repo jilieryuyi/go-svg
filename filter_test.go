@@ -806,3 +806,27 @@ func TestSVGFilterCompositeArithmeticKeepsTransparentOutputTransparent(t *testin
 		t.Fatalf("zero arithmetic result = %#v, want transparent black", got)
 	}
 }
+
+func TestSVGFilterBlendModesPreservePremultipliedAlpha(t *testing.T) {
+	bounds := image.Rect(-2, 3, 5, 4)
+	for _, mode := range []string{"normal", "multiply", "screen", "darken", "lighten"} {
+		t.Run(mode, func(t *testing.T) {
+			a, b, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				ai, bi := a.PixOffset(x, bounds.Min.Y), b.PixOffset(x, bounds.Min.Y)
+				// Deliberately include low-alpha and fully transparent pixels.
+				av := uint8((x-bounds.Min.X)*47)
+				bv := uint8(255-av)
+				a.Pix[ai], a.Pix[ai+1], a.Pix[ai+2], a.Pix[ai+3] = av/3, av/4, av/5, av
+				b.Pix[bi], b.Pix[bi+1], b.Pix[bi+2], b.Pix[bi+3] = bv/3, bv/4, bv/5, bv
+			}
+			blendFilterSurfaces(dst, a, b, mode)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				got := dst.RGBAAt(x, bounds.Min.Y)
+				if got.R > got.A || got.G > got.A || got.B > got.A {
+					t.Fatalf("mode %s produced non-premultiplied pixel at x=%d: %#v", mode, x, got)
+				}
+			}
+		})
+	}
+}
