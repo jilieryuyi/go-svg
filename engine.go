@@ -375,6 +375,21 @@ func parsePaintColor(value string,current color.Color) color.Color {
 	return parseColor(value)
 }
 
+// parseOpacity accepts the number and percentage forms defined for SVG/CSS
+// opacity properties. Other values retain the caller's fallback.
+func parseOpacity(raw string, fallback float64) float64 {
+	value := strings.TrimSpace(raw)
+	if strings.HasSuffix(value, "%") {
+		percentage := strings.TrimSpace(strings.TrimSuffix(value, "%"))
+		parsed, err := strconv.ParseFloat(percentage, 64)
+		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
+			return fallback
+		}
+		return parsed / 100
+	}
+	return number(value, fallback)
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	declarations := cssDeclarations(n.attrs["style"])
@@ -418,15 +433,15 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v, ok := property("opacity"); ok {
 		if strings.EqualFold(v, "inherit") { s.opacity = parent.opacity
 		} else if strings.EqualFold(v, "initial") || strings.EqualFold(v, "unset") { s.opacity = 1
-		} else { s.opacity = number(v, 1) }
+		} else { s.opacity = parseOpacity(v, 1) }
 	}
 	if v, ok := property("fill-opacity"); ok {
 		if strings.EqualFold(v, "initial") { s.fillOpacity = 1
-		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.fillOpacity = number(v, 1) }
+		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.fillOpacity = parseOpacity(v, 1) }
 	}
 	if v, ok := property("stroke-opacity"); ok {
 		if strings.EqualFold(v, "initial") { s.strokeOpacity = 1
-		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = number(v, 1) }
+		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = parseOpacity(v, 1) }
 	}
 	if v, ok := property("fill-rule"); ok { s.fillRule = v }
 	if v, ok := property("clip-rule"); ok { s.clipRule = v }
