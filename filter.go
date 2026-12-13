@@ -21,9 +21,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids);if err!=nil{return err};if region.Empty(){return nil}
+	// Element/group opacity is composited after the filter, not baked into
+	// SourceGraphic. This matters for primitives such as feFlood that do not
+	// consume SourceGraphic at all.
+	opacity:=styleFor(n,parent).opacity
+	opacity=math.Max(0,math.Min(1,opacity))
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
-	for k,v:=range n.attrs {if k!="filter"{clone.attrs[k]=v}}
-	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
+	for k,v:=range n.attrs {if k!="filter" && k!="opacity"{clone.attrs[k]=v}}
+	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");delete(decls,"opacity");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
 	if err:=renderNode(source,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 
 	surfaces:=0
@@ -409,8 +414,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
 	for y:=region.Min.Y;y<region.Max.Y;y++{for x:=region.Min.X;x<region.Max.X;x++{
-		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0{continue}
-		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:a})
+		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0 || opacity==0{continue}
+		outA:=uint8(math.Round(float64(a)*opacity))
+		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:outA})
 	}}
 	return nil
 }
