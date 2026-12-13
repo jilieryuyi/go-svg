@@ -401,7 +401,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			mergeNodes:=0
 			for _,child:=range p.children {
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
-				mergeNodes++;if mergeNodes>32{return ErrDocumentTooComplex}
+				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=current
 				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
 				mergeFilterSurface(out,input)
