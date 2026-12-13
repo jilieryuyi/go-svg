@@ -396,3 +396,33 @@ func TestMorphologyLineHandlesExtremeRadius(t *testing.T) {
 		}
 	}
 }
+
+
+func TestParseFilterDeviation(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		x, y float64
+		wantErr bool
+	}{
+		{name: "empty defaults to zero", raw: "", x: 0, y: 0},
+		{name: "single value applies to both axes", raw: "2.5", x: 2.5, y: 2.5},
+		{name: "two values", raw: "3, 1.5", x: 3, y: 1.5},
+		{name: "negative horizontal", raw: "-1 2", wantErr: true},
+		{name: "negative vertical", raw: "1 -2", wantErr: true},
+		{name: "too many values", raw: "1 2 3", wantErr: true},
+		{name: "invalid number", raw: "abc", wantErr: true},
+		{name: "non-finite number", raw: "NaN", wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(test.raw)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("parseFilterDeviation(%q) error = %v, wantErr %v", test.raw, err, test.wantErr)
+			}
+			if err == nil && (x != test.x || y != test.y) {
+				t.Fatalf("parseFilterDeviation(%q) = (%v, %v), want (%v, %v)", test.raw, x, y, test.x, test.y)
+			}
+		})
+	}
+}
