@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"testing"
 )
 
@@ -114,6 +115,49 @@ func FuzzRenderTurbulenceBounded(f *testing.F) {
 				pixel := dst.RGBAAt(x, y)
 				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
 					t.Fatalf("non-premultiplied turbulence pixel at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
+	})
+}
+
+
+// FuzzDisplacementMapSamplingPreservesPremultipliedAlpha exercises bilinear
+// sampling at fractional and out-of-bounds coordinates on offset surfaces.
+func FuzzDisplacementMapSamplingPreservesPremultipliedAlpha(f *testing.F) {
+	f.Add([]byte{255, 0, 0, 255, 0, 255, 0, 128}, []byte{128, 128, 128, 255}, 17.0, uint8(3), uint8(0))
+	f.Add([]byte{0, 0, 0, 0, 20, 30, 40, 64}, []byte{0, 255, 0, 255}, -8.5, uint8(1), uint8(3))
+	f.Fuzz(func(t *testing.T, sourceData, mapData []byte, scale float64, xChannel, yChannel uint8) {
+		if len(sourceData) > 4096 || len(mapData) > 4096 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+			return
+		}
+		bounds := image.Rect(-2, 3, 6, 11)
+		source, displacement, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := source.PixOffset(x, y)
+				if len(sourceData) > 0 {
+					alpha := sourceData[(i/4)%len(sourceData)]
+					for ch := 0; ch < 3; ch++ {
+						source.Pix[i+ch] = uint8(uint16(sourceData[(i+ch)%len(sourceData)]) * uint16(alpha) / 255)
+					}
+					source.Pix[i+3] = alpha
+				}
+				j := displacement.PixOffset(x, y)
+				if len(mapData) > 0 {
+					for ch := 0; ch < 4; ch++ {
+						displacement.Pix[j+ch] = mapData[(j+ch)%len(mapData)]
+					}
+				}
+			}
+		}
+		scale = math.Mod(scale, 64)
+		displacementMapRGBA(dst, source, displacement, scale, int(xChannel%4), int(yChannel%4))
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("displacement output is not premultiplied at (%d,%d): %#v", x, y, pixel)
 				}
 			}
 		}
