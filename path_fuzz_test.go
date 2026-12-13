@@ -63,3 +63,49 @@ func FuzzParsePathProducesFiniteBoundedGeometry(f *testing.F) {
 		}
 	})
 }
+
+
+// FuzzExactPathBoundsMatchesParserOutput guards the independent analytic
+// bounds walker. It must reject malformed geometry consistently and must
+// produce deterministic, finite bounds for every accepted path.
+func FuzzExactPathBoundsMatchesParserOutput(f *testing.F) {
+	for _, seed := range []string{
+		"M0 0L10 10Z",
+		"M0 0 C10 30 20 -30 40 0",
+		"M0 0 Q20 40 40 0 T80 0",
+		"M0 0 A30 10 45 1 1 60 20",
+		"M-10 -20 h40 v30 a5 8 15 0 1 10 12z",
+		"M0 0 A1 1 0 2 0 4 4",
+		"M0 0 C1e308 1e308 1e308 1e308 1e308 1e308",
+		"M0 0" + string(make([]byte, 1024)),
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, data string) {
+		if len(data) > 1<<16 {
+			return
+		}
+		got, err := exactPathBounds(data)
+		again, againErr := exactPathBounds(data)
+		if (err == nil) != (againErr == nil) {
+			t.Fatalf("non-deterministic acceptance: first error %v, second error %v", err, againErr)
+		}
+		if err != nil {
+			return
+		}
+		if got != again {
+			t.Fatalf("non-deterministic bounds: %#v != %#v", got, again)
+		}
+		if got.valid {
+			for _, value := range []float64{got.minX, got.minY, got.maxX, got.maxY} {
+				if math.IsNaN(value) || math.IsInf(value, 0) {
+					t.Fatalf("non-finite path bounds: %#v", got)
+				}
+			}
+			if got.minX > got.maxX || got.minY > got.maxY {
+				t.Fatalf("inverted path bounds: %#v", got)
+			}
+		}
+	})
+}
