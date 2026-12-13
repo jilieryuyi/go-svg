@@ -494,36 +494,52 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 	} }
 }
 
-func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool) {
-	bounds := src.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			di := tmp.PixOffset(x,y)
-			for ch := 0; ch < 4; ch++ {
-				value := uint8(255)
-				if dilate { value = 0 }
-				for xx := x-radiusX; xx <= x+radiusX; xx++ {
-					if xx < bounds.Min.X || xx >= bounds.Max.X { if !dilate { value = 0 }; continue }
-					si := src.PixOffset(xx,y)
-					if dilate { if src.Pix[si+ch] > value { value = src.Pix[si+ch] } } else if src.Pix[si+ch] < value { value = src.Pix[si+ch] }
-				}
-				tmp.Pix[di+ch] = value
+// morphologyLine applies a sliding minimum or maximum with a monotonic
+// deque. Its work is linear in the line length, independent of the radius.
+func morphologyLine(dst, src []uint8, radius int, dilate bool) {
+	if len(dst) == 0 { return }
+	deque := make([]int, 0, len(src))
+	next := 0
+	for i := range dst {
+		left, right := i-radius, i+radius
+		if right >= len(src) { right = len(src)-1 }
+		for next <= right {
+			value := src[next]
+			for len(deque) > 0 {
+				last := src[deque[len(deque)-1]]
+				if (dilate && last > value) || (!dilate && last < value) { break }
+				deque = deque[:len(deque)-1]
 			}
+			deque = append(deque, next)
+			next++
+		}
+		for len(deque) > 0 && deque[0] < left { deque = deque[1:] }
+		if !dilate && (left < 0 || right < i+radius) {
+			dst[i] = 0
+		} else if len(deque) == 0 {
+			dst[i] = 0
+		} else {
+			dst[i] = src[deque[0]]
 		}
 	}
+}
+
+func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool) {
+	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	lineIn, lineOut := make([]uint8, max(width, height)), make([]uint8, max(width, height))
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			di := dst.PixOffset(x,y)
-			for ch := 0; ch < 4; ch++ {
-				value := uint8(255)
-				if dilate { value = 0 }
-				for yy := y-radiusY; yy <= y+radiusY; yy++ {
-					if yy < bounds.Min.Y || yy >= bounds.Max.Y { if !dilate { value = 0 }; continue }
-					si := tmp.PixOffset(x,yy)
-					if dilate { if tmp.Pix[si+ch] > value { value = tmp.Pix[si+ch] } } else if tmp.Pix[si+ch] < value { value = tmp.Pix[si+ch] }
-				}
-				dst.Pix[di+ch] = value
-			}
+		for ch := 0; ch < 4; ch++ {
+			for x := 0; x < width; x++ { lineIn[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch] }
+			morphologyLine(lineOut[:width], lineIn[:width], radiusX, dilate)
+			for x := 0; x < width; x++ { tmp.Pix[tmp.PixOffset(bounds.Min.X+x, y)+ch] = lineOut[x] }
+		}
+	}
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		for ch := 0; ch < 4; ch++ {
+			for y := 0; y < height; y++ { lineIn[y] = tmp.Pix[tmp.PixOffset(x, bounds.Min.Y+y)+ch] }
+			morphologyLine(lineOut[:height], lineIn[:height], radiusY, dilate)
+			for y := 0; y < height; y++ { dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y] }
 		}
 	}
 }
