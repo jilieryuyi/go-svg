@@ -25,9 +25,9 @@ func validatePathSeparators(data string) error {
 	for i := 0; i < len(data); i++ {
 		if data[i] != ',' { continue }
 		prev := i - 1
-		for prev >= 0 && (data[prev] == ' ' || data[prev] == '\\n' || data[prev] == '\\r' || data[prev] == '\\t') { prev-- }
+		for prev >= 0 && (data[prev] == ' ' || data[prev] == 10 || data[prev] == 13 || data[prev] == 9) { prev-- }
 		next := i + 1
-		for next < len(data) && (data[next] == ' ' || data[next] == '\\n' || data[next] == '\\r' || data[next] == '\\t') { next++ }
+		for next < len(data) && (data[next] == ' ' || data[next] == 10 || data[next] == 13 || data[next] == 9) { next++ }
 		if prev < 0 || next >= len(data) { return fmt.Errorf("invalid comma separator in path data") }
 		before, after := data[prev], data[next]
 		if !((before >= '0' && before <= '9') || before == '.') ||
