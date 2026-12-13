@@ -1259,3 +1259,66 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDisplacementMapHandlesMapBoundsSmallerThanDestination(t *testing.T) {
+	dstBounds := image.Rect(0, 0, 4, 1)
+	dst := image.NewRGBA(dstBounds)
+	source := image.NewRGBA(dstBounds)
+	for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
+		source.SetRGBA(x, 0, color.RGBA{R: 200, A: 255})
+	}
+	mapImage := image.NewRGBA(image.Rect(1, 0, 3, 1))
+	for x := mapImage.Bounds().Min.X; x < mapImage.Bounds().Max.X; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{A: 255})
+	}
+
+	displacementMapRGBA(dst, source, mapImage, 0, 3, 3)
+	for x := 0; x < 4; x++ {
+		got := dst.RGBAAt(x, 0)
+		if x == 1 || x == 2 {
+			if got != (color.RGBA{R: 200, A: 255}) {
+				t.Fatalf("mapped pixel at x=%d = %#v, want source pixel", x, got)
+			}
+		} else if got != (color.RGBA{}) {
+			t.Fatalf("pixel outside displacement-map bounds at x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
+
+func TestSampleFilterBilinearRejectsNonFiniteAndHugeCoordinates(t *testing.T) {
+	bounds := image.Rect(2, 3, 3, 4)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(2, 3, color.RGBA{R: 255, G: 128, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	cases := []struct {
+		name string
+		x, y float64
+	}{
+		{name: "nan", x: math.NaN(), y: 3.5},
+		{name: "positive infinity", x: math.Inf(1), y: 3.5},
+		{name: "negative infinity", x: 2.5, y: math.Inf(-1)},
+		{name: "huge positive", x: math.MaxFloat64, y: 3.5},
+		{name: "huge negative", x: -math.MaxFloat64, y: 3.5},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+			sampleFilterBilinear(dst, 0, 0, src, tc.x, tc.y)
+			if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+				t.Fatalf("sample at (%v,%v) = %#v, want transparent", tc.x, tc.y, got)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearKeepsPartialEdgeCoverage(t *testing.T) {
+	src := image.NewRGBA(image.Rect(2, 3, 3, 4))
+	src.SetRGBA(2, 3, color.RGBA{R: 200, A: 200})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	sampleFilterBilinear(dst, 0, 0, src, 1.5, 3.5)
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 50, A: 50}); got != want {
+		t.Fatalf("half-pixel edge sample = %#v, want %#v", got, want)
+	}
+}
