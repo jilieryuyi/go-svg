@@ -29,3 +29,25 @@ func TestSplitDashRunsDoesNotBridgeTinyGaps(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitDashRunsSkipsZeroLengthPatternEntries(t *testing.T) {
+	points := []pathPoint{{0, 0}, {6, 0}}
+	runs := splitDashRuns(points, false, []float64{0, 2, 2, 0}, 0)
+	if len(runs) != 1 || len(runs[0]) != 2 {
+		t.Fatalf("got zero-entry dash runs %#v, want one two-point run", runs)
+	}
+	if runs[0][0] != (pathPoint{2, 0}) || runs[0][1] != (pathPoint{4, 0}) {
+		t.Fatalf("zero-entry dash endpoints = %#v, want (2,0) and (4,0)", runs[0])
+	}
+}
+
+func TestSplitDashRunsPreservesExactPolylineVertex(t *testing.T) {
+	points := []pathPoint{{0.1, 0.2}, {1.3, 2.7}, {3.1, 4.2}}
+	runs := splitDashRuns(points, false, []float64{10, 1}, 0)
+	if len(runs) != 1 || len(runs[0]) != 3 {
+		t.Fatalf("got vertex-spanning runs %#v, want one three-point run", runs)
+	}
+	if runs[0][1] != points[1] {
+		t.Fatalf("shared vertex = %#v, want exact input vertex %#v", runs[0][1], points[1])
+	}
+}
