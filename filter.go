@@ -595,6 +595,17 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 			for y := 0; y < height; y++ { dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y] }
 		}
 	}
+	// Morphology operates on channels independently, so extrema may come
+	// from different source pixels. Restore image.RGBA's premultiplied-alpha
+	// invariant before exposing the filtered surface to subsequent primitives.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := dst.PixOffset(x, y)
+			if dst.Pix[i] > dst.Pix[i+3] { dst.Pix[i] = dst.Pix[i+3] }
+			if dst.Pix[i+1] > dst.Pix[i+3] { dst.Pix[i+1] = dst.Pix[i+3] }
+			if dst.Pix[i+2] > dst.Pix[i+3] { dst.Pix[i+2] = dst.Pix[i+3] }
+		}
+	}
 }
 
 type componentTransferFunction struct {
