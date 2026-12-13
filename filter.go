@@ -430,11 +430,20 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
  base,composeErr:=multiplyFiniteMatrices(m,target);if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
  if units=="objectBoundingBox"{base,composeErr=multiplyFiniteMatrices(base,matrix{a:width,d:height,e:bounds.minX,f:bounds.minY});if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}}
+ // Explicit percentages in userSpaceOnUse are relative to the SVG viewport,
+ // while objectBoundingBox percentages are relative to the target geometry.
+ // The default filter region remains a 10% expansion of the target bounds.
+ percentWidth, percentHeight := width, height
+ percentOriginX, percentOriginY := bounds.minX, bounds.minY
+ if units == "userSpaceOnUse" {
+  percentWidth, percentHeight = float64(viewport.Dx()), float64(viewport.Dy())
+  percentOriginX, percentOriginY = float64(viewport.Min.X), float64(viewport.Min.Y)
+ }
  value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};isPosition:=key=="x"||key=="y";if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};result:=v/100*axis;if units=="userSpaceOnUse"&&isPosition{result+=origin};return result,nil};return parseFilterNumber(raw,0)}
- x,e:=value("x",-0.1,width,bounds.minX);if e!=nil{return image.Rectangle{},e}
- y,e:=value("y",-0.1,height,bounds.minY);if e!=nil{return image.Rectangle{},e}
- w,e:=value("width",1.2,width,0);if e!=nil{return image.Rectangle{},e}
- h,e:=value("height",1.2,height,0);if e!=nil{return image.Rectangle{},e}
+ x,e:=value("x",-0.1*width,percentWidth,percentOriginX);if e!=nil{return image.Rectangle{},e}
+ y,e:=value("y",-0.1*height,percentHeight,percentOriginY);if e!=nil{return image.Rectangle{},e}
+ w,e:=value("width",1.2*width,percentWidth,0);if e!=nil{return image.Rectangle{},e}
+ h,e:=value("height",1.2*height,percentHeight,0);if e!=nil{return image.Rectangle{},e}
  if units=="userSpaceOnUse"{if strings.TrimSpace(filter.attrs["x"])==""{x=bounds.minX-0.1*width};if strings.TrimSpace(filter.attrs["y"])==""{y=bounds.minY-0.1*height};if strings.TrimSpace(filter.attrs["width"])==""{w=1.2*width};if strings.TrimSpace(filter.attrs["height"])==""{h=1.2*height}}
  if w<=0||h<=0{return image.Rectangle{},nil}
  b,valid:=transformedFilterBounds(base,x,y,w,h);if !valid{return image.Rectangle{},fmt.Errorf("non-finite SVG filter region")};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
