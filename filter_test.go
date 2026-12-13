@@ -1259,8 +1259,8 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 				}
 				return
 			}
-			if got.R < 240 || got.A < 120 || got.A > 136 {
-				t.Fatalf("trimmed composite operator result = %#v, want half-alpha red", got)
+			if got.R < 120 || got.R > 136 || got.G != 0 || got.B != 0 || got.A < 120 || got.A > 136 {
+				t.Fatalf("trimmed composite operator result = %#v, want premultiplied half-alpha red", got)
 			}
 		})
 	}
