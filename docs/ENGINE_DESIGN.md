@@ -61,3 +61,6 @@ Pattern tile construction is constrained to 512 pixels per dimension, 64 support
 
 
 `feTurbulence` uses a deterministic seeded gradient-noise generator with bounded octave accumulation to produce the SVG `turbulence` and `fractalNoise` modes. The implementation validates frequency, seed, octave count, and stitch mode inputs.
+
+
+`feDisplacementMap` samples a source surface at channel-derived displaced coordinates from a second input. Channel selection is independently configurable for X and Y, sampling is bilinear, out-of-bounds pixels are transparent, and scale is bounded relative to the viewport.
