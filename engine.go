@@ -967,6 +967,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+		// clipPath presentation properties (notably clip-rule) inherit into
+		// its geometry children, just like properties on an ordinary group.
+		clipStyle=styleFor(clip,clipStyle)
 		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
