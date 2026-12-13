@@ -1052,10 +1052,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
-		if maskUnits=="" || maskUnits=="objectBoundingBox" { regionMatrix=m.mul(targetTransform).mul(bbox) } else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else { regionMatrix=m.mul(targetTransform); x,y,w,h=-0.1*(bounds.maxX-bounds.minX),-0.1*(bounds.maxY-bounds.minY),1.2*(bounds.maxX-bounds.minX),1.2*(bounds.maxY-bounds.minY) }
+		if maskUnits=="" || maskUnits=="objectBoundingBox" {
+			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
+			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			x,y,w,h=-0.1*(bounds.maxX-bounds.minX),-0.1*(bounds.maxY-bounds.minY),1.2*(bounds.maxX-bounds.minX),1.2*(bounds.maxY-bounds.minY)
+		}
 		coord:=func(key string, fallback float64) float64 { raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}; if strings.HasSuffix(raw,"%") {fraction:=number(strings.TrimSuffix(raw,"%"),fallback*100)/100; if maskUnits=="userSpaceOnUse" {if key=="x"||key=="width" {return fraction*(bounds.maxX-bounds.minX)};return fraction*(bounds.maxY-bounds.minY)}; return fraction}; return number(raw,fallback) }
 		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}
-		regionMatrix=regionMatrix.mul(matrix{a:w,d:h,e:x,f:y})
+		regionMatrix,err=multiplyFiniteMatrices(regionMatrix,matrix{a:w,d:h,e:x,f:y});if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
 		minX,minY,maxX,maxY:=pts[0][0],pts[0][1],pts[0][0],pts[0][1]; for _,p:=range pts[1:] {minX=math.Min(minX,p[0]);minY=math.Min(minY,p[1]);maxX=math.Max(maxX,p[0]);maxY=math.Max(maxY,p[1])}
 		if math.IsNaN(minX)||math.IsNaN(minY)||math.IsNaN(maxX)||math.IsNaN(maxY)||math.IsInf(minX,0)||math.IsInf(minY,0)||math.IsInf(maxX,0)||math.IsInf(maxY,0){return nil}
@@ -1065,9 +1070,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
 		budget.maskStack[ref]=true; if e:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{delete(budget.maskStack,ref);return e}
-		contentMatrix:=m.mul(targetTransform); contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix=m.mul(targetTransform).mul(bbox)} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {delete(budget.maskStack,ref);return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
+		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {delete(budget.maskStack,ref);return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
 		maskStyle:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}; maskStyle=styleFor(maskNode,maskStyle)
-		if raw:=strings.TrimSpace(maskNode.attrs["transform"]);raw!="" {local,e:=parseTransformList(raw);if e!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)};contentMatrix=contentMatrix.mul(local)}
+		if raw:=strings.TrimSpace(maskNode.attrs["transform"]);raw!="" {local,e:=parseTransformList(raw);if e!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)};contentMatrix,e=multiplyFiniteMatrices(contentMatrix,local);if e!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)}}
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{delete(budget.maskStack,ref);return e}}; delete(budget.maskStack,ref)
 		maskType:=strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType==""{maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		for yy:=maskLayer.Bounds().Min.Y;yy<maskLayer.Bounds().Max.Y;yy++ {for xx:=maskLayer.Bounds().Min.X;xx<maskLayer.Bounds().Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);if !image.Pt(xx,yy).In(region){maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
@@ -1089,14 +1095,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
 			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
-			clipBase=m.mul(targetTransform).mul(bbox)
+			clipBase,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{clipBase,err=multiplyFiniteMatrices(clipBase,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		clipStack[ref]=true
 		if err:=renderNode(layer,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix:=clipBase
-		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
+		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 		// clipPath presentation properties (notably clip-rule) inherit into
 		// its geometry children, just like properties on an ordinary group.
@@ -1193,7 +1199,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if id!="" && target!=nil && !useStack[id] {
 			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			useStack[id]=true
-			useMatrix:=m.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)})
+			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack,budget)
 			delete(useStack,id)
 			if err!=nil{return err}
