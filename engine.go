@@ -273,6 +273,13 @@ func parseColor(s string) color.Color {
   if name=="hsl"||name=="hsla" {
    h,ok:=parseHue(fields[0]);if !ok{return nil};sat,ok:=parsePercent(fields[1]);if !ok{return nil};light,ok:=parsePercent(fields[2]);if !ok{return nil};r,g,b:=hslToRGB(h,sat,light);return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
   }
+  if name=="hwb" {
+   h,ok:=parseHue(fields[0]);if !ok{return nil}
+   whiteness,ok:=parsePercent(fields[1]);if !ok{return nil}
+   blackness,ok:=parsePercent(fields[2]);if !ok{return nil}
+   r,g,b:=hwbToRGB(h,whiteness,blackness)
+   return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
+  }
  }
  return nil
 }
@@ -318,6 +325,21 @@ func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=s
 func parseRGBChannel(s string)(uint8,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
 func parsePercent(s string)(float64,bool) { if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
 func parseHue(s string)(float64,bool) { unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
+func hwbToRGB(h, whiteness, blackness float64) (uint8,uint8,uint8) {
+	if whiteness+blackness >= 1 {
+		gray := whiteness / (whiteness + blackness)
+		v := uint8(clampUnit(gray)*255 + 0.5)
+		return v,v,v
+	}
+	r,g,b := hslToRGB(h,1,0.5)
+	factor := 1-whiteness-blackness
+	mix := func(channel uint8) uint8 {
+		v := float64(channel)/255*factor + whiteness
+		return uint8(clampUnit(v)*255 + 0.5)
+	}
+	return mix(r),mix(g),mix(b)
+}
+
 func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
  var r,g,b float64
  if s==0 {r=l;g=l;b=l} else {
