@@ -60,10 +60,27 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 			maxY = math.Max(maxY, point.y)
 		}
 	}
-	x0 := max(dst.Bounds().Min.X, int(math.Floor(minX)))
-	x1 := min(dst.Bounds().Max.X-1, int(math.Ceil(maxX)))
-	y0 := max(dst.Bounds().Min.Y, int(math.Floor(minY)))
-	y1 := min(dst.Bounds().Max.Y-1, int(math.Ceil(maxY)))
+	// Clamp in floating-point space before converting to int. Converting
+	// arbitrary SVG coordinates first can overflow int on 32-bit platforms
+	// (or wrap on other architectures) even though the destination is small.
+	bounds := dst.Bounds()
+	if math.IsNaN(minX) || math.IsNaN(minY) || math.IsNaN(maxX) || math.IsNaN(maxY) ||
+		math.IsInf(minX, 0) || math.IsInf(minY, 0) || math.IsInf(maxX, 0) || math.IsInf(maxY, 0) {
+		return
+	}
+	minXF, minYF := math.Max(minX, float64(bounds.Min.X)), math.Max(minY, float64(bounds.Min.Y))
+	maxXF, maxYF := math.Min(maxX, float64(bounds.Max.X-1)), math.Min(maxY, float64(bounds.Max.Y-1))
+	if minXF > maxXF || minYF > maxYF {
+		return
+	}
+	x0 := int(math.Floor(minXF))
+	x1 := int(math.Ceil(maxXF))
+	y0 := int(math.Floor(minYF))
+	y1 := int(math.Ceil(maxYF))
+	x0 = max(bounds.Min.X, x0)
+	x1 = min(bounds.Max.X-1, x1)
+	y0 = max(bounds.Min.Y, y0)
+	y1 = min(bounds.Max.Y-1, y1)
 	const samples = 4
 	const total = samples * samples
 	for y := y0; y <= y1; y++ {
