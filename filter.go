@@ -99,13 +99,41 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "matrix" }
 			values, e := parseColorMatrixValues(mode, p.attrs["values"])
 			if e != nil { return e }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			applyColorMatrix(out, in1, mode, values)
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			matrixInput := in1
+			var releaseInput func()
+			if colorSpace == "linearRGB" {
+				matrixInput, releaseInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				convertFilterSurfaceColorSpace(matrixInput, in1, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil { if releaseInput != nil { releaseInput() }; return err }
+			applyColorMatrix(out, matrixInput, mode, values)
+			if releaseInput != nil {
+				releaseInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feComponentTransfer":
 			functions, e := parseComponentTransfer(p)
 			if e != nil { return e }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			applyComponentTransfer(out, in1, functions)
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			transferInput := in1
+			var releaseInput func()
+			if colorSpace == "linearRGB" {
+				transferInput, releaseInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				convertFilterSurfaceColorSpace(transferInput, in1, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil { if releaseInput != nil { releaseInput() }; return err }
+			applyComponentTransfer(out, transferInput, functions)
+			if releaseInput != nil {
+				releaseInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feImage":
 			href := strings.TrimSpace(p.attrs["href"])
 			if href == "" { href = strings.TrimSpace(p.attrs["xlink:href"]) }
