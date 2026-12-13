@@ -1,6 +1,7 @@
 package svg2image
 
-import (\n\t"bytes"\n\t"image"
+import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
