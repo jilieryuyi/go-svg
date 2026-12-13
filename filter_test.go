@@ -1263,10 +1263,12 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 
 func TestDisplacementMapTreatsPixelsOutsideMapAsTransparent(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
-	source := image.NewRGBA(image.Rect(0, -1, 4, 1))
+	source := image.NewRGBA(image.Rect(0, -1, 4, 2))
 	source.SetRGBA(2, -1, color.RGBA{G: 77, A: 255})
 	source.SetRGBA(2, 0, color.RGBA{R: 20, A: 255})
 	source.SetRGBA(3, 0, color.RGBA{R: 30, A: 255})
+	source.SetRGBA(2, 1, color.RGBA{R: 20, A: 255})
+	source.SetRGBA(3, 1, color.RGBA{R: 30, A: 255})
 	mapImage := image.NewRGBA(image.Rect(1, 0, 3, 1))
 	for x := 1; x < 3; x++ {
 		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 255})
