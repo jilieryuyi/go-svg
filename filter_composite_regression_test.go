@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"testing"
 )
 
@@ -62,6 +63,51 @@ func TestCompositeFilterSurfacesArithmeticIdentityAndClamping(t *testing.T) {
 			if got.Pix[channel] > got.Pix[3] {
 				t.Fatalf("premultiplied channel %d = %d exceeds alpha %d", channel, got.Pix[channel], got.Pix[3])
 			}
+		}
+	})
+}
+
+
+func TestFilterCompositorsTreatMissingInputPixelsAsTransparent(t *testing.T) {
+	a := image.NewRGBA(image.Rect(1, 0, 2, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.SetRGBA(1, 0, color.RGBA{R: 100, A: 100})
+	b.SetRGBA(0, 0, color.RGBA{G: 80, A: 80})
+
+	t.Run("blend", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		blendFilterSurfaces(dst, a, b, "normal")
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 80, A: 80}) {
+			t.Fatalf("pixel supplied only by second input = %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 100, A: 100}) {
+			t.Fatalf("pixel supplied only by first input = %#v", got)
+		}
+	})
+
+	t.Run("composite", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		compositeFilterSurfaces(dst, a, b, "over", [4]float64{})
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 80, A: 80}) {
+			t.Fatalf("pixel supplied only by second input = %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 100, A: 100}) {
+			t.Fatalf("pixel supplied only by first input = %#v", got)
+		}
+	})
+
+	t.Run("merge", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		dst.SetRGBA(0, 0, color.RGBA{B: 40, A: 255})
+		dst.SetRGBA(1, 0, color.RGBA{B: 60, A: 255})
+		src := image.NewRGBA(image.Rect(1, 0, 2, 1))
+		src.SetRGBA(1, 0, color.RGBA{R: 100, A: 128})
+		mergeFilterSurface(dst, src)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 40, A: 255}) {
+			t.Fatalf("destination outside source bounds changed: %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got == (color.RGBA{B: 60, A: 255}) {
+			t.Fatalf("overlapping destination pixel was not merged: %#v", got)
 		}
 	})
 }
