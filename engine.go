@@ -861,6 +861,9 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 }
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
 	var b floatBounds
+	// display:none removes this node and its entire subtree from rendering;
+	// hidden geometry must not enlarge objectBoundingBox clip calculations.
+	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
 	switch n.name {
 	case "rect","image":
 		x,y,w,h:=number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0)
