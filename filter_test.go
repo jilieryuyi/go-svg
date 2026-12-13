@@ -845,6 +845,55 @@ func TestTileFilterSurfaceEmptyInputClearsDestination(t *testing.T) {
 }
 
 
+func TestGaussianKernelIsNormalizedAndSymmetric(t *testing.T) {
+	for _, sigma := range []float64{0, 0.1, 0.5, 1, 2.5, 8} {
+		kernel := gaussianKernel(sigma)
+		if len(kernel) == 0 || len(kernel)%2 == 0 {
+			t.Fatalf("gaussianKernel(%v) has invalid length %d", sigma, len(kernel))
+		}
+		sum := 0.0
+		for i, weight := range kernel {
+			if weight < 0 || math.IsNaN(weight) || math.IsInf(weight, 0) {
+				t.Fatalf("gaussianKernel(%v)[%d] = %v, want finite non-negative weight", sigma, i, weight)
+			}
+			sum += weight
+			if math.Abs(weight-kernel[len(kernel)-1-i]) > 1e-15 {
+				t.Fatalf("gaussianKernel(%v) is asymmetric at index %d: %v vs %v", sigma, i, weight, kernel[len(kernel)-1-i])
+			}
+		}
+		if math.Abs(sum-1) > 1e-12 {
+			t.Fatalf("gaussianKernel(%v) sums to %.16f, want 1", sigma, sum)
+		}
+	}
+}
+
+func TestGaussianBlurPreservesPremultipliedAlpha(t *testing.T) {
+	bounds := image.Rect(-4, 2, 9, 11)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := uint8((x-bounds.Min.X)*17 + (y-bounds.Min.Y)*9)
+			i := src.PixOffset(x, y)
+			src.Pix[i] = alpha * 3 / 4
+			src.Pix[i+1] = alpha / 2
+			src.Pix[i+2] = alpha / 4
+			src.Pix[i+3] = alpha
+		}
+	}
+	for _, deviation := range [][2]float64{{0.8, 0}, {0, 1.4}, {1.2, 0.7}} {
+		tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+		gaussianBlurRGBA(dst, tmp, src, deviation[0], deviation[1])
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("blur (%v,%v) produced non-premultiplied pixel at (%d,%d): %#v", deviation[0], deviation[1], x, y, pixel)
+				}
+			}
+		}
+	}
+}
+
 func TestGaussianBlurRGBAHandlesNonZeroBounds(t *testing.T) {
 	bounds := image.Rect(5, -3, 12, 2)
 	offsetSource := image.NewRGBA(bounds)
