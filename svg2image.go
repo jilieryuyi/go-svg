@@ -22,6 +22,7 @@ var (
 	ErrPixelLimit = errors.New("svg2image: output exceeds configured pixel limit")
 	ErrUnsupportedFormat = errors.New("svg2image: unsupported output format")
 	ErrRenderPanic = errors.New("svg2image: renderer panicked")
+	ErrNilReader = errors.New("svg2image: nil input reader")
 )
 
 type Options struct {
@@ -63,7 +64,38 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	return dst, nil
 }
 
-func RenderReader(r io.Reader,opts Options)(*image.RGBA,error){limit:=opts.MaxInputBytes;if limit<=0{limit=16<<20};data,err:=io.ReadAll(io.LimitReader(r,limit+1));if err!=nil{return nil,fmt.Errorf("svg2image: read SVG: %w",err)};return Render(data,opts)}
+func readInput(r io.Reader, maxBytes int64) ([]byte, error) {
+	if r == nil {
+		return nil, ErrNilReader
+	}
+	if maxBytes <= 0 {
+		maxBytes = 16 << 20
+	}
+
+	// Read one byte beyond the configured limit so oversized streams are
+	// rejected without buffering the entire input. Avoid overflowing when
+	// callers explicitly configure the largest int64 limit.
+	readLimit := maxBytes
+	if readLimit < int64(^uint64(0)>>1) {
+		readLimit++
+	}
+	data, err := io.ReadAll(io.LimitReader(r, readLimit))
+	if err != nil {
+		return nil, fmt.Errorf("svg2image: read SVG: %w", err)
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, ErrInputTooLarge
+	}
+	return data, nil
+}
+
+func RenderReader(r io.Reader, opts Options) (*image.RGBA, error) {
+	data, err := readInput(r, opts.MaxInputBytes)
+	if err != nil {
+		return nil, err
+	}
+	return Render(data, opts)
+}
 
 func Convert(src []byte,format string,opts Options)([]byte,error){
 	format=strings.ToLower(strings.TrimPrefix(strings.TrimSpace(format),"."))
@@ -74,5 +106,18 @@ func Convert(src []byte,format string,opts Options)([]byte,error){
 	if err!=nil{return nil,fmt.Errorf("svg2image: encode image: %w",err)}
 	return out.Bytes(),nil
 }
-func ConvertReader(r io.Reader,format string,opts Options)([]byte,error){limit:=opts.MaxInputBytes;if limit<=0{limit=16<<20};data,err:=io.ReadAll(io.LimitReader(r,limit+1));if err!=nil{return nil,fmt.Errorf("svg2image: read SVG: %w",err)};return Convert(data,format,opts)}
+func ConvertReader(r io.Reader, format string, opts Options) ([]byte, error) {
+	format = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(format), "."))
+	switch format {
+	case "png", "jpg", "jpeg", "gif", "bmp":
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrUnsupportedFormat, format)
+	}
+
+	data, err := readInput(r, opts.MaxInputBytes)
+	if err != nil {
+		return nil, err
+	}
+	return Convert(data, format, opts)
+}
 func ToPNG(src []byte,width,height int)([]byte,error){opts:=DefaultOptions();opts.Width,opts.Height=width,height;return Convert(src,"png",opts)}
