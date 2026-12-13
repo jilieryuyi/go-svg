@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"errors"
 	"image/color"
 	"testing"
 )
@@ -52,26 +51,25 @@ func TestMaskNoneAndInitialValuesPreservePainting(t *testing.T) {
 
 func TestMaskImportantDeclarationUsesCSSPriority(t *testing.T) {
 	cases := []struct {
-		name      string
-		style     string
-		wantError bool
+		name        string
+		style       string
+		wantVisible bool
 	}{
 		{"important URL", "mask: url(#m) !important", false},
-		{"important none overrides URL", "mask: none !important; mask: url(#m)", false},
+		{"important none overrides URL", "mask: none !important; mask: url(#m)", true},
 		{"important URL overrides none", "mask: none; mask: url(#m) !important", false},
-		{"later important URL wins", "mask: url(#m) !important; mask: none !important", false},
+		{"later important none wins", "mask: url(#m) !important; mask: none !important", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><mask id="m"><rect width="8" height="8"/></mask></defs><rect width="8" height="8" fill="red" style="` + tc.style + `"/></svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 8
-			_, err := Render(src, opts)
-			if tc.wantError && !errors.Is(err, ErrUnsupportedElement) {
-				t.Fatalf("Render error = %v, want ErrUnsupportedElement", err)
-			}
-			if !tc.wantError && err != nil {
-				t.Fatalf("Render returned unexpected error: %v", err)
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render returned unexpected error: %v", err) }
+			got := img.RGBAAt(4, 4)
+			if visible := got.A > 0; visible != tc.wantVisible {
+				t.Fatalf("center alpha = %d, visible=%v; want visible=%v", got.A, visible, tc.wantVisible)
 			}
 		})
 	}
