@@ -289,15 +289,19 @@ func parseColor(s string) color.Color {
   if name=="color" {
    if len(fields)!=4 { return nil }
    space:=fields[0]
-   if space!="srgb" && space!="srgb-linear" { return nil }
+   if space!="srgb" && space!="srgb-linear" && space!="display-p3" { return nil }
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
-    if space=="srgb-linear" {
-     if value<=0.0031308 { value*=12.92 } else { value=1.055*math.Pow(value,1.0/2.4)-0.055 }
-    }
-    channels[j]=clampUnit(value)
+    if space=="srgb-linear" || space=="display-p3" { value=decodeSRGB(value) }
+    channels[j]=value
    }
+   if space=="display-p3" {
+    channels=displayP3ToSRGB(channels)
+   } else if space=="srgb-linear" {
+    for j,value:=range channels { channels[j]=encodeSRGB(value) }
+   }
+   for j:=range channels { channels[j]=clampUnit(channels[j]) }
    return color.NRGBA{R:uint8(channels[0]*255+0.5),G:uint8(channels[1]*255+0.5),B:uint8(channels[2]*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
   }
  }
@@ -341,6 +345,29 @@ var cssNamedColors=map[string]uint32{
 }
 
 func clampUnit(v float64) float64 { if v<0{return 0};if v>1{return 1};return v }
+func decodeSRGB(value float64) float64 {
+ if value<=0.04045 { return value/12.92 }
+ return math.Pow((value+0.055)/1.055,2.4)
+}
+
+func encodeSRGB(value float64) float64 {
+ if value<=0.0031308 { return value*12.92 }
+ return 1.055*math.Pow(value,1.0/2.4)-0.055
+}
+
+// displayP3ToSRGB converts linear Display-P3 channels through XYZ D65.
+func displayP3ToSRGB(p3 [3]float64) [3]float64 {
+ r,g,b:=p3[0],p3[1],p3[2]
+ x:=0.4865709486482162*r+0.26566769316909306*g+0.1982172852343625*b
+ y:=0.2289745640697488*r+0.6917385218365064*g+0.079286914093745*b
+ z:=0.04511338185890264*g+1.043944368900976*b
+ return [3]float64{
+  encodeSRGB(3.2409699419045226*x-1.537383177570094*y-0.498610760293*z),
+  encodeSRGB(-0.9692436362808796*x+1.8759675015077202*y+0.04155505740717559*z),
+  encodeSRGB(0.05563007969699366*x-0.20397695888897652*y+1.0569715142428786*z),
+ }
+}
+
 func parseColorComponent(raw string) (float64,bool) {
  if strings.HasSuffix(raw,"%") {
   value,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw,"%")),64)
