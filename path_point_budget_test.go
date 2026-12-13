@@ -28,3 +28,28 @@ func TestPathPointBudgetExceeded(t *testing.T) {
 		})
 	}
 }
+
+func FuzzPathPointBudgetExceededNeverAcceptsInvalidCounts(f *testing.F) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	for _, seed := range [][2]int{
+		{0, 0},
+		{maxSVGPathPoints - 1, 1},
+		{maxSVGPathPoints, 1},
+		{-1, 1},
+		{maxInt, maxInt},
+		{minInt, minInt},
+		{maxSVGPathPoints, -1},
+	} {
+		f.Add(seed[0], seed[1])
+	}
+	f.Fuzz(func(t *testing.T, count, additional int) {
+		if pathPointBudgetExceeded(count, additional) {
+			return
+		}
+		if count < 0 || count > maxSVGPathPoints || additional < 0 ||
+			additional > maxSVGPathPoints-count {
+			t.Fatalf("accepted invalid budget values: count=%d additional=%d", count, additional)
+		}
+	})
+}
