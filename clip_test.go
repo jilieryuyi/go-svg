@@ -86,3 +86,14 @@ func TestNestedClipPathsIntersect(t *testing.T) {
  if overlap.R<200||overlap.A<200{t.Fatalf("nested clip intersection should remain painted: %#v",overlap)}
  if right.A!=0{t.Fatalf("outside outer clip should be transparent: %#v",right)}
 }
+
+func TestClipPathSelfReferenceFailsClosed(t *testing.T) {
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+ <defs><clipPath id="loop"><rect width="20" height="20" clip-path="url(#loop)"/></clipPath></defs>
+ <rect width="20" height="20" fill="red" clip-path="url(#loop)"/>
+ </svg>`)
+ opts:=DefaultOptions();opts.Width=20;opts.Height=20
+ img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+ pixel:=color.NRGBAModel.Convert(img.At(10,10)).(color.NRGBA)
+ if pixel.A!=0{t.Fatalf("cyclic clip path must not paint un-clipped geometry: %#v",pixel)}
+}
