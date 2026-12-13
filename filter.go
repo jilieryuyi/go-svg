@@ -71,6 +71,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feConvolveMatrix":
+			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
+			if e != nil { return e }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			convolveMatrixRGBA(out, in1, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 		case "feMorphology":
 			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
 			if e != nil { return e }
@@ -224,6 +229,46 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
+
+
+func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
+	parsePositiveInt := func(key string, fallback int) (int,error) {
+		raw:=strings.TrimSpace(node.attrs[key]); if raw=="" { return fallback,nil }
+		v,err:=strconv.Atoi(raw); if err!=nil||v<1||v>9 { return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key) }; return v,nil
+	}
+	columns,err:=parsePositiveInt("order",3); if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	rows:=columns
+	if raw:=strings.TrimSpace(node.attrs["order"]);raw!="" {
+		parts:=strings.Fields(raw); if len(parts)==2 { rows,err=strconv.Atoi(parts[1]);if err!=nil||rows<1||rows>9{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix order")} } else if len(parts)!=1 { return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix order") }
+	}
+	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
+	raw:=strings.TrimSpace(node.attrs["kernelMatrix"]); if raw=="" { return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix") }
+	fields:=strings.Fields(strings.ReplaceAll(raw,","," ")); if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
+	kernel:=make([]float64,len(fields));sum:=0.0
+	for i,field:=range fields { kernel[i],err=parseFilterNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i] }
+	divisor,err:=parseFilterNumber(node.attrs["divisor"],sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
+	bias,err:=parseFilterNumber(node.attrs["bias"],0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	targetX,err:=parsePositiveInt("targetX",columns/2);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	targetY,err:=parsePositiveInt("targetY",rows/2);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	if targetX>=columns||targetY>=rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix target outside kernel")}
+	edge:=strings.TrimSpace(node.attrs["edgeMode"]);if edge==""{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
+	preserve:=strings.TrimSpace(node.attrs["preserveAlpha"]);if preserve!=""&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
+	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
+}
+
+func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
+	bounds:=src.Bounds()
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
+		di:=dst.PixOffset(x,y);var sums [4]float64
+		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
+			sx,sy:=x+kx-targetX,y+ky-targetY
+			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
+			si:=src.PixOffset(sx,sy);weight:=kernel[ky*columns+kx]
+			for ch:=0;ch<4;ch++ { sums[ch]+=float64(src.Pix[si+ch])*weight }
+		} }
+		for ch:=0;ch<4;ch++ { if preserveAlpha&&ch==3 { dst.Pix[di+ch]=src.Pix[src.PixOffset(x,y)+3];continue };dst.Pix[di+ch]=filterByte(sums[ch]/divisor+bias*255) }
+	} }
+}
 
 func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool) {
 	bounds := src.Bounds()
