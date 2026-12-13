@@ -221,3 +221,17 @@ func TestParsePathRejectsOverflowingCurveControls(t *testing.T) {
 		t.Fatalf("parsePath(%q) unexpectedly accepted overflowing control point", data)
 	}
 }
+
+
+// TestParsePathRejectsOverflowingSmoothControlReflection verifies reflected
+// smooth-curve control points are checked before subdivision.
+func TestParsePathRejectsOverflowingSmoothControlReflection(t *testing.T) {
+	for _, data := range []string{
+		"M1.7e308 0 C1.7e308 0 1.7e308 0 1.7e308 0 S1.7e308 0 1.7e308 0",
+		"M1.7e308 0 Q1.7e308 1 1.7e308 0 T1.7e308 0",
+	} {
+		if _, err := parsePath(data); err == nil {
+			t.Fatalf("parsePath(%q) unexpectedly accepted overflowing reflected control point", data)
+		}
+	}
+}
