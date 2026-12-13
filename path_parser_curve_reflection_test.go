@@ -78,3 +78,35 @@ func TestSmoothQuadraticDoesNotReflectAcrossNonQuadraticCommand(t *testing.T) {
 		"M0 0 Q5 10 10 0 L15 0 Q15 0 25 0",
 	)
 }
+
+func TestSmoothCurveDoesNotReflectControlFromOtherCurveFamily(t *testing.T) {
+	t.Run("smooth cubic after quadratic", func(t *testing.T) {
+		assertEquivalentPathGeometry(t,
+			"M0 0 Q5 10 10 0 S20 5 25 0",
+			"M0 0 Q5 10 10 0 C10 0 20 5 25 0",
+		)
+	})
+
+	t.Run("smooth quadratic after cubic", func(t *testing.T) {
+		assertEquivalentPathGeometry(t,
+			"M0 0 C0 10 10 10 10 0 T20 0",
+			"M0 0 C0 10 10 10 10 0 Q10 0 20 0",
+		)
+	})
+}
+
+func TestSmoothCurveAfterClosePathStartsWithNoPreviousControl(t *testing.T) {
+	t.Run("smooth cubic after close", func(t *testing.T) {
+		assertEquivalentPathGeometry(t,
+			"M0 0 C0 10 10 10 10 0 Z S20 5 25 0",
+			"M0 0 C0 10 10 10 10 0 Z C0 0 20 5 25 0",
+		)
+	})
+
+	t.Run("smooth quadratic after close", func(t *testing.T) {
+		assertEquivalentPathGeometry(t,
+			"M0 0 Q5 10 10 0 Z T20 0",
+			"M0 0 Q5 10 10 0 Z Q0 0 20 0",
+		)
+	})
+}
