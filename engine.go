@@ -1146,8 +1146,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 		_, hasWidth := n.attrs["width"]
 		_, hasHeight := n.attrs["height"]
+		viewportWidth, viewportHeight := number(n.attrs["width"],0), number(n.attrs["height"],0)
+		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		if viewBoxErr != nil { return viewBoxErr }
+		if hasViewBox {
+			if !hasWidth { viewportWidth = viewBoxWidth }
+			if !hasHeight { viewportHeight = viewBoxHeight }
+		}
 		overflow := strings.TrimSpace(nodeProperty(n,"overflow"))
-		clipViewport := n.name=="svg" && hasWidth && hasHeight && !strings.EqualFold(overflow,"visible")
+		clipViewport := n.name=="svg" && (hasWidth && hasHeight || hasViewBox) && viewportWidth > 0 && viewportHeight > 0 && !strings.EqualFold(overflow,"visible")
 		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
@@ -1158,7 +1165,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 					clipTransform,err=multiplyFiniteMatrices(clipTransform,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 				}
-				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0),opacity);err!=nil{return err}
+				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,number(n.attrs["x"],0),number(n.attrs["y"],0),viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}

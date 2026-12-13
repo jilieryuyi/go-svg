@@ -56,3 +56,12 @@ func TestNestedSVGOverflowVisibleDoesNotClipChildren(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if got := img.RGBAAt(7, 12); got != (color.RGBA{B:255,A:255}) { t.Fatalf("overflow-visible pixel = %#v, want opaque blue", got) }
 }
+
+func TestNestedSVGViewBoxWithoutExplicitSizeStillClipsOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="10" y="10" viewBox="0 0 10 10"><rect x="-5" y="-5" width="20" height="20" fill="green"/></svg></svg>`)
+	img, err := Render(src, Options{Width: 50, Height: 50})
+	if err != nil { t.Fatal(err) }
+	green := color.RGBA{G:128,A:255}
+	if got:=img.RGBAAt(12,12); got!=green { t.Fatalf("inside viewBox viewport = %#v, want %#v",got,green) }
+	if got:=img.RGBAAt(7,12); got!=(color.RGBA{}) { t.Fatalf("outside viewBox viewport = %#v, want transparent",got) }
+}
