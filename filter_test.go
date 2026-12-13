@@ -1379,3 +1379,37 @@ func TestSVGFilterDropShadowRejectsInvalidParameters(t *testing.T) {
 		})
 	}
 }
+
+
+func TestOffsetRGBAFloatInterpolatesFractionalPixels(t *testing.T) {
+	bounds := image.Rect(-1, 2, 3, 4)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	src.SetRGBA(0, 2, color.RGBA{R: 200, A: 200})
+	offsetRGBAFloat(dst, src, 0.5, 0)
+
+	// A half-pixel translation splits the source sample evenly between
+	// its original pixel and the adjacent pixel, using transparent bounds.
+	if got, want := dst.RGBAAt(0, 2), (color.RGBA{R: 100, A: 100}); got != want {
+		t.Fatalf("left interpolated pixel = %#v, want %#v", got, want)
+	}
+	if got, want := dst.RGBAAt(1, 2), (color.RGBA{R: 100, A: 100}); got != want {
+		t.Fatalf("right interpolated pixel = %#v, want %#v", got, want)
+	}
+	if got := dst.RGBAAt(-1, 2); got != (color.RGBA{}) {
+		t.Fatalf("outside pixel = %#v, want transparent", got)
+	}
+}
+
+func TestSVGFilterOffsetPreservesFractionalTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs><filter id="f"><feOffset dx="0.5" dy="0"/></filter></defs><rect x="2" y="1" width="1" height="1" fill="white" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 1).A; got == 0 || got == 255 {
+		t.Fatalf("source edge alpha = %d, want a fractional alpha", got)
+	}
+	if got := img.RGBAAt(3, 1).A; got == 0 || got == 255 {
+		t.Fatalf("translated edge alpha = %d, want a fractional alpha", got)
+	}
+}
