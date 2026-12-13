@@ -1,6 +1,8 @@
 package svg2image
 
 import (
+	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -35,5 +37,34 @@ func TestRadialGradientRayHitRejectsNoIntersectionAndInvalidInputs(t *testing.T)
 	}
 	if hit, ok := radialGradientRayHit(math.NaN(), 0, 0, 0, 1); ok {
 		t.Fatalf("radialGradientRayHit returned %g for NaN input", hit)
+	}
+}
+
+
+func TestZeroRadiusRadialGradientUsesLastStopColor(t *testing.T) {
+	last := color.NRGBA{G: 200, A: 128}
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "pad",
+		cx: 4, cy: 5, fx: 4, fy: 5, r: 0,
+		stops: []gradientStop{
+			{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+			{offset: 1, col: last},
+		},
+	}
+	// A zero-radius gradient is a solid final-stop paint and does not need
+	// an invertible gradient transform.
+	got := g.sample(10, -20, image.Rect(0, 0, 1, 1), matrix{})
+	if got != last {
+		t.Fatalf("zero-radius radial gradient = %#v, want final stop %#v", got, last)
+	}
+}
+
+func TestNegativeRadiusRadialGradientRemainsInvalid(t *testing.T) {
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", r: -1,
+		stops: []gradientStop{{offset: 1, col: color.NRGBA{A: 255}}},
+	}
+	if got := g.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("negative-radius radial gradient = %#v, want nil", got)
 	}
 }
