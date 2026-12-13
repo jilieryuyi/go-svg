@@ -464,19 +464,17 @@ func TestMaskComposesWithGroupOpacity(t *testing.T) {
 func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs>
-			<mask id="outer" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask>
 			<mask id="inner" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask>
+			<mask id="outer" mask-type="alpha"><rect width="8" height="8" fill="white" mask="url(#inner)"/></mask>
 		</defs>
-		<rect width="8" height="8" fill="blue" mask="url(#outer)">
-			<rect width="8" height="8" fill="white" mask="url(#inner)"/>
-		</rect>
+		<rect width="8" height="8" fill="blue" mask="url(#outer)"/>
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 8, 8
 	img, err := Render(src, opts)
 	if err != nil { t.Fatal(err) }
 	got := img.RGBAAt(4, 4)
-	if got.B < 240 || got.A < 55 || got.A > 72 {
-		t.Fatalf("nested mask pixel = %#v, want approximately 25%% alpha", got)
+	if got.B < 240 || got.A < 120 || got.A > 136 {
+		t.Fatalf("nested mask pixel = %#v, want approximately 50%% alpha", got)
 	}
 }
