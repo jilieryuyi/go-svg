@@ -346,6 +346,22 @@ func arcCenterOffset(xpn, ypn, rxn, ryn float64, largeArc, sweep bool) (float64,
 	return cxpn, cypn, true
 }
 
+// arcVectorAngle computes the signed angle between two vectors. The
+// product residuals retain low-order bits when the cross product is the
+// difference of nearly equal products (the common near-collinear case).
+func arcVectorAngle(ax, ay, bx, by float64) float64 {
+	p, q := ax*by, ay*bx
+	pErr := math.FMA(ax, by, -p)
+	qErr := math.FMA(ay, bx, -q)
+	cross := (p - q) + (pErr - qErr)
+
+	r, s := ax*bx, ay*by
+	rErr := math.FMA(ax, bx, -r)
+	sErr := math.FMA(ay, by, -s)
+	dot := (r + s) + (rErr + sErr)
+	return math.Atan2(cross, dot)
+}
+
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
 	if !finitePathPoint(start) || !finitePathPoint(end) ||
 		math.IsNaN(rx) || math.IsInf(rx, 0) ||
@@ -403,9 +419,7 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
 	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
 	theta := math.Atan2(uy, ux)
-	cross := math.FMA(ux, vy, -(uy * vx))
-	dot := math.FMA(ux, vx, uy*vy)
-	delta := math.Atan2(cross, dot)
+	delta := arcVectorAngle(ux, uy, vx, vy)
 	if !sweep && delta > 0 {
 		delta -= 2 * math.Pi
 	}
