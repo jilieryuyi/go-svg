@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"fmt"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -48,4 +49,20 @@ func TestUseReferenceDepthIsBounded(t *testing.T) {
 	if err != ErrDocumentTooComplex {
 		t.Fatalf("error = %v, want ErrDocumentTooComplex", err)
 	}
+}
+
+func TestClipPathReferenceDepthIsBounded(t *testing.T) {
+ const chainLength = maxSVGReferenceDepth + 2
+ var src strings.Builder
+ src.WriteString("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><defs>")
+ for i:=0;i<chainLength;i++ {
+  fmt.Fprintf(&src,"<clipPath id=\"c%d\"><rect width=\"4\" height=\"4\" clip-path=\"url(#c%d)\"/></clipPath>",i,i+1)
+ }
+ fmt.Fprintf(&src,"<clipPath id=\"c%d\"><rect width=\"4\" height=\"4\"/></clipPath>",chainLength)
+ src.WriteString("</defs><rect width=\"4\" height=\"4\" fill=\"red\" clip-path=\"url(#c0)\"/></svg>")
+ opts:=DefaultOptions();opts.Width=4;opts.Height=4
+ _,err:=Render([]byte(src.String()),opts)
+ if !errors.Is(err,ErrDocumentTooComplex) {
+  t.Fatalf("Render error = %v, want ErrDocumentTooComplex",err)
+ }
 }
