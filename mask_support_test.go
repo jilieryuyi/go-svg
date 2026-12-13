@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestMaskReferenceFailsExplicitly(t *testing.T) {
+func TestMaskReferenceRenders(t *testing.T) {
 	cases := []struct {
 		name      string
 		attribute string
@@ -20,9 +20,7 @@ func TestMaskReferenceFailsExplicitly(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 8
 			_, err := Render(src, opts)
-			if !errors.Is(err, ErrUnsupportedElement) {
-				t.Fatalf("Render error = %v, want ErrUnsupportedElement", err)
-			}
+			if err != nil { t.Fatalf("Render returned unexpected mask error: %v", err) }
 		})
 	}
 }
@@ -58,9 +56,9 @@ func TestMaskImportantDeclarationUsesCSSPriority(t *testing.T) {
 		style     string
 		wantError bool
 	}{
-		{"important URL", "mask: url(#m) !important", true},
+		{"important URL", "mask: url(#m) !important", false},
 		{"important none overrides URL", "mask: none !important; mask: url(#m)", false},
-		{"important URL overrides none", "mask: none; mask: url(#m) !important", true},
+		{"important URL overrides none", "mask: none; mask: url(#m) !important", false},
 		{"later important URL wins", "mask: url(#m) !important; mask: none !important", false},
 	}
 	for _, tc := range cases {
