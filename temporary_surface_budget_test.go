@@ -27,3 +27,55 @@ func TestTemporarySurfaceBudgetRejectsSingleOversizedSurface(t *testing.T) {
   t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit",err)
  }
 }
+
+
+func TestPatternTilesShareTemporarySurfaceBudget(t *testing.T) {
+	root := &svgNode{
+		name: "svg",
+		children: []*svgNode{{
+			name: "pattern",
+			attrs: map[string]string{
+				"id": "tile", "patternUnits": "userSpaceOnUse",
+				"width": "8", "height": "8",
+			},
+			children: []*svgNode{{
+				name: "rect",
+				attrs: map[string]string{"width": "8", "height": "8"},
+			}},
+		}},
+	}
+	budget := &temporarySurfaceBudget{}
+	patterns, release := buildPatterns(root, nil, nil, budget)
+	if len(patterns) != 1 {
+		t.Fatalf("built patterns = %d, want 1", len(patterns))
+	}
+	if got, want := budget.usedPixels, int64(32*32); got != want {
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestPatternTilesRespectRemainingTemporarySurfaceBudget(t *testing.T) {
+	root := &svgNode{
+		name: "svg",
+		children: []*svgNode{{
+			name: "pattern",
+			attrs: map[string]string{
+				"id": "tile", "patternUnits": "userSpaceOnUse",
+				"width": "8", "height": "8",
+			},
+		}},
+	}
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 512}
+	patterns, release := buildPatterns(root, nil, nil, budget)
+	defer release()
+	if len(patterns) != 0 {
+		t.Fatalf("built patterns = %d, want none when the budget is exhausted", len(patterns))
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-512; got != want {
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+}
