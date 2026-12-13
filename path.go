@@ -251,51 +251,129 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
 
-func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64,maxPoints int) ([]pathPoint,error) {
- if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0)||math.IsNaN(tolerance)||math.IsInf(tolerance,0)||tolerance<=0||maxPoints<0 { return nil,fmt.Errorf("invalid arc geometry") }
- if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil,nil}
- if rx==0||ry==0 {
-  if maxPoints<1{return nil,ErrDocumentTooComplex}
-  return []pathPoint{end},nil
- }
- phi:=rotation*math.Pi/180;cosPhi,sinPhi:=math.Cos(phi),math.Sin(phi)
- dx:=halfDifference(start.x,end.x);dy:=halfDifference(start.y,end.y)
- xp:=cosPhi*dx+sinPhi*dy;yp:=-sinPhi*dx+cosPhi*dy
- rx,ry=math.Abs(rx),math.Abs(ry)
- lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
- if math.IsNaN(lambda)||math.IsInf(lambda,0){return nil,fmt.Errorf("invalid arc geometry")}
- if lambda>1{scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
- if math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rx)||math.IsNaN(ry){return nil,fmt.Errorf("invalid arc geometry")}
- num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
- den:=rx*rx*yp*yp+ry*ry*xp*xp
- if math.IsNaN(num)||math.IsInf(num,0)||math.IsNaN(den)||math.IsInf(den,0) {
-  return nil,fmt.Errorf("invalid arc geometry")
- }
- coef:=0.0
- if den>0 { ratio:=num/den; if math.IsNaN(ratio)||math.IsInf(ratio,0){return nil,fmt.Errorf("invalid arc geometry")};coef=math.Sqrt(math.Max(0,ratio)) }
- if largeArc==sweep{coef=-coef}
- cxp:=coef*(rx*(yp/ry));cyp:=coef*(-ry*(xp/rx))
- if math.IsNaN(cxp)||math.IsInf(cxp,0)||math.IsNaN(cyp)||math.IsInf(cyp,0){return nil,fmt.Errorf("invalid arc geometry")}
- cx:=cosPhi*cxp-sinPhi*cyp+midpoint(start.x,end.x)
- cy:=sinPhi*cxp+cosPhi*cyp+midpoint(start.y,end.y)
- if !finitePathPoint(pathPoint{cx,cy}) { return nil,fmt.Errorf("invalid arc geometry") }
- angle:=func(ux,uy,vx,vy float64)float64{return math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)}
- ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry;vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
- theta:=math.Atan2(uy,ux);delta:=angle(ux,uy,vx,vy)
- if !sweep&&delta>0{delta-=2*math.Pi};if sweep&&delta<0{delta+=2*math.Pi}
- radius:=math.Max(rx,ry)
- // Derive the angular step from the sagitta tolerance using asin. The
- // equivalent acos(1-tolerance/radius) loses precision when the ratio is tiny.
- ratio:=math.Min(1,(tolerance/radius)/2)
- maxAngle:=4*math.Asin(math.Sqrt(ratio))
- if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")};if maxAngle<=0{return nil,ErrDocumentTooComplex}
- requiredSteps:=math.Ceil(math.Abs(delta)/maxAngle)
- if math.IsNaN(requiredSteps)||math.IsInf(requiredSteps,0)||requiredSteps>4096||requiredSteps>float64(maxPoints){return nil,ErrDocumentTooComplex}
- steps:=int(requiredSteps);if steps<1{steps=1}
- out:=make([]pathPoint,0,steps)
- for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);p:=pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y};if !finitePathPoint(p){return nil,fmt.Errorf("invalid arc geometry")};out=append(out,p)}
- out[len(out)-1]=end
- return out,nil
+func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
+	if !finitePathPoint(start) || !finitePathPoint(end) ||
+		math.IsNaN(rx) || math.IsInf(rx, 0) ||
+		math.IsNaN(ry) || math.IsInf(ry, 0) ||
+		math.IsNaN(rotation) || math.IsInf(rotation, 0) ||
+		math.IsNaN(tolerance) || math.IsInf(tolerance, 0) ||
+		tolerance <= 0 || maxPoints < 0 {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	if start == end {
+		return nil, nil
+	}
+	if rx == 0 || ry == 0 {
+		if maxPoints < 1 {
+			return nil, ErrDocumentTooComplex
+		}
+		return []pathPoint{end}, nil
+	}
+
+	phi := rotation * math.Pi / 180
+	cosPhi, sinPhi := math.Cos(phi), math.Sin(phi)
+	dx, dy := halfDifference(start.x, end.x), halfDifference(start.y, end.y)
+	xp := cosPhi*dx + sinPhi*dy
+	yp := -sinPhi*dx + cosPhi*dy
+	rx, ry = math.Abs(rx), math.Abs(ry)
+
+	// Normalize before squaring so large finite SVG coordinates do not
+	// overflow the radii-correction and center calculations.
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rx, ry))
+	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	xpn, ypn, rxn, ryn := xp/scale, yp/scale, rx/scale, ry/scale
+	if rxn == 0 || ryn == 0 {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	lambda := math.Hypot(xpn/rxn, ypn/ryn)
+	if math.IsNaN(lambda) || math.IsInf(lambda, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	if lambda > 1 {
+		rxn *= lambda
+		ryn *= lambda
+	}
+	if math.IsNaN(rxn) || math.IsInf(rxn, 0) || math.IsNaN(ryn) || math.IsInf(ryn, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+
+	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
+	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
+	if math.IsNaN(num) || math.IsInf(num, 0) || math.IsNaN(den) || math.IsInf(den, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	coef := 0.0
+	if den > 0 {
+		ratio := num / den
+		if math.IsNaN(ratio) || math.IsInf(ratio, 0) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		coef = math.Sqrt(math.Max(0, ratio))
+	}
+	if largeArc == sweep {
+		coef = -coef
+	}
+	cxpn := coef * (rxn * (ypn / ryn))
+	cypn := coef * (-ryn * (xpn / rxn))
+	cxp, cyp := cxpn*scale, cypn*scale
+	cx := cosPhi*cxp - sinPhi*cyp + midpoint(start.x, end.x)
+	cy := sinPhi*cxp + cosPhi*cyp + midpoint(start.y, end.y)
+	if !finitePathPoint(pathPoint{cx, cy}) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+
+	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
+	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
+	theta := math.Atan2(uy, ux)
+	delta := math.Atan2(ux*vy-uy*vx, ux*vx+uy*vy)
+	if !sweep && delta > 0 {
+		delta -= 2 * math.Pi
+	}
+	if sweep && delta < 0 {
+		delta += 2 * math.Pi
+	}
+
+	radius := math.Max(rxn, ryn) * scale
+	if math.IsNaN(radius) || math.IsInf(radius, 0) || radius <= 0 {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	// Derive the angular step from the sagitta tolerance using asin. The
+	// equivalent acos(1-tolerance/radius) loses precision when the ratio is tiny.
+	ratio := math.Min(1, (tolerance/radius)/2)
+	maxAngle := 4 * math.Asin(math.Sqrt(ratio))
+	if math.IsNaN(maxAngle) || math.IsInf(maxAngle, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	if maxAngle <= 0 {
+		return nil, ErrDocumentTooComplex
+	}
+	requiredSteps := math.Ceil(math.Abs(delta) / maxAngle)
+	if math.IsNaN(requiredSteps) || math.IsInf(requiredSteps, 0) ||
+		requiredSteps > 4096 || requiredSteps > float64(maxPoints) {
+		return nil, ErrDocumentTooComplex
+	}
+	steps := int(requiredSteps)
+	if steps < 1 {
+		steps = 1
+	}
+	out := make([]pathPoint, 0, steps)
+	for i := 1; i <= steps; i++ {
+		a := theta + delta*float64(i)/float64(steps)
+		x := rxn * scale * math.Cos(a)
+		y := ryn * scale * math.Sin(a)
+		point := pathPoint{
+			x: cx + cosPhi*x - sinPhi*y,
+			y: cy + sinPhi*x + cosPhi*y,
+		}
+		if !finitePathPoint(point) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		out = append(out, point)
+	}
+	out[len(out)-1] = end
+	return out, nil
 }
 
 
