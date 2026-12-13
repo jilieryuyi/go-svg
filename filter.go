@@ -422,7 +422,9 @@ func turbulenceNoise(x,y float64,p *[512]uint8, periodX, periodY int)float64{
 	xf,yf:=x-floorX,y-floorY
 	fade:=func(t float64)float64{return t*t*t*(t*(t*6-15)+10)}
 	grad:=func(hash int,x,y float64)float64{switch hash&7{case 0:return x+y;case 1:return -x+y;case 2:return x-y;case 3:return -x-y;case 4:return x;case 5:return -x;case 6:return y;default:return -y}}
-	u,v:=fade(xf),fade(yf);aa:=int(p[int(p[xi])+yi]);ab:=int(p[int(p[xi])+yi1]);ba:=int(p[int(p[xi1])+yi]);bb:=int(p[int(p[xi1])+yi1])
+	u,v:=fade(xf),fade(yf)
+	hash:=func(ix,iy int)int{return int(p[(int(p[ix&255])+(iy&255))&255])}
+	aa,ab,ba,bb:=hash(xi,yi),hash(xi,yi1),hash(xi1,yi),hash(xi1,yi1)
 	lerp:=func(a,b,t float64)float64{return a+(b-a)*t}
 	return lerp(lerp(grad(aa,xf,yf),grad(ba,xf-1,yf),u),lerp(grad(ab,xf,yf-1),grad(bb,xf-1,yf-1),u),v)*0.5+0.5
 }
