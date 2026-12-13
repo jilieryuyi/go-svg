@@ -1448,48 +1448,75 @@ func filterByte(v float64) uint8 {
 	}
 	return uint8(math.Round(v))
 }
-func blendFilterSurfaces(dst,a,b *image.RGBA,mode string){
-	bounds:=dst.Bounds()
-	for y:=bounds.Min.Y;y<bounds.Max.Y;y++{for x:=bounds.Min.X;x<bounds.Max.X;x++{
-		ai,bi,di:=a.PixOffset(x,y),b.PixOffset(x,y),dst.PixOffset(x,y)
-		aa,ba:=float64(a.Pix[ai+3])/255,float64(b.Pix[bi+3])/255
-		for ch:=0;ch<3;ch++{as,bd:=float64(a.Pix[ai+ch])/255,float64(b.Pix[bi+ch])/255;var mixed float64
-			switch mode{case "multiply":mixed=as*bd+as*(1-ba)+bd*(1-aa);case "screen":mixed=as*ba+bd*aa-as*bd+as*(1-ba)+bd*(1-aa);case "darken":mixed=math.Min(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);case "lighten":mixed=math.Max(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);default:mixed=as+bd*(1-aa)}
-			dst.Pix[di+ch]=filterByte(mixed*255)
+func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8 // Pixels outside either input are transparent.
+			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
+			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			di := dst.PixOffset(x, y)
+			aa, ba := float64(ap[3])/255, float64(bp[3])/255
+			for ch := 0; ch < 3; ch++ {
+				as, bd := float64(ap[ch])/255, float64(bp[ch])/255
+				var mixed float64
+				switch mode {
+				case "multiply": mixed = as*bd + as*(1-ba) + bd*(1-aa)
+				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
+				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				default: mixed = as + bd*(1-aa)
+				}
+				dst.Pix[di+ch] = filterByte(mixed*255)
+			}
+			dst.Pix[di+3] = filterByte((aa+ba-aa*ba)*255)
+			alpha := dst.Pix[di+3]
+			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > alpha { dst.Pix[di+ch] = alpha } }
 		}
-		dst.Pix[di+3]=filterByte((aa+ba-aa*ba)*255)
-		// Keep the result valid for image.RGBA even when channel rounding
-		// would otherwise put a color component one unit above alpha.
-		alpha:=dst.Pix[di+3]
-		for ch:=0;ch<3;ch++{if dst.Pix[di+ch]>alpha{dst.Pix[di+ch]=alpha}}
-	}}
-}
-func compositeFilterSurfaces(dst,a,b *image.RGBA,op string,k [4]float64){
-	bounds:=dst.Bounds()
-	for y:=bounds.Min.Y;y<bounds.Max.Y;y++{for x:=bounds.Min.X;x<bounds.Max.X;x++{
-		ai,bi,di:=a.PixOffset(x,y),b.PixOffset(x,y),dst.PixOffset(x,y)
-		sa,da:=float64(a.Pix[ai+3])/255,float64(b.Pix[bi+3])/255
-		fa,fb:=1.0,1.0-sa
-		switch op{case "in":fa,fb=da,0;case "out":fa,fb=1-da,0;case "atop":fa,fb=da,1-sa;case "xor":fa,fb=1-da,1-sa}
-		for ch:=0;ch<4;ch++{s,d:=float64(a.Pix[ai+ch])/255,float64(b.Pix[bi+ch])/255;var value float64
-			if op=="arithmetic"{value=k[0]*s*d+k[1]*s+k[2]*d+k[3]}else{value=fa*s+fb*d}
-			dst.Pix[di+ch]=filterByte(value*255)
-		}
-		// image.RGBA stores premultiplied channels. Arithmetic coefficients
-		// can produce RGB values greater than the resulting alpha, so clamp
-		// the color channels before exposing the surface to later primitives.
-		alpha:=dst.Pix[di+3]
-		for ch:=0;ch<3;ch++{if dst.Pix[di+ch]>alpha{dst.Pix[di+ch]=alpha}}
-	}}
+	}
 }
 
-func mergeFilterSurface(dst,src *image.RGBA){
-	b:=dst.Bounds()
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{
-		si,di:=src.PixOffset(x,y),dst.PixOffset(x,y);sa:=float64(src.Pix[si+3])/255;inv:=1-sa
-		for ch:=0;ch<3;ch++{dst.Pix[di+ch]=filterByte(float64(src.Pix[si+ch])+float64(dst.Pix[di+ch])*inv)}
-		dst.Pix[di+3]=filterByte(float64(src.Pix[si+3])+float64(dst.Pix[di+3])*inv)
-	}}
+func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8
+			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
+			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			di := dst.PixOffset(x, y)
+			sa, da := float64(ap[3])/255, float64(bp[3])/255
+			fa, fb := 1.0, 1.0-sa
+			switch op {
+			case "in": fa, fb = da, 0
+			case "out": fa, fb = 1-da, 0
+			case "atop": fa, fb = da, 1-sa
+			case "xor": fa, fb = 1-da, 1-sa
+			}
+			for ch := 0; ch < 4; ch++ {
+				s, d := float64(ap[ch])/255, float64(bp[ch])/255
+				var value float64
+				if op == "arithmetic" { value = k[0]*s*d + k[1]*s + k[2]*d + k[3] } else { value = fa*s + fb*d }
+				dst.Pix[di+ch] = filterByte(value*255)
+			}
+			alpha := dst.Pix[di+3]
+			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > alpha { dst.Pix[di+ch] = alpha } }
+		}
+	}
+}
+
+func mergeFilterSurface(dst, src *image.RGBA) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			sa := float64(src.Pix[si+3])/255
+			inv := 1-sa
+			for ch := 0; ch < 3; ch++ { dst.Pix[di+ch] = filterByte(float64(src.Pix[si+ch]) + float64(dst.Pix[di+ch])*inv) }
+			dst.Pix[di+3] = filterByte(float64(src.Pix[si+3]) + float64(dst.Pix[di+3])*inv)
+		}
+	}
 }
 
 
