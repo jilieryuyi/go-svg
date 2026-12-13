@@ -9,7 +9,7 @@ import (
 // exercises the dash splitter with arbitrary finite paths, zero-length dash
 // entries, odd-length patterns, and positive or negative offsets.
 func FuzzSplitDashRunsRejectsMalformedGeometryWithoutProducingInvalidPoints(f *testing.F) {
-	f.Add([]byte{0, 0, 8, 0, 8, 8, 0, 8, 10, 5, 2})
+	f.Add([]byte{0, 0, 0, 8, 0, 2, 10, 5, 2})
 	f.Add([]byte{1, 2, 3, 4, 0, 2, 2, 0, 255})
 	f.Add([]byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
 
