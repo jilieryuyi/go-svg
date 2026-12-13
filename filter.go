@@ -976,7 +976,7 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 	bounds := src.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
 	lineIn, lineOut := make([]uint8, max(width, height)), make([]uint8, max(width, height))
-	deque := make([]int, 0, max(width, height))
+	deque := make([]int, max(width, height))
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for ch := 0; ch < 4; ch++ {
 			for x := 0; x < width; x++ { lineIn[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch] }
