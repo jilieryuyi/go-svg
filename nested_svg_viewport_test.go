@@ -383,3 +383,55 @@ func TestNestedSVGViewportContainsExtremeUniformScales(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCompositorsHandlePartiallyOverlappingImageBounds(t *testing.T) {
+	t.Run("nested viewport", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		layer := image.NewRGBA(image.Rect(1, 0, 4, 2))
+		for y := 0; y < 2; y++ {
+			for x := 1; x < 4; x++ {
+				layer.SetRGBA(x, y, color.RGBA{G: 255, A: 255})
+			}
+		}
+		if err := compositeNestedSVGViewport(dst, layer, identity(), 0, 0, 10, 10, 1); err != nil {
+			t.Fatal(err)
+		}
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+			t.Fatalf("pixel outside layer bounds = %#v, want transparent", got)
+		}
+		for _, x := range []int{1, 2} {
+			if got := dst.RGBAAt(x, 0); got != (color.RGBA{G: 255, A: 255}) {
+				t.Fatalf("overlapping pixel %d = %#v, want opaque green", x, got)
+			}
+		}
+	})
+
+	t.Run("opacity", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		layer := image.NewRGBA(image.Rect(1, 0, 4, 2))
+		layer.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+		compositeOpacity(dst, layer, 1)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+			t.Fatalf("pixel outside layer bounds = %#v, want transparent", got)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 255, A: 255}) {
+			t.Fatalf("overlapping pixel = %#v, want opaque red", got)
+		}
+	})
+
+	t.Run("mask", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		layer := image.NewRGBA(image.Rect(1, 0, 4, 2))
+		mask := image.NewRGBA(image.Rect(2, 0, 4, 2))
+		layer.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+		mask.SetRGBA(2, 0, color.RGBA{A: 255})
+		compositeMasked(dst, layer, mask)
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{}) {
+			t.Fatalf("pixel outside mask bounds = %#v, want transparent", got)
+		}
+		if got := dst.RGBAAt(2, 0); got != (color.RGBA{B: 255, A: 255}) {
+			t.Fatalf("overlapping masked pixel = %#v, want opaque blue", got)
+		}
+	})
+}
