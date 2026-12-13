@@ -289,18 +289,21 @@ func parseColor(s string) color.Color {
   if name=="color" {
    if len(fields)!=4 { return nil }
    space:=fields[0]
-   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="a98-rgb" { return nil }
+   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="a98-rgb" && space!="rec2020" { return nil }
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
     if space=="display-p3" { value=decodeSRGB(value) }
     if space=="a98-rgb" { value=decodeA98RGB(value) }
+    if space=="rec2020" { value=decodeRec2020(value) }
     channels[j]=value
    }
    if space=="display-p3" {
     channels=displayP3ToSRGB(channels)
    } else if space=="a98-rgb" {
     channels=a98RGBToSRGB(channels)
+   } else if space=="rec2020" {
+    channels=rec2020ToSRGB(channels)
    } else if space=="srgb-linear" {
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
@@ -360,6 +363,27 @@ func encodeSRGB(value float64) float64 {
 
 // displayP3ToSRGB converts linear Display-P3 channels through XYZ D65.
 // decodeA98RGB converts an encoded Adobe RGB (1998) channel to linear light.
+// decodeRec2020 converts an encoded Rec.2020 channel to linear light.
+func decodeRec2020(value float64) float64 {
+ const alpha=1.09929682680944
+ const beta=0.018053968510807
+ if value < 4.5*beta { return value/4.5 }
+ return math.Copysign(math.Pow((math.Abs(value)+alpha-1)/alpha,1.0/0.45),value)
+}
+
+// rec2020ToSRGB converts linear Rec.2020 through XYZ D65 to sRGB.
+func rec2020ToSRGB(rec [3]float64) [3]float64 {
+ r,g,b:=rec[0],rec[1],rec[2]
+ x:=0.6369580483012914*r+0.14461690358620832*g+0.1688809751641721*b
+ y:=0.2627002120112671*r+0.6779980715188708*g+0.05930171646986196*b
+ z:=0.028072693049087428*g+1.060985057710791*b
+ return [3]float64{
+  encodeSRGB(3.2409699419045226*x-1.537383177570094*y-0.498610760293*z),
+  encodeSRGB(-0.9692436362808796*x+1.8759675015077202*y+0.04155505740717559*z),
+  encodeSRGB(0.05563007969699366*x-0.20397695888897652*y+1.0569715142428786*z),
+ }
+}
+
 func decodeA98RGB(value float64) float64 {
  return math.Copysign(math.Pow(math.Abs(value),563.0/256.0),value)
 }
