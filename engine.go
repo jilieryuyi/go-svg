@@ -15,6 +15,15 @@ import (
 var (
 	ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
 	ErrUnsupportedTransform = errors.New("svg2image: invalid or unsupported SVG transform")
+	ErrDocumentTooComplex = errors.New("svg2image: SVG document exceeds structural limits")
+)
+
+// Structural limits keep the in-memory node tree bounded even when callers
+// deliberately provide deeply nested or attribute-heavy XML.
+const (
+	maxSVGElementDepth = 256
+	maxSVGElementCount = 100000
+	maxSVGAttributesPerElement = 256
 )
 
 type svgNode struct {
@@ -67,12 +76,20 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
+	elementCount:=0
 	for {
 		tok,err:=dec.Token()
 		if err==io.EOF { break }
 		if err!=nil { return nil,fmt.Errorf("invalid XML: %w",err) }
 		switch t:=tok.(type) {
 		case xml.StartElement:
+			// Bound tree depth, total nodes, and per-node map allocation. The
+			// byte limit alone does not prevent pathological XML structures.
+			if len(stack)>=maxSVGElementDepth || len(t.Attr)>maxSVGAttributesPerElement {
+				return nil,ErrDocumentTooComplex
+			}
+			elementCount++
+			if elementCount>maxSVGElementCount { return nil,ErrDocumentTooComplex }
 			n:=&svgNode{name:t.Name.Local,attrs:make(map[string]string,len(t.Attr))}
 			for _,a:=range t.Attr { n.attrs[a.Name.Local]=strings.TrimSpace(a.Value) }
 			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
