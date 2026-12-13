@@ -116,3 +116,34 @@ func TestTemporarySurfaceBudgetRejectsCoordinateSpanOverflow(t *testing.T) {
 		t.Fatalf("used pixels after rejected allocation = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestTemporarySurfaceBudgetRejectsInvertedBounds(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rectangle{Min: image.Pt(4, 0), Max: image.Pt(0, 4)}
+	surface, release, err := budget.allocate(bounds)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if surface != nil || release != nil {
+		t.Fatalf("inverted bounds returned surface %v and release callback %v", surface, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("used pixels after rejected inverted bounds = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestTemporarySurfaceBudgetAcceptsOffsetBoundsWithinLimit(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rect(-100, 200, -96, 204)
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocation with offset bounds failed: %v", err)
+	}
+	defer release()
+	if surface.Bounds() != bounds {
+		t.Fatalf("surface bounds = %v, want %v", surface.Bounds(), bounds)
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("used pixels = %d, want 16", budget.usedPixels)
+	}
+}
