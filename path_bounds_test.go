@@ -213,3 +213,38 @@ func TestCubicExtremaBoundsContainSampledCurve(t *testing.T) {
 		})
 	}
 }
+
+
+// TestQuadraticExtremaBoundsContainSampledCurve verifies that the analytic
+// quadratic bounds enclose points evaluated directly from the Bernstein form.
+func TestQuadraticExtremaBoundsContainSampledCurve(t *testing.T) {
+	cases := []struct {
+		name string
+		p0, p1, p2 pathPoint
+	}{
+		{name: "single y extremum", p0: pathPoint{0, 0}, p1: pathPoint{50, 100}, p2: pathPoint{100, 0}},
+		{name: "negative overshoot", p0: pathPoint{-10, 5}, p1: pathPoint{100, -200}, p2: pathPoint{20, -5}},
+		{name: "reversed direction", p0: pathPoint{100, 30}, p1: pathPoint{-50, -90}, p2: pathPoint{0, 10}},
+		{name: "near linear", p0: pathPoint{0, 0}, p1: pathPoint{1, 1}, p2: pathPoint{2, 2 + 1e-12}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var bounds floatBounds
+			if !addQuadraticExtremaBounds(&bounds, tc.p0, tc.p1, tc.p2) {
+				t.Fatal("addQuadraticExtremaBounds returned false")
+			}
+			for i := 0; i <= 1000; i++ {
+				u := 1 - float64(i)/1000
+				v := 1 - u
+				point := pathPoint{
+					x: u*u*tc.p0.x + 2*u*v*tc.p1.x + v*v*tc.p2.x,
+					y: u*u*tc.p0.y + 2*u*v*tc.p1.y + v*v*tc.p2.y,
+				}
+				if point.x < bounds.minX-1e-9 || point.x > bounds.maxX+1e-9 ||
+					point.y < bounds.minY-1e-9 || point.y > bounds.maxY+1e-9 {
+					t.Fatalf("sample at t=%g outside analytic bounds: point=%#v bounds=%#v", float64(i)/1000, point, bounds)
+				}
+			}
+		})
+	}
+}
