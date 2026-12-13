@@ -136,3 +136,44 @@ func TestCompositeNestedSVGViewportClipsAfterNonUniformScale(t *testing.T) {
 		t.Fatalf("pixel outside scaled viewport = %#v, want transparent", got)
 	}
 }
+
+func TestNestedSVGViewBoxPreserveAspectRatioSlice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+		<svg x="20" y="30" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 100})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R:255, A:255}
+	for _, point := range []struct{x,y int; want color.RGBA}{
+		{21,40,red}, {25,40,red}, {59,40,red},
+		{19,40,color.RGBA{}}, {60,40,color.RGBA{}},
+		{40,29,color.RGBA{}}, {40,50,color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("slice pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
+
+func TestNestedSVGViewBoxPreserveAspectRatioNoneStretches(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+		<svg x="20" y="30" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<rect width="10" height="10" fill="green"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 100})
+	if err != nil { t.Fatal(err) }
+	green := color.RGBA{G:128, A:255}
+	for _, point := range [][2]int{{21,31},{59,49}} {
+		if got := img.RGBAAt(point[0],point[1]); got != green {
+			t.Errorf("stretched viewport pixel (%d,%d) = %#v, want %#v",point[0],point[1],got,green)
+		}
+	}
+	for _, point := range [][2]int{{19,31},{60,31},{21,50}} {
+		if got := img.RGBAAt(point[0],point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside stretched viewport pixel (%d,%d) = %#v, want transparent",point[0],point[1],got)
+		}
+	}
+}
