@@ -10,7 +10,7 @@ func TestSVGFilterConvolveMatrixHonorsLinearRGB(t *testing.T) {
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
 			<defs><filter id="f"` + attribute + `><feConvolveMatrix order="3" kernelMatrix="0 0 0 0 0.5 0.5 0 0 0" divisor="1"/></filter></defs>
-			<g filter="url(#f)"` + attribute + `>
+			<g filter="url(#f)">
 				<rect width="6" height="4" fill="black"/>
 				<rect x="2" y="1" width="1" height="2" fill="white"/>
 			</g>
