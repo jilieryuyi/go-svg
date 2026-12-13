@@ -910,7 +910,18 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 func offsetRGBA(dst,src *image.RGBA,dx,dy int){
 	b:=src.Bounds();for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<b.Min.Y||sy>=b.Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<b.Min.X||sx>=b.Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
 }
-func filterByte(v float64)uint8{if v<0{v=0};if v>255{v=255};return uint8(math.Round(v))}
+// filterByte converts a floating-point filter channel to its byte representation.
+// Treat NaN as transparent/zero and infinities as saturated endpoints so malformed
+// intermediate arithmetic cannot produce architecture-dependent byte values.
+func filterByte(v float64) uint8 {
+	if math.IsNaN(v) || v <= 0 {
+		return 0
+	}
+	if math.IsInf(v, 1) || v >= 255 {
+		return 255
+	}
+	return uint8(math.Round(v))
+}
 func blendFilterSurfaces(dst,a,b *image.RGBA,mode string){
 	bounds:=dst.Bounds()
 	for y:=bounds.Min.Y;y<bounds.Max.Y;y++{for x:=bounds.Min.X;x<bounds.Max.X;x++{
