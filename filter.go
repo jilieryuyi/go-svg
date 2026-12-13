@@ -497,8 +497,12 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 // morphologyLine applies a sliding minimum or maximum with a monotonic
 // deque. Its work is linear in the line length, independent of the radius.
 func morphologyLine(dst, src []uint8, radius int, dilate bool) {
+	morphologyLineWithDeque(dst, src, radius, dilate, make([]int, 0, len(src)))
+}
+
+func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []int) {
 	if len(dst) == 0 { return }
-	deque := make([]int, 0, len(src))
+	deque = deque[:0]
 	next := 0
 	for i := range dst {
 		left, right := i-radius, i+radius
@@ -528,17 +532,18 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 	bounds := src.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
 	lineIn, lineOut := make([]uint8, max(width, height)), make([]uint8, max(width, height))
+	deque := make([]int, 0, max(width, height))
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for ch := 0; ch < 4; ch++ {
 			for x := 0; x < width; x++ { lineIn[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch] }
-			morphologyLine(lineOut[:width], lineIn[:width], radiusX, dilate)
+			morphologyLineWithDeque(lineOut[:width], lineIn[:width], radiusX, dilate, deque)
 			for x := 0; x < width; x++ { tmp.Pix[tmp.PixOffset(bounds.Min.X+x, y)+ch] = lineOut[x] }
 		}
 	}
 	for x := bounds.Min.X; x < bounds.Max.X; x++ {
 		for ch := 0; ch < 4; ch++ {
 			for y := 0; y < height; y++ { lineIn[y] = tmp.Pix[tmp.PixOffset(x, bounds.Min.Y+y)+ch] }
-			morphologyLine(lineOut[:height], lineIn[:height], radiusY, dilate)
+			morphologyLineWithDeque(lineOut[:height], lineIn[:height], radiusY, dilate, deque)
 			for y := 0; y < height; y++ { dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y] }
 		}
 	}
