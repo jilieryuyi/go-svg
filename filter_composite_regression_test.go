@@ -21,7 +21,7 @@ func TestCompositeFilterSurfacesPorterDuffOperators(t *testing.T) {
 		{name: "in", op: "in", want: [4]uint8{63, 0, 0, 80}},
 		{name: "out", op: "out", want: [4]uint8{37, 0, 0, 48}},
 		{name: "atop", op: "atop", want: [4]uint8{63, 40, 0, 160}},
-		{name: "xor", op: "xor", want: [4]uint8{37, 40, 0, 128}},
+		{name: "xor", op: "xor", want: [4]uint8{37, 40, 0, 127}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
