@@ -305,13 +305,19 @@ func parsePaintColor(value string,current color.Color) color.Color {
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
-	if value, ok := styleProperty(n, "color"); ok {
+	declarations := cssDeclarations(n.attrs["style"])
+	property := func(key string) (string, bool) {
+		if value, ok := declarations[strings.ToLower(key)]; ok { return value, true }
+		value, ok := n.attrs[key]
+		return value, ok
+	}
+	if value, ok := property("color"); ok {
 		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
 		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
 			if parsed := parseColor(value); parsed != nil { s.currentColor = parsed }
 		}
 	}
-	if v, ok := styleProperty(n, "fill"); ok {
+	if v, ok := property("fill"); ok {
 		switch {
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.fill, s.fillRef = parent.fill, parent.fillRef
@@ -322,7 +328,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if s.fillRef == "" { s.fill = parsePaintColor(v, s.currentColor) }
 		}
 	}
-	if v, ok := styleProperty(n, "stroke"); ok {
+	if v, ok := property("stroke"); ok {
 		switch {
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
@@ -333,18 +339,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
 		}
 	}
-	if v, ok := styleProperty(n, "stroke-width"); ok { s.strokeWidth = number(v, 1) }
-	if v, ok := styleProperty(n, "opacity"); ok { s.opacity = number(v, 1) }
-	if v, ok := styleProperty(n, "fill-opacity"); ok { s.fillOpacity = number(v, 1) }
-	if v, ok := styleProperty(n, "stroke-opacity"); ok { s.strokeOpacity = number(v, 1) }
-	if v, ok := styleProperty(n, "fill-rule"); ok { s.fillRule = v }
-	if v, ok := styleProperty(n, "clip-rule"); ok { s.fillRule = v }
-	if v, ok := styleProperty(n, "stroke-linecap"); ok { s.lineCap = v }
-	if v, ok := styleProperty(n, "stroke-linejoin"); ok { s.lineJoin = v }
-	if v, ok := styleProperty(n, "stroke-miterlimit"); ok { s.miterLimit = number(v, 4) }
-	if v, ok := styleProperty(n, "stroke-dasharray"); ok { s.dashArray = parseDashArray(v) }
-	if v, ok := styleProperty(n, "stroke-dashoffset"); ok { s.dashOffset = number(v, 0) }
-	if v, ok := styleProperty(n, "visibility"); ok { s.visibility = v }
+	if v, ok := property("stroke-width"); ok { s.strokeWidth = number(v, 1) }
+	if v, ok := property("opacity"); ok { s.opacity = number(v, 1) }
+	if v, ok := property("fill-opacity"); ok { s.fillOpacity = number(v, 1) }
+	if v, ok := property("stroke-opacity"); ok { s.strokeOpacity = number(v, 1) }
+	if v, ok := property("fill-rule"); ok { s.fillRule = v }
+	if v, ok := property("clip-rule"); ok { s.fillRule = v }
+	if v, ok := property("stroke-linecap"); ok { s.lineCap = v }
+	if v, ok := property("stroke-linejoin"); ok { s.lineJoin = v }
+	if v, ok := property("stroke-miterlimit"); ok { s.miterLimit = number(v, 4) }
+	if v, ok := property("stroke-dasharray"); ok { s.dashArray = parseDashArray(v) }
+	if v, ok := property("stroke-dashoffset"); ok { s.dashOffset = number(v, 0) }
+	if v, ok := property("visibility"); ok { s.visibility = v }
 	return s
 }
 func nodeProperty(n *svgNode,key string) string {
