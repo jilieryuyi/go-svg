@@ -881,15 +881,13 @@ func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color
   if closed&&len(path)>3{drawFloatStrokeJoin(dst,path[len(path)-2],path[0],path[1],c,width,s.lineJoin,s.miterLimit)}
   return
  }
- total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
- phase:=math.Mod(s.dashOffset,total);if phase<0{phase+=total}
- idx:=0;for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
- remain:=dash[idx]-phase;on:=idx%2==0
- for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y;length:=math.Hypot(dx,dy);if length==0{continue};pos:=0.0
-  for pos<length-1e-9{if remain<=1e-9{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain<=1e-9{continue}}
-   step:=math.Min(remain,length-pos);if on{t0,t1:=pos/length,(pos+step)/length;drawStrokeSegment(dst,a.x+dx*t0,a.y+dy*t0,a.x+dx*t1,a.y+dy*t1,c,width,s.lineCap)}
-   pos+=step;remain-=step
-  }
+ runs:=splitDashRuns(path,closed,dash,s.dashOffset)
+ for _,run:=range runs{
+  if len(run)<2{continue}
+  for i:=0;i+1<len(run);i++{drawStrokeSegment(dst,run[i].x,run[i].y,run[i+1].x,run[i+1].y,c,width,"butt")}
+  for i:=1;i+1<len(run);i++{drawFloatStrokeJoin(dst,run[i-1],run[i],run[i+1],c,width,s.lineJoin,s.miterLimit)}
+  drawFloatStrokeCap(dst,run[0],run[1],c,width,s.lineCap)
+  drawFloatStrokeCap(dst,run[len(run)-1],run[len(run)-2],c,width,s.lineCap)
  }
 }
 
@@ -904,15 +902,17 @@ func drawStyledPolyline(dst *image.RGBA,pts []image.Point,closed bool,c color.Co
   if closed&&len(path)>3{drawStrokeJoin(dst,path[len(path)-2],path[0],path[1],c,width,s.lineJoin,s.miterLimit)}
   return
  }
- total:=0.0;for _,v:=range dash{total+=v};if total<=0{return}
- phase:=math.Mod(s.dashOffset,total);if phase<0{phase+=total}
- idx:=0;for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
- remain:=dash[idx]-phase;on:=idx%2==0
- for i:=0;i+1<len(path);i++{a,b:=path[i],path[i+1];dx,dy:=float64(b.X-a.X),float64(b.Y-a.Y);length:=math.Hypot(dx,dy);if length==0{continue};pos:=0.0
-  for pos<length-1e-9{if remain<=1e-9{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain<=1e-9{continue}}
-   step:=math.Min(remain,length-pos);if on{t0,t1:=pos/length,(pos+step)/length;drawStrokeSegment(dst,float64(a.X)+dx*t0,float64(a.Y)+dy*t0,float64(a.X)+dx*t1,float64(a.Y)+dy*t1,c,width,s.lineCap)}
-   pos+=step;remain-=step
-  }
+ floatPath:=make([]pathPoint,len(path))
+ for i,p:=range path{floatPath[i]=pathPoint{float64(p.X),float64(p.Y)}}
+ runs:=splitDashRuns(floatPath,closed,dash,s.dashOffset)
+ for _,run:=range runs{
+  if len(run)<2{continue}
+  for i:=0;i+1<len(run);i++{drawStrokeSegment(dst,run[i].x,run[i].y,run[i+1].x,run[i+1].y,c,width,"butt")}
+  for i:=1;i+1<len(run);i++{drawStrokeJoin(dst,image.Pt(int(math.Round(run[i-1].x)),int(math.Round(run[i-1].y))),image.Pt(int(math.Round(run[i].x)),int(math.Round(run[i].y))),image.Pt(int(math.Round(run[i+1].x)),int(math.Round(run[i+1].y))),c,width,s.lineJoin,s.miterLimit)}
+  firstPrev:=pathPoint{run[1].x,run[1].y};firstEnd:=pathPoint{run[0].x,run[0].y}
+  lastPrev:=pathPoint{run[len(run)-2].x,run[len(run)-2].y};lastEnd:=pathPoint{run[len(run)-1].x,run[len(run)-1].y}
+  drawStrokeCap(dst,image.Pt(int(math.Round(firstEnd.x)),int(math.Round(firstEnd.y))),image.Pt(int(math.Round(firstPrev.x)),int(math.Round(firstPrev.y))),c,width,s.lineCap)
+  drawStrokeCap(dst,image.Pt(int(math.Round(lastEnd.x)),int(math.Round(lastEnd.y))),image.Pt(int(math.Round(lastPrev.x)),int(math.Round(lastPrev.y))),c,width,s.lineCap)
  }
 }
 
