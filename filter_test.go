@@ -750,3 +750,28 @@ func TestGaussianBlurRGBAOneAxisMatchesSeparableBlur(t *testing.T) {
 		}
 	}
 }
+
+
+// TestConvolveMatrixPreservesPremultipliedAlpha ensures kernels and bias
+// cannot create invalid image.RGBA pixels, including preserveAlpha mode.
+func TestConvolveMatrixPreservesPremultipliedAlpha(t *testing.T) {
+	bounds := image.Rect(-1, 2, 1, 4)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 64, G: 32, B: 16, A: 64})
+		}
+	}
+	for _, preserveAlpha := range []bool{false, true} {
+		dst := image.NewRGBA(bounds)
+		convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, 1, 0.5, 0, 0, "duplicate", preserveAlpha)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("preserveAlpha=%t produced non-premultiplied pixel at (%d,%d): %#v", preserveAlpha, x, y, pixel)
+				}
+			}
+		}
+	}
+}
