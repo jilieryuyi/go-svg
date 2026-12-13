@@ -120,6 +120,11 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
 	if g==nil{return nil}
 	if len(g.stops)==0{return nil}
+	if g.kind=="radialGradient" {
+		if g.r < 0 { return nil }
+		// SVG defines a zero-radius radial gradient as the final stop color.
+		if g.r == 0 { return g.stops[len(g.stops)-1].col }
+	}
 	base:=m
 	if g.units=="objectBoundingBox" {
 		w,h:=float64(bounds.Dx()),float64(bounds.Dy());if w==0||h==0{return nil}
@@ -136,7 +141,6 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 	} 
 	t:=0.0
 	if g.kind=="radialGradient" {
-		if g.r<=0{return nil}
 		dx,dy:=lx-g.fx,ly-g.fy
 		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
 		if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
