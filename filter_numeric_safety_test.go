@@ -80,3 +80,36 @@ func TestSVGFilterPrimitiveRegionTreatsWhitespaceAttributesAsUnspecified(t *test
 		t.Fatalf("whitespace-only primitive region = %v, want unchanged filter region %v", got, filterRegion)
 	}
 }
+
+
+func TestSVGFilterPrimitiveRegionClipsDefaultRegionToViewport(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	filterRegion := image.Rect(-1<<30, -1<<30, 1<<30, 1<<30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": " ", "y": "\\t", "width": "\\n", "height": " ",
+	}}
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, target, filter, primitive, identity(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != viewport {
+		t.Fatalf("default primitive region = %v, want viewport-clipped region %v", got, viewport)
+	}
+}
+
+func TestSVGFilterPrimitiveRegionReturnsEmptyForDisjointFilterRegion(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	filterRegion := image.Rect(200, 200, 300, 300)
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, nil, nil, primitive, identity(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Empty() {
+		t.Fatalf("disjoint filter region = %v, want empty", got)
+	}
+}
