@@ -198,3 +198,26 @@ func TestPathErrorExcerptBoundsDiagnosticInput(t *testing.T) {
 		t.Fatalf("long excerpt has unexpected form: %q", got)
 	}
 }
+
+
+// TestParsePathRejectsRelativeCoordinateOverflow ensures finite path tokens
+// cannot overflow when relative coordinates are accumulated.
+func TestParsePathRejectsRelativeCoordinateOverflow(t *testing.T) {
+	for _, data := range []string{
+		"M1.7e308 0 l1.7e308 0",
+		"M0 1.7e308 v1.7e308",
+	} {
+		if _, err := parsePath(data); err == nil {
+			t.Fatalf("parsePath(%q) unexpectedly accepted coordinate overflow", data)
+		}
+	}
+}
+
+// TestParsePathRejectsOverflowingCurveControls covers overflow in relative
+// control-point arithmetic even when the final endpoint remains finite.
+func TestParsePathRejectsOverflowingCurveControls(t *testing.T) {
+	data := "M1.7e308 0 q1.7e308 1 -1.7e308 0"
+	if _, err := parsePath(data); err == nil {
+		t.Fatalf("parsePath(%q) unexpectedly accepted overflowing control point", data)
+	}
+}
