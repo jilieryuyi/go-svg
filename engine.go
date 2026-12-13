@@ -873,7 +873,18 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
+type temporarySurfaceBudget struct { usedPixels int64 }
+const maxTemporarySurfacePixels int64 = 16 << 20
+func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
+ w,h:=int64(bounds.Dx()),int64(bounds.Dy())
+ if w<0||h<0||(h!=0&&w>maxTemporarySurfacePixels/h) { return nil,nil,ErrTemporaryPixelLimit }
+ pixels:=w*h
+ if pixels>maxTemporarySurfacePixels-b.usedPixels { return nil,nil,ErrTemporaryPixelLimit }
+ b.usedPixels+=pixels
+ return image.NewRGBA(bounds),func(){b.usedPixels-=pixels},nil
+}
+
+func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if n.attrs["style"]!="" {
@@ -882,7 +893,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	ref:=parseGradientReference(raw)
 	if ref!="" && !clipStack[ref] {
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack) }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		if units=="objectBoundingBox" {
@@ -892,14 +903,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase=m.mul(targetTransform).mul(bbox)
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
-		layer:=image.NewRGBA(dst.Bounds())
+		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		clipStack[ref]=true
-		if err:=renderNode(layer,n,parent,m,gradients,patterns,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err}
-		mask:=image.NewRGBA(dst.Bounds())
+		if err:=renderNode(layer,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err}
+		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix:=clipBase
 		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix=clipMatrix.mul(local) }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack);err!=nil{delete(clipStack,ref);return err} }
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
 		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
 		return nil
@@ -909,14 +920,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 		if opacity<1 {
-			layer:=image.NewRGBA(dst.Bounds())
+			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
-			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack);err!=nil{return err}
+			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 			compositeOpacity(dst,layer,opacity)
 			return nil
 		}
 	}
-	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack)
+	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
 }
 
 func compositeMasked(dst,layer,mask *image.RGBA) {
@@ -938,7 +949,7 @@ func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 	} }
 }
 
-func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool) error {
+func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
 	}
@@ -1045,8 +1056,10 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	useStack:=make(map[string]bool)
 	target:=dst
 	var rootLayer *image.RGBA
-	if rootOpacity<1 { rootLayer=image.NewRGBA(dst.Bounds());target=rootLayer }
-	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool));err!=nil{return 0,0,err}}
-	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
+	var releaseRoot func()
+	budget:=&temporarySurfaceBudget{}
+	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};target=rootLayer }
+	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool),budget);err!=nil{return 0,0,err}}
+	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity)));releaseRoot() }
 	return vw,vh,nil
 }

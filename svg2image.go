@@ -20,6 +20,7 @@ var (
 	ErrInputTooLarge = errors.New("svg2image: SVG input exceeds configured limit")
 	ErrInvalidSize = errors.New("svg2image: output dimensions must be positive")
 	ErrPixelLimit = errors.New("svg2image: output exceeds configured pixel limit")
+	ErrTemporaryPixelLimit = errors.New("svg2image: temporary rendering surfaces exceed pixel budget")
 	ErrUnsupportedFormat = errors.New("svg2image: unsupported output format")
 	ErrRenderPanic = errors.New("svg2image: renderer panicked")
 	ErrNilReader = errors.New("svg2image: nil input reader")
