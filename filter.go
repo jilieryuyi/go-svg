@@ -35,7 +35,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		viewportWidth, viewportHeight = physicalWidth, physicalHeight
 		clipWidth, clipHeight = physicalWidth, physicalHeight
 		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight)
-		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0
+		_, hasWidth := n.attrs["width"]
+		_, hasHeight := n.attrs["height"]
+		_, _, _, _, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		if viewBoxErr != nil { return viewBoxErr }
+		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
+		nestedViewportClip = (hasWidth && hasHeight || hasViewBox) && physicalWidth > 0 && physicalHeight > 0 && !strings.EqualFold(overflow, "visible")
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		viewportOriginX, viewportOriginY = 0, 0
