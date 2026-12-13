@@ -1683,3 +1683,32 @@ func TestSVGFilterFractionalOffsetUsesConfiguredColorInterpolation(t *testing.T)
 		t.Fatalf("linearRGB fractional offset red = %d, sRGB = %d; expected linear-light interpolation to be brighter", linear.R, srgb.R)
 	}
 }
+
+
+func TestDisplacementMapUsesUnpremultipliedColorChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{R: 10, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{R: 80, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{R: 160, A: 255})
+
+	mapImage := image.NewRGBA(bounds)
+	// A half-transparent saturated red is stored premultiplied as R=128.
+	// The SVG R channel selector must nevertheless observe the unassociated
+	// value 255 and shift the sample by +1 pixel at scale 2.
+	for x := 0; x < 3; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 255, A: 128})
+	}
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
+	for x, want := range []color.RGBA{
+		{R: 80, A: 255},
+		{R: 160, A: 255},
+		{},
+	} {
+		if got := dst.RGBAAt(x, 0); got != want {
+			t.Fatalf("displaced pixel at x=%d = %#v, want %#v", x, got, want)
+		}
+	}
+}
