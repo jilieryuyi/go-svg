@@ -3,6 +3,7 @@ package svg2image
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 )
 
@@ -63,5 +64,24 @@ func TestRasterizeFloatPaintClipsToDestinationBounds(t *testing.T) {
 
 	if got := dst.RGBAAt(2, 2); got != green {
 		t.Fatalf("clipped interior pixel = %#v, want %#v", got, green)
+	}
+}
+
+func TestRasterizeFloatPaintHandlesExtremeAndNonFiniteBounds(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	calls := 0
+	sample := func(_, _ float64) color.Color {
+		calls++
+		return color.White
+	}
+	for _, points := range [][]pathPoint{
+		{{x: 1e300, y: 1e300}, {x: 1e300 + 1e290, y: 1e300}, {x: 1e300, y: 1e300 + 1e290}},
+		{{x: 0, y: 0}, {x: 2, y: 0}, {x: math.NaN(), y: 2}},
+		{{x: 0, y: 0}, {x: 2, y: 0}, {x: math.Inf(1), y: 2}},
+	} {
+		rasterizeFloatPaint(dst, [][]pathPoint{points}, "nonzero", sample)
+	}
+	if calls != 0 {
+		t.Fatalf("sample called %d times for invalid or off-canvas geometry, want 0", calls)
 	}
 }
