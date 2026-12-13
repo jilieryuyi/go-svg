@@ -71,6 +71,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feImage":
+			href := strings.TrimSpace(p.attrs["href"])
+			if href == "" { href = strings.TrimSpace(p.attrs["xlink:href"]) }
+			if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage currently requires an internal fragment reference") }
+			id := strings.TrimPrefix(href, "#")
+			target := ids[id]
+			if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
+			if useStack == nil { useStack = make(map[string]bool) }
+			stackKey := "feImage:" + id
+			if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
+			if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			useStack[stackKey] = true
+			renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+			delete(useStack, stackKey)
+			if renderErr != nil { release(); return renderErr }
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			tileFilterSurface(out, in1)
