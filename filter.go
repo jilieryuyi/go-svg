@@ -207,7 +207,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				gaussianBlurRGBA(out, blurTmp, alphaSurface, sx, sy)
 				releaseBlurTmp()
 			}
-			clear(alphaSurface.Pix)
+			// offsetRGBAFloat writes all destination pixels, including transparent
+			// samples, so clearing this full surface first is redundant.
 			offsetRGBAFloat(alphaSurface, out, dx, dy)
 			copyFilterSurface(out, alphaSurface)
 			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
