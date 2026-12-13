@@ -18,6 +18,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids);if err!=nil{return err};if region.Empty(){return nil}
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
 	for k,v:=range n.attrs {if k!="filter"{clone.attrs[k]=v}}
 	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
@@ -103,13 +104,31 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		surfaces++;releases=append(releases,release);current=out
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
-	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++{for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++{
+	for y:=region.Min.Y;y<region.Max.Y;y++{for x:=region.Min.X;x<region.Max.X;x++{
 		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0{continue}
 		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:a})
 	}}
 	return nil
 }
 
+func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode)(image.Rectangle,error){
+ bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return image.Rectangle{},err}
+ if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
+ target,err:=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+ units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
+ width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
+ base:=m.mul(target);if units=="objectBoundingBox"{base=base.mul(matrix{a:width,d:height,e:bounds.minX,f:bounds.minY})}
+ value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};return v/100*axis,nil};v,e:=parseFilterNumber(raw,0);if e!=nil{return 0,e};if units=="objectBoundingBox"{return v,nil};return v-origin,nil}
+ x,e:=value("x",-0.1,width,bounds.minX);if e!=nil{return image.Rectangle{},e}
+ y,e:=value("y",-0.1,height,bounds.minY);if e!=nil{return image.Rectangle{},e}
+ w,e:=value("width",1.2,width,0);if e!=nil{return image.Rectangle{},e}
+ h,e:=value("height",1.2,height,0);if e!=nil{return image.Rectangle{},e}
+ if units=="userSpaceOnUse"{if strings.TrimSpace(filter.attrs["x"])==""{x=bounds.minX-0.1*width};if strings.TrimSpace(filter.attrs["y"])==""{y=bounds.minY-0.1*height};if strings.TrimSpace(filter.attrs["width"])==""{w=1.2*width};if strings.TrimSpace(filter.attrs["height"])==""{h=1.2*height}}
+ if w<=0||h<=0{return image.Rectangle{},nil}
+ corners:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}};var b floatBounds;for _,p:=range corners{px,py:=base.point(p[0],p[1]);b.addPoint(px,py)}
+ if !b.valid{return image.Rectangle{},nil};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
+ if maxX<=minX||maxY<=minY{return image.Rectangle{},nil};return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(viewport),nil
+}
 func parseFilterNumber(raw string,fallback float64)(float64,error){
 	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
