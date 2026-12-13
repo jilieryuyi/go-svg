@@ -64,15 +64,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			out, release, err = budget.allocate(dst.Bounds())
 			if err != nil { return err }
 			if sx == 0 && sy == 0 {
-				// A zero-deviation blur is an identity operation. Avoid allocating
-				// the second full-size scratch surface and running two convolutions.
-				bounds := out.Bounds()
-				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-					sourceOffset := in1.PixOffset(bounds.Min.X, y)
-					destinationOffset := out.PixOffset(bounds.Min.X, y)
-					copy(out.Pix[destinationOffset:destinationOffset+bounds.Dx()*4],
-						in1.Pix[sourceOffset:sourceOffset+bounds.Dx()*4])
-				}
+				// A zero-deviation blur is an identity operation.
+				copyFilterSurface(out, in1)
+			} else if sx == 0 || sy == 0 {
+				// A single-axis blur needs no intermediate full-size surface.
+				gaussianBlurRGBAOneAxis(out, in1, sx, sy)
 			} else {
 				tmp, releaseTmp, e := budget.allocate(dst.Bounds())
 				if e != nil { release(); return e }
@@ -786,6 +782,42 @@ func gaussianKernel(sigma float64)[]float64{
 	for i:=-r;i<=r;i++{v:=math.Exp(-float64(i*i)/(2*sigma*sigma));k[i+r]=v;sum+=v}
 	for i:=range k{k[i]/=sum};return k
 }
+func copyFilterSurface(dst, src *image.RGBA) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		di, si := dst.PixOffset(bounds.Min.X, y), src.PixOffset(bounds.Min.X, y)
+		copy(dst.Pix[di:di+bounds.Dx()*4], src.Pix[si:si+bounds.Dx()*4])
+	}
+}
+
+func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
+	horizontal := sx > 0
+	sigma := sy
+	if horizontal { sigma = sx }
+	kernel := gaussianKernel(sigma)
+	radius := len(kernel) / 2
+	bounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		destinationRow := dst.PixOffset(bounds.Min.X, y)
+		sourceRow := src.PixOffset(bounds.Min.X, y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range kernel {
+				sampleX, sampleY := x, y-bounds.Min.Y+k-radius
+				if horizontal { sampleX = x+k-radius; sampleY = y-bounds.Min.Y }
+				if sampleX < 0 || sampleX >= bounds.Dx() || sampleY < 0 || sampleY >= bounds.Dy() { continue }
+				sample := src.PixOffset(bounds.Min.X+sampleX, bounds.Min.Y+sampleY)
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(src.Pix[sample+channel]) * weight
+				}
+			}
+			pixel := destinationRow+x*4
+			for channel := 0; channel < 4; channel++ { dst.Pix[pixel+channel] = uint8(math.Round(sums[channel])) }
+		}
+		_ = sourceRow
+	}
+}
+
 func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
 	bounds := src.Bounds()
