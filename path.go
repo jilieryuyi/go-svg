@@ -86,6 +86,15 @@ func midpoint(a, b float64) float64 {
 }
 
 // halfDifference avoids overflowing a-b for large finite values of opposite sign.
+// reflectPathControlPoint mirrors the previous control point around the
+// current point without overflowing the intermediate doubling operation.
+func reflectPathControlPoint(current, previous pathPoint) pathPoint {
+	return pathPoint{
+		x: math.FMA(2, current.x, -previous.x),
+		y: math.FMA(2, current.y, -previous.y),
+	}
+}
+
 func halfDifference(a, b float64) float64 {
 	if math.Signbit(a) != math.Signbit(b) {
 		return a*0.5 - b*0.5
@@ -196,7 +205,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
-			p1:=pathPoint{x,y};if lastWasC{p1=pathPoint{math.FMA(2, x, -lastC.x),math.FMA(2, y, -lastC.y)}}
+			p1:=pathPoint{x,y};if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
@@ -216,7 +225,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			lastWasC,lastWasQ=false,false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
-			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{math.FMA(2, x, -lastQ.x),math.FMA(2, y, -lastQ.y)}};p2=point(v[0],v[1])}
+			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
@@ -400,11 +409,11 @@ func exactPathBounds(data string) (floatBounds,error) {
 		case 'C','S':
 			p0:=pathPoint{x,y};p1:=pathPoint{x,y}
 			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y
-			} else {if lastWasC{p1=pathPoint{math.FMA(2, x, -lastC.x), math.FMA(2, y, -lastC.y)}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y}
+			} else {if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addCubicExtremaBounds(&bounds,p0,p1,p2,p3) { return bounds,fmt.Errorf("invalid path bounds geometry") };lastC=p2;x,y=p3.x,p3.y}
 			lastWasC=true;lastWasQ=false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
-			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{math.FMA(2, x, -lastQ.x), math.FMA(2, y, -lastQ.y)}};p2=point(v[0],v[1])}
+			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
 			if !finitePathPoint(p1)||!finitePathPoint(p2){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addQuadraticExtremaBounds(&bounds,p0,p1,p2) { return bounds,fmt.Errorf("invalid path bounds geometry") };x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		case 'A':
 			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
