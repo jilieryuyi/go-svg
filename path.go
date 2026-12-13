@@ -405,58 +405,102 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
 }
 
 
-func addQuadraticExtremaBounds(b *floatBounds,p0,p1,p2 pathPoint) bool {
-	b.addPoint(p0.x,p0.y); b.addPoint(p2.x,p2.y)
-	for axis:=0;axis<2;axis++ {
-		v0,v1,v2:=p0.x,p1.x,p2.x
-		if axis==1 {v0,v1,v2=p0.y,p1.y,p2.y}
-		den:=v0-2*v1+v2
-		if math.IsNaN(den)||math.IsInf(den,0) { return false }
-		if math.Abs(den)<1e-14 {continue}
-		t:=(v0-v1)/den
-		if math.IsNaN(t)||math.IsInf(t,0) { return false }
-		if t>0&&t<1 {
-			u:=1-t
-			x:=u*u*p0.x+2*u*t*p1.x+t*t*p2.x
-			y:=u*u*p0.y+2*u*t*p1.y+t*t*p2.y
-			if !finitePathPoint(pathPoint{x,y}) { return false }
-			b.addPoint(x,y)
+func addQuadraticExtremaBounds(b *floatBounds, p0, p1, p2 pathPoint) bool {
+	b.addPoint(p0.x, p0.y)
+	b.addPoint(p2.x, p2.y)
+	for axis := 0; axis < 2; axis++ {
+		v0, v1, v2 := p0.x, p1.x, p2.x
+		if axis == 1 {
+			v0, v1, v2 = p0.y, p1.y, p2.y
 		}
-	}
-	return true
-}
-
-func addCubicExtremaBounds(b *floatBounds,p0,p1,p2,p3 pathPoint) bool {
-	b.addPoint(p0.x,p0.y);b.addPoint(p3.x,p3.y)
-	for axis:=0;axis<2;axis++ {
-		v0,v1,v2,v3:=p0.x,p1.x,p2.x,p3.x
-		if axis==1 {v0,v1,v2,v3=p0.y,p1.y,p2.y,p3.y}
-		a:=-v0+3*v1-3*v2+v3
-		bb:=2*(v0-2*v1+v2)
-		c:=v1-v0
-		if !finitePathPoint(pathPoint{a,bb}) || math.IsNaN(c) || math.IsInf(c,0) { return false }
-		if math.Abs(a)<1e-14 {
-			if math.Abs(bb)>1e-14 {t:=-c/bb;if math.IsNaN(t)||math.IsInf(t,0){return false};if t>0&&t<1 {u:=1-t;bx:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;by:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;if !finitePathPoint(pathPoint{bx,by}){return false};b.addPoint(bx,by)}}
+		scale := math.Max(math.Abs(v0), math.Max(math.Abs(v1), math.Abs(v2)))
+		if scale == 0 {
 			continue
 		}
-		d:=bb*bb-4*a*c
-		if math.IsNaN(d)||math.IsInf(d,0) { return false }
-		if d<0 {continue}
-		root:=math.Sqrt(d)
-		for _,t:=range []float64{(-bb+root)/(2*a),(-bb-root)/(2*a)} {
-			if math.IsNaN(t)||math.IsInf(t,0) { return false }
-			if t<=0||t>=1 {continue}
-			u:=1-t
-			x:=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x
-			y:=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y
-			if !finitePathPoint(pathPoint{x,y}) { return false }
-			b.addPoint(x,y)
+		a, c, d := v0/scale, v1/scale, v2/scale
+		den := a - 2*c + d
+		if den == 0 {
+			continue
+		}
+		t := (a - c) / den
+		if math.IsNaN(t) || math.IsInf(t, 0) {
+			return false
+		}
+		if t > 0 && t < 1 {
+			u := 1 - t
+			x := (u*u)*p0.x + (2*u*t)*p1.x + (t*t)*p2.x
+			y := (u*u)*p0.y + (2*u*t)*p1.y + (t*t)*p2.y
+			if !finitePathPoint(pathPoint{x, y}) {
+				return false
+			}
+			b.addPoint(x, y)
 		}
 	}
 	return true
 }
 
-// exactPathBounds computes polynomial Bezier and elliptical-arc extrema analytically.
+func addCubicExtremaBounds(b *floatBounds, p0, p1, p2, p3 pathPoint) bool {
+	b.addPoint(p0.x, p0.y)
+	b.addPoint(p3.x, p3.y)
+	for axis := 0; axis < 2; axis++ {
+		v0, v1, v2, v3 := p0.x, p1.x, p2.x, p3.x
+		if axis == 1 {
+			v0, v1, v2, v3 = p0.y, p1.y, p2.y, p3.y
+		}
+		scale := math.Max(math.Max(math.Abs(v0), math.Abs(v1)), math.Max(math.Abs(v2), math.Abs(v3)))
+		if scale == 0 {
+			continue
+		}
+		// The derivative is quadratic. Normalize first so coefficient and
+		// discriminant arithmetic remains bounded for extreme finite inputs.
+		a0, a1, a2, a3 := v0/scale, v1/scale, v2/scale, v3/scale
+		a := -a0 + 3*a1 - 3*a2 + a3
+		bb := 2 * (a0 - 2*a1 + a2)
+		c := a1 - a0
+		roots := [2]float64{}
+		rootCount := 0
+		if a == 0 {
+			if bb != 0 {
+				roots[0] = -c / bb
+				rootCount = 1
+			}
+		} else {
+			d := math.FMA(bb, bb, -4*a*c)
+			if math.IsNaN(d) || math.IsInf(d, 0) {
+				return false
+			}
+			if d >= 0 {
+				sqrtD := math.Sqrt(d)
+				q := -0.5 * (bb + math.Copysign(sqrtD, bb))
+				if q == 0 {
+					roots[0] = -bb / (2 * a)
+					rootCount = 1
+				} else {
+					roots[0], roots[1] = q/a, c/q
+					rootCount = 2
+				}
+			}
+		}
+		for i := 0; i < rootCount; i++ {
+			t := roots[i]
+			if math.IsNaN(t) || math.IsInf(t, 0) {
+				return false
+			}
+			if t <= 0 || t >= 1 {
+				continue
+			}
+			u := 1 - t
+			x := (u*u*u)*p0.x + (3*u*u*t)*p1.x + (3*u*t*t)*p2.x + (t*t*t)*p3.x
+			y := (u*u*u)*p0.y + (3*u*u*t)*p1.y + (3*u*t*t)*p2.y + (t*t*t)*p3.y
+			if !finitePathPoint(pathPoint{x, y}) {
+				return false
+			}
+			b.addPoint(x, y)
+		}
+	}
+	return true
+}
+
 func exactPathBounds(data string) (floatBounds,error) {
 	var bounds floatBounds
 	tokens,err:=tokenizePath(data);if err!=nil{return bounds,err}
