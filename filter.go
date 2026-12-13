@@ -120,6 +120,61 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			displacementMapRGBA(out, in1, in2, scale, xChannel, yChannel)
+		case "feDropShadow":
+			dx, e := parseFilterNumber(p.attrs["dx"], 2)
+			if e != nil { return e }
+			dy, e := parseFilterNumber(p.attrs["dy"], 2)
+			if e != nil { return e }
+			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
+			}
+			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			if e != nil { return e }
+			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
+			floodColor := nodeProperty(p, "flood-color")
+			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
+			parsedColor := parseColor(floodColor)
+			if parsedColor == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
+			floodOpacity, e := parseFilterNumber(nodeProperty(p, "flood-opacity"), 1)
+			if e != nil { return e }
+			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
+			shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
+			shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil { return err }
+			alphaSurface, releaseAlpha, e := budget.allocate(dst.Bounds())
+			if e != nil { release(); return e }
+			for y := in1.Bounds().Min.Y; y < in1.Bounds().Max.Y; y++ {
+				for x := in1.Bounds().Min.X; x < in1.Bounds().Max.X; x++ {
+					si, di := in1.PixOffset(x, y), alphaSurface.PixOffset(x, y)
+					alphaSurface.Pix[di+3] = in1.Pix[si+3]
+				}
+			}
+			if sx == 0 && sy == 0 {
+				copyFilterSurface(out, alphaSurface)
+			} else if sx == 0 || sy == 0 {
+				gaussianBlurRGBAOneAxis(out, alphaSurface, sx, sy)
+			} else {
+				blurTmp, releaseBlurTmp, blurErr := budget.allocate(dst.Bounds())
+				if blurErr != nil { releaseAlpha(); release(); return blurErr }
+				gaussianBlurRGBA(out, blurTmp, alphaSurface, sx, sy)
+				releaseBlurTmp()
+			}
+			clear(alphaSurface.Pix)
+			offsetRGBA(alphaSurface, out, int(math.Round(dx)), int(math.Round(dy)))
+			copyFilterSurface(out, alphaSurface)
+			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
+				for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
+					i := out.PixOffset(x, y)
+					a := float64(out.Pix[i+3]) / 255 * float64(shadowColor.A) / 255
+					out.Pix[i] = filterByte(float64(shadowColor.R) * a)
+					out.Pix[i+1] = filterByte(float64(shadowColor.G) * a)
+					out.Pix[i+2] = filterByte(float64(shadowColor.B) * a)
+					out.Pix[i+3] = filterByte(a * 255)
+				}
+			}
+			mergeFilterSurface(out, in1)
+			releaseAlpha()
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
