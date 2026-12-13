@@ -650,11 +650,18 @@ func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, pa
 }
 
 func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
- if len(pts)<2||len(pattern)==0{return nil}
+ if len(pts)<2||len(pattern)==0||math.IsNaN(offset)||math.IsInf(offset,0){return nil}
+ for _, p := range pts {
+  if math.IsNaN(p.x)||math.IsInf(p.x,0)||math.IsNaN(p.y)||math.IsInf(p.y,0){return nil}
+ }
  dash:=append([]float64(nil),pattern...)
  if len(dash)%2==1{dash=append(dash,pattern...)}
  total:=0.0
- for _,v:=range dash{if v>0&& !math.IsNaN(v)&& !math.IsInf(v,0){total+=v}}
+ for _,v:=range dash{
+  if v<0||math.IsNaN(v)||math.IsInf(v,0){return nil}
+  total+=v
+  if math.IsInf(total,0)||math.IsNaN(total){return nil}
+ }
  if total<=0{return nil}
  phase:=math.Mod(offset,total);if phase<0{phase+=total}
  idx:=0
@@ -665,7 +672,9 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  var runs [][]pathPoint;var current []pathPoint
  advance:=func(){for tries:=0;tries<len(dash)*2;tries++{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain>1e-12{return}};remain=math.Inf(1)}
  for i:=0;i+1<len(path);i++{
-  a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y;length:=math.Hypot(dx,dy);if length==0{continue};pos:=0.0
+  a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
+  if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}
+  length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
   for pos<length-1e-10{
    if remain<=1e-10{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
    step:=math.Min(remain,length-pos);t0,t1:=pos/length,(pos+step)/length
