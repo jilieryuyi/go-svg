@@ -239,3 +239,24 @@ func TestClipRuleOverridesAtNestedGeometryNodes(t *testing.T) {
 		t.Fatalf("nested geometry clip-rule = %q, want nonzero", childStyle.clipRule)
 	}
 }
+
+func TestNodeGeometryBoundsUseTransformOrder(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "1", "y": "2", "width": "2", "height": "3",
+			"transform": "scale(2)",
+		},
+	}
+	use := &svgNode{
+		name: "use",
+		attrs: map[string]string{"href": "#target", "x": "5", "y": "7"},
+	}
+	bounds, err := nodeGeometryBounds(use, map[string]*svgNode{"target": target}, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 7 || bounds.maxX != 11 || bounds.minY != 11 || bounds.maxY != 17 {
+		t.Fatalf("use bounds = %+v, want x=[7,11] y=[11,17]", bounds)
+	}
+}
