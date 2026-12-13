@@ -125,7 +125,7 @@ func TestSVGFilterCompositeInUsesNamedIntermediateResult(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
 	got:=img.RGBAAt(4,4)
-	if got.R<240||got.A<120||got.A>136{t.Fatalf("composite in result = %#v, want red at half alpha",got)}
+	if got.R<120||got.R>136||got.G!=0||got.B!=0||got.A<120||got.A>136{t.Fatalf("composite in result = %#v, want premultiplied half-alpha red",got)}
 }
 
 func TestSVGFilterRejectsUnknownNamedInput(t *testing.T) {
@@ -194,7 +194,7 @@ func TestSVGFilterSourceAlphaCanBeUsedAsPrimitiveInput(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
 	got:=img.RGBAAt(4,4)
-	if got.R<240||got.A<55||got.A>75{t.Fatalf("SourceAlpha composite = %#v, want red at roughly quarter alpha",got)}
+	if got.R<55||got.R>75||got.G!=0||got.B!=0||got.A<55||got.A>75{t.Fatalf("SourceAlpha composite = %#v, want premultiplied quarter-alpha red",got)}
 }
 
 func TestSVGFilterReleasesSourceWhenPrimitiveInputFails(t *testing.T) {
