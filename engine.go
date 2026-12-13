@@ -999,7 +999,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			useStack[id]=true
 			useMatrix:=m.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)})
-			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack)
+			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack,budget)
 			delete(useStack,id)
 			if err!=nil{return err}
 		}
@@ -1013,7 +1013,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	}
 	childStyle:=s
 	if n.name=="g" || n.name=="svg" { childStyle.opacity=1 }
-	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,patterns,ids,useStack,clipStack);err!=nil{return err}}
+	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}}
 	return nil
 }
 
