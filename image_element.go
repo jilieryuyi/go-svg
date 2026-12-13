@@ -60,14 +60,34 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	preserve := strings.TrimSpace(n.attrs["preserveAspectRatio"])
 	if preserve == "" { preserve = "xMidYMid meet" }
 	parts := strings.Fields(preserve)
-	align, mode := "xMidYMid", "meet"
-	if len(parts) > 0 { align = parts[0] }
-	if len(parts) > 1 { mode = parts[1] }
+	if len(parts) > 0 && parts[0] == "defer" {
+		parts = parts[1:]
+	}
+	if len(parts) < 1 || len(parts) > 2 {
+		return fmt.Errorf("invalid preserveAspectRatio value %q", preserve)
+	}
+	align, mode := parts[0], "meet"
+	if len(parts) == 2 {
+		mode = parts[1]
+	}
+	switch align {
+	case "none",
+		"xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax":
+	default:
+		return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
+	}
+	if align == "none" && len(parts) == 2 {
+		return fmt.Errorf("preserveAspectRatio none must not specify meet or slice")
+	}
+	if mode != "meet" && mode != "slice" {
+		return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
+	}
 	if align != "none" {
 		sx, sy := w/float64(sw), h/float64(sh)
 		scale := math.Min(sx, sy)
 		if mode == "slice" { scale = math.Max(sx, sy) }
-		if mode != "meet" && mode != "slice" { return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode) }
 		aw, ah = float64(sw)*scale, float64(sh)*scale
 		if strings.Contains(align, "xMid") { ax += (w-aw)/2 } else if strings.Contains(align, "xMax") { ax += w-aw }
 		if strings.Contains(align, "YMid") { ay += (h-ah)/2 } else if strings.Contains(align, "YMax") { ay += h-ah }
