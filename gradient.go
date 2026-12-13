@@ -30,8 +30,6 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	return number(raw,fallback)
 }
 
- // parseGradientOffset accepts only the SVG offset number/percentage grammar.
- // Length units are valid for gradient coordinates, but not for stop offsets.
 func stripCSSImportant(raw string) string {
 	value := strings.TrimSpace(raw)
 	if strings.HasSuffix(strings.ToLower(value), "!important") {
@@ -40,6 +38,8 @@ func stripCSSImportant(raw string) string {
 	return value
 }
 
+// parseGradientOffset accepts only the SVG offset number/percentage grammar.
+// Length units are valid for gradient coordinates, but not for stop offsets.
 func parseGradientOffset(raw string) float64 {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
