@@ -1390,12 +1390,17 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 
 func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
 	// Iterate destination coordinates: the offset can move valid source pixels
-	// outside the source's original coordinate rectangle.
+	// outside the source's original coordinate rectangle. Guard subtraction
+	// before calculating source coordinates so extreme offsets cannot wrap.
 	dstBounds, srcBounds := dst.Bounds(), src.Bounds()
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
 	for y := dstBounds.Min.Y; y < dstBounds.Max.Y; y++ {
+		if (dy > 0 && y < minInt+dy) || (dy < 0 && y > maxInt+dy) { continue }
 		sy := y - dy
 		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y { continue }
 		for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
+			if (dx > 0 && x < minInt+dx) || (dx < 0 && x > maxInt+dx) { continue }
 			sx := x - dx
 			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X { continue }
 			si, di := src.PixOffset(sx, sy), dst.PixOffset(x, y)
