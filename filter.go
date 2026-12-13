@@ -72,6 +72,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
 		case "feDisplacementMap":
+			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
 			if e != nil { return e }
