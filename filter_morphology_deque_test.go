@@ -20,7 +20,7 @@ func TestMorphologyLineWithDequeMatchesReference(t *testing.T) {
 				}
 				t.Run(name+"/length="+itoaMorphology(length)+"/radius="+itoaMorphology(radius), func(t *testing.T) {
 					got := make([]uint8, length)
-					deque := make([]int, 0, length)
+					deque := make([]int, length)
 					morphologyLineWithDeque(got, src, radius, dilate, deque)
 					want := morphologyLineReference(src, radius, dilate)
 					for i := range want {
