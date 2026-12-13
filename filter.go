@@ -770,10 +770,52 @@ func gaussianKernel(sigma float64)[]float64{
 	for i:=-r;i<=r;i++{v:=math.Exp(-float64(i*i)/(2*sigma*sigma));k[i+r]=v;sum+=v}
 	for i:=range k{k[i]/=sum};return k
 }
-func gaussianBlurRGBA(dst,tmp,src *image.RGBA,sx,sy float64){
-	h,v:=gaussianKernel(sx),gaussianKernel(sy);b:=src.Bounds();rx,ry:=len(h)/2,len(v)/2
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{var sums [4]float64;for k,w:=range h{xx:=x+k-rx;if xx<b.Min.X||xx>=b.Max.X{continue};i:=src.PixOffset(xx,y);for ch:=0;ch<4;ch++{sums[ch]+=float64(src.Pix[i+ch])*w}};i:=tmp.PixOffset(x,y);for ch:=0;ch<4;ch++{tmp.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{var sums [4]float64;for k,w:=range v{yy:=y+k-ry;if yy<b.Min.Y||yy>=b.Max.Y{continue};i:=tmp.PixOffset(x,yy);for ch:=0;ch<4;ch++{sums[ch]+=float64(tmp.Pix[i+ch])*w}};i:=dst.PixOffset(x,y);for ch:=0;ch<4;ch++{dst.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
+func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	bounds := src.Bounds()
+	radiusX, radiusY := len(horizontal)/2, len(vertical)/2
+
+	// Work from row bases and the image stride. This avoids recalculating
+	// PixOffset for every tap in the horizontal convolution.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		sourceRow := src.PixOffset(bounds.Min.X, y)
+		tmpRow := tmp.PixOffset(bounds.Min.X, y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range horizontal {
+				sampleX := x + k - radiusX
+				if sampleX < 0 || sampleX >= bounds.Dx() { continue }
+				sample := sourceRow + sampleX*4
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(src.Pix[sample+channel]) * weight
+				}
+			}
+			pixel := tmpRow + x*4
+			for channel := 0; channel < 4; channel++ {
+				tmp.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
+			}
+		}
+	}
+
+	// Vertical convolution uses row strides directly as well.
+	for y := 0; y < bounds.Dy(); y++ {
+		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range vertical {
+				sampleY := y + k - radiusY
+				if sampleY < 0 || sampleY >= bounds.Dy() { continue }
+				sample := tmp.PixOffset(bounds.Min.X+x, bounds.Min.Y+sampleY)
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(tmp.Pix[sample+channel]) * weight
+				}
+			}
+			pixel := destinationRow + x*4
+			for channel := 0; channel < 4; channel++ {
+				dst.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
+			}
+		}
+	}
 }
 func offsetRGBA(dst,src *image.RGBA,dx,dy int){
 	b:=src.Bounds();for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<b.Min.Y||sy>=b.Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<b.Min.X||sx>=b.Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
