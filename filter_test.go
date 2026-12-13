@@ -336,3 +336,34 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterMorphologyDilatesAlphaAndColor(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="4" y="4" width="2" height="2" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 10, 10
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(3,4); got.A < 200 || got.R < 200 { t.Fatalf("dilated neighbor = %#v, want expanded red", got) }
+}
+
+func TestSVGFilterMorphologyErodesEdges(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feMorphology operator="erode" radius="1"/></filter></defs><rect x="2" y="2" width="6" height="6" fill="blue" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 10, 10
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2,4); got.A != 0 { t.Fatalf("eroded boundary = %#v, want transparent", got) }
+	if got := img.RGBAAt(4,4); got.A < 240 || got.B < 240 { t.Fatalf("eroded interior = %#v, want opaque blue", got) }
+}
+
+func TestSVGFilterMorphologyRejectsInvalidParameters(t *testing.T) {
+	for _, primitive := range []string{
+		`<feMorphology operator="unknown" radius="1"/>`,
+		`<feMorphology operator="erode" radius="-1"/>`,
+		`<feMorphology operator="dilate" radius="33"/>`,
+		`<feMorphology operator="erode" radius="1 2 3"/>`,
+	} {
+		t.Run(primitive, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			if _, err := Render(src, opts); err == nil { t.Fatal("invalid morphology parameters should fail") }
+		})
+	}
+}
