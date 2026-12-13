@@ -48,7 +48,7 @@ func morphologyRGBAReference(src *image.RGBA, radiusX, radiusY int, dilate bool)
 	bounds := src.Bounds()
 	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
 	width, height := bounds.Dx(), bounds.Dy()
-	input, output := make([]uint8, max(width, height)), make([]uint8, max(width, height))
+	input := make([]uint8, max(width, height))
 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for ch := 0; ch < 4; ch++ {
@@ -72,6 +72,5 @@ func morphologyRGBAReference(src *image.RGBA, radiusX, radiusY int, dilate bool)
 			}
 		}
 	}
-	_ = output
 	return dst
 }
