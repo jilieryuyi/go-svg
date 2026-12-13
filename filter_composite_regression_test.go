@@ -20,7 +20,7 @@ func TestCompositeFilterSurfacesPorterDuffOperators(t *testing.T) {
 		{name: "over", op: "over", want: [4]uint8{100, 40, 0, 208}},
 		{name: "in", op: "in", want: [4]uint8{63, 0, 0, 80}},
 		{name: "out", op: "out", want: [4]uint8{37, 0, 0, 48}},
-		{name: "atop", op: "atop", want: [4]uint8{63, 80, 0, 160}},
+		{name: "atop", op: "atop", want: [4]uint8{63, 40, 0, 160}},
 		{name: "xor", op: "xor", want: [4]uint8{37, 40, 0, 128}},
 	}
 	for _, tc := range tests {
