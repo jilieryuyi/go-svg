@@ -265,10 +265,14 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
 	definitions := make(map[string]*svgNode)
+	var definitionOrder []string
 	var collect func(*svgNode)
 	collect = func(n *svgNode) {
 		if n.name == "pattern" {
 			if id := n.attrs["id"]; id != "" {
+				if definitions[id] == nil {
+					definitionOrder = append(definitionOrder, id)
+				}
 				definitions[id] = n
 			}
 		}
@@ -348,7 +352,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		return pattern
 	}
 
-	for id := range definitions {
+	for _, id := range definitionOrder {
 		build(id)
 	}
 	return patterns, func() {
