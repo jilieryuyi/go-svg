@@ -158,12 +158,35 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 
 func lerp8(a,b uint8,t float64) uint8 {v:=float64(a)+(float64(b)-float64(a))*t;return uint8(math.Max(0,math.Min(255,math.Round(v))))}
 
-func (m matrix) inverse() (matrix,bool) {
-	det:=m.a*m.d-m.b*m.c;if math.Abs(det)<1e-15||math.IsNaN(det)||math.IsInf(det,0){return matrix{},false}
-	a,d:=m.d/det,m.a/det;b,c:=-m.b/det,-m.c/det
-	return matrix{a:a,b:b,c:c,d:d,e:-(a*m.e+c*m.f),f:-(b*m.e+d*m.f)},true
+func (m matrix) inverse() (matrix, bool) {
+	if !m.finite() {
+		return matrix{}, false
+	}
+	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
+		math.Max(math.Abs(m.c), math.Abs(m.d)))
+	if scale == 0 || !finiteMatrixValue(scale) {
+		return matrix{}, false
+	}
+	// Normalize before computing the determinant: the raw products can
+	// overflow for large transforms or underflow for small, invertible ones.
+	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
+	det := math.FMA(a, d, -b*c)
+	if det == 0 || !finiteMatrixValue(det) {
+		return matrix{}, false
+	}
+	invScale := 1 / scale
+	ia, ib := (d/det)*invScale, (-b/det)*invScale
+	ic, id := (-c/det)*invScale, (a/det)*invScale
+	result := matrix{
+		a: ia, b: ib, c: ic, d: id,
+		e: -math.FMA(ia, m.e, ic*m.f),
+		f: -math.FMA(ib, m.e, id*m.f),
+	}
+	if !result.finite() {
+		return matrix{}, false
+	}
+	return result, true
 }
-
 func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradient, bounds image.Rectangle, m matrix, opacity float64, rule string) {
 	if g == nil || len(paths) == 0 {
 		return
