@@ -476,6 +476,34 @@ func TestSVGFilterConvolveMatrixEdgeModeNone(t *testing.T) {
 	if got:=img.RGBAAt(5,5);got.A<250||got.B<250{t.Fatalf("edgeMode none interior = %#v",got)}
 }
 
+func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-3, 4, 0, 5)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	tests := []struct {
+		mode string
+		want uint8
+	}{
+		{mode: "duplicate", want: 30},
+		{mode: "wrap", want: 10},
+		{mode: "none", want: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			// The final kernel tap samples two pixels to the right of the
+			// output pixel, crossing the right edge at x == bounds.Max.X-1.
+			convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 0, 0, tc.mode, false)
+			got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
+			if got.R != tc.want || got.A != tc.want {
+				t.Fatalf("edgeMode %q result = %#v, want channel %d", tc.mode, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterConvolveMatrixPreserveAlpha(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="1" kernelMatrix="0" bias="0.25" preserveAlpha="true"/></filter></defs><rect x="2" y="2" width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=10,10
