@@ -1165,7 +1165,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 					clipTransform,err=multiplyFiniteMatrices(clipTransform,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 				}
-				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,number(n.attrs["x"],0),number(n.attrs["y"],0),viewportWidth,viewportHeight,opacity);err!=nil{return err}
+				viewportX, viewportY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight)
+				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
@@ -1231,8 +1232,12 @@ func nestedSVGViewportSize(n *svgNode, parent matrix, dst image.Rectangle) (floa
 	if sy > 0 && finiteMatrixValue(sy) { parentHeight = float64(dst.Dy()) / sy }
 	return nestedSVGLength(n.attrs["width"], parentWidth, parentWidth), nestedSVGLength(n.attrs["height"], parentHeight, parentHeight)
 }
+func nestedSVGViewportOrigin(n *svgNode, viewportWidth, viewportHeight float64) (float64, float64) {
+	return nestedSVGLength(n.attrs["x"], 0, viewportWidth), nestedSVGLength(n.attrs["y"], 0, viewportHeight)
+}
+
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight float64) (matrix, bool, error) {
-	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
+	x, y := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight)
 	widthRaw, hasWidth := n.attrs["width"]
 	heightRaw, hasHeight := n.attrs["height"]
 	width, height := nestedSVGLength(widthRaw, viewportWidth, viewportWidth), nestedSVGLength(heightRaw, viewportHeight, viewportHeight)
