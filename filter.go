@@ -258,11 +258,11 @@ func displacementMapRGBA(dst,source,mapImage *image.RGBA,scale float64,xChannel,
 		mi:=mapImage.PixOffset(x,y)
 		dx:=scale*(float64(mapImage.Pix[mi+xChannel])/255-0.5)
 		dy:=scale*(float64(mapImage.Pix[mi+yChannel])/255-0.5)
-		sampleFilterBilinear(dst,source,float64(x)+dx,float64(y)+dy)
+		sampleFilterBilinear(dst,x,y,source,float64(x)+dx,float64(y)+dy)
 	}}
 }
-func sampleFilterBilinear(dst,src *image.RGBA,x,y float64){
-	b:=src.Bounds();di:=dst.PixOffset(int(math.Floor(x+0.5)),int(math.Floor(y+0.5)))
+func sampleFilterBilinear(dst *image.RGBA,destX,destY int,src *image.RGBA,x,y float64){
+	b:=src.Bounds();di:=dst.PixOffset(destX,destY)
 	x0,y0:=int(math.Floor(x)),int(math.Floor(y));fx,fy:=x-float64(x0),y-float64(y0)
 	for ch:=0;ch<4;ch++{sum:=0.0
 		for oy:=0;oy<=1;oy++{for ox:=0;ox<=1;ox++{sx,sy:=x0+ox,y0+oy;if !image.Pt(sx,sy).In(b){continue};weight:=1.0;if ox==0{weight*=1-fx}else{weight*=fx};if oy==0{weight*=1-fy}else{weight*=fy};sum+=float64(src.Pix[src.PixOffset(sx,sy)+ch])*weight}}
