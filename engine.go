@@ -1064,10 +1064,52 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
-	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
-		ref:=parseGradientReference(filterRaw)
-		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
-		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
+	raw,_:=styleProperty(n,"clip-path")
+	raw=strings.TrimSpace(raw)
+	ref:=parseGradientReference(raw)
+	if ref!="" && clipStack[ref] { return nil }
+	if ref!="" {
+		if len(clipStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		clip:=ids[ref]
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		units:=clip.attrs["clipPathUnits"]
+		clipBase:=m
+		if units=="objectBoundingBox" {
+			bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return err}
+			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
+			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
+			clipBase,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{clipBase,err=multiplyFiniteMatrices(clipBase,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
+		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
+		clipStack[ref]=true
+		// Render the target without reapplying its own clip-path. Descendant
+		// clip paths remain active, and a recursive reference still fails closed.
+		clone:=*n
+		clone.attrs=make(map[string]string,len(n.attrs))
+		for key,value:=range n.attrs { if key!="clip-path" { clone.attrs[key]=value } }
+		if style,ok:=clone.attrs["style"];ok {
+			decls:=cssDeclarations(style)
+			delete(decls,"clip-path")
+			kept:=make([]string,0,len(decls))
+			for key,value:=range decls { kept=append(kept,key+":"+value) }
+			clone.attrs["style"]=strings.Join(kept,";")
+		}
+		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err}
+		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
+		clipMatrix:=clipBase
+		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
+		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+		// clipPath presentation properties (notably clip-rule) inherit into
+		// its geometry children, just like properties on an ordinary group.
+		clipStyle=styleFor(clip,clipStyle)
+		// Carry clipping context through descendants so each geometry node's
+		// own clip-rule declaration is honored without affecting normal paints.
+		clipStyle.clipGeometry=true
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
+		delete(clipStack,ref)
+		compositeMasked(dst,layer,mask)
+		return nil
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
 		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
@@ -1105,40 +1147,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for yy:=dst.Bounds().Min.Y;yy<dst.Bounds().Max.Y;yy++ {for xx:=dst.Bounds().Min.X;xx<dst.Bounds().Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		return nil
 	}
-	raw,_:=styleProperty(n,"clip-path")
-	raw=strings.TrimSpace(raw)
-	ref:=parseGradientReference(raw)
-	if ref!="" && clipStack[ref] { return nil }
-	if ref!="" {
-		if len(clipStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
-		units:=clip.attrs["clipPathUnits"]
-		clipBase:=m
-		if units=="objectBoundingBox" {
-			bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return err}
-			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
-			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
-			clipBase,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{clipBase,err=multiplyFiniteMatrices(clipBase,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
-		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
-		clipStack[ref]=true
-		if err:=renderNode(layer,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err}
-		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
-		clipMatrix:=clipBase
-		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
-		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-		// clipPath presentation properties (notably clip-rule) inherit into
-		// its geometry children, just like properties on an ordinary group.
-		clipStyle=styleFor(clip,clipStyle)
-		// Carry clipping context through descendants so each geometry node's
-		// own clip-rule declaration is honored without affecting normal paints.
-		clipStyle.clipGeometry=true
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
-		delete(clipStack,ref)
-		compositeMasked(dst,layer,mask)
-		return nil
+	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
+		ref:=parseGradientReference(filterRaw)
+		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
+		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
 	if n.name=="g" || n.name=="svg" {
 		groupStyle:=styleFor(n,parent)
