@@ -277,10 +277,10 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  radius:=math.Max(rx,ry)
  maxAngle:=math.Pi/8
  if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
- if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")}
- if maxAngle<1e-4{maxAngle=1e-4}
- steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1}
- if steps>4096||steps>maxPoints{return nil,ErrDocumentTooComplex}
+ if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0)||maxAngle<=0{return nil,fmt.Errorf("invalid arc geometry")}
+ requiredSteps:=math.Ceil(math.Abs(delta)/maxAngle)
+ if math.IsNaN(requiredSteps)||math.IsInf(requiredSteps,0)||requiredSteps>4096||requiredSteps>float64(maxPoints){return nil,ErrDocumentTooComplex}
+ steps:=int(requiredSteps);if steps<1{steps=1}
  out:=make([]pathPoint,0,steps)
  for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);p:=pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y};if !finitePathPoint(p){return nil,fmt.Errorf("invalid arc geometry")};out=append(out,p)}
  out[len(out)-1]=end
