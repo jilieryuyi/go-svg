@@ -540,7 +540,7 @@ func exactPathBounds(data string) (floatBounds,error) {
 		if i+count>len(tokens){return bounds,fmt.Errorf("incomplete %c path command",command)}
 		var values [7]float64
 		v:=values[:count]
-		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return bounds,fmt.Errorf("incomplete %c path command",command)};v[j]=tokens[i+j].value};i+=count
+        for j:=0;j<count;j++ { if tokens[i+j].isCommand { return bounds,fmt.Errorf("incomplete %c path command",command) }; v[j]=tokens[i+j].value }; i+=count
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		switch op {
 		case 'M':
