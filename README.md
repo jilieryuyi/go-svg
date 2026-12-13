@@ -100,3 +100,6 @@ Stroke outlines are rasterized as a union before compositing, avoiding repeated 
 
 
 `feDisplacementMap` supports bounded `scale` values, independent R/G/B/A channel selectors, and bilinear sampling of the source graphic using a second named filter input. Out-of-bounds samples are transparent; omitted channel selectors default to alpha.
+
+
+`feTile` repeats the non-transparent input subregion across the filter primitive region. The source tile's transparent pixels are retained, and empty inputs produce transparent output.
