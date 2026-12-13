@@ -202,7 +202,8 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  target,err:=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
  units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
- base:=m.mul(target);if units=="objectBoundingBox"{base=base.mul(matrix{a:width,d:height,e:bounds.minX,f:bounds.minY})}
+ base,composeErr:=multiplyFiniteMatrices(m,target);if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+ if units=="objectBoundingBox"{base,composeErr=multiplyFiniteMatrices(base,matrix{a:width,d:height,e:bounds.minX,f:bounds.minY});if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}}
  value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};isPosition:=key=="x"||key=="y";if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};result:=v/100*axis;if units=="userSpaceOnUse"&&isPosition{result+=origin};return result,nil};return parseFilterNumber(raw,0)}
  x,e:=value("x",-0.1,width,bounds.minX);if e!=nil{return image.Rectangle{},e}
  y,e:=value("y",-0.1,height,bounds.minY);if e!=nil{return image.Rectangle{},e}
@@ -231,9 +232,15 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
-	base := m.mul(targetTransform)
+	base, composeErr := multiplyFiniteMatrices(m, targetTransform)
+	if composeErr != nil {
+		return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+	}
 	if units == "objectBoundingBox" {
-		base = base.mul(matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+		base, composeErr = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+		if composeErr != nil {
+			return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+		}
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	value := func(key string, fallback, axis, origin float64, position bool) (float64, error) {
