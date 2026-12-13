@@ -899,7 +899,8 @@ func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
   return nil,ErrTemporaryPixelLimit
  }
  b.usedPixels+=pixels
- return func(){b.usedPixels-=pixels},nil
+ released:=false
+ return func(){if released{return};released=true;b.usedPixels-=pixels},nil
 }
 
 func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
