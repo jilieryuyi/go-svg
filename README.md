@@ -49,7 +49,11 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 5. Improve text layout and deterministic glyph-outline rendering.
 6. Expand fuzz targets, golden-image fixtures, and benchmarks.
 
-## SVG masks\n\nBasic local SVG masks are rendered in isolated intermediate surfaces and support `mask-type="alpha"` and `mask-type="luminance"` (luminance is the default), `maskUnits` and `maskContentUnits` in `userSpaceOnUse` or `objectBoundingBox`, target and mask-content transforms, bounded default/explicit mask regions, opacity, and composition with `clipPath`. Mask reference cycles terminate safely. Mask layers share the renderer temporary-surface pixel budget; unsupported mask coordinate units and invalid mask references return explicit errors.\n\n## SVG pattern paint servers
+## SVG masks
+
+Basic local SVG masks are rendered in isolated intermediate surfaces and support `mask-type="alpha"` and `mask-type="luminance"` (luminance is the default), `maskUnits` and `maskContentUnits` in `userSpaceOnUse` or `objectBoundingBox`, target and mask-content transforms, bounded default/explicit mask regions, opacity, and composition with `clipPath`. Mask reference cycles terminate safely. Mask layers share the renderer temporary-surface pixel budget; unsupported mask coordinate units and invalid mask references return explicit errors.
+
+## SVG pattern paint servers
 
 The renderer has a pure-Go pattern paint path for matching `userSpaceOnUse` coordinate systems and explicit matching `objectBoundingBox` coordinate systems. It rasterizes each tile into a bounded RGBA surface, then samples that tile through the shared paint pipeline for fills and strokes. Pattern tile content can itself use supported solid colors and gradients. `patternTransform`, tile repetition, transparent tile regions, fill/stroke opacity, and resource budgets are covered by tests.
 
