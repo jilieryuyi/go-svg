@@ -271,3 +271,18 @@ func TestArcToPointsRejectsExcessiveSubdivision(t *testing.T) {
 		t.Fatalf("arcToPoints error = %v, want %v", err, ErrDocumentTooComplex)
 	}
 }
+
+
+// TestArcToPointsDoesNotClampAwayRequestedTolerance ensures a tolerance too
+// small for stable angular resolution is rejected rather than silently
+// replaced with a coarser fixed angle.
+func TestArcToPointsDoesNotClampAwayRequestedTolerance(t *testing.T) {
+	_, err := arcToPoints(
+		pathPoint{x: -1e12, y: 0},
+		pathPoint{x: 1e12, y: 0},
+		1e12, 1e12, 0, false, true, 1e-12, maxSVGPathPoints,
+	)
+	if err != ErrDocumentTooComplex {
+		t.Fatalf("arcToPoints error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+}
