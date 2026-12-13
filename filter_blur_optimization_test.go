@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"math"
 	"strconv"
 	"testing"
 )
@@ -134,6 +135,30 @@ func TestOffsetRGBARejectsExtremeIntegerOffsetsWithoutWrapping(t *testing.T) {
 		for i, value := range dst.Pix {
 			if value != 0 {
 				t.Fatalf("offset %v wrote destination byte %d = %d; expected transparent output", offset, i, value)
+			}
+		}
+	}
+}
+
+
+func TestOffsetRGBAFloatRejectsNonFiniteAndExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(-2, 3, 2, 7)
+	src := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	for i := 0; i < len(src.Pix); i += 4 {
+		src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = 80, 40, 20, 255
+	}
+	for _, offset := range [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+	} {
+		clear(dst.Pix)
+		offsetRGBAFloat(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; want transparent output", offset, i, value)
 			}
 		}
 	}
