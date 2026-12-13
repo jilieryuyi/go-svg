@@ -60,7 +60,7 @@ Pattern definitions are indexed alongside gradients and exposed through the exis
 Pattern tile construction is constrained to 512 pixels per dimension, 64 supported pattern definitions, and a 4-megapixel aggregate tile budget. Unsupported coordinate systems, pattern viewBox, and nested pattern references are not silently approximated. Follow-up work is required for object-bounding-box coordinate systems, viewBox mapping, href inheritance, and nested paint servers.
 
 
-`feTurbulence` uses a deterministic seeded gradient-noise generator with bounded octave accumulation to produce the SVG `turbulence` and `fractalNoise` modes. The implementation validates frequency, seed, octave count, and stitch mode inputs.
+`feTurbulence` uses deterministic, independently seeded gradient-noise generators for all four RGBA channels, with bounded octave accumulation for the SVG `turbulence` and `fractalNoise` modes. Generated RGB values are premultiplied by the independently generated alpha channel before entering the renderer's RGBA surfaces. The implementation validates frequency, seed, octave count, and stitch mode inputs.
 
 
 `feDisplacementMap` samples a source surface at channel-derived displaced coordinates from a second input. Channel selection is independently configurable for X and Y, sampling is bilinear, out-of-bounds pixels are transparent, and scale is bounded relative to the viewport.
