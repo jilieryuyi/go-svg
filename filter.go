@@ -42,7 +42,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			sigmaX, sigmaY, e := parseFilterDeviation(primitive.attrs["stdDeviation"]); if e != nil { return e }
 			if sigmaX > 64 || sigmaY > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
 			next, nextRelease, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			gaussianBlurRGBA(next, current, sigmaX, sigmaY)
+			temp, releaseTemp, tempErr := budget.allocate(dst.Bounds())
+			if tempErr != nil { nextRelease(); return tempErr }
+			gaussianBlurRGBA(next, temp, current, sigmaX, sigmaY)
+			releaseTemp()
 		case "feOffset":
 			dx, e := parseFilterNumber(primitive.attrs["dx"], 0); if e != nil { return e }
 			dy, e := parseFilterNumber(primitive.attrs["dy"], 0); if e != nil { return e }
@@ -80,10 +83,9 @@ func gaussianKernel(sigma float64) []float64 {
 	for i:=-radius;i<=radius;i++ {v:=math.Exp(-float64(i*i)/(2*sigma*sigma));kernel[i+radius]=v;sum+=v}
 	for i:=range kernel {kernel[i]/=sum};return kernel
 }
-func gaussianBlurRGBA(dst,src *image.RGBA,sigmaX,sigmaY float64) {
-	tmp:=image.NewRGBA(src.Bounds());horizontal,vertical:=gaussianKernel(sigmaX),gaussianKernel(sigmaY);b:=src.Bounds();rx,ry:=len(horizontal)/2,len(vertical)/2
-	for y:=b.Min.Y;y<b.Max.Y;y++ {for x:=b.Min.X;x<b.Max.X;x++ {var sums [4]float64;for k,w:=range horizontal {sx:=x+k-rx;if sx<b.Min.X{sx=b.Min.X};if sx>=b.Max.X{sx=b.Max.X-1};i:=src.PixOffset(sx,y);for ch:=0;ch<4;ch++{sums[ch]+=float64(src.Pix[i+ch])*w}};i:=tmp.PixOffset(x,y);for ch:=0;ch<4;ch++{tmp.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
-	for y:=b.Min.Y;y<b.Max.Y;y++ {for x:=b.Min.X;x<b.Max.X;x++ {var sums [4]float64;for k,w:=range vertical {sy:=y+k-ry;if sy<b.Min.Y{sy=b.Min.Y};if sy>=b.Max.Y{sy=b.Max.Y-1};i:=tmp.PixOffset(x,sy);for ch:=0;ch<4;ch++{sums[ch]+=float64(tmp.Pix[i+ch])*w}};i:=dst.PixOffset(x,y);for ch:=0;ch<4;ch++{dst.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
+func gaussianBlurRGBA(dst,tmp,src *image.RGBA,sigmaX,sigmaY float64) {horizontal,vertical:=gaussianKernel(sigmaX),gaussianKernel(sigmaY);b:=src.Bounds();rx,ry:=len(horizontal)/2,len(vertical)/2
+	for y:=b.Min.Y;y<b.Max.Y;y++ {for x:=b.Min.X;x<b.Max.X;x++ {var sums [4]float64;for k,w:=range horizontal {sx:=x+k-rx;if sx<b.Min.X||sx>=b.Max.X{continue};i:=src.PixOffset(sx,y);for ch:=0;ch<4;ch++{sums[ch]+=float64(src.Pix[i+ch])*w}};i:=tmp.PixOffset(x,y);for ch:=0;ch<4;ch++{tmp.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
+	for y:=b.Min.Y;y<b.Max.Y;y++ {for x:=b.Min.X;x<b.Max.X;x++ {var sums [4]float64;for k,w:=range vertical {sy:=y+k-ry;if sy<b.Min.Y||sy>=b.Max.Y{continue};i:=tmp.PixOffset(x,sy);for ch:=0;ch<4;ch++{sums[ch]+=float64(tmp.Pix[i+ch])*w}};i:=dst.PixOffset(x,y);for ch:=0;ch<4;ch++{dst.Pix[i+ch]=uint8(math.Round(sums[ch]))}}}
 }
 func offsetRGBA(dst,src *image.RGBA,dx,dy int) {
 	b:=src.Bounds()
