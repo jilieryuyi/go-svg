@@ -1712,3 +1712,46 @@ func TestDisplacementMapUsesUnpremultipliedColorChannels(t *testing.T) {
 		}
 	}
 }
+
+
+func TestMorphologyLineWithDequeHandlesLongMonotonicWindows(t *testing.T) {
+	const length, radius = 4096, 257
+	for _, dilate := range []bool{false, true} {
+		for _, increasing := range []bool{false, true} {
+			src := make([]uint8, length)
+			for i := range src {
+				value := uint8(i % 256)
+				if !increasing {
+					value = 255 - value
+				}
+				src[i] = value
+			}
+			got := make([]uint8, length)
+			deque := make([]int, length)
+			morphologyLineWithDeque(got, src, radius, dilate, deque)
+			for i := range src {
+				want := uint8(0)
+				if !dilate {
+					want = 255
+				}
+				for j := i - radius; j <= i + radius; j++ {
+					if j < 0 || j >= length {
+						if !dilate {
+							want = 0
+						}
+						continue
+					}
+					if dilate && src[j] > want {
+						want = src[j]
+					}
+					if !dilate && src[j] < want {
+						want = src[j]
+					}
+				}
+				if got[i] != want {
+					t.Fatalf("dilate=%v increasing=%v index=%d: got %d, want %d", dilate, increasing, i, got[i], want)
+				}
+			}
+		}
+	}
+}
