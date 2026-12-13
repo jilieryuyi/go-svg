@@ -921,6 +921,10 @@ func blendFilterSurfaces(dst,a,b *image.RGBA,mode string){
 			dst.Pix[di+ch]=filterByte(mixed*255)
 		}
 		dst.Pix[di+3]=filterByte((aa+ba-aa*ba)*255)
+		// Keep the result valid for image.RGBA even when channel rounding
+		// would otherwise put a color component one unit above alpha.
+		alpha:=dst.Pix[di+3]
+		for ch:=0;ch<3;ch++{if dst.Pix[di+ch]>alpha{dst.Pix[di+ch]=alpha}}
 	}}
 }
 func compositeFilterSurfaces(dst,a,b *image.RGBA,op string,k [4]float64){
