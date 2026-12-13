@@ -312,12 +312,26 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := styleProperty(n, "fill"); ok {
-		s.fillRef = parseGradientReference(v)
-		if s.fillRef == "" { s.fill = parsePaintColor(v, s.currentColor) }
+		switch {
+		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
+			s.fill, s.fillRef = parent.fill, parent.fillRef
+		case strings.EqualFold(v, "initial"):
+			s.fill, s.fillRef = color.Black, ""
+		default:
+			s.fillRef = parseGradientReference(v)
+			if s.fillRef == "" { s.fill = parsePaintColor(v, s.currentColor) }
+		}
 	}
 	if v, ok := styleProperty(n, "stroke"); ok {
-		s.strokeRef = parseGradientReference(v)
-		if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
+		switch {
+		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
+			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
+		case strings.EqualFold(v, "initial"):
+			s.stroke, s.strokeRef = nil, ""
+		default:
+			s.strokeRef = parseGradientReference(v)
+			if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
+		}
 	}
 	if v, ok := styleProperty(n, "stroke-width"); ok { s.strokeWidth = number(v, 1) }
 	if v, ok := styleProperty(n, "opacity"); ok { s.opacity = number(v, 1) }
