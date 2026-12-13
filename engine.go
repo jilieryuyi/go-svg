@@ -1067,7 +1067,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool; filterStack map[string]bool; viewportWidth, viewportHeight float64 }
+type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool; filterStack map[string]bool; viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64 }
 const maxTemporarySurfacePixels int64 = 16 << 20
 func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
  if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
@@ -1200,7 +1200,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
-		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
 			if !hasWidth { viewportWidth = viewBoxWidth }
@@ -1413,10 +1413,18 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	childStyle:=s
 	if n.name=="g" || n.name=="svg" { childStyle.opacity=1 }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
+	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	if n.name == "svg" {
 		budget.viewportWidth, budget.viewportHeight = viewportWidth, viewportHeight
+		budget.viewportOriginX, budget.viewportOriginY = 0, 0
+		if hasViewBox {
+			budget.viewportOriginX, budget.viewportOriginY = viewBoxX, viewBoxY
+		}
 	}
-	defer func() { budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight }()
+	defer func() {
+		budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+		budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
+	}()
 	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}}
 	return nil
 }
@@ -1505,7 +1513,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
-	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh}
+	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy}
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
 	useStack:=make(map[string]bool)
