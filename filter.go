@@ -232,7 +232,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// offsetRGBAFloat writes all destination pixels, including transparent
 			// samples, so clearing this full surface first is redundant.
 			offsetRGBAFloat(alphaSurface, out, dx, dy)
-			copyFilterSurface(out, alphaSurface)
+			// The blurred surface is no longer needed after offsetting. Promote
+			// the offset surface to the primitive output instead of copying every
+			// pixel back into the original allocation.
+			oldRelease := release
+			out, release = alphaSurface, releaseAlpha
+			oldRelease()
 			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
 				for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
 					i := out.PixOffset(x, y)
@@ -244,7 +249,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 			mergeFilterSurface(out, in1)
-			releaseAlpha()
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
