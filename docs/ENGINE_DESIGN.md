@@ -28,7 +28,7 @@ SVG bytes
 - Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
 ## Deliberate gaps
-This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, gradients, patterns, clipping, masks, filters, text shaping, embedded image decoding, or external resource resolution.
+This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, complete filter-graph semantics, text shaping, embedded image decoding, or external resource resolution.
 
 ## Next implementation order
 1. Improve path grammar edge cases, robust number tokenization, and arc subdivision tolerance.
@@ -36,7 +36,7 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 3. Improve stroke joins, dash continuity on closed paths, and validate stroke behavior against specification-derived fixtures.
 4. Expand pattern paint servers with objectBoundingBox units, viewBox mapping, and href inheritance.
 5. Add text layout and font abstractions without CGO.
-6. Add filters, masks, and embedded raster images with strict resource budgets.
+6. Expand the bounded filter pipeline (named inputs/results, filter regions, flood/blend/composite), masks, and embedded raster images with strict resource budgets.
 7. Build a specification-derived conformance fixture suite, fuzz targets, golden images, and benchmarks.
 
 ## Affine stroke geometry
@@ -48,6 +48,10 @@ Stroke segments, joins, and caps are assembled as local-space outline polygons. 
 ## Adaptive ellipse tessellation
 Circle, ellipse, round-cap, and round-join outlines choose their polygon segment count from the maximum transformed radius. The segment count bounds the circular-arc sagitta to approximately 0.25 output pixels, with a minimum of 12 and a defensive maximum of 4096 segments. This avoids visibly faceted large ellipses while avoiding unnecessary geometry for small shapes.
 
+
+## Initial SVG filter pipeline
+
+Local filter references are evaluated in isolated RGBA surfaces. The first supported primitives are `feGaussianBlur` and `feOffset`, applied in document order. Gaussian blur is separable and uses a separately budgeted scratch surface; blur deviation is capped at 64 user units per axis and filter chains at 32 primitives. Every full-size source, output, and scratch layer is reserved through the shared temporary-surface budget. Named input/result routing, filter-region clipping, flood/blend/composite, and color-interpolation modes remain deliberate follow-up work; unknown primitives fail explicitly.
 
 ## Pattern paint servers
 
