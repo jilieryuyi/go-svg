@@ -82,7 +82,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				decoded, decodeErr := decodeFilterImageDataURI(href)
 				if decodeErr != nil { return decodeErr }
 				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-				drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"])
+				if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil { release(); return err }
 			} else {
 				if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI") }
 				id := strings.TrimPrefix(href, "#")
@@ -257,22 +257,23 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 
 // drawFilterRaster places an embedded raster image into the filter primitive
 // subregion. The default preserveAspectRatio behavior is xMidYMid meet.
-func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, preserveAspectRatio string) {
-	if dst == nil || src == nil { return }
+func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, preserveAspectRatio string) error {
+	if dst == nil || src == nil { return fmt.Errorf("SVG feImage requires a raster source and destination") }
 	region = region.Intersect(dst.Bounds())
 	bounds := src.Bounds()
-	if region.Empty() || bounds.Empty() { return }
+	if region.Empty() || bounds.Empty() { return nil }
 
 	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
 	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
 	align, mode := "xMidYMid", "meet"
 	if len(fields) > 0 { align = fields[0] }
 	if len(fields) > 1 { mode = fields[1] }
-	if len(fields) > 2 { return }
+	if len(fields) > 2 { return fmt.Errorf("invalid SVG feImage preserveAspectRatio") }
 	if align != "none" && align != "xMinYMin" && align != "xMidYMin" && align != "xMaxYMin" &&
 		align != "xMinYMid" && align != "xMidYMid" && align != "xMaxYMid" &&
-		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return }
-	if mode != "meet" && mode != "slice" { return }
+		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align) }
+	if mode != "meet" && mode != "slice" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode) }
+	if align == "none" && len(fields) > 1 { return fmt.Errorf("SVG feImage preserveAspectRatio none cannot specify a meet or slice mode") }
 
 	regionW, regionH := float64(region.Dx()), float64(region.Dy())
 	sourceW, sourceH := float64(bounds.Dx()), float64(bounds.Dy())
@@ -301,6 +302,7 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 			dst.Set(x, y, src.At(sx, sy))
 		}
 	}
+	return nil
 }
 
 func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
