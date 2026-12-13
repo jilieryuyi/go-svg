@@ -84,9 +84,40 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	corners := [][2]float64{{ax,ay},{ax+aw,ay},{ax+aw,ay+ah},{ax,ay+ah}}
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
-	for _, p := range corners { px,py:=m.point(p[0],p[1]); minX=math.Min(minX,px); minY=math.Min(minY,py); maxX=math.Max(maxX,px); maxY=math.Max(maxY,py) }
-	x0:=max(dst.Bounds().Min.X,int(math.Floor(minX))); x1:=min(dst.Bounds().Max.X,int(math.Ceil(maxX)))
-	y0:=max(dst.Bounds().Min.Y,int(math.Floor(minY))); y1:=min(dst.Bounds().Max.Y,int(math.Ceil(maxY)))
+	for _, p := range corners {
+		px, py := m.point(p[0], p[1])
+		if !finiteMatrixValue(px) || !finiteMatrixValue(py) {
+			return errors.New("SVG image transform produced non-finite bounds")
+		}
+		minX = math.Min(minX, px)
+		minY = math.Min(minY, py)
+		maxX = math.Max(maxX, px)
+		maxY = math.Max(maxY, py)
+	}
+	bounds := dst.Bounds()
+	boundsMinX, boundsMinY := float64(bounds.Min.X), float64(bounds.Min.Y)
+	boundsMaxX, boundsMaxY := float64(bounds.Max.X), float64(bounds.Max.Y)
+	// Clamp in floating-point space before converting to int. SVG transforms
+	// can produce finite coordinates far outside the machine integer range;
+	// converting those first can wrap and incorrectly discard visible pixels.
+	if maxX <= boundsMinX || minX >= boundsMaxX ||
+		maxY <= boundsMinY || minY >= boundsMaxY {
+		return nil
+	}
+	x0, y0 := bounds.Min.X, bounds.Min.Y
+	x1, y1 := bounds.Max.X, bounds.Max.Y
+	if minX > boundsMinX {
+		x0 = int(math.Floor(minX))
+	}
+	if minY > boundsMinY {
+		y0 = int(math.Floor(minY))
+	}
+	if maxX < boundsMaxX {
+		x1 = int(math.Ceil(maxX))
+	}
+	if maxY < boundsMaxY {
+		y1 = int(math.Ceil(maxY))
+	}
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx,ly:=inv.point(float64(px)+0.5,float64(py)+0.5)

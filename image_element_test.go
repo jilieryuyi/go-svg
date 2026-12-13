@@ -57,3 +57,35 @@ func TestEmbeddedImageDecodeReleasesTemporaryPixelBudget(t *testing.T) {
 	release()
 	if budget.usedPixels != 0 { t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels) }
 }
+
+func TestDrawSVGImageClampsHugeFiniteBoundsBeforeIntegerConversion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": embeddedPNG(t),
+		"width": "2",
+		"height": "2",
+	}}
+	m := matrix{a: 1e150, d: 1e150}
+	if err := drawSVGImage(dst, n, m, 1, &temporarySurfaceBudget{}); err != nil {
+		t.Fatalf("drawSVGImage with large finite transform: %v", err)
+	}
+	got := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+	if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+		t.Fatalf("large finite transform did not cover destination: %#v", got)
+	}
+}
+
+func TestDrawSVGImageRejectsNonFiniteTransformedBounds(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": embeddedPNG(t),
+		"x": "1e308",
+		"width": "1e308",
+		"height": "2",
+		"preserveAspectRatio": "none",
+	}}
+	err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{})
+	if err == nil || !strings.Contains(err.Error(), "non-finite bounds") {
+		t.Fatalf("drawSVGImage error = %v, want non-finite bounds error", err)
+	}
+}
