@@ -42,7 +42,7 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 ## Development direction
 
-1. Validate remaining SVG path grammar and arc-flattening edge cases.
+1. Validate remaining SVG path grammar and arc-flattening edge cases with bounded deterministic parser fuzzing.
 2. Expand clip-path conformance fixtures, including transformed and boundary cases.
 3. Expand mask conformance, nested composition, and bounded intermediate-surface coverage.
 4. Expand the bounded filter pipeline with `feFlood`, `feBlend`, `feComposite`, filter regions, and named intermediate results.
