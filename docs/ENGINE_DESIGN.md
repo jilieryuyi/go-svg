@@ -20,10 +20,10 @@ SVG bytes
 ```
 
 ## Current implementation
-- XML parsing rejects malformed documents, multiple roots, invalid root elements, and DOCTYPE declarations.
+- XML parsing rejects malformed documents, multiple roots, invalid root elements, and DOCTYPE declarations. Structural budgets cap nesting at 256 levels, total elements at 100,000, attributes per element at 256, and local resource-reference chains at 256.
 - The element tree stores attributes and child order; unsupported rendering elements return ErrUnsupportedElement.
 - Primitive geometry includes rectangles, circles, ellipses, lines, polygons, and polylines.
-- Path parsing supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative forms. Cubic and quadratic curves use recursive de Casteljau subdivision with a geometric flatness tolerance and a hard recursion bound; elliptical arcs use bounded angular subdivision.
+- Path parsing supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative forms. Cubic and quadratic curves use recursive de Casteljau subdivision with a geometric flatness tolerance and a hard recursion bound; elliptical arcs use bounded angular subdivision. Path tokenization is capped at 4 million tokens and flattened geometry at 1 million points.
 - Solid colors, root/group presentation inheritance, inline style declarations, opacity compositing, 4x4 subpixel coverage for primitive fills and stroke segments; rect, circle, ellipse, polygon, polyline, and Path geometry retain float64 transformed coordinates through fill and stroke rasterization, fill, stroke line caps (butt/round/square), joins (miter/round/bevel), dash arrays and offsets, nonzero/evenodd path fill rules, and preserveAspectRatio alignment modes are implemented.
 - Nested affine transform lists (matrix, translate, scale, rotate, skewX, skewY) are applied to geometry. Ellipses are tessellated in transformed coordinates. Raster output uses standard-library image types and PNG/JPEG/GIF encoders; BMP encoding is implemented locally.
 
