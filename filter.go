@@ -461,8 +461,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		surfaces++;releases=append(releases,release);current=out
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
+	// The viewport transform is constant for the whole filter surface. Build
+	// its inverse once rather than recomputing a matrix determinant per pixel.
+	var clipInverse affineInverse
+	clipInverseOK := !nestedViewportClip
+	if nestedViewportClip {
+		clipInverse, clipInverseOK = newAffineInverse(clipTransform)
+	}
 	for y:=region.Min.Y;y<region.Max.Y;y++{for x:=region.Min.X;x<region.Max.X;x++{
-		if nestedViewportClip && !nestedSVGViewportContains(clipTransform, clipX, clipY, clipWidth, clipHeight, float64(x)+0.5, float64(y)+0.5) { continue }
+		if nestedViewportClip {
+			if !clipInverseOK { continue }
+			ux, uy, ok := clipInverse.point(clipTransform, float64(x)+0.5, float64(y)+0.5)
+			if !ok || ux < clipX || ux >= clipX+clipWidth || uy < clipY || uy >= clipY+clipHeight { continue }
+		}
 		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0 || opacity==0{continue}
 		outA:=uint8(math.Round(float64(a)*opacity))
 		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:outA})
