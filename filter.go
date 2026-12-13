@@ -236,6 +236,15 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
 func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode) (image.Rectangle, error) {
+	if target == nil {
+		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
+	}
+	if filter == nil {
+		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a filter node")
+	}
+	if primitive == nil {
+		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a primitive node")
+	}
 	// Keep all subsequent floating-point-to-integer conversions bounded by the
 	// actual destination. Callers normally pass an already-clipped filter
 	// region, but intersect here as a defensive invariant for direct callers
