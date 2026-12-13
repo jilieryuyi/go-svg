@@ -593,3 +593,50 @@ func TestSVGFilterTurbulenceStitchTilesRenders(t *testing.T) {
 		if _, err := Render(src, opts); err != nil { t.Fatalf("stitchTiles=%s: %v", stitch, err) }
 	}
 }
+
+
+func TestMorphologyLineMatchesNaiveWindow(t *testing.T) {
+	for _, dilate := range []bool{false, true} {
+		for radius := 0; radius <= 9; radius++ {
+			for length := 1; length <= 17; length++ {
+				src := make([]uint8, length)
+				for i := range src { src[i] = uint8((i*73 + length*19 + radius*11) % 256) }
+				got := make([]uint8, length)
+				morphologyLine(got, src, radius, dilate)
+				for i := range src {
+					want := uint8(255)
+					if dilate { want = 0 }
+					for j := i-radius; j <= i+radius; j++ {
+						if j < 0 || j >= length { if !dilate { want = 0 }; continue }
+						if dilate && src[j] > want { want = src[j] }
+						if !dilate && src[j] < want { want = src[j] }
+					}
+					if got[i] != want { t.Fatalf("dilate=%v radius=%d length=%d index=%d: got %d, want %d", dilate, radius, length, i, got[i], want) }
+				}
+			}
+		}
+	}
+}
+
+func TestMorphologyRGBAHandlesNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(3, 5, 8, 9)
+	src, tmp, got := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R:uint8(x*20), G:uint8(y*30), B:uint8((x+y)*10), A:uint8(100+x+y)})
+		}
+	}
+	morphologyRGBA(got, tmp, src, 2, 1, true)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			for ch := 0; ch < 4; ch++ {
+				want := uint8(0)
+				for yy := y-1; yy <= y+1; yy++ { for xx := x-2; xx <= x+2; xx++ {
+					if !image.Pt(xx, yy).In(bounds) { continue }
+					v := src.Pix[src.PixOffset(xx, yy)+ch]; if v > want { want = v }
+				} }
+				if value := got.Pix[got.PixOffset(x,y)+ch]; value != want { t.Fatalf("pixel (%d,%d) channel %d: got %d, want %d", x,y,ch,value,want) }
+			}
+		}
+	}
+}
