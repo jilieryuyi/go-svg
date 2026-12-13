@@ -192,3 +192,35 @@ func TestSVGFilterRegionClipsUserSpaceOutput(t *testing.T) {
  if got:=img.RGBAAt(4,2);got.B<240||got.A<240{t.Fatalf("inside userSpaceOnUse filter region = %#v",got)}
  if got:=img.RGBAAt(7,2);got.A!=0{t.Fatalf("outside userSpaceOnUse filter region should be transparent, got %#v",got)}
 }
+
+
+func TestSVGFilterPrimitiveRegionClipsObjectBoundingBoxOutput(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="f" primitiveUnits="objectBoundingBox"><feFlood flood-color="red" x="0" y="0" width="0.5" height="1"/></filter></defs>
+		<rect x="2" y="1" width="6" height="4" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(3, 2); got.R < 240 || got.A < 240 { t.Fatalf("inside objectBoundingBox primitive region = %#v", got) }
+	if got := img.RGBAAt(6, 2); got.A != 0 { t.Fatalf("outside objectBoundingBox primitive region should be transparent, got %#v", got) }
+}
+
+func TestSVGFilterPrimitiveRegionClipsUserSpaceOutput(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="f" primitiveUnits="userSpaceOnUse"><feFlood flood-color="lime" x="2" y="1" width="4" height="4"/></filter></defs>
+		<rect x="2" y="1" width="8" height="4" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(4, 2); got.G < 240 || got.A < 240 { t.Fatalf("inside user-space primitive region = %#v", got) }
+	if got := img.RGBAAt(7, 2); got.A != 0 { t.Fatalf("outside user-space primitive region should be transparent, got %#v", got) }
+}
+
+func TestSVGFilterPrimitiveRegionRejectsUnsupportedUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" primitiveUnits="screenPixels"><feFlood x="0" width="1"/></filter></defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	if _, err := Render(src, opts); err == nil { t.Fatal("unsupported primitiveUnits should be rejected") }
+}
