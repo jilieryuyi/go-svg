@@ -893,7 +893,7 @@ func TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath(t *testing.T)
 		{op: "in", want: color.RGBA{R: 32, A: 32}},
 		{op: "out", want: color.RGBA{R: 96, A: 96}},
 		{op: "atop", want: color.RGBA{R: 32, B: 32, A: 64}},
-		{op: "xor", want: color.RGBA{R: 96, B: 32, A: 80}},
+		{op: "xor", want: color.RGBA{R: 96, B: 32, A: 128}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.op, func(t *testing.T) {
