@@ -1341,11 +1341,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
 	}
-	viewBoxX, viewBoxY := 0.0, 0.0
+	viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight := 0.0, 0.0, 0.0, 0.0
 	hasViewBox := false
 	if n.name == "svg" {
 		var viewBoxErr error
-		viewBoxX, viewBoxY, _, _, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
+		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 	}
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
@@ -1425,6 +1425,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		budget.viewportWidth, budget.viewportHeight = viewportWidth, viewportHeight
 		budget.viewportOriginX, budget.viewportOriginY = 0, 0
 		if hasViewBox {
+			budget.viewportWidth, budget.viewportHeight = viewBoxWidth, viewBoxHeight
 			budget.viewportOriginX, budget.viewportOriginY = viewBoxX, viewBoxY
 		}
 	}
