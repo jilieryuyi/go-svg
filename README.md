@@ -103,3 +103,6 @@ Stroke outlines are rasterized as a union before compositing, avoiding repeated 
 
 
 `feTile` repeats the non-transparent input subregion across the filter primitive region. The source tile's transparent pixels are retained, and empty inputs produce transparent output.
+
+
+`feImage` supports internal SVG fragment references (`href="#element-id"`) by rendering the referenced SVG element as a filter input. External URLs and unresolved fragment references are rejected; external resource loading is intentionally not performed.
