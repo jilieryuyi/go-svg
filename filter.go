@@ -58,11 +58,27 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
-			sx,sy,e:=parseFilterDeviation(p.attrs["stdDeviation"]);if e!=nil{return e}
-			if sx>64||sy>64{return fmt.Errorf("SVG filter blur deviation exceeds limit")}
-			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
-			tmp,releaseTmp,e:=budget.allocate(dst.Bounds());if e!=nil{release();return e}
-			gaussianBlurRGBA(out,tmp,in1,sx,sy);releaseTmp()
+			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			if e != nil { return e }
+			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil { return err }
+			if sx == 0 && sy == 0 {
+				// A zero-deviation blur is an identity operation. Avoid allocating
+				// the second full-size scratch surface and running two convolutions.
+				bounds := out.Bounds()
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					sourceOffset := in1.PixOffset(bounds.Min.X, y)
+					destinationOffset := out.PixOffset(bounds.Min.X, y)
+					copy(out.Pix[destinationOffset:destinationOffset+bounds.Dx()*4],
+						in1.Pix[sourceOffset:sourceOffset+bounds.Dx()*4])
+				}
+			} else {
+				tmp, releaseTmp, e := budget.allocate(dst.Bounds())
+				if e != nil { release(); return e }
+				gaussianBlurRGBA(out, tmp, in1, sx, sy)
+				releaseTmp()
+			}
 		case "feColorMatrix":
 			mode := strings.TrimSpace(p.attrs["type"])
 			if mode == "" { mode = "matrix" }
