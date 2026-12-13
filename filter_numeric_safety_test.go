@@ -60,3 +60,23 @@ func TestSVGFilterPrimitiveRegionRejectsOverflowedCornerCoordinates(t *testing.T
 		t.Fatal("svgFilterPrimitiveRegion accepted overflowing x + width")
 	}
 }
+
+
+func TestSVGFilterPrimitiveRegionTreatsWhitespaceAttributesAsUnspecified(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": " ", "y": "\t", "width": "\n", "height": " ",
+	}}
+	filterRegion := image.Rect(20, 30, 40, 50)
+	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), filterRegion,
+		target, filter, primitive, identity(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != filterRegion {
+		t.Fatalf("whitespace-only primitive region = %v, want unchanged filter region %v", got, filterRegion)
+	}
+}
