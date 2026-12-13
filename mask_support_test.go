@@ -430,3 +430,18 @@ func TestObjectBoundingBoxMaskRegionClipsRenderedMask(t *testing.T) {
 		t.Fatalf("objectBoundingBox mask region should clip second half: %#v", got)
 	}
 }
+
+func TestLuminanceMaskUsesLinearRGB(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m"><rect width="8" height="8" fill="#808080"/></mask></defs>
+		<rect width="8" height="8" fill="blue" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.A < 50 || got.A > 60 {
+		t.Fatalf("50%% gray linear luminance alpha = %d, want approximately 55", got.A)
+	}
+}
