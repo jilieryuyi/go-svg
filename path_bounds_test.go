@@ -153,3 +153,63 @@ func TestExactPathBoundsBezierExtremaNearFloat64Limit(t *testing.T) {
 		}
 	}
 }
+
+func TestExactPathBoundsPreservesTinyBezierExtrema(t *testing.T) {
+	quadratic, ok := func() (floatBounds, bool) {
+		var bounds floatBounds
+		ok := addQuadraticExtremaBounds(&bounds,
+			pathPoint{x: 0, y: 0},
+			pathPoint{x: 5e-301, y: 1e-300},
+			pathPoint{x: 1e-300, y: 0})
+		return bounds, ok
+	}()
+	if !ok {
+		t.Fatal("quadratic extrema calculation failed for tiny finite coordinates")
+	}
+	if math.Abs(quadratic.maxY-5e-301) > 1e-315 {
+		t.Fatalf("tiny quadratic maxY = %g, want approximately 5e-301", quadratic.maxY)
+	}
+
+	var cubic floatBounds
+	if !addCubicExtremaBounds(&cubic,
+		pathPoint{x: 0, y: 0},
+		pathPoint{x: 0, y: 1e-300},
+		pathPoint{x: 1e-300, y: 1e-300},
+		pathPoint{x: 1e-300, y: 0}) {
+		t.Fatal("cubic extrema calculation failed for tiny finite coordinates")
+	}
+	if math.Abs(cubic.maxY-7.5e-301) > 1e-315 {
+		t.Fatalf("tiny cubic maxY = %g, want approximately 7.5e-301", cubic.maxY)
+	}
+}
+
+func TestCubicExtremaBoundsContainSampledCurve(t *testing.T) {
+	cases := []struct {
+		name string
+		p0, p1, p2, p3 pathPoint
+	}{
+		{name: "two extrema", p0: pathPoint{x: 0, y: 0}, p1: pathPoint{x: 100, y: 200}, p2: pathPoint{x: -100, y: 200}, p3: pathPoint{x: 0, y: 0}},
+		{name: "overshoot", p0: pathPoint{x: -10, y: 5}, p1: pathPoint{x: 100, y: -200}, p2: pathPoint{x: -100, y: 300}, p3: pathPoint{x: 20, y: -5}},
+		{name: "near linear", p0: pathPoint{x: 0, y: 0}, p1: pathPoint{x: 1, y: 1}, p2: pathPoint{x: 2, y: 2 + 1e-12}, p3: pathPoint{x: 3, y: 3}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var bounds floatBounds
+			if !addCubicExtremaBounds(&bounds, tc.p0, tc.p1, tc.p2, tc.p3) {
+				t.Fatal("addCubicExtremaBounds returned false")
+			}
+			for i := 0; i <= 1000; i++ {
+				t := float64(i) / 1000
+				u := 1 - t
+				point := pathPoint{
+					x: u*u*u*tc.p0.x + 3*u*u*t*tc.p1.x + 3*u*t*t*tc.p2.x + t*t*t*tc.p3.x,
+					y: u*u*u*tc.p0.y + 3*u*u*t*tc.p1.y + 3*u*t*t*tc.p2.y + t*t*t*tc.p3.y,
+				}
+				if point.x < bounds.minX-1e-9 || point.x > bounds.maxX+1e-9 ||
+					point.y < bounds.minY-1e-9 || point.y > bounds.maxY+1e-9 {
+					t.Fatalf("sample at t=%g outside analytic bounds: point=%#v bounds=%#v", t, point, bounds)
+				}
+			}
+		})
+	}
+}
