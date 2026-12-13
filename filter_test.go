@@ -2032,3 +2032,32 @@ func TestSVGFilterOnNestedSVGPreserveAspectRatioViewportClip(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterOnRotatedNestedSVGIsClippedToTransformedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
+		<svg x="8" y="4" width="16" height="8" viewBox="0 0 16 8"
+			transform="rotate(90 16 8)" filter="url(#f)">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="-100%" width="200%" height="300%">
+				<feFlood flood-color="red"/>
+			</filter></defs>
+			<rect x="0" y="0" width="16" height="8" fill="blue"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 32, 24
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []struct{x, y int}{{10, 8}, {22, 8}, {16, 17}} {
+		if got := img.RGBAAt(p.x, p.y); got.A != 0 {
+			t.Errorf("pixel outside rotated nested SVG viewport at (%d,%d) = %#v, want transparent", p.x, p.y, got)
+		}
+	}
+	for _, p := range []struct{x, y int}{{16, 2}, {16, 8}, {16, 14}} {
+		if got := img.RGBAAt(p.x, p.y); got.R < 240 || got.A < 240 {
+			t.Errorf("pixel inside rotated nested SVG viewport at (%d,%d) = %#v, want opaque red", p.x, p.y, got)
+		}
+	}
+}
