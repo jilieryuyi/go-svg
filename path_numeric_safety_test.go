@@ -2,11 +2,12 @@ package svg2image
 
 import (
  "errors"
+ "strings"
  "testing"
 )
 
 func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
- input := "C0 100 100 -100 100 0"
+ input := strings.Repeat("C0 100 100 -100 100 0 ",256)
  _,err:=parsePathWithTolerance(input,0.000001)
  if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("parsePathWithTolerance error = %v, want ErrDocumentTooComplex",err) }
 }
