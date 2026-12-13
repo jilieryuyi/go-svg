@@ -1418,6 +1418,21 @@ func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			sx, sy := float64(x)-dx, float64(y)-dy
+			// Keep the sample coordinates near the source bounds before
+			// converting to int. Besides avoiding implementation-dependent
+			// float-to-int overflow, this also makes x0+1/y0+1 safe.
+			minInt := int(^uint(0) >> 1)
+			minInt = -minInt - 1
+			maxInt := int(^uint(0) >> 1)
+			if math.IsNaN(sx) || math.IsNaN(sy) || math.IsInf(sx, 0) || math.IsInf(sy, 0) ||
+				sx < float64(sourceBounds.Min.X)-1 || sx >= float64(sourceBounds.Max.X) ||
+				sy < float64(sourceBounds.Min.Y)-1 || sy >= float64(sourceBounds.Max.Y) ||
+				sx < float64(minInt)+2048 || sx > float64(maxInt)-2048 ||
+				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {
+				di := dst.PixOffset(x, y)
+				clear(dst.Pix[di : di+4])
+				continue
+			}
 			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
 			fx, fy := sx-float64(x0), sy-float64(y0)
 			var sums [4]float64
