@@ -128,6 +128,62 @@ func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) colo
 	return p.tile.At(px, py)
 }
 
+func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
+	fields := strings.Fields(strings.ReplaceAll(rawViewBox, ",", " "))
+	if len(fields) != 4 {
+		return matrix{}, false
+	}
+	vx, vy := number(fields[0], math.NaN()), number(fields[1], math.NaN())
+	vw, vh := number(fields[2], math.NaN()), number(fields[3], math.NaN())
+	if math.IsNaN(vx) || math.IsNaN(vy) || math.IsNaN(vw) || math.IsNaN(vh) ||
+		math.IsInf(vx, 0) || math.IsInf(vy, 0) || math.IsInf(vw, 0) || math.IsInf(vh, 0) ||
+		vw <= 0 || vh <= 0 || width <= 0 || height <= 0 {
+		return matrix{}, false
+	}
+	par := strings.Fields(rawPAR)
+	align, mode := "xMidYMid", "meet"
+	if len(par) > 0 {
+		if par[0] == "defer" && len(par) > 1 {
+			par = par[1:]
+		}
+		if len(par) > 0 {
+			align = par[0]
+		}
+		if len(par) > 1 {
+			mode = par[1]
+		}
+	}
+	sx, sy := float64(width)/vw, float64(height)/vh
+	var tx, ty float64
+	if align == "none" {
+		tx, ty = -vx*sx, -vy*sy
+		return matrix{a:sx, d:sy, e:tx, f:ty}, true
+	}
+	if mode != "meet" && mode != "slice" {
+		return matrix{}, false
+	}
+	scale := math.Min(sx, sy)
+	if mode == "slice" {
+		scale = math.Max(sx, sy)
+	}
+	extraX := float64(width)-vw*scale
+	extraY := float64(height)-vh*scale
+	offsetX, offsetY := 0.0, 0.0
+	switch {
+	case align == "xMinYMin": 
+	case align == "xMinYMid": offsetY = extraY/2
+	case align == "xMinYMax": offsetY = extraY
+	case align == "xMidYMin": offsetX = extraX/2
+	case align == "xMidYMid": offsetX, offsetY = extraX/2, extraY/2
+	case align == "xMidYMax": offsetX, offsetY = extraX/2, extraY
+	case align == "xMaxYMin": offsetX = extraX
+	case align == "xMaxYMid": offsetX, offsetY = extraX, extraY/2
+	case align == "xMaxYMax": offsetX, offsetY = extraX, extraY
+	default: return matrix{}, false
+	}
+	return matrix{a:scale, d:scale, e:offsetX-vx*scale, f:offsetY-vy*scale}, true
+}
+
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
@@ -140,13 +196,11 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	if contentUnits == "" {
 		contentUnits = "userSpaceOnUse"
 	}
-	// A shared pre-rasterized tile can represent these two coordinate modes
-	// without per-target rerasterization. Mixed coordinate systems require
-	// target-specific content transforms and remain unsupported.
-	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || contentUnits != units {
-		return nil, nil
-	}
-	if node.attrs["viewBox"] != "" {
+	// A shared pre-rasterized tile can represent matching coordinate modes.
+	// A viewBox establishes its own content coordinate system and therefore
+	// overrides patternContentUnits as specified by SVG.
+	hasViewBox := strings.TrimSpace(node.attrs["viewBox"]) != ""
+	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || (!hasViewBox && contentUnits != units) {
 		return nil, nil
 	}
 	x := parsePatternCoordinate(node.attrs["x"], 0, units)
@@ -175,6 +229,14 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 		p.transform = m
 	}
 	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -x * p.scaleX, f: -y * p.scaleY}
+	if hasViewBox {
+		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
+		if !ok {
+			release()
+			return nil, nil
+		}
+		contentTransform = viewTransform
+	}
 	base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
