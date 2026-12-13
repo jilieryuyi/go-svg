@@ -23,7 +23,7 @@ func TestExactPathBoundsArcRadiusCorrection(t *testing.T) {
 	b,err:=exactPathBounds("M0 0 A5 5 0 0 1 20 0")
 	if err!=nil {t.Fatal(err)}
 	assertNear(t,b.minX,0);assertNear(t,b.maxX,20)
-	assertNear(t,b.minY,0);assertNear(t,b.maxY,10)
+	assertNear(t,b.minY,-10);assertNear(t,b.maxY,0)
 }
 
 func TestCubicExtremaRootEquation(t *testing.T) {
