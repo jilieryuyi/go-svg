@@ -281,14 +281,36 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feMorphology":
 			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
 			if e != nil { return e }
-			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG feMorphology radius exceeds limit") }
+			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
 			operator := strings.TrimSpace(p.attrs["operator"])
 			if operator == "" { operator = "erode" }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			tmp, releaseTmp, e := budget.allocate(dst.Bounds()); if e != nil { release(); return e }
-			morphologyRGBA(out, tmp, in1, int(math.Ceil(radiusX)), int(math.Ceil(radiusY)), operator == "dilate")
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			morphologyInput := in1
+			var releaseInput func()
+			if colorSpace == "linearRGB" {
+				morphologyInput, releaseInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				convertFilterSurfaceColorSpace(morphologyInput, in1, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil {
+				if releaseInput != nil { releaseInput() }
+				return err
+			}
+			tmp, releaseTmp, e := budget.allocate(dst.Bounds())
+			if e != nil {
+				release()
+				if releaseInput != nil { releaseInput() }
+				return e
+			}
+			morphologyRGBA(out, tmp, morphologyInput, int(math.Ceil(radiusX)), int(math.Ceil(radiusY)), operator == "dilate")
 			releaseTmp()
+			if releaseInput != nil {
+				releaseInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feOffset":
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
