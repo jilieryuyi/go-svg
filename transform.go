@@ -6,27 +6,60 @@ import (
  "strconv"
 )
 
-func parseTransformList(src string) (matrix,error) {
- result:=identity()
- for i:=0;i<len(src); {
-  for i<len(src)&&(src[i]==' '||src[i]=='\n'||src[i]=='\r'||src[i]=='\t'||src[i]==','){i++}
-  if i>=len(src){break}
-  start:=i
-  for i<len(src)&&((src[i]>='a'&&src[i]<='z')||(src[i]>='A'&&src[i]<='Z')){i++}
-  if start==i{return matrix{},fmt.Errorf("invalid transform near %q",src[i:])}
-  name:=src[start:i]
-  for i<len(src)&&(src[i]==' '||src[i]=='\n'||src[i]=='\r'||src[i]=='\t'){i++}
-  if i>=len(src)||src[i]!='('{return matrix{},fmt.Errorf("transform %s requires parentheses",name)}
-  i++;argStart:=i
-  for i<len(src)&&src[i]!=')'{i++}
-  if i>=len(src){return matrix{},fmt.Errorf("unterminated transform %s",name)}
-  args,err:=transformNumbers(src[argStart:i]);if err!=nil{return matrix{},fmt.Errorf("%s: %w",name,err)}
-  local,err:=makeTransform(name,args);if err!=nil{return matrix{},err}
-  result=result.mul(local)
-  if !result.finite() { return matrix{},fmt.Errorf("transform list produced non-finite matrix") }
-  i++
- }
- return result,nil
+func parseTransformList(src string) (matrix, error) {
+	result := identity()
+	i := 0
+	for i < len(src) {
+		spaceStart := i
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		hadWhitespace := i > spaceStart
+		if i >= len(src) { break }
+		if src[i] == ',' { return matrix{}, fmt.Errorf("unexpected comma in transform list") }
+		if i > 0 && !hadWhitespace && !isTransformNameStart(src[i]) {
+			return matrix{}, fmt.Errorf("invalid transform separator near %q", src[i:])
+		}
+		start := i
+		for i < len(src) && isTransformName(src[i]) { i++ }
+		if start == i { return matrix{}, fmt.Errorf("invalid transform near %q", src[i:]) }
+		name := src[start:i]
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("transform %s requires parentheses", name) }
+		i++
+		argStart := i
+		for i < len(src) && src[i] != ')' { i++ }
+		if i >= len(src) { return matrix{}, fmt.Errorf("unterminated transform %s", name) }
+		args, err := transformNumbers(src[argStart:i])
+		if err != nil { return matrix{}, fmt.Errorf("%s: %w", name, err) }
+		local, err := makeTransform(name, args)
+		if err != nil { return matrix{}, err }
+		result = result.mul(local)
+		if !result.finite() { return matrix{}, fmt.Errorf("transform list produced non-finite matrix") }
+		i++
+		separatorStart := i
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		hasSpace := i > separatorStart
+		if i >= len(src) { break }
+		if src[i] == ',' {
+			i++
+			for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+			if i >= len(src) || src[i] == ',' || !isTransformNameStart(src[i]) {
+				return matrix{}, fmt.Errorf("invalid transform comma separator")
+			}
+			continue
+		}
+		if !hasSpace || !isTransformNameStart(src[i]) {
+			return matrix{}, fmt.Errorf("missing separator between transform functions near %q", src[i:])
+		}
+	}
+	return result, nil
+}
+
+func isTransformNameStart(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
+}
+
+func isTransformName(b byte) bool {
+	return isTransformNameStart(b)
 }
 
 func transformNumbers(src string) ([]float64, error) {
