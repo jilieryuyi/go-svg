@@ -1261,28 +1261,29 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 }
 
 
-func TestDisplacementMapHandlesMapBoundsSmallerThanDestination(t *testing.T) {
-	dstBounds := image.Rect(0, 0, 4, 1)
-	dst := image.NewRGBA(dstBounds)
-	source := image.NewRGBA(dstBounds)
-	for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
-		source.SetRGBA(x, 0, color.RGBA{R: 200, A: 255})
-	}
+func TestDisplacementMapTreatsPixelsOutsideMapAsTransparent(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	source := image.NewRGBA(image.Rect(0, -1, 4, 1))
+	source.SetRGBA(2, -1, color.RGBA{G: 77, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{R: 20, A: 255})
+	source.SetRGBA(3, 0, color.RGBA{R: 30, A: 255})
 	mapImage := image.NewRGBA(image.Rect(1, 0, 3, 1))
-	for x := mapImage.Bounds().Min.X; x < mapImage.Bounds().Max.X; x++ {
-		mapImage.SetRGBA(x, 0, color.RGBA{A: 255})
+	for x := 1; x < 3; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 255})
 	}
 
-	displacementMapRGBA(dst, source, mapImage, 0, 3, 3)
-	for x := 0; x < 4; x++ {
-		got := dst.RGBAAt(x, 0)
-		if x == 1 || x == 2 {
-			if got != (color.RGBA{R: 200, A: 255}) {
-				t.Fatalf("mapped pixel at x=%d = %#v, want source pixel", x, got)
-			}
-		} else if got != (color.RGBA{}) {
-			t.Fatalf("pixel outside displacement-map bounds at x=%d = %#v, want transparent", x, got)
-		}
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 0)
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("transparent map sample at x=0 = %#v, want transparent source sample", got)
+	}
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 30, A: 255}) {
+		t.Fatalf("mapped pixel at x=1 = %#v, want source pixel at x=2", got)
+	}
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{}) {
+		t.Fatalf("mapped pixel at x=2 = %#v, want transparent source sample", got)
+	}
+	if got := dst.RGBAAt(3, 0); got != (color.RGBA{G: 77, A: 255}) {
+		t.Fatalf("transparent map sample at x=3 = %#v, want source pixel at (2,-1)", got)
 	}
 }
 
