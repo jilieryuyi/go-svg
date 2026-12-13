@@ -196,3 +196,49 @@ func TestNestedSVGPercentageOriginUsesImmediateParentViewport(t *testing.T) {
 		t.Fatalf("pixel based on root rather than immediate parent viewport = %#v, want transparent", got)
 	}
 }
+
+func TestNestedSVGPercentageDimensionsUseImmediateParentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="10" y="10" width="50" height="40">
+			<svg x="50%" y="50%" width="50%" height="50%">
+				<rect width="100" height="100" fill="blue"/>
+			</svg>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	blue := color.RGBA{B:255, A:255}
+	for _, point := range [][2]int{{36,31},{59,49}} {
+		if got := img.RGBAAt(point[0], point[1]); got != blue {
+			t.Errorf("pixel inside percentage-sized nested viewport (%d,%d) = %#v, want %#v", point[0], point[1], got, blue)
+		}
+	}
+	for _, point := range [][2]int{{34,31},{60,49},{59,50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("pixel outside percentage-sized nested viewport (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+func TestNestedSVGDefaultsToContainingViewportSize(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="10" y="10" width="50" height="40">
+			<svg x="5" y="5">
+				<rect width="100" height="100" fill="purple"/>
+			</svg>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	purple := color.RGBA{R:128, B:128, A:255}
+	for _, point := range [][2]int{{16,16},{59,49}} {
+		if got := img.RGBAAt(point[0], point[1]); got != purple {
+			t.Errorf("pixel inside default-sized nested viewport (%d,%d) = %#v, want %#v", point[0], point[1], got, purple)
+		}
+	}
+	for _, point := range [][2]int{{60,49},{59,50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("pixel outside default-sized nested viewport (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
