@@ -259,8 +259,14 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  if math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rx)||math.IsNaN(ry){return nil,fmt.Errorf("invalid arc geometry")}
  num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
  den:=rx*rx*yp*yp+ry*ry*xp*xp
- coef:=0.0;if den>0{coef=math.Sqrt(math.Max(0,num/den))};if largeArc==sweep{coef=-coef}
- cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
+ if math.IsNaN(num)||math.IsInf(num,0)||math.IsNaN(den)||math.IsInf(den,0) {
+  return nil,fmt.Errorf("invalid arc geometry")
+ }
+ coef:=0.0
+ if den>0 { ratio:=num/den; if math.IsNaN(ratio)||math.IsInf(ratio,0){return nil,fmt.Errorf("invalid arc geometry")};coef=math.Sqrt(math.Max(0,ratio)) }
+ if largeArc==sweep{coef=-coef}
+ cxp:=coef*(rx*(yp/ry));cyp:=coef*(-ry*(xp/rx))
+ if math.IsNaN(cxp)||math.IsInf(cxp,0)||math.IsNaN(cyp)||math.IsInf(cyp,0){return nil,fmt.Errorf("invalid arc geometry")}
  cx:=cosPhi*cxp-sinPhi*cyp+midpoint(start.x,end.x)
  cy:=sinPhi*cxp+cosPhi*cyp+midpoint(start.y,end.y)
  if !finitePathPoint(pathPoint{cx,cy}) { return nil,fmt.Errorf("invalid arc geometry") }
@@ -273,8 +279,8 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
  if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")}
  if maxAngle<1e-4{maxAngle=1e-4}
- steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1};if steps>4096{steps=4096}
- if steps>maxPoints{return nil,ErrDocumentTooComplex}
+ steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1}
+ if steps>4096||steps>maxPoints{return nil,ErrDocumentTooComplex}
  out:=make([]pathPoint,0,steps)
  for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);p:=pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y};if !finitePathPoint(p){return nil,fmt.Errorf("invalid arc geometry")};out=append(out,p)}
  out[len(out)-1]=end
