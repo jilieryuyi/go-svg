@@ -20,7 +20,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids,budget.viewportOriginX,budget.viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids,budget.viewportWidth,budget.viewportHeight,budget.viewportOriginX,budget.viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
@@ -422,7 +422,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	return nil
 }
 
-func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
+func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
  bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return image.Rectangle{},err}
  if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
  target,err:=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
@@ -436,7 +436,7 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  percentWidth, percentHeight := width, height
  percentOriginX, percentOriginY := bounds.minX, bounds.minY
  if units == "userSpaceOnUse" {
-  percentWidth, percentHeight = float64(viewport.Dx()), float64(viewport.Dy())
+  percentWidth, percentHeight = viewportWidth, viewportHeight
   percentOriginX, percentOriginY = viewportOriginX, viewportOriginY
  }
  value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};isPosition:=key=="x"||key=="y";if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};result:=v/100*axis;if units=="userSpaceOnUse"&&isPosition{result+=origin};return result,nil};return parseFilterNumber(raw,0)}
