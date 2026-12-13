@@ -360,3 +360,25 @@ func TestUseReferenceDepthLimitReturnsDocumentTooComplex(t *testing.T) {
 		t.Fatalf("Render error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+// Extreme uniform scales must not overflow or underflow the determinant
+// while testing whether a device-space pixel belongs to a nested viewport.
+func TestNestedSVGViewportContainsExtremeUniformScales(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		transform matrix
+		px, py float64
+	}{
+		{name: "large", transform: matrix{a: 1e200, d: 1e200}, px: 5e199, py: 5e199},
+		{name: "small", transform: matrix{a: 1e-200, d: 1e-200}, px: 5e-201, py: 5e-201},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if !nestedSVGViewportContains(tt.transform, 0, 0, 1, 1, tt.px, tt.py) {
+				t.Fatal("point inside transformed viewport was rejected")
+			}
+			if nestedSVGViewportContains(tt.transform, 0, 0, 1, 1, tt.px*3, tt.py*3) {
+				t.Fatal("point outside transformed viewport was accepted")
+			}
+		})
+	}
+}
