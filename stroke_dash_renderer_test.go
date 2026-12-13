@@ -26,7 +26,7 @@ func TestStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
 
 func TestIntegerStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
-	style := svgStyle{dashArray: []float64{1, 1}, lineCap: "round", lineJoin: "round", miterLimit: 4}
+	style := svgStyle{dashArray: []float64{1, 1}, lineCap: "butt", lineJoin: "round", miterLimit: 4}
 	drawStyledPolyline(dst, []image.Point{{1, 4}, {7, 4}}, false, color.White, 2, style)
 	if dst.RGBAAt(1, 4).A == 0 {
 		t.Fatal("expected first dash to render")
