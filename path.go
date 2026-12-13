@@ -243,7 +243,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
 
 func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64,maxPoints int) ([]pathPoint,error) {
- if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0)||math.IsNaN(tolerance)||math.IsInf(tolerance,0) { return nil,fmt.Errorf("invalid arc geometry") }
+ if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0)||math.IsNaN(tolerance)||math.IsInf(tolerance,0)||tolerance<=0||maxPoints<0 { return nil,fmt.Errorf("invalid arc geometry") }
  if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil,nil}
  if rx==0||ry==0 {
   if maxPoints<1{return nil,ErrDocumentTooComplex}
@@ -275,8 +275,10 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  theta:=math.Atan2(uy,ux);delta:=angle(ux,uy,vx,vy)
  if !sweep&&delta>0{delta-=2*math.Pi};if sweep&&delta<0{delta+=2*math.Pi}
  radius:=math.Max(rx,ry)
- maxAngle:=math.Pi/8
- if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
+ // Derive the angular step from the sagitta tolerance using asin. The
+ // equivalent acos(1-tolerance/radius) loses precision when the ratio is tiny.
+ ratio:=math.Min(1,(tolerance/radius)/2)
+ maxAngle:=4*math.Asin(math.Sqrt(ratio))
  if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")};if maxAngle<=0{return nil,ErrDocumentTooComplex}
  requiredSteps:=math.Ceil(math.Abs(delta)/maxAngle)
  if math.IsNaN(requiredSteps)||math.IsInf(requiredSteps,0)||requiredSteps>4096||requiredSteps>float64(maxPoints){return nil,ErrDocumentTooComplex}
