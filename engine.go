@@ -59,12 +59,17 @@ type matrix struct { a,b,c,d,e,f float64 }
 func identity() matrix { return matrix{a:1,d:1} }
 func (m matrix) point(x,y float64) (float64,float64) { return m.a*x+m.c*y+m.e, m.b*x+m.d*y+m.f }
 func matrixMaxScale(m matrix) float64 {
-	trace:=m.a*m.a+m.b*m.b+m.c*m.c+m.d*m.d
-	det:=m.a*m.d-m.b*m.c
+	// Normalize before squaring so large but finite matrix coefficients do
+	// not overflow the singular-value calculation.
+	scale:=math.Max(math.Max(math.Abs(m.a),math.Abs(m.b)),math.Max(math.Abs(m.c),math.Abs(m.d)))
+	if math.IsNaN(scale)||math.IsInf(scale,0){return math.Inf(1)}
+	if scale==0{return 0}
+	a,b,c,d:=m.a/scale,m.b/scale,m.c/scale,m.d/scale
+	trace:=a*a+b*b+c*c+d*d
+	det:=a*d-b*c
 	disc:=math.Max(0,trace*trace-4*det*det)
 	s:=math.Sqrt(math.Max(0,(trace+math.Sqrt(disc))/2))
-	if s<1e-12||math.IsNaN(s)||math.IsInf(s,0){return 1}
-	return s
+	return scale*s
 }
 
 func (m matrix) mul(n matrix) matrix {
