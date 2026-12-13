@@ -1174,10 +1174,54 @@ func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 	} }
 }
 
+// nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
+func nestedSVGViewportMatrix(n *svgNode, parent matrix) (matrix, bool, error) {
+	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
+	widthRaw, hasWidth := n.attrs["width"]
+	heightRaw, hasHeight := n.attrs["height"]
+	width, height := number(widthRaw, 0), number(heightRaw, 0)
+	if hasWidth && width <= 0 || hasHeight && height <= 0 { return parent, false, nil }
+	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"])
+	if err != nil { return matrix{}, false, err }
+	local := matrix{a: 1, d: 1, e: x, f: y}
+	if hasViewBox {
+		if !hasWidth { width = viewWidth }
+		if !hasHeight { height = viewHeight }
+		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
+		scaleX, scaleY := width/viewWidth, height/viewHeight
+		align, mode, err := parsePreserveAspectRatio(n.attrs["preserveAspectRatio"])
+		if err != nil { return matrix{}, false, err }
+		var tx, ty float64
+		if align != "none" {
+			scale := math.Min(scaleX, scaleY)
+			if mode == "slice" { scale = math.Max(scaleX, scaleY) }
+			extraX, extraY := width-viewWidth*scale, height-viewHeight*scale
+			offsetX, offsetY := 0.0, 0.0
+			if strings.HasPrefix(align, "xMid") { offsetX = extraX/2 } else if strings.HasPrefix(align, "xMax") { offsetX = extraX }
+			if strings.HasSuffix(align, "YMid") { offsetY = extraY/2 } else if strings.HasSuffix(align, "YMax") { offsetY = extraY }
+			scaleX, scaleY = scale, scale
+			tx, ty = offsetX-viewX*scale, offsetY-viewY*scale
+		} else { tx, ty = -viewX*scaleX, -viewY*scaleY }
+		mapping := matrix{a: scaleX, d: scaleY, e: tx, f: ty}
+		local, err = multiplyFiniteMatrices(local, mapping)
+		if err != nil { return matrix{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	}
+	result, err := multiplyFiniteMatrices(parent, local)
+	if err != nil { return matrix{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	return result, true, nil
+}
+
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+	}
+	if n.name == "svg" {
+		var visible bool
+		var err error
+		m, visible, err = nestedSVGViewportMatrix(n, m)
+		if err != nil { return err }
+		if !visible { return nil }
 	}
 	s:=styleFor(n,parent)
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
