@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"encoding/base64"
 	"fmt"
 	"image"
@@ -296,10 +297,11 @@ func decodeFilterImageDataURI(uri string) (image.Image,error) {
 	if len(payload)>base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 { return nil,fmt.Errorf("SVG feImage data URI exceeds encoded size limit") }
 	data,err:=base64.StdEncoding.DecodeString(payload);if err!=nil{return nil,fmt.Errorf("invalid SVG feImage base64 data: %w",err)}
 	if len(data)>maxFilterImageDataBytes{return nil,fmt.Errorf("SVG feImage image data exceeds size limit")}
-	cfg,format,err:=image.DecodeConfig(strings.NewReader(string(data)));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image header: %w",err)}
+	cfg,format,err:=image.DecodeConfig(bytes.NewReader(data));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image header: %w",err)}
 	if format!="png"&&format!="jpeg"&&format!="gif"{return nil,fmt.Errorf("unsupported SVG feImage image format %q",format)}
+	if (mime=="image/png"&&format!="png")||(mime=="image/jpeg"&&format!="jpeg")||(mime=="image/gif"&&format!="gif"){return nil,fmt.Errorf("SVG feImage MIME type %q does not match decoded format %q",mime,format)}
 	if cfg.Width<=0||cfg.Height<=0||int64(cfg.Width)>maxFilterImagePixels/int64(cfg.Height){return nil,fmt.Errorf("SVG feImage image dimensions exceed pixel limit")}
-	img,_,err:=image.Decode(strings.NewReader(string(data)));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image: %w",err)}
+	img,_,err:=image.Decode(bytes.NewReader(data));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image: %w",err)}
 	return img,nil
 }
 
