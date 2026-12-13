@@ -1567,3 +1567,52 @@ func TestSVGFilterBlendUsesConfiguredColorInterpolation(t *testing.T) {
 		t.Fatalf("blend alpha: linearRGB=%d sRGB=%d; want both opaque", linear.A, srgb.A)
 	}
 }
+
+
+func TestSVGFilterColorMatrixUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" color-interpolation-filters="`+interpolation+`">
+				<feColorMatrix type="saturate" values="0"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(src, opts)
+		if err != nil { t.Fatalf("Render(%s): %v", interpolation, err) }
+		return img.RGBAAt(4, 4)
+	}
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	if linear.R <= srgb.R+20 {
+		t.Fatalf("linearRGB grayscale red = %d, sRGB = %d; expected linear-light luminance conversion to be brighter", linear.R, srgb.R)
+	}
+	if linear.R != linear.G || linear.G != linear.B || srgb.R != srgb.G || srgb.G != srgb.B {
+		t.Fatalf("saturation-zero output is not grayscale: linear=%#v sRGB=%#v", linear, srgb)
+	}
+}
+
+func TestSVGFilterComponentTransferUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" color-interpolation-filters="`+interpolation+`">
+				<feComponentTransfer><feFuncR type="gamma" exponent="4"/></feComponentTransfer>
+			</filter></defs>
+			<rect width="8" height="8" fill="#808080" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(src, opts)
+		if err != nil { t.Fatalf("Render(%s): %v", interpolation, err) }
+		return img.RGBAAt(4, 4)
+	}
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	if linear.R+5 >= srgb.R {
+		t.Fatalf("linearRGB gamma red = %d, sRGB = %d; expected linear-light gamma output to be darker", linear.R, srgb.R)
+	}
+	if linear.A != 255 || srgb.A != 255 {
+		t.Fatalf("component transfer alpha: linearRGB=%d sRGB=%d; want both opaque", linear.A, srgb.A)
+	}
+}
