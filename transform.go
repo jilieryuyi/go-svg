@@ -22,7 +22,9 @@ func parseTransformList(src string) (matrix,error) {
   if i>=len(src){return matrix{},fmt.Errorf("unterminated transform %s",name)}
   args,err:=transformNumbers(src[argStart:i]);if err!=nil{return matrix{},fmt.Errorf("%s: %w",name,err)}
   local,err:=makeTransform(name,args);if err!=nil{return matrix{},err}
-  result=result.mul(local);i++
+  result=result.mul(local)
+  if !result.finite() { return matrix{},fmt.Errorf("transform list produced non-finite matrix") }
+  i++
  }
  return result,nil
 }
@@ -56,11 +58,11 @@ func makeTransform(name string,v []float64)(matrix,error){
  case "scale":
   if len(v)!=1&&len(v)!=2{return matrix{},fmt.Errorf("scale expects one or two arguments")};y:=v[0];if len(v)==2{y=v[1]};return matrix{a:v[0],d:y},nil
  case "rotate":
-  if len(v)!=1&&len(v)!=3{return matrix{},fmt.Errorf("rotate expects one or three arguments")};a:=v[0]*math.Pi/180;c,s:=math.Cos(a),math.Sin(a);r:=matrix{a:c,b:s,c:-s,d:c};if len(v)==3{return matrix{a:1,d:1,e:v[1],f:v[2]}.mul(r).mul(matrix{a:1,d:1,e:-v[1],f:-v[2]}),nil};return r,nil
+  if len(v)!=1&&len(v)!=3{return matrix{},fmt.Errorf("rotate expects one or three arguments")};a:=math.Mod(v[0],360)*math.Pi/180;c,s:=math.Cos(a),math.Sin(a);r:=matrix{a:c,b:s,c:-s,d:c};if len(v)==3{return matrix{a:1,d:1,e:v[1],f:v[2]}.mul(r).mul(matrix{a:1,d:1,e:-v[1],f:-v[2]}),nil};return r,nil
  case "skewX":
-  if err:=need(1);err!=nil{return matrix{},err};return matrix{a:1,c:math.Tan(v[0]*math.Pi/180),d:1},nil
+  if err:=need(1);err!=nil{return matrix{},err};return matrix{a:1,c:math.Tan(math.Mod(v[0],180)*math.Pi/180),d:1},nil
  case "skewY":
-  if err:=need(1);err!=nil{return matrix{},err};return matrix{a:1,b:math.Tan(v[0]*math.Pi/180),d:1},nil
+  if err:=need(1);err!=nil{return matrix{},err};return matrix{a:1,b:math.Tan(math.Mod(v[0],180)*math.Pi/180),d:1},nil
  default:return matrix{},fmt.Errorf("unsupported transform function %q",name)
  }
 }
