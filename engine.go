@@ -268,7 +268,7 @@ func parseColor(s string) color.Color {
   body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
   alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
   if slash>=0 {if slash+1>=len(fields)||slash+2!=len(fields){return nil};var ok bool;alpha,ok=parseCSSAlpha(fields[slash+1]);if !ok{return nil};fields=fields[:slash]}
-  if slash<0 && len(fields)==4 {
+  if slash<0 && len(fields)==4 && name!="color" {
    if name=="hwb" { return nil }
    var ok bool;alpha,ok=parseCSSAlpha(fields[3]);if !ok{return nil};fields=fields[:3]
   }
