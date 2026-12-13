@@ -149,13 +149,13 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
 			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
@@ -173,7 +173,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if current!=nil {
@@ -185,7 +185,11 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 }
 
 
+
+func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
+
 func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64,maxPoints int) ([]pathPoint,error) {
+ if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0)||math.IsNaN(tolerance)||math.IsInf(tolerance,0) { return nil,fmt.Errorf("invalid arc geometry") }
  if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil,nil}
  if rx==0||ry==0 {
   if maxPoints<1{return nil,ErrDocumentTooComplex}
@@ -196,13 +200,16 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  xp:=cosPhi*dx+sinPhi*dy;yp:=-sinPhi*dx+cosPhi*dy
  rx,ry=math.Abs(rx),math.Abs(ry)
  lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
+ if math.IsNaN(lambda)||math.IsInf(lambda,0){return nil,fmt.Errorf("invalid arc geometry")}
  if lambda>1{scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
+ if math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rx)||math.IsNaN(ry){return nil,fmt.Errorf("invalid arc geometry")}
  num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
  den:=rx*rx*yp*yp+ry*ry*xp*xp
  coef:=0.0;if den>0{coef=math.Sqrt(math.Max(0,num/den))};if largeArc==sweep{coef=-coef}
  cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
  cx:=cosPhi*cxp-sinPhi*cyp+(start.x+end.x)/2
  cy:=sinPhi*cxp+cosPhi*cyp+(start.y+end.y)/2
+ if !finitePathPoint(pathPoint{cx,cy}) { return nil,fmt.Errorf("invalid arc geometry") }
  angle:=func(ux,uy,vx,vy float64)float64{return math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)}
  ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry;vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
  theta:=math.Atan2(uy,ux);delta:=angle(ux,uy,vx,vy)
@@ -210,11 +217,12 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  radius:=math.Max(rx,ry)
  maxAngle:=math.Pi/8
  if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
+ if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")}
  if maxAngle<1e-4{maxAngle=1e-4}
  steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1};if steps>4096{steps=4096}
  if steps>maxPoints{return nil,ErrDocumentTooComplex}
  out:=make([]pathPoint,0,steps)
- for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);out=append(out,pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y})}
+ for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);p:=pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y};if !finitePathPoint(p){return nil,fmt.Errorf("invalid arc geometry")};out=append(out,p)}
  out[len(out)-1]=end
  return out,nil
 }
