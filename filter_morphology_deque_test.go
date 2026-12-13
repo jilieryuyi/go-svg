@@ -13,8 +13,7 @@ func TestMorphologyLineWithDequeMatchesReference(t *testing.T) {
 		for radius := 0; radius <= length+2; radius++ {
 			for _, dilate := range []bool{false, true} {
 				got := make([]uint8, length)
-				deque := make([]int, length)
-				morphologyLineWithDeque(got, src, radius, dilate, deque)
+				morphologyLine(got, src, radius, dilate)
 				want := morphologyLineReference(src, radius, dilate)
 				for i := range want {
 					if got[i] != want[i] {
