@@ -67,9 +67,9 @@ func tokenizePath(data string) ([]pathToken,error) {
 		if i<len(data)&&(data[i]=='e'||data[i]=='E') {
 			i++;if i<len(data)&&(data[i]=='+'||data[i]=='-'){i++}
 			expStart:=i;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++}
-			if expStart==i{return nil,fmt.Errorf("invalid path exponent near %q",data[start:])}
+			if expStart==i{return nil,fmt.Errorf("invalid path exponent near %q",pathErrorExcerpt(data[start:]))}
 		}
-		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number %q",data[start:i])}
+		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:i]))}
 		if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{value:v})
 	}
 	return out,nil
