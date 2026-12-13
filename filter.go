@@ -533,6 +533,12 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 			for ch:=0;ch<4;ch++ { sums[ch]+=float64(src.Pix[si+ch])*weight }
 		} }
 		for ch:=0;ch<4;ch++ { if preserveAlpha&&ch==3 { dst.Pix[di+ch]=src.Pix[src.PixOffset(x,y)+3];continue };dst.Pix[di+ch]=filterByte(sums[ch]/divisor+bias*255) }
+		// image.RGBA stores premultiplied colors. Convolution kernels and bias
+		// can otherwise produce color components greater than the resulting
+		// alpha, which would violate that representation's invariant.
+		if dst.Pix[di] > dst.Pix[di+3] { dst.Pix[di] = dst.Pix[di+3] }
+		if dst.Pix[di+1] > dst.Pix[di+3] { dst.Pix[di+1] = dst.Pix[di+3] }
+		if dst.Pix[di+2] > dst.Pix[di+3] { dst.Pix[di+2] = dst.Pix[di+3] }
 	} }
 }
 
