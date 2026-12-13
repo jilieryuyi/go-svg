@@ -151,9 +151,9 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 }
 
  // radialGradientRayHit returns the larger positive intersection of the
- // focal-to-sample ray with the radial gradient circle. Normalization keeps
- // coefficient and discriminant calculations bounded for extreme coordinates.
- func radialGradientRayHit(dx, dy, fcx, fcy, radius float64) (float64, bool) {
+// focal-to-sample ray with the radial gradient circle. Normalization keeps
+// coefficient and discriminant calculations bounded for extreme coordinates.
+func radialGradientRayHit(dx, dy, fcx, fcy, radius float64) (float64, bool) {
 	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) ||
 		!finiteMatrixValue(fcx) || !finiteMatrixValue(fcy) ||
 		!finiteMatrixValue(radius) || radius <= 0 {
