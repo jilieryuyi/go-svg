@@ -336,3 +336,31 @@ func TestArcToPointsRejectsInvalidToleranceAndBudget(t *testing.T) {
 		})
 	}
 }
+
+
+// TestParsePathRejectsOverflowAcrossRelativeCommandFamilies ensures every
+// relative command family rejects finite operands whose accumulated endpoint
+// is outside the float64 range.
+func TestParsePathRejectsOverflowAcrossRelativeCommandFamilies(t *testing.T) {
+	for _, data := range []string{
+		"M1.7e308 0 h1.7e308",
+		"M1.7e308 0 m1.7e308 0",
+		"M1.7e308 0 a1 1 0 0 1 1.7e308 0",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := parsePath(data); err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly accepted coordinate overflow", data)
+			}
+		})
+	}
+}
+
+// TestReflectPathControlPointReportsOverflow verifies that reflection does not
+// silently turn an unrepresentable control point into a finite-looking value.
+func TestReflectPathControlPointReportsOverflow(t *testing.T) {
+	const large = 1.7e308
+	got := reflectPathControlPoint(pathPoint{x: large, y: 0}, pathPoint{x: -large, y: 0})
+	if finitePathPoint(got) {
+		t.Fatalf("reflection unexpectedly remained finite: %#v", got)
+	}
+}
