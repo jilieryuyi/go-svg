@@ -140,3 +140,28 @@ func TestCSSImportantPreservesPaintInheritanceKeywords(t *testing.T) {
 		t.Fatalf("stroke = %#v, want nil for initial", got.stroke)
 	}
 }
+
+func TestCSSOpacityInitialAndInheritanceSemantics(t *testing.T) {
+	parent := svgStyle{opacity: 0.4, fillOpacity: 0.3, strokeOpacity: 0.6, strokeWidth: 5}
+	t.Run("unset opacity resets non-inherited property", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "opacity: unset"}}
+		got := styleFor(n, parent)
+		if got.opacity != 1 {
+			t.Fatalf("opacity = %v, want 1 for unset", got.opacity)
+		}
+	})
+	t.Run("inherit opacity uses parent value", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "opacity: inherit"}}
+		got := styleFor(n, parent)
+		if got.opacity != parent.opacity {
+			t.Fatalf("opacity = %v, want inherited value %v", got.opacity, parent.opacity)
+		}
+	})
+	t.Run("initial resets inherited paint properties", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "fill-opacity: initial; stroke-opacity: initial; stroke-width: initial"}}
+		got := styleFor(n, parent)
+		if got.fillOpacity != 1 || got.strokeOpacity != 1 || got.strokeWidth != 1 {
+			t.Fatalf("initial values = fill-opacity %v, stroke-opacity %v, stroke-width %v; want all 1", got.fillOpacity, got.strokeOpacity, got.strokeWidth)
+		}
+	})
+}
