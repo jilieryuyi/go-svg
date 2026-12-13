@@ -53,7 +53,7 @@ func FuzzParseTransformListIsDeterministicAndFinite(f *testing.F) {
 
 func TestTransformFunctionBudgetAcceptsWhitespaceAndCommaSeparators(t *testing.T) {
 	for _, separator := range []string{" ", ","} {
-		input := strings.TrimSpace(strings.Repeat("translate(0)"+separator, maxSVGTransformFunctions))
+		input := strings.Repeat("translate(0)"+separator, maxSVGTransformFunctions-1) + "translate(0)"
 		if _, err := parseTransformList(input); err != nil {
 			t.Fatalf("parseTransformList() rejected %d functions separated by %q: %v", maxSVGTransformFunctions, separator, err)
 		}
