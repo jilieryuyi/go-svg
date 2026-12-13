@@ -1,8 +1,6 @@
 package svg2image
 
-import (
-	"testing"
-)
+import "testing"
 
 func TestMorphologyLineWithDequeMatchesReference(t *testing.T) {
 	for length := 0; length <= 64; length++ {
@@ -14,21 +12,16 @@ func TestMorphologyLineWithDequeMatchesReference(t *testing.T) {
 
 		for radius := 0; radius <= length+2; radius++ {
 			for _, dilate := range []bool{false, true} {
-				name := "erode"
-				if dilate {
-					name = "dilate"
-				}
-				t.Run(name+"/length="+itoaMorphology(length)+"/radius="+itoaMorphology(radius), func(t *testing.T) {
-					got := make([]uint8, length)
-					deque := make([]int, length)
-					morphologyLineWithDeque(got, src, radius, dilate, deque)
-					want := morphologyLineReference(src, radius, dilate)
-					for i := range want {
-						if got[i] != want[i] {
-							t.Fatalf("output[%d] = %d, want %d (src=%v radius=%d dilate=%t)", i, got[i], want[i], src, radius, dilate)
-						}
+				got := make([]uint8, length)
+				deque := make([]int, length)
+				morphologyLineWithDeque(got, src, radius, dilate, deque)
+				want := morphologyLineReference(src, radius, dilate)
+				for i := range want {
+					if got[i] != want[i] {
+						t.Fatalf("dilate=%t length=%d radius=%d output[%d]=%d, want %d (src=%v)",
+							dilate, length, radius, i, got[i], want[i], src)
 					}
-				})
+				}
 			}
 		}
 	}
@@ -60,18 +53,4 @@ func morphologyLineReference(src []uint8, radius int, dilate bool) []uint8 {
 		dst[i] = value
 	}
 	return dst
-}
-
-func itoaMorphology(value int) string {
-	if value == 0 {
-		return "0"
-	}
-	var digits [20]byte
-	i := len(digits)
-	for value > 0 {
-		i--
-		digits[i] = byte('0' + value%10)
-		value /= 10
-	}
-	return string(digits[i:])
 }
