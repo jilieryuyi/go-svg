@@ -75,9 +75,23 @@ func midpoint(a, b float64) float64 { return a*0.5 + b*0.5 }
 func halfDifference(a, b float64) float64 { return a*0.5 - b*0.5 }
 
 func pointLineDistance(p,a,b pathPoint) float64 {
- dx,dy:=b.x-a.x,b.y-a.y
- if dx==0&&dy==0{return math.Hypot(p.x-a.x,p.y-a.y)}
- return math.Abs(dy*p.x-dx*p.y+b.x*a.y-b.y*a.x)/math.Hypot(dx,dy)
+	// Normalize coordinates before subtracting and taking the cross product.
+	// This avoids NaN from Inf/Inf when finite, very large coordinates are
+	// supplied by an SVG path.
+	scale := math.Max(math.Max(math.Abs(p.x), math.Abs(p.y)),
+		math.Max(math.Max(math.Abs(a.x), math.Abs(a.y)), math.Max(math.Abs(b.x), math.Abs(b.y))))
+	if scale == 0 {
+		return 0
+	}
+	px, py := p.x/scale, p.y/scale
+	ax, ay := a.x/scale, a.y/scale
+	bx, by := b.x/scale, b.y/scale
+	dx, dy := bx-ax, by-ay
+	if dx == 0 && dy == 0 {
+		return math.Hypot(px-ax, py-ay) * scale
+	}
+	distance := math.Abs(dx*(py-ay)-dy*(px-ax)) / math.Hypot(dx, dy)
+	return distance * scale
 }
 
 func flattenCubic(out *[]pathPoint,p0,p1,p2,p3 pathPoint,tolerance float64,depth,maxPoints int) error {
