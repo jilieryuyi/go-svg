@@ -268,6 +268,59 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
 
+// correctArcRadii applies the SVG endpoint-to-center radii correction.
+// The direct hypot path preserves precision for ordinary inputs. If a ratio
+// overflows even though the corrected radii are representable, the logarithmic
+// fallback computes rx*lambda and ry*lambda without materializing lambda.
+func correctArcRadii(xp, yp, rx, ry float64) (float64, float64, error) {
+	if !finitePositive(rx) || !finitePositive(ry) ||
+		math.IsNaN(xp) || math.IsInf(xp, 0) ||
+		math.IsNaN(yp) || math.IsInf(yp, 0) {
+		return 0, 0, fmt.Errorf("invalid arc radii")
+	}
+
+	lambda := math.Hypot(xp/rx, yp/ry)
+	if !math.IsInf(lambda, 0) && !math.IsNaN(lambda) {
+		if lambda > 1 {
+			rx *= lambda
+			ry *= lambda
+		}
+		if finitePositive(rx) && finitePositive(ry) {
+			return rx, ry, nil
+		}
+		return 0, 0, fmt.Errorf("invalid corrected arc radii")
+	}
+
+	logRatio := func(value, radius float64) float64 {
+		if value == 0 {
+			return math.Inf(-1)
+		}
+		return math.Log(math.Abs(value)) - math.Log(radius)
+	}
+	logX, logY := logRatio(xp, rx), logRatio(yp, ry)
+	maxLog := math.Max(logX, logY)
+	if math.IsInf(maxLog, -1) || math.IsNaN(maxLog) {
+		return 0, 0, fmt.Errorf("invalid arc radii")
+	}
+	// log(hypot(exp(logX), exp(logY))) remains finite even when
+	// either unscaled quotient is larger than the float64 range.
+	sum := math.Exp(2*(logX-maxLog)) + math.Exp(2*(logY-maxLog))
+	logLambda := maxLog + 0.5*math.Log(sum)
+	if logLambda <= 0 {
+		return rx, ry, nil
+	}
+	correctedRX := math.Exp(math.Log(rx) + logLambda)
+	correctedRY := math.Exp(math.Log(ry) + logLambda)
+	if !finitePositive(correctedRX) || !finitePositive(correctedRY) {
+		return 0, 0, fmt.Errorf("invalid corrected arc radii")
+	}
+	return correctedRX, correctedRY, nil
+}
+
+func finitePositive(value float64) bool {
+	return value > 0 && !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
 	if !finitePathPoint(start) || !finitePathPoint(end) ||
 		math.IsNaN(rx) || math.IsInf(rx, 0) ||
@@ -304,17 +357,11 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	if rxn == 0 || ryn == 0 {
 		return nil, fmt.Errorf("invalid arc geometry")
 	}
-	lambda := math.Hypot(xpn/rxn, ypn/ryn)
-	if math.IsNaN(lambda) || math.IsInf(lambda, 0) {
+	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xpn, ypn, rxn, ryn)
+	if correctionErr != nil {
 		return nil, fmt.Errorf("invalid arc geometry")
 	}
-	if lambda > 1 {
-		rxn *= lambda
-		ryn *= lambda
-	}
-	if math.IsNaN(rxn) || math.IsInf(rxn, 0) || math.IsNaN(ryn) || math.IsInf(ryn, 0) {
-		return nil, fmt.Errorf("invalid arc geometry")
-	}
+	rxn, ryn = rxCorrected, ryCorrected
 
 	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
 	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
@@ -617,17 +664,11 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	if rxn == 0 || ryn == 0 {
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
-	lambda := math.Hypot(xpn/rxn, ypn/ryn)
-	if math.IsNaN(lambda) || math.IsInf(lambda, 0) {
+	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xpn, ypn, rxn, ryn)
+	if correctionErr != nil {
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
-	if lambda > 1 {
-		rxn *= lambda
-		ryn *= lambda
-	}
-	if math.IsInf(rxn, 0) || math.IsInf(ryn, 0) {
-		return fmt.Errorf("invalid arc bounds geometry")
-	}
+	rxn, ryn = rxCorrected, ryCorrected
 
 	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
 	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
