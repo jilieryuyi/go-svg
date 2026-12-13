@@ -87,6 +87,14 @@ func matrixMaxScale(m matrix) float64 {
 	singular := (math.Hypot(a+d, b-c) + math.Hypot(a-d, b+c)) / 2
 	return scale * singular
 }
+func multiplyFiniteMatrices(m, n matrix) (matrix, error) {
+	result := m.mul(n)
+	if !result.finite() {
+		return matrix{}, fmt.Errorf("transform composition produced non-finite matrix")
+	}
+	return result, nil
+}
+
 func (m matrix) mul(n matrix) matrix {
 	return matrix{
 		a: math.FMA(m.a, n.a, m.c*n.b),
@@ -1029,6 +1037,7 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
 		ref:=parseGradientReference(filterRaw)
@@ -1136,7 +1145,8 @@ func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
-		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local)
+		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 	}
 	s:=styleFor(n,parent)
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
@@ -1231,7 +1241,10 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
-	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};m=m.mul(local) }
+	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" {
+		local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+	}
 	gradients:=parseGradients(root)
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
