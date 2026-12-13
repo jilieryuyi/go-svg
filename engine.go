@@ -743,7 +743,10 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    // spinning forever or allocating an unbounded number of dash fragments.
    if !(nextPos>pos){return nil}
    t0,t1:=pos/length,nextPos/length
-   p0:=pathPoint{a.x+dx*t0,a.y+dy*t0};p1:=pathPoint{a.x+dx*t1,a.y+dy*t1}
+   p0:=a
+   if pos>0{p0=pathPoint{a.x+dx*t0,a.y+dy*t0}}
+   p1:=b
+   if nextPos<length{p1=pathPoint{a.x+dx*t1,a.y+dy*t1}}
    if on{if len(current)==0{current=[]pathPoint{p0}} else if current[len(current)-1] != p0{current=append(current,p0)};current=append(current,p1)}
    pos=nextPos;remain-=step
   }
