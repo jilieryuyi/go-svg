@@ -285,6 +285,30 @@ func TestSVGFilterColorMatrixRejectsInvalidParameters(t *testing.T) {
 }
 
 
+func TestComponentTransferTableAndDiscreteBoundaries(t *testing.T) {
+	tests := []struct {
+		name string
+		fn componentTransferFunction
+		input float64
+		want float64
+	}{
+		{name: "table start", fn: componentTransferFunction{kind: "table", values: []float64{0.2, 0.6, 1}}, input: 0, want: 0.2},
+		{name: "table midpoint interpolation", fn: componentTransferFunction{kind: "table", values: []float64{0, 0.5, 1}}, input: 0.25, want: 0.25},
+		{name: "table end", fn: componentTransferFunction{kind: "table", values: []float64{0, 0.5, 1}}, input: 1, want: 1},
+		{name: "single table value", fn: componentTransferFunction{kind: "table", values: []float64{0.75}}, input: 0.4, want: 0.75},
+		{name: "discrete first bin", fn: componentTransferFunction{kind: "discrete", values: []float64{0.1, 0.5, 0.9}}, input: 0, want: 0.1},
+		{name: "discrete bin boundary", fn: componentTransferFunction{kind: "discrete", values: []float64{0.1, 0.5, 0.9}}, input: 1.0 / 3, want: 0.5},
+		{name: "discrete final endpoint", fn: componentTransferFunction{kind: "discrete", values: []float64{0.1, 0.5, 0.9}}, input: 1, want: 0.9},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.fn.apply(tt.input); math.Abs(got-tt.want) > 1e-12 {
+				t.Fatalf("apply(%v) = %v, want %v", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterComponentTransferLinearAndGamma(t *testing.T) {
 	for _, tc := range []struct{name, primitive, want string}{
 		{"linear", `<feFuncR type="linear" slope="0" intercept="0.25"/>`, "64"},
