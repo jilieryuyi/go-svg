@@ -390,13 +390,13 @@ func exactPathBounds(data string) (floatBounds,error) {
 			if relative{y+=v[0]}else{y=v[0]};bounds.addPoint(x,y)
 		case 'C','S':
 			p0:=pathPoint{x,y};p1:=pathPoint{x,y}
-			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y
-			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y}
+			if op=='C' {p1=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y
+			} else {if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}};p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);if !finitePathPoint(p1)||!finitePathPoint(p2)||!finitePathPoint(p3){return bounds,fmt.Errorf("invalid path bounds geometry")};addCubicExtremaBounds(&bounds,p0,p1,p2,p3);lastC=p2;x,y=p3.x,p3.y}
 			lastWasC=true;lastWasQ=false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
-			addQuadraticExtremaBounds(&bounds,p0,p1,p2);x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
+			if !finitePathPoint(p1)||!finitePathPoint(p2){return bounds,fmt.Errorf("invalid path bounds geometry")};addQuadraticExtremaBounds(&bounds,p0,p1,p2);x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		case 'A':
 			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
