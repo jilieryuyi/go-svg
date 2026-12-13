@@ -445,3 +445,38 @@ func TestLuminanceMaskUsesLinearRGB(t *testing.T) {
 		t.Fatalf("50%% gray linear luminance alpha = %d, want approximately 55", got.A)
 	}
 }
+
+func TestMaskComposesWithGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask></defs>
+		<g opacity="0.5" mask="url(#m)"><rect width="8" height="8" fill="red"/></g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 55 || got.A > 72 {
+		t.Fatalf("mask and group opacity pixel = %#v, want red with about 25%% alpha", got)
+	}
+}
+
+func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<mask id="outer" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask>
+			<mask id="inner" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask>
+		</defs>
+		<rect width="8" height="8" fill="blue" mask="url(#outer)">
+			<rect width="8" height="8" fill="white" mask="url(#inner)"/>
+		</rect>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.B < 240 || got.A < 55 || got.A > 72 {
+		t.Fatalf("nested mask pixel = %#v, want approximately 25%% alpha", got)
+	}
+}
