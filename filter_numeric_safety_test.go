@@ -113,3 +113,28 @@ func TestSVGFilterPrimitiveRegionReturnsEmptyForDisjointFilterRegion(t *testing.
 		t.Fatalf("disjoint filter region = %v, want empty", got)
 	}
 }
+
+
+func TestSVGFilterPrimitiveRegionRejectsNilNodes(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
+	tests := []struct {
+		name string
+		target, filter, primitive *svgNode
+	}{
+		{name: "target", target: nil, filter: filter, primitive: primitive},
+		{name: "filter", target: target, filter: nil, primitive: primitive},
+		{name: "primitive", target: target, filter: filter, primitive: nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := svgFilterPrimitiveRegion(viewport, viewport, tt.target, tt.filter, tt.primitive, identity(), nil); err == nil {
+				t.Fatalf("nil %s node was accepted", tt.name)
+			}
+		})
+	}
+}
