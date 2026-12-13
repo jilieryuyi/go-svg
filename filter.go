@@ -71,6 +71,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feTurbulence":
+			cfg, e := parseTurbulence(p, dst.Bounds())
+			if e != nil { return e }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			renderTurbulence(out, cfg)
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
 			if e != nil { return e }
@@ -230,6 +235,47 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
+
+
+type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
+func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,error){
+	fields:=strings.Fields(strings.ReplaceAll(strings.TrimSpace(node.attrs["baseFrequency"]),","," "))
+	if len(fields)==0||len(fields)>2{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}
+	fx,err:=strconv.ParseFloat(fields[0],64);if err!=nil||math.IsNaN(fx)||math.IsInf(fx,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}
+	fy:=fx;if len(fields)==2{fy,err=strconv.ParseFloat(fields[1],64);if err!=nil||math.IsNaN(fy)||math.IsInf(fy,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}}
+	if fx<0||fy<0||fx>4||fy>4{return turbulenceConfig{},fmt.Errorf("SVG feTurbulence baseFrequency outside supported range")}
+	octaves:=1;if raw:=strings.TrimSpace(node.attrs["numOctaves"]);raw!=""{octaves,err=strconv.Atoi(raw);if err!=nil||octaves<1||octaves>8{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence numOctaves")}}
+	seed:=float64(0);if raw:=strings.TrimSpace(node.attrs["seed"]);raw!=""{seed,err=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(seed)||math.IsInf(seed,0)||math.Abs(seed)>1e9{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence seed")}}
+	typeName:=strings.TrimSpace(node.attrs["type"]);if typeName==""{typeName="turbulence"};if typeName!="turbulence"&&typeName!="fractalNoise"{return turbulenceConfig{},fmt.Errorf("unsupported SVG feTurbulence type %q",typeName)}
+	stitch:=strings.TrimSpace(node.attrs["stitchTiles"]);if stitch!=""&&stitch!="stitch"&&stitch!="noStitch"{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence stitchTiles")}
+	if bounds.Empty(){return turbulenceConfig{},fmt.Errorf("empty SVG feTurbulence bounds")}
+	return turbulenceConfig{fx,fy,octaves,int64(seed),typeName=="fractalNoise"},nil
+}
+func turbulencePermutation(seed int64)[512]uint8{
+	var p [512]uint8;var base [256]uint8
+	for i:=range base{base[i]=uint8(i)}
+	state:=uint64(seed)+0x9e3779b97f4a7c15
+	next:=func()uint64{state^=state>>12;state^=state<<25;state^=state>>27;return state*2685821657736338717}
+	for i:=255;i>0;i--{j:=int(next()%uint64(i+1));base[i],base[j]=base[j],base[i]}
+	for i:=range p{p[i]=base[i&255]};return p
+}
+func turbulenceNoise(x,y float64,p *[512]uint8)float64{
+	floorX,floorY:=math.Floor(x),math.Floor(y);xi,yi:=int(floorX)&255,int(floorY)&255;xf,yf:=x-floorX,y-floorY
+	fade:=func(t float64)float64{return t*t*t*(t*(t*6-15)+10)}
+	grad:=func(hash int,x,y float64)float64{switch hash&7{case 0:return x+y;case 1:return -x+y;case 2:return x-y;case 3:return -x-y;case 4:return x;case 5:return -x;case 6:return y;default:return -y}}
+	u,v:=fade(xf),fade(yf);aa:=int(p[int(p[xi])+yi]);ab:=int(p[int(p[xi])+yi+1]);ba:=int(p[int(p[xi+1])+yi]);bb:=int(p[int(p[xi+1])+yi+1])
+	lerp:=func(a,b,t float64)float64{return a+(b-a)*t}
+	return lerp(lerp(grad(aa,xf,yf),grad(ba,xf-1,yf),u),lerp(grad(ab,xf,yf-1),grad(bb,xf-1,yf-1),u),v)*0.5+0.5
+}
+func renderTurbulence(dst *image.RGBA,cfg turbulenceConfig){
+	b:=dst.Bounds();perms:=[4][512]uint8{}
+	for ch:=0;ch<4;ch++{perms[ch]=turbulencePermutation(cfg.seed+int64(ch)*1013)}
+	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{i:=dst.PixOffset(x,y);for ch:=0;ch<3;ch++{
+		fx,fy:=cfg.frequencyX,cfg.frequencyY;amplitude,total:=1.0,0.0;sum:=0.0
+		for octave:=0;octave<cfg.octaves;octave++{n:=turbulenceNoise(float64(x)*fx,float64(y)*fy,&perms[ch]);if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2}
+		value:=sum/total;if cfg.fractal{value=value*0.5+0.5};dst.Pix[i+ch]=filterByte(value*255)
+	};dst.Pix[i+3]=255}}}
+}
 
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
 	parseOrder := func() (int,int,error) {
