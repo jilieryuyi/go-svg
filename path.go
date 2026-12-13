@@ -529,7 +529,9 @@ func exactPathBounds(data string) (floatBounds,error) {
 		count:=0
 		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':count=7;default:return bounds,fmt.Errorf("unsupported path command %q",command)}
 		if i+count>len(tokens){return bounds,fmt.Errorf("incomplete %c path command",command)}
-		v:=make([]float64,count);for j:=0;j<count;j++ {if tokens[i+j].isCommand{return bounds,fmt.Errorf("incomplete %c path command",command)};v[j]=tokens[i+j].value};i+=count
+		var values [7]float64
+		v:=values[:count]
+		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return bounds,fmt.Errorf("incomplete %c path command",command)};v[j]=tokens[i+j].value};i+=count
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		switch op {
 		case 'M':
@@ -653,7 +655,7 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 		delta += 2 * math.Pi
 	}
 
-	candidates := []float64{
+	candidates := [4]float64{
 		math.Atan2(-sp*ryn, cp*rxn),
 		math.Atan2(-sp*ryn, cp*rxn) + math.Pi,
 		math.Atan2(ryn*cp, rxn*sp),
