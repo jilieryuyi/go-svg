@@ -53,3 +53,23 @@ func TestMatrixFiniteRejectsNonFiniteComponents(t *testing.T) {
 		t.Fatal("matrix with infinite translation should not be finite")
 	}
 }
+
+func TestMultiplyFiniteMatricesRejectsNestedOverflow(t *testing.T) {
+	parent := matrix{a: 1e308, d: 1}
+	child := matrix{a: 2, d: 1}
+	if got, err := multiplyFiniteMatrices(parent, child); err == nil {
+		t.Fatalf("multiplyFiniteMatrices() = %#v, want overflow error", got)
+	}
+}
+
+func TestMultiplyFiniteMatricesAcceptsFiniteComposition(t *testing.T) {
+	parent := matrix{a: 2, d: 3, e: 4, f: 5}
+	child := matrix{a: 7, d: 11, e: 13, f: 17}
+	got, err := multiplyFiniteMatrices(parent, child)
+	if err != nil {
+		t.Fatalf("multiplyFiniteMatrices() error = %v", err)
+	}
+	if !got.finite() || got.a != 14 || got.d != 33 || got.e != 30 || got.f != 56 {
+		t.Fatalf("unexpected composed matrix: %#v", got)
+	}
+}
