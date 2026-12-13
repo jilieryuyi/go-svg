@@ -68,3 +68,21 @@ func TestClipPathIgnoresStrokeGeometry(t *testing.T) {
 	if edge.A!=0{t.Fatalf("clip stroke must not expand clipping geometry: %#v",edge)}
 	if center.A!=0{t.Fatalf("fill=none clip geometry should not paint: %#v",center)}
 }
+
+func TestNestedClipPathsIntersect(t *testing.T) {
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 30 20">
+ <defs>
+  <clipPath id="outer"><rect x="0" y="0" width="20" height="20" clip-path="url(#inner)"/></clipPath>
+  <clipPath id="inner"><rect x="10" y="0" width="20" height="20"/></clipPath>
+ </defs>
+ <rect width="30" height="20" fill="red" clip-path="url(#outer)"/>
+ </svg>`)
+ opts:=DefaultOptions();opts.Width=30;opts.Height=20
+ img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+ left:=color.NRGBAModel.Convert(img.At(5,10)).(color.NRGBA)
+ overlap:=color.NRGBAModel.Convert(img.At(15,10)).(color.NRGBA)
+ right:=color.NRGBAModel.Convert(img.At(25,10)).(color.NRGBA)
+ if left.A!=0{t.Fatalf("outside nested clip intersection should be transparent: %#v",left)}
+ if overlap.R<200||overlap.A<200{t.Fatalf("nested clip intersection should remain painted: %#v",overlap)}
+ if right.A!=0{t.Fatalf("outside outer clip should be transparent: %#v",right)}
+}
