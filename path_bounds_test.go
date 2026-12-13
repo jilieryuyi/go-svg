@@ -294,3 +294,78 @@ func TestExactPathBoundsKeepsDisconnectedSubpathExtrema(t *testing.T) {
 	assertNear(t, bounds.maxX, 220)
 	assertNear(t, bounds.maxY, 15)
 }
+
+
+// TestExactArcBoundsContainFlattenedArcsAcrossFlags checks that analytic arc
+// extrema enclose the renderer's independently flattened arc for every
+// large-arc/sweep combination and for rotated ellipses.
+func TestExactArcBoundsContainFlattenedArcsAcrossFlags(t *testing.T) {
+	cases := []struct {
+		name string
+		start, end pathPoint
+		rx, ry, rotation float64
+	}{
+		{name: "unrotated ellipse", start: pathPoint{-7, 3}, end: pathPoint{31, 19}, rx: 28, ry: 13, rotation: 0},
+		{name: "rotated ellipse", start: pathPoint{4, -9}, end: pathPoint{38, 17}, rx: 30, ry: 12, rotation: 37},
+		{name: "negative rotation", start: pathPoint{-25, 11}, end: pathPoint{8, -16}, rx: 24, ry: 19, rotation: -123},
+		{name: "large coordinate offset", start: pathPoint{1e9, -1e9}, end: pathPoint{1e9 + 40, -1e9 + 20}, rx: 35, ry: 18, rotation: 71},
+	}
+	for _, tc := range cases {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				name := tc.name
+				if largeArc { name += "/large" } else { name += "/small" }
+				if sweep { name += "/sweep" } else { name += "/reverse" }
+				t.Run(name, func(t *testing.T) {
+					var bounds floatBounds
+					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry, tc.rotation, largeArc, sweep); err != nil {
+						t.Fatalf("exactArcBounds() error = %v", err)
+					}
+					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry, tc.rotation, largeArc, sweep, 1e-4, 1<<16)
+					if err != nil {
+						t.Fatalf("arcToPoints() error = %v", err)
+					}
+					if !bounds.valid || len(points) == 0 {
+						t.Fatalf("invalid bounds or empty flattened arc: bounds=%#v points=%d", bounds, len(points))
+					}
+					scale := math.Max(1, math.Max(math.Abs(tc.start.x), math.Max(math.Abs(tc.start.y), math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)))))
+					margin := scale*2e-12 + 1e-8
+					for i, p := range points {
+						if p.x < bounds.minX-margin || p.x > bounds.maxX+margin ||
+							p.y < bounds.minY-margin || p.y > bounds.maxY+margin {
+							t.Fatalf("arc point %d %#v outside exact bounds %#v (margin %g)", i, p, bounds, margin)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// TestExactArcBoundsDegenerateCases confirms zero-radius and coincident-endpoint
+// SVG arcs contribute only their actual endpoint geometry.
+func TestExactArcBoundsDegenerateCases(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		start, end pathPoint
+		rx, ry float64
+	}{
+		{name: "zero x radius", start: pathPoint{2, 3}, end: pathPoint{12, 13}, rx: 0, ry: 8},
+		{name: "zero y radius", start: pathPoint{2, 3}, end: pathPoint{12, 13}, rx: 8, ry: 0},
+		{name: "same endpoint", start: pathPoint{2, 3}, end: pathPoint{2, 3}, rx: 8, ry: 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var bounds floatBounds
+			if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry, 45, true, true); err != nil {
+				t.Fatalf("exactArcBounds() error = %v", err)
+			}
+			if !bounds.valid {
+				t.Fatal("exactArcBounds() returned invalid bounds")
+			}
+			assertNear(t, bounds.minX, math.Min(tc.start.x, tc.end.x))
+			assertNear(t, bounds.minY, math.Min(tc.start.y, tc.end.y))
+			assertNear(t, bounds.maxX, math.Max(tc.start.x, tc.end.x))
+			assertNear(t, bounds.maxY, math.Max(tc.start.y, tc.end.y))
+		})
+	}
+}
