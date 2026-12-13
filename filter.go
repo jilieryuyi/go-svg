@@ -457,13 +457,17 @@ func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChan
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			di := dst.PixOffset(x, y)
-			if !image.Pt(x, y).In(mapBounds) {
-				clear(dst.Pix[di : di+4])
-				continue
+			// Filter inputs are transparent outside their image bounds. Their
+			// unpremultiplied color channels are therefore zero, not a reason to
+			// skip displacement or clear the destination unconditionally.
+			var mapR, mapG, mapB, mapA uint8
+			if image.Pt(x, y).In(mapBounds) {
+				mi := mapImage.PixOffset(x, y)
+				mapR, mapG, mapB, mapA = mapImage.Pix[mi], mapImage.Pix[mi+1], mapImage.Pix[mi+2], mapImage.Pix[mi+3]
 			}
-			mi := mapImage.PixOffset(x, y)
-			dx := scale * (float64(mapImage.Pix[mi+xChannel])/255 - 0.5)
-			dy := scale * (float64(mapImage.Pix[mi+yChannel])/255 - 0.5)
+			channels := [4]uint8{mapR, mapG, mapB, mapA}
+			dx := scale * (float64(channels[xChannel])/255 - 0.5)
+			dy := scale * (float64(channels[yChannel])/255 - 0.5)
 			sampleFilterBilinear(dst, x, y, source, float64(x)+dx, float64(y)+dy)
 		}
 	}
