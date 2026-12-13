@@ -125,6 +125,11 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 		// SVG defines a zero-radius radial gradient as the final stop color.
 		if g.r == 0 { return g.stops[len(g.stops)-1].col }
 	}
+	// A zero-length linear gradient is also a solid final-stop paint.
+	// Resolve it before matrix inversion: no coordinate mapping is needed.
+	if g.kind!="radialGradient" && g.x1==g.x2 && g.y1==g.y2 {
+		return g.stops[len(g.stops)-1].col
+	}
 	base:=m
 	if g.units=="objectBoundingBox" {
 		w,h:=float64(bounds.Dx()),float64(bounds.Dy());if w==0||h==0{return nil}
@@ -145,10 +150,6 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
 		if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
 	} else {
-		// SVG defines a zero-length linear gradient as its final stop color.
-		if x1 == x2 && y1 == y2 {
-			return g.stops[len(g.stops)-1].col
-		}
 		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
