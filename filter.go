@@ -17,26 +17,36 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if len(budget.filterStack)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
-	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err}
+	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
 	for k,v:=range n.attrs {if k!="filter"{clone.attrs[k]=v}}
 	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
 	if err:=renderNode(source,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 
-	surfaces:=[]*image.RGBA{source}
-	releases:=[]func(){releaseSource}
+	surfaces:=0
+	releases:=make([]func(),0,32)
 	defer func(){for i:=len(releases)-1;i>=0;i--{releases[i]()}}()
 	results:=map[string]*image.RGBA{}
 	current:=source
+	var sourceAlpha *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
 		if name==""||name=="SourceGraphic"{return source,nil}
+		if name=="SourceAlpha" {
+			if sourceAlpha!=nil{return sourceAlpha,nil}
+			var release func()
+			var allocErr error
+			sourceAlpha,release,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return nil,allocErr}
+			for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++{for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++{si,di:=source.PixOffset(x,y),sourceAlpha.PixOffset(x,y);sourceAlpha.Pix[di+3]=source.Pix[si+3]}}
+			releases=append(releases,release)
+			return sourceAlpha,nil
+		}
 		if img:=results[name];img!=nil{return img,nil}
 		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
 	}
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"{continue}
-		if len(surfaces)>=33{return ErrDocumentTooComplex}
+		if surfaces>=32{return ErrDocumentTooComplex}
 		var in1 *image.RGBA
 		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
 		var out *image.RGBA
@@ -90,7 +100,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
-		surfaces=append(surfaces,out);releases=append(releases,release);current=out
+		surfaces++;releases=append(releases,release);current=out
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
 	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++{for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++{
