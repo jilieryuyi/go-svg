@@ -105,6 +105,11 @@ func TestCSSImportantPriorityIsSharedAcrossProperties(t *testing.T) {
 				if got != tc.want { t.Fatalf("visibility = %q, want %q", got, tc.want) }
 				return
 			}
+			if tc.name == "clip path important none" {
+				got, ok := styleProperty(n, "clip-path")
+				if !ok || got != "none" { t.Fatalf("clip-path = %q, %v; want none, true", got, ok) }
+				return
+			}
 			if got := nodeProperty(n, "mask"); got != tc.want {
 				t.Fatalf("nodeProperty(mask) = %q, want %q", got, tc.want)
 			}
