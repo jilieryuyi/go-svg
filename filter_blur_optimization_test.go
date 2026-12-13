@@ -118,3 +118,23 @@ func TestOffsetRGBAUsesDestinationBoundsAfterTranslation(t *testing.T) {
 		t.Fatalf("translated second pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestOffsetRGBARejectsExtremeIntegerOffsetsWithoutWrapping(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 255, 255
+	}
+	for _, offset := range [][2]int{{minInt, 0}, {maxInt, 0}, {0, minInt}, {0, maxInt}} {
+		clear(dst.Pix)
+		offsetRGBA(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; expected transparent output", offset, i, value)
+			}
+		}
+	}
+}
