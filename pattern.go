@@ -36,27 +36,29 @@ func (p *svgPattern) sample(x, y float64, _ image.Rectangle, m matrix) color.Col
 	return p.tile.At(px, py)
 }
 
-func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode) *svgPattern {
+func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
 	if node == nil || node.attrs["patternUnits"] != "userSpaceOnUse" {
-		return nil
+		return nil, nil
 	}
 	if units := node.attrs["patternContentUnits"]; units != "" && units != "userSpaceOnUse" {
-		return nil
+		return nil, nil
 	}
 	if node.attrs["viewBox"] != "" {
-		return nil
+		return nil, nil
 	}
 	x, y := number(node.attrs["x"], 0), number(node.attrs["y"], 0)
 	w, h := number(node.attrs["width"], 0), number(node.attrs["height"], 0)
 	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
-		return nil
+		return nil, nil
 	}
 	const rasterScale = 4.0
 	pw, ph := int(math.Ceil(w*rasterScale)), int(math.Ceil(h*rasterScale))
 	if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
-		return nil
+		return nil, nil
 	}
-	p := &svgPattern{x:x, y:y, width:w, height:h, scaleX:float64(pw)/w, scaleY:float64(ph)/h, transform:identity(), tile:image.NewRGBA(image.Rect(0,0,pw,ph))}
+	tile, release, err := budget.allocate(image.Rect(0, 0, pw, ph))
+	if err != nil { return nil, nil }
+	p := &svgPattern{x:x, y:y, width:w, height:h, scaleX:float64(pw)/w, scaleY:float64(ph)/h, transform:identity(), tile:tile}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
 		if err != nil { return nil }
@@ -68,11 +70,12 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Nested pattern
 		// references are intentionally not resolved in this initial stage.
-		if err := renderNode(p.tile, child, base, contentTransform, gradients, nil, ids, useStack, make(map[string]bool)); err != nil {
-			return nil
+		if err := renderNode(p.tile, child, base, contentTransform, gradients, nil, ids, useStack, make(map[string]bool), budget); err != nil {
+			release()
+			return nil, nil
 		}
 	}
-	return p
+	return p, release
 }
 
 type patternSVGPaint struct{ pattern *svgPattern }
@@ -85,12 +88,13 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform
 // buildPatterns indexes pattern definitions once, in document order. Tile
 // construction is bounded per tile; unsupported pattern coordinate systems
 // are intentionally left unresolved rather than approximated.
-func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode) map[string]*svgPattern {
+func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
 	count := 0
 	const maxPatterns = 64
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
+	var releases []func()
 	var walk func(*svgNode)
 	walk = func(n *svgNode) {
 		if n.name == "pattern" {
@@ -100,7 +104,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 					pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
 					pixels := pw * ph
 					if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
-						if tile := buildPatternTile(n, gradients, ids); tile != nil {
+						if tile, release := buildPatternTile(n, gradients, ids, budget); tile != nil {
+							releases = append(releases, release)
 							patterns[id] = tile
 							count++
 							aggregatePixels += pixels
@@ -112,5 +117,5 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		for _, child := range n.children { walk(child) }
 	}
 	walk(root)
-	return patterns
+	return patterns, func() { for _, release := range releases { release() } }
 }
