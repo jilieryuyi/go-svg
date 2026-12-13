@@ -12,7 +12,7 @@ func TestSplitDashRunsBoundsFragmentationWork(t *testing.T) {
 	}
 }
 
-func TestSplitDashRunsRejectsNonAdvancingFloatingPointStep(t *testing.T) {
+func TestSplitDashRunsBoundsTinyDashIntervals(t *testing.T) {
 	points := []pathPoint{{0, 0}, {1e300, 0}}
 	if runs := splitDashRuns(points, false, []float64{1e-300, 1e-300}, 0); len(runs) != 0 {
 		t.Fatalf("splitDashRuns returned %d runs for non-advancing dash steps, want rejection", len(runs))
