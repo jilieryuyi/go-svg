@@ -51,7 +51,7 @@ Circle, ellipse, round-cap, and round-join outlines choose their polygon segment
 
 ## Initial SVG filter pipeline
 
-Local filter references are evaluated in isolated RGBA surfaces. The first supported primitives are `feGaussianBlur`, `feOffset`, and `feFlood`, applied in document order. Gaussian blur is separable and uses a separately budgeted scratch surface; blur deviation is capped at 64 user units per axis and filter chains at 32 primitives. Every full-size source, output, and scratch layer is reserved through the shared temporary-surface budget. Named input/result routing, filter-region clipping, `feBlend`, `feComposite`, and color-interpolation modes remain deliberate follow-up work; unknown primitives fail explicitly.
+Local filter references are evaluated in isolated RGBA surfaces. Supported primitives are `feGaussianBlur`, `feOffset`, `feFlood`, `feBlend`, and `feComposite`, applied in document order. Primitive inputs can reference `SourceGraphic` or a previously declared `result`; each retained source/result/output surface is reserved through the shared temporary-pixel budget. Blend modes include normal, multiply, screen, darken, and lighten. Composite operators include over, in, out, atop, xor, and arithmetic. Gaussian blur is separable, uses a separately budgeted scratch surface, and is capped at 64 user units per axis. Filter chains are limited to 32 primitives. Filter-region clipping, `SourceAlpha` and background inputs, forward result references, and color-interpolation modes remain follow-up work; unknown primitives and unresolved inputs fail explicitly.
 
 ## Pattern paint servers
 
