@@ -92,7 +92,7 @@ func TestDrawSVGImageRejectsNonFiniteTransformedBounds(t *testing.T) {
 
 func TestDrawSVGImageRejectsInvalidPreserveAspectRatio(t *testing.T) {
 	for _, value := range []string{
-		"middle", "xMidYCenter", "none meet", "xMidYMid stretch",
+		"", "   ", "middle", "xMidYCenter", "none meet", "xMidYMid stretch",
 		"xMidYMid meet slice", "defer", "defer none meet",
 	} {
 		t.Run(value, func(t *testing.T) {

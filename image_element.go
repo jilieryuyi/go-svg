@@ -57,8 +57,15 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.
 	ax, ay, aw, ah := x, y, w, h
-	preserve := strings.TrimSpace(n.attrs["preserveAspectRatio"])
-	if preserve == "" { preserve = "xMidYMid meet" }
+	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
+	if !hasPreserve {
+		preserve = "xMidYMid meet"
+	} else {
+		preserve = strings.TrimSpace(preserve)
+		if preserve == "" {
+			return errors.New("empty preserveAspectRatio value")
+		}
+	}
 	parts := strings.Fields(preserve)
 	if len(parts) > 0 && parts[0] == "defer" {
 		parts = parts[1:]
