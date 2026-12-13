@@ -163,3 +163,39 @@ func FuzzDisplacementMapSamplingPreservesPremultipliedAlpha(f *testing.F) {
 		}
 	})
 }
+
+
+// FuzzGaussianBlurPreservesPremultipliedAlpha checks separable blur output
+// on offset image bounds and verifies the premultiplied RGBA invariant.
+func FuzzGaussianBlurPreservesPremultipliedAlpha(f *testing.F) {
+	f.Add([]byte{255, 0, 0, 255, 0, 255, 0, 128}, 1.5, 2.25)
+	f.Add([]byte{0, 0, 0, 0, 20, 30, 40, 64}, 0.0, 4.0)
+	f.Fuzz(func(t *testing.T, data []byte, sigmaX, sigmaY float64) {
+		if len(data) == 0 || len(data) > 4096 || math.IsNaN(sigmaX) || math.IsNaN(sigmaY) || math.IsInf(sigmaX, 0) || math.IsInf(sigmaY, 0) {
+			return
+		}
+		sigmaX = math.Mod(math.Abs(sigmaX), 8)
+		sigmaY = math.Mod(math.Abs(sigmaY), 8)
+		bounds := image.Rect(-3, 2, 9, 14)
+		src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := src.PixOffset(x, y)
+				alpha := data[(i/4)%len(data)]
+				for ch := 0; ch < 3; ch++ {
+					src.Pix[i+ch] = uint8(uint16(data[(i+ch)%len(data)]) * uint16(alpha) / 255)
+				}
+				src.Pix[i+3] = alpha
+			}
+		}
+		gaussianBlurRGBA(dst, tmp, src, sigmaX, sigmaY)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("blur output is not premultiplied at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
+	})
+}
