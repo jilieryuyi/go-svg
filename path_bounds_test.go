@@ -86,3 +86,24 @@ func TestExactArcBoundsRejectsUnrepresentableNormalizedRadii(t *testing.T) {
 		t.Fatal("expected an error for unrepresentable corrected arc radii")
 	}
 }
+
+func TestArcToPointsHandlesLargeFiniteCoordinates(t *testing.T) {
+	points, err := arcToPoints(
+		pathPoint{x: 0, y: 0},
+		pathPoint{x: 1e200, y: 1e200},
+		1e200, 1e200, 0, false, true, 1e199, 16)
+	if err != nil {
+		t.Fatalf("arcToPoints rejected large finite geometry: %v", err)
+	}
+	if len(points) == 0 {
+		t.Fatal("arcToPoints returned no points")
+	}
+	for _, point := range points {
+		if !finitePathPoint(point) {
+			t.Fatalf("arcToPoints returned non-finite point: %#v", point)
+		}
+	}
+	if points[len(points)-1] != (pathPoint{x: 1e200, y: 1e200}) {
+		t.Fatalf("arcToPoints endpoint = %#v, want requested endpoint", points[len(points)-1])
+	}
+}
