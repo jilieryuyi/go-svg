@@ -85,3 +85,20 @@ func TestRasterizeFloatPaintHandlesExtremeAndNonFiniteBounds(t *testing.T) {
 		t.Fatalf("sample called %d times for invalid or off-canvas geometry, want 0", calls)
 	}
 }
+
+func TestRasterizeFloatPaintHandlesExtremeCrossingEdges(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	paths := [][]pathPoint{{
+		{x: -1e300, y: -1e300},
+		{x: 1e300, y: -1e300},
+		{x: 1e300, y: 1e300},
+		{x: -1e300, y: 1e300},
+	}}
+	rasterizeFloatPaint(dst, paths, "nonzero", func(_, _ float64) color.Color {
+		return white
+	})
+	if got := dst.RGBAAt(1, 1); got != white {
+		t.Fatalf("interior pixel with extreme crossing edges = %#v, want %#v", got, white)
+	}
+}
