@@ -6,9 +6,12 @@ import (
  "strconv"
 )
 
+const maxSVGTransformFunctions = 4096
+
 func parseTransformList(src string) (matrix, error) {
 	result := identity()
 	i := 0
+	functionCount := 0
 	for i < len(src) {
 		spaceStart := i
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
@@ -17,6 +20,10 @@ func parseTransformList(src string) (matrix, error) {
 		if src[i] == ',' { return matrix{}, fmt.Errorf("unexpected comma in transform list") }
 		if i > 0 && !hadWhitespace && !isTransformNameStart(src[i]) {
 			return matrix{}, fmt.Errorf("invalid transform separator near %q", src[i:])
+		}
+		functionCount++
+		if functionCount > maxSVGTransformFunctions {
+			return matrix{}, ErrDocumentTooComplex
 		}
 		start := i
 		for i < len(src) && isTransformName(src[i]) { i++ }
@@ -87,6 +94,9 @@ func transformNumbers(src string) ([]float64, error) {
 		}
 		value, err := strconv.ParseFloat(src[start:i], 64)
 		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) { return nil, fmt.Errorf("invalid finite number") }
+		if len(out) >= 6 {
+			return nil, fmt.Errorf("transform has more than 6 arguments")
+		}
 		out = append(out, value)
 
 		spaceStart := i
