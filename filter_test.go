@@ -1468,3 +1468,52 @@ func TestGaussianBlurUsesTransparentZeroExtensionAtEdges(t *testing.T) {
 		}
 	}
 }
+
+
+func TestFilterSurfaceColorSpaceRoundTrip(t *testing.T) {
+	bounds := image.Rect(-1, 2, 2, 3)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(-1, 2, color.RGBA{R: 128, G: 64, B: 32, A: 255})
+	src.SetRGBA(0, 2, color.RGBA{R: 64, G: 32, B: 16, A: 128})
+	linear := image.NewRGBA(bounds)
+	roundTrip := image.NewRGBA(bounds)
+
+	convertFilterSurfaceColorSpace(linear, src, true)
+	if got, want := linear.RGBAAt(-1, 2), (color.RGBA{R: 55, G: 13, B: 4, A: 255}); got != want {
+		t.Fatalf("linearized opaque pixel = %#v, want %#v", got, want)
+	}
+	convertFilterSurfaceColorSpace(roundTrip, linear, false)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		got, want := roundTrip.RGBAAt(x, 2), src.RGBAAt(x, 2)
+		if got.R+1 < want.R || got.R > want.R+1 ||
+			got.G+1 < want.G || got.G > want.G+1 ||
+			got.B+1 < want.B || got.B > want.B+1 || got.A != want.A {
+			t.Fatalf("sRGB round trip at x=%d = %#v, want approximately %#v", x, got, want)
+		}
+	}
+}
+
+func TestFilterColorInterpolationResolution(t *testing.T) {
+	filter := &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}}
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{}}
+	if got, err := filterColorInterpolation(primitive, filter); err != nil || got != "sRGB" {
+		t.Fatalf("inherited filter color space = %q, %v; want sRGB", got, err)
+	}
+	primitive.attrs["style"] = "color-interpolation-filters: linearRGB"
+	if got, err := filterColorInterpolation(primitive, filter); err != nil || got != "linearRGB" {
+		t.Fatalf("primitive inline color space = %q, %v; want linearRGB", got, err)
+	}
+	primitive.attrs["color-interpolation-filters"] = "unsupported"
+	if _, err := filterColorInterpolation(primitive, filter); err == nil {
+		t.Fatal("unsupported color-interpolation-filters value should fail")
+	}
+}
+
+func TestSVGFilterGaussianBlurRejectsUnsupportedColorInterpolation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feGaussianBlur stdDeviation="1" color-interpolation-filters="display-p3"/></filter></defs><rect width="4" height="4" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(src, opts); err == nil {
+		t.Fatal("unsupported color-interpolation-filters value should fail")
+	}
+}
