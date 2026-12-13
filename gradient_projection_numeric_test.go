@@ -42,3 +42,21 @@ func TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow(t *testing.
 		}
 	}
 }
+
+
+func TestZeroLengthLinearGradientUsesLastStopColor(t *testing.T) {
+	stops := []gradientStop{
+		{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+		{offset: 1, col: color.NRGBA{B: 255, A: 255}},
+	}
+	g := &svgGradient{
+		kind: "linearGradient", units: "userSpaceOnUse", spread: "pad",
+		x1: 7, y1: -3, x2: 7, y2: -3, stops: stops,
+	}
+	for _, point := range [][2]float64{{0, 0}, {7, -3}, {1e200, -1e200}} {
+		got := color.NRGBAModel.Convert(g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
+		if got != stops[len(stops)-1].col {
+			t.Fatalf("zero-length gradient at %v = %#v, want final stop %#v", point, got, stops[len(stops)-1].col)
+		}
+	}
+}
