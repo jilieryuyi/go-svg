@@ -675,7 +675,7 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
   runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
   for _,run:=range runs {
-   runClosed:=closed&&len(runs)==1&&len(run)>2&&math.Hypot(run[0].x-run[len(run)-1].x,run[0].y-run[len(run)-1].y)<1e-8
+   runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
    affineStrokeSolid(dst,run,runClosed,func(_, _ float64) color.Color { return col },width,solid,m)
   }
   return
@@ -690,7 +690,7 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
 		solid:=style;solid.dashArray=nil;solid.dashOffset=0
 		for _,run:=range runs {
-			runClosed:=closed&&len(runs)==1&&len(run)>2&&math.Hypot(run[0].x-run[len(run)-1].x,run[0].y-run[len(run)-1].y)<1e-8
+			runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
 			affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
 		}
 		return
