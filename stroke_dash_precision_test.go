@@ -51,3 +51,37 @@ func TestSplitDashRunsPreservesExactPolylineVertex(t *testing.T) {
 		t.Fatalf("shared vertex = %#v, want exact input vertex %#v", runs[0][1], points[1])
 	}
 }
+
+func TestSplitDashRunsMergesDashAcrossClosedSeam(t *testing.T) {
+	points := []pathPoint{{0, 0}, {8, 0}, {8, 8}, {0, 8}}
+	runs := splitDashRuns(points, true, []float64{10, 5}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("got %d closed dash runs (%#v), want one seam-spanning run and one interior run", len(runs), runs)
+	}
+	seamRun := runs[0]
+	if seamRun[0] != (pathPoint{0, 2}) || seamRun[len(seamRun)-1] != (pathPoint{2, 0}) {
+		t.Fatalf("seam-spanning run endpoints = %#v, want (0,2) through (2,0)", seamRun)
+	}
+	foundSeam := false
+	for _, point := range seamRun {
+		if point == (pathPoint{0, 0}) {
+			foundSeam = true
+			break
+		}
+	}
+	if !foundSeam {
+		t.Fatalf("seam-spanning run does not retain the exact closed-path seam: %#v", seamRun)
+	}
+}
+
+func TestSplitDashRunsZeroLengthGeometryDoesNotConsumePattern(t *testing.T) {
+	points := []pathPoint{{0, 0}, {0, 0}, {6, 0}}
+	runs := splitDashRuns(points, false, []float64{2, 2}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("got %d runs across zero-length geometry (%#v), want two", len(runs), runs)
+	}
+	if runs[0][0] != (pathPoint{0, 0}) || runs[0][1] != (pathPoint{2, 0}) ||
+		runs[1][0] != (pathPoint{4, 0}) || runs[1][1] != (pathPoint{6, 0}) {
+		t.Fatalf("zero-length geometry changed dash phase: %#v", runs)
+	}
+}
