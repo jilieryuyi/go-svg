@@ -42,12 +42,12 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 ## Development direction
 
-1. Validate remaining SVG path grammar edge cases and improve arc flattening tolerance.
-2. Improve non-uniform transform stroke scaling and optimize adaptive coverage sampling.
-3. Improve stroke geometry precision and closed-path dash continuity.
-4. Analytic cubic/quadratic Bezier and elliptical-arc extrema are used for path geometry bounds; improve nested clip composition and broader SVG conformance fixtures.
-5. Add text shaping and font handling, beginning with deterministic text layout and a self-contained glyph-outline strategy.
-6. Add embedded raster image support for `<image>` using standard-library decoders; external resource loading remains intentionally disabled for deterministic, network-free rendering.\n7. Expand conformance fixtures, fuzz testing, golden images, and benchmarks.
+1. Validate remaining SVG path grammar and arc-flattening edge cases.
+2. Improve nested clip composition and expand clip-path conformance fixtures.
+3. Implement alpha/luminance masks with nested composition and bounded intermediate surfaces.
+4. Add a filter graph with a strict pixel and memory budget.
+5. Improve text layout and deterministic glyph-outline rendering.
+6. Expand fuzz targets, golden-image fixtures, and benchmarks.
 
 ## SVG pattern paint servers
 
@@ -78,14 +78,6 @@ go test -run=^$ -bench=BenchmarkRenderGradientStroke -benchmem
 
 The fuzz targets are regression guards for malformed paint references and small SVG documents. The benchmark is a baseline for future rasterizer optimizations; it is not a performance claim.
 
-## Development direction
-
-1. Add pattern paint servers with explicit handling of patternUnits, patternContentUnits, patternTransform, viewBox, and reference inheritance.
-2. Implement alpha/luminance masks and nested mask composition.
-3. Add a filter graph with a bounded intermediate-surface budget and a first set of standard filter primitives.
-4. Improve non-uniform transform stroke scaling, closed-path dash continuity, and adaptive coverage performance.
-5. Add text layout and glyph-outline rendering with deterministic font resolution.
-6. Expand SVG conformance fixtures, fuzz coverage, golden images, and benchmarks.
 ## License
 
 MIT
