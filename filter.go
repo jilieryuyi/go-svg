@@ -368,7 +368,13 @@ func tileFilterSurface(dst, src *image.RGBA) {
 			}
 		}
 	}
-	if maxX <= minX || maxY <= minY { return }
+	if maxX <= minX || maxY <= minY {
+		for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+			offset := dst.PixOffset(dst.Bounds().Min.X, y)
+			clear(dst.Pix[offset:offset+dst.Bounds().Dx()*4])
+		}
+		return
+	}
 
 	tileWidth, tileHeight := maxX-minX, maxY-minY
 	destBounds := dst.Bounds()
