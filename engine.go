@@ -1342,12 +1342,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
 	}
 	viewBoxX, viewBoxY := 0.0, 0.0
+	hasViewBox := false
 	if n.name == "svg" {
-		var hasViewBox bool
 		var viewBoxErr error
 		viewBoxX, viewBoxY, _, _, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
-		if !hasViewBox { viewBoxX, viewBoxY = 0, 0 }
 	}
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
