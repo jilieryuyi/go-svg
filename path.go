@@ -321,6 +321,31 @@ func finitePositive(value float64) bool {
 	return value > 0 && !math.IsNaN(value) && !math.IsInf(value, 0)
 }
 
+func arcCenterOffset(xpn, ypn, rxn, ryn float64, largeArc, sweep bool) (float64, float64, bool) {
+	if rxn <= 0 || ryn <= 0 || !finitePositive(rxn) || !finitePositive(ryn) {
+		return 0, 0, false
+	}
+	ux, uy := xpn/rxn, ypn/ryn
+	lambda := math.Hypot(ux, uy)
+	if math.IsNaN(lambda) || math.IsInf(lambda, 0) || lambda == 0 {
+		return 0, 0, false
+	}
+	// Radius correction makes lambda <= 1. Clamp rounding drift at the
+	// boundary, then form the complementary factor without subtracting
+	// nearly equal fourth-power terms.
+	lambda = math.Min(1, lambda)
+	factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
+	cxpn := rxn * (uy / lambda) * factor
+	cypn := -ryn * (ux / lambda) * factor
+	if largeArc == sweep {
+		cxpn, cypn = -cxpn, -cypn
+	}
+	if math.IsNaN(cxpn) || math.IsInf(cxpn, 0) || math.IsNaN(cypn) || math.IsInf(cypn, 0) {
+		return 0, 0, false
+	}
+	return cxpn, cypn, true
+}
+
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
 	if !finitePathPoint(start) || !finitePathPoint(end) ||
 		math.IsNaN(rx) || math.IsInf(rx, 0) ||
@@ -364,24 +389,10 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 		return nil, fmt.Errorf("invalid arc geometry")
 	}
 
-	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
-	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
-	if math.IsNaN(num) || math.IsInf(num, 0) || math.IsNaN(den) || math.IsInf(den, 0) {
+	cxpn, cypn, centerOK := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
+	if !centerOK {
 		return nil, fmt.Errorf("invalid arc geometry")
 	}
-	coef := 0.0
-	if den > 0 {
-		ratio := num / den
-		if math.IsNaN(ratio) || math.IsInf(ratio, 0) {
-			return nil, fmt.Errorf("invalid arc geometry")
-		}
-		coef = math.Sqrt(math.Max(0, ratio))
-	}
-	if largeArc == sweep {
-		coef = -coef
-	}
-	cxpn := coef * (rxn * (ypn / ryn))
-	cypn := coef * (-ryn * (xpn / rxn))
 	cxp, cyp := cxpn*scale, cypn*scale
 	cx := cosPhi*cxp - sinPhi*cyp + midpoint(start.x, end.x)
 	cy := sinPhi*cxp + cosPhi*cyp + midpoint(start.y, end.y)
@@ -672,24 +683,10 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
 
-	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
-	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
-	if math.IsNaN(num) || math.IsInf(num, 0) || math.IsNaN(den) || math.IsInf(den, 0) {
+	cxpn, cypn, centerOK := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
+	if !centerOK {
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
-	coef := 0.0
-	if den > 0 {
-		ratio := num / den
-		if math.IsNaN(ratio) || math.IsInf(ratio, 0) {
-			return fmt.Errorf("invalid arc bounds geometry")
-		}
-		coef = math.Sqrt(math.Max(0, ratio))
-	}
-	if largeArc == sweep {
-		coef = -coef
-	}
-	cxpn := coef * (rxn * (ypn / ryn))
-	cypn := coef * (-ryn * (xpn / rxn))
 	cxp, cyp := cxpn*scale, cypn*scale
 	cx := cp*cxp - sp*cyp + midpoint(start.x, end.x)
 	cy := sp*cxp + cp*cyp + midpoint(start.y, end.y)
