@@ -1774,3 +1774,32 @@ func TestOffsetRGBAFloatOverwritesTransparentDestinationPixels(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterDisplacementMapUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+			<defs><filter id="f" x="-2" y="-2" width="5" height="5" color-interpolation-filters="` + interpolation + `">
+				<feFlood flood-color="#808080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<rect x="4" y="4" width="2" height="2" fill="white" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 10, 10
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(%s): %v", interpolation, err)
+		}
+		return img.RGBAAt(3, 3)
+	}
+
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	if srgb.A > 20 {
+		t.Fatalf("sRGB displacement pixel = %#v, want transparent", srgb)
+	}
+	if linear.A < 200 || linear.R < 200 {
+		t.Fatalf("linearRGB displacement pixel = %#v, want displaced opaque white", linear)
+	}
+}
