@@ -180,7 +180,7 @@ func TestSVGFilterReleasesSourceWhenPrimitiveInputFails(t *testing.T) {
 }
 
 func TestSVGFilterRegionClipsObjectBoundingBoxOutput(t *testing.T) {
- src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs><filter id="f" x="0" y="0" width="50%" height="100%"><feOffset dx="0"/></filter></defs><rect x="2" y="1" width="6" height="4" fill="red" filter="url(#f)"/></svg>`)
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs><filter id="f" x="0" y="0" width="0.5" height="1"><feOffset dx="0"/></filter></defs><rect x="2" y="1" width="6" height="4" fill="red" filter="url(#f)"/></svg>`)
  opts:=DefaultOptions();opts.Width,opts.Height=12,8;img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
  if got:=img.RGBAAt(4,2);got.A<240{t.Fatalf("inside objectBoundingBox filter region = %#v",got)}
  if got:=img.RGBAAt(6,2);got.A!=0{t.Fatalf("outside objectBoundingBox filter region should be transparent, got %#v",got)}
@@ -196,7 +196,7 @@ func TestSVGFilterRegionClipsUserSpaceOutput(t *testing.T) {
 
 func TestSVGFilterPrimitiveRegionClipsObjectBoundingBoxOutput(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
-		<defs><filter id="f" primitiveUnits="objectBoundingBox"><feFlood flood-color="red" x="0" y="0" width="0.5" height="1"/></filter></defs>
+		<defs><filter id="f" primitiveUnits="objectBoundingBox"><feFlood flood-color="red" x="0" y="0" width="50%" height="100%"/></filter></defs>
 		<rect x="2" y="1" width="6" height="4" fill="blue" filter="url(#f)"/>
 	</svg>`)
 	opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
