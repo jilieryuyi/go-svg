@@ -923,3 +923,18 @@ func TestSVGFilterCompositeArithmeticAppliesAllCoefficients(t *testing.T) {
 		t.Fatalf("arithmetic result = %#v, want %#v", got, want)
 	}
 }
+
+func TestSVGFilterCompositeArithmeticClampsConstantTerm(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	src, dst, out := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+
+	compositeFilterSurfaces(out, src, dst, "arithmetic", [4]float64{0, 0, 0, 2})
+	if got, want := out.RGBAAt(0, 0), (color.RGBA{R: 255, G: 255, B: 255, A: 255}); got != want {
+		t.Fatalf("positive constant result = %#v, want %#v", got, want)
+	}
+
+	compositeFilterSurfaces(out, src, dst, "arithmetic", [4]float64{0, 0, 0, -1})
+	if got, want := out.RGBAAt(0, 0), (color.RGBA{}); got != want {
+		t.Fatalf("negative constant result = %#v, want %#v", got, want)
+	}
+}
