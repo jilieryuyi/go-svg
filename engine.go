@@ -730,14 +730,35 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x
 func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample func(x,y float64) color.Color) {
 	if dst == nil || sample == nil || len(polys) == 0 { return }
 	minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
-	for _,poly:=range polys { for _,p:=range poly { if !math.IsNaN(p.x)&&!math.IsInf(p.x,0)&&!math.IsNaN(p.y)&&!math.IsInf(p.y,0) { minX=math.Min(minX,p.x);maxX=math.Max(maxX,p.x);minY=math.Min(minY,p.y);maxY=math.Max(maxY,p.y) } } }
+	for _, poly := range polys {
+		for _, p := range poly {
+			// A polygon with a non-finite vertex has undefined edges. Reject
+			// the complete union rather than silently joining the remaining
+			// vertices into a different shape.
+			if math.IsNaN(p.x) || math.IsInf(p.x, 0) || math.IsNaN(p.y) || math.IsInf(p.y, 0) {
+				return
+			}
+			minX = math.Min(minX, p.x)
+			maxX = math.Max(maxX, p.x)
+			minY = math.Min(minY, p.y)
+			maxY = math.Max(maxY, p.y)
+		}
+	}
 	b:=dst.Bounds()
 	if math.IsInf(minX,0)||maxX<float64(b.Min.X)||minX>float64(b.Max.X)||maxY<float64(b.Min.Y)||minY>float64(b.Max.Y) { return }
 	x0:=int(math.Max(float64(b.Min.X),math.Floor(math.Max(minX,float64(b.Min.X)-1))))
 	y0:=int(math.Max(float64(b.Min.Y),math.Floor(math.Max(minY,float64(b.Min.Y)-1))))
 	x1:=int(math.Min(float64(b.Max.X-1),math.Ceil(math.Min(maxX,float64(b.Max.X)))))
 	y1:=int(math.Min(float64(b.Max.Y-1),math.Ceil(math.Min(maxY,float64(b.Max.Y)))))
-	inside:=func(poly []pathPoint,x,y float64)bool { if len(poly)<3{return false};hit:=false;for i,a:=range poly{z:=poly[(i+1)%len(poly)];if (a.y>y)!=(z.y>y){ix:=a.x+(y-a.y)*(z.x-a.x)/(z.y-a.y);if ix>x{hit=!hit}}};return hit }
+	inside := func(poly []pathPoint, x, y float64) bool {
+		if len(poly) < 3 { return false }
+		hit := false
+		for i, a := range poly {
+			z := poly[(i+1)%len(poly)]
+			if (a.y > y) != (z.y > y) && scanlineCrossesRight(a, z, x, y) { hit = !hit }
+		}
+		return hit
+	}
 	const samples=4
 	for y:=y0;y<=y1;y++ { for x:=x0;x<=x1;x++ { hits:=0
 		for sy:=0;sy<samples;sy++ { py:=float64(y)+(float64(sy)+0.5)/samples
@@ -753,13 +774,18 @@ func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample fun
 func fillFloatPolygonUnion(dst *image.RGBA,polys [][]pathPoint,col color.Color) {
  if col==nil||len(polys)==0{return}
  minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
- for _,p:=range polys{for _,v:=range p{if !math.IsNaN(v.x)&&!math.IsInf(v.x,0)&&!math.IsNaN(v.y)&&!math.IsInf(v.y,0){minX=math.Min(minX,v.x);maxX=math.Max(maxX,v.x);minY=math.Min(minY,v.y);maxY=math.Max(maxY,v.y)}}}
+ for _, p := range polys {
+  for _, v := range p {
+   if math.IsNaN(v.x) || math.IsInf(v.x, 0) || math.IsNaN(v.y) || math.IsInf(v.y, 0) { return }
+   minX=math.Min(minX,v.x);maxX=math.Max(maxX,v.x);minY=math.Min(minY,v.y);maxY=math.Max(maxY,v.y)
+  }
+ }
  b:=dst.Bounds();if math.IsInf(minX,0)||maxX<float64(b.Min.X)||minX>float64(b.Max.X)||maxY<float64(b.Min.Y)||minY>float64(b.Max.Y){return}
  x0:=int(math.Max(float64(b.Min.X),math.Floor(math.Max(minX,float64(b.Min.X)-1))))
  y0:=int(math.Max(float64(b.Min.Y),math.Floor(math.Max(minY,float64(b.Min.Y)-1))))
  x1:=int(math.Min(float64(b.Max.X-1),math.Ceil(math.Min(maxX,float64(b.Max.X)))))
  y1:=int(math.Min(float64(b.Max.Y-1),math.Ceil(math.Min(maxY,float64(b.Max.Y)))))
- inside:=func(poly []pathPoint,x,y float64)bool{hit:=false;if len(poly)<3{return false};for i,a:=range poly{z:=poly[(i+1)%len(poly)];if (a.y>y)!=(z.y>y){ix:=a.x+(y-a.y)*(z.x-a.x)/(z.y-a.y);if ix>x{hit=!hit}}};return hit}
+ inside:=func(poly []pathPoint,x,y float64)bool{hit:=false;if len(poly)<3{return false};for i,a:=range poly{z:=poly[(i+1)%len(poly)];if (a.y>y)!=(z.y>y)&&scanlineCrossesRight(a,z,x,y){hit=!hit}};return hit}
  const samples=4
  for y:=y0;y<=y1;y++{for x:=x0;x<=x1;x++{hits:=0
   for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples;for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;covered:=false;for _,poly:=range polys{if inside(poly,px,py){covered=true;break}};if covered{hits++}}}
