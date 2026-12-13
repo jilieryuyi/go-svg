@@ -61,7 +61,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	p := &svgPattern{x:x, y:y, width:w, height:h, scaleX:float64(pw)/w, scaleY:float64(ph)/h, transform:identity(), tile:tile}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
-		if err != nil { return nil }
+		if err != nil { release(); return nil, nil }
 		p.transform = m
 	}
 	contentTransform := matrix{a:p.scaleX, d:p.scaleY, e:-x*p.scaleX, f:-y*p.scaleY}
