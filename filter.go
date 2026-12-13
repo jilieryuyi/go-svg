@@ -1278,7 +1278,26 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 	return v,nil
 }
 func parseFilterDeviation(raw string)(float64,float64,error){
-	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)==0{return 0,0,nil};if len(fields)>2{return 0,0,fmt.Errorf("invalid SVG filter deviation")}
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0, 0, nil
+	}
+	if strings.HasPrefix(trimmed, ",") || strings.HasSuffix(trimmed, ",") {
+		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
+	}
+	for i := 0; i < len(trimmed); i++ {
+		if trimmed[i] != ',' {
+			continue
+		}
+		next := i + 1
+		for next < len(trimmed) && (trimmed[next] == ' ' || trimmed[next] == '\\t' || trimmed[next] == '\\n' || trimmed[next] == '\\r') {
+			next++
+		}
+		if next == len(trimmed) || trimmed[next] == ',' {
+			return 0, 0, fmt.Errorf("invalid SVG filter deviation")
+		}
+	}
+	fields:=strings.Fields(strings.ReplaceAll(trimmed,","," "));if len(fields)>2{return 0,0,fmt.Errorf("invalid SVG filter deviation")}
 	x,err:=parseFilterNumber(fields[0],0);if err!=nil{return 0,0,err};y:=x
 	if len(fields)==2{y,err=parseFilterNumber(fields[1],0);if err!=nil{return 0,0,err}}
 	if x<0||y<0{return 0,0,fmt.Errorf("negative SVG filter deviation")};return x,y,nil
