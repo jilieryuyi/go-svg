@@ -183,3 +183,18 @@ func BenchmarkParsePathManyLineSegments(b *testing.B) {
 		}
 	}
 }
+
+
+// TestPathErrorExcerptBoundsDiagnosticInput prevents malformed long paths
+// from being copied wholesale into parser error messages.
+func TestPathErrorExcerptBoundsDiagnosticInput(t *testing.T) {
+	short := strings.Repeat("x", 32)
+	if got := pathErrorExcerpt(short); got != short {
+		t.Fatalf("short excerpt = %q, want original input", got)
+	}
+	long := strings.Repeat("y", 4096)
+	got := pathErrorExcerpt(long)
+	if len(got) != 35 || got[:32] != long[:32] || got[32:] != "..." {
+		t.Fatalf("long excerpt has unexpected form: %q", got)
+	}
+}
