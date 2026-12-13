@@ -125,6 +125,10 @@ func TestPathMidpointAndHalfDifferenceStayFinite(t *testing.T) {
 	if got := midpoint(large, -large); got != 0 {
 		t.Fatalf("midpoint(%g, %g) = %g, want 0", large, -large, got)
 	}
+	smallest := math.SmallestNonzeroFloat64
+	if got := midpoint(smallest, smallest); got != smallest {
+		t.Fatalf("midpoint(smallest, smallest) = %g, want %g", got, smallest)
+	}
 }
 
 
