@@ -52,11 +52,22 @@ func tokenizePath(data string) ([]pathToken,error) {
 	// Avoid reserving memory based on raw path length: whitespace-heavy
 	// paths should not allocate a large token array before parsing begins.
 	out:=make([]pathToken,0,min(len(data)/8,4096))
+	var activeCommand byte
+	commandArgIndex:=0
 	for i:=0;i<len(data); {
 		c:=data[i]
 		if c==','||c==' '||c=='\n'||c=='\r'||c=='\t' {i++;continue}
 		if (c>='A'&&c<='Z')||(c>='a'&&c<='z') {
-			if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{command:c,isCommand:true});i++;continue
+			if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{command:c,isCommand:true});activeCommand=c;commandArgIndex=0;i++;continue
+		}
+		upperCommand:=activeCommand
+		if upperCommand>='a'&&upperCommand<='z'{upperCommand-=32}
+		// Arc flags are single characters and may touch each other or the
+		// following coordinate, unlike ordinary path numbers.
+		if upperCommand=='A' && (commandArgIndex%7==3 || commandArgIndex%7==4) {
+			if c!='0'&&c!='1'{return nil,fmt.Errorf("invalid arc flag near %q",pathErrorExcerpt(data[i:]))}
+			if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex}
+			out=append(out,pathToken{value:float64(c-'0')});i++;commandArgIndex++;continue
 		}
 		start:=i
 		if c=='+'||c=='-' {i++}
@@ -71,6 +82,7 @@ func tokenizePath(data string) ([]pathToken,error) {
 		}
 		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:i]))}
 		if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{value:v})
+		commandArgIndex++
 	}
 	return out,nil
 }
