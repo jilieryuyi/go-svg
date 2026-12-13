@@ -71,6 +71,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feDisplacementMap":
+			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
+			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
+			if e != nil { return e }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			displacementMapRGBA(out, in1, in2, scale, xChannel, yChannel)
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
@@ -238,6 +244,32 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
+
+func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
+	scale,err:=parseFilterNumber(node.attrs["scale"],0);if err!=nil{return 0,0,0,err}
+	if math.Abs(scale)>float64(max(bounds.Dx(),bounds.Dy()))*4{return 0,0,0,fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")}
+	channel:=func(key string)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{raw="A"};switch raw{case "R":return 0,nil;case "G":return 1,nil;case "B":return 2,nil;case "A":return 3,nil;default:return 0,fmt.Errorf("invalid SVG feDisplacementMap %s %q",key,raw)}}
+	x,err:=channel("xChannelSelector");if err!=nil{return 0,0,0,err};y,err:=channel("yChannelSelector");if err!=nil{return 0,0,0,err}
+	return scale,x,y,nil
+}
+func displacementMapRGBA(dst,source,mapImage *image.RGBA,scale float64,xChannel,yChannel int){
+	b:=dst.Bounds()
+	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{
+		mi:=mapImage.PixOffset(x,y)
+		dx:=scale*(float64(mapImage.Pix[mi+xChannel])/255-0.5)
+		dy:=scale*(float64(mapImage.Pix[mi+yChannel])/255-0.5)
+		sampleFilterBilinear(dst,source,float64(x)+dx,float64(y)+dy)
+	}}
+}
+func sampleFilterBilinear(dst,src *image.RGBA,x,y float64){
+	b:=src.Bounds();di:=dst.PixOffset(int(math.Floor(x+0.5)),int(math.Floor(y+0.5)))
+	x0,y0:=int(math.Floor(x)),int(math.Floor(y));fx,fy:=x-float64(x0),y-float64(y0)
+	for ch:=0;ch<4;ch++{sum:=0.0
+		for oy:=0;oy<=1;oy++{for ox:=0;ox<=1;ox++{sx,sy:=x0+ox,y0+oy;if !image.Pt(sx,sy).In(b){continue};weight:=1.0;if ox==0{weight*=1-fx}else{weight*=fx};if oy==0{weight*=1-fy}else{weight*=fy};sum+=float64(src.Pix[src.PixOffset(sx,sy)+ch])*weight}}
+		dst.Pix[di+ch]=filterByte(sum)
+	}
+}
+
 func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,error){
 	fields:=strings.Fields(strings.ReplaceAll(strings.TrimSpace(node.attrs["baseFrequency"]),","," "))
 	if len(fields)>2{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")};if len(fields)==0{fields=[]string{"0"}}
