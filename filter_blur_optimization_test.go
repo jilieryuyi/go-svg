@@ -78,3 +78,23 @@ func BenchmarkGaussianBlurRGBA(b *testing.B) {
 		})
 	}
 }
+
+
+func TestOffsetRGBAHandlesPartiallyOverlappingBounds(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 4, 2))
+	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{G: 255, A: 255})
+
+	offsetRGBA(dst, src, 0, 0)
+
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside source bounds = %#v, want transparent", got)
+	}
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("first overlapping pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("second overlapping pixel = %#v, want opaque green", got)
+	}
+}
