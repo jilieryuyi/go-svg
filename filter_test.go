@@ -484,3 +484,27 @@ func TestSVGFilterDisplacementMapDefaultsAndValidation(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterTileRepeatsInputSubregion(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f" x="-100%" y="-100%" width="300%" height="300%"><feTile in="SourceGraphic"/></filter></defs><rect x="6" y="4" width="2" height="2" fill="red" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=16,12
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	for _,point:=range []image.Point{{5,4},{6,3},{7,5},{8,4}} {
+		if got:=img.At(point.X,point.Y);color.RGBAModel.Convert(got).(color.RGBA).A==0{t.Fatalf("expected tiled pixel at %v to be non-transparent, got %#v",point,got)}
+	}
+}
+
+func TestSVGFilterTilePreservesTransparentHoles(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f" x="-100%" y="-100%" width="300%" height="300%"><feTile in="SourceGraphic"/></filter></defs><path d="M6 4h3v3H6z M7 5h1v1h-1z" fill="red" fill-rule="evenodd" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=16,12
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	if got:=img.RGBAAt(7,5);got.A!=0{t.Fatalf("tile should preserve transparent source hole, got %#v",got)}
+}
+
+func TestSVGFilterTileEmptyInputIsTransparent(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f"><feTile in="SourceGraphic"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=12,12
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	if got:=img.RGBAAt(2,2);got.A!=0{t.Fatalf("empty tile input should remain transparent, got %#v",got)}
+}
