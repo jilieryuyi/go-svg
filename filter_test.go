@@ -596,6 +596,47 @@ func TestSVGFilterTurbulenceStitchTilesRenders(t *testing.T) {
 }
 
 
+// FuzzMorphologyLineMatchesNaiveWindow checks the monotonic-deque
+// implementation against a straightforward window scan for arbitrary pixels.
+func FuzzMorphologyLineMatchesNaiveWindow(f *testing.F) {
+	f.Add([]byte{0, 255, 32, 128}, uint8(1))
+	f.Add([]byte{}, uint8(0))
+	f.Add([]byte{17, 17, 17, 17, 17}, uint8(4))
+	f.Fuzz(func(t *testing.T, src []byte, radiusByte uint8) {
+		if len(src) > 128 {
+			t.Skip()
+		}
+		radius := int(radiusByte % 24)
+		for _, dilate := range []bool{false, true} {
+			got := make([]uint8, len(src))
+			morphologyLine(got, src, radius, dilate)
+			for i := range src {
+				want := uint8(255)
+				if dilate {
+					want = 0
+				}
+				for j := i-radius; j <= i+radius; j++ {
+					if j < 0 || j >= len(src) {
+						if !dilate {
+							want = 0
+						}
+						continue
+					}
+					if dilate && src[j] > want {
+						want = src[j]
+					}
+					if !dilate && src[j] < want {
+						want = src[j]
+					}
+				}
+				if got[i] != want {
+					t.Fatalf("dilate=%v radius=%d index=%d: got %d, want %d", dilate, radius, i, got[i], want)
+				}
+			}
+		}
+	})
+}
+
 func TestMorphologyLineMatchesNaiveWindow(t *testing.T) {
 	for _, dilate := range []bool{false, true} {
 		for radius := 0; radius <= 9; radius++ {
