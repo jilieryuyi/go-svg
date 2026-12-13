@@ -1413,3 +1413,30 @@ func TestSVGFilterOffsetPreservesFractionalTranslation(t *testing.T) {
 		t.Fatalf("translated edge alpha = %d, want a fractional alpha", got)
 	}
 }
+
+
+func TestGaussianBlurClampsMalformedPremultipliedInput(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	src := image.NewRGBA(bounds)
+	// Deliberately write malformed raw bytes to guard the filter boundary
+	// against externally constructed RGBA surfaces with RGB greater than A.
+	src.Pix = []byte{
+		255, 180, 90, 64,
+		240, 120, 60, 80,
+		200, 100, 50, 100,
+	}
+	for _, deviation := range [][2]float64{{1, 0}, {0, 1}, {1, 1}} {
+		tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+		if deviation[0] == 0 || deviation[1] == 0 {
+			gaussianBlurRGBAOneAxis(dst, src, deviation[0], deviation[1])
+		} else {
+			gaussianBlurRGBA(dst, tmp, src, deviation[0], deviation[1])
+		}
+		for x := 0; x < bounds.Dx(); x++ {
+			pixel := dst.RGBAAt(x, 0)
+			if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+				t.Fatalf("blur (%v,%v) produced invalid premultiplied pixel at x=%d: %#v", deviation[0], deviation[1], x, pixel)
+			}
+		}
+	}
+}
