@@ -113,3 +113,9 @@ func TestParseCSSColorFunctionRejectsUnsupportedSpaces(t *testing.T) {
   if got:=parseColor(input);got!=nil {t.Errorf("parseColor(%q)=%#v, want nil",input,got)}
  }
 }
+
+func TestParseCSSColorFunctionRejectsCommaSyntax(t *testing.T) {
+ if got:=parseColor("color(srgb 1, 0, 0)");got!=nil {
+  t.Errorf("comma-separated color() = %#v, want nil",got)
+ }
+}
