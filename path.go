@@ -440,50 +440,101 @@ func angleWithinSweep(angle,start,delta float64) bool {
 
 // exactArcBounds computes the extrema of an SVG elliptical arc from its
 // center parameterization, rather than approximating the arc with line segments.
-func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) error {
-	if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0) { return fmt.Errorf("invalid arc bounds geometry") }
-	bounds.addPoint(start.x,start.y);bounds.addPoint(end.x,end.y)
-	if rx==0||ry==0||(math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12) {return nil}
-	phi:=rotation*math.Pi/180;cp,sp:=math.Cos(phi),math.Sin(phi)
-	dx:=halfDifference(start.x,end.x);dy:=halfDifference(start.y,end.y)
-	xp:=cp*dx+sp*dy;yp:=-sp*dx+cp*dy
-	rx,ry=math.Abs(rx),math.Abs(ry)
-	lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
-	if math.IsNaN(lambda)||math.IsInf(lambda,0) { return fmt.Errorf("invalid arc bounds geometry") }
-	if lambda>1 {scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
-	if math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0) { return fmt.Errorf("invalid arc bounds geometry") }
-	num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
-	den:=rx*rx*yp*yp+ry*ry*xp*xp
-	if math.IsNaN(num)||math.IsInf(num,0)||math.IsNaN(den)||math.IsInf(den,0) { return fmt.Errorf("invalid arc bounds geometry") }
-	coef:=0.0
-	if den>0 {
-		ratio:=num/den
-		if math.IsNaN(ratio)||math.IsInf(ratio,0) { return fmt.Errorf("invalid arc bounds geometry") }
-		coef=math.Sqrt(math.Max(0,ratio))
+func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool) error {
+	if !finitePathPoint(start) || !finitePathPoint(end) ||
+		math.IsNaN(rx) || math.IsInf(rx, 0) ||
+		math.IsNaN(ry) || math.IsInf(ry, 0) ||
+		math.IsNaN(rotation) || math.IsInf(rotation, 0) {
+		return fmt.Errorf("invalid arc bounds geometry")
 	}
-	if largeArc==sweep {coef=-coef}
-	cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
-	cx:=cp*cxp-sp*cyp+midpoint(start.x,end.x)
-	cy:=sp*cxp+cp*cyp+midpoint(start.y,end.y)
-	if !finitePathPoint(pathPoint{cx,cy}) { return fmt.Errorf("invalid arc bounds geometry") }
-	ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry
-	vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
-	theta:=math.Atan2(uy,ux)
-	delta:=math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)
-	if !sweep&&delta>0 {delta-=2*math.Pi}
-	if sweep&&delta<0 {delta+=2*math.Pi}
-	candidates:=[]float64{
-		math.Atan2(-sp*ry,cp*rx),
-		math.Atan2(-sp*ry,cp*rx)+math.Pi,
-		math.Atan2(cp*ry,sp*rx),
-		math.Atan2(cp*ry,sp*rx)+math.Pi,
+	bounds.addPoint(start.x, start.y)
+	bounds.addPoint(end.x, end.y)
+	if rx == 0 || ry == 0 || start == end {
+		return nil
 	}
-	for _,a:=range candidates {
-		if !angleWithinSweep(a,theta,delta) {continue}
-		x:=cx+cp*rx*math.Cos(a)-sp*ry*math.Sin(a)
-		y:=cy+sp*rx*math.Cos(a)+cp*ry*math.Sin(a)
-		if !finitePathPoint(pathPoint{x,y}) { return fmt.Errorf("invalid arc bounds geometry") }
-		bounds.addPoint(x,y)
+
+	phi := rotation * math.Pi / 180
+	cp, sp := math.Cos(phi), math.Sin(phi)
+	dx, dy := halfDifference(start.x, end.x), halfDifference(start.y, end.y)
+	xp := cp*dx + sp*dy
+	yp := -sp*dx + cp*dy
+	rx, ry = math.Abs(rx), math.Abs(ry)
+
+	// Work in a normalized coordinate system. Squaring large but finite SVG
+	// coordinates/radii directly can overflow even when the final arc bounds
+	// are representable.
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rx, ry))
+	if scale == 0 || math.IsInf(scale, 0) || math.IsNaN(scale) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+	xpn, ypn, rxn, ryn := xp/scale, yp/scale, rx/scale, ry/scale
+	if rxn == 0 || ryn == 0 {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+	lambda := math.Hypot(xpn/rxn, ypn/ryn)
+	if math.IsNaN(lambda) || math.IsInf(lambda, 0) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+	if lambda > 1 {
+		rxn *= lambda
+		ryn *= lambda
+	}
+	if math.IsInf(rxn, 0) || math.IsInf(ryn, 0) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+
+	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
+	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
+	if math.IsNaN(num) || math.IsInf(num, 0) || math.IsNaN(den) || math.IsInf(den, 0) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+	coef := 0.0
+	if den > 0 {
+		ratio := num / den
+		if math.IsNaN(ratio) || math.IsInf(ratio, 0) {
+			return fmt.Errorf("invalid arc bounds geometry")
+		}
+		coef = math.Sqrt(math.Max(0, ratio))
+	}
+	if largeArc == sweep {
+		coef = -coef
+	}
+	cxpn := coef * (rxn * (ypn / ryn))
+	cypn := coef * (-ryn * (xpn / rxn))
+	cxp, cyp := cxpn*scale, cypn*scale
+	cx := cp*cxp - sp*cyp + midpoint(start.x, end.x)
+	cy := sp*cxp + cp*cyp + midpoint(start.y, end.y)
+	if !finitePathPoint(pathPoint{cx, cy}) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+
+	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
+	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
+	theta := math.Atan2(uy, ux)
+	delta := math.Atan2(ux*vy-uy*vx, ux*vx+uy*vy)
+	if !sweep && delta > 0 {
+		delta -= 2 * math.Pi
+	}
+	if sweep && delta < 0 {
+		delta += 2 * math.Pi
+	}
+
+	candidates := []float64{
+		math.Atan2(-sp*ryn, cp*rxn),
+		math.Atan2(-sp*ryn, cp*rxn) + math.Pi,
+		math.Atan2(cp*rxn, sp*ryn),
+		math.Atan2(cp*rxn, sp*ryn) + math.Pi,
+	}
+	for _, a := range candidates {
+		if !angleWithinSweep(a, theta, delta) {
+			continue
+		}
+		x := cx + cp*rxn*scale*math.Cos(a) - sp*ryn*scale*math.Sin(a)
+		y := cy + sp*rxn*scale*math.Cos(a) + cp*ryn*scale*math.Sin(a)
+		if !finitePathPoint(pathPoint{x, y}) {
+			return fmt.Errorf("invalid arc bounds geometry")
+		}
+		bounds.addPoint(x, y)
 	}
 	return nil
 }
