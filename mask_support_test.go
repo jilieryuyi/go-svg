@@ -218,3 +218,24 @@ func TestClipRuleDoesNotOverrideOrdinaryFillRule(t *testing.T) {
 		t.Fatalf("clip-rule = %q, want evenodd", got.clipRule)
 	}
 }
+
+func TestClipRuleOverridesAtNestedGeometryNodes(t *testing.T) {
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+		fillRule: "nonzero", clipGeometry: true,
+	}
+	clip := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	clipStyle := styleFor(clip, base)
+	group := &svgNode{attrs: map[string]string{}}
+	groupStyle := styleFor(group, clipStyle)
+	child := &svgNode{attrs: map[string]string{"style": "clip-rule: nonzero"}}
+	childStyle := styleFor(child, groupStyle)
+	if childStyle.fillRule != "nonzero" {
+		t.Fatalf("nested geometry fill-rule = %q, want child clip-rule nonzero", childStyle.fillRule)
+	}
+	if childStyle.clipRule != "nonzero" {
+		t.Fatalf("nested geometry clip-rule = %q, want nonzero", childStyle.clipRule)
+	}
+}
