@@ -793,25 +793,57 @@ func copyFilterSurface(dst, src *image.RGBA) {
 func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 	horizontal := sx > 0
 	sigma := sy
-	if horizontal { sigma = sx }
+	if horizontal {
+		sigma = sx
+	}
 	kernel := gaussianKernel(sigma)
 	radius := len(kernel) / 2
 	bounds := src.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		destinationRow := dst.PixOffset(bounds.Min.X, y)
+
+	if horizontal {
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			sourceRow := src.PixOffset(bounds.Min.X, y)
+			destinationRow := dst.PixOffset(bounds.Min.X, y)
+			for x := 0; x < bounds.Dx(); x++ {
+				var sums [4]float64
+				for k, weight := range kernel {
+					sampleX := x + k - radius
+					if sampleX < 0 || sampleX >= bounds.Dx() {
+						continue
+					}
+					sample := sourceRow + sampleX*4
+					for channel := 0; channel < 4; channel++ {
+						sums[channel] += float64(src.Pix[sample+channel]) * weight
+					}
+				}
+				pixel := destinationRow + x*4
+				for channel := 0; channel < 4; channel++ {
+					dst.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
+				}
+			}
+		}
+		return
+	}
+
+	sourceOrigin := src.PixOffset(bounds.Min.X, bounds.Min.Y)
+	for y := 0; y < bounds.Dy(); y++ {
+		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
 		for x := 0; x < bounds.Dx(); x++ {
 			var sums [4]float64
 			for k, weight := range kernel {
-				sampleX, sampleY := x, y-bounds.Min.Y+k-radius
-				if horizontal { sampleX = x+k-radius; sampleY = y-bounds.Min.Y }
-				if sampleX < 0 || sampleX >= bounds.Dx() || sampleY < 0 || sampleY >= bounds.Dy() { continue }
-				sample := src.PixOffset(bounds.Min.X+sampleX, bounds.Min.Y+sampleY)
+				sampleY := y + k - radius
+				if sampleY < 0 || sampleY >= bounds.Dy() {
+					continue
+				}
+				sample := sourceOrigin + sampleY*src.Stride + x*4
 				for channel := 0; channel < 4; channel++ {
 					sums[channel] += float64(src.Pix[sample+channel]) * weight
 				}
 			}
-			pixel := destinationRow+x*4
-			for channel := 0; channel < 4; channel++ { dst.Pix[pixel+channel] = uint8(math.Round(sums[channel])) }
+			pixel := destinationRow + x*4
+			for channel := 0; channel < 4; channel++ {
+				dst.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
+			}
 		}
 	}
 }
