@@ -30,3 +30,23 @@ func TestFilterByteHandlesNonFiniteAndOutOfRangeValues(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseFilterNumberRejectsNonFiniteNumbers(t *testing.T) {
+	for _, raw := range []string{"NaN", "+Inf", "-Inf", "Infinity", "-Infinity", "1e9999", "-1e9999"} {
+		t.Run(raw, func(t *testing.T) {
+			if value, err := parseFilterNumber(raw, 7); err == nil {
+				t.Fatalf("parseFilterNumber(%q) = %v, want an error", raw, value)
+			}
+		})
+	}
+}
+
+func TestParseFilterNumberUsesFallbackOnlyForEmptyInput(t *testing.T) {
+	if got, err := parseFilterNumber("  ", 3.5); err != nil || got != 3.5 {
+		t.Fatalf("empty input = %v, %v; want 3.5, nil", got, err)
+	}
+	if _, err := parseFilterNumber("not-a-number", 3.5); err == nil {
+		t.Fatal("malformed input unexpectedly used fallback")
+	}
+}
