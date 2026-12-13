@@ -1290,7 +1290,7 @@ func parseFilterDeviation(raw string)(float64,float64,error){
 			continue
 		}
 		next := i + 1
-		for next < len(trimmed) && (trimmed[next] == ' ' || trimmed[next] == '\\t' || trimmed[next] == '\\n' || trimmed[next] == '\\r') {
+		for next < len(trimmed) && (trimmed[next] == ' ' || trimmed[next] == 9 || trimmed[next] == 10 || trimmed[next] == 13) {
 			next++
 		}
 		if next == len(trimmed) || trimmed[next] == ',' {
