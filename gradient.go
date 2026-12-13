@@ -138,17 +138,8 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 	if g.kind=="radialGradient" {
 		if g.r<=0{return nil}
 		dx,dy:=lx-g.fx,ly-g.fy
-		a:=dx*dx+dy*dy
-		if a>1e-20 {
-			fcx,fcy:=g.fx-g.cx,g.fy-g.cy
-			b:=2*(dx*fcx+dy*fcy)
-			c:=fcx*fcx+fcy*fcy-g.r*g.r
-			disc:=b*b-4*a*c
-			if disc>=0 {
-				hit:=(-b+math.Sqrt(disc))/(2*a)
-				if hit>1e-20 {t=1/hit}
-			}
-		}
+		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
+		if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
 	} else {
 		dx,dy:=x2-x1,y2-y1;den:=dx*dx+dy*dy
 		if den>1e-20 {t=((lx-x1)*dx+(ly-y1)*dy)/den}
@@ -157,6 +148,47 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 	if t<=g.stops[0].offset{return g.stops[0].col}
 	for i:=1;i<len(g.stops);i++ {a,b:=g.stops[i-1],g.stops[i];if t<=b.offset {span:=b.offset-a.offset;u:=0.0;if span>0{u=(t-a.offset)/span};return color.NRGBA{lerp8(a.col.R,b.col.R,u),lerp8(a.col.G,b.col.G,u),lerp8(a.col.B,b.col.B,u),lerp8(a.col.A,b.col.A,u)}}}
 	return g.stops[len(g.stops)-1].col
+}
+
+ // radialGradientRayHit returns the larger positive intersection of the
+ // focal-to-sample ray with the radial gradient circle. Normalization keeps
+ // coefficient and discriminant calculations bounded for extreme coordinates.
+ func radialGradientRayHit(dx, dy, fcx, fcy, radius float64) (float64, bool) {
+	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) ||
+		!finiteMatrixValue(fcx) || !finiteMatrixValue(fcy) ||
+		!finiteMatrixValue(radius) || radius <= 0 {
+		return 0, false
+	}
+	scale := math.Max(math.Max(math.Abs(dx), math.Abs(dy)),
+		math.Max(math.Max(math.Abs(fcx), math.Abs(fcy)), radius))
+	if scale == 0 || !finiteMatrixValue(scale) {
+		return 0, false
+	}
+	dx, dy, fcx, fcy, radius = dx/scale, dy/scale, fcx/scale, fcy/scale, radius/scale
+	a := math.FMA(dx, dx, dy*dy)
+	if a == 0 {
+		return 0, false
+	}
+	b := 2 * math.FMA(dx, fcx, dy*fcy)
+	c := math.FMA(fcx, fcx, math.FMA(fcy, fcy, -radius*radius))
+	disc := math.FMA(b, b, -4*a*c)
+	if disc < 0 || !finiteMatrixValue(disc) {
+		return 0, false
+	}
+	sqrtDisc := math.Sqrt(disc)
+	q := -0.5 * (b + math.Copysign(sqrtDisc, b))
+	var first, second float64
+	if q == 0 {
+		first = -b / (2 * a)
+		second = first
+	} else {
+		first, second = q/a, c/q
+	}
+	hit := math.Max(first, second)
+	if hit <= 0 || !finiteMatrixValue(hit) {
+		return 0, false
+	}
+	return hit, true
 }
 
 func lerp8(a,b uint8,t float64) uint8 {v:=float64(a)+(float64(b)-float64(a))*t;return uint8(math.Max(0,math.Min(255,math.Round(v))))}
