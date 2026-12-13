@@ -219,7 +219,15 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
-		if current!=nil {
+		if !finitePathPoint(pathPoint{x, y}) {
+			return nil, fmt.Errorf("path command produced non-finite coordinates")
+		}
+		if current != nil {
+			for _, p := range current.points[pointsBefore:] {
+				if !finitePathPoint(p) {
+					return nil, fmt.Errorf("path command produced non-finite coordinates")
+				}
+			}
 			pointCount += len(current.points)-pointsBefore
 			if pointCount>maxSVGPathPoints { return nil,ErrDocumentTooComplex }
 		}
