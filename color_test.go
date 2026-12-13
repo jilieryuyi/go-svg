@@ -82,3 +82,14 @@ func TestParseCSSHWBRejectsMalformedValues(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCSSHWBRejectsCommaSyntax(t *testing.T) {
+	for _, input := range []string{
+		"hwb(0, 20%, 30%)",
+		"hwb(0 20%, 30%)",
+	} {
+		if got := parseColor(input); got != nil {
+			t.Errorf("parseColor(%q) = %#v, want nil", input, got)
+		}
+	}
+}
