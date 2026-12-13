@@ -103,6 +103,11 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return nil,fmt.Errorf("incomplete %c path command",command)}}
 		v:=make([]float64,count);for j:=range v{v[j]=tokens[i+j].value};i+=count
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
+		// Smooth commands may reflect only the control point from the
+		// immediately preceding compatible curve command. Any other command
+		// breaks that reflection history.
+		if op!='C' && op!='S' { lastWasC=false }
+		if op!='Q' && op!='T' { lastWasQ=false }
 		switch op {
 		case 'M':
 			p:=point(v[0],v[1]);paths=append(paths,pathSubpath{});current=&paths[len(paths)-1];current.points=append(current.points,p);x,y=p.x,p.y;startX,startY=x,y
