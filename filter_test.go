@@ -855,3 +855,30 @@ func TestSVGFilterBlendModesMatchOpaquePrimaryColorResults(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterSymmetricBlendModesAreOrderIndependent(t *testing.T) {
+	bounds := image.Rect(-1, 2, 2, 3)
+	for _, mode := range []string{"multiply", "screen", "darken", "lighten"} {
+		t.Run(mode, func(t *testing.T) {
+			a, b := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := a.PixOffset(x, bounds.Min.Y)
+				j := b.PixOffset(x, bounds.Min.Y)
+				// Premultiplied samples with different, non-opaque alphas.
+				aa := uint8(61 + (x-bounds.Min.X)*67)
+				ba := uint8(219 - (x-bounds.Min.X)*53)
+				a.Pix[i], a.Pix[i+1], a.Pix[i+2], a.Pix[i+3] = aa/2, aa/3, aa/4, aa
+				b.Pix[j], b.Pix[j+1], b.Pix[j+2], b.Pix[j+3] = ba/5, ba/3, ba/2, ba
+			}
+			ab, ba := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			blendFilterSurfaces(ab, a, b, mode)
+			blendFilterSurfaces(ba, b, a, mode)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				got, want := ab.RGBAAt(x, bounds.Min.Y), ba.RGBAAt(x, bounds.Min.Y)
+				if got != want {
+					t.Fatalf("mode %s is order-dependent at x=%d: a over b=%#v, b over a=%#v", mode, x, got, want)
+				}
+			}
+		})
+	}
+}
