@@ -177,3 +177,22 @@ func TestNestedSVGViewBoxPreserveAspectRatioNoneStretches(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedSVGPercentageOriginUsesImmediateParentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="10" y="10" width="50" height="40">
+			<svg x="50%" y="50%" width="10" height="10">
+				<rect width="5" height="5" fill="red"/>
+			</svg>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R:255, A:255}
+	if got := img.RGBAAt(36, 31); got != red {
+		t.Fatalf("nested percentage origin pixel = %#v, want %#v", got, red)
+	}
+	if got := img.RGBAAt(51, 41); got != (color.RGBA{}) {
+		t.Fatalf("pixel based on root rather than immediate parent viewport = %#v, want transparent", got)
+	}
+}
