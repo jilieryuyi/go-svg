@@ -1277,30 +1277,97 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
 	return v,nil
 }
-func parseFilterDeviation(raw string)(float64,float64,error){
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+func isSVGWhitespace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+func skipSVGWhitespace(raw string, offset int) int {
+	for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		offset++
+	}
+	return offset
+}
+
+// parseSVGNumberAt parses the SVG decimal-number grammar at offset. Unlike
+// strconv.ParseFloat alone, it deliberately rejects Go-only forms such as
+// hexadecimal floats and non-ASCII whitespace.
+func parseSVGNumberAt(raw string, offset int) (float64, int, error) {
+	start := offset
+	if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
+		offset++
+	}
+	digits := 0
+	for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+		offset++
+		digits++
+	}
+	if offset < len(raw) && raw[offset] == '.' {
+		offset++
+		for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+			offset++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return 0, start, fmt.Errorf("invalid SVG filter deviation")
+	}
+	if offset < len(raw) && (raw[offset] == 'e' || raw[offset] == 'E') {
+		offset++
+		if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
+			offset++
+		}
+		exponentStart := offset
+		for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+			offset++
+		}
+		if offset == exponentStart {
+			return 0, start, fmt.Errorf("invalid SVG filter deviation")
+		}
+	}
+	value, err := strconv.ParseFloat(raw[start:offset], 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, start, fmt.Errorf("invalid SVG filter deviation")
+	}
+	return value, offset, nil
+}
+
+func parseFilterDeviation(raw string) (float64, float64, error) {
+	i := skipSVGWhitespace(raw, 0)
+	if i == len(raw) {
 		return 0, 0, nil
 	}
-	if strings.HasPrefix(trimmed, ",") || strings.HasSuffix(trimmed, ",") {
+	x, next, err := parseSVGNumberAt(raw, i)
+	if err != nil {
+		return 0, 0, err
+	}
+	i = next
+	whitespaceStart := i
+	i = skipSVGWhitespace(raw, i)
+	hasWhitespace := i > whitespaceStart
+	if i == len(raw) {
+		if x < 0 {
+			return 0, 0, fmt.Errorf("negative SVG filter deviation")
+		}
+		return x, x, nil
+	}
+	if raw[i] == ',' {
+		i++
+		i = skipSVGWhitespace(raw, i)
+	} else if !hasWhitespace {
 		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
 	}
-	for i := 0; i < len(trimmed); i++ {
-		if trimmed[i] != ',' {
-			continue
-		}
-		next := i + 1
-		for next < len(trimmed) && (trimmed[next] == ' ' || trimmed[next] == 9 || trimmed[next] == 10 || trimmed[next] == 13) {
-			next++
-		}
-		if next == len(trimmed) || trimmed[next] == ',' {
-			return 0, 0, fmt.Errorf("invalid SVG filter deviation")
-		}
+	y, next, err := parseSVGNumberAt(raw, i)
+	if err != nil {
+		return 0, 0, err
 	}
-	fields:=strings.Fields(strings.ReplaceAll(trimmed,","," "));if len(fields)>2{return 0,0,fmt.Errorf("invalid SVG filter deviation")}
-	x,err:=parseFilterNumber(fields[0],0);if err!=nil{return 0,0,err};y:=x
-	if len(fields)==2{y,err=parseFilterNumber(fields[1],0);if err!=nil{return 0,0,err}}
-	if x<0||y<0{return 0,0,fmt.Errorf("negative SVG filter deviation")};return x,y,nil
+	i = skipSVGWhitespace(raw, next)
+	if i != len(raw) {
+		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
+	}
+	if x < 0 || y < 0 {
+		return 0, 0, fmt.Errorf("negative SVG filter deviation")
+	}
+	return x, y, nil
 }
 func gaussianKernel(sigma float64)[]float64{
 	if sigma<=0{return []float64{1}}
