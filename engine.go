@@ -1079,11 +1079,23 @@ func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
 }
 
 func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
- w,h:=int64(bounds.Dx()),int64(bounds.Dy())
- if w<0||h<0||(h!=0&&w>maxTemporarySurfacePixels/h) { return nil,nil,ErrTemporaryPixelLimit }
- release,err:=b.reservePixels(w*h)
- if err!=nil { return nil,nil,err }
- return image.NewRGBA(bounds),release,nil
+	if bounds.Max.X < bounds.Min.X || bounds.Max.Y < bounds.Min.Y {
+		return nil, nil, ErrTemporaryPixelLimit
+	}
+	// Subtract the signed coordinates as unsigned values so even rectangles
+	// spanning the full int range cannot overflow before the budget check.
+	w := uint64(int64(bounds.Max.X)) - uint64(int64(bounds.Min.X))
+	h := uint64(int64(bounds.Max.Y)) - uint64(int64(bounds.Min.Y))
+	if w > uint64(maxTemporarySurfacePixels) || h > uint64(maxTemporarySurfacePixels) ||
+		(h != 0 && w > uint64(maxTemporarySurfacePixels)/h) {
+		return nil, nil, ErrTemporaryPixelLimit
+	}
+	pixels := int64(w * h)
+	release, err := b.reservePixels(pixels)
+	if err != nil {
+		return nil, nil, err
+	}
+	return image.NewRGBA(bounds), release, nil
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
