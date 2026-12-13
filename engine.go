@@ -875,13 +875,20 @@ func nodeTransform(n *svgNode) (matrix,error) {
 
 type temporarySurfaceBudget struct { usedPixels int64 }
 const maxTemporarySurfacePixels int64 = 16 << 20
+func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
+ if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
+  return nil,ErrTemporaryPixelLimit
+ }
+ b.usedPixels+=pixels
+ return func(){b.usedPixels-=pixels},nil
+}
+
 func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
  w,h:=int64(bounds.Dx()),int64(bounds.Dy())
  if w<0||h<0||(h!=0&&w>maxTemporarySurfacePixels/h) { return nil,nil,ErrTemporaryPixelLimit }
- pixels:=w*h
- if pixels>maxTemporarySurfacePixels-b.usedPixels { return nil,nil,ErrTemporaryPixelLimit }
- b.usedPixels+=pixels
- return image.NewRGBA(bounds),func(){b.usedPixels-=pixels},nil
+ release,err:=b.reservePixels(w*h)
+ if err!=nil { return nil,nil,err }
+ return image.NewRGBA(bounds),release,nil
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
@@ -1005,7 +1012,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	case "image":
 		if !drawVisible { break }
-		if err := drawSVGImage(dst, n, m, s.opacity); err != nil { return err }
+		if err := drawSVGImage(dst, n, m, s.opacity, budget); err != nil { return err }
 	case "text","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
