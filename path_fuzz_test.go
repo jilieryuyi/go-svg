@@ -126,3 +126,18 @@ func TestPathMidpointAndHalfDifferenceStayFinite(t *testing.T) {
 		t.Fatalf("midpoint(%g, %g) = %g, want 0", large, -large, got)
 	}
 }
+
+
+// TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits ensures extreme but finite
+// coordinates cannot turn the curve-flatness calculation into NaN.
+func TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits(t *testing.T) {
+	const large = 1.7e308
+	got := pointLineDistance(
+		pathPoint{x: large, y: large},
+		pathPoint{x: -large, y: 0},
+		pathPoint{x: large, y: 0},
+	)
+	if math.IsNaN(got) || got <= 0 {
+		t.Fatalf("pointLineDistance returned %g for finite extreme coordinates", got)
+	}
+}
