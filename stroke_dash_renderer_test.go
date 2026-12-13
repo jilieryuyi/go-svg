@@ -58,3 +58,26 @@ func TestClosedDashWithoutGapsUsesJoinAtSeam(t *testing.T) {
 		t.Fatal("fully dashed closed integer stroke differs from solid closed stroke")
 	}
 }
+
+func TestAffineDashDoesNotCloseRunAcrossTinyRealGap(t *testing.T) {
+	path := []pathPoint{{2, 2}, {8, 2}, {8, 8}, {2, 8}, {2, 2 + 1e-10}}
+	style := svgStyle{
+		dashArray: []float64{23.9999999999, 1},
+		lineCap: "butt",
+		lineJoin: "round",
+		miterLimit: 4,
+	}
+	runs := splitDashRuns(path, true, style.dashArray, 0)
+	if len(runs) != 1 || runs[0][0] == runs[0][len(runs[0])-1] {
+		t.Fatalf("fixture should produce one open dash run near the seam, got %#v", runs)
+	}
+	style.dashArray = nil
+	want := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	got := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	affineStrokeSolid(want, runs[0], false, func(_, _ float64) color.Color { return color.White }, 2, style, identity())
+	style.dashArray = []float64{23.9999999999, 1}
+	affineStrokePolygon(got, path, true, color.White, 2, style, identity())
+	if string(got.Pix) != string(want.Pix) {
+		t.Fatal("dash run separated from the closed seam by a real gap was rendered as closed")
+	}
+}
