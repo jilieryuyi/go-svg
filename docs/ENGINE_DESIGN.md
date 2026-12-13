@@ -67,3 +67,6 @@ Pattern tile construction is constrained to 512 pixels per dimension, 64 support
 
 
 `feTile` identifies the non-transparent bounds of its input surface and repeats that rectangular source subregion over the primitive output surface. Pixel alpha and transparent holes are copied unchanged; an empty source region yields transparent output.
+
+
+`feImage` currently resolves internal fragment references only. The referenced SVG node is rendered into a budget-accounted intermediate surface using the active style, transform, gradient, pattern, and reference context. A dedicated reference-stack key prevents recursive `feImage` cycles. External URLs and missing fragment IDs fail explicitly; no network or filesystem resource loading is attempted.
