@@ -1995,3 +1995,40 @@ func TestSVGFilterOnTransformedNestedSVGIsClippedInParentCoordinates(t *testing.
 		t.Fatalf("pixel after transformed nested SVG viewport = %#v, want transparent", got)
 	}
 }
+
+
+func TestSVGFilterOnNestedSVGPreserveAspectRatioViewportClip(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		preserve string
+	}{
+		{name: "meet", preserve: "xMidYMid meet"},
+		{name: "slice", preserve: "xMidYMid slice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+				<svg x="8" y="4" width="16" height="8" viewBox="0 0 16 16"
+					preserveAspectRatio="` + tc.preserve + `" filter="url(#f)">
+					<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">
+						<feFlood flood-color="red"/>
+					</filter></defs>
+					<rect x="0" y="0" width="16" height="16" fill="blue"/>
+				</svg>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 40, 24
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range []struct{x, y int}{{6, 8}, {26, 8}, {16, 2}, {16, 14}} {
+				if got := img.RGBAAt(p.x, p.y); got.A != 0 {
+					t.Errorf("pixel outside %s nested viewport at (%d,%d) = %#v, want transparent", tc.name, p.x, p.y, got)
+				}
+			}
+			if got := img.RGBAAt(16, 8); got.R < 240 || got.A < 240 {
+				t.Fatalf("pixel inside %s nested viewport = %#v, want opaque red", tc.name, got)
+			}
+		})
+	}
+}
