@@ -230,3 +230,33 @@ func TestDrawSVGImagePreserveAspectRatioSliceCoversViewport(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBilinearImageColorRespectsNonZeroSourceBounds(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(5, 7, 7, 9))
+	src.SetNRGBA(5, 7, color.NRGBA{R: 240, G: 10, B: 20, A: 255})
+	src.SetNRGBA(6, 7, color.NRGBA{R: 20, G: 240, B: 30, A: 255})
+	src.SetNRGBA(5, 8, color.NRGBA{R: 30, G: 40, B: 240, A: 255})
+	src.SetNRGBA(6, 8, color.NRGBA{R: 230, G: 220, B: 10, A: 255})
+
+	tests := []struct {
+		name string
+		x, y float64
+		want color.NRGBA
+	}{
+		{name: "top-left pixel center", x: 0, y: 0, want: color.NRGBA{R: 240, G: 10, B: 20, A: 255}},
+		{name: "top-right pixel center", x: 1, y: 0, want: color.NRGBA{R: 20, G: 240, B: 30, A: 255}},
+		{name: "bottom-left pixel center", x: 0, y: 1, want: color.NRGBA{R: 30, G: 40, B: 240, A: 255}},
+		{name: "bottom-right pixel center", x: 1, y: 1, want: color.NRGBA{R: 230, G: 220, B: 10, A: 255}},
+		{name: "clamped before source", x: -100, y: -100, want: color.NRGBA{R: 240, G: 10, B: 20, A: 255}},
+		{name: "clamped after source", x: 100, y: 100, want: color.NRGBA{R: 230, G: 220, B: 10, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(bilinearImageColor(src, tt.x, tt.y)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("bilinearImageColor(%v, %v) = %#v, want %#v", tt.x, tt.y, got, tt.want)
+			}
+		})
+	}
+}
