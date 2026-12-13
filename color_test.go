@@ -103,6 +103,8 @@ func TestParseCSSColorFunctionSRGB(t *testing.T) {
   {"Display-P3 red converted to sRGB","color(display-p3 1 0 0)",color.NRGBA{R:255,A:255}},
   {"Display-P3 mixed color","color(display-p3 0.8 0.2 0.1)",color.NRGBA{R:222,G:24,A:255}},
   {"Display-P3 neutral gray","color(display-p3 50% 50% 50% / 40%)",color.NRGBA{R:128,G:128,B:128,A:102}},
+  {"Adobe RGB mixed color","color(a98-rgb 0.5 0.25 0.75)",color.NRGBA{R:146,G:62,B:196,A:255}},
+  {"Adobe RGB neutral gray","color(a98-rgb 0.5 0.5 0.5)",color.NRGBA{R:129,G:129,B:129,A:255}},
  }
  for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){
   got:=parseColor(tt.input);if got==nil {t.Fatalf("parseColor(%q) returned nil",tt.input)}
@@ -112,7 +114,7 @@ func TestParseCSSColorFunctionSRGB(t *testing.T) {
 }
 
 func TestParseCSSColorFunctionRejectsUnsupportedSpaces(t *testing.T) {
- for _,input:=range []string{"color(a98-rgb 1 0 0)","color(srgb 1 0)","color(srgb 1 0 0 0.5)","color(srgb NaN 0 0)"} {
+ for _,input:=range []string{"color(xyz-d65 1 0 0)","color(srgb 1 0)","color(srgb 1 0 0 0.5)","color(srgb NaN 0 0)"} {
   if got:=parseColor(input);got!=nil {t.Errorf("parseColor(%q)=%#v, want nil",input,got)}
  }
 }
