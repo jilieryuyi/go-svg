@@ -52,6 +52,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 { return fmt.Errorf("SVG filter offset exceeds viewport limit") }
 			next, nextRelease, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			offsetRGBA(next, current, int(math.Round(dx)), int(math.Round(dy)))
+		case "feFlood":
+			floodColor := parseColor(nodeProperty(primitive, "flood-color"))
+			if floodColor == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
+			opacity, e := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1); if e != nil { return e }
+			opacity = math.Max(0, math.Min(1, opacity))
+			next, nextRelease, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			nrgba := color.NRGBAModel.Convert(floodColor).(color.NRGBA)
+			nrgba.A = uint8(math.Round(float64(nrgba.A)*opacity))
+			for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ { blend(next,x,y,nrgba) } }
 		default:
 			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
 		}
