@@ -47,3 +47,31 @@ func TestPathTokenizerAcceptsWhitespaceAroundComma(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPathTokenizerAcceptsCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0110 10",
+		"M0 0 A10 10 0 01 10 10",
+		"M0 0 a10 10 0 10-10-10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err != nil {
+				t.Fatalf("parsePath(%q) rejected compact arc flags: %v", input, err)
+			}
+		})
+	}
+}
+
+func TestPathTokenizerRejectsInvalidCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0210 10",
+		"M0 0 A10 10 0 0x10 10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err == nil {
+				t.Fatalf("parsePath(%q) accepted an invalid arc flag", input)
+			}
+		})
+	}
+}
