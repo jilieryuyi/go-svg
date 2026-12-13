@@ -1170,47 +1170,47 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 	kernel := gaussianKernel(sigma)
 	radius := len(kernel) / 2
 	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 0 || height == 0 {
+		return
+	}
 
 	if horizontal {
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			sourceRow := src.PixOffset(bounds.Min.X, y)
 			destinationRow := dst.PixOffset(bounds.Min.X, y)
-			for x := 0; x < bounds.Dx(); x++ {
+			for x := 0; x < width; x++ {
 				var sums [4]float64
-				for k, weight := range kernel {
-					sampleX := x + k - radius
-					if sampleX < 0 || sampleX >= bounds.Dx() {
-						continue
-					}
-					sample := sourceRow + sampleX*4
+				first := max(0, radius-x)
+				last := min(len(kernel), width+radius-x)
+				for k := first; k < last; k++ {
+					sample := sourceRow + (x+k-radius)*4
+					weight := kernel[k]
 					for channel := 0; channel < 4; channel++ {
 						sums[channel] += float64(src.Pix[sample+channel]) * weight
 					}
 				}
-				pixel := destinationRow + x*4
-				writeBlurPixel(dst.Pix, pixel, sums)
+				writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
 			}
 		}
 		return
 	}
 
 	sourceOrigin := src.PixOffset(bounds.Min.X, bounds.Min.Y)
-	for y := 0; y < bounds.Dy(); y++ {
+	for y := 0; y < height; y++ {
 		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
-		for x := 0; x < bounds.Dx(); x++ {
+		first := max(0, radius-y)
+		last := min(len(kernel), height+radius-y)
+		for x := 0; x < width; x++ {
 			var sums [4]float64
-			for k, weight := range kernel {
-				sampleY := y + k - radius
-				if sampleY < 0 || sampleY >= bounds.Dy() {
-					continue
-				}
-				sample := sourceOrigin + sampleY*src.Stride + x*4
+			for k := first; k < last; k++ {
+				sample := sourceOrigin + (y+k-radius)*src.Stride + x*4
+				weight := kernel[k]
 				for channel := 0; channel < 4; channel++ {
 					sums[channel] += float64(src.Pix[sample+channel]) * weight
 				}
 			}
-			pixel := destinationRow + x*4
-			writeBlurPixel(dst.Pix, pixel, sums)
+			writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
 		}
 	}
 }
@@ -1218,47 +1218,53 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
 	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 0 || height == 0 {
+		return
+	}
 	radiusX, radiusY := len(horizontal)/2, len(vertical)/2
 
-	// Work from row bases and the image stride. This avoids recalculating
-	// PixOffset for every tap in the horizontal convolution.
+	// Horizontal convolution uses clipped tap ranges. Computing the range
+	// once per output pixel avoids a bounds branch for every kernel tap.
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		sourceRow := src.PixOffset(bounds.Min.X, y)
 		tmpRow := tmp.PixOffset(bounds.Min.X, y)
-		for x := 0; x < bounds.Dx(); x++ {
+		for x := 0; x < width; x++ {
 			var sums [4]float64
-			for k, weight := range horizontal {
-				sampleX := x + k - radiusX
-				if sampleX < 0 || sampleX >= bounds.Dx() { continue }
-				sample := sourceRow + sampleX*4
+			first := max(0, radiusX-x)
+			last := min(len(horizontal), width+radiusX-x)
+			for k := first; k < last; k++ {
+				sample := sourceRow + (x+k-radiusX)*4
+				weight := horizontal[k]
 				for channel := 0; channel < 4; channel++ {
 					sums[channel] += float64(src.Pix[sample+channel]) * weight
 				}
 			}
-			pixel := tmpRow + x*4
-			writeBlurPixel(tmp.Pix, pixel, sums)
+			writeBlurPixel(tmp.Pix, tmpRow+x*4, sums)
 		}
 	}
 
-	// Vertical convolution uses row strides directly as well.
+	// Vertical convolution uses row strides and one clipped tap range per
+	// output row, since every pixel in a row shares the same valid Y samples.
 	tmpOrigin := tmp.PixOffset(bounds.Min.X, bounds.Min.Y)
-	for y := 0; y < bounds.Dy(); y++ {
+	for y := 0; y < height; y++ {
 		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
-		for x := 0; x < bounds.Dx(); x++ {
+		first := max(0, radiusY-y)
+		last := min(len(vertical), height+radiusY-y)
+		for x := 0; x < width; x++ {
 			var sums [4]float64
-			for k, weight := range vertical {
-				sampleY := y + k - radiusY
-				if sampleY < 0 || sampleY >= bounds.Dy() { continue }
-				sample := tmpOrigin + sampleY*tmp.Stride + x*4
+			for k := first; k < last; k++ {
+				sample := tmpOrigin + (y+k-radiusY)*tmp.Stride + x*4
+				weight := vertical[k]
 				for channel := 0; channel < 4; channel++ {
 					sums[channel] += float64(tmp.Pix[sample+channel]) * weight
 				}
 			}
-			pixel := destinationRow + x*4
-			writeBlurPixel(dst.Pix, pixel, sums)
+			writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
 		}
 	}
 }
+
 func offsetRGBA(dst,src *image.RGBA,dx,dy int){
 	b:=src.Bounds();for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<b.Min.Y||sy>=b.Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<b.Min.X||sx>=b.Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
 }
