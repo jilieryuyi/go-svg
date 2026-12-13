@@ -56,6 +56,16 @@ type svgStyle struct {
 
 type matrix struct { a,b,c,d,e,f float64 }
 
+func (m matrix) finite() bool {
+	return finiteMatrixValue(m.a) && finiteMatrixValue(m.b) &&
+		finiteMatrixValue(m.c) && finiteMatrixValue(m.d) &&
+		finiteMatrixValue(m.e) && finiteMatrixValue(m.f)
+}
+
+func finiteMatrixValue(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
 func identity() matrix { return matrix{a:1,d:1} }
 func (m matrix) point(x,y float64) (float64,float64) { return m.a*x+m.c*y+m.e, m.b*x+m.d*y+m.f }
 func matrixMaxScale(m matrix) float64 {
