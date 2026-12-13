@@ -18,7 +18,7 @@ func TestNodeGeometryBoundsRejectsUseTransformOverflow(t *testing.T) {
 	target := &svgNode{
 		name: "rect",
 		attrs: map[string]string{
-			"x": "1e308", "y": "0", "width": "1", "height": "1",
+			"x": "8e307", "y": "0", "width": "1e307", "height": "1",
 			"transform": "scale(2)",
 		},
 	}
