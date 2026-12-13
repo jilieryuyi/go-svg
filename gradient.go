@@ -30,14 +30,6 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	return number(raw,fallback)
 }
 
-func stripCSSImportant(raw string) string {
-	value := strings.TrimSpace(raw)
-	if strings.HasSuffix(strings.ToLower(value), "!important") {
-		value = strings.TrimSpace(value[:len(value)-len("!important")])
-	}
-	return value
-}
-
 // parseGradientOffset accepts only the SVG offset number/percentage grammar.
 // Length units are valid for gradient coordinates, but not for stop offsets.
 func parseGradientOffset(raw string) float64 {
@@ -124,9 +116,9 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 				c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 				opacity:=number(child.attrs["stop-opacity"],1)
 				if style:=child.attrs["style"];style!="" {
-					for _,decl:=range strings.Split(style,";") {
-						p:=strings.SplitN(decl,":",2);if len(p)!=2 {continue}
-						k,v:=strings.TrimSpace(p[0]),stripCSSImportant(p[1])
+					// Reuse the renderer's CSS declaration parser so duplicate
+					// declarations and !important follow the same cascade rules.
+					for k,v:=range cssDeclarations(style) {
 						switch k {
 						case "stop-color":
 							stopColor=parseColor(v);if stopColor==nil {stopColor=color.Black}
