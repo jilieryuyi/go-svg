@@ -16,13 +16,20 @@ type pathToken struct {
 type pathPoint struct { x,y float64 }
 type pathSubpath struct { points []pathPoint; closed bool }
 
+const (
+	maxSVGPathTokens = 4 << 20
+	maxSVGPathPoints = 1 << 20
+)
+
 func tokenizePath(data string) ([]pathToken,error) {
-	out:=make([]pathToken,0,len(data)/2)
+	// Avoid reserving memory based on raw path length: whitespace-heavy
+	// paths should not allocate a large token array before parsing begins.
+	out:=make([]pathToken,0,min(len(data)/8,4096))
 	for i:=0;i<len(data); {
 		c:=data[i]
 		if c==','||c==' '||c=='\n'||c=='\r'||c=='\t' {i++;continue}
 		if (c>='A'&&c<='Z')||(c>='a'&&c<='z') {
-			out=append(out,pathToken{command:c,isCommand:true});i++;continue
+			if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{command:c,isCommand:true});i++;continue
 		}
 		start:=i
 		if c=='+'||c=='-' {i++}
@@ -36,7 +43,7 @@ func tokenizePath(data string) ([]pathToken,error) {
 			if expStart==i{return nil,fmt.Errorf("invalid path exponent near %q",data[start:])}
 		}
 		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number %q",data[start:i])}
-		out=append(out,pathToken{value:v})
+		if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{value:v})
 	}
 	return out,nil
 }
@@ -84,6 +91,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 	var command byte
 	var lastC,lastQ pathPoint
 	lastWasC,lastWasQ:=false,false
+	pointCount:=0
 	i:=0
 	for i<len(tokens) {
 		if tokens[i].isCommand {command=tokens[i].command;i++}
@@ -102,6 +110,8 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		if i+count>len(tokens){return nil,fmt.Errorf("incomplete %c path command",command)}
 		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return nil,fmt.Errorf("incomplete %c path command",command)}}
 		v:=make([]float64,count);for j:=range v{v[j]=tokens[i+j].value};i+=count
+		pointsBefore:=0
+		if current!=nil && op!='M' { pointsBefore=len(current.points) }
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
@@ -145,7 +155,10 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			flattenQuadratic(&current.points,p0,p1,p2,tolerance,0)
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
-		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
+		if current!=nil {
+			pointCount += len(current.points)-pointsBefore
+			if pointCount>maxSVGPathPoints { return nil,ErrDocumentTooComplex }
+		}
 	}
 	return paths,nil
 }
