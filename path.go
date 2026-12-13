@@ -347,21 +347,22 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	yp := -sinPhi*dx + cosPhi*dy
 	rx, ry = math.Abs(rx), math.Abs(ry)
 
-	// Normalize before squaring so large finite SVG coordinates do not
-	// overflow the radii-correction and center calculations.
-	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rx, ry))
-	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
-		return nil, fmt.Errorf("invalid arc geometry")
-	}
-	xpn, ypn, rxn, ryn := xp/scale, yp/scale, rx/scale, ry/scale
-	if rxn == 0 || ryn == 0 {
-		return nil, fmt.Errorf("invalid arc geometry")
-	}
-	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xpn, ypn, rxn, ryn)
+	// Correct radii before normalization: dividing a subnormal radius by a
+	// much larger coordinate scale can underflow it to zero even though the
+	// corrected radius and resulting arc are representable.
+	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xp, yp, rx, ry)
 	if correctionErr != nil {
 		return nil, fmt.Errorf("invalid arc geometry")
 	}
-	rxn, ryn = rxCorrected, ryCorrected
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
+	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
+	xpn, ypn := xp/scale, yp/scale
+	rxn, ryn := rxCorrected/scale, ryCorrected/scale
+	if rxn == 0 || ryn == 0 {
+		return nil, fmt.Errorf("invalid arc geometry")
+	}
 
 	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
 	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
@@ -653,22 +654,23 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	yp := -sp*dx + cp*dy
 	rx, ry = math.Abs(rx), math.Abs(ry)
 
-	// Work in a normalized coordinate system. Squaring large but finite SVG
-	// coordinates/radii directly can overflow even when the final arc bounds
-	// are representable.
-	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rx, ry))
-	if scale == 0 || math.IsInf(scale, 0) || math.IsNaN(scale) {
-		return fmt.Errorf("invalid arc bounds geometry")
-	}
-	xpn, ypn, rxn, ryn := xp/scale, yp/scale, rx/scale, ry/scale
-	if rxn == 0 || ryn == 0 {
-		return fmt.Errorf("invalid arc bounds geometry")
-	}
-	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xpn, ypn, rxn, ryn)
+	// Correct radii before normalization so subnormal inputs are not rounded
+	// to zero when the endpoint coordinates use a much larger scale.
+	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xp, yp, rx, ry)
 	if correctionErr != nil {
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
-	rxn, ryn = rxCorrected, ryCorrected
+	// Normalize before squaring to keep the center and extrema calculations
+	// bounded for large finite coordinates.
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
+	if scale == 0 || math.IsInf(scale, 0) || math.IsNaN(scale) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
+	xpn, ypn := xp/scale, yp/scale
+	rxn, ryn := rxCorrected/scale, ryCorrected/scale
+	if rxn == 0 || ryn == 0 {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
 
 	num := rxn*rxn*ryn*ryn - rxn*rxn*ypn*ypn - ryn*ryn*xpn*xpn
 	den := rxn*rxn*ypn*ypn + ryn*ryn*xpn*xpn
