@@ -43,7 +43,7 @@ func TestSVGFilterPrimitivesChainInDocumentOrder(t *testing.T) {
 
 func TestSVGFilterRejectsUnsupportedPrimitives(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-		<defs><filter id="f"><feBlend mode="multiply"/></filter></defs>
+		<defs><filter id="f"><feTurbulence/></filter></defs>
 		<rect width="8" height="8" filter="url(#f)"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
