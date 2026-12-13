@@ -7,6 +7,7 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"math"
 	"testing"
 )
 
@@ -937,4 +938,19 @@ func TestSVGFilterCompositeArithmeticClampsConstantTerm(t *testing.T) {
 	if got, want := out.RGBAAt(0, 0), (color.RGBA{}); got != want {
 		t.Fatalf("negative constant result = %#v, want %#v", got, want)
 	}
+}
+
+
+// FuzzParseFilterNumberRejectsNonFiniteValues protects the filter parser from
+// accepting NaN or infinity through unusual numeric spellings.
+func FuzzParseFilterNumberRejectsNonFiniteValues(f *testing.F) {
+	for _, seed := range []string{"0", "1.25", "-16", "NaN", "+Inf", "-Inf", "1e9999", "", " 2.5 "} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, raw string) {
+		value, err := parseFilterNumber(raw, 0)
+		if err == nil && (math.IsNaN(value) || math.IsInf(value, 0)) {
+			t.Fatalf("parseFilterNumber(%q) accepted non-finite value %v", raw, value)
+		}
+	})
 }
