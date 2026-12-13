@@ -63,3 +63,25 @@ func TestArcRotationNormalizesLargeFiniteDegrees(t *testing.T) {
 		}
 	}
 }
+
+
+func TestExactArcBoundsRotatedEllipseUsesCorrectYExtremum(t *testing.T) {
+	const (
+		rx = 10.0
+		ry = 5.0
+		phi = math.Pi / 6
+	)
+	start := pathPoint{x: rx * math.Cos(phi), y: rx * math.Sin(phi)}
+	end := pathPoint{x: -start.x, y: -start.y}
+	var bounds floatBounds
+	if err := exactArcBounds(&bounds, start, end, rx, ry, 30, false, true); err != nil {
+		t.Fatalf("exactArcBounds: %v", err)
+	}
+
+	// For y(theta)=rx*sin(phi)*cos(theta)+ry*cos(phi)*sin(theta),
+	// the positive extremum is the Euclidean norm of these coefficients.
+	wantMaxY := math.Hypot(rx*math.Sin(phi), ry*math.Cos(phi))
+	if math.Abs(bounds.maxY-wantMaxY) > 1e-9 {
+		t.Fatalf("rotated arc maxY = %.12f, want %.12f (bounds %#v)", bounds.maxY, wantMaxY, bounds)
+	}
+}
