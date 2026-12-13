@@ -943,6 +943,23 @@ func (b *floatBounds) addPoint(x,y float64) {
 	if !b.valid { b.minX,b.maxX,b.minY,b.maxY=x,x,y,y;b.valid=true;return }
 	b.minX=math.Min(b.minX,x);b.maxX=math.Max(b.maxX,x);b.minY=math.Min(b.minY,y);b.maxY=math.Max(b.maxY,y)
 }
+func (b *floatBounds) addBoundsChecked(other floatBounds, m matrix) error {
+	if !other.valid {
+		return nil
+	}
+	if !m.finite() {
+		return fmt.Errorf("%w: non-finite geometry bounds transform", ErrUnsupportedTransform)
+	}
+	for _, point := range [][2]float64{{other.minX, other.minY}, {other.maxX, other.minY}, {other.maxX, other.maxY}, {other.minX, other.maxY}} {
+		x, y := m.point(point[0], point[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return fmt.Errorf("%w: geometry bounds transform overflow", ErrUnsupportedTransform)
+		}
+		b.addPoint(x, y)
+	}
+	return nil
+}
+
 func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 	if !other.valid{return}
 	for _,p:=range [][2]float64{{other.minX,other.minY},{other.maxX,other.minY},{other.maxX,other.maxY},{other.minX,other.maxY}} {x,y:=m.point(p[0],p[1]);b.addPoint(x,y)}
@@ -981,7 +998,13 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				delete(useStack,id)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
-				b.addBounds(tb,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}.mul(tm))
+				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(n.attrs["x"], 0), f: number(n.attrs["y"], 0)}, tm)
+				if composeErr != nil {
+					return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+				}
+				if err := b.addBoundsChecked(tb, useMatrix); err != nil {
+					return b, err
+				}
 			}
 		}
 	case "g","svg":
@@ -989,7 +1012,9 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 			cb,err:=nodeGeometryBounds(child,ids,useStack);if err!=nil{return b,err}
 			cm:=identity()
 			if raw:=strings.TrimSpace(child.attrs["transform"]);raw!=""{cm,err=parseTransformList(raw);if err!=nil{return b,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}}
-			b.addBounds(cb,cm)
+			if err := b.addBoundsChecked(cb, cm); err != nil {
+				return b, err
+			}
 		}
 	}
 	return b,nil
