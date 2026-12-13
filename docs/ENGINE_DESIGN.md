@@ -64,3 +64,6 @@ Pattern tile construction is constrained to 512 pixels per dimension, 64 support
 
 
 `feDisplacementMap` samples a source surface at channel-derived displaced coordinates from a second input. Channel selection is independently configurable for X and Y, sampling is bilinear, out-of-bounds pixels are transparent, and scale is bounded relative to the viewport.
+
+
+`feTile` identifies the non-transparent bounds of its input surface and repeats that rectangular source subregion over the primitive output surface. Pixel alpha and transparent holes are copied unchanged; an empty source region yields transparent output.
