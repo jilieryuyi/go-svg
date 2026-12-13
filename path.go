@@ -713,9 +713,11 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
 	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
 	theta := math.Atan2(uy, ux)
-	cross := math.FMA(ux, vy, -(uy * vx))
-	dot := math.FMA(ux, vx, uy*vy)
-	delta := math.Atan2(cross, dot)
+	// Keep the analytic bounds walker in lockstep with arcToPoints:
+	// compensated products preserve the signed angle for nearly collinear
+	// endpoint vectors where a single FMA still loses the second product's
+	// rounding residual.
+	delta := arcVectorAngle(ux, uy, vx, vy)
 	if !sweep && delta > 0 {
 		delta -= 2 * math.Pi
 	}
