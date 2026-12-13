@@ -236,7 +236,7 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
 func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode) (image.Rectangle, error) {
-	if primitive.attrs["x"] == "" && primitive.attrs["y"] == "" && primitive.attrs["width"] == "" && primitive.attrs["height"] == "" {
+	if strings.TrimSpace(primitive.attrs["x"]) == "" && strings.TrimSpace(primitive.attrs["y"]) == "" && strings.TrimSpace(primitive.attrs["width"]) == "" && strings.TrimSpace(primitive.attrs["height"]) == "" {
 		return filterRegion, nil
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
