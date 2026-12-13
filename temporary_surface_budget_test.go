@@ -79,3 +79,24 @@ func TestPatternTilesRespectRemainingTemporarySurfaceBudget(t *testing.T) {
 		t.Fatalf("reserved pixels = %d, want %d", got, want)
 	}
 }
+
+func TestTemporarySurfaceBudgetReleaseIsIdempotent(t *testing.T) {
+ budget:=&temporarySurfaceBudget{}
+ _,release,err:=budget.allocate(image.Rect(0,0,4,4))
+ if err!=nil { t.Fatal(err) }
+ release()
+ release()
+ if budget.usedPixels!=0 { t.Fatalf("used pixels after repeated release = %d, want 0",budget.usedPixels) }
+ _,releaseNext,err:=budget.allocate(image.Rect(0,0,4,4))
+ if err!=nil { t.Fatalf("allocation after repeated release failed: %v",err) }
+ releaseNext()
+}
+
+func TestPixelReservationReleaseIsIdempotent(t *testing.T) {
+ budget:=&temporarySurfaceBudget{usedPixels:maxTemporarySurfacePixels-8}
+ release,err:=budget.reservePixels(8)
+ if err!=nil { t.Fatal(err) }
+ release()
+ release()
+ if budget.usedPixels!=maxTemporarySurfacePixels-8 { t.Fatalf("used pixels after repeated reservation release = %d",budget.usedPixels) }
+}
