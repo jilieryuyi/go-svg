@@ -961,7 +961,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if maskUnits=="" || maskUnits=="objectBoundingBox" { regionMatrix=m.mul(targetTransform).mul(bbox) } else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else { regionMatrix=m.mul(targetTransform); x,y,w,h=-0.1*(bounds.maxX-bounds.minX),-0.1*(bounds.maxY-bounds.minY),1.2*(bounds.maxX-bounds.minX),1.2*(bounds.maxY-bounds.minY) }
 		coord:=func(key string, fallback float64) float64 { raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}; if strings.HasSuffix(raw,"%") {fraction:=number(strings.TrimSuffix(raw,"%"),fallback*100)/100; if maskUnits=="userSpaceOnUse" {if key=="x"||key=="width" {return fraction*(bounds.maxX-bounds.minX)};return fraction*(bounds.maxY-bounds.minY)}; return fraction}; return number(raw,fallback) }
 		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}
-		if maskUnits=="" || maskUnits=="objectBoundingBox" { regionMatrix=regionMatrix.mul(matrix{a:w,d:h,e:x,f:y}) } else { regionMatrix=regionMatrix.mul(matrix{e:x,f:y}) }
+		regionMatrix=regionMatrix.mul(matrix{a:w,d:h,e:x,f:y})
 		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
 		minX,minY,maxX,maxY:=pts[0][0],pts[0][1],pts[0][0],pts[0][1]; for _,p:=range pts[1:] {minX=math.Min(minX,p[0]);minY=math.Min(minY,p[1]);maxX=math.Max(maxX,p[0]);maxY=math.Max(maxY,p[1])}
 		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(dst.Bounds()); if region.Empty(){return nil}
