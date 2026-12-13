@@ -882,3 +882,29 @@ func TestSVGFilterSymmetricBlendModesAreOrderIndependent(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	tests := []struct {
+		op   string
+		want color.RGBA
+	}{
+		{op: "over", want: color.RGBA{R: 160, A: 160}},
+		{op: "in", want: color.RGBA{R: 32, A: 32}},
+		{op: "out", want: color.RGBA{R: 96, A: 96}},
+		{op: "atop", want: color.RGBA{R: 32, B: 32, A: 64}},
+		{op: "xor", want: color.RGBA{R: 96, B: 32, A: 128}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.op, func(t *testing.T) {
+			src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			src.SetRGBA(0, 0, color.RGBA{R: 128, A: 128})
+			dst.SetRGBA(0, 0, color.RGBA{B: 64, A: 64})
+			out := image.NewRGBA(bounds)
+			compositeFilterSurfaces(out, src, dst, tt.op, [4]float64{})
+			if got := out.RGBAAt(0, 0); got != tt.want {
+				t.Fatalf("%s result = %#v, want %#v", tt.op, got, tt.want)
+			}
+		})
+	}
+}
