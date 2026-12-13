@@ -71,6 +71,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feMorphology":
+			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
+			if e != nil { return e }
+			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG feMorphology radius exceeds limit") }
+			operator := strings.TrimSpace(p.attrs["operator"])
+			if operator == "" { operator = "erode" }
+			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			tmp, releaseTmp, e := budget.allocate(dst.Bounds()); if e != nil { release(); return e }
+			morphologyRGBA(out, tmp, in1, int(math.Ceil(radiusX)), int(math.Ceil(radiusY)), operator == "dilate")
+			releaseTmp()
 		case "feOffset":
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
@@ -212,6 +223,39 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 }
 
 
+
+
+func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool) {
+	bounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			di := tmp.PixOffset(x,y)
+			for ch := 0; ch < 4; ch++ {
+				value := uint8(255)
+				if dilate { value = 0 }
+				for xx := max(bounds.Min.X, x-radiusX); xx <= min(bounds.Max.X-1, x+radiusX); xx++ {
+					si := src.PixOffset(xx,y)
+					if dilate { if src.Pix[si+ch] > value { value = src.Pix[si+ch] } } else if src.Pix[si+ch] < value { value = src.Pix[si+ch] }
+				}
+				tmp.Pix[di+ch] = value
+			}
+		}
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			di := dst.PixOffset(x,y)
+			for ch := 0; ch < 4; ch++ {
+				value := uint8(255)
+				if dilate { value = 0 }
+				for yy := max(bounds.Min.Y, y-radiusY); yy <= min(bounds.Max.Y-1, y+radiusY); yy++ {
+					si := tmp.PixOffset(x,yy)
+					if dilate { if tmp.Pix[si+ch] > value { value = tmp.Pix[si+ch] } } else if tmp.Pix[si+ch] < value { value = tmp.Pix[si+ch] }
+				}
+				dst.Pix[di+ch] = value
+			}
+		}
+	}
+}
 
 type componentTransferFunction struct {
 	kind string
