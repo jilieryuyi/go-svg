@@ -118,7 +118,7 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
  base:=m.mul(target);if units=="objectBoundingBox"{base=base.mul(matrix{a:width,d:height,e:bounds.minX,f:bounds.minY})}
- value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};return v/100*axis,nil};v,e:=parseFilterNumber(raw,0);if e!=nil{return 0,e};if units=="objectBoundingBox"{return v,nil};return v-origin,nil}
+ value:=func(key string,def float64,axis float64,origin float64)(float64,error){raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{return def,nil};isPosition:=key=="x"||key=="y";if strings.HasSuffix(raw,"%"){v,e:=parseFilterNumber(strings.TrimSuffix(raw,"%"),0);if e!=nil{return 0,e};result:=v/100*axis;if units=="userSpaceOnUse"&&isPosition{result+=origin};return result,nil};return parseFilterNumber(raw,0)}
  x,e:=value("x",-0.1,width,bounds.minX);if e!=nil{return image.Rectangle{},e}
  y,e:=value("y",-0.1,height,bounds.minY);if e!=nil{return image.Rectangle{},e}
  w,e:=value("width",1.2,width,0);if e!=nil{return image.Rectangle{},e}
