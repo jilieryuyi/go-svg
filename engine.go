@@ -342,7 +342,19 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 
 func nodeProperty(n *svgNode,key string) string {
 	value:=n.attrs[key]
-	if raw:=n.attrs["style"];raw!="" { for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])==key {value=strings.TrimSpace(p[1])} } }
+	if raw:=n.attrs["style"];raw!="" {
+		important:=false
+		for _,decl:=range strings.Split(raw,";") {
+			p:=strings.SplitN(decl,":",2)
+			if len(p)!=2 || !strings.EqualFold(strings.TrimSpace(p[0]),key) { continue }
+			candidate:=strings.TrimSpace(p[1])
+			isImportant:=strings.HasSuffix(strings.ToLower(candidate),"!important")
+			if important && !isImportant { continue }
+			if isImportant { candidate=strings.TrimSpace(candidate[:len(candidate)-len("!important")]) }
+			value=candidate
+			important=isImportant
+		}
+	}
 	return strings.TrimSpace(value)
 }
 
