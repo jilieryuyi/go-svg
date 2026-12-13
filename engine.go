@@ -732,7 +732,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
   if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}
   length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
-  for pos<length-1e-10{
+  for pos<length{
    if remain<=0{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
    segments++
    if segments>maxSVGDashSegments{return nil}
