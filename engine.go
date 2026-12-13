@@ -293,7 +293,7 @@ func parseColor(s string) color.Color {
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
-    if space=="srgb-linear" || space=="display-p3" { value=decodeSRGB(value) }
+    if space=="display-p3" { value=decodeSRGB(value) }
     channels[j]=value
    }
    if space=="display-p3" {
