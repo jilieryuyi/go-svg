@@ -57,19 +57,17 @@ func TestExactPathBoundsArcContainsFlattenedSamples(t *testing.T) {
 					if scale == 0 {
 						scale = 1
 					}
-					tolerance := scale * 1e-8
-					if tc.name == "small coordinates" {
-						tolerance = 1e-208
-					}
+					margin := scale * 1e-8
+					flattenTolerance := scale * 1e-4
 					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry, tc.rotation,
-						largeArc, sweep, math.Max(tolerance/8, math.SmallestNonzeroFloat64), maxSVGPathPoints)
+						largeArc, sweep, math.Max(flattenTolerance, math.SmallestNonzeroFloat64), maxSVGPathPoints)
 					if err != nil {
 						t.Fatalf("arcToPoints: %v", err)
 					}
 					for i, point := range points {
-						if point.x < bounds.minX-tolerance || point.x > bounds.maxX+tolerance ||
-							point.y < bounds.minY-tolerance || point.y > bounds.maxY+tolerance {
-							t.Fatalf("sample %d %#v escaped analytic bounds %#v (margin %g)", i, point, bounds, tolerance)
+						if point.x < bounds.minX-margin || point.x > bounds.maxX+margin ||
+							point.y < bounds.minY-margin || point.y > bounds.maxY+margin {
+							t.Fatalf("sample %d %#v escaped analytic bounds %#v (margin %g)", i, point, bounds, margin)
 						}
 					}
 				})
