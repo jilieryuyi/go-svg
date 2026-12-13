@@ -125,9 +125,12 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 		w,h:=float64(bounds.Dx()),float64(bounds.Dy());if w==0||h==0{return nil}
 		base=m.mul(matrix{a:w,d:h,e:float64(bounds.Min.X),f:float64(bounds.Min.Y)})
 	} else if g.units!="userSpaceOnUse" {return nil}
+	if !base.finite() { return nil }
 	base=base.mul(g.transform)
+	if !base.finite() { return nil }
 	inv,ok:=base.inverse();if !ok{return nil}
 	lx,ly:=inv.point(x,y)
+	if !finiteMatrixValue(lx)||!finiteMatrixValue(ly){return nil}
 	x1,y1,x2,y2:=g.x1,g.y1,g.x2,g.y2
 	if g.units=="objectBoundingBox" { // percentages and unit coordinates share the normalized box.
 	} 
