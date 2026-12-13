@@ -111,36 +111,37 @@ func (m matrix) mul(n matrix) matrix {
 // determinant avoids overflow and underflow for uniformly extreme scales.
 type affineInverse struct {
 	a, b, c, d float64
-	invScale float64
+	invScaleX, invScaleY float64
 	det float64
 }
 
 func newAffineInverse(m matrix) (affineInverse, bool) {
-	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
-		math.Max(math.Abs(m.c), math.Abs(m.d)))
-	if !finiteMatrixValue(scale) || scale == 0 {
+	// Scale the two columns independently. A single global scale would
+	// underflow the smaller column for highly anisotropic transforms.
+	scaleX := math.Max(math.Abs(m.a), math.Abs(m.b))
+	scaleY := math.Max(math.Abs(m.c), math.Abs(m.d))
+	if !finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX == 0 || scaleY == 0 {
 		return affineInverse{}, false
 	}
-	invScale := 1 / scale
-	if !finiteMatrixValue(invScale) || invScale == 0 {
+	invScaleX, invScaleY := 1/scaleX, 1/scaleY
+	if !finiteMatrixValue(invScaleX) || !finiteMatrixValue(invScaleY) {
 		return affineInverse{}, false
 	}
-	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
+	a, b, c, d := m.a/scaleX, m.b/scaleX, m.c/scaleY, m.d/scaleY
 	det := math.FMA(a, d, -b*c)
 	if !finiteMatrixValue(det) || det == 0 {
 		return affineInverse{}, false
 	}
-	return affineInverse{a: a, b: b, c: c, d: d, invScale: invScale, det: det}, true
+	return affineInverse{a: a, b: b, c: c, d: d, invScaleX: invScaleX, invScaleY: invScaleY, det: det}, true
 }
 
 func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool) {
-	sx := (px - m.e) * inv.invScale
-	sy := (py - m.f) * inv.invScale
+	sx, sy := px-m.e, py-m.f
 	if !finiteMatrixValue(sx) || !finiteMatrixValue(sy) {
 		return 0, 0, false
 	}
-	x := math.FMA(inv.d, sx, -inv.c*sy) / inv.det
-	y := math.FMA(-inv.b, sx, inv.a*sy) / inv.det
+	x := (math.FMA(inv.d, sx, -inv.c*sy) / inv.det) * inv.invScaleX
+	y := (math.FMA(-inv.b, sx, inv.a*sy) / inv.det) * inv.invScaleY
 	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
 }
 
