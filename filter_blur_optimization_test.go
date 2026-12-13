@@ -413,6 +413,11 @@ func TestParseFilterDeviation(t *testing.T) {
 		{name: "too many values", raw: "1 2 3", wantErr: true},
 		{name: "invalid number", raw: "abc", wantErr: true},
 		{name: "non-finite number", raw: "NaN", wantErr: true},
+		{name: "leading comma", raw: ",1", wantErr: true},
+		{name: "trailing comma", raw: "1,", wantErr: true},
+		{name: "repeated commas", raw: "1,,2", wantErr: true},
+		{name: "repeated commas with whitespace", raw: "1, ,2", wantErr: true},
+		{name: "comma with surrounding whitespace", raw: "1 , 2", x: 1, y: 2},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
