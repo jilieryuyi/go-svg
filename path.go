@@ -69,10 +69,20 @@ func tokenizePath(data string) ([]pathToken,error) {
 
 // midpoint avoids overflowing the intermediate sum when both coordinates are
 // large finite values with the same sign.
-func midpoint(a, b float64) float64 { return a*0.5 + b*0.5 }
+func midpoint(a, b float64) float64 {
+	if math.Signbit(a) != math.Signbit(b) {
+		return a*0.5 + b*0.5
+	}
+	return a + (b-a)*0.5
+}
 
 // halfDifference avoids overflowing a-b for large finite values of opposite sign.
-func halfDifference(a, b float64) float64 { return a*0.5 - b*0.5 }
+func halfDifference(a, b float64) float64 {
+	if math.Signbit(a) != math.Signbit(b) {
+		return a*0.5 - b*0.5
+	}
+	return (a-b)*0.5
+}
 
 func pointLineDistance(p,a,b pathPoint) float64 {
 	// Normalize coordinates before subtracting and taking the cross product.
