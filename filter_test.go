@@ -2,6 +2,8 @@ package svg2image
 
 import (
 	"errors"
+	"image"
+	"image/color"
 	"testing"
 )
 
@@ -86,4 +88,16 @@ func TestSVGFilterFloodDefaultsToBlack(t *testing.T) {
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
 	got:=img.RGBAAt(4,4)
 	if got.R>5||got.G>5||got.B>5||got.A<240{t.Fatalf("default flood result = %#v, want opaque black",got)}
+}
+
+func TestSVGFilterGaussianScratchSurfaceUsesTemporaryBudget(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,2,2))
+	filter:=&svgNode{name:"filter",attrs:map[string]string{"id":"f"},children:[]*svgNode{{name:"feGaussianBlur",attrs:map[string]string{"stdDeviation":"1"}}}}
+	node:=&svgNode{name:"rect",attrs:map[string]string{"width":"2","height":"2","fill":"red"}}
+	ids:=map[string]*svgNode{"f":filter}
+	budget:=&temporarySurfaceBudget{usedPixels:maxTemporarySurfacePixels-8}
+	parent:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	err:=applySVGFilter(dst,node,parent,identity(),nil,nil,ids,make(map[string]bool),make(map[string]bool),budget,"f")
+	if !errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit",err)}
+	if budget.usedPixels!=maxTemporarySurfacePixels-8{t.Fatalf("temporary budget after failed filter = %d, want restored reservation",budget.usedPixels)}
 }
