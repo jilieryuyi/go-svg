@@ -472,12 +472,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 
 
 func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py float64) bool {
-	det := transform.a*transform.d - transform.b*transform.c
-	if !finiteMatrixValue(det) || det == 0 { return false }
-	sx, sy := px-transform.e, py-transform.f
-	ux := (transform.d*sx-transform.c*sy)/det
-	uy := (-transform.b*sx+transform.a*sy)/det
-	return ux >= x && ux < x+width && uy >= y && uy < y+height
+	inverse, ok := newAffineInverse(transform)
+	if !ok { return false }
+	ux, uy, ok := inverse.point(transform, px, py)
+	return ok && ux >= x && ux < x+width && uy >= y && uy < y+height
 }
 
 func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
