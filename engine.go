@@ -920,6 +920,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	ref:=parseGradientReference(raw)
 	if ref!="" && clipStack[ref] { return nil }
 	if ref!="" {
+		if len(clipStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		units:=clip.attrs["clipPathUnits"]
