@@ -541,7 +541,12 @@ func parsePoints(s string) []image.Point {
 	return out
 }
 
-const maxSVGDashArrayValues = 4096
+const (
+	maxSVGDashArrayValues = 4096
+	// maxSVGDashSegments bounds work and output allocation when a tiny dash
+	// pattern is applied to extremely long SVG geometry.
+	maxSVGDashSegments = 1 << 20
+)
 
 func parseDashArray(raw string) []float64 {
  raw=strings.TrimSpace(raw);if raw==""||raw=="none"{return nil}
@@ -721,6 +726,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  path:=append([]pathPoint(nil),pts...)
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  var runs [][]pathPoint;var current []pathPoint
+ segments := 0
  advance:=func(){for tries:=0;tries<len(dash)*2;tries++{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain>1e-12{return}};remain=math.Inf(1)}
  for i:=0;i+1<len(path);i++{
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
@@ -728,10 +734,18 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
   for pos<length-1e-10{
    if remain<=1e-10{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
-   step:=math.Min(remain,length-pos);t0,t1:=pos/length,(pos+step)/length
+   segments++
+   if segments>maxSVGDashSegments{return nil}
+   step:=math.Min(remain,length-pos)
+   nextPos:=pos+step
+   // Floating-point addition can stop advancing when a tiny dash is applied
+   // to a path whose accumulated distance is much larger. Reject instead of
+   // spinning forever or allocating an unbounded number of dash fragments.
+   if !(nextPos>pos){return nil}
+   t0,t1:=pos/length,nextPos/length
    p0:=pathPoint{a.x+dx*t0,a.y+dy*t0};p1:=pathPoint{a.x+dx*t1,a.y+dy*t1}
    if on{if len(current)==0{current=[]pathPoint{p0}} else if math.Hypot(current[len(current)-1].x-p0.x,current[len(current)-1].y-p0.y)>1e-8{current=append(current,p0)};current=append(current,p1)}
-   pos+=step;remain-=step
+   pos=nextPos;remain-=step
   }
  }
  if on&&len(current)>1{runs=append(runs,current)}
