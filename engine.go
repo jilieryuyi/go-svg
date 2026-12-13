@@ -339,10 +339,23 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
 		}
 	}
-	if v, ok := property("stroke-width"); ok { s.strokeWidth = number(v, 1) }
-	if v, ok := property("opacity"); ok { s.opacity = number(v, 1) }
-	if v, ok := property("fill-opacity"); ok { s.fillOpacity = number(v, 1) }
-	if v, ok := property("stroke-opacity"); ok { s.strokeOpacity = number(v, 1) }
+	if v, ok := property("stroke-width"); ok {
+		if strings.EqualFold(v, "initial") { s.strokeWidth = 1
+		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeWidth = number(v, 1) }
+	}
+	if v, ok := property("opacity"); ok {
+		if strings.EqualFold(v, "inherit") { s.opacity = parent.opacity
+		} else if strings.EqualFold(v, "initial") || strings.EqualFold(v, "unset") { s.opacity = 1
+		} else { s.opacity = number(v, 1) }
+	}
+	if v, ok := property("fill-opacity"); ok {
+		if strings.EqualFold(v, "initial") { s.fillOpacity = 1
+		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.fillOpacity = number(v, 1) }
+	}
+	if v, ok := property("stroke-opacity"); ok {
+		if strings.EqualFold(v, "initial") { s.strokeOpacity = 1
+		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = number(v, 1) }
+	}
 	if v, ok := property("fill-rule"); ok { s.fillRule = v }
 	if v, ok := property("clip-rule"); ok { s.fillRule = v }
 	if v, ok := property("stroke-linecap"); ok { s.lineCap = v }
