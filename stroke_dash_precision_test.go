@@ -85,3 +85,23 @@ func TestSplitDashRunsZeroLengthGeometryDoesNotConsumePattern(t *testing.T) {
 		t.Fatalf("zero-length geometry changed dash phase: %#v", runs)
 	}
 }
+
+func TestSplitDashRunsMergesOffsetDashAcrossClosedSeam(t *testing.T) {
+	// A negative offset is normalized into the same phase as +2. The first
+	// and last on-intervals must form one run with the seam as an interior join.
+	points := []pathPoint{{0, 0}, {0, 0}, {8, 0}, {8, 8}, {0, 8}}
+	runs := splitDashRuns(points, true, []float64{10, 5}, -13)
+	if len(runs) != 2 {
+		t.Fatalf("got %d runs for a closed path with a negative dash offset: %#v", len(runs), runs)
+	}
+	seamRun := runs[0]
+	want := []pathPoint{{0, 4}, {0, 0}, {8, 0}}
+	if len(seamRun) != len(want) {
+		t.Fatalf("seam-spanning run = %#v, want %#v", seamRun, want)
+	}
+	for i := range want {
+		if seamRun[i] != want[i] {
+			t.Fatalf("seam-spanning run point %d = %#v, want %#v", i, seamRun[i], want[i])
+		}
+	}
+}
