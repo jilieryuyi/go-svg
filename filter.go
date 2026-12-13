@@ -259,8 +259,25 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
 			if e != nil { return e }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			convolveMatrixRGBA(out, in1, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
+			convolveInput := in1
+			var releaseInput func()
+			if colorSpace == "linearRGB" {
+				convolveInput, releaseInput, e = budget.allocate(dst.Bounds())
+				if e != nil { return e }
+				convertFilterSurfaceColorSpace(convolveInput, in1, true)
+			}
+			out, release, err = budget.allocate(dst.Bounds())
+			if err != nil {
+				if releaseInput != nil { releaseInput() }
+				return err
+			}
+			convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+			if releaseInput != nil {
+				releaseInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feMorphology":
 			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
 			if e != nil { return e }
