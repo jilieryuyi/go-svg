@@ -795,9 +795,13 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 	// Reject non-finite and far-outside coordinates before converting to int.
 	// Keep a one-pixel fringe because bilinear interpolation can still sample
 	// the edge pixel when the sample point lies just outside the image.
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
 	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
 		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
-		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) {
+		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) ||
+		x < float64(minInt)+2048 || x > float64(maxInt)-2048 ||
+		y < float64(minInt)+2048 || y > float64(maxInt)-2048 {
 		return
 	}
 
