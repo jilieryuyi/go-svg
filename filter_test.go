@@ -674,3 +674,34 @@ func TestTileFilterSurfaceEmptyInputClearsDestination(t *testing.T) {
 		if value != 0 { t.Fatalf("destination byte %d = %d, want transparent zero", i, value) }
 	}
 }
+
+
+func TestGaussianBlurRGBAHandlesNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(5, -3, 12, 2)
+	offsetSource := image.NewRGBA(bounds)
+	offsetTmp := image.NewRGBA(bounds)
+	offsetDst := image.NewRGBA(bounds)
+	normalSource := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+	normalTmp := image.NewRGBA(normalSource.Bounds())
+	normalDst := image.NewRGBA(normalSource.Bounds())
+
+	for y := 0; y < bounds.Dy(); y++ {
+		for x := 0; x < bounds.Dx(); x++ {
+			pixel := color.RGBA{R: uint8(x * 31), G: uint8(y * 47), B: uint8((x+y)*19), A: uint8(80 + x*20)}
+			offsetSource.SetRGBA(bounds.Min.X+x, bounds.Min.Y+y, pixel)
+			normalSource.SetRGBA(x, y, pixel)
+		}
+	}
+
+	gaussianBlurRGBA(offsetDst, offsetTmp, offsetSource, 1.2, 0.8)
+	gaussianBlurRGBA(normalDst, normalTmp, normalSource, 1.2, 0.8)
+	for y := 0; y < bounds.Dy(); y++ {
+		for x := 0; x < bounds.Dx(); x++ {
+			got := offsetDst.RGBAAt(bounds.Min.X+x, bounds.Min.Y+y)
+			want := normalDst.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("blur pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
