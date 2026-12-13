@@ -4,13 +4,64 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
 )
 
 type svgPattern struct {
 	x, y, width, height float64
-	scaleX, scaleY float64
-	transform matrix
-	tile *image.RGBA
+	scaleX, scaleY       float64
+	transform            matrix
+	tile                 *image.RGBA
+}
+
+// resolvePatternDefinition follows local href references with a strict depth
+// bound. Attributes inherit from the referenced pattern when absent on the
+// referencing node; child content inherits only when the referencing pattern
+// has no children of its own. A cyclic or over-deep chain is rejected.
+func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting map[string]bool) (*svgNode, bool) {
+	if node == nil || node.name != "pattern" {
+		return nil, false
+	}
+	id := node.attrs["id"]
+	if id != "" {
+		if visiting[id] || len(visiting) >= maxSVGReferenceDepth {
+			return nil, false
+		}
+		visiting[id] = true
+		defer delete(visiting, id)
+	}
+
+	href := strings.TrimSpace(node.attrs["href"])
+	if href == "" {
+		href = strings.TrimSpace(node.attrs["xlink:href"])
+	}
+	var inherited *svgNode
+	if strings.HasPrefix(href, "#") && len(href) > 1 {
+		target := ids[strings.TrimPrefix(href, "#")]
+		if target != nil && target.name == "pattern" {
+			var ok bool
+			inherited, ok = resolvePatternDefinition(target, ids, visiting)
+			if !ok {
+				return nil, false
+			}
+		}
+	}
+
+	resolved := &svgNode{name: "pattern", attrs: make(map[string]string)}
+	if inherited != nil {
+		for key, value := range inherited.attrs {
+			resolved.attrs[key] = value
+		}
+	}
+	for key, value := range node.attrs {
+		resolved.attrs[key] = value
+	}
+	if len(node.children) > 0 {
+		resolved.children = node.children
+	} else if inherited != nil {
+		resolved.children = inherited.children
+	}
+	return resolved, true
 }
 
 // sample maps the output pixel back into the pattern coordinate system and
@@ -28,11 +79,17 @@ func (p *svgPattern) sample(x, y float64, _ image.Rectangle, m matrix) color.Col
 	lx, ly := inv.point(x, y)
 	tx := math.Mod(lx-p.x, p.width)
 	ty := math.Mod(ly-p.y, p.height)
-	if tx < 0 { tx += p.width }
-	if ty < 0 { ty += p.height }
+	if tx < 0 {
+		tx += p.width
+	}
+	if ty < 0 {
+		ty += p.height
+	}
 	px := int(math.Floor(tx * p.scaleX))
 	py := int(math.Floor(ty * p.scaleY))
-	if !image.Pt(px, py).In(p.tile.Bounds()) { return nil }
+	if !image.Pt(px, py).In(p.tile.Bounds()) {
+		return nil
+	}
 	return p.tile.At(px, py)
 }
 
@@ -57,15 +114,20 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 		return nil, nil
 	}
 	tile, release, err := budget.allocate(image.Rect(0, 0, pw, ph))
-	if err != nil { return nil, nil }
-	p := &svgPattern{x:x, y:y, width:w, height:h, scaleX:float64(pw)/w, scaleY:float64(ph)/h, transform:identity(), tile:tile}
+	if err != nil {
+		return nil, nil
+	}
+	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, transform: identity(), tile: tile}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
-		if err != nil { release(); return nil, nil }
+		if err != nil {
+			release()
+			return nil, nil
+		}
 		p.transform = m
 	}
-	contentTransform := matrix{a:p.scaleX, d:p.scaleY, e:-x*p.scaleX, f:-y*p.scaleY}
-	base := svgStyle{fill:color.Black, currentColor:color.Black, visibility:"visible", strokeWidth:1, opacity:1, fillOpacity:1, strokeOpacity:1, lineCap:"butt", lineJoin:"miter", miterLimit:4}
+	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -x * p.scaleX, f: -y * p.scaleY}
+	base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Nested pattern
@@ -81,7 +143,9 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 type patternSVGPaint struct{ pattern *svgPattern }
 
 func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform matrix) color.Color {
-	if p.pattern == nil { return nil }
+	if p.pattern == nil {
+		return nil
+	}
 	return p.pattern.sample(x, y, bounds, transform)
 }
 
@@ -99,23 +163,32 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	walk = func(n *svgNode) {
 		if n.name == "pattern" {
 			if id := n.attrs["id"]; id != "" && count < maxPatterns {
-				w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
-				if n.attrs["patternUnits"] == "userSpaceOnUse" && w > 0 && h > 0 && w <= 128 && h <= 128 {
-					pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
-					pixels := pw * ph
-					if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
-						if tile, release := buildPatternTile(n, gradients, ids, budget); tile != nil {
-							releases = append(releases, release)
-							patterns[id] = tile
-							count++
-							aggregatePixels += pixels
+				resolved, ok := resolvePatternDefinition(n, ids, make(map[string]bool))
+				if ok {
+					w, h := number(resolved.attrs["width"], 0), number(resolved.attrs["height"], 0)
+					if resolved.attrs["patternUnits"] == "userSpaceOnUse" && w > 0 && h > 0 && w <= 128 && h <= 128 {
+						pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+						pixels := pw * ph
+						if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
+							if tile, release := buildPatternTile(resolved, gradients, ids, budget); tile != nil {
+								releases = append(releases, release)
+								patterns[id] = tile
+								count++
+								aggregatePixels += pixels
+							}
 						}
 					}
 				}
 			}
 		}
-		for _, child := range n.children { walk(child) }
+		for _, child := range n.children {
+			walk(child)
+		}
 	}
 	walk(root)
-	return patterns, func() { for _, release := range releases { release() } }
+	return patterns, func() {
+		for _, release := range releases {
+			release()
+		}
+	}
 }
