@@ -913,6 +913,7 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
+	if mask:=nodeProperty(n,"mask"); mask!="" && !strings.EqualFold(mask,"none") { return fmt.Errorf("%w: mask",ErrUnsupportedElement) }
 	raw:=strings.TrimSpace(n.attrs["clip-path"])
 	if n.attrs["style"]!="" {
 		for _,decl:=range strings.Split(n.attrs["style"],";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="clip-path"{raw=strings.TrimSpace(p[1])} }
