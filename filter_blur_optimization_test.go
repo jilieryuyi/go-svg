@@ -1,0 +1,79 @@
+package svg2image
+
+import (
+	"bytes"
+	"image"
+	"testing"
+)
+
+func TestGaussianBlurClippedTapRangesMatchReference(t *testing.T) {
+	for _, size := range [][2]int{{1, 1}, {2, 7}, {9, 3}, {17, 13}} {
+		bounds := image.Rect(-4, 6, -4+size[0], 6+size[1])
+		src := image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := src.PixOffset(x, y)
+				a := uint8((x*31 + y*17 + 256) % 256)
+				src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = a/2, a/3, a/4, a
+			}
+		}
+		for _, deviation := range [][2]float64{{0.7, 0}, {0, 1.3}, {0.8, 1.7}} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			gaussianBlurRGBA(got, tmp, src, deviation[0], deviation[1])
+			want := gaussianBlurReference(src, deviation[0], deviation[1])
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("optimized blur differs from reference for size %v and deviation %v", size, deviation)
+			}
+		}
+	}
+}
+
+func gaussianBlurReference(src *image.RGBA, sx, sy float64) *image.RGBA {
+	bounds := src.Bounds()
+	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	rx, ry := len(horizontal)/2, len(vertical)/2
+	for y := 0; y < bounds.Dy(); y++ {
+		sr, dr := src.PixOffset(bounds.Min.X, bounds.Min.Y+y), tmp.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range horizontal {
+				sx := x+k-rx
+				if sx < 0 || sx >= bounds.Dx() { continue }
+				i := sr+sx*4
+				for c := 0; c < 4; c++ { sums[c] += float64(src.Pix[i+c])*weight }
+			}
+			writeBlurPixel(tmp.Pix, dr+x*4, sums)
+		}
+	}
+	for y := 0; y < bounds.Dy(); y++ {
+		dr := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range vertical {
+				sy := y+k-ry
+				if sy < 0 || sy >= bounds.Dy() { continue }
+				i := tmp.PixOffset(bounds.Min.X+x, bounds.Min.Y+sy)
+				for c := 0; c < 4; c++ { sums[c] += float64(tmp.Pix[i+c])*weight }
+			}
+			writeBlurPixel(dst.Pix, dr+x*4, sums)
+		}
+	}
+	return dst
+}
+
+func BenchmarkGaussianBlurRGBA(b *testing.B) {
+	for _, size := range []int{128, 512} {
+		b.Run(benchmarkSizeName(size), func(b *testing.B) {
+			bounds := image.Rect(0, 0, size, size)
+			src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			for i := 3; i < len(src.Pix); i += 4 {
+				src.Pix[i] = 255
+				src.Pix[i-3], src.Pix[i-2], src.Pix[i-1] = 80, 140, 220
+			}
+			b.SetBytes(int64(size * size * 4))
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ { gaussianBlurRGBA(dst, tmp, src, 2.5, 1.75) }
+		})
+	}
+}
