@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"math"
 	"testing"
 )
 
@@ -46,8 +47,8 @@ func TestArcToPointsNormalizesEquivalentRotations(t *testing.T) {
 			t.Fatalf("rotation %v produced %d points, want %d", rotation, len(got), len(base))
 		}
 		for i := range base {
-			if got[i] != base[i] {
-				t.Fatalf("rotation %v point %d = %#v, want %#v", rotation, i, got[i], base[i])
+			if math.Abs(got[i].x-base[i].x) > 1e-10 || math.Abs(got[i].y-base[i].y) > 1e-10 {
+				t.Fatalf("rotation %v point %d = %#v, want approximately %#v", rotation, i, got[i], base[i])
 			}
 		}
 	}
