@@ -279,3 +279,60 @@ func TestSVGFilterColorMatrixRejectsInvalidParameters(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterComponentTransferLinearAndGamma(t *testing.T) {
+	for _, tc := range []struct{name, primitive, want string}{
+		{"linear", `<feFuncR type="linear" slope="0" intercept="0.25"/>`, "64"},
+		{"gamma", `<feFuncR type="gamma" amplitude="0.5" exponent="1" offset="0"/>`, "128"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer>`+tc.primitive+`</feComponentTransfer></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(4,4)
+			if got.R < 60 || got.R > 132 || got.A < 240 { t.Fatalf("component transfer result = %#v", got) }
+		})
+	}
+}
+
+func TestSVGFilterComponentTransferTableAndDiscrete(t *testing.T) {
+	for _, tc := range []struct{name, kind, values string; min, max uint8}{
+		{"table", "table", "0 0.5 1", 120, 136},
+		{"discrete", "discrete", "0 0.5 1", 120, 136},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer><feFuncR type="`+tc.kind+`" tableValues="`+tc.values+`"/></feComponentTransfer></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(4,4)
+			if got.R < tc.min || got.R > tc.max || got.A < 240 { t.Fatalf("component transfer result = %#v", got) }
+		})
+	}
+}
+
+func TestSVGFilterComponentTransferAlphaChannel(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer><feFuncA type="linear" slope="0.5" intercept="0"/></feComponentTransfer></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4,4)
+	if got.R < 240 || got.A < 120 || got.A > 136 { t.Fatalf("alpha component transfer = %#v", got) }
+}
+
+func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
+	for _, primitive := range []string{
+		`<feFuncR type="table"/>`,
+		`<feFuncG type="discrete" tableValues=""/>`,
+		`<feFuncB type="gamma" exponent="-1"/>`,
+		`<feFuncA type="unknown"/>`,
+		`<feFuncR type="linear" slope="NaN"/>`,
+		`<feFuncR type="linear"/><feFuncR type="linear"/>`,
+		`<feUnknown/>`,
+	} {
+		t.Run(primitive, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer>`+primitive+`</feComponentTransfer></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			if _, err := Render(src, opts); err == nil { t.Fatal("invalid component transfer function should fail") }
+		})
+	}
+}
