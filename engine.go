@@ -1052,13 +1052,14 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
-	patterns := buildPatterns(root, gradients, ids)
+	budget:=&temporarySurfaceBudget{}
+	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
+	defer releasePatterns()
 	useStack:=make(map[string]bool)
 	target:=dst
 	var rootLayer *image.RGBA
 	var releaseRoot func()
 	var allocErr error
-	budget:=&temporarySurfaceBudget{}
 	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};defer releaseRoot();target=rootLayer }
 	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool),budget);err!=nil{return 0,0,err}}
 	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
