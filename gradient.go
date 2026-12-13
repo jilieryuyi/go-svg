@@ -197,21 +197,22 @@ func (m matrix) inverse() (matrix, bool) {
 	if !m.finite() {
 		return matrix{}, false
 	}
-	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
-		math.Max(math.Abs(m.c), math.Abs(m.d)))
-	if scale == 0 || !finiteMatrixValue(scale) {
+	// Scale each output row independently. A single global scale loses
+	// representable anisotropic terms such as diag(1e308, 1e-308).
+	row1 := math.Max(math.Abs(m.a), math.Abs(m.c))
+	row2 := math.Max(math.Abs(m.b), math.Abs(m.d))
+	if row1 == 0 || row2 == 0 || !finiteMatrixValue(row1) || !finiteMatrixValue(row2) {
 		return matrix{}, false
 	}
-	// Normalize before computing the determinant: the raw products can
-	// overflow for large transforms or underflow for small, invertible ones.
-	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
-	det := math.FMA(a, d, -b*c)
+	a, c := m.a/row1, m.c/row1
+	b, d := m.b/row2, m.d/row2
+	det := math.FMA(a, d, -c*b)
 	if det == 0 || !finiteMatrixValue(det) {
 		return matrix{}, false
 	}
-	invScale := 1 / scale
-	ia, ib := (d/det)*invScale, (-b/det)*invScale
-	ic, id := (-c/det)*invScale, (a/det)*invScale
+	// Divide in stages so row-scale products cannot overflow or underflow.
+	ia, ic := (d/det)/row1, (-c/det)/row2
+	ib, id := (-b/det)/row1, (a/det)/row2
 	result := matrix{
 		a: ia, b: ib, c: ic, d: id,
 		e: -math.FMA(ia, m.e, ic*m.f),
@@ -222,6 +223,7 @@ func (m matrix) inverse() (matrix, bool) {
 	}
 	return result, true
 }
+
 func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradient, bounds image.Rectangle, m matrix, opacity float64, rule string) {
 	if g == nil || len(paths) == 0 {
 		return
