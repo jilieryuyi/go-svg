@@ -1159,3 +1159,58 @@ func mergeFilterSurface(dst,src *image.RGBA){
 		dst.Pix[di+3]=filterByte(float64(src.Pix[si+3])+float64(dst.Pix[di+3])*inv)
 	}}
 }
+
+
+// filterColorInterpolation resolves the inherited color-interpolation-filters
+// setting. SVG defaults filter primitives to linearRGB.
+func filterColorInterpolation(primitive, filter *svgNode) (string, error) {
+	for _, node := range []*svgNode{primitive, filter} {
+		if node == nil { continue }
+		value := strings.TrimSpace(nodeProperty(node, "color-interpolation-filters"))
+		if value == "" || strings.EqualFold(value, "inherit") { continue }
+		switch strings.ToLower(value) {
+		case "linearrgb":
+			return "linearRGB", nil
+		case "srgb":
+			return "sRGB", nil
+		default:
+			return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
+		}
+	}
+	return "linearRGB", nil
+}
+
+func srgbToLinear(value float64) float64 {
+	if value <= 0.04045 { return value / 12.92 }
+	return math.Pow((value+0.055)/1.055, 2.4)
+}
+
+func linearToSRGB(value float64) float64 {
+	if value <= 0.0031308 { return value * 12.92 }
+	return 1.055*math.Pow(value, 1.0/2.4) - 0.055
+}
+
+// convertFilterSurfaceColorSpace converts premultiplied RGBA channels between
+// encoded sRGB and linear-light RGB without changing alpha.
+func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			alpha := float64(src.Pix[si+3]) / 255
+			if alpha == 0 {
+				clear(dst.Pix[di:di+4])
+				continue
+			}
+			for channel := 0; channel < 3; channel++ {
+				straight := math.Max(0, math.Min(1, float64(src.Pix[si+channel])/255/alpha))
+				var converted float64
+				if toLinear { converted = srgbToLinear(straight) } else { converted = linearToSRGB(straight) }
+				value := filterByte(converted * alpha * 255)
+				if value > src.Pix[si+3] { value = src.Pix[si+3] }
+				dst.Pix[di+channel] = value
+			}
+			dst.Pix[di+3] = src.Pix[si+3]
+		}
+	}
+}
