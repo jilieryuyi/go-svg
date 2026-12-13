@@ -65,3 +65,12 @@ func TestNestedSVGViewBoxWithoutExplicitSizeStillClipsOverflow(t *testing.T) {
 	if got:=img.RGBAAt(12,12); got!=green { t.Fatalf("inside viewBox viewport = %#v, want %#v",got,green) }
 	if got:=img.RGBAAt(7,12); got!=(color.RGBA{}) { t.Fatalf("outside viewBox viewport = %#v, want transparent",got) }
 }
+
+func TestNestedSVGPercentageDimensionsUseParentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="10" y="10" width="50%" height="50%"><rect x="-5" y="-5" width="40" height="40" fill="red"/></svg></svg>`)
+	img, err := Render(src, Options{Width: 50, Height: 50})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R:255,A:255}
+	if got:=img.RGBAAt(12,12); got!=red { t.Fatalf("inside percentage viewport = %#v, want %#v",got,red) }
+	if got:=img.RGBAAt(36,20); got!=(color.RGBA{}) { t.Fatalf("outside 50%% viewport = %#v, want transparent",got) }
+}

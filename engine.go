@@ -1146,7 +1146,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 		_, hasWidth := n.attrs["width"]
 		_, hasHeight := n.attrs["height"]
-		viewportWidth, viewportHeight := number(n.attrs["width"],0), number(n.attrs["height"],0)
+		viewportWidth, viewportHeight := nestedSVGViewportSize(n, m, dst.Bounds())
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
@@ -1213,18 +1213,35 @@ func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 }
 
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
-func nestedSVGViewportMatrix(n *svgNode, parent matrix) (matrix, bool, error) {
+func nestedSVGLength(raw string, fallback, reference float64) float64 {
+	raw = strings.TrimSpace(raw)
+	if strings.HasSuffix(raw, "%") {
+		value := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
+		if !finiteMatrixValue(value) { return fallback }
+		return reference * value / 100
+	}
+	return number(raw, fallback)
+}
+
+func nestedSVGViewportSize(n *svgNode, parent matrix, dst image.Rectangle) (float64, float64) {
+	sx := math.Hypot(parent.a, parent.b)
+	sy := math.Hypot(parent.c, parent.d)
+	parentWidth, parentHeight := 0.0, 0.0
+	if sx > 0 && finiteMatrixValue(sx) { parentWidth = float64(dst.Dx()) / sx }
+	if sy > 0 && finiteMatrixValue(sy) { parentHeight = float64(dst.Dy()) / sy }
+	return nestedSVGLength(n.attrs["width"], parentWidth, parentWidth), nestedSVGLength(n.attrs["height"], parentHeight, parentHeight)
+}
+func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight float64) (matrix, bool, error) {
 	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
 	widthRaw, hasWidth := n.attrs["width"]
 	heightRaw, hasHeight := n.attrs["height"]
-	width, height := number(widthRaw, 0), number(heightRaw, 0)
+	width, height := nestedSVGLength(widthRaw, viewportWidth, viewportWidth), nestedSVGLength(heightRaw, viewportHeight, viewportHeight)
 	if hasWidth && width <= 0 || hasHeight && height <= 0 { return parent, false, nil }
 	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"])
 	if err != nil { return matrix{}, false, err }
 	local := matrix{a: 1, d: 1, e: x, f: y}
 	if hasViewBox {
-		if !hasWidth { width = viewWidth }
-		if !hasHeight { height = viewHeight }
+		
 		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
 		scaleX, scaleY := width/viewWidth, height/viewHeight
 		align, mode, err := parsePreserveAspectRatio(n.attrs["preserveAspectRatio"])
@@ -1250,6 +1267,8 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix) (matrix, bool, error) {
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	viewportWidth, viewportHeight := 0.0, 0.0
+	if n.name == "svg" { viewportWidth, viewportHeight = nestedSVGViewportSize(n, m, dst.Bounds()) }
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
@@ -1257,7 +1276,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if n.name == "svg" {
 		var visible bool
 		var err error
-		m, visible, err = nestedSVGViewportMatrix(n, m)
+		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight)
 		if err != nil { return err }
 		if !visible { return nil }
 	}
