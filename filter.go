@@ -66,6 +66,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyColorMatrix(out, in1, mode, values)
+		case "feComponentTransfer":
+			functions, e := parseComponentTransfer(p)
+			if e != nil { return e }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			applyComponentTransfer(out, in1, functions)
 		case "feOffset":
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
@@ -206,6 +211,104 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 	}
 }
 
+
+
+type componentTransferFunction struct {
+	kind string
+	values []float64
+	slope, intercept, amplitude, exponent, offset float64
+}
+
+func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, error) {
+	var functions [4]componentTransferFunction
+	indexes := map[string]int{"feFuncR":0, "feFuncG":1, "feFuncB":2, "feFuncA":3}
+	seen := [4]bool{}
+	for _, child := range primitive.children {
+		index, ok := indexes[child.name]
+		if !ok { return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name) }
+		if seen[index] { return functions, fmt.Errorf("duplicate SVG %s", child.name) }
+		seen[index] = true
+		fn, err := parseComponentTransferFunction(child)
+		if err != nil { return functions, fmt.Errorf("%s: %w", child.name, err) }
+		functions[index] = fn
+	}
+	return functions, nil
+}
+
+func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, error) {
+	fn := componentTransferFunction{kind: strings.TrimSpace(node.attrs["type"]), slope:1, amplitude:1, exponent:1}
+	if fn.kind == "" { fn.kind = "identity" }
+	switch fn.kind {
+	case "identity":
+	case "table", "discrete":
+		raw := strings.TrimSpace(node.attrs["tableValues"])
+		if raw == "" { return fn, fmt.Errorf("%s requires tableValues", fn.kind) }
+		fields := strings.Fields(strings.ReplaceAll(raw, ",", " "))
+		if len(fields) == 0 || len(fields) > 256 { return fn, fmt.Errorf("invalid tableValues count") }
+		for _, field := range fields {
+			v, err := parseFilterNumber(field, 0); if err != nil { return fn, err }
+			if math.Abs(v) > 16 { return fn, fmt.Errorf("table value exceeds limit") }
+			fn.values = append(fn.values, v)
+		}
+	case "linear":
+		var err error
+		fn.slope, err = parseFilterNumber(node.attrs["slope"], 1); if err != nil { return fn, err }
+		fn.intercept, err = parseFilterNumber(node.attrs["intercept"], 0); if err != nil { return fn, err }
+	case "gamma":
+		var err error
+		fn.amplitude, err = parseFilterNumber(node.attrs["amplitude"], 1); if err != nil { return fn, err }
+		fn.exponent, err = parseFilterNumber(node.attrs["exponent"], 1); if err != nil { return fn, err }
+		fn.offset, err = parseFilterNumber(node.attrs["offset"], 0); if err != nil { return fn, err }
+		if fn.exponent < 0 { return fn, fmt.Errorf("gamma exponent must not be negative") }
+	default:
+		return fn, fmt.Errorf("unsupported component transfer type %q", fn.kind)
+	}
+	for _, v := range []float64{fn.slope, fn.intercept, fn.amplitude, fn.exponent, fn.offset} {
+		if math.Abs(v) > 16 { return fn, fmt.Errorf("component transfer parameter exceeds limit") }
+	}
+	return fn, nil
+}
+
+func (fn componentTransferFunction) apply(v float64) float64 {
+	switch fn.kind {
+	case "table":
+		if len(fn.values) == 1 { return fn.values[0] }
+		position := v * float64(len(fn.values)-1)
+		index := int(math.Floor(position))
+		if index >= len(fn.values)-1 { return fn.values[len(fn.values)-1] }
+		fraction := position - float64(index)
+		return fn.values[index]*(1-fraction) + fn.values[index+1]*fraction
+	case "discrete":
+		index := int(math.Floor(v * float64(len(fn.values))))
+		if index >= len(fn.values) { index = len(fn.values)-1 }
+		return fn.values[index]
+	case "linear":
+		return fn.slope*v + fn.intercept
+	case "gamma":
+		return fn.amplitude*math.Pow(v, fn.exponent) + fn.offset
+	default:
+		return v
+	}
+}
+
+func applyComponentTransfer(dst, src *image.RGBA, functions [4]componentTransferFunction) {
+	bounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x,y), dst.PixOffset(x,y)
+			alpha := float64(src.Pix[si+3]) / 255
+			var channels [4]float64
+			if alpha > 0 {
+				for ch:=0; ch<3; ch++ { channels[ch] = math.Min(1, float64(src.Pix[si+ch])/255/alpha) }
+			}
+			channels[3] = alpha
+			for ch:=0; ch<4; ch++ { channels[ch] = math.Max(0, math.Min(1, functions[ch].apply(channels[ch]))) }
+			newAlpha := channels[3]
+			for ch:=0; ch<3; ch++ { dst.Pix[di+ch] = filterByte(channels[ch]*newAlpha*255) }
+			dst.Pix[di+3] = filterByte(newAlpha*255)
+		}
+	}
+}
 
 // parseColorMatrixValues validates the parameters for the SVG feColorMatrix
 // primitive. Values are kept as floats until pixel processing to avoid
