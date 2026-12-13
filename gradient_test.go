@@ -128,3 +128,31 @@ func TestGradientStrokeUsesCSSStyleAndOpacity(t *testing.T) {
 	if left.A<100||left.A>155||right.A<100||right.A>155 {t.Fatalf("stroke opacity was not applied: left=%#v right=%#v",left,right)}
 	if left.R<=left.B||right.B<=right.R {t.Fatalf("inherited gradient paint not sampled: left=%#v right=%#v",left,right)}
 }
+
+
+func TestParseGradientOffsetUsesSVGNumberGrammar(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want float64
+	}{
+		{name: "unitless", raw: "0.25", want: 0.25},
+		{name: "percentage", raw: "25%", want: 0.25},
+		{name: "scientific", raw: "5e-1", want: 0.5},
+		{name: "clamp below zero", raw: "-1", want: 0},
+		{name: "clamp above one", raw: "150%", want: 1},
+		{name: "length unit rejected", raw: "0.5px", want: 0},
+		{name: "physical unit rejected", raw: "2cm", want: 0},
+		{name: "hex float rejected", raw: "0x1p-1", want: 0},
+		{name: "non-finite rejected", raw: "NaN", want: 0},
+		{name: "trailing junk rejected", raw: "25%junk", want: 0},
+		{name: "empty defaults to zero", raw: "", want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseGradientOffset(tt.raw); got != tt.want {
+				t.Fatalf("parseGradientOffset(%q) = %g, want %g", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
