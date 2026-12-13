@@ -243,3 +243,51 @@ func FuzzGaussianKernelIsNormalizedAndSymmetric(f *testing.F) {
 		}
 	})
 }
+
+
+// FuzzMorphologyRGBAAgainstReference checks the two-pass image implementation
+// against a simple per-channel reference on non-zero-origin surfaces.
+func FuzzMorphologyRGBAAgainstReference(f *testing.F) {
+	f.Add([]byte{10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160}, uint8(1), uint8(1), false)
+	f.Add([]byte{255, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}, uint8(3), uint8(2), true)
+	f.Fuzz(func(t *testing.T, data []byte, rxByte, ryByte uint8, dilate bool) {
+		if len(data) < 4 || len(data) > 4*8*8 { return }
+		pixels := len(data) / 4
+		width := 1 + pixels%8
+		height := pixels / width
+		if height < 1 { height = 1 }
+		if width*height*4 > len(data) { return }
+		bounds := image.Rect(-3, 5, -3+width, 5+height)
+		src, tmp, got := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		copy(src.Pix, data[:width*height*4])
+		rx, ry := int(rxByte%uint8(width+1)), int(ryByte%uint8(height+1))
+		morphologyRGBA(got, tmp, src, rx, ry, dilate)
+
+		first := make([]uint8, width*height*4)
+		want := make([]uint8, width*height*4)
+		apply := func(input, output []uint8, length, radius, lineCount int, vertical bool) {
+			for line := 0; line < lineCount; line++ {
+				for ch := 0; ch < 4; ch++ {
+					for pos := 0; pos < length; pos++ {
+						left, right := pos-radius, pos+radius
+						if !dilate && (left < 0 || right >= length) {
+							output[(line*length+pos)*4+ch] = 0
+							continue
+						}
+					if left < 0 { left = 0 }; if right >= length { right = length-1 }
+					index := func(p int) int { if vertical { return (p*width+line)*4+ch }; return (line*width+p)*4+ch }
+					v := input[index(left)]
+					for p := left+1; p <= right; p++ {
+						n := input[index(p)]
+						if (dilate && n > v) || (!dilate && n < v) { v = n }
+					}
+					if vertical { output[(pos*width+line)*4+ch] = v } else { output[(line*width+pos)*4+ch] = v }
+					}
+				}
+			}
+		}
+		apply(src.Pix, first, width, rx, height, false)
+		apply(first, want, height, ry, width, true)
+		for i := range want { if got.Pix[i] != want[i] { t.Fatalf("morphology mismatch at byte %d: got %d want %d", i, got.Pix[i], want[i]) } }
+	})
+}
