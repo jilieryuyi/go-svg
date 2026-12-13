@@ -16,24 +16,26 @@ import (
 
 // decodeEmbeddedSVGImage deliberately accepts only base64 data URIs. The
 // renderer never performs network or filesystem access while processing SVG.
-func decodeEmbeddedSVGImage(uri string) (image.Image, error) {
+func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
 	if !strings.HasPrefix(strings.ToLower(uri), "data:") {
-		return nil, errors.New("external SVG image references are not supported")
+		return nil, nil, errors.New("external SVG image references are not supported")
 	}
 	meta, payload, ok := strings.Cut(uri[5:], ",")
 	if !ok || !strings.HasSuffix(strings.ToLower(meta), ";base64") {
-		return nil, errors.New("SVG image data URI must use base64 encoding")
+		return nil, nil, errors.New("SVG image data URI must use base64 encoding")
 	}
 	data, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil { return nil, fmt.Errorf("invalid SVG image data URI: %w", err) }
+	if err != nil { return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err) }
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil { return nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
+	if err != nil { return nil, nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > (64<<20)/int64(cfg.Height) {
-		return nil, errors.New("embedded SVG image exceeds the 64-megapixel decode limit")
+		return nil, nil, errors.New("embedded SVG image exceeds the 64-megapixel decode limit")
 	}
+	release, err := budget.reservePixels(int64(cfg.Width)*int64(cfg.Height))
+	if err != nil { return nil, nil, fmt.Errorf("embedded SVG image exceeds temporary pixel budget: %w", err) }
 	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil { return nil, fmt.Errorf("decode embedded SVG image: %w", err) }
-	return img, nil
+	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
+	return img, release, nil
 }
 
 func inverseMatrix(m matrix) (matrix, bool) {
@@ -47,11 +49,12 @@ func inverseMatrix(m matrix) (matrix, bool) {
 
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // is bilinear and the element transform is handled by inverse mapping.
-func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64) error {
+func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
 	href := strings.TrimSpace(n.attrs["href"])
 	if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
-	src, err := decodeEmbeddedSVGImage(href)
+	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget)
 	if err != nil { return err }
+	defer releaseSource()
 	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
 	w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
 	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
