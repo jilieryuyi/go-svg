@@ -183,7 +183,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			return nil, fmt.Errorf("path data must begin with moveto command")
 		}
 		if op=='Z' {
-			if current!=nil&&len(current.points)>0 {current.closed=true;x,y=startX,startY}
+			if current!=nil&&len(current.points)>0 {current.closed=true;x,y=startX,startY;current=nil}
 			lastWasC,lastWasQ=false,false
 			command=0
 			continue
@@ -210,11 +210,11 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p:=point(v[0],v[1]);paths=append(paths,pathSubpath{});current=&paths[len(paths)-1];current.points=append(current.points,p);x,y=p.x,p.y;startX,startY=x,y
 			if relative {command='l'} else {command='L'}
 		case 'L':
-			p:=point(v[0],v[1]);if current==nil{paths=append(paths,pathSubpath{});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
+			p:=point(v[0],v[1]);if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
 		case 'H':
-			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};if current==nil{paths=append(paths,pathSubpath{});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
+			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
 		case 'V':
-			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};if current==nil{paths=append(paths,pathSubpath{});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
+			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
