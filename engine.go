@@ -744,14 +744,14 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    if !(nextPos>pos){return nil}
    t0,t1:=pos/length,nextPos/length
    p0:=pathPoint{a.x+dx*t0,a.y+dy*t0};p1:=pathPoint{a.x+dx*t1,a.y+dy*t1}
-   if on{if len(current)==0{current=[]pathPoint{p0}} else if math.Hypot(current[len(current)-1].x-p0.x,current[len(current)-1].y-p0.y)>1e-8{current=append(current,p0)};current=append(current,p1)}
+   if on{if len(current)==0{current=[]pathPoint{p0}} else if current[len(current)-1] != p0{current=append(current,p0)};current=append(current,p1)}
    pos=nextPos;remain-=step
   }
  }
  if on&&len(current)>1{runs=append(runs,current)}
  if closed&&len(runs)>1{
   first,last:=runs[0],runs[len(runs)-1]
-  if math.Hypot(first[0].x-last[len(last)-1].x,first[0].y-last[len(last)-1].y)<1e-8{
+  if first[0] == last[len(last)-1]{
    merged:=append(append([]pathPoint(nil),last...),first[1:]...)
    runs[0]=merged;runs=runs[:len(runs)-1]
   }
