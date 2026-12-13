@@ -929,7 +929,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-type temporarySurfaceBudget struct { usedPixels int64 }
+type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool }
 const maxTemporarySurfacePixels int64 = 16 << 20
 func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
  if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
@@ -950,7 +950,34 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
-	if mask:=nodeProperty(n,"mask"); mask!="" && !strings.EqualFold(mask,"none") && !strings.EqualFold(mask,"initial") && !strings.EqualFold(mask,"unset") { return fmt.Errorf("%w: mask",ErrUnsupportedElement) }
+	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
+		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
+		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
+		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if len(budget.maskStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool)); if err!=nil{return err}; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
+		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
+		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
+		if maskUnits=="" || maskUnits=="objectBoundingBox" { regionMatrix=m.mul(targetTransform).mul(bbox) } else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else { x,y,w,h=-0.1*(bounds.maxX-bounds.minX),-0.1*(bounds.maxY-bounds.minY),1.2*(bounds.maxX-bounds.minX),1.2*(bounds.maxY-bounds.minY) }
+		coord:=func(key string, fallback float64) float64 { raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}; if strings.HasSuffix(raw,"%") {return number(strings.TrimSuffix(raw,"%"),fallback*100)/100}; return number(raw,fallback) }
+		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}
+		if maskUnits=="" || maskUnits=="objectBoundingBox" { regionMatrix=regionMatrix.mul(matrix{a:w,d:h,e:x,f:y}) } else { regionMatrix=regionMatrix.mul(matrix{e:x,f:y}) }
+		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
+		minX,minY,maxX,maxY:=pts[0][0],pts[0][1],pts[0][0],pts[0][1]; for _,p:=range pts[1:] {minX=math.Min(minX,p[0]);minY=math.Min(minY,p[1]);maxX=math.Max(maxX,p[0]);maxY=math.Max(maxY,p[1])}
+		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(dst.Bounds()); if region.Empty(){return nil}
+		layer,releaseLayer,e:=budget.allocate(dst.Bounds()); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(dst.Bounds()); if e!=nil{return e}; defer releaseMask()
+		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
+		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
+		budget.maskStack[ref]=true; if e:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{delete(budget.maskStack,ref);return e}
+		contentMatrix:=m; contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix=m.mul(targetTransform).mul(bbox)} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {delete(budget.maskStack,ref);return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
+		maskStyle:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}; maskStyle=styleFor(maskNode,maskStyle)
+		if raw:=strings.TrimSpace(maskNode.attrs["transform"]);raw!="" {local,e:=parseTransformList(raw);if e!=nil{delete(budget.maskStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)};contentMatrix=contentMatrix.mul(local)}
+		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{delete(budget.maskStack,ref);return e}}; delete(budget.maskStack,ref)
+		maskType:=strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType==""{maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
+		for yy:=maskLayer.Bounds().Min.Y;yy<maskLayer.Bounds().Max.Y;yy++ {for xx:=maskLayer.Bounds().Min.X;xx<maskLayer.Bounds().Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);if !image.Pt(xx,yy).In(region){maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;a*=0.2126*r+0.7152*g+0.0722*b};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
+		compositeMasked(layer,layer,maskLayer); for yy:=dst.Bounds().Min.Y;yy<dst.Bounds().Max.Y;yy++ {for xx:=dst.Bounds().Min.X;xx<dst.Bounds().Max.X;xx++ {i:=layer.PixOffset(xx,yy);a:=layer.Pix[i+3];if a==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:a};blend(dst,xx,yy,src)}}
+		return nil
+	}
 	raw,_:=styleProperty(n,"clip-path")
 	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
