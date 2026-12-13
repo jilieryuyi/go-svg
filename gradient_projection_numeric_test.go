@@ -54,9 +54,11 @@ func TestZeroLengthLinearGradientUsesLastStopColor(t *testing.T) {
 		x1: 7, y1: -3, x2: 7, y2: -3, stops: stops,
 	}
 	for _, point := range [][2]float64{{0, 0}, {7, -3}, {1e200, -1e200}} {
-		got := color.NRGBAModel.Convert(g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
-		if got != stops[len(stops)-1].col {
-			t.Fatalf("zero-length gradient at %v = %#v, want final stop %#v", point, got, stops[len(stops)-1].col)
+		for _, transform := range []matrix{identity(), {}} {
+			got := color.NRGBAModel.Convert(g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), transform)).(color.NRGBA)
+			if got != stops[len(stops)-1].col {
+				t.Fatalf("zero-length gradient at %v with transform %#v = %#v, want final stop %#v", point, transform, got, stops[len(stops)-1].col)
+			}
 		}
 	}
 }
