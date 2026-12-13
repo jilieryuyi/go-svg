@@ -830,3 +830,28 @@ func TestSVGFilterBlendModesPreservePremultipliedAlpha(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterBlendModesMatchOpaquePrimaryColorResults(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	tests := []struct {
+		mode string
+		want color.RGBA
+	}{
+		{mode: "normal", want: color.RGBA{R: 255, A: 255}},
+		{mode: "multiply", want: color.RGBA{A: 255}},
+		{mode: "screen", want: color.RGBA{R: 255, B: 255, A: 255}},
+		{mode: "darken", want: color.RGBA{A: 255}},
+		{mode: "lighten", want: color.RGBA{R: 255, B: 255, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.mode, func(t *testing.T) {
+			a, b, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			a.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+			b.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
+			blendFilterSurfaces(dst, a, b, tt.mode)
+			if got := dst.RGBAAt(0, 0); got != tt.want {
+				t.Fatalf("blend result = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
