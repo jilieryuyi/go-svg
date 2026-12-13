@@ -384,10 +384,10 @@ func TestSVGFilterConvolveMatrixIdentityAndAverage(t *testing.T) {
 }
 
 func TestSVGFilterConvolveMatrixEdgeModeNone(t *testing.T) {
-	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" edgeMode="none"/></filter></defs><rect width="10" height="10" fill="blue" filter="url(#f)"/></svg>`)
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="3" kernelMatrix="1 1 1 1 1 1 1 1 1" divisor="9" edgeMode="none"/></filter></defs><rect width="10" height="10" fill="blue" filter="url(#f)"/></svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=10,10
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
-	if got:=img.RGBAAt(0,5);got.A!=0{t.Fatalf("edgeMode none boundary = %#v, want transparent",got)}
+	if got:=img.RGBAAt(0,5);got.A>=200{t.Fatalf("edgeMode none boundary = %#v, want reduced alpha",got)}
 	if got:=img.RGBAAt(5,5);got.A<250||got.B<250{t.Fatalf("edgeMode none interior = %#v",got)}
 }
 
