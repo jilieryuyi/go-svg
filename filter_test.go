@@ -1803,3 +1803,25 @@ func TestSVGFilterDisplacementMapUsesConfiguredColorInterpolation(t *testing.T) 
 		t.Fatalf("linearRGB displacement pixel = %#v, want displaced opaque white", linear)
 	}
 }
+
+
+func TestSVGFilterUserSpacePercentagesUseViewportDimensions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="50%" y="0%" width="25%" height="100%">
+			<feOffset dx="0"/>
+		</filter></defs>
+		<rect x="2" y="1" width="8" height="4" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(8, 2); got.B < 240 || got.A < 240 {
+		t.Fatalf("pixel inside viewport-relative filter region = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(9, 2); got.A != 0 {
+		t.Fatalf("pixel outside viewport-relative filter region = %#v, want transparent", got)
+	}
+}
