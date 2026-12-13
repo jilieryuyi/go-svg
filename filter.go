@@ -115,7 +115,7 @@ func blendFilterSurfaces(dst,a,b *image.RGBA,mode string){
 		ai,bi,di:=a.PixOffset(x,y),b.PixOffset(x,y),dst.PixOffset(x,y)
 		aa,ba:=float64(a.Pix[ai+3])/255,float64(b.Pix[bi+3])/255
 		for ch:=0;ch<3;ch++{as,bd:=float64(a.Pix[ai+ch])/255,float64(b.Pix[bi+ch])/255;var mixed float64
-			switch mode{case "multiply":mixed=as*bd+as*(1-ba)+bd*(1-aa);case "screen":mixed=as+bd-as*bd;case "darken":mixed=math.Min(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);case "lighten":mixed=math.Max(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);default:mixed=as+bd*(1-aa)}
+			switch mode{case "multiply":mixed=as*bd+as*(1-ba)+bd*(1-aa);case "screen":mixed=as*ba+bd*aa-as*bd+as*(1-ba)+bd*(1-aa);case "darken":mixed=math.Min(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);case "lighten":mixed=math.Max(as*ba,bd*aa)+as*(1-ba)+bd*(1-aa);default:mixed=as+bd*(1-aa)}
 			dst.Pix[di+ch]=filterByte(mixed*255)
 		}
 		dst.Pix[di+3]=filterByte((aa+ba-aa*ba)*255)
