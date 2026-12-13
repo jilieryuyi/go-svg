@@ -211,10 +211,27 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  h,e:=value("height",1.2,height,0);if e!=nil{return image.Rectangle{},e}
  if units=="userSpaceOnUse"{if strings.TrimSpace(filter.attrs["x"])==""{x=bounds.minX-0.1*width};if strings.TrimSpace(filter.attrs["y"])==""{y=bounds.minY-0.1*height};if strings.TrimSpace(filter.attrs["width"])==""{w=1.2*width};if strings.TrimSpace(filter.attrs["height"])==""{h=1.2*height}}
  if w<=0||h<=0{return image.Rectangle{},nil}
- corners:=[][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}};var b floatBounds;for _,p:=range corners{px,py:=base.point(p[0],p[1]);b.addPoint(px,py)}
- if !b.valid{return image.Rectangle{},nil};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
+ b,valid:=transformedFilterBounds(base,x,y,w,h);if !valid{return image.Rectangle{},fmt.Errorf("non-finite SVG filter region")};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
  if maxX<=minX||maxY<=minY{return image.Rectangle{},nil};return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(viewport),nil
 }
+func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBounds, bool) {
+	var bounds floatBounds
+	right, bottom := x+width, y+height
+	if !base.finite() || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(right) || !finiteMatrixValue(bottom) {
+		return bounds, false
+	}
+	for _, point := range [][2]float64{{x, y}, {right, y}, {right, bottom}, {x, bottom}} {
+		px, py := base.point(point[0], point[1])
+		if !finiteMatrixValue(px) || !finiteMatrixValue(py) {
+			return floatBounds{}, false
+		}
+		bounds.addPoint(px, py)
+	}
+	return bounds, bounds.valid
+}
+
 // svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
@@ -263,10 +280,8 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	w, e := value("width", wFallback, width, 0, false); if e != nil { return image.Rectangle{}, e }
 	h, e := value("height", hFallback, height, 0, false); if e != nil { return image.Rectangle{}, e }
 	if w <= 0 || h <= 0 { return image.Rectangle{}, nil }
-	corners := [][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
-	var b floatBounds
-	for _, point := range corners { px, py := base.point(point[0], point[1]); b.addPoint(px, py) }
-	if !b.valid { return image.Rectangle{}, nil }
+	b, valid := transformedFilterBounds(base, x, y, w, h)
+	if !valid { return image.Rectangle{}, fmt.Errorf("non-finite SVG filter primitive region") }
 	minX := math.Max(float64(filterRegion.Min.X), b.minX)
 	minY := math.Max(float64(filterRegion.Min.Y), b.minY)
 	maxX := math.Min(float64(filterRegion.Max.X), b.maxX)
