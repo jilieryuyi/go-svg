@@ -91,7 +91,9 @@ func TestPatternDefinitionsRespectCountAndAggregateBudgets(t *testing.T) {
 	}
 	ids:=make(map[string]*svgNode)
 	for _,n:=range root.children { ids[n.attrs["id"]]=n }
-	patterns:=buildPatterns(root,nil,ids)
+	budget:=&temporarySurfaceBudget{}
+	patterns,release:=buildPatterns(root,nil,ids,budget)
+	defer release()
 	if len(patterns)!=64 { t.Fatalf("pattern count = %d, want 64",len(patterns)) }
 
 	large:=&svgNode{name:"svg",attrs:map[string]string{},children:make([]*svgNode,0,20)}
@@ -102,7 +104,9 @@ func TestPatternDefinitionsRespectCountAndAggregateBudgets(t *testing.T) {
 		}}
 		large.children=append(large.children,n);largeIDs[n.attrs["id"]]=n
 	}
-	bounded:=buildPatterns(large,nil,largeIDs)
+	largeBudget:=&temporarySurfaceBudget{}
+	bounded,releaseLarge:=buildPatterns(large,nil,largeIDs,largeBudget)
+	defer releaseLarge()
 	if len(bounded)!=16 { t.Fatalf("aggregate tile budget admitted %d patterns, want 16",len(bounded)) }
 }
 
