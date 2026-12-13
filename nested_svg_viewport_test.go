@@ -83,3 +83,19 @@ func TestNestedSVGPercentageOriginUsesParentViewport(t *testing.T) {
 	if got := img.RGBAAt(51, 21); got != blue { t.Fatalf("percentage-origin child = %#v, want %#v", got, blue) }
 	if got := img.RGBAAt(1, 1); got != (color.RGBA{}) { t.Fatalf("untranslated pixel = %#v, want transparent", got) }
 }
+
+func TestNestedSVGPercentageOriginClipsAtTranslatedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><svg x="50%" y="25%" width="20" height="20"><rect x="-5" y="-5" width="30" height="30" fill="blue"/></svg></svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	blue := color.RGBA{B:255,A:255}
+	for _, point := range []struct{x,y int; want color.RGBA}{
+		{51,21,blue}, {69,39,blue},
+		{49,21,color.RGBA{}}, {70,21,color.RGBA{}},
+		{51,19,color.RGBA{}}, {51,40,color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
