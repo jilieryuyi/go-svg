@@ -161,7 +161,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				releaseBlurTmp()
 			}
 			clear(alphaSurface.Pix)
-			offsetRGBA(alphaSurface, out, int(math.Round(dx)), int(math.Round(dy)))
+			offsetRGBAFloat(alphaSurface, out, dx, dy)
 			copyFilterSurface(out, alphaSurface)
 			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
 				for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
@@ -203,7 +203,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
 			if math.Abs(dx)>float64(dst.Bounds().Dx())*4||math.Abs(dy)>float64(dst.Bounds().Dy())*4{return fmt.Errorf("SVG filter offset exceeds viewport limit")}
 			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
-			offsetRGBA(out,in1,int(math.Round(dx)),int(math.Round(dy)))
+			offsetRGBAFloat(out,in1,dx,dy)
 		case "feFlood":
 			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
 			col:=parseColor(raw);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
@@ -1050,6 +1050,39 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 func offsetRGBA(dst,src *image.RGBA,dx,dy int){
 	b:=src.Bounds();for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<b.Min.Y||sy>=b.Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<b.Min.X||sx>=b.Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
 }
+ 
+// offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
+// outside the source bounds are transparent, and interpolation is performed
+// on premultiplied channels to preserve image.RGBA's representation.
+func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
+	bounds := dst.Bounds()
+	sourceBounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			sx, sy := float64(x)-dx, float64(y)-dy
+			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
+			fx, fy := sx-float64(x0), sy-float64(y0)
+			var sums [4]float64
+			for oy := 0; oy <= 1; oy++ {
+				for ox := 0; ox <= 1; ox++ {
+					px, py := x0+ox, y0+oy
+					if !image.Pt(px, py).In(sourceBounds) { continue }
+					weight := (1-fx)*(1-fy)
+					if ox == 1 { weight = fx*(1-fy) }
+					if oy == 1 {
+						if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+					}
+					si := src.PixOffset(px, py)
+					for ch := 0; ch < 4; ch++ { sums[ch] += float64(src.Pix[si+ch])*weight }
+				}
+			}
+			di := dst.PixOffset(x, y)
+			for ch := 0; ch < 4; ch++ { dst.Pix[di+ch] = filterByte(sums[ch]) }
+			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > dst.Pix[di+3] { dst.Pix[di+ch] = dst.Pix[di+3] } }
+		}
+	}
+}
+
 // filterByte converts a floating-point filter channel to its byte representation.
 // Treat NaN as transparent/zero and infinities as saturated endpoints so malformed
 // intermediate arithmetic cannot produce architecture-dependent byte values.
