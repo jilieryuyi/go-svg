@@ -151,6 +151,25 @@ func TestGradientStopInlineImportantOverridesPresentationAttributes(t *testing.T
 	}
 }
 
+func TestGradientStopStyleHonorsImportantCascade(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+	<defs><linearGradient id="g">
+		<stop offset="0" stop-color="red" stop-opacity="1"
+			style="stop-color: blue !important; stop-color: red; stop-opacity: 0.25 !important; stop-opacity: 1"/>
+	</linearGradient></defs></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 1 {
+		t.Fatalf("gradient stops = %#v", g)
+	}
+	got := g.stops[0].col
+	if got.R != 0 || got.G != 0 || got.B != 255 || got.A != 64 {
+		t.Fatalf("important declarations lost to later normal declarations: %#v", got)
+	}
+}
+
 func TestParseGradientOffsetUsesSVGNumberGrammar(t *testing.T) {
 	tests := []struct {
 		name string
