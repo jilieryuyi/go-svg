@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -165,5 +166,20 @@ func TestFlattenQuadraticExtremeCoordinatesUsesSafeSubdivision(t *testing.T) {
 	if len(out) != 1 || math.IsNaN(out[0].x) || math.IsInf(out[0].x, 0) ||
 		math.IsNaN(out[0].y) || math.IsInf(out[0].y, 0) {
 		t.Fatalf("unexpected subdivision output: %#v", out)
+	}
+}
+
+
+// BenchmarkParsePathManyLineSegments tracks parser throughput and allocation
+// changes for paths containing many repeated command parameter groups.
+func BenchmarkParsePathManyLineSegments(b *testing.B) {
+	data := "M0 0 " + strings.Repeat("L1 1 ", 4096)
+	b.ReportAllocs()
+	b.SetBytes(int64(len(data)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := parsePath(data); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
