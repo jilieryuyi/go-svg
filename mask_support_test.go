@@ -197,8 +197,8 @@ func TestClipPathClipRuleInheritsIntoGeometry(t *testing.T) {
 	clipStyle := styleFor(clip, base)
 	child := &svgNode{attrs: map[string]string{}}
 	childStyle := styleFor(child, clipStyle)
-	if childStyle.fillRule != "evenodd" {
-		t.Fatalf("clip geometry fill rule = %q, want inherited evenodd", childStyle.fillRule)
+	if childStyle.clipRule != "evenodd" {
+		t.Fatalf("clip geometry clip-rule = %q, want inherited evenodd", childStyle.clipRule)
 	}
 }
 
