@@ -379,14 +379,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
-			if op=="arithmetic" {
-				colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
-				if colorSpace=="linearRGB" {
-					compositeA,releaseA,e=budget.allocate(dst.Bounds());if e!=nil{return e}
-					compositeB,releaseB,e=budget.allocate(dst.Bounds());if e!=nil{releaseA();return e}
-					convertFilterSurfaceColorSpace(compositeA,in1,true)
-					convertFilterSurfaceColorSpace(compositeB,in2,true)
-				}
+			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
+			// Porter-Duff operators combine premultiplied color channels just
+				// like arithmetic compositing. Convert both inputs to the selected
+				// interpolation space before applying any feComposite operator.
+			if colorSpace=="linearRGB" {
+				compositeA,releaseA,e=budget.allocate(dst.Bounds());if e!=nil{return e}
+				compositeB,releaseB,e=budget.allocate(dst.Bounds());if e!=nil{releaseA();return e}
+				convertFilterSurfaceColorSpace(compositeA,in1,true)
+				convertFilterSurfaceColorSpace(compositeB,in2,true)
 			}
 			out,release,err=budget.allocate(dst.Bounds())
 			if err!=nil {if releaseA!=nil{releaseA()};if releaseB!=nil{releaseB()};return err}

@@ -60,3 +60,38 @@ func TestFilterColorInterpolationResolution(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterCompositePorterDuffHonorsColorInterpolation(t *testing.T) {
+	render := func(colorInterpolation string) color.RGBA {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" ` + colorInterpolation + `>
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+				<feComposite in="SourceGraphic" in2="blue" operator="over"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#f)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render([]byte(src), opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return img.RGBAAt(4, 4)
+	}
+
+	linear := render("")
+	srgb := render(`color-interpolation-filters="sRGB"`)
+	if linear.A < 185 || linear.A > 198 || srgb.A < 185 || srgb.A > 198 {
+		t.Fatalf("composite alpha differs unexpectedly: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+	if linear.R < 205 || linear.B < 145 {
+		t.Fatalf("default linearRGB composite = %#v, want gamma-correct red/blue channels", linear)
+	}
+	if srgb.R < 160 || srgb.R > 180 || srgb.B < 75 || srgb.B > 95 {
+		t.Fatalf("explicit sRGB composite = %#v, want encoded-channel Porter-Duff result", srgb)
+	}
+	if linear.R <= srgb.R || linear.B <= srgb.B {
+		t.Fatalf("linearRGB composite should be brighter than sRGB: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+}
