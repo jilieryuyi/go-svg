@@ -1541,3 +1541,29 @@ func TestGaussianBlurLinearRGBDiffersFromSRGB(t *testing.T) {
 		t.Fatalf("linearRGB blur changed alpha: got %d, want %d", got, srgb.RGBAAt(2, 0).A)
 	}
 }
+
+
+func TestSVGFilterBlendUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" color-interpolation-filters="`+interpolation+`">
+				<feFlood flood-color="#808080" result="gray"/>
+				<feBlend in="SourceGraphic" in2="gray" mode="multiply"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="#808080" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(src, opts)
+		if err != nil { t.Fatalf("Render(%s): %v", interpolation, err) }
+		return img.RGBAAt(4, 4)
+	}
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	if linear.R >= srgb.R {
+		t.Fatalf("linearRGB multiply red = %d, sRGB = %d; expected linear-light result to be darker", linear.R, srgb.R)
+	}
+	if linear.A != 255 || srgb.A != 255 {
+		t.Fatalf("blend alpha: linearRGB=%d sRGB=%d; want both opaque", linear.A, srgb.A)
+	}
+}
