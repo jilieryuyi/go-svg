@@ -158,7 +158,10 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':count=7;default:return nil,fmt.Errorf("unsupported path command %q",command)}
 		if i+count>len(tokens){return nil,fmt.Errorf("incomplete %c path command",command)}
 		for j:=0;j<count;j++ {if tokens[i+j].isCommand{return nil,fmt.Errorf("incomplete %c path command",command)}}
-		v:=make([]float64,count);for j:=range v{v[j]=tokens[i+j].value};i+=count
+		var values [7]float64
+		v:=values[:count]
+		for j:=range v { v[j]=tokens[i+j].value }
+		i+=count
 		pointsBefore:=0
 		if current!=nil && op!='M' { pointsBefore=len(current.points) }
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
