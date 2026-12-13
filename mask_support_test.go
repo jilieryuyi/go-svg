@@ -201,3 +201,20 @@ func TestClipPathClipRuleInheritsIntoGeometry(t *testing.T) {
 		t.Fatalf("clip geometry fill rule = %q, want inherited evenodd", childStyle.fillRule)
 	}
 }
+
+func TestClipRuleDoesNotOverrideOrdinaryFillRule(t *testing.T) {
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+		fillRule: "nonzero",
+	}
+	n := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	got := styleFor(n, base)
+	if got.fillRule != "nonzero" {
+		t.Fatalf("clip-rule changed ordinary fill-rule to %q", got.fillRule)
+	}
+	if got.clipRule != "evenodd" {
+		t.Fatalf("clip-rule = %q, want evenodd", got.clipRule)
+	}
+}
