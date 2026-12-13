@@ -890,7 +890,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				delete(useStack,id)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
-				b.addBounds(tb,tm.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}))
+				b.addBounds(tb,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}.mul(tm))
 			}
 		}
 	case "g","svg":
