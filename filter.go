@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"encoding/base64"
 	"fmt"
 	"image"
 	"image/color"
@@ -74,19 +75,32 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feImage":
 			href := strings.TrimSpace(p.attrs["href"])
 			if href == "" { href = strings.TrimSpace(p.attrs["xlink:href"]) }
-			if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage currently requires an internal fragment reference") }
-			id := strings.TrimPrefix(href, "#")
-			target := ids[id]
-			if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
-			if useStack == nil { useStack = make(map[string]bool) }
-			stackKey := "feImage:" + id
-			if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
-			if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			useStack[stackKey] = true
-			renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
-			delete(useStack, stackKey)
-			if renderErr != nil { release(); return renderErr }
+			if strings.HasPrefix(href, "data:") {
+				decoded, decodeErr := decodeFilterImageDataURI(href)
+				if decodeErr != nil { return decodeErr }
+				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+				bounds := decoded.Bounds()
+				for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++ { for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++ {
+					sx:=bounds.Min.X+int(float64(x-out.Bounds().Min.X)*float64(bounds.Dx())/float64(max(1,out.Bounds().Dx())))
+					sy:=bounds.Min.Y+int(float64(y-out.Bounds().Min.Y)*float64(bounds.Dy())/float64(max(1,out.Bounds().Dy())))
+					if sx>=bounds.Max.X {sx=bounds.Max.X-1}; if sy>=bounds.Max.Y {sy=bounds.Max.Y-1}
+					out.Set(x,y,decoded.At(sx,sy))
+				} }
+			} else {
+				if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI") }
+				id := strings.TrimPrefix(href, "#")
+				target := ids[id]
+				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
+				if useStack == nil { useStack = make(map[string]bool) }
+				stackKey := "feImage:" + id
+				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
+				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+				useStack[stackKey] = true
+				renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				delete(useStack, stackKey)
+				if renderErr != nil { release(); return renderErr }
+			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			tileFilterSurface(out, in1)
@@ -265,6 +279,29 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
 
+
+
+const maxFilterImageDataBytes = 8 << 20
+const maxFilterImagePixels = 16 << 20
+
+func decodeFilterImageDataURI(uri string) (image.Image,error) {
+	if len(uri)>maxFilterImageDataBytes*2 { return nil,fmt.Errorf("SVG feImage data URI exceeds encoded size limit") }
+	comma:=strings.IndexByte(uri,',')
+	if comma<0 { return nil,fmt.Errorf("invalid SVG feImage data URI") }
+	header:=strings.ToLower(uri[:comma])
+	if !strings.HasSuffix(header,";base64") { return nil,fmt.Errorf("SVG feImage data URI must use base64 encoding") }
+	mime:=strings.TrimPrefix(strings.TrimSuffix(header,";base64"),"data:")
+	if mime!="image/png" && mime!="image/jpeg" && mime!="image/gif" { return nil,fmt.Errorf("unsupported SVG feImage data MIME type %q",mime) }
+	payload:=uri[comma+1:]
+	if len(payload)>base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 { return nil,fmt.Errorf("SVG feImage data URI exceeds encoded size limit") }
+	data,err:=base64.StdEncoding.DecodeString(payload);if err!=nil{return nil,fmt.Errorf("invalid SVG feImage base64 data: %w",err)}
+	if len(data)>maxFilterImageDataBytes{return nil,fmt.Errorf("SVG feImage image data exceeds size limit")}
+	cfg,format,err:=image.DecodeConfig(strings.NewReader(string(data)));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image header: %w",err)}
+	if format!="png"&&format!="jpeg"&&format!="gif"{return nil,fmt.Errorf("unsupported SVG feImage image format %q",format)}
+	if cfg.Width<=0||cfg.Height<=0||int64(cfg.Width)>maxFilterImagePixels/int64(cfg.Height){return nil,fmt.Errorf("SVG feImage image dimensions exceed pixel limit")}
+	img,_,err:=image.Decode(strings.NewReader(string(data)));if err!=nil{return nil,fmt.Errorf("decode SVG feImage image: %w",err)}
+	return img,nil
+}
 
 func tileFilterSurface(dst,src *image.RGBA) {
 	b:=src.Bounds()
