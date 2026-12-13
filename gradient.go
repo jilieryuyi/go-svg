@@ -141,8 +141,7 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
 		if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
 	} else {
-		dx,dy:=x2-x1,y2-y1;den:=dx*dx+dy*dy
-		if den>1e-20 {t=((lx-x1)*dx+(ly-y1)*dy)/den}
+		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
 	if t<=g.stops[0].offset{return g.stops[0].col}
