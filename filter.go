@@ -32,7 +32,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"{continue}
 		if len(surfaces)>=33{return ErrDocumentTooComplex}
-		in1,err:=lookup(p.attrs["in"]);if err!=nil{return err}
+		var in1 *image.RGBA
+		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
 		var out *image.RGBA
 		var release func()
 		switch p.name {
