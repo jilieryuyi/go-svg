@@ -941,6 +941,16 @@ func copyFilterSurface(dst, src *image.RGBA) {
 	}
 }
 
+func writeBlurPixel(pix []uint8, pixel int, sums [4]float64) {
+	alpha := filterByte(sums[3])
+	pix[pixel+3] = alpha
+	for channel := 0; channel < 3; channel++ {
+		value := filterByte(sums[channel])
+		if value > alpha { value = alpha }
+		pix[pixel+channel] = value
+	}
+}
+
 func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 	horizontal := sx > 0
 	sigma := sy
@@ -968,9 +978,7 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 					}
 				}
 				pixel := destinationRow + x*4
-				for channel := 0; channel < 4; channel++ {
-					dst.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
-				}
+				writeBlurPixel(dst.Pix, pixel, sums)
 			}
 		}
 		return
@@ -1020,9 +1028,7 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 				}
 			}
 			pixel := tmpRow + x*4
-			for channel := 0; channel < 4; channel++ {
-				tmp.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
-			}
+			writeBlurPixel(tmp.Pix, pixel, sums)
 		}
 	}
 
