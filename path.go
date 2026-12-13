@@ -207,8 +207,19 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		switch op {
 		case 'M':
 			hasMoveTo = true
-			p:=point(v[0],v[1]);paths=append(paths,pathSubpath{});current=&paths[len(paths)-1];current.points=append(current.points,p);x,y=p.x,p.y;startX,startY=x,y
-			if relative {command='l'} else {command='L'}
+			p := point(v[0], v[1])
+			var moveErr error
+			current, moveErr = appendMovePath(&paths, p, &pointCount)
+			if moveErr != nil {
+				return nil, moveErr
+			}
+			x, y = p.x, p.y
+			startX, startY = x, y
+			if relative {
+				command = 'l'
+			} else {
+				command = 'L'
+			}
 		case 'L':
 			p:=point(v[0],v[1]);if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
 		case 'H':
@@ -265,6 +276,17 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 }
 
 
+
+// appendMovePath records the initial point of a new subpath against the
+// same aggregate point budget used by line and curve segments.
+func appendMovePath(paths *[]pathSubpath, p pathPoint, pointCount *int) (*pathSubpath, error) {
+	if *pointCount >= maxSVGPathPoints {
+		return nil, ErrDocumentTooComplex
+	}
+	*paths = append(*paths, pathSubpath{points: []pathPoint{p}})
+	*pointCount++
+	return &(*paths)[len(*paths)-1], nil
+}
 
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
 
