@@ -297,8 +297,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
-			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
-			compositeFilterSurfaces(out,in1,in2,op,ks)
+			compositeA,compositeB:=in1,in2
+			var releaseA,releaseB func()
+			if op=="arithmetic" {
+				colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
+				if colorSpace=="linearRGB" {
+					compositeA,releaseA,e=budget.allocate(dst.Bounds());if e!=nil{return e}
+					compositeB,releaseB,e=budget.allocate(dst.Bounds());if e!=nil{releaseA();return e}
+					convertFilterSurfaceColorSpace(compositeA,in1,true)
+					convertFilterSurfaceColorSpace(compositeB,in2,true)
+				}
+			}
+			out,release,err=budget.allocate(dst.Bounds())
+			if err!=nil {if releaseA!=nil{releaseA()};if releaseB!=nil{releaseB()};return err}
+			compositeFilterSurfaces(out,compositeA,compositeB,op,ks)
+			if releaseA!=nil {
+				releaseA();releaseB()
+				convertFilterSurfaceColorSpace(out,out,false)
+			}
 		case "feMerge":
 			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
 			mergeNodes:=0
