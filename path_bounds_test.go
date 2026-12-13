@@ -248,3 +248,49 @@ func TestQuadraticExtremaBoundsContainSampledCurve(t *testing.T) {
 		})
 	}
 }
+
+
+// TestExactPathBoundsAcrossClosedAndIndependentSubpaths verifies that closing
+// a contour and beginning a new contour do not leak geometry between bounds.
+func TestExactPathBoundsAcrossClosedAndIndependentSubpaths(t *testing.T) {
+	bounds, err := exactPathBounds("M0 0 L20 0 L20 10 Z M100 100 L120 100 L120 110 Z")
+	if err != nil {
+		t.Fatalf("exactPathBounds() error = %v", err)
+	}
+	if !bounds.valid {
+		t.Fatal("exactPathBounds() returned invalid bounds")
+	}
+	assertNear(t, bounds.minX, 0)
+	assertNear(t, bounds.minY, 0)
+	assertNear(t, bounds.maxX, 120)
+	assertNear(t, bounds.maxY, 110)
+}
+
+// TestExactPathBoundsAfterCloseUsesRestoredCurrentPoint checks that commands
+// following close-path are bounded from the restored subpath origin.
+func TestExactPathBoundsAfterCloseUsesRestoredCurrentPoint(t *testing.T) {
+	bounds, err := exactPathBounds("M10 10 L30 10 L30 30 Z l-5 0")
+	if err != nil {
+		t.Fatalf("exactPathBounds() error = %v", err)
+	}
+	if !bounds.valid {
+		t.Fatal("exactPathBounds() returned invalid bounds")
+	}
+	assertNear(t, bounds.minX, 10)
+	assertNear(t, bounds.minY, 10)
+	assertNear(t, bounds.maxX, 30)
+	assertNear(t, bounds.maxY, 30)
+}
+
+// TestExactPathBoundsKeepsDisconnectedSubpathExtrema checks that a distant
+// move and its following segment both contribute to the aggregate bounds.
+func TestExactPathBoundsKeepsDisconnectedSubpathExtrema(t *testing.T) {
+	bounds, err := exactPathBounds("M-50 5 L-40 15 M200 -100 L220 -80")
+	if err != nil {
+		t.Fatalf("exactPathBounds() error = %v", err)
+	}
+	assertNear(t, bounds.minX, -50)
+	assertNear(t, bounds.minY, -100)
+	assertNear(t, bounds.maxX, 220)
+	assertNear(t, bounds.maxY, 15)
+}
