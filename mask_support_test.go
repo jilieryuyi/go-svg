@@ -77,3 +77,48 @@ func TestMaskImportantDeclarationUsesCSSPriority(t *testing.T) {
 		})
 	}
 }
+
+func TestCSSImportantPriorityIsSharedAcrossProperties(t *testing.T) {
+	cases := []struct {
+		name  string
+		style string
+		want  string
+	}{
+		{"mask important none", "mask: none !important; mask: url(#m)", ""},
+		{"mask important URL", "mask: none; mask: url(#m) !important", "mask"},
+		{"visibility important hidden", "visibility: hidden !important; visibility: visible", "hidden"},
+		{"clip path important none", "clip-path: none !important; clip-path: url(#missing)", ""},
+		{"spaced important", "mask: none ! important; mask: url(#m)", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{attrs: map[string]string{"mask": "none", "style": tc.style}}
+			if tc.want == "mask" {
+				n.attrs["mask"] = "none"
+				if got := nodeProperty(n, "mask"); got != "url(#m)" {
+					t.Fatalf("nodeProperty(mask) = %q, want url(#m)", got)
+				}
+				return
+			}
+			if tc.name == "visibility important hidden" {
+				got := styleFor(n, svgStyle{visibility: "visible"}).visibility
+				if got != tc.want { t.Fatalf("visibility = %q, want %q", got, tc.want) }
+				return
+			}
+			if got := nodeProperty(n, "mask"); got != tc.want {
+				t.Fatalf("nodeProperty(mask) = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCSSImportantBeatsLaterNormalDeclaration(t *testing.T) {
+	decls := cssDeclarations("FiLl: red !important; fill: blue; fill: green !important")
+	if got := decls["fill"]; got != "green" {
+		t.Fatalf("resolved fill = %q, want green", got)
+	}
+	decls = cssDeclarations("mask: none ! important; mask: url(#m)")
+	if got := decls["mask"]; got != "none" {
+		t.Fatalf("resolved mask = %q, want none", got)
+	}
+}
