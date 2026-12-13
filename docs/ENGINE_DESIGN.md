@@ -70,3 +70,6 @@ Pattern tile construction is constrained to 512 pixels per dimension, 64 support
 
 
 `feImage` currently resolves internal fragment references only. The referenced SVG node is rendered into a budget-accounted intermediate surface using the active style, transform, gradient, pattern, and reference context. A dedicated reference-stack key prevents recursive `feImage` cycles. External URLs and missing fragment IDs fail explicitly; no network or filesystem resource loading is attempted.
+
+
+Raster `feImage` Data URIs support Base64-encoded PNG, JPEG, and GIF. The decoder checks the declared MIME type, actual decoded format, encoded and decoded byte sizes, and image dimensions before allocating the filter output surface. Decoded images are mapped to the filter surface using bounded nearest-neighbor sampling. SVG Data URIs, non-Base64 payloads, and other formats are rejected; external resources are never fetched.
