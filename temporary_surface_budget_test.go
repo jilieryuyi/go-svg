@@ -100,3 +100,19 @@ func TestPixelReservationReleaseIsIdempotent(t *testing.T) {
  release()
  if budget.usedPixels!=maxTemporarySurfacePixels-8 { t.Fatalf("used pixels after repeated reservation release = %d",budget.usedPixels) }
 }
+
+func TestTemporarySurfaceBudgetRejectsCoordinateSpanOverflow(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	budget := &temporarySurfaceBudget{}
+	surface, release, err := budget.allocate(image.Rect(minInt, 0, maxInt, 1))
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if surface != nil || release != nil {
+		t.Fatalf("oversized allocation returned surface %v and release callback %v", surface, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("used pixels after rejected allocation = %d, want 0", budget.usedPixels)
+	}
+}
