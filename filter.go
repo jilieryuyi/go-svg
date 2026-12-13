@@ -71,6 +71,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			applyComponentTransfer(out, in1, functions)
+		case "feTile":
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			tileFilterSurface(out, in1)
 		case "feDisplacementMap":
 			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
@@ -245,6 +248,23 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
+
+
+func tileFilterSurface(dst,src *image.RGBA) {
+	b:=src.Bounds()
+	// The source subregion is the non-transparent extent of the input.
+	minX,minY,maxX,maxY:=b.Max.X,b.Max.Y,b.Min.X,b.Min.Y
+	for y:=b.Min.Y;y<b.Max.Y;y++ { for x:=b.Min.X;x<b.Max.X;x++ {
+		if src.Pix[src.PixOffset(x,y)+3]!=0 { if x<minX{minX=x};if y<minY{minY=y};if x+1>maxX{maxX=x+1};if y+1>maxY{maxY=y+1} }
+	} }
+	if maxX<=minX||maxY<=minY{return}
+	w,h:=maxX-minX,maxY-minY
+	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
+		sx:=minX+((x-minX)%w+w)%w;sy:=minY+((y-minY)%h+h)%h
+		si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y)
+		copy(dst.Pix[di:di+4],src.Pix[si:si+4])
+	} }
+}
 
 func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
 	scale,err:=parseFilterNumber(node.attrs["scale"],0);if err!=nil{return 0,0,0,err}
