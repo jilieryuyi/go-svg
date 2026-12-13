@@ -106,6 +106,44 @@ func (m matrix) mul(n matrix) matrix {
 	}
 }
 
+// affineInverse maps device-space points back into the untransformed user
+// coordinate system. Normalizing the linear coefficients before taking the
+// determinant avoids overflow and underflow for uniformly extreme scales.
+type affineInverse struct {
+	a, b, c, d float64
+	invScale float64
+	det float64
+}
+
+func newAffineInverse(m matrix) (affineInverse, bool) {
+	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
+		math.Max(math.Abs(m.c), math.Abs(m.d)))
+	if !finiteMatrixValue(scale) || scale == 0 {
+		return affineInverse{}, false
+	}
+	invScale := 1 / scale
+	if !finiteMatrixValue(invScale) || invScale == 0 {
+		return affineInverse{}, false
+	}
+	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
+	det := math.FMA(a, d, -b*c)
+	if !finiteMatrixValue(det) || det == 0 {
+		return affineInverse{}, false
+	}
+	return affineInverse{a: a, b: b, c: c, d: d, invScale: invScale, det: det}, true
+}
+
+func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool) {
+	sx := (px - m.e) * inv.invScale
+	sy := (py - m.f) * inv.invScale
+	if !finiteMatrixValue(sx) || !finiteMatrixValue(sy) {
+		return 0, 0, false
+	}
+	x := math.FMA(inv.d, sx, -inv.c*sy) / inv.det
+	y := math.FMA(-inv.b, sx, inv.a*sy) / inv.det
+	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
+}
+
 func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
@@ -1231,14 +1269,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 // parent user coordinate system before compositing it onto the destination.
 func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, width, height, opacity float64) error {
 	if width <= 0 || height <= 0 || opacity <= 0 { return nil }
-	det := transform.a*transform.d - transform.b*transform.c
-	if !finiteMatrixValue(det) || det == 0 { return nil }
+	inverse, ok := newAffineInverse(transform)
+	if !ok { return nil }
 	for py:=dst.Bounds().Min.Y; py<dst.Bounds().Max.Y; py++ {
 		for px:=dst.Bounds().Min.X; px<dst.Bounds().Max.X; px++ {
-			sx, sy := float64(px)+0.5-transform.e, float64(py)+0.5-transform.f
-			ux := (transform.d*sx-transform.c*sy)/det
-			uy := (-transform.b*sx+transform.a*sy)/det
-			if ux < x || ux >= x+width || uy < y || uy >= y+height { continue }
+			ux, uy, ok := inverse.point(transform, float64(px)+0.5, float64(py)+0.5)
+			if !ok || ux < x || ux >= x+width || uy < y || uy >= y+height { continue }
 			i:=layer.PixOffset(px,py); a:=layer.Pix[i+3]; if a==0 { continue }
 			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
 			blend(dst,px,py,c)
