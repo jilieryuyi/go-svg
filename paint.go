@@ -100,8 +100,7 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 							if (a.y > py) == (b.y > py) {
 								continue
 							}
-							intersection := a.x + (py-a.y)*(b.x-a.x)/(b.y-a.y)
-							if intersection > px {
+							if scanlineCrossesRight(a, b, px, py) {
 								crossings++
 								if b.y > a.y {
 									winding++
@@ -138,3 +137,18 @@ func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style s
 	affineStrokePaintPolygon(dst, points, closed, paint, localBounds(points), style.opacity*style.strokeOpacity, style.strokeWidth, style, transform)
 }
 
+
+// scanlineCrossesRight reports whether the edge intersects the horizontal
+// ray to the right of (px, py). Scaling each axis before interpolation avoids
+// overflowing coordinate differences for otherwise finite SVG geometry.
+func scanlineCrossesRight(a, b pathPoint, px, py float64) bool {
+	yScale := math.Max(1, math.Max(math.Abs(a.y), math.Abs(b.y)))
+	ay, by, sampleY := a.y/yScale, b.y/yScale, py/yScale
+	t := (sampleY - ay) / (by - ay)
+	if math.IsNaN(t) || math.IsInf(t, 0) {
+		return false
+	}
+	xScale := math.Max(1, math.Max(math.Abs(px), math.Max(math.Abs(a.x), math.Abs(b.x))))
+	intersection := (1-t)*(a.x/xScale) + t*(b.x/xScale)
+	return intersection > px/xScale
+}
