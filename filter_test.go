@@ -1926,6 +1926,7 @@ func TestSVGFilterOnNestedSVGIsClippedToItsViewport(t *testing.T) {
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="0%" width="200%" height="100%">
 				<feFlood flood-color="red"/>
 			</filter></defs>
+			<rect x="0" y="0" width="16" height="16" fill="blue"/>
 		</svg>
 	</svg>`)
 	opts := DefaultOptions()
@@ -1953,6 +1954,7 @@ func TestSVGFilterOnNestedSVGHonorsOverflowVisible(t *testing.T) {
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="0%" width="200%" height="100%">
 				<feFlood flood-color="red"/>
 			</filter></defs>
+			<rect x="0" y="0" width="16" height="16" fill="blue"/>
 		</svg>
 	</svg>`)
 	opts := DefaultOptions()
