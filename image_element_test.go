@@ -33,3 +33,27 @@ func TestRejectExternalImageReference(t *testing.T) {
 	_,err:=Render(svg,opts)
 	if err==nil || !strings.Contains(err.Error(),"external SVG image references are not supported") { t.Fatalf("expected explicit external-reference error, got %v",err) }
 }
+
+
+func TestEmbeddedImagesShareTemporaryPixelBudget(t *testing.T) {
+	uri := embeddedPNG(t)
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 3}
+	_, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if err == nil {
+		release()
+		t.Fatal("expected aggregate temporary pixel budget to reject embedded image")
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-3 {
+		t.Fatalf("used pixels after rejected decode = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-3)
+	}
+}
+
+func TestEmbeddedImageDecodeReleasesTemporaryPixelBudget(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), budget)
+	if err != nil { t.Fatal(err) }
+	if img == nil { t.Fatal("decoded image is nil") }
+	if budget.usedPixels != 4 { t.Fatalf("reserved pixels = %d, want 4", budget.usedPixels) }
+	release()
+	if budget.usedPixels != 0 { t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels) }
+}
