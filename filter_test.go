@@ -1,6 +1,6 @@
 package svg2image
 
-import (
+import (\n\t"bytes"\n\t"image"
 	"errors"
 	"image"
 	"image/color"
@@ -411,6 +411,50 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
 			opts:=DefaultOptions();opts.Width,opts.Height=8,8
 			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid convolve matrix parameters should fail")}
+		})
+	}
+}
+
+
+func TestSVGFilterTurbulenceIsDeterministic(t *testing.T) {
+	render:=func() *image.RGBA {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><defs><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.12" numOctaves="3" seed="17"/></filter></defs><rect width="24" height="24" fill="white" filter="url(#f)"/></svg>`)
+		opts:=DefaultOptions();opts.Width,opts.Height=24,24
+		img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+		rgba,ok:=img.(*image.RGBA);if !ok{t.Fatalf("unexpected image type %T",img)}
+		return rgba
+	}
+	a,b:=render(),render()
+	if !bytes.Equal(a.Pix,b.Pix){t.Fatal("same turbulence seed must produce identical pixels")}
+	if a.RGBAAt(5,5)==a.RGBAAt(15,15){t.Fatal("turbulence should produce spatial variation")}
+}
+
+func TestSVGFilterTurbulenceModesAndDefaults(t *testing.T) {
+	for _,primitive:=range []string{
+		`<feTurbulence/>`,
+		`<feTurbulence type="turbulence" baseFrequency="0.1" numOctaves="2"/>`,
+		`<feTurbulence type="fractalNoise" baseFrequency="0.1 0.2" numOctaves="4" seed="9"/>`,
+	} {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f">`+primitive+`</filter></defs><rect width="12" height="12" fill="white" filter="url(#f)"/></svg>`)
+		opts:=DefaultOptions();opts.Width,opts.Height=12,12
+		if _,err:=Render(src,opts);err!=nil{t.Fatalf("%s: %v",primitive,err)}
+	}
+}
+
+func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
+	for _,primitive:=range []string{
+		`<feTurbulence type="unknown"/>`,
+		`<feTurbulence baseFrequency="-1"/>`,
+		`<feTurbulence baseFrequency="0.1 0.2 0.3"/>`,
+		`<feTurbulence numOctaves="0"/>`,
+		`<feTurbulence numOctaves="9"/>`,
+		`<feTurbulence seed="NaN"/>`,
+		`<feTurbulence stitchTiles="invalid"/>`,
+	} {
+		t.Run(primitive,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts:=DefaultOptions();opts.Width,opts.Height=8,8
+			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid turbulence parameters should fail")}
 		})
 	}
 }
