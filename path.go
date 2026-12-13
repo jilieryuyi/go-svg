@@ -161,7 +161,10 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
 			end:=point(v[5],v[6])
-			arc:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance)
+			remainingPoints:=maxSVGPathPoints-pointCount
+			if current==nil { remainingPoints-- }
+			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
+			if arcErr!=nil { return nil,arcErr }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
 			x,y=end.x,end.y
@@ -182,9 +185,12 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 }
 
 
-func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64) []pathPoint {
- if rx==0||ry==0{return []pathPoint{end}}
- if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil}
+func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,tolerance float64,maxPoints int) ([]pathPoint,error) {
+ if math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12{return nil,nil}
+ if rx==0||ry==0 {
+  if maxPoints<1{return nil,ErrDocumentTooComplex}
+  return []pathPoint{end},nil
+ }
  phi:=rotation*math.Pi/180;cosPhi,sinPhi:=math.Cos(phi),math.Sin(phi)
  dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
  xp:=cosPhi*dx+sinPhi*dy;yp:=-sinPhi*dx+cosPhi*dy
@@ -206,10 +212,11 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
  if maxAngle<1e-4{maxAngle=1e-4}
  steps:=int(math.Ceil(math.Abs(delta)/maxAngle));if steps<1{steps=1};if steps>4096{steps=4096}
+ if steps>maxPoints{return nil,ErrDocumentTooComplex}
  out:=make([]pathPoint,0,steps)
  for i:=1;i<=steps;i++{a:=theta+delta*float64(i)/float64(steps);x:=rx*math.Cos(a);y:=ry*math.Sin(a);out=append(out,pathPoint{cx+cosPhi*x-sinPhi*y,cy+sinPhi*x+cosPhi*y})}
  out[len(out)-1]=end
- return out
+ return out,nil
 }
 
 
