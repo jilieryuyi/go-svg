@@ -640,3 +640,37 @@ func TestMorphologyRGBAHandlesNonZeroBounds(t *testing.T) {
 		}
 	}
 }
+
+
+func TestTileFilterSurfaceCopiesRowsAcrossNegativeDestinationBounds(t *testing.T) {
+	sourceBounds := image.Rect(2, 3, 8, 7)
+	src := image.NewRGBA(sourceBounds)
+	src.SetRGBA(3, 4, color.RGBA{R:255, A:255})
+	src.SetRGBA(4, 4, color.RGBA{G:255, A:255})
+	src.SetRGBA(5, 4, color.RGBA{B:255, A:255})
+	src.SetRGBA(3, 5, color.RGBA{R:255, G:255, A:255})
+	src.SetRGBA(5, 5, color.RGBA{R:255, B:255, A:255})
+	destBounds := image.Rect(-4, -3, 9, 8)
+	got := image.NewRGBA(destBounds)
+	tileFilterSurface(got, src)
+	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
+			sx := 3 + ((x-3)%3+3)%3
+			sy := 4 + ((y-4)%2+2)%2
+			want := src.RGBAAt(sx, sy)
+			if pixel := got.RGBAAt(x, y); pixel != want {
+				t.Fatalf("tiled pixel (%d,%d) = %#v, want %#v", x, y, pixel, want)
+			}
+		}
+	}
+}
+
+func TestTileFilterSurfaceEmptyInputClearsDestination(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for i := range dst.Pix { dst.Pix[i] = 0xff }
+	tileFilterSurface(dst, src)
+	for i, value := range dst.Pix {
+		if value != 0 { t.Fatalf("destination byte %d = %d, want transparent zero", i, value) }
+	}
+}
