@@ -1440,3 +1440,31 @@ func TestGaussianBlurClampsMalformedPremultipliedInput(t *testing.T) {
 		}
 	}
 }
+
+
+func TestGaussianBlurUsesTransparentZeroExtensionAtEdges(t *testing.T) {
+	bounds := image.Rect(0, 0, 7, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 255, G: 128, B: 64, A: 255})
+	dst := image.NewRGBA(bounds)
+
+	gaussianBlurRGBAOneAxis(dst, src, 1, 0)
+	kernel := gaussianKernel(1)
+	radius := len(kernel) / 2
+	for x := 0; x < bounds.Dx(); x++ {
+		weightIndex := radius - x
+		want := color.RGBA{}
+		if weightIndex >= 0 && weightIndex < len(kernel) {
+			weight := kernel[weightIndex]
+			want = color.RGBA{
+				R: filterByte(255 * weight),
+				G: filterByte(128 * weight),
+				B: filterByte(64 * weight),
+				A: filterByte(255 * weight),
+			}
+		}
+		if got := dst.RGBAAt(x, 0); got != want {
+			t.Fatalf("blurred edge pixel x=%d = %#v, want %#v (transparent zero extension)", x, got, want)
+		}
+	}
+}
