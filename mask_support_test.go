@@ -392,3 +392,41 @@ func TestMaskReferenceCycleTerminates(t *testing.T) {
 		t.Fatalf("cyclic mask content should be transparent: %#v", got)
 	}
 }
+
+func TestUserSpaceMaskRegionClipsRenderedMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="4" height="8" mask-type="alpha">
+			<rect width="8" height="8" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="green" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.G < 100 || got.A < 240 {
+		t.Fatalf("user-space mask region should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("user-space mask region should clip second half: %#v", got)
+	}
+}
+
+func TestObjectBoundingBoxMaskRegionClipsRenderedMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="objectBoundingBox" x="0" y="0" width="0.5" height="1" mask-type="alpha">
+			<rect width="1" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("objectBoundingBox mask region should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("objectBoundingBox mask region should clip second half: %#v", got)
+	}
+}
