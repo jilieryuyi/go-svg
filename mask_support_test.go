@@ -165,3 +165,24 @@ func TestCSSOpacityInitialAndInheritanceSemantics(t *testing.T) {
 		}
 	})
 }
+
+func TestClipGeometryRemovesStrokeRegardlessOfCSSPropertyCase(t *testing.T) {
+	n := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"stroke": "red",
+			"style": "FiLl: blue; STROKE: red !important; opacity: 0.5",
+		},
+	}
+	got := clipGeometryNode(n)
+	if _, ok := got.attrs["stroke"]; ok {
+		t.Fatal("clip geometry retained presentation stroke attribute")
+	}
+	decls := cssDeclarations(got.attrs["style"])
+	if _, ok := decls["stroke"]; ok {
+		t.Fatalf("clip geometry retained CSS stroke declaration: %q", got.attrs["style"])
+	}
+	if decls["fill"] != "blue" || decls["opacity"] != "0.5" {
+		t.Fatalf("clip geometry lost unrelated declarations: %#v", decls)
+	}
+}
