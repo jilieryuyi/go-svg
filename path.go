@@ -38,6 +38,15 @@ func validatePathSeparators(data string) error {
 	return nil
 }
 
+// pathErrorExcerpt bounds diagnostic formatting for attacker-controlled path data.
+func pathErrorExcerpt(data string) string {
+	const maxExcerpt = 32
+	if len(data) <= maxExcerpt {
+		return data
+	}
+	return data[:maxExcerpt] + "..."
+}
+
 func tokenizePath(data string) ([]pathToken,error) {
 	if err := validatePathSeparators(data); err != nil { return nil, err }
 	// Avoid reserving memory based on raw path length: whitespace-heavy
@@ -54,7 +63,7 @@ func tokenizePath(data string) ([]pathToken,error) {
 		digits:=0
 		for i<len(data)&&data[i]>='0'&&data[i]<='9' {i++;digits++}
 		if i<len(data)&&data[i]=='.' {i++;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++;digits++}}
-		if digits==0{return nil,fmt.Errorf("invalid path number near %q",data[start:])}
+		if digits==0{return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:]))}
 		if i<len(data)&&(data[i]=='e'||data[i]=='E') {
 			i++;if i<len(data)&&(data[i]=='+'||data[i]=='-'){i++}
 			expStart:=i;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++}
