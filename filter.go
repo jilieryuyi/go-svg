@@ -76,6 +76,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
 			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
 			compositeFilterSurfaces(out,in1,in2,op,ks)
+		case "feMerge":
+			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
+			mergeNodes:=0
+			for _,child:=range p.children {
+				if child.name!="feMergeNode"{return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
+				mergeNodes++;if mergeNodes>32{return ErrDocumentTooComplex}
+				input:=current
+				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
+				mergeFilterSurface(out,input)
+			}
+			if mergeNodes==0{release();return fmt.Errorf("SVG feMerge requires at least one feMergeNode")}
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
@@ -138,5 +149,14 @@ func compositeFilterSurfaces(dst,a,b *image.RGBA,op string,k [4]float64){
 			if op=="arithmetic"{value=k[0]*s*d+k[1]*s+k[2]*d+k[3]}else{value=fa*s+fb*d}
 			dst.Pix[di+ch]=filterByte(value*255)
 		}
+	}}
+}
+
+func mergeFilterSurface(dst,src *image.RGBA){
+	b:=dst.Bounds()
+	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{
+		si,di:=src.PixOffset(x,y),dst.PixOffset(x,y);sa:=float64(src.Pix[si+3])/255;inv:=1-sa
+		for ch:=0;ch<3;ch++{dst.Pix[di+ch]=filterByte(float64(src.Pix[si+ch])+float64(dst.Pix[di+ch])*inv)}
+		dst.Pix[di+3]=filterByte(float64(src.Pix[si+3])+float64(dst.Pix[di+3])*inv)
 	}}
 }
