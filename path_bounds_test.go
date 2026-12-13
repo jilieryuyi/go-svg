@@ -107,3 +107,49 @@ func TestArcToPointsHandlesLargeFiniteCoordinates(t *testing.T) {
 		t.Fatalf("arcToPoints endpoint = %#v, want requested endpoint", points[len(points)-1])
 	}
 }
+
+func TestExactPathBoundsBezierExtremaAtLargeScales(t *testing.T) {
+	const scale = 1e200
+	for _, tc := range []struct {
+		name string
+		data string
+		wantMinY float64
+		wantMaxY float64
+	}{
+		{name: "quadratic", data: "M0 0 Q5e199 1e200 1e200 0", wantMinY: 0, wantMaxY: 5e199},
+		{name: "cubic", data: "M0 0 C0 1e200 1e200 1e200 1e200 0", wantMinY: 0, wantMaxY: 7.5e199},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds, err := exactPathBounds(tc.data)
+			if err != nil {
+				t.Fatalf("exactPathBounds() error = %v", err)
+			}
+			if math.IsNaN(bounds.minY) || math.IsInf(bounds.minY, 0) ||
+				math.IsNaN(bounds.maxY) || math.IsInf(bounds.maxY, 0) {
+				t.Fatalf("non-finite Bezier bounds: %#v", bounds)
+			}
+			if math.Abs(bounds.maxY-tc.wantMaxY) > scale*1e-12 {
+				t.Fatalf("maxY = %g, want approximately %g", bounds.maxY, tc.wantMaxY)
+			}
+		})
+	}
+}
+
+func TestExactPathBoundsBezierExtremaNearFloat64Limit(t *testing.T) {
+	const large = 1.7e308
+	for _, data := range []string{
+		"M0 0 Q8.5e307 1.7e308 1.7e308 0",
+		"M0 0 C0 1.7e308 1.7e308 1.7e308 1.7e308 0",
+	} {
+		bounds, err := exactPathBounds(data)
+		if err != nil {
+			t.Fatalf("exactPathBounds(%q) error = %v", data, err)
+		}
+		if !bounds.valid || math.IsNaN(bounds.maxY) || math.IsInf(bounds.maxY, 0) {
+			t.Fatalf("invalid extreme Bezier bounds for %q: %#v", data, bounds)
+		}
+		if bounds.maxY <= 0 || bounds.maxY > large {
+			t.Fatalf("unexpected extreme Bezier maxY for %q: %g", data, bounds.maxY)
+		}
+	}
+}
