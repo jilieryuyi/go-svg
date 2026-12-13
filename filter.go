@@ -798,29 +798,40 @@ func morphologyLine(dst, src []uint8, radius int, dilate bool) {
 }
 
 func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []int) {
-	if len(dst) == 0 { return }
-	deque = deque[:0]
-	next := 0
+	if len(dst) == 0 {
+		return
+	}
+	// Keep the monotonic deque in a fixed backing array. Advancing a head
+	// index avoids reslicing away capacity at the front, which could force
+	// repeated allocations while sliding across long monotonic scanlines.
+	head, tail, next := 0, 0, 0
 	for i := range dst {
 		left, right := i-radius, i+radius
-		if right >= len(src) { right = len(src)-1 }
+		if right >= len(src) {
+			right = len(src) - 1
+		}
 		for next <= right {
 			value := src[next]
-			for len(deque) > 0 {
-				last := src[deque[len(deque)-1]]
-				if (dilate && last > value) || (!dilate && last < value) { break }
-				deque = deque[:len(deque)-1]
+			for tail > head {
+				last := src[deque[tail-1]]
+				if (dilate && last > value) || (!dilate && last < value) {
+					break
+				}
+				tail--
 			}
-			deque = append(deque, next)
+			deque[tail] = next
+			tail++
 			next++
 		}
-		for len(deque) > 0 && deque[0] < left { deque = deque[1:] }
+		for head < tail && deque[head] < left {
+			head++
+		}
 		if !dilate && (left < 0 || right < i+radius) {
 			dst[i] = 0
-		} else if len(deque) == 0 {
+		} else if head == tail {
 			dst[i] = 0
 		} else {
-			dst[i] = src[deque[0]]
+			dst[i] = src[deque[head]]
 		}
 	}
 }
