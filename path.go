@@ -338,8 +338,9 @@ func exactPathBounds(data string) (floatBounds,error) {
 		case 'A':
 			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
-			end:=point(v[5],v[6]);exactArcBounds(&bounds,pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1);x,y=end.x,end.y;lastWasC,lastWasQ=false,false
+			end:=point(v[5],v[6]);if arcErr:=exactArcBounds(&bounds,pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1);arcErr!=nil{return bounds,arcErr};x,y=end.x,end.y;lastWasC,lastWasQ=false,false
 		}
+		if !finitePathPoint(pathPoint{x,y}) { return bounds,fmt.Errorf("invalid path bounds geometry") }
 		if op!='C'&&op!='S'&&op!='Q'&&op!='T'{lastWasC,lastWasQ=false,false}
 	}
 	return bounds,nil
@@ -359,15 +360,18 @@ func angleWithinSweep(angle,start,delta float64) bool {
 
 // exactArcBounds computes the extrema of an SVG elliptical arc from its
 // center parameterization, rather than approximating the arc with line segments.
-func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) {
+func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool) error {
+	if !finitePathPoint(start)||!finitePathPoint(end)||math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0)||math.IsNaN(rotation)||math.IsInf(rotation,0) { return fmt.Errorf("invalid arc bounds geometry") }
 	bounds.addPoint(start.x,start.y);bounds.addPoint(end.x,end.y)
-	if rx==0||ry==0||(math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12) {return}
+	if rx==0||ry==0||(math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12) {return nil}
 	phi:=rotation*math.Pi/180;cp,sp:=math.Cos(phi),math.Sin(phi)
 	dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
 	xp:=cp*dx+sp*dy;yp:=-sp*dx+cp*dy
 	rx,ry=math.Abs(rx),math.Abs(ry)
 	lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
+	if math.IsNaN(lambda)||math.IsInf(lambda,0) { return fmt.Errorf("invalid arc bounds geometry") }
 	if lambda>1 {scale:=math.Sqrt(lambda);rx*=scale;ry*=scale}
+	if math.IsNaN(rx)||math.IsNaN(ry)||math.IsInf(rx,0)||math.IsInf(ry,0) { return fmt.Errorf("invalid arc bounds geometry") }
 	num:=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp
 	den:=rx*rx*yp*yp+ry*ry*xp*xp
 	coef:=0.0
@@ -376,6 +380,7 @@ func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float
 	cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
 	cx:=cp*cxp-sp*cyp+(start.x+end.x)/2
 	cy:=sp*cxp+cp*cyp+(start.y+end.y)/2
+	if !finitePathPoint(pathPoint{cx,cy}) { return fmt.Errorf("invalid arc bounds geometry") }
 	ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry
 	vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
 	theta:=math.Atan2(uy,ux)
@@ -392,6 +397,8 @@ func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float
 		if !angleWithinSweep(a,theta,delta) {continue}
 		x:=cx+cp*rx*math.Cos(a)-sp*ry*math.Sin(a)
 		y:=cy+sp*rx*math.Cos(a)+cp*ry*math.Sin(a)
+		if !finitePathPoint(pathPoint{x,y}) { return fmt.Errorf("invalid arc bounds geometry") }
 		bounds.addPoint(x,y)
 	}
+	return nil
 }
