@@ -1389,7 +1389,10 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 }
 
 func offsetRGBA(dst,src *image.RGBA,dx,dy int){
-	b:=src.Bounds();for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<b.Min.Y||sy>=b.Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<b.Min.X||sx>=b.Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
+	// Destination and source surfaces may have different origins or sizes.
+	// Iterate only the shared coordinate region before applying the offset.
+	b:=dst.Bounds().Intersect(src.Bounds())
+	for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<src.Bounds().Min.Y||sy>=src.Bounds().Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<src.Bounds().Min.X||sx>=src.Bounds().Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
 }
  
 // offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
