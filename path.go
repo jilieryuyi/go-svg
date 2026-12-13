@@ -403,7 +403,9 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
 	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
 	theta := math.Atan2(uy, ux)
-	delta := math.Atan2(ux*vy-uy*vx, ux*vx+uy*vy)
+	cross := math.FMA(ux, vy, -(uy * vx))
+	dot := math.FMA(ux, vx, uy*vy)
+	delta := math.Atan2(cross, dot)
 	if !sweep && delta > 0 {
 		delta -= 2 * math.Pi
 	}
@@ -697,7 +699,9 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	ux, uy := (xpn-cxpn)/rxn, (ypn-cypn)/ryn
 	vx, vy := (-xpn-cxpn)/rxn, (-ypn-cypn)/ryn
 	theta := math.Atan2(uy, ux)
-	delta := math.Atan2(ux*vy-uy*vx, ux*vx+uy*vy)
+	cross := math.FMA(ux, vy, -(uy * vx))
+	dot := math.FMA(ux, vx, uy*vy)
+	delta := math.Atan2(cross, dot)
 	if !sweep && delta > 0 {
 		delta -= 2 * math.Pi
 	}
