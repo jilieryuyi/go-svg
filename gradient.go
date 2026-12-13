@@ -30,6 +30,28 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	return number(raw,fallback)
 }
 
+ // parseGradientOffset accepts only the SVG offset number/percentage grammar.
+ // Length units are valid for gradient coordinates, but not for stop offsets.
+func parseGradientOffset(raw string) float64 {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0
+	}
+	value, end, err := parseSVGNumberAt(raw, 0)
+	if err != nil {
+		return 0
+	}
+	if end < len(raw) && raw[end] == '%' {
+		if end+1 != len(raw) {
+			return 0
+		}
+		value /= 100
+	} else if end != len(raw) {
+		return 0
+	}
+	return math.Max(0, math.Min(1, value))
+}
+
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode)
 	var collect func(*svgNode)
@@ -87,8 +109,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 			g.stops=nil
 			for _,child:=range n.children {
 				if child.name!="stop" {continue}
-				offset:=parseGradientNumber(child.attrs["offset"],0)
-				offset=math.Max(0,math.Min(1,offset))
+				offset:=parseGradientOffset(child.attrs["offset"])
 				if len(g.stops)>0 && offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset}
 				raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
 				stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black}
