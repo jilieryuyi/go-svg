@@ -705,3 +705,27 @@ func TestGaussianBlurRGBAHandlesNonZeroBounds(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterGaussianBlurZeroDeviationIsIdentity(t *testing.T) {
+	plain := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<rect x="2" y="1" width="6" height="7" fill="#4a80c0" opacity="0.7"/>
+	</svg>`)
+	filtered := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="zero"><feGaussianBlur stdDeviation="0"/></filter></defs>
+		<rect x="2" y="1" width="6" height="7" fill="#4a80c0" opacity="0.7" filter="url(#zero)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	want, err := Render(plain, opts)
+	if err != nil { t.Fatal(err) }
+	got, err := Render(filtered, opts)
+	if err != nil { t.Fatal(err) }
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+				t.Fatalf("zero-deviation blur pixel (%d,%d) = %#v, want %#v", x, y, a, b)
+			}
+		}
+	}
+}
