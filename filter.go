@@ -451,21 +451,63 @@ func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,
 	x,err:=channel("xChannelSelector");if err!=nil{return 0,0,0,err};y,err:=channel("yChannelSelector");if err!=nil{return 0,0,0,err}
 	return scale,x,y,nil
 }
-func displacementMapRGBA(dst,source,mapImage *image.RGBA,scale float64,xChannel,yChannel int){
-	b:=dst.Bounds()
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{
-		mi:=mapImage.PixOffset(x,y)
-		dx:=scale*(float64(mapImage.Pix[mi+xChannel])/255-0.5)
-		dy:=scale*(float64(mapImage.Pix[mi+yChannel])/255-0.5)
-		sampleFilterBilinear(dst,x,y,source,float64(x)+dx,float64(y)+dy)
-	}}
+func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChannel, yChannel int) {
+	bounds := dst.Bounds()
+	mapBounds := mapImage.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			di := dst.PixOffset(x, y)
+			if !image.Pt(x, y).In(mapBounds) {
+				clear(dst.Pix[di : di+4])
+				continue
+			}
+			mi := mapImage.PixOffset(x, y)
+			dx := scale * (float64(mapImage.Pix[mi+xChannel])/255 - 0.5)
+			dy := scale * (float64(mapImage.Pix[mi+yChannel])/255 - 0.5)
+			sampleFilterBilinear(dst, x, y, source, float64(x)+dx, float64(y)+dy)
+		}
+	}
 }
-func sampleFilterBilinear(dst *image.RGBA,destX,destY int,src *image.RGBA,x,y float64){
-	b:=src.Bounds();di:=dst.PixOffset(destX,destY)
-	x0,y0:=int(math.Floor(x)),int(math.Floor(y));fx,fy:=x-float64(x0),y-float64(y0)
-	for ch:=0;ch<4;ch++{sum:=0.0
-		for oy:=0;oy<=1;oy++{for ox:=0;ox<=1;ox++{sx,sy:=x0+ox,y0+oy;if !image.Pt(sx,sy).In(b){continue};weight:=1.0;if ox==0{weight*=1-fx}else{weight*=fx};if oy==0{weight*=1-fy}else{weight*=fy};sum+=float64(src.Pix[src.PixOffset(sx,sy)+ch])*weight}}
-		dst.Pix[di+ch]=filterByte(sum)
+
+func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x, y float64) {
+	bounds := src.Bounds()
+	di := dst.PixOffset(destX, destY)
+	clear(dst.Pix[di : di+4])
+
+	// Reject non-finite and far-outside coordinates before converting to int.
+	// Keep a one-pixel fringe because bilinear interpolation can still sample
+	// the edge pixel when the sample point lies just outside the image.
+	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
+		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
+		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) {
+		return
+	}
+
+	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
+	fx, fy := x-float64(x0), y-float64(y0)
+	for channel := 0; channel < 4; channel++ {
+		sum := 0.0
+		for oy := 0; oy <= 1; oy++ {
+			for ox := 0; ox <= 1; ox++ {
+				sx, sy := x0+ox, y0+oy
+				if !image.Pt(sx, sy).In(bounds) {
+					continue
+				}
+				weight := 1.0
+				if ox == 0 {
+					weight *= 1 - fx
+				} else {
+					weight *= fx
+				}
+				if oy == 0 {
+					weight *= 1 - fy
+				} else {
+					weight *= fy
+				}
+				sum += float64(src.Pix[src.PixOffset(sx, sy)+channel]) * weight
+			}
+		}
+		dst.Pix[di+channel] = filterByte(sum)
 	}
 }
 
