@@ -159,13 +159,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
 			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
-			mode:=p.attrs["mode"];if mode==""{mode="normal"}
+			mode:=strings.TrimSpace(p.attrs["mode"]);if mode==""{mode="normal"}
 			if mode!="normal"&&mode!="multiply"&&mode!="screen"&&mode!="darken"&&mode!="lighten"{return fmt.Errorf("unsupported SVG feBlend mode %q",mode)}
 			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
 			blendFilterSurfaces(out,in1,in2,mode)
 		case "feComposite":
 			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
-			op:=p.attrs["operator"];if op==""{op="over"}
+			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
