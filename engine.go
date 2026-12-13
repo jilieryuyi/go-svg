@@ -727,13 +727,13 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  var runs [][]pathPoint;var current []pathPoint
  segments := 0
- advance:=func(){for tries:=0;tries<len(dash)*2;tries++{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain>1e-12{return}};remain=math.Inf(1)}
+ advance:=func(){for tries:=0;tries<len(dash)*2;tries++{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain>0{return}};remain=math.Inf(1)}
  for i:=0;i+1<len(path);i++{
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
   if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}
   length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
   for pos<length-1e-10{
-   if remain<=1e-10{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
+   if remain<=0{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
    segments++
    if segments>maxSVGDashSegments{return nil}
    step:=math.Min(remain,length-pos)
