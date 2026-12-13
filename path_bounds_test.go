@@ -52,3 +52,37 @@ func TestReflectPathControlPointAvoidsIntermediateOverflow(t *testing.T) {
 		t.Fatalf("reflectPathControlPoint() returned non-finite point: %#v", got)
 	}
 }
+
+func TestExactArcBoundsHandlesLargeFiniteCoordinates(t *testing.T) {
+	var bounds floatBounds
+	err := exactArcBounds(&bounds,
+		pathPoint{x: 0, y: 0},
+		pathPoint{x: 1e200, y: 1e200},
+		1e200, 1e200, 0, false, true)
+	if err != nil {
+		t.Fatalf("exactArcBounds rejected large finite geometry: %v", err)
+	}
+	if !bounds.valid {
+		t.Fatal("exactArcBounds returned invalid bounds")
+	}
+	for _, value := range []float64{bounds.minX, bounds.minY, bounds.maxX, bounds.maxY} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			t.Fatalf("exactArcBounds returned non-finite bounds: %#v", bounds)
+		}
+	}
+	if bounds.minX < -1e190 || bounds.minY < -1e190 ||
+		bounds.maxX > 1e200+1e190 || bounds.maxY > 1e200+1e190 {
+		t.Fatalf("unexpected bounds for large arc: %#v", bounds)
+	}
+}
+
+func TestExactArcBoundsRejectsUnrepresentableNormalizedRadii(t *testing.T) {
+	var bounds floatBounds
+	err := exactArcBounds(&bounds,
+		pathPoint{x: 0, y: 0},
+		pathPoint{x: 1e308, y: 1e308},
+		1e-308, 1e-308, 0, false, true)
+	if err == nil {
+		t.Fatal("expected an error for unrepresentable corrected arc radii")
+	}
+}
