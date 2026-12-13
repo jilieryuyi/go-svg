@@ -1272,8 +1272,11 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 	if width <= 0 || height <= 0 || opacity <= 0 { return nil }
 	inverse, ok := newAffineInverse(transform)
 	if !ok { return nil }
-	for py:=dst.Bounds().Min.Y; py<dst.Bounds().Max.Y; py++ {
-		for px:=dst.Bounds().Min.X; px<dst.Bounds().Max.X; px++ {
+	// Surfaces normally share bounds, but keep compositing safe for callers
+	// that provide offset or partially overlapping image rectangles.
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	for py:=bounds.Min.Y; py<bounds.Max.Y; py++ {
+		for px:=bounds.Min.X; px<bounds.Max.X; px++ {
 			ux, uy, ok := inverse.point(transform, float64(px)+0.5, float64(py)+0.5)
 			if !ok || ux < x || ux >= x+width || uy < y || uy >= y+height { continue }
 			i:=layer.PixOffset(px,py); a:=layer.Pix[i+3]; if a==0 { continue }
@@ -1285,7 +1288,8 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 }
 
 func compositeMasked(dst,layer,mask *image.RGBA) {
-	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
+	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(mask.Bounds())
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
 		mi,li:=mask.PixOffset(x,y),layer.PixOffset(x,y)
 		ma,la:=uint32(mask.Pix[mi+3]),uint32(layer.Pix[li+3]);if ma==0||la==0{continue}
 		a:=uint8(la*ma/255)
@@ -1296,7 +1300,8 @@ func compositeMasked(dst,layer,mask *image.RGBA) {
 
 func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
 	if opacity<=0{return}
-	for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++ { for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++ {
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
 		i:=layer.PixOffset(x,y);a:=layer.Pix[i+3];if a==0{continue}
 		c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
 		blend(dst,x,y,c)
