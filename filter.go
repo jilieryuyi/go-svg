@@ -233,7 +233,8 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 			for ch := 0; ch < 4; ch++ {
 				value := uint8(255)
 				if dilate { value = 0 }
-				for xx := max(bounds.Min.X, x-radiusX); xx <= min(bounds.Max.X-1, x+radiusX); xx++ {
+				for xx := x-radiusX; xx <= x+radiusX; xx++ {
+					if xx < bounds.Min.X || xx >= bounds.Max.X { if !dilate { value = 0 }; continue }
 					si := src.PixOffset(xx,y)
 					if dilate { if src.Pix[si+ch] > value { value = src.Pix[si+ch] } } else if src.Pix[si+ch] < value { value = src.Pix[si+ch] }
 				}
@@ -247,7 +248,8 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 			for ch := 0; ch < 4; ch++ {
 				value := uint8(255)
 				if dilate { value = 0 }
-				for yy := max(bounds.Min.Y, y-radiusY); yy <= min(bounds.Max.Y-1, y+radiusY); yy++ {
+				for yy := y-radiusY; yy <= y+radiusY; yy++ {
+					if yy < bounds.Min.Y || yy >= bounds.Max.Y { if !dilate { value = 0 }; continue }
 					si := tmp.PixOffset(x,yy)
 					if dilate { if tmp.Pix[si+ch] > value { value = tmp.Pix[si+ch] } } else if tmp.Pix[si+ch] < value { value = tmp.Pix[si+ch] }
 				}
