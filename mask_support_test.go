@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"errors"
+	"image/color"
 	"testing"
 )
 
@@ -125,5 +126,17 @@ func TestCSSImportantBeatsLaterNormalDeclaration(t *testing.T) {
 	decls = cssDeclarations("mask: none ! important; mask: url(#m)")
 	if got := decls["mask"]; got != "none" {
 		t.Fatalf("resolved mask = %q, want none", got)
+	}
+}
+
+func TestCSSImportantPreservesPaintInheritanceKeywords(t *testing.T) {
+	parent := svgStyle{fill: color.RGBA{R: 255, A: 255}, stroke: color.RGBA{B: 255, A: 255}}
+	n := &svgNode{attrs: map[string]string{"style": "fill: inherit !important; fill: blue; stroke: initial !important; stroke: red"}}
+	got := styleFor(n, parent)
+	if got.fill != parent.fill {
+		t.Fatalf("fill = %#v, want inherited parent fill %#v", got.fill, parent.fill)
+	}
+	if got.stroke != nil {
+		t.Fatalf("stroke = %#v, want nil for initial", got.stroke)
 	}
 }
