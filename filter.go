@@ -930,7 +930,7 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 // morphologyLine applies a sliding minimum or maximum with a monotonic
 // deque. Its work is linear in the line length, independent of the radius.
 func morphologyLine(dst, src []uint8, radius int, dilate bool) {
-	morphologyLineWithDeque(dst, src, radius, dilate, make([]int, 0, len(src)))
+	morphologyLineWithDeque(dst, src, radius, dilate, make([]int, len(src)))
 }
 
 func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []int) {
