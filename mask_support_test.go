@@ -186,3 +186,18 @@ func TestClipGeometryRemovesStrokeRegardlessOfCSSPropertyCase(t *testing.T) {
 		t.Fatalf("clip geometry lost unrelated declarations: %#v", decls)
 	}
 }
+
+func TestClipPathClipRuleInheritsIntoGeometry(t *testing.T) {
+	clip := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	clipStyle := styleFor(clip, base)
+	child := &svgNode{attrs: map[string]string{}}
+	childStyle := styleFor(child, clipStyle)
+	if childStyle.fillRule != "evenodd" {
+		t.Fatalf("clip geometry fill rule = %q, want inherited evenodd", childStyle.fillRule)
+	}
+}
