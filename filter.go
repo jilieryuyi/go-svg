@@ -1000,9 +1000,7 @@ func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
 				}
 			}
 			pixel := destinationRow + x*4
-			for channel := 0; channel < 4; channel++ {
-				dst.Pix[pixel+channel] = uint8(math.Round(sums[channel]))
-			}
+			writeBlurPixel(dst.Pix, pixel, sums)
 		}
 	}
 }
