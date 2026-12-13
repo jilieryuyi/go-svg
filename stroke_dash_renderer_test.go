@@ -35,3 +35,26 @@ func TestIntegerStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
 		t.Fatal("expected dash gap to remain transparent")
 	}
 }
+
+func TestClosedDashWithoutGapsUsesJoinAtSeam(t *testing.T) {
+	floatPath := []pathPoint{{2, 2}, {10, 2}, {10, 10}, {2, 10}}
+	floatSolid := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	floatDashed := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	solidStyle := svgStyle{lineCap: "round", lineJoin: "miter", miterLimit: 4}
+	dashedStyle := solidStyle
+	dashedStyle.dashArray = []float64{100, 10}
+	drawStyledPolylineFloat(floatSolid, floatPath, true, color.White, 4, solidStyle)
+	drawStyledPolylineFloat(floatDashed, floatPath, true, color.White, 4, dashedStyle)
+	if string(floatSolid.Pix) != string(floatDashed.Pix) {
+		t.Fatal("fully dashed closed float stroke differs from solid closed stroke")
+	}
+
+	intPath := []image.Point{{2, 2}, {10, 2}, {10, 10}, {2, 10}}
+	intSolid := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	intDashed := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	drawStyledPolyline(intSolid, intPath, true, color.White, 4, solidStyle)
+	drawStyledPolyline(intDashed, intPath, true, color.White, 4, dashedStyle)
+	if string(intSolid.Pix) != string(intDashed.Pix) {
+		t.Fatal("fully dashed closed integer stroke differs from solid closed stroke")
+	}
+}
