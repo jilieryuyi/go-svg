@@ -1,7 +1,6 @@
 package svg2image
 
 import (
- "math"
  "testing"
 )
 
@@ -17,5 +16,5 @@ func TestExactPathBoundsRejectsRelativeCoordinateOverflow(t *testing.T) {
 
 func TestExactPathBoundsRejectsNonFiniteArcRotation(t *testing.T) {
  _,err:=exactPathBounds("M0 0 A10 10 1e308 0 1 20 0")
- if err==nil || math.IsNaN(1) { t.Fatal("expected invalid arc rotation to be rejected") }
+ if err==nil { t.Fatal("expected invalid arc rotation to be rejected") }
 }
