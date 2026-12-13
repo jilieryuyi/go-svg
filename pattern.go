@@ -184,7 +184,7 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	return matrix{a:scale, d:scale, e:offsetX-vx*scale, f:offsetY-vy*scale}, true
 }
 
-func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
+func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
 	}
@@ -242,7 +242,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Nested pattern
 		// references are intentionally not resolved in this initial stage.
-		if err := renderNode(p.tile, child, base, contentTransform, gradients, nil, ids, useStack, make(map[string]bool), budget); err != nil {
+		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
 			release()
 			return nil, nil
 		}
@@ -264,43 +264,93 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform
 // are intentionally left unresolved rather than approximated.
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
-	count := 0
+	definitions := make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if n.name == "pattern" {
+			if id := n.attrs["id"]; id != "" {
+				definitions[id] = n
+			}
+		}
+		for _, child := range n.children {
+			collect(child)
+		}
+	}
+	collect(root)
+
 	const maxPatterns = 64
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
+	building := make(map[string]bool)
 	var releases []func()
-	var walk func(*svgNode)
-	walk = func(n *svgNode) {
-		if n.name == "pattern" {
-			if id := n.attrs["id"]; id != "" && count < maxPatterns {
-				resolved, ok := resolvePatternDefinition(n, ids, make(map[string]bool))
-				if ok {
-					units := resolved.attrs["patternUnits"]
-					if units == "" {
-						units = "objectBoundingBox"
-					}
-					w := parsePatternCoordinate(resolved.attrs["width"], 0, units)
-					h := parsePatternCoordinate(resolved.attrs["height"], 0, units)
-					if (units == "userSpaceOnUse" || units == "objectBoundingBox") && w > 0 && h > 0 && w <= 128 && h <= 128 {
-						pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
-						pixels := pw * ph
-						if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
-							if tile, release := buildPatternTile(resolved, gradients, ids, budget); tile != nil {
-								releases = append(releases, release)
-								patterns[id] = tile
-								count++
-								aggregatePixels += pixels
-							}
+	var build func(string) *svgPattern
+	build = func(id string) *svgPattern {
+		if pattern := patterns[id]; pattern != nil {
+			return pattern
+		}
+		node := definitions[id]
+		if node == nil || building[id] || len(patterns) >= maxPatterns {
+			return nil
+		}
+		building[id] = true
+		defer delete(building, id)
+
+		resolved, ok := resolvePatternDefinition(node, ids, make(map[string]bool))
+		if !ok {
+			return nil
+		}
+		// Resolve referenced paint servers before rasterizing this tile. This
+		// allows nested patterns while making cyclic paint-server chains
+		// terminate as transparent references instead of recursing indefinitely.
+		var resolveDependencies func(*svgNode)
+		resolveDependencies = func(n *svgNode) {
+			for _, property := range []string{"fill", "stroke"} {
+				if raw, exists := styleProperty(n, property); exists {
+					if ref := parseGradientReference(raw); ref != "" {
+						if definitions[ref] != nil {
+							build(ref)
 						}
 					}
 				}
 			}
+			for _, child := range n.children {
+				resolveDependencies(child)
+			}
 		}
-		for _, child := range n.children {
-			walk(child)
+		for _, child := range resolved.children {
+			resolveDependencies(child)
 		}
+
+		units := resolved.attrs["patternUnits"]
+		if units == "" {
+			units = "objectBoundingBox"
+		}
+		w := parsePatternCoordinate(resolved.attrs["width"], 0, units)
+		h := parsePatternCoordinate(resolved.attrs["height"], 0, units)
+		if (units != "userSpaceOnUse" && units != "objectBoundingBox") || w <= 0 || h <= 0 || w > 128 || h > 128 {
+			return nil
+		}
+		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+		if pw <= 0 || ph <= 0 || pw > 512 || ph > 512 || pw > maxAggregatePixels/ph {
+			return nil
+		}
+		pixels := pw * ph
+		if pixels > maxAggregatePixels-aggregatePixels {
+			return nil
+		}
+		pattern, release := buildPatternTile(resolved, gradients, patterns, ids, budget)
+		if pattern == nil {
+			return nil
+		}
+		patterns[id] = pattern
+		releases = append(releases, release)
+		aggregatePixels += pixels
+		return pattern
 	}
-	walk(root)
+
+	for id := range definitions {
+		build(id)
+	}
 	return patterns, func() {
 		for _, release := range releases {
 			release()
