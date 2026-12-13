@@ -359,8 +359,9 @@ func tileFilterSurface(dst, src *image.RGBA) {
 	minX, minY := sourceBounds.Max.X, sourceBounds.Max.Y
 	maxX, maxY := sourceBounds.Min.X, sourceBounds.Min.Y
 	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
-		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
-			if src.Pix[src.PixOffset(x, y)+3] != 0 {
+		row := src.PixOffset(sourceBounds.Min.X, y)
+		for x, offset := sourceBounds.Min.X, row; x < sourceBounds.Max.X; x, offset = x+1, offset+4 {
+			if src.Pix[offset+3] != 0 {
 				if x < minX { minX = x }
 				if y < minY { minY = y }
 				if x+1 > maxX { maxX = x+1 }
