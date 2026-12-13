@@ -21,7 +21,25 @@ const (
 	maxSVGPathPoints = 1 << 20
 )
 
+func validatePathSeparators(data string) error {
+	for i := 0; i < len(data); i++ {
+		if data[i] != ',' { continue }
+		prev := i - 1
+		for prev >= 0 && (data[prev] == ' ' || data[prev] == '\\n' || data[prev] == '\\r' || data[prev] == '\\t') { prev-- }
+		next := i + 1
+		for next < len(data) && (data[next] == ' ' || data[next] == '\\n' || data[next] == '\\r' || data[next] == '\\t') { next++ }
+		if prev < 0 || next >= len(data) { return fmt.Errorf("invalid comma separator in path data") }
+		before, after := data[prev], data[next]
+		if !((before >= '0' && before <= '9') || before == '.') ||
+			!((after >= '0' && after <= '9') || after == '+' || after == '-' || after == '.') {
+			return fmt.Errorf("invalid comma separator in path data")
+		}
+	}
+	return nil
+}
+
 func tokenizePath(data string) ([]pathToken,error) {
+	if err := validatePathSeparators(data); err != nil { return nil, err }
 	// Avoid reserving memory based on raw path length: whitespace-heavy
 	// paths should not allocate a large token array before parsing begins.
 	out:=make([]pathToken,0,min(len(data)/8,4096))
