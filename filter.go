@@ -441,7 +441,7 @@ func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,erro
 	typeName:=strings.TrimSpace(node.attrs["type"]);if typeName==""{typeName="turbulence"};if typeName!="turbulence"&&typeName!="fractalNoise"{return turbulenceConfig{},fmt.Errorf("unsupported SVG feTurbulence type %q",typeName)}
 	stitch:=strings.TrimSpace(node.attrs["stitchTiles"]);if stitch!=""&&stitch!="stitch"&&stitch!="noStitch"{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence stitchTiles")}
 	if bounds.Empty(){return turbulenceConfig{},fmt.Errorf("empty SVG feTurbulence bounds")}
-	return turbulenceConfig{fx,fy,octaves,int64(seed),typeName=="fractalNoise"},nil
+	return turbulenceConfig{frequencyX: fx, frequencyY: fy, octaves: octaves, seed: int64(seed), fractal: typeName == "fractalNoise"}, nil
 }
 func turbulencePermutation(seed int64)[512]uint8{
 	var p [512]uint8;var base [256]uint8
