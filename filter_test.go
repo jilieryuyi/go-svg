@@ -101,3 +101,34 @@ func TestSVGFilterGaussianScratchSurfaceUsesTemporaryBudget(t *testing.T) {
 	if !errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit",err)}
 	if budget.usedPixels!=maxTemporarySurfacePixels-8{t.Fatalf("temporary budget after failed filter = %d, want restored reservation",budget.usedPixels)}
 }
+
+func TestSVGFilterBlendUsesNamedIntermediateResult(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feFlood flood-color="lime" result="paint"/><feBlend in="SourceGraphic" in2="paint" mode="multiply"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.R>8||got.G>8||got.B>8||got.A<240{t.Fatalf("multiply blend = %#v, want opaque black",got)}
+}
+
+func TestSVGFilterCompositeInUsesNamedIntermediateResult(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feFlood flood-color="white" flood-opacity="0.5" result="mask"/><feComposite in="SourceGraphic" in2="mask" operator="in"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.R<240||got.A<120||got.A>136{t.Fatalf("composite in result = %#v, want red at half alpha",got)}
+}
+
+func TestSVGFilterRejectsUnknownNamedInput(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feOffset in="missing" dx="1"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	if _,err:=Render(src,opts);err==nil{t.Fatal("unresolved filter input should be rejected")}
+}
