@@ -1755,3 +1755,22 @@ func TestMorphologyLineWithDequeHandlesLongMonotonicWindows(t *testing.T) {
 		}
 	}
 }
+
+
+func TestOffsetRGBAFloatOverwritesTransparentDestinationPixels(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(1, 0, color.RGBA{R: 100, A: 100})
+	dst := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		dst.SetRGBA(x, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	}
+
+	offsetRGBAFloat(dst, src, 0, 0)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		want := src.RGBAAt(x, 0)
+		if got := dst.RGBAAt(x, 0); got != want {
+			t.Fatalf("offset destination at x=%d = %#v, want %#v", x, got, want)
+		}
+	}
+}
