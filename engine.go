@@ -257,19 +257,44 @@ func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
 }
 func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
 
-func hasStyleProperty(style,key string) bool {
-	for _,decl:=range strings.Split(style,";") {
-		p:=strings.SplitN(decl,":",2)
-		if len(p)==2 && strings.TrimSpace(p[0])==key { return true }
+// cssDeclarations resolves duplicate inline declarations using CSS's
+// important priority first and source order second.
+func cssDeclarations(raw string) map[string]string {
+	values := make(map[string]string)
+	important := make(map[string]bool)
+	for _, decl := range strings.Split(raw, ";") {
+		p := strings.SplitN(decl, ":", 2)
+		if len(p) != 2 { continue }
+		key := strings.ToLower(strings.TrimSpace(p[0]))
+		if key == "" { continue }
+		value := strings.TrimSpace(p[1])
+		lower := strings.ToLower(value)
+		isImportant := strings.HasSuffix(lower, "!important")
+		if isImportant {
+			value = strings.TrimSpace(value[:len(value)-len("!important")])
+		} else {
+			fields := strings.Fields(value)
+			if len(fields) >= 2 && strings.EqualFold(fields[len(fields)-1], "important") && fields[len(fields)-2] == "!" {
+				isImportant = true
+				idx := strings.LastIndex(value, "!")
+				value = strings.TrimSpace(value[:idx])
+			}
+		}
+		if important[key] && !isImportant { continue }
+		values[key] = value
+		important[key] = isImportant
 	}
-	return false
+	return values
+}
+
+func hasStyleProperty(style,key string) bool {
+	_, ok := cssDeclarations(style)[strings.ToLower(key)]
+	return ok
 }
 
 func styleProperty(n *svgNode,key string) (string,bool) {
+	if value,ok:=cssDeclarations(n.attrs["style"])[strings.ToLower(key)]; ok { return value,true }
 	value,ok:=n.attrs[key]
-	if raw:=n.attrs["style"];raw!="" {
-		for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])==key {return strings.TrimSpace(p[1]),true} }
-	}
 	return value,ok
 }
 
@@ -279,82 +304,37 @@ func parsePaintColor(value string,current color.Color) color.Color {
 }
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
-	s:=parent
-	if value,ok:=styleProperty(n,"color");ok {
-		if strings.EqualFold(value,"initial") { s.currentColor=color.Black
-		} else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") {
-			if parsed:=parseColor(value);parsed!=nil {s.currentColor=parsed}
+	s := parent
+	if value, ok := styleProperty(n, "color"); ok {
+		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
+		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
+			if parsed := parseColor(value); parsed != nil { s.currentColor = parsed }
 		}
 	}
-	if v,ok:=styleProperty(n,"fill"); ok { s.fillRef=parseGradientReference(v); if s.fillRef=="" { s.fill=parsePaintColor(v,s.currentColor) } }
-	if v,ok:=styleProperty(n,"stroke"); ok { s.strokeRef=parseGradientReference(v); if s.strokeRef=="" { s.stroke=parsePaintColor(v,s.currentColor) } }
-	if v,ok:=n.attrs["stroke-width"]; ok { s.strokeWidth=number(v,1) }
-	if v,ok:=n.attrs["opacity"]; ok { s.opacity=number(v,1) }
-	if v,ok:=n.attrs["fill-opacity"]; ok { s.fillOpacity=number(v,1) }
-	if v,ok:=n.attrs["stroke-opacity"]; ok { s.strokeOpacity=number(v,1) }
-	if v,ok:=n.attrs["fill-rule"]; ok { s.fillRule=v }; if v,ok:=n.attrs["clip-rule"]; ok { s.fillRule=v }
-	if v,ok:=n.attrs["stroke-linecap"];ok{s.lineCap=v};if v,ok:=n.attrs["stroke-linejoin"];ok{s.lineJoin=v};if v,ok:=n.attrs["stroke-miterlimit"];ok{s.miterLimit=number(v,4)}
-	if v,ok:=n.attrs["stroke-dasharray"];ok{s.dashArray=parseDashArray(v)};if v,ok:=n.attrs["stroke-dashoffset"];ok{s.dashOffset=number(v,0)}
-	if raw:=n.attrs["style"]; raw!="" {
-		decls:=strings.Split(raw,";")
-		// Resolve color before paint properties. CSS declaration order does not
-		// affect computed values: currentColor always refers to computed color.
-		for _,decl:=range decls {
-			p:=strings.SplitN(decl,":",2)
-			if len(p)==2 && strings.TrimSpace(p[0])=="color" {
-				v:=strings.TrimSpace(p[1])
-				if strings.EqualFold(v,"initial") { s.currentColor=color.Black
-				} else if !strings.EqualFold(v,"inherit") && !strings.EqualFold(v,"unset") {
-					if parsed:=parseColor(v); parsed!=nil { s.currentColor=parsed }
-				}
-			}
-		}
-		for _,decl:=range decls {
-			p:=strings.SplitN(decl,":",2); if len(p)!=2 {continue}
-			k,v:=strings.TrimSpace(p[0]),strings.TrimSpace(p[1])
-			switch k {
-			case "fill":
-				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") { s.fill=parent.fill;s.fillRef=parent.fillRef;break }
-				if strings.EqualFold(v,"initial") { s.fill=color.Black;s.fillRef="";break }
-				s.fillRef=parseGradientReference(v);if s.fillRef=="" {s.fill=parsePaintColor(v,s.currentColor)}
-			case "stroke":
-				if strings.EqualFold(v,"inherit")||strings.EqualFold(v,"unset") {s.stroke=parent.stroke;s.strokeRef=parent.strokeRef;break}
-				if strings.EqualFold(v,"initial") {s.stroke=nil;s.strokeRef="";break}
-				s.strokeRef=parseGradientReference(v);if s.strokeRef=="" {s.stroke=parsePaintColor(v,s.currentColor)}
-			case "stroke-width": s.strokeWidth=number(v,1)
-			case "opacity": s.opacity=number(v,1)
-			case "color": // resolved in the pre-pass above
-			case "fill-opacity": s.fillOpacity=number(v,1)
-			case "stroke-opacity": s.strokeOpacity=number(v,1)
-			case "fill-rule","clip-rule": s.fillRule=v
-			case "stroke-linecap": s.lineCap=v
-			case "stroke-linejoin": s.lineJoin=v
-			case "stroke-miterlimit": s.miterLimit=number(v,4)
-			case "stroke-dasharray": s.dashArray=parseDashArray(v)
-			case "stroke-dashoffset": s.dashOffset=number(v,0)
-			}
-		}
+	if v, ok := styleProperty(n, "fill"); ok {
+		s.fillRef = parseGradientReference(v)
+		if s.fillRef == "" { s.fill = parsePaintColor(v, s.currentColor) }
 	}
-	if v,ok:=n.attrs["visibility"];ok { s.visibility=v }
-	if raw:=n.attrs["style"];raw!="" { for _,decl:=range strings.Split(raw,";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="visibility" {s.visibility=strings.TrimSpace(p[1])} } }
+	if v, ok := styleProperty(n, "stroke"); ok {
+		s.strokeRef = parseGradientReference(v)
+		if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
+	}
+	if v, ok := styleProperty(n, "stroke-width"); ok { s.strokeWidth = number(v, 1) }
+	if v, ok := styleProperty(n, "opacity"); ok { s.opacity = number(v, 1) }
+	if v, ok := styleProperty(n, "fill-opacity"); ok { s.fillOpacity = number(v, 1) }
+	if v, ok := styleProperty(n, "stroke-opacity"); ok { s.strokeOpacity = number(v, 1) }
+	if v, ok := styleProperty(n, "fill-rule"); ok { s.fillRule = v }
+	if v, ok := styleProperty(n, "clip-rule"); ok { s.fillRule = v }
+	if v, ok := styleProperty(n, "stroke-linecap"); ok { s.lineCap = v }
+	if v, ok := styleProperty(n, "stroke-linejoin"); ok { s.lineJoin = v }
+	if v, ok := styleProperty(n, "stroke-miterlimit"); ok { s.miterLimit = number(v, 4) }
+	if v, ok := styleProperty(n, "stroke-dasharray"); ok { s.dashArray = parseDashArray(v) }
+	if v, ok := styleProperty(n, "stroke-dashoffset"); ok { s.dashOffset = number(v, 0) }
+	if v, ok := styleProperty(n, "visibility"); ok { s.visibility = v }
 	return s
 }
-
 func nodeProperty(n *svgNode,key string) string {
-	value:=n.attrs[key]
-	if raw:=n.attrs["style"];raw!="" {
-		important:=false
-		for _,decl:=range strings.Split(raw,";") {
-			p:=strings.SplitN(decl,":",2)
-			if len(p)!=2 || !strings.EqualFold(strings.TrimSpace(p[0]),key) { continue }
-			candidate:=strings.TrimSpace(p[1])
-			isImportant:=strings.HasSuffix(strings.ToLower(candidate),"!important")
-			if important && !isImportant { continue }
-			if isImportant { candidate=strings.TrimSpace(candidate[:len(candidate)-len("!important")]) }
-			value=candidate
-			important=isImportant
-		}
-	}
+	value,_:=styleProperty(n,key)
 	return strings.TrimSpace(value)
 }
 
@@ -926,10 +906,8 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	if mask:=nodeProperty(n,"mask"); mask!="" && !strings.EqualFold(mask,"none") && !strings.EqualFold(mask,"initial") && !strings.EqualFold(mask,"unset") { return fmt.Errorf("%w: mask",ErrUnsupportedElement) }
-	raw:=strings.TrimSpace(n.attrs["clip-path"])
-	if n.attrs["style"]!="" {
-		for _,decl:=range strings.Split(n.attrs["style"],";") { p:=strings.SplitN(decl,":",2);if len(p)==2&&strings.TrimSpace(p[0])=="clip-path"{raw=strings.TrimSpace(p[1])} }
-	}
+	raw,_:=styleProperty(n,"clip-path")
+	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
 	if ref!="" && clipStack[ref] { return nil }
 	if ref!="" {
