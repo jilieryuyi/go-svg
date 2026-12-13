@@ -264,3 +264,58 @@ func TestFilterColorInterpolationResolution(t *testing.T) {
 		})
 	}
 }
+
+
+func TestMorphologyLineMatchesWindowReference(t *testing.T) {
+	for length := 1; length <= 17; length++ {
+		src := make([]uint8, length)
+		dst := make([]uint8, length)
+		deque := make([]int, length)
+		for pattern := 0; pattern < 5; pattern++ {
+			for i := range src {
+				switch pattern {
+				case 0:
+					src[i] = uint8(i * 13)
+				case 1:
+					src[i] = uint8((length - i) * 11)
+				case 2:
+					src[i] = uint8((i * 37 + length * 19) % 256)
+				case 3:
+					src[i] = 255
+				case 4:
+					src[i] = 0
+				}
+			}
+			for radius := 0; radius <= length+2; radius++ {
+				for _, dilate := range []bool{false, true} {
+					morphologyLineWithDeque(dst, src, radius, dilate, deque)
+					for i := range dst {
+						left, right := i-radius, i+radius
+						if left < 0 { left = 0 }
+						if right >= length { right = length-1 }
+						want := uint8(0)
+						if !dilate && left == i-radius && right == i+radius {
+							want = 255
+						}
+						if left <= right {
+							if dilate {
+								for j := left; j <= right; j++ {
+									if src[j] > want { want = src[j] }
+								}
+							} else {
+								want = src[left]
+								for j := left+1; j <= right; j++ {
+									if src[j] < want { want = src[j] }
+								}
+								if left != i-radius || right != i+radius { want = 0 }
+							}
+						}
+						if dst[i] != want {
+							t.Fatalf("length=%d pattern=%d radius=%d dilate=%v index=%d: got %d, want %d; src=%v", length, pattern, radius, dilate, i, dst[i], want, src)
+						}
+					}
+				}
+			}
+		}
+	}
+}
