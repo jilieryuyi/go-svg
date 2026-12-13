@@ -293,7 +293,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return pattern
 		}
 		node := definitions[id]
-		if node == nil || building[id] || len(patterns) >= maxPatterns {
+		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
 			return nil
 		}
 		building[id] = true
