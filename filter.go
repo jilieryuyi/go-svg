@@ -12,6 +12,11 @@ import (
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
+	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
+	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
+	if len(budget.filterStack)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
+	budget.filterStack[ref]=true
+	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err}
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
 	for k,v:=range n.attrs {if k!="filter"{clone.attrs[k]=v}}
