@@ -178,3 +178,17 @@ func TestSVGFilterReleasesSourceWhenPrimitiveInputFails(t *testing.T) {
 	if err==nil{t.Fatal("unresolved input should fail")}
 	if budget.usedPixels!=0{t.Fatalf("temporary budget leaked %d pixels after filter error",budget.usedPixels)}
 }
+
+func TestSVGFilterRegionClipsObjectBoundingBoxOutput(t *testing.T) {
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs><filter id="f" x="0" y="0" width="0.5" height="1"><feOffset dx="0"/></filter></defs><rect x="2" y="1" width="6" height="4" fill="red" filter="url(#f)"/></svg>`)
+ opts:=DefaultOptions();opts.Width,opts.Height=12,8;img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+ if got:=img.RGBAAt(4,2);got.A<240{t.Fatalf("inside objectBoundingBox filter region = %#v",got)}
+ if got:=img.RGBAAt(6,2);got.A!=0{t.Fatalf("outside objectBoundingBox filter region should be transparent, got %#v",got)}
+}
+
+func TestSVGFilterRegionClipsUserSpaceOutput(t *testing.T) {
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs><filter id="f" filterUnits="userSpaceOnUse" x="2" y="1" width="4" height="4"><feOffset dx="0"/></filter></defs><rect x="2" y="1" width="8" height="4" fill="blue" filter="url(#f)"/></svg>`)
+ opts:=DefaultOptions();opts.Width,opts.Height=12,8;img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+ if got:=img.RGBAAt(4,2);got.B<240||got.A<240{t.Fatalf("inside userSpaceOnUse filter region = %#v",got)}
+ if got:=img.RGBAAt(7,2);got.A!=0{t.Fatalf("outside userSpaceOnUse filter region should be transparent, got %#v",got)}
+}
