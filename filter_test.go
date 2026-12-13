@@ -146,6 +146,31 @@ func TestSVGFilterReferenceCycleTerminates(t *testing.T) {
 	if _,err:=Render(src,opts);err==nil{t.Fatal("cyclic filter reference should be rejected")}
 }
 
+func TestSVGFilterNamedResultsSurviveLaterPrimitivesAndImplicitInput(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="red" result="redLayer"/>
+			<feFlood flood-color="blue" result="blueLayer"/>
+			<feBlend in="redLayer" in2="blueLayer" mode="screen"/>
+			<feOffset dx="2"/>
+		</filter></defs>
+		<rect x="2" y="2" width="4" height="3" fill="white" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := img.RGBAAt(5, 3)
+	if got.R < 240 || got.G > 8 || got.B < 240 || got.A < 240 {
+		t.Fatalf("named-result blend followed by implicit-input offset = %#v, want opaque magenta", got)
+	}
+	if got := img.RGBAAt(3, 3); got.A != 0 {
+		t.Fatalf("pre-offset location = %#v, want transparent", got)
+	}
+}
+
 func TestSVGFilterMergeComposesNamedResultsInOrder(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f">
