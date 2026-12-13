@@ -15,6 +15,7 @@ type gradientStop struct {
 
 type svgGradient struct {
 	kind string
+	inheritanceDepth int
 	cx,cy,r,fx,fy float64
 	id string
 	x1,y1,x2,y2 float64
@@ -65,6 +66,8 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		if kind=="" && parent!=nil { kind=parent.kind }
 		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,units:"objectBoundingBox",spread:"pad",transform:identity() }
 		if parent!=nil {
+			g.inheritanceDepth=parent.inheritanceDepth+1
+			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
 			g.kind=parent.kind
 			g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
 			g.cx,g.cy,g.r,g.fx,g.fy=parent.cx,parent.cy,parent.r,parent.fx,parent.fy
