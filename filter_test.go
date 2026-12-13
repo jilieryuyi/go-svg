@@ -367,3 +367,50 @@ func TestSVGFilterMorphologyRejectsInvalidParameters(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterConvolveMatrixIdentityAndAverage(t *testing.T) {
+	for _,tc:=range []struct{name,kernel,order string;want uint8}{
+		{"identity","0 0 0 0 1 0 0 0 0","3 3",255},
+		{"average","1 1 1 1 1 1 1 1 1","3 3",255},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="`+tc.order+`" kernelMatrix="`+tc.kernel+`"/></filter></defs><rect width="10" height="10" fill="red" filter="url(#f)"/></svg>`)
+			opts:=DefaultOptions();opts.Width,opts.Height=10,10
+			img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+			got:=img.RGBAAt(5,5);if got.R<tc.want-3||got.A<250{t.Fatalf("convolution result = %#v",got)}
+		})
+	}
+}
+
+func TestSVGFilterConvolveMatrixEdgeModeNone(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" edgeMode="none"/></filter></defs><rect width="10" height="10" fill="blue" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=10,10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	if got:=img.RGBAAt(0,5);got.A!=0{t.Fatalf("edgeMode none boundary = %#v, want transparent",got)}
+	if got:=img.RGBAAt(5,5);got.A<250||got.B<250{t.Fatalf("edgeMode none interior = %#v",got)}
+}
+
+func TestSVGFilterConvolveMatrixPreserveAlpha(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="1" kernelMatrix="0" bias="0.25" preserveAlpha="true"/></filter></defs><rect x="2" y="2" width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=10,10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4);if got.A<250{t.Fatalf("preserveAlpha result = %#v, want opaque alpha",got)}
+}
+
+func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
+	for _,primitive:=range []string{
+		`<feConvolveMatrix/>`,
+		`<feConvolveMatrix order="3 3" kernelMatrix="1 2"/>`,
+		`<feConvolveMatrix order="10" kernelMatrix="1"/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" targetX="-1"/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" edgeMode="invalid"/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" preserveAlpha="yes"/>`,
+	} {
+		t.Run(primitive,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts:=DefaultOptions();opts.Width,opts.Height=8,8
+			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid convolve matrix parameters should fail")}
+		})
+	}
+}
