@@ -168,6 +168,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 	var current *pathSubpath
 	x,y,startX,startY:=0.0,0.0,0.0,0.0
 	var command byte
+	hasMoveTo := false
 	var lastC,lastQ pathPoint
 	lastWasC,lastWasQ:=false,false
 	pointCount:=0
@@ -178,6 +179,9 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		upper:=command>='A'&&command<='Z'
 		op:=command;if !upper{op-=32}
 		relative:=!upper
+		if !hasMoveTo && op != 'M' {
+			return nil, fmt.Errorf("path data must begin with moveto command")
+		}
 		if op=='Z' {
 			if current!=nil&&len(current.points)>0 {current.closed=true;x,y=startX,startY}
 			lastWasC,lastWasQ=false,false
@@ -202,6 +206,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		if op!='Q' && op!='T' { lastWasQ=false }
 		switch op {
 		case 'M':
+			hasMoveTo = true
 			p:=point(v[0],v[1]);paths=append(paths,pathSubpath{});current=&paths[len(paths)-1];current.points=append(current.points,p);x,y=p.x,p.y;startX,startY=x,y
 			if relative {command='l'} else {command='L'}
 		case 'L':
@@ -518,6 +523,7 @@ func exactPathBounds(data string) (floatBounds,error) {
 	tokens,err:=tokenizePath(data);if err!=nil{return bounds,err}
 	x,y,startX,startY:=0.0,0.0,0.0,0.0
 	var command byte
+	hasMoveTo := false
 	var lastC,lastQ pathPoint
 	lastWasC,lastWasQ:=false,false
 	i:=0
@@ -525,6 +531,9 @@ func exactPathBounds(data string) (floatBounds,error) {
 		if tokens[i].isCommand {command=tokens[i].command;i++}
 		if command==0{return bounds,fmt.Errorf("path data is missing a command")}
 		upper:=command>='A'&&command<='Z';op:=command;if !upper{op-=32};relative:=!upper
+		if !hasMoveTo && op != 'M' {
+			return bounds, fmt.Errorf("path data must begin with moveto command")
+		}
 		if op=='Z' {bounds.addPoint(startX,startY);x,y=startX,startY;lastWasC,lastWasQ=false,false;command=0;continue}
 		count:=0
 		switch op {case 'M','L','T':count=2;case 'H','V':count=1;case 'C':count=6;case 'S','Q':count=4;case 'A':count=7;default:return bounds,fmt.Errorf("unsupported path command %q",command)}
@@ -535,6 +544,7 @@ func exactPathBounds(data string) (floatBounds,error) {
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		switch op {
 		case 'M':
+			hasMoveTo = true
 			p:=point(v[0],v[1]);x,y=p.x,p.y;startX,startY=x,y;bounds.addPoint(x,y);if relative{command='l'}else{command='L'}
 		case 'L':
 			p:=point(v[0],v[1]);x,y=p.x,p.y;bounds.addPoint(x,y)
