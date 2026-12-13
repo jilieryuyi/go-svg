@@ -122,3 +122,53 @@ func TestPatternPaintOnPathFill(t *testing.T) {
 	if gap.A != 0 { t.Fatalf("path pattern transparent gap was lost: %#v", gap) }
 	if repeat.G < 100 || repeat.A < 200 { t.Fatalf("path pattern did not repeat: %#v", repeat) }
 }
+
+func TestPatternHrefInheritsAttributesAndChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<pattern id="derived" href="#base"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	red, gap, repeat := img.RGBAAt(0,2), img.RGBAAt(3,2), img.RGBAAt(4,2)
+	if red.R < 240 || red.A < 240 { t.Fatalf("inherited pattern content missing: %#v", red) }
+	if gap.A != 0 { t.Fatalf("inherited transparent tile area lost: %#v", gap) }
+	if repeat.R < 240 || repeat.A < 240 { t.Fatalf("inherited pattern did not repeat: %#v", repeat) }
+}
+
+func TestPatternHrefOwnChildrenOverrideInheritedChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<pattern id="derived" href="#base">
+				<rect width="2" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	blue, gap := img.RGBAAt(0,2), img.RGBAAt(3,2)
+	if blue.B < 240 || blue.A < 240 { t.Fatalf("derived pattern content missing: %#v", blue) }
+	if gap.A != 0 { t.Fatalf("base children were not replaced by derived children: %#v", gap) }
+}
+
+func TestPatternHrefCycleDoesNotRecurse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="a" href="#b"/>
+			<pattern id="b" href="#a"/>
+		</defs>
+		<rect width="4" height="4" fill="url(#a)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:4, Height:4})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2,2); got.A != 0 { t.Fatalf("cyclic pattern reference unexpectedly painted: %#v", got) }
+}
