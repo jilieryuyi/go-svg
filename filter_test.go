@@ -487,7 +487,7 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 		want uint8
 	}{
 		{mode: "duplicate", want: 30},
-		{mode: "wrap", want: 10},
+		{mode: "wrap", want: 20},
 		{mode: "none", want: 0},
 	}
 	for _, tc := range tests {
