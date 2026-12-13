@@ -1224,3 +1224,44 @@ func FuzzParseFilterNumberRejectsNonFiniteValues(f *testing.F) {
 		}
 	})
 }
+
+
+func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
+	cases := []struct {
+		name string
+		primitive string
+		want color.RGBA
+	}{
+		{
+			name: "blend mode",
+			primitive: `<feFlood flood-color="blue" result="paint"/><feBlend in="SourceGraphic" in2="paint" mode=" multiply "/>`,
+			want: color.RGBA{A: 255},
+		},
+		{
+			name: "composite operator",
+			primitive: `<feFlood flood-color="white" flood-opacity="0.5" result="mask"/><feComposite in="SourceGraphic" in2="mask" operator=" in "/>`,
+			want: color.RGBA{R: 255, A: 128},
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">` + tt.primitive + `</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := img.RGBAAt(4, 4)
+			if tt.name == "blend mode" {
+				if got.R > 8 || got.G > 8 || got.B < 240 || got.A < 240 {
+					t.Fatalf("trimmed blend mode result = %#v, want opaque blue", got)
+				}
+				return
+			}
+			if got.R < 240 || got.A < 120 || got.A > 136 {
+				t.Fatalf("trimmed composite operator result = %#v, want half-alpha red", got)
+			}
+		})
+	}
+}
