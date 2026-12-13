@@ -97,3 +97,6 @@ Stroke outlines are rasterized as a union before compositing, avoiding repeated 
 
 
 `feTurbulence` generates deterministic procedural turbulence or fractal noise from `baseFrequency`, `numOctaves`, and `seed`; octave counts and frequency ranges are bounded for predictable rendering.
+
+
+`feDisplacementMap` supports bounded `scale` values, independent R/G/B/A channel selectors, and bilinear sampling of the source graphic using a second named filter input. Out-of-bounds samples are transparent; omitted channel selectors default to alpha.
