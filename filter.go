@@ -749,30 +749,93 @@ func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	if cycles<1 { cycles=1 }
 	return cycles/float64(extent)
 }
-func renderTurbulence(dst *image.RGBA,cfg turbulenceConfig){
-	b:=dst.Bounds();tile:=cfg.tile.Intersect(b);if tile.Empty(){tile=b}
-	perms:=[4][512]uint8{}
-	for ch:=0;ch<4;ch++{perms[ch]=turbulencePermutation(cfg.seed+int64(ch)*1013)}
-	baseX,baseY:=cfg.frequencyX,cfg.frequencyY
-	if cfg.stitch { baseX=stitchedTurbulenceFrequency(baseX,tile.Dx());baseY=stitchedTurbulenceFrequency(baseY,tile.Dy()) }
-	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{i:=dst.PixOffset(x,y);var channels [4]uint8
-		for ch:=0;ch<4;ch++{
-			fx,fy:=baseX,baseY;amplitude,total:=1.0,0.0;sum:=0.0
-			for octave:=0;octave<cfg.octaves;octave++{
-				periodX,periodY:=0,0;sampleX,sampleY:=float64(x),float64(y)
-				if cfg.stitch {
-					periodX=int(math.Round(fx*float64(tile.Dx())));periodY=int(math.Round(fy*float64(tile.Dy())))
-					sampleX=float64(x-tile.Min.X);sampleY=float64(y-tile.Min.Y)
-				}
-				n:=turbulenceNoise(sampleX*fx,sampleY*fy,&perms[ch],periodX,periodY)
-				if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2
-			}
-			value:=sum/total;if cfg.fractal{value=value*0.5+0.5};channels[ch]=filterByte(value*255)
+func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
+	bounds := dst.Bounds()
+	tile := cfg.tile.Intersect(bounds)
+	if tile.Empty() {
+		tile = bounds
+	}
+
+	permutations := [4][512]uint8{}
+	for channel := range permutations {
+		permutations[channel] = turbulencePermutation(cfg.seed + int64(channel)*1013)
+	}
+
+	// Frequencies, lattice periods, and octave amplitudes are constant for
+	// every pixel. Calculate them once instead of repeating math.Round and
+	// frequency scaling in the innermost rendering loop.
+	type octaveConfig struct {
+		frequencyX float64
+		frequencyY float64
+		periodX    int
+		periodY    int
+		amplitude  float64
+	}
+	var octaveConfigs [8]octaveConfig
+	frequencyX, frequencyY := cfg.frequencyX, cfg.frequencyY
+	amplitude, totalAmplitude := 1.0, 0.0
+	for octave := 0; octave < cfg.octaves; octave++ {
+		periodX, periodY := 0, 0
+		if cfg.stitch {
+			periodX = int(math.Round(frequencyX * float64(tile.Dx())))
+			periodY = int(math.Round(frequencyY * float64(tile.Dy())))
 		}
-		// image.RGBA stores premultiplied color components. Turbulence's
-		// independently generated alpha channel must therefore premultiply RGB.
-		alpha:=uint16(channels[3]);dst.Pix[i]=uint8(uint16(channels[0])*alpha/255);dst.Pix[i+1]=uint8(uint16(channels[1])*alpha/255);dst.Pix[i+2]=uint8(uint16(channels[2])*alpha/255);dst.Pix[i+3]=channels[3]
-	}}}
+		octaveConfigs[octave] = octaveConfig{
+			frequencyX: frequencyX,
+			frequencyY: frequencyY,
+			periodX:    periodX,
+			periodY:    periodY,
+			amplitude:  amplitude,
+		}
+		totalAmplitude += amplitude
+		amplitude *= 0.5
+		frequencyX *= 2
+		frequencyY *= 2
+	}
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			pixelOffset := dst.PixOffset(x, y)
+			var channels [4]uint8
+			for channel := 0; channel < 4; channel++ {
+				sum := 0.0
+				for octave := 0; octave < cfg.octaves; octave++ {
+					o := octaveConfigs[octave]
+					sampleX, sampleY := float64(x), float64(y)
+					if cfg.stitch {
+						sampleX = float64(x - tile.Min.X)
+						sampleY = float64(y - tile.Min.Y)
+					}
+					noise := turbulenceNoise(
+						sampleX*o.frequencyX,
+						sampleY*o.frequencyY,
+						&permutations[channel],
+						o.periodX,
+						o.periodY,
+					)
+					if cfg.fractal {
+						noise = 2*noise - 1
+					} else {
+						noise = math.Abs(2*noise - 1)
+					}
+					sum += noise * o.amplitude
+				}
+				value := sum / totalAmplitude
+				if cfg.fractal {
+					value = value*0.5 + 0.5
+				}
+				channels[channel] = filterByte(value * 255)
+			}
+
+			// image.RGBA stores premultiplied color components. Turbulence's
+			// independently generated alpha channel must therefore premultiply RGB.
+			alpha := uint16(channels[3])
+			dst.Pix[pixelOffset] = uint8(uint16(channels[0]) * alpha / 255)
+			dst.Pix[pixelOffset+1] = uint8(uint16(channels[1]) * alpha / 255)
+			dst.Pix[pixelOffset+2] = uint8(uint16(channels[2]) * alpha / 255)
+			dst.Pix[pixelOffset+3] = channels[3]
+		}
+	}
 }
 
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
