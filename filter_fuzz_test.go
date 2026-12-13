@@ -189,6 +189,17 @@ func FuzzGaussianBlurPreservesPremultipliedAlpha(f *testing.F) {
 			}
 		}
 		gaussianBlurRGBA(dst, tmp, src, sigmaX, sigmaY)
+		// The production path avoids an intermediate surface for one-axis
+		// blur. Keep it bit-for-bit equivalent to the general separable path.
+		if sigmaX == 0 || sigmaY == 0 {
+			fast := image.NewRGBA(bounds)
+			gaussianBlurRGBAOneAxis(fast, src, sigmaX, sigmaY)
+			for i, got := range fast.Pix {
+				if got != dst.Pix[i] {
+					t.Fatalf("one-axis fast path differs at byte %d: got %d, want %d (sigma %g,%g)", i, got, dst.Pix[i], sigmaX, sigmaY)
+				}
+			}
+		}
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
 				pixel := dst.RGBAAt(x, y)
