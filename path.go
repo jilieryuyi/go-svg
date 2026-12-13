@@ -67,6 +67,13 @@ func tokenizePath(data string) ([]pathToken,error) {
 }
 
 
+// midpoint avoids overflowing the intermediate sum when both coordinates are
+// large finite values with the same sign.
+func midpoint(a, b float64) float64 { return a*0.5 + b*0.5 }
+
+// halfDifference avoids overflowing a-b for large finite values of opposite sign.
+func halfDifference(a, b float64) float64 { return a*0.5 - b*0.5 }
+
 func pointLineDistance(p,a,b pathPoint) float64 {
  dx,dy:=b.x-a.x,b.y-a.y
  if dx==0&&dy==0{return math.Hypot(p.x-a.x,p.y-a.y)}
@@ -78,12 +85,12 @@ func flattenCubic(out *[]pathPoint,p0,p1,p2,p3 pathPoint,tolerance float64,depth
   if len(*out)>=maxPoints { return ErrDocumentTooComplex }
   *out=append(*out,p3);return nil
  }
- p01:=pathPoint{(p0.x+p1.x)/2,(p0.y+p1.y)/2}
- p12:=pathPoint{(p1.x+p2.x)/2,(p1.y+p2.y)/2}
- p23:=pathPoint{(p2.x+p3.x)/2,(p2.y+p3.y)/2}
- p012:=pathPoint{(p01.x+p12.x)/2,(p01.y+p12.y)/2}
- p123:=pathPoint{(p12.x+p23.x)/2,(p12.y+p23.y)/2}
- mid:=pathPoint{(p012.x+p123.x)/2,(p012.y+p123.y)/2}
+ p01:=pathPoint{midpoint(p0.x,p1.x),midpoint(p0.y,p1.y)}
+ p12:=pathPoint{midpoint(p1.x,p2.x),midpoint(p1.y,p2.y)}
+ p23:=pathPoint{midpoint(p2.x,p3.x),midpoint(p2.y,p3.y)}
+ p012:=pathPoint{midpoint(p01.x,p12.x),midpoint(p01.y,p12.y)}
+ p123:=pathPoint{midpoint(p12.x,p23.x),midpoint(p12.y,p23.y)}
+ mid:=pathPoint{midpoint(p012.x,p123.x),midpoint(p012.y,p123.y)}
  if err:=flattenCubic(out,p0,p01,p012,mid,tolerance,depth+1,maxPoints);err!=nil{return err}
  return flattenCubic(out,mid,p123,p23,p3,tolerance,depth+1,maxPoints)
 }
@@ -196,7 +203,7 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
   return []pathPoint{end},nil
  }
  phi:=rotation*math.Pi/180;cosPhi,sinPhi:=math.Cos(phi),math.Sin(phi)
- dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
+ dx:=halfDifference(start.x,end.x);dy:=halfDifference(start.y,end.y)
  xp:=cosPhi*dx+sinPhi*dy;yp:=-sinPhi*dx+cosPhi*dy
  rx,ry=math.Abs(rx),math.Abs(ry)
  lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
@@ -207,8 +214,8 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  den:=rx*rx*yp*yp+ry*ry*xp*xp
  coef:=0.0;if den>0{coef=math.Sqrt(math.Max(0,num/den))};if largeArc==sweep{coef=-coef}
  cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
- cx:=cosPhi*cxp-sinPhi*cyp+(start.x+end.x)/2
- cy:=sinPhi*cxp+cosPhi*cyp+(start.y+end.y)/2
+ cx:=cosPhi*cxp-sinPhi*cyp+midpoint(start.x,end.x)
+ cy:=sinPhi*cxp+cosPhi*cyp+midpoint(start.y,end.y)
  if !finitePathPoint(pathPoint{cx,cy}) { return nil,fmt.Errorf("invalid arc geometry") }
  angle:=func(ux,uy,vx,vy float64)float64{return math.Atan2(ux*vy-uy*vx,ux*vx+uy*vy)}
  ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry;vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
