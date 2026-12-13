@@ -287,7 +287,6 @@ func parseColor(s string) color.Color {
    return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
   }
   if name=="color" {
-   if slash>=0 { fields=append(fields[:slash],fields[slash+1:]...) }
    if len(fields)!=4 { return nil }
    space:=fields[0]
    if space!="srgb" && space!="srgb-linear" { return nil }
