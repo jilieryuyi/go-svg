@@ -637,6 +637,52 @@ func FuzzMorphologyLineMatchesNaiveWindow(f *testing.F) {
 	})
 }
 
+// FuzzApplyComponentTransferMaintainsPremultipliedAlpha verifies that
+// arbitrary valid premultiplied pixels remain valid after channel transfer.
+func FuzzApplyComponentTransferMaintainsPremultipliedAlpha(f *testing.F) {
+	f.Add([]byte{0, 0, 0, 0, 12, 24, 36, 48, 64, 32, 16, 128})
+	f.Add([]byte{255, 255, 255, 255})
+	f.Fuzz(func(t *testing.T, pixels []byte) {
+		if len(pixels) > 512 {
+			t.Skip()
+		}
+		if len(pixels) < 4 {
+			return
+		}
+		pixelCount := len(pixels) / 4
+		bounds := image.Rect(-2, 3, -2+pixelCount, 4)
+		src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+		for i := 0; i < pixelCount; i++ {
+			offset := i * 4
+			alpha := pixels[offset+3]
+			for channel := 0; channel < 3; channel++ {
+				value := pixels[offset+channel]
+				if value > alpha {
+					value = alpha
+				}
+				src.Pix[offset+channel] = value
+			}
+			src.Pix[offset+3] = alpha
+		}
+		functions := [4]componentTransferFunction{
+			{kind: "gamma", amplitude: 1, exponent: 0.8},
+			{kind: "linear", slope: 1.25, intercept: -0.1},
+			{kind: "table", values: []float64{0, 0.4, 1}},
+			{kind: "identity"},
+		}
+		applyComponentTransfer(dst, src, functions)
+		for i := 0; i < pixelCount; i++ {
+			offset := dst.PixOffset(bounds.Min.X+i, bounds.Min.Y)
+			alpha := dst.Pix[offset+3]
+			for channel := 0; channel < 3; channel++ {
+				if dst.Pix[offset+channel] > alpha {
+					t.Fatalf("pixel %d channel %d = %d exceeds alpha %d", i, channel, dst.Pix[offset+channel], alpha)
+				}
+			}
+		}
+	})
+}
+
 func TestMorphologyLineMatchesNaiveWindow(t *testing.T) {
 	for _, dilate := range []bool{false, true} {
 		for radius := 0; radius <= 9; radius++ {
