@@ -93,3 +93,23 @@ func TestParseCSSHWBRejectsCommaSyntax(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCSSColorFunctionSRGB(t *testing.T) {
+ tests:=[]struct{name,input string;want color.NRGBA}{
+  {"sRGB primaries","color(srgb 1 0 0)",color.NRGBA{R:255,A:255}},
+  {"sRGB percentages","color(srgb 100% 0% 50% / 25%)",color.NRGBA{R:255,B:128,A:64}},
+  {"sRGB clamps","color(srgb 2 -1 0.5)",color.NRGBA{R:255,B:128,A:255}},
+  {"linear sRGB transfer","color(srgb-linear 0.5 0 0)",color.NRGBA{R:188,A:255}},
+ }
+ for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){
+  got:=parseColor(tt.input);if got==nil {t.Fatalf("parseColor(%q) returned nil",tt.input)}
+  actual:=color.NRGBAModel.Convert(got).(color.NRGBA)
+  if actual!=tt.want {t.Fatalf("parseColor(%q)=%#v want %#v",tt.input,actual,tt.want)}
+ })}
+}
+
+func TestParseCSSColorFunctionRejectsUnsupportedSpaces(t *testing.T) {
+ for _,input:=range []string{"color(display-p3 1 0 0)","color(srgb 1 0)","color(srgb 1 0 0 0.5)","color(srgb NaN 0 0)"} {
+  if got:=parseColor(input);got!=nil {t.Errorf("parseColor(%q)=%#v, want nil",input,got)}
+ }
+}
