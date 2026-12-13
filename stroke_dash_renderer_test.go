@@ -31,7 +31,7 @@ func TestIntegerStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
 	if dst.RGBAAt(1, 4).A == 0 {
 		t.Fatal("expected first dash to render")
 	}
-	if dst.RGBAAt(3, 4).A != 0 {
+	if dst.RGBAAt(2, 4).A != 0 {
 		t.Fatal("expected dash gap to remain transparent")
 	}
 }
