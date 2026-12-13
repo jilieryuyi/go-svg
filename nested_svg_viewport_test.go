@@ -1,6 +1,9 @@
 package svg2image
 
 import (
+	"errors"
+	"strings"
+	"strconv"
 	"math"
 	"image"
 	"image/color"
@@ -317,5 +320,43 @@ func TestNestedSVGViewBoxXMaxYMaxMeetUnderParentTranslation(t *testing.T) {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("outside aligned viewport pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
 		}
+	}
+}
+
+func TestUseCircularReferencesAreSkippedWithoutBlockingSiblings(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<defs>
+			<g id="a"><use href="#b"/></g>
+			<g id="b"><use href="#a"/></g>
+		</defs>
+		<use href="#a"/>
+		<rect x="10" width="10" height="10" fill="red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("circular use reference should be safely skipped: %v", err) }
+	if got := img.RGBAAt(15, 5); got != (color.RGBA{R:255, A:255}) {
+		t.Fatalf("unrelated sibling was not rendered after circular reference: %#v", got)
+	}
+	if got := img.RGBAAt(5, 5); got != (color.RGBA{}) {
+		t.Fatalf("circular reference unexpectedly rendered pixels: %#v", got)
+	}
+}
+
+func TestUseReferenceDepthLimitReturnsDocumentTooComplex(t *testing.T) {
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs>`)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		b.WriteString(`<g id="ref`)
+		b.WriteString(strconv.Itoa(i))
+		b.WriteString(`"><use href="#ref`)
+		b.WriteString(strconv.Itoa(i+1))
+		b.WriteString(`"/></g>`)
+	}
+	b.WriteString(`<g id="ref`)
+	b.WriteString(strconv.Itoa(maxSVGReferenceDepth+1))
+	b.WriteString(`"><rect width="10" height="10" fill="red"/></g></defs><use href="#ref0"/></svg>`)
+	_, err := Render([]byte(b.String()), Options{Width: 10, Height: 10})
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render error = %v, want ErrDocumentTooComplex", err)
 	}
 }
