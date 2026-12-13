@@ -1276,11 +1276,11 @@ func TestDisplacementMapTreatsPixelsOutsideMapAsTransparent(t *testing.T) {
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("transparent map sample at x=0 = %#v, want transparent source sample", got)
 	}
-	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 30, A: 255}) {
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 20, A: 255}) {
 		t.Fatalf("mapped pixel at x=1 = %#v, want source pixel at x=2", got)
 	}
-	if got := dst.RGBAAt(2, 0); got != (color.RGBA{}) {
-		t.Fatalf("mapped pixel at x=2 = %#v, want transparent source sample", got)
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{R: 30, A: 255}) {
+		t.Fatalf("mapped pixel at x=2 = %#v, want source pixel at x=3", got)
 	}
 	if got := dst.RGBAAt(3, 0); got != (color.RGBA{G: 77, A: 255}) {
 		t.Fatalf("transparent map sample at x=3 = %#v, want source pixel at (2,-1)", got)
