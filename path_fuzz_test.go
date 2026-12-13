@@ -243,3 +243,31 @@ func TestParsePathSmoothControlReflectionAvoidsIntermediateOverflow(t *testing.T
 		}
 	}
 }
+
+
+// TestArcToPointsRejectsUnstableExtremeRadii prevents overflow in ellipse
+// center calculations from leaking NaN coordinates into path geometry.
+func TestArcToPointsRejectsUnstableExtremeRadii(t *testing.T) {
+	const large = 1.7e308
+	_, err := arcToPoints(
+		pathPoint{x: -1, y: 0},
+		pathPoint{x: 1, y: 0},
+		large, large, 0, false, true, 0.25, 100,
+	)
+	if err == nil {
+		t.Fatal("arcToPoints unexpectedly accepted radii that overflow center arithmetic")
+	}
+}
+
+// TestArcToPointsRejectsExcessiveSubdivision ensures the arc tessellator
+// reports its complexity limit instead of silently violating the tolerance.
+func TestArcToPointsRejectsExcessiveSubdivision(t *testing.T) {
+	_, err := arcToPoints(
+		pathPoint{x: -1e9, y: 0},
+		pathPoint{x: 1e9, y: 0},
+		1e9, 1e9, 0, false, true, 0.25, maxSVGPathPoints,
+	)
+	if err != ErrDocumentTooComplex {
+		t.Fatalf("arcToPoints error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+}
