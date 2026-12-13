@@ -242,3 +242,57 @@ func TestNestedSVGDefaultsToContainingViewportSize(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedSVGViewportContextIsPreservedThroughUseReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<g id="referenced-content">
+				<svg x="50%" y="50%" width="50%" height="50%">
+					<rect width="100" height="100" fill="orange"/>
+				</svg>
+			</g>
+		</defs>
+		<svg x="10" y="10" width="50" height="40">
+			<use href="#referenced-content"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	orange := color.RGBA{R:255, G:165, A:255}
+	for _, point := range [][2]int{{36,31},{59,49}} {
+		if got := img.RGBAAt(point[0], point[1]); got != orange {
+			t.Errorf("referenced nested SVG pixel (%d,%d) = %#v, want %#v", point[0], point[1], got, orange)
+		}
+	}
+	for _, point := range [][2]int{{34,31},{60,49},{59,50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("referenced nested SVG overflow pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+func TestUseOfNestedSVGResolvesPercentagesInCurrentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<svg id="nested-shape" x="50%" y="50%" width="50%" height="50%">
+				<rect width="100" height="100" fill="cyan"/>
+			</svg>
+		</defs>
+		<svg x="10" y="10" width="50" height="40">
+			<use href="#nested-shape"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	cyan := color.RGBA{G:255, B:255, A:255}
+	for _, point := range [][2]int{{36,31},{59,49}} {
+		if got := img.RGBAAt(point[0], point[1]); got != cyan {
+			t.Errorf("used nested SVG pixel (%d,%d) = %#v, want %#v", point[0], point[1], got, cyan)
+		}
+	}
+	for _, point := range [][2]int{{34,31},{60,49},{59,50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("used nested SVG overflow pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
