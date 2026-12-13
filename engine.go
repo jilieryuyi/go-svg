@@ -480,13 +480,32 @@ func parsePoints(s string) []image.Point {
 	return out
 }
 
+const maxSVGDashArrayValues = 4096
+
 func parseDashArray(raw string) []float64 {
  raw=strings.TrimSpace(raw);if raw==""||raw=="none"{return nil}
- fields:=strings.FieldsFunc(raw,func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
- out:=make([]float64,0,len(fields));sum:=0.0
- for _,field:=range fields{v,err:=strconv.ParseFloat(field,64);if err!=nil||v<0||math.IsNaN(v)||math.IsInf(v,0){return nil};out=append(out,v);sum+=v}
- if len(out)%2==1{out=append(out,out...);sum*=2}
- if sum<=0{return nil};return out
+ out:=make([]float64,0,min(len(raw)/2+1,maxSVGDashArrayValues))
+ sum:=0.0
+ for i:=0;i<len(raw); {
+  for i<len(raw)&&(raw[i]==','||raw[i]==' '||raw[i]=='\n'||raw[i]=='\t'||raw[i]=='\r'){i++}
+  if i>=len(raw){break}
+  start:=i
+  for i<len(raw)&&raw[i]!=','&&raw[i]!=' '&&raw[i]!='\n'&&raw[i]!='\t'&&raw[i]!='\r'{i++}
+  if len(out)>=maxSVGDashArrayValues{return nil}
+  v,err:=strconv.ParseFloat(raw[start:i],64)
+  if err!=nil||v<0||math.IsNaN(v)||math.IsInf(v,0){return nil}
+  sum+=v
+  if math.IsInf(sum,0)||math.IsNaN(sum){return nil}
+  out=append(out,v)
+ }
+ if len(out)==0{return nil}
+ if len(out)%2==1 {
+  if len(out)>maxSVGDashArrayValues/2{return nil}
+  out=append(out,out...)
+  sum*=2
+ }
+ if sum<=0||math.IsInf(sum,0)||math.IsNaN(sum){return nil}
+ return out
 }
 
 
