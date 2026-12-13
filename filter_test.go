@@ -1967,3 +1967,31 @@ func TestSVGFilterOnNestedSVGHonorsOverflowVisible(t *testing.T) {
 		t.Fatalf("pixel outside nested SVG viewport with overflow visible = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterOnTransformedNestedSVGIsClippedInParentCoordinates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
+		<svg x="8" y="0" width="16" height="16" viewBox="0 0 16 16"
+			transform="translate(4 0)" filter="url(#f)">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-50%" y="0%" width="200%" height="100%">
+				<feFlood flood-color="red"/>
+			</filter></defs>
+			<rect x="0" y="0" width="16" height="16" fill="blue"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 16
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(10, 8); got.A != 0 {
+		t.Fatalf("pixel before transformed nested SVG viewport = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(14, 8); got.R < 240 || got.A < 240 {
+		t.Fatalf("pixel inside transformed nested SVG viewport = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(29, 8); got.A != 0 {
+		t.Fatalf("pixel after transformed nested SVG viewport = %#v, want transparent", got)
+	}
+}
