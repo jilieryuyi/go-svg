@@ -53,3 +53,48 @@ func TestArcToPointsNormalizesEquivalentRotations(t *testing.T) {
 		}
 	}
 }
+
+
+func TestParsePathDegenerateArcs(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want []pathPoint
+	}{
+		{name: "zero x radius", data: "M2 3 A0 8 0 0 1 12 13", want: []pathPoint{{2, 3}, {12, 13}}},
+		{name: "zero y radius", data: "M2 3 A8 0 45 1 0 12 13", want: []pathPoint{{2, 3}, {12, 13}}},
+		{name: "coincident endpoints", data: "M2 3 A8 8 45 1 0 2 3", want: []pathPoint{{2, 3}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].points) != len(tt.want) {
+				t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, tt.want)
+			}
+			for i := range tt.want {
+				if paths[0].points[i] != tt.want[i] {
+					t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], tt.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestParsePathRepeatedMovetoPairsBecomeLineSegments(t *testing.T) {
+	paths, err := parsePath("M1 2 3 4 5 6")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	want := []pathPoint{{1, 2}, {3, 4}, {5, 6}}
+	if len(paths) != 1 || len(paths[0].points) != len(want) {
+		t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, want)
+	}
+	for i := range want {
+		if paths[0].points[i] != want[i] {
+			t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], want[i])
+		}
+	}
+}
