@@ -160,8 +160,9 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 		if strings.HasSuffix(raw, "%") {
 			v, e := parseFilterNumber(strings.TrimSuffix(raw, "%"), 0)
 			if e != nil { return 0, e }
+			if units == "objectBoundingBox" { return v / 100, nil }
 			result := v * axis / 100
-			if units == "userSpaceOnUse" && position { result += origin }
+			if position { result += origin }
 			return result, nil
 		}
 		return parseFilterNumber(raw, 0)
