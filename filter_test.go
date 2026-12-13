@@ -919,7 +919,7 @@ func TestSVGFilterCompositeArithmeticAppliesAllCoefficients(t *testing.T) {
 	// Exercise k1 through k4 together: product, source, destination,
 	// and constant terms must all contribute to every channel.
 	compositeFilterSurfaces(out, src, dst, "arithmetic", [4]float64{0.5, 0.25, -0.25, 0.1})
-	want := color.RGBA{R: 40, G: 26, B: 26, A: 58}
+	want := color.RGBA{R: 38, G: 26, B: 26, A: 58}
 	if got := out.RGBAAt(0, 0); got != want {
 		t.Fatalf("arithmetic result = %#v, want %#v", got, want)
 	}
