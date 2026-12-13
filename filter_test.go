@@ -575,3 +575,21 @@ func TestSVGFilterImageRasterUsesPrimitiveRegionAndPreserveAspectRatio(t *testin
 	if got := img.RGBAAt(5, 3); got.G < 240 || got.A < 240 { t.Fatalf("right fitted image pixel = %#v, want green", got) }
 	if got := img.RGBAAt(1, 3); got.A != 0 { t.Fatalf("pixel outside primitive region should be transparent, got %#v", got) }
 }
+
+
+func TestSVGFilterTurbulenceStitchTilesRepeatsNoisePeriod(t *testing.T) {
+	permutation := turbulencePermutation(23)
+	for _, point := range []struct{x,y float64}{{0.25,0.75},{1.5,2.25},{3.9,1.1}} {
+		got := turbulenceNoise(point.x, point.y, &permutation, 4, 3)
+		want := turbulenceNoise(point.x+4, point.y+3, &permutation, 4, 3)
+		if math.Abs(got-want) > 1e-12 { t.Fatalf("stitched noise does not repeat at tile period: got %v, want %v", got, want) }
+	}
+}
+
+func TestSVGFilterTurbulenceStitchTilesRenders(t *testing.T) {
+	for _, stitch := range []string{"stitch", "noStitch"} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16"><defs><filter id="f" x="2" y="2" width="12" height="10" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="0.13 0.17" numOctaves="3" seed="7" stitchTiles="`+stitch+`"/></filter></defs><rect x="2" y="2" width="12" height="10" fill="white" filter="url(#f)"/></svg>`)
+		opts := DefaultOptions(); opts.Width, opts.Height = 20, 16
+		if _, err := Render(src, opts); err != nil { t.Fatalf("stitchTiles=%s: %v", stitch, err) }
+	}
+}

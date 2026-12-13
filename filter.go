@@ -112,6 +112,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
+			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
@@ -323,7 +325,7 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
-type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal bool }
+type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal, stitch bool; tile image.Rectangle }
 
 
 
@@ -412,20 +414,43 @@ func turbulencePermutation(seed int64)[512]uint8{
 	for i:=255;i>0;i--{j:=int(next()%uint64(i+1));base[i],base[j]=base[j],base[i]}
 	for i:=range p{p[i]=base[i&255]};return p
 }
-func turbulenceNoise(x,y float64,p *[512]uint8)float64{
-	floorX,floorY:=math.Floor(x),math.Floor(y);xi,yi:=int(floorX)&255,int(floorY)&255;xf,yf:=x-floorX,y-floorY
+func turbulenceNoise(x,y float64,p *[512]uint8, periodX, periodY int)float64{
+	floorX,floorY:=math.Floor(x),math.Floor(y)
+	wrap:=func(v,period int)int{if period<=0{return v&255};v%=period;if v<0{v+=period};return v}
+	xi,yi:=wrap(int(floorX),periodX),wrap(int(floorY),periodY)
+	xi1,yi1:=wrap(xi+1,periodX),wrap(yi+1,periodY)
+	xf,yf:=x-floorX,y-floorY
 	fade:=func(t float64)float64{return t*t*t*(t*(t*6-15)+10)}
 	grad:=func(hash int,x,y float64)float64{switch hash&7{case 0:return x+y;case 1:return -x+y;case 2:return x-y;case 3:return -x-y;case 4:return x;case 5:return -x;case 6:return y;default:return -y}}
-	u,v:=fade(xf),fade(yf);aa:=int(p[int(p[xi])+yi]);ab:=int(p[int(p[xi])+yi+1]);ba:=int(p[int(p[xi+1])+yi]);bb:=int(p[int(p[xi+1])+yi+1])
+	u,v:=fade(xf),fade(yf);aa:=int(p[int(p[xi])+yi]);ab:=int(p[int(p[xi])+yi1]);ba:=int(p[int(p[xi1])+yi]);bb:=int(p[int(p[xi1])+yi1])
 	lerp:=func(a,b,t float64)float64{return a+(b-a)*t}
 	return lerp(lerp(grad(aa,xf,yf),grad(ba,xf-1,yf),u),lerp(grad(ab,xf,yf-1),grad(bb,xf-1,yf-1),u),v)*0.5+0.5
 }
+func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
+	if frequency<=0 || extent<=0 { return frequency }
+	cycles:=frequency*float64(extent)
+	low,high:=math.Floor(cycles),math.Ceil(cycles)
+	if cycles-low > high-cycles { cycles=high } else { cycles=low }
+	if cycles<1 { cycles=1 }
+	return cycles/float64(extent)
+}
 func renderTurbulence(dst *image.RGBA,cfg turbulenceConfig){
-	b:=dst.Bounds();perms:=[4][512]uint8{}
+	b:=dst.Bounds();tile:=cfg.tile.Intersect(b);if tile.Empty(){tile=b}
+	perms:=[4][512]uint8{}
 	for ch:=0;ch<4;ch++{perms[ch]=turbulencePermutation(cfg.seed+int64(ch)*1013)}
+	baseX,baseY:=cfg.frequencyX,cfg.frequencyY
+	if cfg.stitch { baseX=stitchedTurbulenceFrequency(baseX,tile.Dx());baseY=stitchedTurbulenceFrequency(baseY,tile.Dy()) }
 	for y:=b.Min.Y;y<b.Max.Y;y++{for x:=b.Min.X;x<b.Max.X;x++{i:=dst.PixOffset(x,y);for ch:=0;ch<3;ch++{
-		fx,fy:=cfg.frequencyX,cfg.frequencyY;amplitude,total:=1.0,0.0;sum:=0.0
-		for octave:=0;octave<cfg.octaves;octave++{n:=turbulenceNoise(float64(x)*fx,float64(y)*fy,&perms[ch]);if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2}
+		fx,fy:=baseX,baseY;amplitude,total:=1.0,0.0;sum:=0.0
+		for octave:=0;octave<cfg.octaves;octave++{
+			periodX,periodY:=0,0;sampleX,sampleY:=float64(x),float64(y)
+			if cfg.stitch {
+				periodX=int(math.Round(fx*float64(tile.Dx())));periodY=int(math.Round(fy*float64(tile.Dy())))
+				sampleX=float64(x-tile.Min.X);sampleY=float64(y-tile.Min.Y)
+			}
+			n:=turbulenceNoise(sampleX*fx,sampleY*fy,&perms[ch],periodX,periodY)
+			if cfg.fractal{n=2*n-1}else{n=math.Abs(2*n-1)};sum+=n*amplitude;total+=amplitude;amplitude*=0.5;fx*=2;fy*=2
+		}
 		value:=sum/total;if cfg.fractal{value=value*0.5+0.5};dst.Pix[i+ch]=filterByte(value*255)
 	};dst.Pix[i+3]=255}}}
 }
