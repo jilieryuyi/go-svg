@@ -545,7 +545,7 @@ const (
 	maxSVGDashArrayValues = 4096
 	// maxSVGDashSegments bounds work and output allocation when a tiny dash
 	// pattern is applied to extremely long SVG geometry.
-	maxSVGDashSegments = 1 << 20
+	maxSVGDashSegments = 1 << 16
 )
 
 func parseDashArray(raw string) []float64 {
