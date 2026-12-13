@@ -149,13 +149,13 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount)
+			if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=pathPoint{2*x-lastC.x,2*y-lastC.y}}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount)
+			if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
 			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
@@ -173,7 +173,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=pathPoint{2*x-lastQ.x,2*y-lastQ.y}};p2=point(v[0],v[1])}
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
-			flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount)
+			if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,len(current.points)+maxSVGPathPoints-pointCount);err!=nil{return nil,err}
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if current!=nil {
