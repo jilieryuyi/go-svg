@@ -656,8 +656,8 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	candidates := []float64{
 		math.Atan2(-sp*ryn, cp*rxn),
 		math.Atan2(-sp*ryn, cp*rxn) + math.Pi,
-		math.Atan2(cp*rxn, sp*ryn),
-		math.Atan2(cp*rxn, sp*ryn) + math.Pi,
+		math.Atan2(ryn*cp, rxn*sp),
+		math.Atan2(ryn*cp, rxn*sp) + math.Pi,
 	}
 	for _, a := range candidates {
 		if !angleWithinSweep(a, theta, delta) {
