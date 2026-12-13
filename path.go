@@ -372,7 +372,7 @@ func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float
 	bounds.addPoint(start.x,start.y);bounds.addPoint(end.x,end.y)
 	if rx==0||ry==0||(math.Abs(start.x-end.x)<1e-12&&math.Abs(start.y-end.y)<1e-12) {return nil}
 	phi:=rotation*math.Pi/180;cp,sp:=math.Cos(phi),math.Sin(phi)
-	dx:=(start.x-end.x)/2;dy:=(start.y-end.y)/2
+	dx:=halfDifference(start.x,end.x);dy:=halfDifference(start.y,end.y)
 	xp:=cp*dx+sp*dy;yp:=-sp*dx+cp*dy
 	rx,ry=math.Abs(rx),math.Abs(ry)
 	lambda:=xp*xp/(rx*rx)+yp*yp/(ry*ry)
@@ -385,8 +385,8 @@ func exactArcBounds(bounds *floatBounds,start,end pathPoint,rx,ry,rotation float
 	if den>0 {coef=math.Sqrt(math.Max(0,num/den))}
 	if largeArc==sweep {coef=-coef}
 	cxp:=coef*(rx*yp/ry);cyp:=coef*(-ry*xp/rx)
-	cx:=cp*cxp-sp*cyp+(start.x+end.x)/2
-	cy:=sp*cxp+cp*cyp+(start.y+end.y)/2
+	cx:=cp*cxp-sp*cyp+midpoint(start.x,end.x)
+	cy:=sp*cxp+cp*cyp+midpoint(start.y,end.y)
 	if !finitePathPoint(pathPoint{cx,cy}) { return fmt.Errorf("invalid arc bounds geometry") }
 	ux:=(xp-cxp)/rx;uy:=(yp-cyp)/ry
 	vx:=(-xp-cxp)/rx;vy:=(-yp-cyp)/ry
