@@ -24,6 +24,7 @@ const (
 	maxSVGElementDepth = 256
 	maxSVGElementCount = 100000
 	maxSVGAttributesPerElement = 256
+	maxSVGReferenceDepth = 256
 )
 
 type svgNode struct {
@@ -832,6 +833,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		href:=strings.TrimSpace(n.attrs["href"]);if href==""{href=strings.TrimSpace(n.attrs["xlink:href"])}
 		id:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
 		if id!=""&&id!=href&&!useStack[id] {
+			if len(useStack)>=maxSVGReferenceDepth { return b,ErrDocumentTooComplex }
 			target:=ids[id]
 			if target!=nil {
 				useStack[id]=true
@@ -983,6 +985,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		id:=strings.TrimPrefix(strings.Trim(href,`'" `),"#")
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
+			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			useStack[id]=true
 			useMatrix:=m.mul(matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)})
 			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack)

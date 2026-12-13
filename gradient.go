@@ -46,8 +46,9 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 
 	resolved:=make(map[string]*svgGradient,len(nodes))
 	visiting:=make(map[string]bool)
-	var resolve func(string) *svgGradient
-	resolve=func(id string) *svgGradient {
+	var resolve func(string, int) *svgGradient
+	resolve=func(id string, depth int) *svgGradient {
+		if depth>=maxSVGReferenceDepth { return nil }
 		if g,ok:=resolved[id];ok { return g }
 		n:=nodes[id]
 		if n==nil || visiting[id] { return nil }
@@ -58,7 +59,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		href:=strings.TrimSpace(n.attrs["href"])
 		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
 		parentID:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
-		if parentID!="" && parentID!=href { parent=resolve(parentID); if nodes[parentID]!=nil && parent==nil { return nil } }
+		if parentID!="" && parentID!=href { parent=resolve(parentID,depth+1); if nodes[parentID]!=nil && parent==nil { return nil } }
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
@@ -114,7 +115,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		resolved[id]=g
 		return g
 	}
-	for id:=range nodes { resolve(id) }
+	for id:=range nodes { resolve(id,0) }
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" { ids[id]=n }; for _,child:=range n.children { collectIDs(child) } }
