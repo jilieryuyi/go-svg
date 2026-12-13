@@ -44,3 +44,41 @@ func TestTinySVGArcRadiiAreCorrectedForRenderingAndBounds(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSmallestSubnormalArcRadiiSurviveNormalization(t *testing.T) {
+	const data = "M0 0 A4.9406564584124654e-324 4.9406564584124654e-324 0 0 1 10 0"
+	paths, err := parsePath(data)
+	if err != nil {
+		t.Fatalf("parsePath rejected representable corrected arc: %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 2 {
+		t.Fatalf("unexpected arc geometry: %#v", paths)
+	}
+	if got := paths[0].points[len(paths[0].points)-1]; got != (pathPoint{10, 0}) {
+		t.Fatalf("arc endpoint = %#v, want (10, 0)", got)
+	}
+
+	bounds, err := exactPathBounds(data)
+	if err != nil {
+		t.Fatalf("exactPathBounds rejected representable corrected arc: %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minY+5) > 1e-8 || math.Abs(bounds.maxY) > 1e-8 {
+		t.Fatalf("unexpected subnormal-radius arc bounds: %#v", bounds)
+	}
+}
+
+func TestCorrectArcRadiiPreservesHighlyAsymmetricSubnormalInput(t *testing.T) {
+	tiny := math.SmallestNonzeroFloat64
+	rx, ry, err := correctArcRadii(5, 2, tiny, 1e-300)
+	if err != nil {
+		t.Fatalf("correctArcRadii rejected representable corrected radii: %v", err)
+	}
+	if !finitePositive(rx) || !finitePositive(ry) {
+		t.Fatalf("corrected radii are not finite and positive: (%g, %g)", rx, ry)
+	}
+	lambda := math.Hypot(5/rx, 2/ry)
+	if math.IsNaN(lambda) || math.IsInf(lambda, 0) || math.Abs(lambda-1) > 1e-12 {
+		t.Fatalf("corrected radii do not satisfy endpoint constraint: lambda=%g, radii=(%g, %g)", lambda, rx, ry)
+	}
+}
