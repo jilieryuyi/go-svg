@@ -49,3 +49,10 @@ func TestNestedSVGClipsOverflowingChildrenToViewport(t *testing.T) {
 		if got:=img.RGBAAt(p[0],p[1]); got!=(color.RGBA{}) { t.Errorf("pixel outside viewport (%d,%d) = %#v, want transparent",p[0],p[1],got) }
 	}
 }
+
+func TestNestedSVGOverflowVisibleDoesNotClipChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="10" y="10" width="10" height="10" overflow="visible"><rect x="-5" y="-5" width="20" height="20" fill="blue"/></svg></svg>`)
+	img, err := Render(src, Options{Width: 50, Height: 50})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(7, 12); got != (color.RGBA{B:255,A:255}) { t.Fatalf("overflow-visible pixel = %#v, want opaque blue", got) }
+}

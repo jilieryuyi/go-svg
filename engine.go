@@ -1146,7 +1146,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 		_, hasWidth := n.attrs["width"]
 		_, hasHeight := n.attrs["height"]
-		clipViewport := n.name=="svg" && hasWidth && hasHeight
+		overflow := strings.TrimSpace(nodeProperty(n,"overflow"))
+		clipViewport := n.name=="svg" && hasWidth && hasHeight && !strings.EqualFold(overflow,"visible")
 		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
