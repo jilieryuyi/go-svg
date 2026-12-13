@@ -2088,3 +2088,33 @@ func TestSVGFilterOnNonUniformlyScaledNestedSVGIsClippedToViewport(t *testing.T)
 		t.Fatalf("pixel inside non-uniformly scaled nested SVG viewport = %#v, want opaque red", got)
 	}
 }
+
+
+// TestSVGFilterOnSkewedNestedSVGIsClippedToTransformedViewport verifies
+// that nested viewport clipping follows the full affine transform rather
+// than an axis-aligned approximation when the viewport is skewed.
+func TestSVGFilterOnSkewedNestedSVGIsClippedToTransformedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24">
+		<svg x="8" y="4" width="16" height="8" viewBox="0 0 16 8"
+			transform="skewX(45)" filter="url(#f)">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-100%" y="-100%" width="300%" height="300%">
+				<feFlood flood-color="red"/>
+			</filter></defs>
+			<rect x="0" y="0" width="16" height="8" fill="blue"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 24
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []struct{x, y int}{{10, 8}, {38, 8}, {30, 4}} {
+		if got := img.RGBAAt(p.x, p.y); got.A != 0 {
+			t.Errorf("pixel outside skewed nested SVG viewport at (%d,%d) = %#v, want transparent", p.x, p.y, got)
+		}
+	}
+	if got := img.RGBAAt(20, 8); got.R < 240 || got.A < 240 {
+		t.Fatalf("pixel inside skewed nested SVG viewport = %#v, want opaque red", got)
+	}
+}
