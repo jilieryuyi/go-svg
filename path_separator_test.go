@@ -75,3 +75,27 @@ func TestPathTokenizerRejectsInvalidCompactArcFlags(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPathTokenizerHandlesRepeatedCompactArcParameterGroups(t *testing.T) {
+	input := "M0 0 A10 10 0 0110 10 10 10 0 0110 20"
+	paths, err := parsePath(input)
+	if err != nil {
+		t.Fatalf("parsePath(%q): %v", input, err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 3 {
+		t.Fatalf("parsePath(%q) returned unexpected geometry: %#v", input, paths)
+	}
+	last := paths[0].points[len(paths[0].points)-1]
+	if last.x != 10 || last.y != 20 {
+		t.Fatalf("last arc endpoint = %#v, want (10, 20)", last)
+	}
+
+	bounds, err := exactPathBounds(input)
+	if err != nil {
+		t.Fatalf("exactPathBounds(%q): %v", input, err)
+	}
+	if !bounds.valid || bounds.minX > 0 || bounds.maxX < 10 || bounds.minY > 0 || bounds.maxY < 20 {
+		t.Fatalf("exactPathBounds(%q) did not cover both arc segments: %#v", input, bounds)
+	}
+}
