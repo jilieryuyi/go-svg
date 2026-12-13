@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image/color"
+	"testing"
+)
 
 func TestFilterColorInterpolationResolution(t *testing.T) {
 	tests := []struct {
