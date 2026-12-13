@@ -46,10 +46,9 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if w==0&&h==0{w,h=256,256}
 	root, e := parseSVG(bytes.NewReader(src))
 	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
-	vb := strings.Fields(strings.ReplaceAll(root.attrs["viewBox"], ",", " "))
-	vw, vh := 0.0, 0.0
-	if len(vb) == 4 { vw = number(vb[2], 0); vh = number(vb[3], 0) }
-	if vw <= 0 || vh <= 0 {
+	_, _, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
+	if viewBoxErr != nil { return nil, fmt.Errorf("svg2image: parse SVG viewport: %w", viewBoxErr) }
+	if !hasViewBox {
 		vw = number(root.attrs["width"], float64(max(w, 1)))
 		vh = number(root.attrs["height"], float64(max(h, 1)))
 	}

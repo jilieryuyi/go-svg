@@ -1249,6 +1249,22 @@ func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
 }
 
 
+func parseViewBox(raw string) (x, y, width, height float64, present bool, err error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return 0, 0, 0, 0, false, nil }
+	values, parseErr := transformNumbers(raw)
+	if parseErr != nil {
+		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: %w", raw, parseErr)
+	}
+	if len(values) != 4 {
+		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: expected four numbers, got %d", raw, len(values))
+	}
+	if values[2] <= 0 || values[3] <= 0 {
+		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: width and height must be positive", raw)
+	}
+	return values[0], values[1], values[2], values[3], true, nil
+}
+
 func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	align, mode = "xMidYMid", "meet"
 	fields := strings.Fields(raw)
@@ -1281,10 +1297,9 @@ func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 }
 
 func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
-	vb:=strings.Fields(strings.ReplaceAll(root.attrs["viewBox"],","," "))
-	var vx,vy,vw,vh float64
-	if len(vb)==4 {vx=number(vb[0],0);vy=number(vb[1],0);vw=number(vb[2],0);vh=number(vb[3],0)}
-	if vw<=0||vh<=0 {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()));vx=0;vy=0}
+	vx, vy, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
+	if viewBoxErr != nil { return 0, 0, viewBoxErr }
+	if !hasViewBox {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()))}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
 	align, mode, parErr := parsePreserveAspectRatio(root.attrs["preserveAspectRatio"])
