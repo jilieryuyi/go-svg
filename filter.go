@@ -53,7 +53,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			next, nextRelease, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 			offsetRGBA(next, current, int(math.Round(dx)), int(math.Round(dy)))
 		case "feFlood":
-			floodColor := parseColor(nodeProperty(primitive, "flood-color"))
+			floodColorRaw := nodeProperty(primitive, "flood-color")
+			if strings.TrimSpace(floodColorRaw) == "" { floodColorRaw = "black" }
+			floodColor := parseColor(floodColorRaw)
 			if floodColor == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
 			opacity, e := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1); if e != nil { return e }
 			opacity = math.Max(0, math.Min(1, opacity))
