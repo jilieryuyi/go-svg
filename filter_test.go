@@ -1616,3 +1616,42 @@ func TestSVGFilterComponentTransferUsesConfiguredColorInterpolation(t *testing.T
 		t.Fatalf("component transfer alpha: linearRGB=%d sRGB=%d; want both opaque", linear.A, srgb.A)
 	}
 }
+
+
+// TestSVGFilterCompositeArithmeticHonorsLinearRGB verifies that arithmetic
+// feComposite evaluates color channels in the inherited filter color space.
+// Averaging opaque white and black is about 188 in linearRGB after conversion
+// back to sRGB, versus 128 when the primitive explicitly requests sRGB.
+func TestSVGFilterCompositeArithmeticHonorsLinearRGB(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		filterAttrs string
+		wantMin uint8
+		wantMax uint8
+	}{
+		{name: "default linearRGB", wantMin: 180, wantMax: 195},
+		{name: "explicit sRGB", filterAttrs: `color-interpolation-filters="sRGB"`, wantMin: 120, wantMax: 136},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs><filter id="f" ` + tc.filterAttrs + `>
+					<feFlood flood-color="black" result="black"/>
+					<feComposite in="SourceGraphic" in2="black" operator="arithmetic" k2="0.5" k3="0.5"/>
+				</filter></defs>
+				<rect width="4" height="4" fill="white" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 4, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := img.RGBAAt(2, 2)
+			if got.R < tc.wantMin || got.R > tc.wantMax ||
+				got.G < tc.wantMin || got.G > tc.wantMax ||
+				got.B < tc.wantMin || got.B > tc.wantMax || got.A < 240 {
+				t.Fatalf("arithmetic composite = %#v, want opaque gray in [%d,%d]", got, tc.wantMin, tc.wantMax)
+			}
+		})
+	}
+}
