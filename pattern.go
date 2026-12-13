@@ -10,8 +10,20 @@ import (
 type svgPattern struct {
 	x, y, width, height float64
 	scaleX, scaleY       float64
+	units                string
 	transform            matrix
 	tile                 *image.RGBA
+}
+
+func parsePatternCoordinate(raw string, fallback float64, units string) float64 {
+	raw = strings.TrimSpace(raw)
+	if units == "objectBoundingBox" {
+		if strings.HasSuffix(raw, "%") {
+			return number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), fallback*100) / 100
+		}
+		return number(raw, fallback)
+	}
+	return number(raw, fallback)
 }
 
 func hasPatternContentChildren(children []*svgNode) bool {
@@ -81,11 +93,20 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 // sample maps the output pixel back into the pattern coordinate system and
 // repeats the pre-rasterized tile. The first implementation deliberately
 // supports userSpaceOnUse; unsupported coordinate systems return no paint.
-func (p *svgPattern) sample(x, y float64, _ image.Rectangle, m matrix) color.Color {
+func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
 	if p == nil || p.tile == nil || p.width <= 0 || p.height <= 0 {
 		return nil
 	}
-	base := m.mul(p.transform)
+	base := m
+	if p.units == "objectBoundingBox" {
+		if bounds.Dx() <= 0 || bounds.Dy() <= 0 {
+			return nil
+		}
+		base = m.mul(matrix{a: float64(bounds.Dx()), d: float64(bounds.Dy()), e: float64(bounds.Min.X), f: float64(bounds.Min.Y)})
+	} else if p.units != "userSpaceOnUse" {
+		return nil
+	}
+	base = base.mul(p.transform)
 	inv, ok := base.inverse()
 	if !ok {
 		return nil
@@ -108,17 +129,30 @@ func (p *svgPattern) sample(x, y float64, _ image.Rectangle, m matrix) color.Col
 }
 
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
-	if node == nil || node.attrs["patternUnits"] != "userSpaceOnUse" {
+	if node == nil {
 		return nil, nil
 	}
-	if units := node.attrs["patternContentUnits"]; units != "" && units != "userSpaceOnUse" {
+	units := node.attrs["patternUnits"]
+	if units == "" {
+		units = "objectBoundingBox"
+	}
+	contentUnits := node.attrs["patternContentUnits"]
+	if contentUnits == "" {
+		contentUnits = "userSpaceOnUse"
+	}
+	// A shared pre-rasterized tile can represent these two coordinate modes
+	// without per-target rerasterization. Mixed coordinate systems require
+	// target-specific content transforms and remain unsupported.
+	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || contentUnits != units {
 		return nil, nil
 	}
 	if node.attrs["viewBox"] != "" {
 		return nil, nil
 	}
-	x, y := number(node.attrs["x"], 0), number(node.attrs["y"], 0)
-	w, h := number(node.attrs["width"], 0), number(node.attrs["height"], 0)
+	x := parsePatternCoordinate(node.attrs["x"], 0, units)
+	y := parsePatternCoordinate(node.attrs["y"], 0, units)
+	w := parsePatternCoordinate(node.attrs["width"], 0, units)
+	h := parsePatternCoordinate(node.attrs["height"], 0, units)
 	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
 		return nil, nil
 	}
@@ -131,7 +165,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, ids map[
 	if err != nil {
 		return nil, nil
 	}
-	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, transform: identity(), tile: tile}
+	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, units: units, transform: identity(), tile: tile}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
 		if err != nil {
@@ -179,8 +213,13 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			if id := n.attrs["id"]; id != "" && count < maxPatterns {
 				resolved, ok := resolvePatternDefinition(n, ids, make(map[string]bool))
 				if ok {
-					w, h := number(resolved.attrs["width"], 0), number(resolved.attrs["height"], 0)
-					if resolved.attrs["patternUnits"] == "userSpaceOnUse" && w > 0 && h > 0 && w <= 128 && h <= 128 {
+					units := resolved.attrs["patternUnits"]
+					if units == "" {
+						units = "objectBoundingBox"
+					}
+					w := parsePatternCoordinate(resolved.attrs["width"], 0, units)
+					h := parsePatternCoordinate(resolved.attrs["height"], 0, units)
+					if (units == "userSpaceOnUse" || units == "objectBoundingBox") && w > 0 && h > 0 && w <= 128 && h <= 128 {
 						pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
 						pixels := pw * ph
 						if pw > 0 && ph > 0 && pw <= 512 && ph <= 512 && pixels <= maxAggregatePixels-aggregatePixels {
