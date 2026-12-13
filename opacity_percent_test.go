@@ -1,0 +1,36 @@
+package svg2image
+
+import (
+	"image/color"
+	"strings"
+	"testing"
+)
+
+func TestParseOpacitySupportsPercentages(t *testing.T) {
+	tests := []struct { raw string; want float64 }{
+		{"0.5", 0.5}, {"50%", 0.5}, {" 25% ", 0.25},
+		{"150%", 1.5}, {"-10%", -0.1}, {"invalid%", 1}, {"NaN%", 1}, {"", 1},
+	}
+	for _, tt := range tests { if got := parseOpacity(tt.raw, 1); got != tt.want { t.Errorf("parseOpacity(%q) = %v, want %v", tt.raw, got, tt.want) } }
+}
+
+func TestGradientStopOpacitySupportsPercentage(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"><stop offset="0" stop-color="blue" stop-opacity="25%"/><stop offset="1" stop-color="red" style="stop-opacity: 50%"/></linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	if got := color.NRGBAModel.Convert(g.stops[0].col).(color.NRGBA).A; got != 64 { t.Errorf("presentation stop-opacity alpha = %d, want 64", got) }
+	if got := color.NRGBAModel.Convert(g.stops[1].col).(color.NRGBA).A; got != 128 { t.Errorf("style stop-opacity alpha = %d, want 128", got) }
+}
+
+func TestRenderFillAndElementOpacityPercentages(t *testing.T) {
+	for _, attr := range []string{`fill-opacity="50%"`, `opacity="50%"`, `style="fill-opacity:50%"`, `style="opacity:50%"`} {
+		t.Run(attr, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red" ` + attr + `/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(4, 4)
+			if got.R < 240 || got.A < 126 || got.A > 129 { t.Fatalf("pixel = %#v, want red with half alpha", got) }
+		})
+	}
+}
