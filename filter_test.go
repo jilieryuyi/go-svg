@@ -302,7 +302,7 @@ func TestSVGFilterComponentTransferTableAndDiscrete(t *testing.T) {
 		{"discrete", "discrete", "0 0.5 1", 120, 136},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer><feFuncR type="`+tc.kind+`" tableValues="`+tc.values+`"/></feComponentTransfer></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feComponentTransfer><feFuncR type="`+tc.kind+`" tableValues="`+tc.values+`"/></feComponentTransfer></filter></defs><rect width="8" height="8" fill="#808080" filter="url(#f)"/></svg>`)
 			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
 			img, err := Render(src, opts); if err != nil { t.Fatal(err) }
 			got := img.RGBAAt(4,4)
