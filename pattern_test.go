@@ -313,3 +313,42 @@ func TestPatternViewBoxOverridesPatternContentUnits(t *testing.T) {
 		t.Fatalf("viewBox should define pattern content coordinates: %#v", got)
 	}
 }
+
+func TestPatternViewBoxSliceHonorsAlignment(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="0 0 4 2" preserveAspectRatio="xMaxYMid slice">
+				<rect width="3" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:4, Height:4})
+	if err != nil { t.Fatal(err) }
+	for _, x := range []int{0, 1} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("slice-aligned viewBox content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("slice alignment should crop content beyond x=2; pixel x=%d: %#v", x, got)
+		}
+	}
+}
+
+func TestPatternInvalidViewBoxDoesNotPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="0 0 0 2">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:4, Height:4})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("invalid pattern viewBox must not paint: %#v", got)
+	}
+}
