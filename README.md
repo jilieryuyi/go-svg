@@ -53,7 +53,7 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 The renderer has an initial pure-Go pattern paint path for patterns that explicitly use `patternUnits="userSpaceOnUse"` and either omit `patternContentUnits` or set it to `userSpaceOnUse`. It rasterizes each tile into a bounded RGBA surface, then samples that tile through the shared paint pipeline for fills and strokes. Pattern tile content can itself use supported solid colors and gradients. `patternTransform`, tile repetition, transparent tile regions, fill/stroke opacity, and resource budgets are covered by tests.
 
-This first slice intentionally does not claim support for advanced pattern features: `objectBoundingBox` units, `viewBox`, pattern `href` inheritance, and nested pattern paint servers are not implemented yet. Unsupported patterns remain unpainted rather than being silently interpreted in a different coordinate system. Pattern rasterization is bounded to 64 definitions, 512 pixels per tile dimension, and a 4-megapixel aggregate tile budget.
+This first slice intentionally does not claim support for advanced pattern features: `objectBoundingBox` units, `viewBox`, and nested pattern paint servers are not implemented yet. Local pattern `href`/`xlink:href` references inherit missing attributes and, when the referencing pattern has no children, the referenced pattern's content; cyclic reference chains are rejected. Unsupported pattern coordinate systems remain unpainted rather than being silently interpreted in a different coordinate system. Pattern rasterization is bounded to 64 definitions, 512 pixels per tile dimension, and a 4-megapixel aggregate tile budget.
 ## Validation
 
 Run the deterministic test and static-analysis suite:
