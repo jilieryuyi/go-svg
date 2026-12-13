@@ -20,6 +20,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
+	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 	viewportOriginX, viewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	if n.name == "svg" {
@@ -27,7 +28,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if parentWidth <= 0 || parentHeight <= 0 {
 			parentWidth, parentHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentWidth, parentHeight)
+		physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentWidth, parentHeight)
+		viewportWidth, viewportHeight = physicalWidth, physicalHeight
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		viewportOriginX, viewportOriginY = 0, 0
@@ -35,8 +37,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			viewportWidth, viewportHeight = viewBoxWidth, viewBoxHeight
 			viewportOriginX, viewportOriginY = viewBoxX, viewBoxY
 		}
+		if raw := strings.TrimSpace(n.attrs["transform"]); raw != "" {
+			local, transformErr := parseTransformList(raw)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			filterMatrix, transformErr = multiplyFiniteMatrices(filterMatrix, local)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		}
+		var visible bool
+		var transformErr error
+		filterMatrix, visible, transformErr = nestedSVGViewportMatrix(n, filterMatrix, physicalWidth, physicalHeight, parentWidth, parentHeight)
+		if transformErr != nil { return transformErr }
+		if !visible { return nil }
 	}
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
@@ -441,7 +454,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
  bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return image.Rectangle{},err}
  if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
- target,err:=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+ target:=identity()
+ if n.name != "svg" { target,err=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
  units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
  base,composeErr:=multiplyFiniteMatrices(m,target);if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
