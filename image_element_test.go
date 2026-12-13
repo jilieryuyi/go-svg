@@ -65,7 +65,7 @@ func TestDrawSVGImageClampsHugeFiniteBoundsBeforeIntegerConversion(t *testing.T)
 		"width": "2",
 		"height": "2",
 	}}
-	m := matrix{a: 1e150, d: 1e150}
+	m := matrix{a: 1e200, d: 1e200}
 	if err := drawSVGImage(dst, n, m, 1, &temporarySurfaceBudget{}); err != nil {
 		t.Fatalf("drawSVGImage with large finite transform: %v", err)
 	}

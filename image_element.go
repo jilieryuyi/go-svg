@@ -38,15 +38,6 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	return img, release, nil
 }
 
-func inverseMatrix(m matrix) (matrix, bool) {
-	det := m.a*m.d - m.b*m.c
-	if math.Abs(det) < 1e-15 || math.IsNaN(det) || math.IsInf(det, 0) { return matrix{}, false }
-	inv := matrix{a:m.d/det, b:-m.b/det, c:-m.c/det, d:m.a/det}
-	inv.e = -(inv.a*m.e + inv.c*m.f)
-	inv.f = -(inv.b*m.e + inv.d*m.f)
-	return inv, true
-}
-
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // is bilinear and the element transform is handled by inverse mapping.
 func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
@@ -59,7 +50,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
 	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
 	if w == 0 || h == 0 { return nil }
-	inv, ok := inverseMatrix(m)
+	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
 
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
@@ -120,7 +111,10 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	}
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
-		lx,ly:=inv.point(float64(px)+0.5,float64(py)+0.5)
+		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
+		if !finite {
+			continue
+		}
 		if lx<x || ly<y || lx>=x+w || ly>=y+h || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
