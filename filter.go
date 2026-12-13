@@ -1018,6 +1018,25 @@ func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []
 	if len(dst) == 0 {
 		return
 	}
+	// A radius at least as large as the scanline covers every source pixel
+	// for every destination position. Handle it before computing i+radius,
+	// which could overflow for an extreme SVG morphology radius.
+	if radius >= len(src) {
+		if !dilate {
+			clear(dst)
+			return
+		}
+		maxValue := uint8(0)
+		for _, value := range src {
+			if value > maxValue {
+				maxValue = value
+			}
+		}
+		for i := range dst {
+			dst[i] = maxValue
+		}
+		return
+	}
 	// Keep the monotonic deque in a fixed backing array. Advancing a head
 	// index avoids reslicing away capacity at the front, which could force
 	// repeated allocations while sliding across long monotonic scanlines.
