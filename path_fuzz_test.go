@@ -145,3 +145,25 @@ func TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits(t *testing.T) {
 		t.Fatalf("pointLineDistance returned %g for finite extreme coordinates", got)
 	}
 }
+
+
+// TestFlattenQuadraticExtremeCoordinatesUsesSafeSubdivision exercises the
+// quadratic De Casteljau split with finite coordinates near float64 limits.
+func TestFlattenQuadraticExtremeCoordinatesUsesSafeSubdivision(t *testing.T) {
+	const large = 1.7e308
+	out := make([]pathPoint, 0, 1)
+	err := flattenQuadratic(
+		&out,
+		pathPoint{x: -large, y: 0},
+		pathPoint{x: large, y: large},
+		pathPoint{x: -large, y: 0},
+		0.25, 0, 1,
+	)
+	if err != ErrDocumentTooComplex {
+		t.Fatalf("flattenQuadratic error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+	if len(out) != 1 || math.IsNaN(out[0].x) || math.IsInf(out[0].x, 0) ||
+		math.IsNaN(out[0].y) || math.IsInf(out[0].y, 0) {
+		t.Fatalf("unexpected subdivision output: %#v", out)
+	}
+}
