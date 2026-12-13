@@ -889,8 +889,12 @@ func drawStyledPolylineFloat(dst *image.RGBA,pts []pathPoint,closed bool,c color
   if len(run)<2{continue}
   for i:=0;i+1<len(run);i++{drawStrokeSegment(dst,run[i].x,run[i].y,run[i+1].x,run[i+1].y,c,width,"butt")}
   for i:=1;i+1<len(run);i++{drawFloatStrokeJoin(dst,run[i-1],run[i],run[i+1],c,width,s.lineJoin,s.miterLimit)}
-  drawFloatStrokeCap(dst,run[0],run[1],c,width,s.lineCap)
-  drawFloatStrokeCap(dst,run[len(run)-1],run[len(run)-2],c,width,s.lineCap)
+  if closed && run[0] == run[len(run)-1] {
+   drawFloatStrokeJoin(dst,run[len(run)-2],run[0],run[1],c,width,s.lineJoin,s.miterLimit)
+  } else {
+   drawFloatStrokeCap(dst,run[0],run[1],c,width,s.lineCap)
+   drawFloatStrokeCap(dst,run[len(run)-1],run[len(run)-2],c,width,s.lineCap)
+  }
  }
 }
 
@@ -914,8 +918,12 @@ func drawStyledPolyline(dst *image.RGBA,pts []image.Point,closed bool,c color.Co
   for i:=1;i+1<len(run);i++{drawStrokeJoin(dst,image.Pt(int(math.Round(run[i-1].x)),int(math.Round(run[i-1].y))),image.Pt(int(math.Round(run[i].x)),int(math.Round(run[i].y))),image.Pt(int(math.Round(run[i+1].x)),int(math.Round(run[i+1].y))),c,width,s.lineJoin,s.miterLimit)}
   firstPrev:=pathPoint{run[1].x,run[1].y};firstEnd:=pathPoint{run[0].x,run[0].y}
   lastPrev:=pathPoint{run[len(run)-2].x,run[len(run)-2].y};lastEnd:=pathPoint{run[len(run)-1].x,run[len(run)-1].y}
-  drawStrokeCap(dst,image.Pt(int(math.Round(firstEnd.x)),int(math.Round(firstEnd.y))),image.Pt(int(math.Round(firstPrev.x)),int(math.Round(firstPrev.y))),c,width,s.lineCap)
-  drawStrokeCap(dst,image.Pt(int(math.Round(lastEnd.x)),int(math.Round(lastEnd.y))),image.Pt(int(math.Round(lastPrev.x)),int(math.Round(lastPrev.y))),c,width,s.lineCap)
+  if closed && run[0] == run[len(run)-1] {
+   drawStrokeJoin(dst,image.Pt(int(math.Round(lastPrev.x)),int(math.Round(lastPrev.y))),image.Pt(int(math.Round(run[0].x)),int(math.Round(run[0].y))),image.Pt(int(math.Round(run[1].x)),int(math.Round(run[1].y))),c,width,s.lineJoin,s.miterLimit)
+  } else {
+   drawStrokeCap(dst,image.Pt(int(math.Round(firstEnd.x)),int(math.Round(firstEnd.y))),image.Pt(int(math.Round(firstPrev.x)),int(math.Round(firstPrev.y))),c,width,s.lineCap)
+   drawStrokeCap(dst,image.Pt(int(math.Round(lastEnd.x)),int(math.Round(lastEnd.y))),image.Pt(int(math.Round(lastPrev.x)),int(math.Round(lastPrev.y))),c,width,s.lineCap)
+  }
  }
 }
 
