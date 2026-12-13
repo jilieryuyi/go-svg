@@ -296,3 +296,26 @@ func TestUseOfNestedSVGResolvesPercentagesInCurrentViewport(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedSVGViewBoxXMaxYMaxMeetUnderParentTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<g transform="translate(5 3)">
+			<svg x="10" y="10" width="60" height="40" viewBox="0 0 10 10" preserveAspectRatio="xMaxYMax meet">
+				<rect width="10" height="10" fill="red"/>
+			</svg>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R:255, A:255}
+	for _, point := range [][2]int{{35,13},{50,30},{74,52}} {
+		if got := img.RGBAAt(point[0], point[1]); got != red {
+			t.Errorf("aligned viewport pixel (%d,%d) = %#v, want %#v", point[0], point[1], got, red)
+		}
+	}
+	for _, point := range [][2]int{{34,30},{75,30},{50,12},{50,53}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside aligned viewport pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
