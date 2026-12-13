@@ -1869,3 +1869,27 @@ func TestSVGFilterUserSpacePercentagesUseViewBoxUnitsWhenScaled(t *testing.T) {
 		t.Fatalf("pixel outside scaled user-space filter region = %#v, want transparent", got)
 	}
 }
+
+
+func TestSVGFilterUserSpacePercentagesUseNestedViewBoxUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 24 16">
+		<svg x="0" y="0" width="24" height="16" viewBox="10 20 12 8">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="50%" y="0%" width="25%" height="100%">
+				<feOffset dx="0"/>
+			</filter></defs>
+			<rect x="12" y="21" width="8" height="4" fill="blue" filter="url(#f)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 16
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(13, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("pixel inside nested viewBox filter region = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(19, 4); got.A != 0 {
+		t.Fatalf("pixel outside nested viewBox filter region = %#v, want transparent", got)
+	}
+}
