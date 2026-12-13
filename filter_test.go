@@ -1240,7 +1240,7 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 		{
 			name: "composite operator",
 			primitive: `<feFlood flood-color="white" flood-opacity="0.5" result="mask"/><feComposite in="SourceGraphic" in2="mask" operator=" in "/>`,
-			want: color.RGBA{R: 255, A: 128},
+			want: color.RGBA{R: 128, A: 128},
 		},
 	}
 	for _, tt := range cases {
@@ -1253,14 +1253,8 @@ func TestSVGFilterBlendAndCompositeTrimEnumAttributes(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := img.RGBAAt(4, 4)
-			if tt.name == "blend mode" {
-				if got.R > 8 || got.G > 8 || got.B > 8 || got.A < 240 {
-					t.Fatalf("trimmed blend mode result = %#v, want opaque black", got)
-				}
-				return
-			}
-			if got.R < 120 || got.R > 136 || got.G != 0 || got.B != 0 || got.A < 120 || got.A > 136 {
-				t.Fatalf("trimmed composite operator result = %#v, want premultiplied half-alpha red", got)
+			if got != tt.want {
+				t.Fatalf("trimmed %s result = %#v, want %#v", tt.name, got, tt.want)
 			}
 		})
 	}
