@@ -101,6 +101,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
+		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids)
+		if regionErr != nil { release(); return regionErr }
+		clipFilterSurface(out, primitiveRegion)
 		surfaces++;releases=append(releases,release);current=out
 		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
 	}
@@ -129,6 +132,72 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  if !b.valid{return image.Rectangle{},nil};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
  if maxX<=minX||maxY<=minY{return image.Rectangle{},nil};return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(viewport),nil
 }
+// svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
+// renderer keeps full-size intermediate surfaces for predictable memory
+// accounting, then clears pixels outside this bounded rectangle.
+func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode) (image.Rectangle, error) {
+	if primitive.attrs["x"] == "" && primitive.attrs["y"] == "" && primitive.attrs["width"] == "" && primitive.attrs["height"] == "" {
+		return filterRegion, nil
+	}
+	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
+	if err != nil { return image.Rectangle{}, err }
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return image.Rectangle{}, nil }
+	targetTransform, err := nodeTransform(target)
+	if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
+	if units == "" { units = "userSpaceOnUse" }
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
+	base := m.mul(targetTransform)
+	if units == "objectBoundingBox" {
+		base = base.mul(matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+	}
+	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+	value := func(key string, fallback, axis, origin float64, position bool) (float64, error) {
+		raw := strings.TrimSpace(primitive.attrs[key])
+		if raw == "" { return fallback, nil }
+		if strings.HasSuffix(raw, "%") {
+			v, e := parseFilterNumber(strings.TrimSuffix(raw, "%"), 0)
+			if e != nil { return 0, e }
+			result := v * axis / 100
+			if units == "userSpaceOnUse" && position { result += origin }
+			return result, nil
+		}
+		return parseFilterNumber(raw, 0)
+	}
+	xFallback, yFallback, wFallback, hFallback := bounds.minX, bounds.minY, width, height
+	if units == "objectBoundingBox" { xFallback, yFallback, wFallback, hFallback = 0, 0, 1, 1 }
+	x, e := value("x", xFallback, width, bounds.minX, true); if e != nil { return image.Rectangle{}, e }
+	y, e := value("y", yFallback, height, bounds.minY, true); if e != nil { return image.Rectangle{}, e }
+	w, e := value("width", wFallback, width, 0, false); if e != nil { return image.Rectangle{}, e }
+	h, e := value("height", hFallback, height, 0, false); if e != nil { return image.Rectangle{}, e }
+	if w <= 0 || h <= 0 { return image.Rectangle{}, nil }
+	corners := [][2]float64{{x,y},{x+w,y},{x+w,y+h},{x,y+h}}
+	var b floatBounds
+	for _, point := range corners { px, py := base.point(point[0], point[1]); b.addPoint(px, py) }
+	if !b.valid { return image.Rectangle{}, nil }
+	minX := math.Max(float64(filterRegion.Min.X), b.minX)
+	minY := math.Max(float64(filterRegion.Min.Y), b.minY)
+	maxX := math.Min(float64(filterRegion.Max.X), b.maxX)
+	maxY := math.Min(float64(filterRegion.Max.Y), b.maxY)
+	if maxX <= minX || maxY <= minY { return image.Rectangle{}, nil }
+	return image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(viewport), nil
+}
+
+func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
+	if surface == nil { return }
+	region = region.Intersect(surface.Bounds())
+	bounds := surface.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if image.Pt(x, y).In(region) { continue }
+			i := surface.PixOffset(x, y)
+			surface.Pix[i], surface.Pix[i+1], surface.Pix[i+2], surface.Pix[i+3] = 0, 0, 0, 0
+		}
+	}
+}
+
 func parseFilterNumber(raw string,fallback float64)(float64,error){
 	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
