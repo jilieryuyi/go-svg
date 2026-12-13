@@ -235,3 +235,32 @@ func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
 		t.Fatalf("interpolated pixel is not premultiplied: %#v", got)
 	}
 }
+
+
+func TestFilterColorInterpolationResolution(t *testing.T) {
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		filter    *svgNode
+		want      string
+		wantErr   bool
+	}{
+		{name: "SVG default is linearRGB", want: "linearRGB"},
+		{name: "filter level sRGB", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "primitive overrides filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "linearRGB"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "linearRGB"},
+		{name: "inherit falls back to filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "inherit"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "invalid primitive value", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+		{name: "invalid filter value", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := filterColorInterpolation(test.primitive, test.filter)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("filterColorInterpolation() error = %v, wantErr %v", err, test.wantErr)
+			}
+			if err == nil && got != test.want {
+				t.Fatalf("filterColorInterpolation() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
