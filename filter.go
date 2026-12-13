@@ -20,7 +20,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids,budget.viewportWidth,budget.viewportHeight,budget.viewportOriginX,budget.viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
+	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+	viewportOriginX, viewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+	if n.name == "svg" {
+		parentWidth, parentHeight := viewportWidth, viewportHeight
+		if parentWidth <= 0 || parentHeight <= 0 {
+			parentWidth, parentHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentWidth, parentHeight)
+		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		if viewBoxErr != nil { return viewBoxErr }
+		viewportOriginX, viewportOriginY = 0, 0
+		if hasViewBox {
+			viewportWidth, viewportHeight = viewBoxWidth, viewBoxHeight
+			viewportOriginX, viewportOriginY = viewBoxX, viewBoxY
+		}
+	}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,m,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
