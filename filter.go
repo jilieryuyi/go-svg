@@ -59,6 +59,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
 			tmp,releaseTmp,e:=budget.allocate(dst.Bounds());if e!=nil{release();return e}
 			gaussianBlurRGBA(out,tmp,in1,sx,sy);releaseTmp()
+		case "feColorMatrix":
+			mode := strings.TrimSpace(p.attrs["type"])
+			if mode == "" { mode = "matrix" }
+			values, e := parseColorMatrixValues(mode, p.attrs["values"])
+			if e != nil { return e }
+			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			applyColorMatrix(out, in1, mode, values)
 		case "feOffset":
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
@@ -195,6 +202,89 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 			if image.Pt(x, y).In(region) { continue }
 			i := surface.PixOffset(x, y)
 			surface.Pix[i], surface.Pix[i+1], surface.Pix[i+2], surface.Pix[i+3] = 0, 0, 0, 0
+		}
+	}
+}
+
+
+// parseColorMatrixValues validates the parameters for the SVG feColorMatrix
+// primitive. Values are kept as floats until pixel processing to avoid
+// repeated quantization.
+func parseColorMatrixValues(mode, raw string) ([]float64, error) {
+	fields := strings.Fields(strings.ReplaceAll(strings.TrimSpace(raw), ",", " "))
+	values := make([]float64, len(fields))
+	for i, field := range fields {
+		v, err := parseFilterNumber(field, 0)
+		if err != nil { return nil, err }
+		if math.Abs(v) > 16 { return nil, fmt.Errorf("SVG feColorMatrix value exceeds limit") }
+		values[i] = v
+	}
+	switch mode {
+	case "matrix":
+		if len(values) == 0 {
+			values = []float64{1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0}
+		} else if len(values) != 20 {
+			return nil, fmt.Errorf("SVG feColorMatrix type=matrix requires 20 values")
+		}
+	case "saturate", "hueRotate":
+		if len(values) == 0 { values = []float64{1}; if mode == "hueRotate" { values[0] = 0 } }
+		if len(values) != 1 { return nil, fmt.Errorf("SVG feColorMatrix type=%s requires one value", mode) }
+	case "luminanceToAlpha":
+		if len(values) != 0 { return nil, fmt.Errorf("SVG feColorMatrix type=luminanceToAlpha does not accept values") }
+	default:
+		return nil, fmt.Errorf("unsupported SVG feColorMatrix type %q", mode)
+	}
+	return values, nil
+}
+
+func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
+	b := src.Bounds()
+	var matrix [20]float64
+	switch mode {
+	case "matrix":
+		copy(matrix[:], values)
+	case "saturate":
+		s := values[0]
+		matrix = [20]float64{
+			0.213+0.787*s, 0.715-0.715*s, 0.072-0.072*s, 0, 0,
+			0.213-0.213*s, 0.715+0.285*s, 0.072-0.072*s, 0, 0,
+			0.213-0.213*s, 0.715-0.715*s, 0.072+0.928*s, 0, 0,
+			0, 0, 0, 1, 0,
+		}
+	case "hueRotate":
+		radians := math.Mod(values[0], 360) * math.Pi / 180
+		cos, sin := math.Cos(radians), math.Sin(radians)
+		matrix = [20]float64{
+			0.213+cos*0.787-sin*0.213, 0.715-cos*0.715-sin*0.715, 0.072-cos*0.072+sin*0.928, 0, 0,
+			0.213-cos*0.213+sin*0.143, 0.715+cos*0.285+sin*0.140, 0.072-cos*0.072-sin*0.283, 0, 0,
+			0.213-cos*0.213-sin*0.787, 0.715-cos*0.715+sin*0.715, 0.072+cos*0.928+sin*0.072, 0, 0,
+			0, 0, 0, 1, 0,
+		}
+	case "luminanceToAlpha":
+		matrix = [20]float64{
+			0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0,
+			0.2125,0.7154,0.0721,0,0,
+		}
+	}
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			si, di := src.PixOffset(x,y), dst.PixOffset(x,y)
+			a := float64(src.Pix[si+3]) / 255
+			var in [5]float64
+			if a > 0 {
+				in[0] = math.Min(1, float64(src.Pix[si])/255/a)
+				in[1] = math.Min(1, float64(src.Pix[si+1])/255/a)
+				in[2] = math.Min(1, float64(src.Pix[si+2])/255/a)
+			}
+			in[3], in[4] = a, 1
+			var out [4]float64
+			for row := 0; row < 4; row++ {
+				for col := 0; col < 5; col++ { out[row] += matrix[row*5+col] * in[col] }
+				out[row] = math.Max(0, math.Min(1, out[row]))
+			}
+			alpha := out[3]
+			for ch := 0; ch < 3; ch++ { dst.Pix[di+ch] = filterByte(out[ch]*alpha*255) }
+			dst.Pix[di+3] = filterByte(alpha*255)
 		}
 	}
 }
