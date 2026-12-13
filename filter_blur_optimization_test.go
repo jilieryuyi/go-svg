@@ -372,3 +372,27 @@ func TestMorphologyRGBAAgainstRectangularReference(t *testing.T) {
 		}
 	}
 }
+
+
+func TestMorphologyLineHandlesExtremeRadius(t *testing.T) {
+	src := []uint8{9, 2, 7, 4}
+	dst := make([]uint8, len(src))
+	deque := make([]int, len(src))
+	maxInt := int(^uint(0) >> 1)
+
+	for _, radius := range []int{len(src), len(src) + 1, maxInt} {
+		morphologyLineWithDeque(dst, src, radius, true, deque)
+		for i, got := range dst {
+			if got != 9 {
+				t.Fatalf("dilation radius=%d index=%d: got %d, want global maximum 9", radius, i, got)
+			}
+		}
+
+		morphologyLineWithDeque(dst, src, radius, false, deque)
+		for i, got := range dst {
+			if got != 0 {
+				t.Fatalf("erosion radius=%d index=%d: got %d, want transparent boundary value 0", radius, i, got)
+			}
+		}
+	}
+}
