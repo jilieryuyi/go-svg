@@ -1388,11 +1388,20 @@ func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
 	}
 }
 
-func offsetRGBA(dst,src *image.RGBA,dx,dy int){
-	// Destination and source surfaces may have different origins or sizes.
-	// Iterate only the shared coordinate region before applying the offset.
-	b:=dst.Bounds().Intersect(src.Bounds())
-	for y:=b.Min.Y;y<b.Max.Y;y++{sy:=y-dy;if sy<src.Bounds().Min.Y||sy>=src.Bounds().Max.Y{continue};for x:=b.Min.X;x<b.Max.X;x++{sx:=x-dx;if sx<src.Bounds().Min.X||sx>=src.Bounds().Max.X{continue};si,di:=src.PixOffset(sx,sy),dst.PixOffset(x,y);copy(dst.Pix[di:di+4],src.Pix[si:si+4])}}
+func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
+	// Iterate destination coordinates: the offset can move valid source pixels
+	// outside the source's original coordinate rectangle.
+	dstBounds, srcBounds := dst.Bounds(), src.Bounds()
+	for y := dstBounds.Min.Y; y < dstBounds.Max.Y; y++ {
+		sy := y - dy
+		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y { continue }
+		for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
+			sx := x - dx
+			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X { continue }
+			si, di := src.PixOffset(sx, sy), dst.PixOffset(x, y)
+			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
+		}
+	}
 }
  
 // offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
