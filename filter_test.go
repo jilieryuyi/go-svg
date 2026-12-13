@@ -156,3 +156,25 @@ func TestSVGFilterMergeComposesNamedResultsInOrder(t *testing.T) {
 	got:=img.RGBAAt(4,4)
 	if got.R<115||got.R>140||got.B<115||got.B>140||got.A<240{t.Fatalf("merge result = %#v, want opaque red/blue mix",got)}
 }
+
+func TestSVGFilterSourceAlphaCanBeUsedAsPrimitiveInput(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feComposite in="SourceGraphic" in2="SourceAlpha" operator="in"/></filter></defs>
+		<rect width="8" height="8" fill="red" opacity="0.5" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.R<240||got.A<55||got.A>75{t.Fatalf("SourceAlpha composite = %#v, want red at roughly quarter alpha",got)}
+}
+
+func TestSVGFilterReleasesSourceWhenPrimitiveInputFails(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,2,2))
+	filter:=&svgNode{name:"filter",attrs:map[string]string{"id":"f"},children:[]*svgNode{{name:"feOffset",attrs:map[string]string{"in":"missing","dx":"1"}}}}
+	node:=&svgNode{name:"rect",attrs:map[string]string{"width":"2","height":"2","fill":"red"}}
+	budget:=&temporarySurfaceBudget{}
+	parent:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	err:=applySVGFilter(dst,node,parent,identity(),nil,nil,map[string]*svgNode{"f":filter},make(map[string]bool),make(map[string]bool),budget,"f")
+	if err==nil{t.Fatal("unresolved input should fail")}
+	if budget.usedPixels!=0{t.Fatalf("temporary budget leaked %d pixels after filter error",budget.usedPixels)}
+}
