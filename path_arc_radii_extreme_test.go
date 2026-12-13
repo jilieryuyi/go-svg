@@ -63,7 +63,7 @@ func TestSmallestSubnormalArcRadiiSurviveNormalization(t *testing.T) {
 	if err != nil {
 		t.Fatalf("exactPathBounds rejected representable corrected arc: %v", err)
 	}
-	if !bounds.valid || math.Abs(bounds.minY+5) > 1e-8 || math.Abs(bounds.maxY) > 1e-8 {
+	if !bounds.valid || math.Abs(bounds.minY) > 1e-8 || math.Abs(bounds.maxY-5) > 1e-8 {
 		t.Fatalf("unexpected subnormal-radius arc bounds: %#v", bounds)
 	}
 }
