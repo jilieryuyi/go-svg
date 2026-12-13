@@ -41,7 +41,7 @@ func TestSVGFilterPrimitivesChainInDocumentOrder(t *testing.T) {
 
 func TestSVGFilterRejectsUnsupportedPrimitives(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-		<defs><filter id="f"><feFlood flood-color="red"/></filter></defs>
+		<defs><filter id="f"><feBlend mode="multiply"/></filter></defs>
 		<rect width="8" height="8" filter="url(#f)"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
@@ -64,4 +64,15 @@ func TestSVGFilterRejectsUnboundedBlurDeviation(t *testing.T) {
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	if _,err:=Render(src,opts);err==nil{t.Fatal("blur deviation above the configured bound should be rejected")}
+}
+
+func TestSVGFilterFloodCreatesConfiguredColorAndOpacity(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feFlood flood-color="#00ff00" flood-opacity="0.5"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=img.RGBAAt(4,4)
+	if got.G<240||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want green with about 50%% alpha",got)}
 }
