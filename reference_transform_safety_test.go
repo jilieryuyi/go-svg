@@ -26,7 +26,7 @@ func TestClipPathTransformRejectsCompositionOverflow(t *testing.T) {
 
 func TestMaskTransformRejectsCompositionOverflow(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
-	<defs><mask id="mask" maskContentUnits="userSpaceOnUse" transform="translate(1e308 0)"><rect width="1" height="1" fill="white"/></mask></defs>
+	<defs><mask id="mask" maskUnits="userSpaceOnUse" x="-1e308" y="0" width="1" height="1" maskContentUnits="userSpaceOnUse" transform="translate(1e308 0)"><rect width="1" height="1" fill="white"/></mask></defs>
 	<g transform="translate(1e308 0)"><rect width="1" height="1" fill="red" mask="url(#mask)"/></g>
 	</svg>`)
 	_, err := Render(src, Options{Width: 10, Height: 10})
