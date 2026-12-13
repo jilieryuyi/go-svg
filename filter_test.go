@@ -1325,3 +1325,57 @@ func TestSampleFilterBilinearKeepsPartialEdgeCoverage(t *testing.T) {
 		t.Fatalf("half-pixel edge sample = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestSVGFilterDropShadowRendersOffsetShadowAndSource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feDropShadow dx="2" dy="0" stdDeviation="0" flood-color="black"/></filter></defs><rect x="2" y="3" width="2" height="2" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 10
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+
+	if got, want := img.RGBAAt(2, 3), (color.RGBA{R:255, A:255}); got != want {
+		t.Fatalf("source pixel = %#v, want %#v", got, want)
+	}
+	if got, want := img.RGBAAt(4, 3), (color.RGBA{A:255}); got != want {
+		t.Fatalf("drop shadow pixel = %#v, want %#v", got, want)
+	}
+}
+
+func TestSVGFilterDropShadowSupportsBlurAndFloodOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f"><feDropShadow dx="1" dy="1" stdDeviation="1" flood-color="blue" flood-opacity="0.5"/></filter></defs><rect x="4" y="4" width="2" height="2" fill="white" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 12
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+
+	found := false
+	for y := 5; y < 9; y++ {
+		for x := 5; x < 9; x++ {
+			pixel := img.RGBAAt(x, y)
+			if pixel.B > 0 && pixel.A > 0 && pixel.R == 0 && pixel.G == 0 && pixel.A <= 128 {
+				found = true
+			}
+		}
+	}
+	if !found { t.Fatal("expected a partially transparent blue blurred shadow") }
+}
+
+func TestSVGFilterDropShadowRejectsInvalidParameters(t *testing.T) {
+	cases := []string{
+		`<feDropShadow dx="NaN"/>`,
+		`<feDropShadow stdDeviation="-1"/>`,
+		`<feDropShadow flood-opacity="1.5"/>`,
+		`<feDropShadow flood-color="not-a-color"/>`,
+	}
+	for _, primitive := range cases {
+		t.Run(primitive, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">` + primitive + `</filter></defs><rect width="4" height="4" fill="red" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			if _, err := Render(src, opts); err == nil {
+				t.Fatal("invalid feDropShadow parameters should fail")
+			}
+		})
+	}
+}
