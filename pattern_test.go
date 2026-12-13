@@ -172,3 +172,23 @@ func TestPatternHrefCycleDoesNotRecurse(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if got := img.RGBAAt(2,2); got.A != 0 { t.Fatalf("cyclic pattern reference unexpectedly painted: %#v", got) }
 }
+
+func TestPatternHrefInheritsThroughDescriptiveOnlyChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<pattern id="derived" href="#base"><title>Derived pattern</title></pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(0,2); got.R < 240 || got.A < 240 {
+		t.Fatalf("descriptive-only pattern children blocked inherited content: %#v", got)
+	}
+	if got := img.RGBAAt(3,2); got.A != 0 {
+		t.Fatalf("inherited transparent tile area lost: %#v", got)
+	}
+}
