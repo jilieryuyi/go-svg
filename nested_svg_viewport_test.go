@@ -36,3 +36,16 @@ func TestNestedSVGWithoutViewBoxTranslatesChildren(t *testing.T) {
 		t.Fatalf("untranslated pixel = %#v, want transparent", got)
 	}
 }
+
+func TestNestedSVGClipsOverflowingChildrenToViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+		<svg x="10" y="10" width="10" height="10"><rect x="-5" y="-5" width="20" height="20" fill="red"/></svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 50, Height: 50})
+	if err != nil { t.Fatal(err) }
+	red := color.RGBA{R:255,A:255}
+	if got:=img.RGBAAt(12,12); got!=red { t.Fatalf("inside viewport = %#v, want %#v",got,red) }
+	for _,p:=range [][2]int{{7,12},{20,12},{12,7},{12,20}} {
+		if got:=img.RGBAAt(p[0],p[1]); got!=(color.RGBA{}) { t.Errorf("pixel outside viewport (%d,%d) = %#v, want transparent",p[0],p[1],got) }
+	}
+}

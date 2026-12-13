@@ -1144,15 +1144,45 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
-		if opacity<1 {
+		_, hasWidth := n.attrs["width"]
+		_, hasHeight := n.attrs["height"]
+		clipViewport := n.name=="svg" && hasWidth && hasHeight
+		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
-			compositeOpacity(dst,layer,opacity)
+			if clipViewport {
+				clipTransform:=m
+				if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
+					local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+					clipTransform,err=multiplyFiniteMatrices(clipTransform,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+				}
+				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0),opacity);err!=nil{return err}
+			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
 	}
 	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+}
+
+// compositeNestedSVGViewport clips a nested SVG surface to its viewport in the
+// parent user coordinate system before compositing it onto the destination.
+func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, width, height, opacity float64) error {
+	if width <= 0 || height <= 0 || opacity <= 0 { return nil }
+	det := transform.a*transform.d - transform.b*transform.c
+	if !finiteMatrixValue(det) || det == 0 { return nil }
+	for py:=dst.Bounds().Min.Y; py<dst.Bounds().Max.Y; py++ {
+		for px:=dst.Bounds().Min.X; px<dst.Bounds().Max.X; px++ {
+			sx, sy := float64(px)+0.5-transform.e, float64(py)+0.5-transform.f
+			ux := (transform.d*sx-transform.c*sy)/det
+			uy := (-transform.b*sx+transform.a*sy)/det
+			if ux < x || ux >= x+width || uy < y || uy >= y+height { continue }
+			i:=layer.PixOffset(px,py); a:=layer.Pix[i+3]; if a==0 { continue }
+			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
+			blend(dst,px,py,c)
+		}
+	}
+	return nil
 }
 
 func compositeMasked(dst,layer,mask *image.RGBA) {
