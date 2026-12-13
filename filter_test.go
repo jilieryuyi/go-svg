@@ -2,6 +2,8 @@ package svg2image
 
 import (
 	"bytes"
+	"encoding/base64"
+	"image/png"
 	"errors"
 	"image"
 	"image/color"
@@ -523,5 +525,30 @@ func TestSVGFilterImageRejectsExternalAndMissingReferences(t *testing.T) {
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feImage href="`+href+`"/></filter></defs><rect width="8" height="8" filter="url(#f)"/></svg>`)
 		opts:=DefaultOptions();opts.Width,opts.Height=8,8
 		if _,err:=Render(src,opts);err==nil{t.Fatalf("expected feImage href %q to be rejected",href)}
+	}
+}
+
+
+func TestSVGFilterImageDecodesPNGDataURI(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture:=image.NewRGBA(image.Rect(0,0,2,2))
+	fixture.Set(0,0,color.RGBA{R:255,A:255})
+	fixture.Set(1,0,color.RGBA{G:255,A:255})
+	fixture.Set(0,1,color.RGBA{B:255,A:255})
+	fixture.Set(1,1,color.RGBA{R:255,G:255,B:255,A:255})
+	if err:=png.Encode(&encoded,fixture);err!=nil{t.Fatal(err)}
+	href:="data:image/png;base64,"+base64.StdEncoding.EncodeToString(encoded.Bytes())
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feImage href="`+href+`"/></filter></defs><rect width="8" height="8" filter="url(#f)"/></svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,8
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	if got:=img.RGBAAt(1,1);got.R<240||got.A<240{t.Fatalf("expected red decoded pixel, got %#v",got)}
+	if got:=img.RGBAAt(6,1);got.G<240||got.A<240{t.Fatalf("expected green scaled pixel, got %#v",got)}
+}
+
+func TestSVGFilterImageRejectsUnsupportedDataURIs(t *testing.T) {
+	for _,href:=range []string{"data:image/svg+xml;base64,PHN2Zy8+","data:image/png,not-base64","data:image/png;base64,%%%"} {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feImage href="`+href+`"/></filter></defs><rect width="8" height="8" filter="url(#f)"/></svg>`)
+		opts:=DefaultOptions();opts.Width,opts.Height=8,8
+		if _,err:=Render(src,opts);err==nil{t.Fatalf("expected data URI %q to be rejected",href)}
 	}
 }
