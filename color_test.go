@@ -47,3 +47,38 @@ func TestParseExtendedCSSNamedColors(t *testing.T) {
 	}
 	for input,want:=range tests {t.Run(input,func(t *testing.T){got:=color.NRGBAModel.Convert(parseColor(input)).(color.NRGBA);if got!=want{t.Fatalf("parseColor(%q)=%#v want %#v",input,got,want)}})}
 }
+
+func TestParseCSSHWBColors(t *testing.T) {
+	tests := []struct {
+		name string
+		input string
+		want color.NRGBA
+	}{
+		{"pure red", "hwb(0 0% 0%)", color.NRGBA{R:255,A:255}},
+		{"half white red", "hwb(0 50% 0%)", color.NRGBA{R:255,G:128,B:128,A:255}},
+		{"green with white and black", "hwb(120 20% 30% / 50%)", color.NRGBA{R:51,G:179,B:51,A:128}},
+		{"normalized gray", "hwb(240 60% 60%)", color.NRGBA{R:128,G:128,B:128,A:255}},
+		{"wrapped hue", "hwb(-240deg 0% 0%)", color.NRGBA{R:0,G:255,B:0,A:255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := parseColor(tt.input)
+			if got == nil { t.Fatalf("parseColor(%q) returned nil", tt.input) }
+			actual := color.NRGBAModel.Convert(got).(color.NRGBA)
+			if actual != tt.want { t.Fatalf("parseColor(%q) = %#v, want %#v", tt.input, actual, tt.want) }
+		})
+	}
+}
+
+func TestParseCSSHWBRejectsMalformedValues(t *testing.T) {
+	for _, input := range []string{
+		"hwb(0 20 30%)",
+		"hwb(0 20% 30% 40%)",
+		"hwb(NaN 0% 0%)",
+		"hwb(0 0% 0% / NaN)",
+	} {
+		if got := parseColor(input); got != nil {
+			t.Errorf("parseColor(%q) = %#v, want nil", input, got)
+		}
+	}
+}
