@@ -277,7 +277,7 @@ func arcToPoints(start,end pathPoint,rx,ry,rotation float64,largeArc,sweep bool,
  radius:=math.Max(rx,ry)
  maxAngle:=math.Pi/8
  if radius>tolerance { ratio:=math.Max(-1,math.Min(1,1-tolerance/radius));maxAngle=2*math.Acos(ratio) }
- if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0)||maxAngle<=0{return nil,fmt.Errorf("invalid arc geometry")}
+ if math.IsNaN(maxAngle)||math.IsInf(maxAngle,0){return nil,fmt.Errorf("invalid arc geometry")};if maxAngle<=0{return nil,ErrDocumentTooComplex}
  requiredSteps:=math.Ceil(math.Abs(delta)/maxAngle)
  if math.IsNaN(requiredSteps)||math.IsInf(requiredSteps,0)||requiredSteps>4096||requiredSteps>float64(maxPoints){return nil,ErrDocumentTooComplex}
  steps:=int(requiredSteps);if steps<1{steps=1}
