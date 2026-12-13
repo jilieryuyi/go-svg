@@ -198,6 +198,18 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		i+=count
 		pointsBefore:=0
 		if current!=nil && op!='M' { pointsBefore=len(current.points) }
+		// Reject line segments before appending so the parser never allocates
+		// a point beyond the aggregate path budget, including after closepath
+		// when a new implicit subpath must first restore the current point.
+		if op == 'L' || op == 'H' || op == 'V' {
+			additional := 1
+			if current == nil {
+				additional++
+			}
+			if additional > maxSVGPathPoints-pointCount {
+				return nil, ErrDocumentTooComplex
+			}
+		}
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
