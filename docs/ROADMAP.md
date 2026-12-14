@@ -917,7 +917,16 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 
 #### Next focused increment
 
-1. Audit `primitiveUnits="userSpaceOnUse"` subregion percentages: the current primitive-region resolver uses target bounds as the percentage axis and adds target bounds minima to x/y. Verify the percentage basis and defaults against Filter Effects Level 1 before changing it.
-2. Add rendered filter-region clipping coverage with nested non-zero viewBox and transformed target geometry.
-3. Run focused filter/Pattern/mask tests, then `go test ./...` and `go vet ./...` in a checkout-capable Go environment.
-4. Compare the filter fixtures with an independent SVG renderer and retain Pattern Phase 1 as open until its runtime/reference evidence is complete.
+1. Audit explicit `primitiveUnits="userSpaceOnUse"` subregion percentages. The current resolver derives percentage axes from target bounds and adds target minima to x/y; compare this with the active user coordinate system and viewport percentage rules before changing it.
+2. Rework primitive subregion defaults against Filter Effects Level 1 §9.4: normally use the union of referenced input subregions; for standard inputs and `feTile`, the specification defines the special 0%/0%/100%/100% default relative to the filter region. Do not treat target geometry bounds as a universal default.
+3. Add rendered filter-region clipping coverage with nested non-zero viewBox and transformed target geometry.
+4. Run focused filter/Pattern/mask tests, then `go test ./...` and `go vet ./...` in a checkout-capable Go environment.
+5. Compare the filter fixtures with an independent SVG renderer and retain Pattern Phase 1 as open until its runtime/reference evidence is complete.
+
+
+### Filter primitive subregion specification follow-up (2026-12-15)
+
+- Filter Effects Level 1 §9.4 specifies that primitive x/y/width/height default to the union of the subregions of referenced inputs. For primitives with no referenced inputs, standard inputs, and `feTile`, the special default is 0%/0%/100%/100% relative to the filter region.
+- The current implementation's fallback to target geometry bounds is therefore not a generally valid default model. This requires input-graph-aware resolution, not a simple viewport percentage substitution.
+- Explicit userSpaceOnUse primitive percentages also need review against the active referencing user coordinate system. Current code derives their axes from target bounds and adds target minima to positional values; do not change until a focused test matrix covers standard inputs, named results, and objectBoundingBox behavior.
+- Source changes for this follow-up are intentionally deferred; only the specification-backed task has been recorded.
