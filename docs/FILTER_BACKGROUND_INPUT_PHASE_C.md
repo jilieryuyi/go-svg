@@ -625,8 +625,6 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
 | Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry and BackgroundAlpha marks/gaps; runtime pending |
 | Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry and final-location BackgroundAlpha samples; runtime pending |
-| Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry, BackgroundAlpha marks/gaps covered; runtime pending |
-| Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry, final-location BackgroundAlpha samples covered; runtime pending |
 
 
 
