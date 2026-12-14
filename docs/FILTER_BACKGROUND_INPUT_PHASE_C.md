@@ -311,3 +311,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add an SVG-level regression where a nested SVG establishes its own `enable-background:new` scope, renders a masked child, and is followed by an ancestor-scope Filter that consumes `BackgroundAlpha`.
 - Verify the ancestor observes only the completed nested SVG's masked composited contribution: mask-definition painting and the nested scope's temporary backdrop must not leak into or replace the caller's snapshot.
 - Sample both the visible masked area and the nested viewport area excluded by the Mask, checking the ancestor Filter receives the expected alpha in each. This extends the existing low-level mask-clone scope-restoration test with end-to-end nested-SVG snapshot evidence. Runtime execution remains an acceptance gate.
+
+
+### C3 next increment — three-stage sibling Filters must consume refreshed BackgroundAlpha and BackgroundImage (2026-12-15)
+
+- Add an SVG-level three-sibling chain under one `enable-background:new` scope: the first Filter consumes `BackgroundAlpha`, the second distinct Filter consumes `BackgroundImage`, and the third Filter consumes `BackgroundAlpha` again.
+- Each filtered sibling must publish its completed composited result before the next sibling captures its backdrop. Assert the final accumulated alpha so a stale snapshot at either transition produces a distinguishable result.
+- Keep the Filter primitives and source opacities simple and deterministic. This extends existing two-stage sequential coverage to alternating inputs across three updates; runtime execution remains an acceptance gate.
