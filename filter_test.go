@@ -2174,3 +2174,30 @@ func TestSVGFilterImageDecodeRejectsNilTemporaryPixelBudget(t *testing.T) {
 		t.Fatal("decode returned release callback for nil budget")
 	}
 }
+
+
+func TestSVGFilterImageDecodeReleasesTemporaryPixelsAfterDecodeFailure(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	// Keep the PNG signature and IHDR so DecodeConfig succeeds, but omit
+	// image data so the full decoder fails after the budget has been reserved.
+	truncated := encoded.Bytes()[:33]
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(truncated)
+	budget := &temporarySurfaceBudget{}
+
+	img, release, err := decodeFilterImageDataURI(href, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decoded truncated image %v without an error", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode returned image %v or release callback %v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after failed decode = %d, want 0", budget.usedPixels)
+	}
+}
