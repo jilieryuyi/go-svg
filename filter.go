@@ -473,7 +473,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			tileFilterSurface(out, in1)
+			tileFilterSurface(out, in1, currentRegion)
 		case "feDisplacementMap":
 			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
@@ -1349,45 +1349,29 @@ func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image
 	}
 	return img, release, nil
 }
-func tileFilterSurface(dst, src *image.RGBA) {
-	sourceBounds := src.Bounds()
-	// The source subregion is the non-transparent extent of the input. Keep
-	// transparent pixels inside that extent so holes and spacing are tiled.
-	minX, minY := sourceBounds.Max.X, sourceBounds.Max.Y
-	maxX, maxY := sourceBounds.Min.X, sourceBounds.Min.Y
-	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
-		row := src.PixOffset(sourceBounds.Min.X, y)
-		for x, offset := sourceBounds.Min.X, row; x < sourceBounds.Max.X; x, offset = x+1, offset+4 {
-			if src.Pix[offset+3] != 0 {
-				if x < minX { minX = x }
-				if y < minY { minY = y }
-				if x+1 > maxX { maxX = x+1 }
-				if y+1 > maxY { maxY = y+1 }
-			}
-		}
-	}
-	if maxX <= minX || maxY <= minY {
-		for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
-			offset := dst.PixOffset(dst.Bounds().Min.X, y)
-			clear(dst.Pix[offset:offset+dst.Bounds().Dx()*4])
-		}
-		return
-	}
-
-	tileWidth, tileHeight := maxX-minX, maxY-minY
-	destBounds := dst.Bounds()
-	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
-		sourceY := minY + ((y-minY)%tileHeight+tileHeight)%tileHeight
-		x := destBounds.Min.X
-		for x < destBounds.Max.X {
-			phase := ((x-minX)%tileWidth + tileWidth) % tileWidth
-			count := min(tileWidth-phase, destBounds.Max.X-x)
-			sourceOffset := src.PixOffset(minX+phase, sourceY)
-			destOffset := dst.PixOffset(x, y)
-			copy(dst.Pix[destOffset:destOffset+count*4], src.Pix[sourceOffset:sourceOffset+count*4])
-			x += count
-		}
-	}
+func tileFilterSurface(dst, src *image.RGBA, sourceRegion image.Rectangle) {
+ sourceRegion = sourceRegion.Intersect(src.Bounds())
+ if sourceRegion.Empty() {
+  for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+   offset := dst.PixOffset(dst.Bounds().Min.X, y)
+   clear(dst.Pix[offset:offset+dst.Bounds().Dx()*4])
+  }
+  return
+ }
+ tileWidth, tileHeight := sourceRegion.Dx(), sourceRegion.Dy()
+ destBounds := dst.Bounds()
+ for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+  sourceY := sourceRegion.Min.Y + ((y-sourceRegion.Min.Y)%tileHeight+tileHeight)%tileHeight
+  x := destBounds.Min.X
+  for x < destBounds.Max.X {
+   phase := ((x-sourceRegion.Min.X)%tileWidth + tileWidth) % tileWidth
+   count := min(tileWidth-phase, destBounds.Max.X-x)
+   sourceOffset := src.PixOffset(sourceRegion.Min.X+phase, sourceY)
+   destOffset := dst.PixOffset(x, y)
+   copy(dst.Pix[destOffset:destOffset+count*4], src.Pix[sourceOffset:sourceOffset+count*4])
+   x += count
+  }
+ }
 }
 
 func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
