@@ -50,10 +50,10 @@ func TestConvolveMatrixKernelUnitLengthChangesSampleSpacing(t *testing.T) {
 	}
 	dst := image.NewRGBA(src.Bounds())
 	convolveMatrixRGBAWithUnitLength(
-		dst, src, []float64{1, 0}, 2, 1, 1, 0, 0, 0, "none", false,
+		dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, "none", false,
 		matrix{a: 2, d: 1}, matrix{c: 0, b: 0},
 	)
-	for x, want := range []uint8{10, 40, 50, 0, 0} {
+	for x, want := range []uint8{30, 40, 50, 0, 0} {
 		got := dst.RGBAAt(x, 0)
 		if got.R != want || got.A != want && want == 0 {
 			t.Errorf("pixel x=%d = %#v, want red=%d", x, got, want)
