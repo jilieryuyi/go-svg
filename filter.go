@@ -1510,17 +1510,57 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	}
 	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
-	raw:=strings.TrimSpace(node.attrs["kernelMatrix"]);if raw==""{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")}
-	// A comma separates non-empty number groups. Do not let Fields hide
-	// leading, trailing, or repeated commas in an otherwise valid kernel.
-	for _, group := range strings.Split(raw, ",") {
-		if strings.TrimSpace(group) == "" {
-			return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
+	raw := strings.TrimSpace(node.attrs["kernelMatrix"])
+	if raw == "" {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")
+	}
+	// SVG number lists may omit comma-wsp when the next number starts with
+	// a sign. Parse each number lexically instead of using Fields, so values
+	// such as "1-1" and "1e-2+3" are split without confusing exponent signs.
+	kernel := make([]float64, 0, columns*rows)
+	for offset := 0; offset < len(raw); {
+		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			offset++
+		}
+		if offset == len(raw) || raw[offset] == ',' {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
+		}
+		value, end, parseErr := parseSVGNumberAt(raw, offset)
+		if parseErr != nil {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix number")
+		}
+		if math.Abs(value) > 16 {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")
+		}
+		kernel = append(kernel, value)
+		offset = end
+		whitespaceStart := offset
+		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			offset++
+		}
+		hasWhitespace := offset > whitespaceStart
+		if offset < len(raw) && raw[offset] == ',' {
+			offset++
+			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+				offset++
+			}
+			if offset == len(raw) || raw[offset] == ',' {
+				return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
+			}
+		} else if offset < len(raw) && !hasWhitespace && raw[offset] != '+' && raw[offset] != '-' {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix separator")
+		}
+		if len(kernel) > columns*rows {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix has too many values")
 		}
 	}
-	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
-	kernel:=make([]float64,len(fields));sum:=0.0
-	for i,field:=range fields{kernel[i],err=parseConvolveMatrixNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i]}
+	if len(kernel) != columns*rows {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values", columns*rows)
+	}
+	sum := 0.0
+	for _, value := range kernel {
+		sum += value
+	}
 	divisor,err:=parseConvolveMatrixNumber(node.attrs["divisor"],sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
 	bias,err:=parseConvolveMatrixNumber(node.attrs["bias"],0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	parseTarget:=func(key string,fallback,limit int)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{return fallback,nil};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
