@@ -187,3 +187,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `FuzzResolvePatternDefinitionTerminatesAndCleansVisiting`. It constructs bounded local Pattern-reference graphs from fuzz input, including self-cycles, multi-node cycles, chains, and converging/cross-linked graphs.
 - The target verifies that resolution always returns a consistent success/result pair, that the recursion guard's visiting set is empty after both success and failure, and that repeating resolution with the same visiting map produces the same outcome. Input graph size is bounded by twice the configured SVG reference depth.
 - This complements deterministic exact-depth and invalid-intermediate-reference tests. The fuzz target is committed but not executed here; run `go test .` for seed execution and `go test . -run=^$ -fuzz=FuzzResolvePatternDefinitionTerminatesAndCleansVisiting` with Go 1.27. It does not close the Pattern acceptance gate.
+
+
+### Pattern viewBox separator validation (2026-12-14)
+
+- Hardened the Pattern `viewBox` number-list parser to reject empty comma-separated components before whitespace normalization. Previously, normalization through `strings.Fields` could silently accept malformed leading, trailing, doubled, or whitespace-separated repeated commas.
+- Added regression cases for malformed separators and valid comma-wsp forms (including mixed whitespace). Numeric overflow and finite-matrix checks remain in place.
+- The implementation and regression tests are committed directly to `main`; execution is pending the required Go 1.27 toolchain. No test pass is claimed.
