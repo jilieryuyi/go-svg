@@ -770,6 +770,14 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			return nil, nil
 		}
 	}
+	// Keep ownership until the completed tile is returned to buildPatterns.
+	// This also releases the reservation if rendering a child panics.
+	transferred := false
+	defer func() {
+		if !transferred && release != nil {
+			release()
+		}
+	}()
 	p := &svgPattern{
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
@@ -784,7 +792,6 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
 		if err != nil {
-			if release != nil { release() }
 			return nil, nil
 		}
 		p.transform = m
@@ -796,7 +803,6 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if hasViewBox {
 		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
 		if !ok {
-			if release != nil { release() }
 			return nil, nil
 		}
 		contentTransform = viewTransform
@@ -807,10 +813,10 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		// A pattern is a paint server, not a visible element. Referenced paint
 		// servers are resolved by buildPatterns before this tile is drawn.
 		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
-			if release != nil { release() }
 			return nil, nil
 		}
 	}
+	transferred = true
 	return p, release
 }
 
@@ -851,6 +857,14 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	aggregatePixels := 0
 	building := make(map[string]bool)
 	var releases []func()
+	completed := false
+	defer func() {
+		if !completed {
+			for _, release := range releases {
+				release()
+			}
+		}
+	}()
 	var build func(string) *svgPattern
 	build = func(id string) *svgPattern {
 		if pattern := patterns[id]; pattern != nil {
@@ -927,6 +941,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	for _, id := range definitionOrder {
 		build(id)
 	}
+	completed = true
 	return patterns, func() {
 		for _, release := range releases {
 			release()
