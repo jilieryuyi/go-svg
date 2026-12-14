@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) {
 	render := func(kernelUnitLength string) *image.RGBA {
