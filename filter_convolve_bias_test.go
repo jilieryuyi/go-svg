@@ -40,3 +40,22 @@ func TestParseConvolveMatrixReadsBias(t *testing.T) {
 		t.Fatalf("parsed bias = %v, want 0.25", bias)
 	}
 }
+
+func TestConvolveMatrixPreserveAlphaKeepsCenterAlphaWithBias(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 40, G: 20, B: 10, A: 128})
+
+	dst := image.NewRGBA(bounds)
+	// Bias affects the convolved color channels, but preserveAlpha keeps
+	// the destination alpha equal to the unfiltered center pixel.
+	convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, 4, 0.25, 0, 0, "none", true)
+
+	got := dst.Pix[:4]
+	want := []uint8{74, 69, 66, 128}
+	for channel := range want {
+		if got[channel] != want[channel] {
+			t.Fatalf("preserveAlpha convolution channel %d = %d, want %d (all channels: %v)", channel, got[channel], want[channel], got)
+		}
+	}
+}
