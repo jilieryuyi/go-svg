@@ -35,3 +35,26 @@ func TestParseSVGPreservesXMLSpaceAndLangPerElement(t *testing.T) {
 		t.Fatal("parser copied inherited xml:space onto a sibling")
 	}
 }
+
+func TestParseSVGPreservesXMLBasePerElement(t *testing.T) {
+	source := `<svg xml:base="assets/"><g xml:base="../shared/"><rect/></g><circle/></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected xml:base: %v", err)
+	}
+
+	const xmlBase = "{http://www.w3.org/XML/1998/namespace}base"
+	if got := root.attrs[xmlBase]; got != "assets/" {
+		t.Fatalf("root xml:base = %q, want assets/", got)
+	}
+	group := root.children[0]
+	if got := group.attrs[xmlBase]; got != "../shared/" {
+		t.Fatalf("group xml:base = %q, want ../shared/", got)
+	}
+	if _, exists := group.children[0].attrs[xmlBase]; exists {
+		t.Fatal("parser synthesized inherited xml:base onto a descendant")
+	}
+	if _, exists := root.children[1].attrs[xmlBase]; exists {
+		t.Fatal("parser synthesized inherited xml:base onto a sibling")
+	}
+}
