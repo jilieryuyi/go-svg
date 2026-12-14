@@ -257,3 +257,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Added `TestContextualPatternHrefContentUsesDerivedHostStyles`. The referenced template defines mixed `userSpaceOnUse` / `objectBoundingBox` coordinates and an unstyled child; derived Patterns verify that cloned content inherits the referencing Pattern host's ancestor fill, while a fill declared on the derived Pattern overrides that inherited value.
 - Pixel assertions also check independently repeated target-local content and transparent gaps. This extends href style-inheritance coverage into the contextual tile path; it is committed but not executed with Go 1.27, so it is not runtime-verified.
+
+
+### Contextual Pattern child Gradient href (2026-12-14)
+
+- Added `TestContextualPatternResolvesGradientHrefContent`. A child rectangle inside a mixed-coordinate contextual Pattern paints through a derived `linearGradient` that references a base Gradient via `href`.
+- Pixel checks verify inherited Gradient stops produce opaque red content at each repeated tile origin and that the remaining contextual tile area stays transparent. This adds an end-to-end Gradient-template reference case inside contextual Pattern rasterization.
+- The test is committed directly to `main` but has not been executed with Go 1.27; it is not yet runtime-verified.
