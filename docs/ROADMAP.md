@@ -431,3 +431,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Extended the objectBoundingBox + `patternTransform` matrix coverage with a `scale(2)` pixel fixture. SVG 2 confirms the explicit transform is post-multiplied after the implicit bounding-box mapping. Remaining transform matrix cases (rotation/skew), cross-target isolation, and independent renderer comparison remain open.
 
 - Added a non-commutative transform-list fixture for `objectBoundingBox` tile/content coordinates. It checks `translate(0.25 0) scale(2)` ordering at rendered-pixel level, complementing the independent translate and scale cases. Execution and reference-renderer confirmation remain part of Phase 1 acceptance, not grounds to advance the phase.
+
+- Added `TestPatternObjectBoundingBoxSkewTransformsTileAndContentTogether` to verify that a skew transforms the objectBoundingBox tile basis and child-content basis together. The pixel matrix samples two rows so the skew-dependent tile phase changes with target-local y; runtime execution and independent renderer comparison remain pending.
