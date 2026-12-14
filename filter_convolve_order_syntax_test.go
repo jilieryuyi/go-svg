@@ -14,7 +14,7 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 		{name: "whitespace separator", order: "3 2", columns: 3, rows: 2},
 			{name: "comma separator", order: "3,2", columns: 3, rows: 2},
 		{name: "comma whitespace separator", order: "3 , 2", columns: 3, rows: 2},
-		{name: "adjacent signed second dimension", order: "3-2", columns: 3, rows: 2},
+		{name: "adjacent positive second dimension", order: "3+2", columns: 3, rows: 2},
 		{name: "whitespace and signed second dimension", order: "3 -2", wantErr: true},
 		{name: "zero second dimension", order: "3 0", wantErr: true},
 		{name: "decimal dimension", order: "3.0 2", wantErr: true},
