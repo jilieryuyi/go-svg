@@ -30,3 +30,32 @@ func TestCSSDeclarationsRespectNestedAndQuotedSeparators(t *testing.T) {
 		t.Fatalf("transform = %q, want nested function value preserved", got["transform"])
 	}
 }
+
+func TestCSSDeclarationsRecoverAfterMalformedDelimiters(t *testing.T) {
+	got := cssDeclarations(`fill:red; stroke:rgb(1, 2, 3]; opacity:0.5; color:blue)`)
+	if got["fill"] != "red" {
+		t.Fatalf("fill = %q, want red", got["fill"])
+	}
+	if _, ok := got["stroke"]; ok {
+		t.Fatalf("malformed stroke declaration was accepted: %q", got["stroke"])
+	}
+	if got["opacity"] != "0.5" {
+		t.Fatalf("opacity = %q, want 0.5 after malformed declaration", got["opacity"])
+	}
+	if _, ok := got["color"]; ok {
+		t.Fatalf("declaration with unmatched closer was accepted: %q", got["color"])
+	}
+}
+
+func TestCSSDeclarationsRejectUnterminatedQuotedValue(t *testing.T) {
+	got := cssDeclarations(`fill:red; content:"unterminated; stroke:blue`)
+	if got["fill"] != "red" {
+		t.Fatalf("fill = %q, want red", got["fill"])
+	}
+	if _, ok := got["content"]; ok {
+		t.Fatalf("unterminated quoted declaration was accepted: %q", got["content"])
+	}
+	if _, ok := got["stroke"]; ok {
+		t.Fatalf("text inside unterminated string was parsed as a declaration: %q", got["stroke"])
+	}
+}
