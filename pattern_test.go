@@ -1666,3 +1666,31 @@ func TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes(t *testing.T) {
 		}
 	}
 }
+
+func TestUserSpacePatternTransformRotatesTileLattice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(90)">
+				<rect x="0" y="0" width="2" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Rotating the pattern coordinate system by 90 degrees turns the
+	// half-width vertical mark into a half-height horizontal band.
+	for _, point := range []image.Point{{1, 0}, {5, 0}, {2, 1}, {6, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("rotated Pattern content missing at (%d,%d): %#v", point.X, point.Y, got)
+		}
+	}
+	for _, point := range []image.Point{{1, 2}, {5, 2}, {2, 3}, {6, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("rotated Pattern transparent band lost at (%d,%d): %#v", point.X, point.Y, got)
+		}
+	}
+}
