@@ -195,3 +195,17 @@ func TestDecodeCSSPropertyNameConsumesOnlyOneHexEscapeTerminator(t *testing.T) {
 		t.Fatalf("decodeCSSPropertyName with a second raw space = %q, %v; want rejection", got, ok)
 	}
 }
+
+func TestDecodeCSSPropertyNameRejectsInvalidUTF8(t *testing.T) {
+	raw := string([]byte{'f', 0xff, 'l', 'l'})
+	if got, ok := decodeCSSPropertyName(raw); ok {
+		t.Fatalf("decodeCSSPropertyName with invalid UTF-8 = %q, true; want rejection", got)
+	}
+}
+
+func TestDecodeCSSPropertyNameAllowsEscapedWhitespaceCodePoint(t *testing.T) {
+	got, ok := decodeCSSPropertyName(`f\\20 oo`)
+	if !ok || got != "f oo" {
+		t.Fatalf("decodeCSSPropertyName with escaped space = %q, %v; want escaped space preserved", got, ok)
+	}
+}
