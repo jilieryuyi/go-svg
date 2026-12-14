@@ -1273,3 +1273,20 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 3. Confirm temporary surface budget and filter recursion state are released after errors during primitive processing.
 4. Compare rotated/skewed/objectBoundingBox partial-region fixtures against an independent SVG renderer and record renderer version plus raster tolerance.
 5. After these gates, return to the Filter Effects built-in input gap and decide whether to implement BackgroundImage/BackgroundAlpha/FillPaint/StrokePaint or document deterministic unsupported behavior.
+
+
+### Filter allocation-failure cleanup and same-reference retry (2026-12-15)
+
+- Added `filter_failure_retry_cleanup_test.go`.
+- The test deliberately leaves room for exactly one 2×2 temporary surface, then runs a two-`feFlood` filter so the second allocation fails with `ErrTemporaryPixelLimit`.
+- It asserts that the first primitive's surface reservation is returned and the filter reference is removed from `budget.filterStack` on the error path.
+- It then retries the same filter reference with one primitive and the same budget. The retry must succeed, restore the original budget baseline, clear the reference stack again, and produce the expected red pixel.
+- This test exercises both cleanup defers across a real mid-chain allocation failure. It is committed directly to `main`; runtime execution is still pending.
+
+#### Next focused increment
+
+1. Add a nested-filter failure/retry case to verify the reference-depth stack is unwound correctly across more than one active filter.
+2. Add repeated invocation coverage with the same budget and multiple distinct filter IDs to detect stale recursion entries or pixel reservations.
+3. Inspect all primitive-local temporary allocations for symmetric release on both allocation and post-allocation error paths; production changes require a demonstrated leak.
+4. Execute focused Filter cleanup tests and the full Go test/vet suite from a complete checkout. Keep CI runner allocation failures waived as requested, without altering workflow configuration.
+5. Once cleanup and transformed-region tests run successfully, resume the built-in filter input support audit and compare the completed Filter subset against an independent SVG renderer.
