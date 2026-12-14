@@ -1449,23 +1449,64 @@ func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
 }
 
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
-	parseOrder := func() (int,int,error) {
-		raw:=strings.TrimSpace(node.attrs["order"]);if raw==""{return 3,3,nil}
-		// The SVG number-optional-number grammar permits either whitespace
-		// or one comma-wsp separator between the two dimensions.
-		if strings.Count(raw, ",") > 1 {
-			return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")
+	parseOrder := func() (int, int, error) {
+		raw := strings.TrimSpace(node.attrs["order"])
+		if raw == "" {
+			return 3, 3, nil
 		}
-		if strings.Contains(raw, ",") {
-			groups := strings.Split(raw, ",")
-			if strings.TrimSpace(groups[0]) == "" || strings.TrimSpace(groups[1]) == "" {
-				return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")
+		invalid := func() (int, int, error) {
+			return 0, 0, fmt.Errorf("invalid SVG feConvolveMatrix order")
+		}
+		// number-optional-number permits a sign to delimit the second number
+		// without intervening whitespace (for example, "3+2").
+		parseInteger := func(offset int) (int, int, error) {
+			start := offset
+			if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
+				offset++
 			}
-			raw = strings.Replace(raw, ",", " ", 1)
+			digits := offset
+			for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+				offset++
+			}
+			if offset == digits {
+				return 0, start, fmt.Errorf("invalid integer")
+			}
+			value, err := strconv.Atoi(raw[start:offset])
+			if err != nil {
+				return 0, start, err
+			}
+			return value, offset, nil
 		}
-		parts:=strings.Fields(raw);if len(parts)==1{v,e:=strconv.Atoi(parts[0]);if e!=nil||v<1||v>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return v,v,nil}
-		if len(parts)!=2{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")}
-		x,e1:=strconv.Atoi(parts[0]);y,e2:=strconv.Atoi(parts[1]);if e1!=nil||e2!=nil||x<1||x>9||y<1||y>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return x,y,nil
+		x, offset, err := parseInteger(0)
+		if err != nil || x < 1 || x > 9 {
+			return invalid()
+		}
+		if offset == len(raw) {
+			return x, x, nil
+		}
+		separatorStart := offset
+		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			offset++
+		}
+		if offset < len(raw) && raw[offset] == ',' {
+			offset++
+			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+				offset++
+			}
+		} else if offset == separatorStart && raw[offset] != '+' && raw[offset] != '-' {
+			return invalid()
+		}
+		y, end, err := parseInteger(offset)
+		if err != nil || y < 1 || y > 9 {
+			return invalid()
+		}
+		for end < len(raw) && isSVGWhitespace(raw[end]) {
+			end++
+		}
+		if end != len(raw) {
+			return invalid()
+		}
+		return x, y, nil
 	}
 	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
