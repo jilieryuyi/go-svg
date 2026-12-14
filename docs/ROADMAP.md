@@ -1435,3 +1435,19 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 2. For each increment, run focused pixel tests and `go test ./...`; run `go vet ./...` after the full Filter pass.
 3. Compare supported paint/background fixtures against an independent SVG renderer. Unsupported backdrop semantics must remain explicitly rejected rather than silently approximated.
 4. Leave GitHub Actions runner allocation failures and workflow configuration untouched as requested.
+
+
+### FillPaint and StrokePaint filter inputs — initial implementation (2026-12-15)
+
+- Implemented lazy `FillPaint` and `StrokePaint` materialization in the Filter input resolver. Each requested input renders the target node into a budgeted temporary surface with the active Filter and target opacity removed.
+- `FillPaint` suppresses only stroke; `StrokePaint` suppresses only fill. The remaining target paint, geometry, transforms, and existing renderer paint-server path are retained.
+- Paint surfaces are cached for the current Filter invocation and released through the same deferred cleanup stack as other Filter inputs. They are not allocated unless referenced.
+- Filter input validation now recognizes these two built-ins. `filterNeedsSourceGraphic` also recognizes a first-primitive paint-only chain, avoiding an unnecessary SourceGraphic allocation unless a later primitive explicitly requests it.
+- Added pixel-level solid fill/stroke separation tests and allocation-decision tests. These tests are committed but have not been executed locally; do not treat them as runtime-verified.
+
+#### Next focused work
+
+1. Run the new paint-input tests and existing Filter cleanup/coordinate-safety suite from a complete Go checkout.
+2. Add pixel regressions for inherited `currentColor`, gradients, Pattern paint, transforms, clipping/masking, `feBlend`, `feComposite`, and `feTile` consumption.
+3. Add budget-exhaustion and retry tests proving paint-input reservations and Filter recursion state are released after failures.
+4. Only after the paint-input matrix is covered, proceed to BackgroundImage/BackgroundAlpha design. Keep them unsupported until a real backdrop accumulation model exists.
