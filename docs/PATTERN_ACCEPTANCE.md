@@ -660,3 +660,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Updated the shared inline declaration parser to remove CSS comments while preserving quoted strings. Comments are replaced with whitespace so tokens on either side cannot be accidentally concatenated; comment contents containing semicolons or colons no longer fragment declarations.
 - Added `TestCSSDeclarationsIgnoreCommentsWithoutSplittingQuotedContent` in `engine_css_declarations_test.go`, covering comment punctuation, a comment between the `!` delimiter and `important`, and comment-like text inside a quoted value.
 - This is lexical handling for inline declarations only; it does not implement full CSS tokenization, nested stylesheet parsing, or computed styles. Runtime tests remain pending.
+
+
+### Nested and quoted separators in inline declarations (2026-12-14)
+
+- Replaced naive semicolon splitting and first-colon splitting with bounded scanners that track quoted strings, escapes, and parenthesis/bracket nesting.
+- Semicolons inside function arguments or strings no longer start a new declaration; colons inside nested values or strings no longer split the property/value pair.
+- Added `TestCSSDeclarationsRespectNestedAndQuotedSeparators` alongside the existing comment regression. This remains a bounded inline-style declaration parser, not a full CSS Syntax implementation; malformed-token recovery and full Go test execution remain pending.
