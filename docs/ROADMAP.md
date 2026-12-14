@@ -454,3 +454,10 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Continued the SVG 2 Pattern source review and reconciled the CSS transform notes with current `pattern.go`: inline `style="transform:…"` is supported through the bounded CSS 2D parser and overrides `patternTransform`; full stylesheet cascade, external stylesheets, `transform-origin` / `transform-box`, and external Pattern template resources remain outside the current implementation scope.
 - Expanded `docs/PATTERN_ACCEPTANCE.md` with a traceability table for geometry attributes, initial coordinate-unit values, viewBox precedence, transform composition, href template allowlist, tile clipping, and descriptive-only template children.
 - This slice changes documentation only. No additional regression fixture was added because the next priority is execution and reference-renderer evidence, not duplicating existing Pattern pixel tests. Phase 1 remains open pending Go tests/vet, normative review completion, and independent renderer comparison.
+
+
+### Pattern scope clarification — static SVG only (2026-12-14)
+
+- Cross-checked the Pattern content model and animatable flags against the 2026-10-06 SVG 2 Candidate Recommendation. Pattern geometry, coordinate attributes, `patternTransform`, and `href` are marked animatable; the renderer currently evaluates static values only.
+- Recorded SMIL/timeline animation, animation child execution, and Pattern event processing as explicit non-goals for the current static-renderer scope. Do not count static regression fixtures as animation coverage or imply full SVG 2 conformance.
+- Updated `docs/PATTERN_ACCEPTANCE.md` with a scope table and normative reference. Pattern acceptance remains open for executed tests, `go vet`, and independent renderer comparisons.
