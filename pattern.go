@@ -448,14 +448,22 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		href = strings.TrimSpace(node.attrs["xlink:href"])
 	}
 	var inherited *svgNode
-	if strings.HasPrefix(href, "#") && len(href) > 1 {
+	if href != "" {
+		// Pattern inheritance is supported only for resolvable local Pattern
+		// references. A missing ID, a reference to another element type, or an
+		// external URI must not silently turn the referencing node into an
+		// independent paint server.
+		if !strings.HasPrefix(href, "#") || len(href) == 1 {
+			return nil, false
+		}
 		target := ids[strings.TrimPrefix(href, "#")]
-		if target != nil && target.name == "pattern" {
-			var ok bool
-			inherited, ok = resolvePatternDefinition(target, ids, visiting)
-			if !ok {
-				return nil, false
-			}
+		if target == nil || target.name != "pattern" {
+			return nil, false
+		}
+		var ok bool
+		inherited, ok = resolvePatternDefinition(target, ids, visiting)
+		if !ok {
+			return nil, false
 		}
 	}
 
