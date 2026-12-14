@@ -1822,3 +1822,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 Pattern cache close/reuse lifecycle: added `pattern_context_cache_reuse_test.go` to verify that closing a cache releases its generation exactly once, repeated close is harmless, and the same cache object can build and release a fresh independent generation. Runtime Go execution remains pending.
 
 - C3 nested Pattern failure propagation: added `pattern_context_nested_failure_propagation_test.go` to exercise the real contextual renderer: a parent references a self-recursive child, neither partial tile may be published, and repairing the child must allow both definitions to build in the same render cache. Runtime Go execution remains pending.
+
+- C3 contextual Pattern + BackgroundImage Filter + Mask/ClipPath integration: added `background_contextual_pattern_filter_mask_clip_test.go`. It uses mixed `patternUnits`/`patternContentUnits` so the backdrop Pattern takes the target-specific contextual raster path, then verifies the BackgroundImage blend changes pixels only inside the shared Mask/ClipPath intersection. Runtime Go execution remains pending.
