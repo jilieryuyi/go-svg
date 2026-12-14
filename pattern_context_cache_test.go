@@ -293,3 +293,25 @@ func TestPatternContextCacheRejectsFailedBuilderWithoutConsumingEntryLimit(t *te
 	}
 	cache.close()
 }
+
+
+func TestTemporarySurfaceBudgetOwnsPatternContextCacheLifecycle(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	first := budget.patternContextCacheForRender()
+	second := budget.patternContextCacheForRender()
+	if first == nil || second != first {
+		t.Fatal("render operation did not reuse its Pattern context cache")
+	}
+	if _, ok := first.getOrAllocate(patternContextKey{definitionID: "lifetime"}, image.Rect(0, 0, 3, 7), budget); !ok {
+		t.Fatal("failed to allocate render-scoped contextual tile")
+	}
+	if budget.usedPixels != 21 {
+		t.Fatalf("temporary pixel reservation = %d, want 21", budget.usedPixels)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 || budget.patternContexts != nil {
+		t.Fatalf("render-scoped cache was not released: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
+	}
+	// Closing is intentionally idempotent so all render exit paths can defer it.
+	budget.closePatternContextCache()
+}
