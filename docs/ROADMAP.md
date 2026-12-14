@@ -687,3 +687,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Extended `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` to cover three non-empty unprefixed href failures while a valid `xlink:href` is available: missing local target, target of the wrong element type, and external URI.
 - The test checks the complete output surface remains transparent for each invalid-reference class, proving that an invalid authoritative `href` does not silently fall back to the legacy attribute.
 - This is regression-authored only; local Go execution and independent-renderer validation remain outstanding.
+
+
+### Empty Pattern href remains authoritative (2026-12-15)
+
+- Corrected Pattern template reference selection to distinguish attribute absence from an empty value. The SVG 2 `href` attribute is now authoritative whenever present; legacy `xlink:href` is consulted only when the unprefixed attribute is absent.
+- Expanded `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` with empty and whitespace-only `href` values, each paired with a valid legacy target. This closes the empty-value fallback hole in addition to missing, wrong-type, and external-reference cases.
+- Regression-authored and source-reviewed; runtime Go tests and independent-renderer validation remain outstanding.
