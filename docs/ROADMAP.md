@@ -1590,3 +1590,4 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added an alpha-sensitive nested-`new` regression to detect duplicate publication of a completed child scope into its ancestor backdrop. C3 now covers both contribution completeness and single-publication semantics.
 
 - C3 error-path coverage expanded: failed primitive capture must not publish partial pixels and must release its temporary layer; failure inside nested opacity-isolated `enable-background:new` must restore the outer background scope/capture owner and release nested surfaces. Runtime execution remains pending.
+- C3 nested-filter integration coverage: a filtered group reads `BackgroundImage` inside a multi-primitive filter and publishes its completed output for an ancestor backdrop consumer. Runtime execution remains pending.
