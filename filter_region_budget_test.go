@@ -66,3 +66,53 @@ func TestSVGFilterFloodDoesNotAllocateUnusedSourceGraphic(t *testing.T) {
 		t.Fatalf("feFlood output = %#v, want visible red", got)
 	}
 }
+
+
+func TestFilterNeedsSourceGraphic(t *testing.T) {
+	tests := []struct {
+		name   string
+		filter *svgNode
+		want   bool
+	}{
+		{
+			name: "flood only",
+			filter: &svgNode{children: []*svgNode{{name: "feFlood"}}},
+			want: false,
+		},
+		{
+			name: "image followed by source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feImage"},
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}},
+			}},
+			want: true,
+		},
+		{
+			name: "merge node references source alpha",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "first primitive consumes current input",
+			filter: &svgNode{children: []*svgNode{{name: "feGaussianBlur"}}},
+			want: true,
+		},
+		{
+			name: "descriptive children only",
+			filter: &svgNode{children: []*svgNode{{name: "title"}, {name: "desc"}}},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tt.filter); got != tt.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
