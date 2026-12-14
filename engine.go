@@ -1321,7 +1321,36 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
-type temporarySurfaceBudget struct { usedPixels int64; maskStack map[string]bool; filterStack map[string]bool; viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64 }
+type temporarySurfaceBudget struct {
+	usedPixels int64
+	maskStack map[string]bool
+	filterStack map[string]bool
+	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
+	patternContexts *patternContextCache
+}
+
+// patternContextCacheForRender returns the cache scoped to this render
+// operation. Contextual Pattern tiles share the same temporary-surface budget
+// as masks, filters, and other intermediate images.
+func (b *temporarySurfaceBudget) patternContextCacheForRender() *patternContextCache {
+	if b == nil {
+		return nil
+	}
+	if b.patternContexts == nil {
+		b.patternContexts = &patternContextCache{}
+	}
+	return b.patternContexts
+}
+
+// closePatternContextCache releases every contextual tile before the render
+// operation returns, including when rendering exits with an error.
+func (b *temporarySurfaceBudget) closePatternContextCache() {
+	if b == nil || b.patternContexts == nil {
+		return
+	}
+	b.patternContexts.close()
+	b.patternContexts = nil
+}
 const maxTemporarySurfacePixels int64 = 16 << 20
 func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
  if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
@@ -1811,6 +1840,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
 	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy}
+	defer budget.closePatternContextCache()
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
 	useStack:=make(map[string]bool)
