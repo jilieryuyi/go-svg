@@ -12,7 +12,7 @@ Before starting a new feature slice:
 4. Add focused regression tests and bounded-input tests for untrusted SVG data.
 5. Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
 
-As of 2026-12-14, the latest observed push run is #1262 (commit `876b4a65`); it completed with failure. Its job record exposes no executed steps or logs. Recent runs #1258–#1262 have the same pre-step failure pattern, so the failure has not been established as a Go test or vet failure. Repeated reruns have not resolved it. Do not bypass tests, weaken the workflow, or treat a pre-step failure as a passing test result. Resolve runner allocation before feature work.
+As of 2026-12-14, push run #1263 (commit `bcbca361`) also failed before executing any workflow step. Its job record reports `runner_id: 0`, an empty `runner_name`, and `steps: []`; the log endpoint returns no downloadable log. Runs #1258–#1263 show the same pre-step failure pattern, including retries. This is strong evidence that GitHub did not assign a runner to these jobs; it is not evidence of a Go test or vet failure. The repository workflow already uses `ubuntu-latest` and contains normal checkout, Go setup, test, and vet steps. Do not change test commands or weaken the workflow to mask this infrastructure failure. Check repository/owner Actions availability, hosted-runner quota/billing, and GitHub Actions service health; resume feature work only after a runner executes the release gates successfully.
 
 ## Phase 1 — Complete Pattern paint servers
 
