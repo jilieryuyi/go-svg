@@ -147,14 +147,14 @@ func TestCSSDeclarationsDoNotStripEscapedImportantMarker(t *testing.T) {
 }
 
 func TestDecodeCSSPropertyNameConsumesCRLFTerminatorAsOneWhitespace(t *testing.T) {
-	got, ok := decodeCSSPropertyName("f\\\\69\\r\\nll")
+	got, ok := decodeCSSPropertyName(`f\69` + "\r\n" + "ll")
 	if !ok || got != "fill" {
 		t.Fatalf("decodeCSSPropertyName with CRLF terminator = %q, %v; want fill, true", got, ok)
 	}
 }
 
 func TestDecodeCSSPropertyNameRejectsEscapedNewline(t *testing.T) {
-	for _, raw := range []string{"f\\\\\\nill", "f\\\\\\rill", "f\\\\\\fill"} {
+	for _, raw := range []string{`f\` + "\n" + "ill", `f\` + "\r" + "ill", `f\` + "\f" + "ill"} {
 		if got, ok := decodeCSSPropertyName(raw); ok {
 			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
 		}
@@ -162,7 +162,7 @@ func TestDecodeCSSPropertyNameRejectsEscapedNewline(t *testing.T) {
 }
 
 func TestCSSDeclarationsDecodePropertyWithCRLFTerminator(t *testing.T) {
-	got := cssDeclarations("f\\\\69\\r\\nll:red; stroke:blue")
+	got := cssDeclarations(`f\69` + "\r\n" + "ll:red; stroke:blue")
 	if got["fill"] != "red" || got["stroke"] != "blue" {
 		t.Fatalf("declarations = %#v, want fill:red and stroke:blue", got)
 	}
