@@ -14,7 +14,7 @@ type pathToken struct {
 	isCommand bool
 }
 type pathPoint struct { x,y float64 }
-type pathSubpath struct { points []pathPoint; vertices []pathPoint; closed bool }
+type pathSubpath struct { points []pathPoint; vertices []pathPoint; incoming []pathPoint; outgoing []pathPoint; closed bool }
 
 const (
 	maxSVGPathTokens = 4 << 20
@@ -186,7 +186,10 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if current!=nil&&len(current.points)>0 {
 				current.closed=true
 				closePoint:=pathPoint{startX,startY}
-				if len(current.vertices)==0 || current.vertices[len(current.vertices)-1]!=closePoint {current.vertices=append(current.vertices,closePoint)}
+				if len(current.vertices)==0 || current.vertices[len(current.vertices)-1]!=closePoint {current.vertices=append(current.vertices,closePoint)
+					current.incoming=append(current.incoming,pathPoint{closePoint.x-x,closePoint.y-y})
+					current.outgoing=append(current.outgoing,pathPoint{})
+					if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y}}}
 				x,y=startX,startY
 				current=nil
 			}
@@ -217,6 +220,10 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			}
 		}
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
+		segmentStart:=pathPoint{x,y}
+		segmentOut,segmentIn:=pathPoint{},pathPoint{}
+		_ = segmentStart
+		_ = hasSegmentTangent
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
 		// breaks that reflection history.
@@ -228,7 +235,9 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p := point(v[0], v[1])
 			var moveErr error
 			current, moveErr = appendMovePath(&paths, p, &pointCount)
-			if moveErr == nil { current.vertices = append(current.vertices, p) }
+			if moveErr == nil { current.vertices = append(current.vertices, p)
+				current.incoming = append(current.incoming, pathPoint{})
+				current.outgoing = append(current.outgoing, pathPoint{}) }
 			if moveErr != nil {
 				return nil, moveErr
 			}
@@ -240,17 +249,17 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				command = 'L'
 			}
 		case 'L':
-			p:=point(v[0],v[1]);if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
+			p:=point(v[0],v[1]);segmentOut=pathPoint{p.x-x,p.y-y};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
 		case 'H':
-			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
+			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};segmentOut=pathPoint{nx-x,0};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
 		case 'V':
-			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
+			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};segmentOut=pathPoint{0,ny-y};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
-			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
+			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
@@ -268,6 +277,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if arcErr!=nil { return nil,arcErr }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
+			if len(arc)>0 {segmentOut=pathPoint{arc[0].x-x,arc[0].y-y};segmentIn=pathPoint{end.x-arc[len(arc)-2].x,end.y-arc[len(arc)-2].y}} else {segmentOut=pathPoint{end.x-x,end.y-y};segmentIn=segmentOut}
 			x,y=end.x,end.y
 			lastWasC,lastWasQ=false,false
 		case 'Q','T':
@@ -276,7 +286,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
-			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
+			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};segmentIn=pathPoint{p2.x-p1.x,p2.y-p1.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p2.x-p0.x,p2.y-p0.y}};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if op != 'M' && op != 'Z' && current != nil {
 			endpoint := pathPoint{x, y}
