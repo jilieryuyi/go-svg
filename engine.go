@@ -459,9 +459,48 @@ func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
 }
 func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
 
+// stripCSSComments removes CSS comments without changing quoted strings.
+// A separating space prevents tokens on either side of a comment from joining.
+func stripCSSComments(raw string) string {
+	var out strings.Builder
+	out.Grow(len(raw))
+	var quote byte
+	escaped := false
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			out.WriteByte(ch)
+			if escaped {
+				escaped = false
+			} else if ch == '\\\\' {
+				escaped = true
+			} else if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		if ch == '\\'' || ch == '"' {
+			quote = ch
+			out.WriteByte(ch)
+			continue
+		}
+		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			i += 2
+			for i < len(raw) && !(raw[i-1] == '*' && raw[i] == '/') {
+				i++
+			}
+			out.WriteByte(' ')
+			continue
+		}
+		out.WriteByte(ch)
+	}
+	return out.String()
+}
+
 // cssDeclarations resolves duplicate inline declarations using CSS's
 // important priority first and source order second.
 func cssDeclarations(raw string) map[string]string {
+	raw = stripCSSComments(raw)
 	values := make(map[string]string)
 	important := make(map[string]bool)
 	for _, decl := range strings.Split(raw, ";") {
