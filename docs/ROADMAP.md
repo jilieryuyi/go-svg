@@ -427,3 +427,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Pattern coordinate-system follow-up: added a render fixture confirming `viewBox` overrides `patternContentUnits="objectBoundingBox"`, as required by SVG 2. Source implementation already selects the viewBox content transform; the new regression case guards against future content-unit scaling leaks. Runtime and independent browser verification remain pending.
 
 - Added an end-to-end pixel fixture for `patternTransform` combined with `patternUnits="objectBoundingBox"` and `patternContentUnits="objectBoundingBox"`. Next verify additional scale/rotation/skew cases and compare transform order with an independent SVG renderer; runtime execution is still pending.
+
+- Extended the objectBoundingBox + `patternTransform` matrix coverage with a `scale(2)` pixel fixture. SVG 2 confirms the explicit transform is post-multiplied after the implicit bounding-box mapping. Remaining transform matrix cases (rotation/skew), cross-target isolation, and independent renderer comparison remain open.
