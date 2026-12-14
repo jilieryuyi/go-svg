@@ -101,6 +101,8 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "color matrix wrong value count", primitive: &svgNode{name: "feColorMatrix", attrs: map[string]string{"type": "matrix", "values": "1 0"}}},
 		{name: "negative blur deviation", primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "-1"}}},
 		{name: "invalid turbulence type", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"type": "noise"}}},
+		{name: "invalid turbulence stitch mode", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"stitchTiles": "repeat"}}},
+		{name: "zero turbulence octaves", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"numOctaves": "0"}}},
 		{name: "missing convolution kernel", primitive: &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}},
 		{name: "non-finite offset", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dx": "NaN"}}},
 		{name: "offset exceeds viewport limit", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dy": "100"}}},
