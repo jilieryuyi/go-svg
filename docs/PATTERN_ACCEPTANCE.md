@@ -236,3 +236,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added a focused regression that simulates an outer contextual Pattern definition build and attempts a nested lookup of the same definition using different object bounds.
 - Verifies the definition-level guard rejects the nested lookup even when the exact context key differs, preserves the outer invocation's guard marker, allocates/publishes no partial tile, and allows a valid build after the outer invocation unwinds.
 - The test is committed but has not been executed in this environment.
+
+
+### Recursion-guard cross-context regression (2026-12-14)
+
+- The latest regression, `TestPatternContextualDefinitionRecursionGuardAcrossTargetBounds`, exercises a nested request for the same Pattern definition with different target bounds while the outer contextual tile is being built.
+- The expected behavior is fail-closed recursion termination before a second allocation or cache publication; the outer in-progress marker must remain intact until its own deferred cleanup, and a later non-recursive request must be allowed to build.
+- This closes the specific gap where exact-context cache keys alone cannot detect a definition cycle whose nested target bounds change. It does not replace end-to-end self-reference/mutual-reference fixtures or the cache failure/retry tests.
+- The regression is committed on `main`, but has not been executed. It is coverage evidence only; Phase 1 acceptance remains open pending Go 1.27 test/vet execution and independent renderer comparison.
