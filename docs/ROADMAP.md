@@ -16,7 +16,7 @@ During this temporary waiver:
 
 ## Phase 1 — Complete Pattern paint servers
 
-**Status: partially implemented; feature work is active under the temporary CI waiver.**
+**Status: implementation and regression inventory substantially complete; formal acceptance is pending local execution, SVG specification review, and reference-renderer comparison. See [`docs/PATTERN_ACCEPTANCE.md`](PATTERN_ACCEPTANCE.md).**
 
 Implemented in the current source and regression suite:
 
@@ -252,3 +252,23 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternFilterMaskAndClipPathCompose`: a single SVG render target combines a repeated Pattern fill, an `feOffset` filter, a user-space ClipPath, and an alpha Mask. Pixel assertions verify visible output only in the intersection after filtering and require transparency outside the clip/mask intersection. This closes the four-way integration gap beyond the existing separate Pattern+Filter and Pattern+Mask+ClipPath fixtures. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+### Phase 1 acceptance review (2026-12-14)
+
+- Added `docs/PATTERN_ACCEPTANCE.md`, a coverage matrix spanning coordinate modes, tile geometry, transforms, viewBox mapping, viewport percentages, href inheritance, paint composition, Filter/Mask/ClipPath integration, contextual cache lifecycle, failure recovery, and numeric hardening.
+- The matrix distinguishes regression-test presence from actual acceptance. No claim of complete SVG conformance or passing local tests is made.
+- The four-way Pattern + Filter + alpha Mask + ClipPath render fixture is recorded in the matrix and in the implementation log above.
+- Phase 1 remains open until `go test ./...`, `go vet ./...`, targeted SVG specification review, and representative external-renderer comparisons can be completed.
+
+### Next planned phase — Text layout and font abstraction
+
+Phase 2 remains the next feature phase, but implementation should begin only after the Phase 1 acceptance gates are satisfied. Prepare it in the following order:
+
+1. Inventory current text-related parser, layout, and renderer behavior; document exact supported and unsupported SVG text features.
+2. Define a deterministic internal text-run/layout model and font-resolution interface without CGO or external runtime dependencies.
+3. Specify bounded font lookup, glyph-count, text-length, and temporary-resource limits before adding new rendering behavior.
+4. Implement baseline positioning and text anchoring first, then inherited text spans and positioning lists in separate, independently tested increments.
+5. Keep complex shaping, bidirectional layout, and advanced font features explicitly unsupported until their behavior can be implemented and verified correctly.
+
+The Phase 2 kickoff must include a focused test baseline and a documented compatibility boundary; it must not silently substitute approximate glyph placement for unsupported shaping behavior.
