@@ -71,3 +71,35 @@ func TestContextualPatternOpacityAppliesAfterChildCompositing(t *testing.T) {
 	}
 }
 
+func TestContextualPatternAndNestedGroupOpacityComposeOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="context" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4" opacity="0.5">
+				<g opacity="0.5">
+					<rect x="0" y="0" width="75%" height="100%" fill="red"/>
+					<rect x="25%" y="0" width="75%" height="100%" fill="blue"/>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#context)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The nested Group first composites its overlapping opaque children and
+	// applies its 50% opacity once. The completed Pattern tile then receives
+	// the Pattern's own 50% opacity, giving approximately 25% final alpha.
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 40 || got.G > 10 {
+		t.Fatalf("expected the later blue child to remain visible, got %#v", got)
+	}
+	if got.A < 60 || got.A > 68 {
+		t.Fatalf("nested Group and Pattern opacity should compose to about 25%% alpha, got %#v", got)
+	}
+}
+
