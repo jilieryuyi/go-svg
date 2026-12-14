@@ -1849,3 +1849,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested Mask-inside-Mask dual-background snapshot isolation: added `background_nested_svg_nested_masks_dual_background_isolation_test.go`. Both inner and outer Mask-content Filters consume BackgroundAlpha and BackgroundImage; assertions guard against intermediate surface publication beyond the nested SVG viewport and preserve the ancestor backdrop for a following sibling Filter. Source-level only; runtime tests, vet, and independent renderer comparison remain pending.
+
+
+- C3 nested Mask failure unwind/retry: added `background_nested_masks_dual_background_failure_retry_test.go`, covering inner and outer Mask-content Filters that consume both background channels, injected inner Filter failure, complete scope and temporary-surface cleanup, and retry of the same graph. Runtime validation remains pending.
