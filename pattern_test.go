@@ -1834,3 +1834,43 @@ func TestUserSpacePatternTransformShearsTileLattice(t *testing.T) {
 		}
 	}
 }
+
+func TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="1" y="1" width="4" height="4">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="-2" y="-2" width="12" height="10" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The visible target begins before the Pattern origin. Negative
+	// remainders must wrap into the final row/column of the tile.
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			localX := float64(x) + 0.5 - 1
+			localY := float64(y) + 0.5 - 1
+			u := math.Mod(localX, 4)
+			v := math.Mod(localY, 4)
+			if u < 0 {
+				u += 4
+			}
+			if v < 0 {
+				v += 4
+			}
+			wantPainted := u < 2 && v < 2
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("negative-coordinate Pattern content missing at (%d,%d), tile=(%.2f,%.2f): %#v", x, y, u, v, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("negative-coordinate Pattern gap painted at (%d,%d), tile=(%.2f,%.2f): %#v", x, y, u, v, got)
+			}
+		}
+	}
+}
