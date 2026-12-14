@@ -240,3 +240,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefThreeNodeCycleFailsClosedAndAllowsIndependentPattern`: exercises a three-definition `a → b → c → a` href cycle, including drawable children on the referencing node, and asserts that the cyclic paint server remains transparent. The same render includes an unrelated valid Pattern and verifies that cycle rejection does not poison subsequent Pattern rendering. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefReferenceDepthAcceptsLimitAndRejectsLimitPlusOne`: directly exercises Pattern href resolution at exactly `maxSVGReferenceDepth` and one node beyond it. The over-depth case also verifies deferred visiting-set cleanup and confirms an unrelated Pattern remains resolvable after rejection. This pins down the accepted boundary and failure recovery without relying on raster output. The regression is committed directly on `main`; local Go execution remains pending.
