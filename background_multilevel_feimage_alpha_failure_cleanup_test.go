@@ -82,12 +82,26 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(bounds)
+	originalPixels := []color.RGBA{
+		{R: 17, G: 31, B: 47, A: 63},
+		{R: 71, G: 89, B: 107, A: 127},
+		{R: 131, G: 149, B: 167, A: 191},
+		{R: 193, G: 211, B: 229, A: 251},
+	}
+	for i, pixel := range originalPixels {
+		dst.SetRGBA(i%2, i/2, pixel)
+	}
 	useStack := make(map[string]bool)
 
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, useStack, make(map[string]bool), budget, "outer")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("multi-level nested filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for i, want := range originalPixels {
+		if got := dst.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("destination pixel (%d,%d) after failed nested filter = %#v, want original %#v", i%2, i/2, got, want)
+		}
 	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
