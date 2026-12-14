@@ -70,6 +70,13 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 	// construction reservation so this test isolates the nested Mask/Filter
 	// temporary-surface failure rather than Pattern tile allocation.
 	releasePatterns()
+	// Contextual Pattern tiles are owned by the render-scoped cache rather
+	// than the buildPatterns release list. Close that cache explicitly before
+	// positioning the synthetic Filter budget baseline below.
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after releasing contextual Pattern backdrop = %d, want 0", budget.usedPixels)
+	}
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
