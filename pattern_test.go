@@ -786,3 +786,37 @@ func TestPatternContextCacheSeparatesViewportDimensionsAndOrigins(t *testing.T) 
 		t.Fatalf("contextual tile reservations after close = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+
+func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="12" fill="red"/>
+			</pattern>
+			<g id="shape"><rect x="10" y="20" width="12" height="12" fill="url(#p)"/></g>
+		</defs>
+		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
+			<use href="#shape"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width:40, Height:12})
+	if err != nil { t.Fatal(err) }
+
+	// The referenced group is instantiated in the nested SVG's viewBox.
+	// The root viewport would place the first mark outside this expected
+	// position; the nested viewport resolves x=13 and tile width=6.
+	for _, x := range []int{23, 29} {
+		got := img.RGBAAt(x, 5)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("use-instantiated nested Pattern mark missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{26, 32} {
+		got := img.RGBAAt(x, 5)
+		if got.A != 0 {
+			t.Fatalf("use-instantiated nested Pattern period/origin leaked at x=%d: %#v", x, got)
+		}
+	}
+}
