@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestPatternContextCacheReusesAndReleasesTiles(t *testing.T) {
 	if !ok || first == nil {
 		t.Fatal("failed to allocate contextual tile")
 	}
-	first.Set(2, 1, image.Black)
+	first.Set(2, 1, color.Black)
 	second, ok := cache.getOrAllocate(key, image.Rect(0, 0, 8, 4), budget)
 	if !ok || second != first || second.At(2, 1) != image.Black {
 		t.Fatal("cache did not reuse the original tile")
