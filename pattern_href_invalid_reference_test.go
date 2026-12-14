@@ -4,8 +4,8 @@ import "testing"
 
 func TestPatternHrefRejectsUnresolvedReferences(t *testing.T) {
 	tests := []struct {
-		name string
-		href string
+		name  string
+		href  string
 		extra string
 	}{
 		{name: "missing local target", href: "#missing"},
