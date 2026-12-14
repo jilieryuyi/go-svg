@@ -127,3 +127,44 @@ func TestSVGFilterFeImageNestedSVGFragmentUsesItsViewport(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterFeImageXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage legacy:href="#source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("alternate-prefix XLink feImage pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageForeignHrefCannotOverrideSVGHref(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="svg-source" x="1" y="1" width="3" height="3" fill="#0000ff"/>
+			<rect id="foreign-source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#svg-source" foreign:href="#foreign-source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.B < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("foreign href replaced SVG feImage source: %#v, want opaque blue", got)
+	}
+}
