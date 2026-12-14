@@ -715,3 +715,41 @@ func TestMixedUnitPatternRespectsRotationAndSkew(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="12" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
+		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
+			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width:40, Height:12})
+	if err != nil { t.Fatal(err) }
+
+	// At the root, x=25% and width=50% resolve to 10 and 20.
+	if got := img.RGBAAt(10, 5); got.R < 240 || got.A < 240 {
+		t.Fatalf("root viewport pattern origin was not resolved: %#v", got)
+	}
+	if got := img.RGBAAt(20, 5); got.A != 0 {
+		t.Fatalf("root viewport pattern period unexpectedly used nested dimensions: %#v", got)
+	}
+
+	// In the nested viewBox, the same definition resolves to x=13 and
+	// width=6. Its two-pixel marks therefore appear at device x=23 and 29.
+	for _, x := range []int{23, 29} {
+		if got := img.RGBAAt(x, 5); got.R < 240 || got.A < 240 {
+			t.Fatalf("nested viewport pattern mark missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{26, 32} {
+		if got := img.RGBAAt(x, 5); got.A != 0 {
+			t.Fatalf("nested viewport pattern period/origin leaked at x=%d: %#v", x, got)
+		}
+	}
+}
