@@ -35,7 +35,7 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 The authoritative phase plan, status, acceptance criteria, and CI gates are in
 [ROADMAP.md](ROADMAP.md). Pattern implementation and regression inventory are
 substantially complete; formal acceptance remains open in
-[ PATTERN_ACCEPTANCE.md ](PATTERN_ACCEPTANCE.md) until local Go tests/vet,
+[PATTERN_ACCEPTANCE.md](PATTERN_ACCEPTANCE.md) until local Go tests/vet,
 specification review, independent renderer comparisons, and resource-lifecycle
 validation are recorded. GitHub Actions runner allocation is temporarily
 waived at the user's direction; this is not a passing CI result.
@@ -76,7 +76,7 @@ Pattern x/y/width/height values are parsed with a strict finite-number grammar. 
 
 Tile construction is constrained to 512 pixels per dimension, 64 supported pattern definitions, and a 4-megapixel aggregate tile budget, in addition to the shared temporary-surface budget. Target-context tiles are cached per render operation (maximum 64 entries and 4 million aggregate pixels), keyed by definition identity, exact target bounds, full affine transform, viewport basis, and output scale. Cache insertion is transactional: failed rendering releases its reservation and publishes no partial tile. Cyclic and over-deep inheritance chains and nested paint-server dependencies terminate safely.
 
-The mixed-coordinate renderer is now connected to the paint pipeline. It preserves the shared-tile fast path for matching coordinate modes and lazily builds target-specific tiles for mixed modes. Remaining work is conformance hardening: nested viewport and transformed-target combinations, percentage/inheritance edge cases, tile clipping, and cache/failure/budget interactions. Keep the target-bounds transform confined to Pattern content; tile placement continues to use `patternUnits`, tile coordinates, and `patternTransform`.
+The mixed-coordinate renderer is connected to the paint pipeline. It preserves the shared-tile fast path for matching coordinate modes and lazily builds target-specific tiles for mixed modes. The current regression inventory covers nested viewport and transformed-target combinations, percentage/inheritance edges, tile clipping, and cache/failure/budget interactions; formal acceptance evidence and outstanding validation gates are tracked in `docs/PATTERN_ACCEPTANCE.md`. Keep the target-bounds transform confined to Pattern content; tile placement continues to use `patternUnits`, tile coordinates, and `patternTransform`.
 
 
 ### Target-contextual Pattern rendering contract
