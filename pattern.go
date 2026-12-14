@@ -478,8 +478,17 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 
 	resolved := &svgNode{name: "pattern", attrs: make(map[string]string)}
 	if inherited != nil {
-		for key, value := range inherited.attrs {
-			resolved.attrs[key] = value
+		// SVG 2 Pattern templating copies only the attributes listed for
+		// pattern[href]. Presentation attributes and style are not template
+		// attributes: cloned content inherits from the referencing Pattern
+		// host and its ancestors instead.
+		for _, key := range []string{
+			"x", "y", "width", "height", "viewBox", "preserveAspectRatio",
+			"patternTransform", "patternUnits", "patternContentUnits",
+		} {
+			if value, exists := inherited.attrs[key]; exists {
+				resolved.attrs[key] = value
+			}
 		}
 	}
 	for key, value := range node.attrs {
