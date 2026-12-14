@@ -485,3 +485,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Extended duplicate-ID regression coverage to inline CSS `url(#id)` paint, ensuring CSS declarations and presentation attributes observe the same global ID winner.
 
 - Added `TestPatternPaintServerCanBeUsedForStroke` to verify Pattern paint-server integration with stroke painting, including transparent repeated tile gaps and stroke bounds. Execution and independent renderer validation remain pending.
+
+- Added `TestPatternStrokeComposesWithDashArrayAndOpacity` to cover Pattern-backed strokes combined with dash segmentation and stroke opacity. Runtime and independent-renderer validation remain pending.
