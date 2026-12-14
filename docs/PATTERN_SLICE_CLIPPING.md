@@ -28,6 +28,8 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Vertical square-tile slice: `xMidYMax`.
 - Horizontal non-square tile slice: `xMinYMid`.
 - Translated target Group: `xMinYMid`.
+- Rotated target (90 degrees): `xMinYMid`.
+- Skewed target (`skewX(20)`): `xMinYMid`.
 
 All newly added cases remain regression-authored rather than runtime-verified until local execution is recorded.
 
