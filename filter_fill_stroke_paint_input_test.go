@@ -58,3 +58,57 @@ func TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterFillPaintResolvesInheritedCurrentColor(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="FillPaint" dx="2"/></filter></defs>
+		<g color="#8040c0"><rect x="1" y="3" width="4" height="4" fill="currentColor" filter="url(#paint)"/></g>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 110 || got.R > 150 || got.G < 45 || got.G > 75 || got.B < 175 || got.B > 205 || got.A < 240 {
+		t.Fatalf("inherited currentColor FillPaint pixel = %#v, want opaque #8040c0", got)
+	}
+}
+
+func TestSVGFilterFillPaintSamplesGradientPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<linearGradient id="paintGradient"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<filter id="paint"><feOffset in="FillPaint" dx="2"/></filter>
+		</defs>
+		<rect x="1" y="3" width="8" height="4" fill="url(#paintGradient)" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	left, right := img.RGBAAt(3, 4), img.RGBAAt(10, 4)
+	if left.A < 240 || right.A < 240 {
+		t.Fatalf("gradient FillPaint alpha = (%d, %d), want opaque samples", left.A, right.A)
+	}
+	if left.R <= left.B || right.B <= right.R {
+		t.Fatalf("gradient FillPaint samples = (%#v, %#v), want red-to-blue progression", left, right)
+	}
+}
+
+func TestSVGFilterStrokePaintResolvesInheritedCurrentColor(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter></defs>
+		<g color="#20a060" fill="none" stroke="currentColor" stroke-width="2">
+			<rect x="2" y="3" width="4" height="4" filter="url(#paint)"/>
+		</g>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(5, 2)
+	if got.G < 140 || got.G > 180 || got.R > 50 || got.B < 70 || got.B > 110 || got.A < 240 {
+		t.Fatalf("inherited currentColor StrokePaint pixel = %#v, want opaque #20a060", got)
+	}
+}
