@@ -498,6 +498,18 @@ func validateXMLDeclaration(instruction []byte) error {
 	}
 	return nil
 }
+// isXMLWhitespace reports whether data contains only the four whitespace
+// characters permitted by the XML grammar (space, tab, carriage return, LF).
+// Unicode whitespace such as NBSP is character data, not document markup.
+func isXMLWhitespace(data []byte) bool {
+	for _, b := range data {
+		if b != ' ' && b != '\t' && b != '\r' && b != '\n' {
+			return false
+		}
+	}
+	return true
+}
+
 func parseSVG(r io.Reader) (*svgNode,error) {
 	input := bufio.NewReader(r)
 	if prefix, _ := input.Peek(3); len(prefix) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF {
@@ -609,7 +621,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
 			// malformed and must not be silently discarded.
-			if len(stack)==0 && strings.TrimSpace(string(t))!="" {
+			if len(stack)==0 && !isXMLWhitespace(t) {
 				return nil,errors.New("character data outside root element")
 			}
 		case xml.Directive:
