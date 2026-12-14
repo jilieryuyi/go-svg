@@ -847,3 +847,17 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add a corresponding `slice` case and assert clipping against the tile/viewBox and nested viewport boundaries independently.
 3. When a Go checkout/runtime is available, run both transformed viewport fixtures plus the existing nested viewport and Pattern viewBox suites; then run `go test ./...` and `go vet ./...`.
 4. Compare the focused SVG fixtures with an independent SVG renderer before closing Pattern Phase 1.
+
+
+### Nested viewBox meet/slice percentage rendering (2026-12-15)
+
+- Added an end-to-end paired fixture for `preserveAspectRatio="xMidYMid meet"` and `"xMidYMid slice"` with a non-zero-origin viewBox whose aspect ratio differs from the nested viewport.
+- The test checks percentage-derived Pattern tile origins and periods after viewBox mapping, internal mark/gap samples, and clipping at the nested viewport edges.
+- Together with the existing scale/translation and skew fixtures, percentage Pattern geometry now has authored rendering coverage across translation/scale, skew, meet letterboxing, and slice cropping. Rotation remains a possible follow-up; local execution and reference-renderer comparison are still acceptance requirements.
+
+#### Next focused increment
+
+1. Review the percentage resolution path against the relevant SVG coordinate-system rules, especially which viewport establishes userSpaceOnUse percentage bases before preserveAspectRatio mapping.
+2. Add a rotation + nested viewport percentage fixture only if the existing rotation coverage does not already exercise this exact combination.
+3. When a Go checkout/runtime is available, run the new meet/slice test and the transformed/skewed viewport tests, then `go test ./...` and `go vet ./...`.
+4. Compare representative meet/slice fixtures against an independent SVG renderer and record pixel-level parity or intentional differences before closing Pattern Phase 1.
