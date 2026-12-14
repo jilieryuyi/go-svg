@@ -290,3 +290,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add an SVG-level fixture in which a filtered sibling reads `BackgroundAlpha` from an explicit `enable-background:new` region and the same filtered output is restricted by an alpha Mask using `maskUnits="userSpaceOnUse"`.
 - Sample the intersection, the background-only area excluded by the mask, the mask-only area outside the background region, and the area outside both. The three excluded classes must retain the preceding sibling backdrop.
 - Keep the mask geometry independent of the background region so the fixture detects accidental coupling or incorrect ordering. This is source-level integration coverage until focused Go tests and reference-renderer parity are run.
+
+
+### C3 next increment — BackgroundImage with post-filter alpha Mask (2026-12-15)
+
+- Add an SVG-level integration fixture where a Filter uses `BackgroundImage` as a blend input inside an explicit `enable-background:new` region, while an independent user-space alpha Mask restricts the final filtered output.
+- Assert the blended contribution only in the intersection. Check the background-only, mask-only, and outside-both samples retain the prior sibling backdrop, including its color and alpha rather than alpha alone.
+- This complements the BackgroundAlpha/Mask fixture by exercising the full-color backdrop surface. Runtime execution and independent-renderer parity remain acceptance gates.
