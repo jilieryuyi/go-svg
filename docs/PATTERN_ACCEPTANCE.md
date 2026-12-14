@@ -508,3 +508,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternDescriptiveChildrenDoNotBlockTemplateContentInheritance`: a derived Pattern containing only `title` and `desc` still inherits the referenced Pattern's drawable children.
 - Added `TestPatternTemplateDoesNotInheritReferencedPresentationStyle`: the derived Pattern's presentation style applies to inherited content; presentation style from the referenced Pattern is not copied as a template attribute.
 - These tests are committed but have not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+### Pattern metadata-only template inheritance (2026-12-14)
+
+- Added `TestPatternMetadataChildDoesNotBlockTemplateContentInheritance`: a derived Pattern containing only a `metadata` child still inherits the referenced Pattern's drawable content.
+- This complements the existing `title` / `desc` descriptive-only case and exercises all three non-rendering child categories ignored by the content-child check.
+- The regression is committed but not executed in this environment; Go test, race, vet, and independent renderer comparison remain pending.
