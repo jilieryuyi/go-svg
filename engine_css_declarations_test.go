@@ -81,3 +81,31 @@ func TestCSSDeclarationsStripTopLevelImportantVariants(t *testing.T) {
 		}
 	}
 }
+
+func TestCSSDeclarationsDecodeEscapedPropertyNames(t *testing.T) {
+	got := cssDeclarations(`f\69 ll:red; --ThemeColor:blue; --themecolor:green; 9fill:black`)
+	if got["fill"] != "red" {
+		t.Fatalf("escaped fill property = %q, want red", got["fill"])
+	}
+	if got["--ThemeColor"] != "blue" || got["--themecolor"] != "green" {
+		t.Fatalf("custom properties lost case-sensitive identity: %#v", got)
+	}
+	if _, ok := got["9fill"]; ok {
+		t.Fatalf("unescaped leading digit property was accepted: %#v", got)
+	}
+}
+
+func TestDecodeCSSPropertyNameHexEscapeAtStart(t *testing.T) {
+	got, ok := decodeCSSPropertyName(`\31 foo`)
+	if !ok || got != "1foo" {
+		t.Fatalf("decodeCSSPropertyName = %q, %v; want 1foo, true", got, ok)
+	}
+}
+
+func TestDecodeCSSPropertyNameRejectsInvalidTokens(t *testing.T) {
+	for _, raw := range []string{"", "9fill", "fill name", "fill\\", "fill:value"} {
+		if got, ok := decodeCSSPropertyName(raw); ok {
+			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
+		}
+	}
+}
