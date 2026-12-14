@@ -1530,3 +1530,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - Added a renderer-level sibling traversal regression for sequential child groups with distinct enable-background: new regions. It verifies both siblings paint normally and the parent/root scope is restored after the actual child loop; pixel backdrop ordering remains Phase C work.
 - Added docs/FILTER_BACKGROUND_INPUT_PHASE_C.md with the planned compositing-boundary architecture, backdrop ownership invariants, prior-sibling capture, isolated compositing integration, filter input exposure, budget accounting, and pixel-level acceptance matrix. Phase C implementation has not started; Phase B Go regression execution remains an outstanding validation gate.
+
+- Phase C1: audited direct raster writes and isolated compositing paths; added a shared `compositeSurfaceOver` helper for completed foreground surfaces and routed group-opacity compositing through it. Added focused helper tests. Backdrop capture and Background filter inputs remain unimplemented.
