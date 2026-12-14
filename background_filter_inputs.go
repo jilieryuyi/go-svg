@@ -39,3 +39,43 @@ func makeBackgroundAlphaSurface(budget *temporarySurfaceBudget, bounds image.Rec
 	}
 	return dst, release, nil
 }
+// seedCurrentBackgroundScope initializes a new scope with the backdrop that
+// was already painted when the scope was entered. Nested new scopes inherit
+// the ancestor's captured backdrop and then overlay their current destination.
+func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) error {
+	if b == nil || dst == nil || b.background == nil {
+		return nil
+	}
+	frame := b.background
+	if frame.mode != enableBackgroundNew || !frame.available || frame.surface != nil {
+		return nil
+	}
+	surface, release, err := b.allocate(dst.Bounds())
+	if err != nil {
+		return err
+	}
+	var ancestor *backgroundContext
+	for parent := frame.parent; parent != nil; parent = parent.parent {
+		if parent.mode == enableBackgroundNew && parent.available {
+			ancestor = parent
+			break
+		}
+	}
+	base := dst
+	if ancestor != nil && ancestor.surface != nil {
+		base = ancestor.surface
+	}
+	copyBounds := surface.Bounds().Intersect(base.Bounds())
+	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
+		for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
+			si, di := base.PixOffset(x, y), surface.PixOffset(x, y)
+			copy(surface.Pix[di:di+4], base.Pix[si:si+4])
+		}
+	}
+	if ancestor != nil && ancestor.surface != nil {
+		compositeSurfaceOver(surface, dst, 1)
+	}
+	frame.surface = surface
+	frame.release = release
+	return nil
+}
