@@ -74,7 +74,14 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested combined-background filter error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if budget.usedPixels != baseline {
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after nested feImage failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixel budget after combined-background failure = %d, want baseline %d", budget.usedPixels, baseline)
 	}
 	if len(budget.filterStack) != 0 {
