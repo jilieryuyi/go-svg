@@ -569,3 +569,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternStrokeMatchesSolidPaintForLineCapsAndJoins` in `pattern_stroke_cap_join_test.go`.
 - The regression renders identical open two-segment geometry once with a solid red stroke and once with a fully opaque solid-red Pattern paint server. Pixel buffers must match for butt/square/round caps and miter/bevel/round joins, including mixed cap/join combinations.
 - This is a paint-composition parity check: it verifies Pattern sampling does not alter stroke outline geometry. The test is committed but not executed; Go test, vet, and independent-renderer comparison remain pending.
+
+
+### Pattern stroke on closed paths with dash patterns (2026-12-14)
+
+- Added `TestPatternStrokeClosedPathMatchesSolidPaintWithDash` in `pattern_stroke_closed_path_test.go`.
+- Compares complete pixel buffers for Pattern-backed and solid-red strokes on a closed rectangular path, with continuous, separated-run, and near-seam dash patterns. Round caps and joins are held constant.
+- The parity assertion checks that Pattern paint does not change closed-path dash splitting, seam handling, caps, or joins. The test is committed but not executed; local Go test and independent renderer comparison remain pending.
