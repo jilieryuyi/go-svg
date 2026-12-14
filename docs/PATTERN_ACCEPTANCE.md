@@ -389,3 +389,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Added `TestPatternObjectBoundingBoxSkewTransformsTileAndContentTogether` in `pattern_object_bbox_skew_test.go`. The fixture uses `patternUnits="objectBoundingBox"`, `patternContentUnits="objectBoundingBox"`, and `patternTransform="skewX(45)"`; red and transparent pixel assertions across two rows check that tile placement and child content share the transformed coordinate basis.
 - This is committed regression coverage only. It has not been executed with the required Go toolchain or compared against an independent SVG renderer, so it does not close either acceptance gate.
+
+
+### objectBoundingBox Pattern rotation transform (2026-12-14)
+
+- Added `TestPatternObjectBoundingBoxRotationTransformsTileAndContentTogether` in `pattern_object_bbox_rotation_test.go`. A square target and `patternTransform="rotate(90)"` make the fractional Pattern x interval appear as alternating vertical-space bands; assertions check painted and transparent rows.
+- This is regression specification only. It has not been executed with the required Go toolchain or compared with an independent renderer; neither acceptance gate is closed.
