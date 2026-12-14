@@ -19,6 +19,8 @@ func FuzzParseSVG(f *testing.F) {
 		"<svg><!-- unterminated",
 		"<!DOCTYPE svg><svg/>",
 		"<svg>\x01</svg>",
+		"<svg>" + strings.Repeat("<g>", maxSVGElementDepth) + strings.Repeat("</g>", maxSVGElementDepth) + "</svg>",
+		"<svg" + strings.Repeat(" a=\"x\"", maxSVGAttributesPerElement+1) + "/>",
 		"",
 	}
 	for _, seed := range seeds {
