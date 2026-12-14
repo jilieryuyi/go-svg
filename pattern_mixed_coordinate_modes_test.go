@@ -66,3 +66,37 @@ func TestPatternMixedCoordinateModesRenderContextualContent(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternContextualContentIsolatedAcrossDifferentTargetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="context" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#context)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#context)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The same definition is used by two targets with different object
+	// bounds. Its objectBoundingBox content occupies 25% of each target:
+	// two pixels in the 8-unit target and one pixel in the 4-unit target.
+	for _, x := range []int{0, 1, 4, 5, 8} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("expected target-contextual red content at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7, 9, 10, 11} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("target-specific Pattern content leaked or painted outside its 25%% extent at x=%d: %#v", x, got)
+		}
+	}
+}
