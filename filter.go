@@ -173,6 +173,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feImage":
+			// Validate placement metadata before decoding image data or allowing an
+			// empty filter region to skip primitive execution.
+			if err := validatePreserveAspectRatio(primitive); err != nil {
+				return err
+			}
 			href := strings.TrimSpace(primitive.attrs["href"])
 			if href == "" { href = strings.TrimSpace(primitive.attrs["xlink:href"]) }
 			switch {
