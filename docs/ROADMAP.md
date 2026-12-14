@@ -1339,3 +1339,19 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. Add equivalent staged-allocation coverage for another multi-surface primitive (prefer `feDropShadow` or `feDisplacementMap`) where allocation ordering can be forced deterministically.
 3. Continue reviewing temporary surface ownership, especially branches that replace an output surface with an intermediate surface, and ensure every early return releases exactly the surfaces already acquired.
 4. Once cleanup tests execute successfully, resume built-in Filter input support and independent-renderer pixel comparisons. CI runner allocation failures remain waived; do not change CI configuration.
+
+
+### Multi-stage feDropShadow allocation failure (2026-12-15)
+
+- Added `filter_dropshadow_partial_allocation_cleanup_test.go`.
+- The test reserves enough budget for SourceGraphic, the initial shadow output, and the alpha surface, then forces the additional blur temporary surface allocation to fail.
+- It verifies that all three acquired reservations are returned and the Filter recursion stack is cleared.
+- It retries with zero blur radius using the same budget, checks successful rendering, verifies the budget returns to its baseline, and checks the expected opaque-red output.
+- Together with the linearRGB `feBlend` regression, this covers two distinct multi-surface failure sequences. Both tests are committed but remain runtime-unverified.
+
+#### Next focused increment
+
+1. Obtain a complete checkout and run the four cleanup regressions plus the full Filter test subset; do not infer success from static inspection.
+2. If runtime tests confirm the fixtures, audit the remaining allocation-heavy paths and add targeted cases only where a distinct failure stage is not already covered.
+3. Resume the Filter built-in input support work after resource cleanup is runtime-verified; compare output pixels with an independent SVG renderer.
+4. Continue to ignore GitHub Actions runner allocation failures without changing CI workflows.
