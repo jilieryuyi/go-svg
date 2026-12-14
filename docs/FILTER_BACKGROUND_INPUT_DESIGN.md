@@ -16,16 +16,24 @@ The current renderer is immediate-mode and paints siblings into the destination 
 
 Copying the current dst surface inside applySVGFilter would therefore produce incorrect results for important nested and isolated cases. Reusing SourceGraphic would be semantically wrong because it contains the filtered element, not the backdrop behind it.
 
-## Required semantics
+## Required semantics and compatibility profile
 
-Before implementation, document and test the supported SVG enable-background behavior, including its default/accumulate behavior and the new region form. Do not infer support merely from a Filter reference.
+This project will implement the legacy SVG 1.1 Filter Effects background-input model as an explicit compatibility feature. This is distinct from modern Filter Effects Level 1: that specification deprecates `enable-background` and does not require it, preferring compositing isolation semantics instead. Do not conflate SVG 1.1 background buffers with CSS stacking-context isolation.
 
-- BackgroundImage is a snapshot of the accumulated backdrop at the defined Filter boundary, excluding the filtered element's own paint.
-- BackgroundAlpha is derived from that same snapshot's alpha channel; its RGB channels are zero.
-- A transparent backdrop produces transparent BackgroundImage and BackgroundAlpha.
-- The snapshot must respect the active background accumulation scope and region.
-- Nested group/filter behavior must be explicit. An isolated offscreen group must not accidentally expose unrelated pixels from its parent, nor lose pixels that the SVG accumulation rules make available.
-- Unsupported or ambiguous background contexts must return a clear unsupported-feature error. Never substitute SourceGraphic, the current primitive result, or an arbitrary destination layer.
+For the SVG 1.1 profile:
+
+- `enable-background` applies to container elements, is not inherited, and has the initial value `accumulate`. The explicit CSS keyword `inherit` still needs computed-value resolution.
+- `new` establishes a transparent background buffer for descendants and enables their access to the background inputs. The optional four-number region clips access in the container's user space.
+- `accumulate` does not create a buffer by itself. If an ancestor has established a `new` buffer, descendants continue contributing to that active ancestor buffer; otherwise there is no available background buffer.
+- A filter's BackgroundImage is the active ancestor background buffer at the filter boundary, containing prior painted content but excluding the filtered element's own graphical content.
+- If no ancestor established a background buffer, SVG 1.1 filter processing supplies transparent black for BackgroundImage/BackgroundAlpha rather than substituting SourceGraphic.
+- BackgroundAlpha is derived from that same snapshot's alpha channel, with zero RGB.
+- A zero width or height in an explicit `new` region disables background access; negative dimensions are invalid. Partial region tuples are invalid for this parser.
+- The background region and scope must be respected across nested containers. Nested filters, clip/mask wrappers, group opacity, and nested SVG viewports require explicit tests.
+
+The parser added in Phase A covers the value grammar and region validation. Runtime buffer accumulation is not yet implemented. Never substitute SourceGraphic, the current primitive result, or an arbitrary destination layer.
+
+References: [SVG 1.1 Filter Effects, enable-background and background inputs](https://www.w3.org/TR/SVG11/filters.html#EnableBackgroundProperty); [Filter Effects Level 1, deprecated enable-background](https://www.w3.org/TR/filter-effects/#enable-background-property).
 
 ## Proposed renderer architecture
 
