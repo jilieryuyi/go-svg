@@ -547,3 +547,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added bounded CSS escape decoding and validation for inline declaration property identifiers. Ordinary names normalize case-insensitively; custom property names retain case. Custom-property substitution and full CSS tokenization remain out of scope.
+
+
+- Inline CSS scanning now respects escaped separators and escaped comment openers; priority detection no longer mistakes an escaped `!` for a top-level `!important` marker. Regression tests added. Full test execution remains pending.
