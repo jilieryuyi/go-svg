@@ -786,3 +786,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_transformed_nested_svg_dual_inputs_test.go` to exercise a nested Filter that consumes both `BackgroundImage` and `BackgroundAlpha` inside a translated nested SVG `enable-background:new` scope.
 - The completed nested viewport is then consumed by an ancestor-level `BackgroundImage` Filter. Paired renders with and without the nested background reads compare every destination pixel: changes must occur inside the transformed viewport and remain absent outside it.
 - This is source-level regression coverage only. Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 nested SVG Mask-content Background Filter constrained by ClipPath (2026-12-15)
+
+- Added `background_nested_svg_mask_clip_background_filter_test.go` to combine a nested SVG's isolated background scope, Mask-content Filter reads of both `BackgroundAlpha` and `BackgroundImage`, and a ClipPath constraining the masked foreground.
+- A paired render without the Mask-content Filter is used as the pixel oracle. The Filter must change pixels inside the ClipPath, leave pixels outside that clipped region unchanged (including the remainder of the nested viewport), and preserve the original ancestor backdrop outside the nested viewport.
+- This is source-level coverage only. Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
