@@ -371,3 +371,15 @@ func TestPatternContextRasterBoundsClampsBeforeIntegerConversion(t *testing.T) {
 		t.Fatalf("clamped raster bounds = %v, %v; want %v", got, ok, clip)
 	}
 }
+
+
+func TestPatternContextRasterBoundsPreservesNonZeroClipOrigin(t *testing.T) {
+	clip := image.Rect(40, -30, 140, 70)
+	bounds := floatBounds{minX: 1.25, minY: 2.5, maxX: 8.75, maxY: 9.125, valid: true}
+	target := matrix{a: 2, b: .25, c: -.5, d: 1.5, e: 38, f: -35}
+	want := image.Rect(38, -32, 54, -19)
+	got, ok := patternContextRasterBounds(bounds, target, clip)
+	if !ok || got != want {
+		t.Fatalf("raster bounds = %v, %v; want %v", got, ok, want)
+	}
+}
