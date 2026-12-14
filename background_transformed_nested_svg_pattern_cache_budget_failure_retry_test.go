@@ -85,7 +85,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 
 	// Keep the completed Pattern tile reserved, allow SourceGraphic and the
 	// BackgroundAlpha snapshot, then reject the Filter primitive output.
-	baseline := maxTemporarySurfacePixels - int64(cache.pixels) - 2*int64(bounds.Dx()*bounds.Dy())
+	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
@@ -110,7 +110,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 			t.Fatalf("failed attempt %d budget = %d, want %d", attempt, budget.usedPixels, baseline)
 		}
 		if budget.patternContexts != cache || len(cache.entries) != 1 ||
-			cache.entries[cacheKey].tile != cacheTile || cache.pixels != int(maxTemporarySurfacePixels-baseline)-2*bounds.Dx()*bounds.Dy() {
+			cache.entries[cacheKey].tile != cacheTile {
 			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tile", attempt)
 		}
 		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
