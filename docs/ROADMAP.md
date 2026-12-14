@@ -1519,3 +1519,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Runtime test status: not executed in this environment; no test-pass claim is made.
 
 - Phase B traversal integration advanced: root SVG, `g`, and nested `svg` now resolve computed `enable-background` values and enter scoped frames at the content boundary. Deferred cleanup restores the parent frame even when descendant rendering fails. ClipPath/Mask/Filter target clones enter the scope once at content rendering, avoiding duplicate frames. Added focused traversal cleanup, nested `g` → `svg` error-unwind, and non-container tests. Runtime Go tests remain unexecuted in this environment.
+
+- Additional Phase B tests now cover sibling scope isolation, `accumulate` ancestor-surface visibility, and the requirement that nested `new` scopes do not alias an ancestor surface. Remaining gate is runtime regression execution for opacity, ClipPath, Mask, nested viewport, and Filter paths, plus any issues those tests expose. Background pixel capture remains deferred to Phase C.
