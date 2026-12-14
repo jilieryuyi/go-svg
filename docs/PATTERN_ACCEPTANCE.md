@@ -891,3 +891,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Corrected the default userSpaceOnUse mask region to use the active viewport's -10%/-10%/120%/120% defaults.
 - Added `mask_user_space_percentage_region_test.go` for explicit, default, and nested non-zero-viewBox region behavior. This is adjacent SVG viewport coverage and does not change the Pattern feature matrix.
 - Source and regression files are committed; execution and reference-renderer comparison remain pending.
+
+
+#### Related Filter Effects viewport coordinate audit (2026-12-15)
+
+- Corrected `filterUnits="userSpaceOnUse"` region percentages and defaults to use the active viewport coordinate system. x/y percentages no longer add the non-zero viewBox minimum; width/height use the corresponding viewport extent.
+- Preserved `objectBoundingBox` region behavior.
+- Added `filter_user_space_region_percentage_test.go` for non-zero viewBox transform, viewport-relative default region, and objectBoundingBox regression coverage.
+- This is adjacent SVG filter correctness work and does not change the Pattern feature matrix. Runtime and independent-renderer verification remain pending.
