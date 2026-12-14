@@ -510,9 +510,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			colorSpace, e := filterColorInterpolation(p, filter)
 			if e != nil { return e }
+			rx, ry := int(math.Ceil(radiusX)), int(math.Ceil(radiusY))
 			morphologyInput := in1
 			var releaseInput func()
-			if colorSpace == "linearRGB" {
+			if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {
 				morphologyInput, releaseInput, e = budget.allocate(dst.Bounds())
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(morphologyInput, in1, true)
@@ -522,14 +523,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			tmp, releaseTmp, e := budget.allocate(dst.Bounds())
-			if e != nil {
-				release()
-				if releaseInput != nil { releaseInput() }
-				return e
+			if rx == 0 && ry == 0 {
+				copyFilterSurface(out, morphologyInput)
+			} else if rx == 0 || ry == 0 {
+				morphologyRGBAOneAxis(out, morphologyInput, max(rx, ry), rx != 0, operator == "dilate")
+			} else {
+				tmp, releaseTmp, allocErr := budget.allocate(dst.Bounds())
+				if allocErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return allocErr
+				}
+				morphologyRGBA(out, tmp, morphologyInput, rx, ry, operator == "dilate")
+				releaseTmp()
 			}
-			morphologyRGBA(out, tmp, morphologyInput, int(math.Ceil(radiusX)), int(math.Ceil(radiusY)), operator == "dilate")
-			releaseTmp()
 			if releaseInput != nil {
 				releaseInput()
 				convertFilterSurfaceColorSpace(out, out, false)
@@ -1405,6 +1412,43 @@ func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []
 			dst[i] = 0
 		} else {
 			dst[i] = src[deque[head]]
+		}
+	}
+}
+
+func morphologyRGBAOneAxis(dst, src *image.RGBA, radius int, horizontal, dilate bool) {
+	bounds := src.Bounds()
+	length := bounds.Dy()
+	if horizontal {
+		length = bounds.Dx()
+	}
+	lineIn, lineOut := make([]uint8, length), make([]uint8, length)
+	deque := make([]int, length)
+	if horizontal {
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for ch := 0; ch < 4; ch++ {
+				sourceRow := src.PixOffset(bounds.Min.X, y)
+				destinationRow := dst.PixOffset(bounds.Min.X, y)
+				for x := 0; x < length; x++ {
+					lineIn[x] = src.Pix[sourceRow+x*4+ch]
+				}
+				morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
+				for x := 0; x < length; x++ {
+					dst.Pix[destinationRow+x*4+ch] = lineOut[x]
+				}
+			}
+		}
+		return
+	}
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		for ch := 0; ch < 4; ch++ {
+			for y := 0; y < length; y++ {
+				lineIn[y] = src.Pix[src.PixOffset(x, bounds.Min.Y+y)+ch]
+			}
+			morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
+			for y := 0; y < length; y++ {
+				dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y]
+			}
 		}
 	}
 }
