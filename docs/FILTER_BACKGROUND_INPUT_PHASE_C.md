@@ -163,3 +163,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The fixture checks pixels inside the translated viewport (where the blue backdrop must affect the lime observer) and on all four excluded sides (where lime must remain unchanged). This specifically exercises publication of the final transformed viewport contribution, not merely the standalone viewport clip helper.
 - The regression is committed but not runtime-verified. Confirm transform composition and pixel expectations with focused Go tests before relying on it as normative coverage.
 - Next: combine transformed nested viewports with explicit `enable-background:new x y width height` regions and `BackgroundAlpha`, then add repeated nested-filter evaluation checks for stable snapshot contents and temporary-surface budget restoration.
+
+
+### Transformed nested SVG explicit background-region regression (2026-12-15)
+
+- Added `background_transformed_nested_svg_region_test.go` to combine a non-zero nested viewport origin, a translation transform, an explicit `enable-background:new 0 0 1 2` region, and a subsequent `BackgroundImage` blend.
+- The expected backdrop region maps to a single device-space column. Assertions distinguish pixels inside the mapped region from pixels inside the viewport but outside the region, and from pixels outside the viewport. This checks that the scope's transformed region constrains filter backdrop access without changing ordinary source painting.
+- The regression is committed but not runtime-verified. Validate region mapping, filter output, and exact pixel expectations using focused Go tests and an independent renderer.
+- Remaining C3 work: add `BackgroundAlpha` coverage for the same transformed explicit region, test repeated nested-filter snapshot stability and temporary-surface budget restoration, then complete focused/full validation and normative comparison.
