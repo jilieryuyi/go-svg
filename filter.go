@@ -172,6 +172,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := filterColorInterpolation(primitive, filter); err != nil {
 				return err
 			}
+		case "feImage":
+			href := strings.TrimSpace(primitive.attrs["href"])
+			if href == "" { href = strings.TrimSpace(primitive.attrs["xlink:href"]) }
+			switch {
+			case strings.HasPrefix(href, "data:"):
+				_, release, err := decodeFilterImageDataURI(href, budget)
+				if err != nil { return err }
+				release()
+			case strings.HasPrefix(href, "#") && len(href) > 1:
+				if ids[strings.TrimPrefix(href, "#")] == nil {
+					return fmt.Errorf("unresolved SVG feImage reference %q", href)
+				}
+			default:
+				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
+			}
 		case "feMerge":
 			mergeNodes := 0
 			for _, child := range primitive.children {

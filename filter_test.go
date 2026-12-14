@@ -113,6 +113,10 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "morphology radius exceeds limit", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "dilate", "radius": "33"}}},
 		{name: "drop shadow offset exceeds limit", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"dx": "100"}}},
 		{name: "drop shadow flood opacity out of range", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"flood-opacity": "2"}}},
+		{name: "feImage missing source", primitive: &svgNode{name: "feImage", attrs: map[string]string{}}},
+		{name: "feImage unresolved fragment", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "#missing"}}},
+		{name: "feImage external URL", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "https://example.com/image.png"}}},
+		{name: "feImage malformed data URI", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "data:image/png;base64,not-base64!"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
