@@ -170,3 +170,26 @@ func TestSVGFilterTileUsesExplicitNamedInputSubregion(t *testing.T) {
   }
  }
 }
+
+func TestSVGFilterTileUsesLatestDuplicateResultAndSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="duplicate-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="0" y="0" width="2" height="2" result="shared"/>
+    <feFlood flood-color="blue" x="4" y="0" width="2" height="2" result="shared"/>
+    <feTile in="shared"/>
+   </filter>
+  </defs>
+  <rect width="8" height="4" fill="green" filter="url(#duplicate-result)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque blue from latest shared result", x, y, got)
+   }
+  }
+ }
+}
