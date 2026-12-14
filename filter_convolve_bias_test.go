@@ -12,12 +12,12 @@ func TestConvolveMatrixAppliesBiasAfterDividingKernelResult(t *testing.T) {
 	src.SetRGBA(0, 0, color.RGBA{R: 40, G: 20, B: 10, A: 128})
 
 	dst := image.NewRGBA(bounds)
-	// The kernel result is unchanged by division; bias adds 0.25 * 255
-	// independently to each convolved channel.
+	// The source channels are divided by two, then bias adds 0.25 * 255
+	// to each channel. The resulting premultiplied RGB remains below alpha.
 	convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, 2, 0.25, 0, 0, "none", false)
 
 	got := dst.Pix[:4]
-	want := []uint8{74, 69, 66, 128}
+	want := []uint8{84, 74, 69, 128}
 	for channel := range want {
 		if got[channel] != want[channel] {
 			t.Fatalf("biased convolution premultiplied channel %d = %d, want %d (all channels: %v)", channel, got[channel], want[channel], got)
