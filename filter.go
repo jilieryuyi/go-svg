@@ -82,6 +82,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// Validate nested primitive structure before an empty region can skip
 		// execution-time checks.
 		switch primitive.name {
+		case "feGaussianBlur", "feDropShadow":
+			if _, _, err := parseFilterDeviation(primitive.attrs["stdDeviation"]); err != nil {
+				return err
+			}
+		case "feColorMatrix":
+			mode := strings.TrimSpace(primitive.attrs["type"])
+			if mode == "" { mode = "matrix" }
+			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
+				return err
+			}
+		case "feDisplacementMap":
+			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
+				return err
+			}
+		case "feConvolveMatrix":
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive); err != nil {
+				return err
+			}
+		case "feTurbulence":
+			if _, err := parseTurbulence(primitive, dst.Bounds()); err != nil {
+				return err
+			}
 		case "feComponentTransfer":
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
