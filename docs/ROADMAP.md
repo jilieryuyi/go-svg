@@ -582,3 +582,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a boundary test proving a hexadecimal escape consumes only its one optional whitespace terminator; a second raw space remains invalid in an identifier.
 - The existing decoder already maps invalid code points to U+FFFD and caps hexadecimal consumption at six digits; this increment locks those rules down with regression tests rather than duplicating implementation logic.
 - Test execution remains pending in this environment. Do not treat GitHub Actions runner errors as a reason to stop implementation, but retain local test execution as a release gate.
+
+
+### CSS identifier UTF-8 validation and escaped code-point preservation (2026-12-14)
+
+- Reject inline property-name byte strings that are not valid UTF-8 before decoding, preventing malformed byte sequences from entering property lookup and case normalization.
+- Removed the post-decoding raw-control filter: escaped code points are valid CSS identifier content even when the decoded scalar is whitespace or punctuation. Raw unescaped forbidden delimiters and whitespace remain rejected by the scanner.
+- Added regression coverage for invalid UTF-8 and a hexadecimal escape that decodes to a space. This distinguishes raw token delimiters from escaped identifier code points.
+- The implementation remains a deliberately narrow identifier decoder, not a complete CSS tokenizer. Full Go test execution remains outstanding.
