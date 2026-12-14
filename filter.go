@@ -563,6 +563,21 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
+	// Validate explicit primitive-region numbers before empty clipping or
+	// geometry can short-circuit the calculation. Percentages are parsed
+	// here without resolving their axis-dependent values.
+	for _, key := range []string{"x", "y", "width", "height"} {
+		raw := strings.TrimSpace(primitive.attrs[key])
+		if raw == "" {
+			continue
+		}
+		if strings.HasSuffix(raw, "%") {
+			raw = strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+		}
+		if _, err := parseFilterNumber(raw, 0); err != nil {
+			return image.Rectangle{}, err
+		}
+	}
 	// Keep all subsequent floating-point-to-integer conversions bounded by the
 	// actual destination. Callers normally pass an already-clipped filter
 	// region, but intersect here as a defensive invariant for direct callers
