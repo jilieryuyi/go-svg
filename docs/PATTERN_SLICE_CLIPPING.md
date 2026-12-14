@@ -25,6 +25,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 
 - Horizontal square-tile slice: `xMinYMid`.
 - Horizontal square-tile slice: `xMaxYMid`.
+- Horizontal square-tile slice: `xMidYMid`.
 - Vertical square-tile slice: `xMidYMax`.
 - Horizontal non-square tile slice: `xMinYMid`.
 - Translated target Group: `xMinYMid`.
