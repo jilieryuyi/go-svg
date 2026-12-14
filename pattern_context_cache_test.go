@@ -502,3 +502,53 @@ func TestContextualPatternBudgetExhaustionCanRetrySameTarget(t *testing.T) {
 		t.Fatalf("cache close leaked %d temporary pixels after retry", budget.usedPixels)
 	}
 }
+
+
+func TestPatternContextCachePreservesNonZeroRasterOrigin(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "offset-raster"}
+	bounds := image.Rect(40, -30, 44, -27)
+
+	first, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+		if tile.Bounds() != bounds {
+			t.Fatalf("builder bounds = %v, want %v", tile.Bounds(), bounds)
+		}
+		tile.Set(bounds.Min.X, bounds.Min.Y, color.RGBA{R: 255, A: 255})
+		tile.Set(bounds.Max.X-1, bounds.Max.Y-1, color.RGBA{B: 255, A: 255})
+		return nil
+	})
+	if !ok || first == nil {
+		t.Fatal("failed to build tile with a non-zero raster origin")
+	}
+	if first.Bounds() != bounds {
+		t.Fatalf("cached tile bounds = %v, want %v", first.Bounds(), bounds)
+	}
+	if got := first.RGBAAt(bounds.Min.X, bounds.Min.Y); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("top-left offset pixel = %#v", got)
+	}
+	if got := first.RGBAAt(bounds.Max.X-1, bounds.Max.Y-1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("bottom-right offset pixel = %#v", got)
+	}
+
+	second, ok := cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+		t.Fatal("cache hit unexpectedly rebuilt the offset tile")
+		return nil
+	})
+	if !ok || second != first {
+		t.Fatal("identical offset raster context did not reuse its tile")
+	}
+
+	mismatchedOrigin := image.Rect(41, -30, 45, -27)
+	if tile, ok := cache.getOrBuild(key, mismatchedOrigin, budget, nil); ok || tile != nil {
+		t.Fatal("same-sized raster with a different origin reused an incompatible tile")
+	}
+	if cache.pixels != 12 || budget.usedPixels != 12 || len(cache.entries) != 1 {
+		t.Fatalf("offset cache lookup changed accounting: entries=%d cache pixels=%d budget=%d", len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("closing offset cache leaked resources: entries=%d cache pixels=%d budget=%d", len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+}
