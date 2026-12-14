@@ -29,9 +29,9 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 ## Next implementation sequence
 
 1. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, opacity-layer nesting, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
-3. Implement region-bearing `enable-background:new x y width height`: resolve the region in the active user coordinate system, transform and clip it to destination bounds, and accumulate only within that region. Reject non-finite or overflowing derived bounds before allocation.
-4. Add SVG-level integration fixtures for sibling ordering, nested `new`/`accumulate`, filter BackgroundImage/BackgroundAlpha inputs, region clipping under translation/scale/rotation/shear, failure rollback, and shared-budget exhaustion.
-5. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
+2. Implement region-bearing `enable-background:new x y width height`: resolve the region in the active user coordinate system, transform and clip it to destination bounds, and accumulate only within that region. Reject non-finite or overflowing derived bounds before allocation.
+3. Add SVG-level integration fixtures for sibling ordering, nested `new`/`accumulate`, filter BackgroundImage/BackgroundAlpha inputs, region clipping under translation/scale/rotation/shear, failure rollback, and shared-budget exhaustion.
+4. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
 
 ## Acceptance gates
 
