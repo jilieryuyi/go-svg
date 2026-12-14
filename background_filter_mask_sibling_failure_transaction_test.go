@@ -102,7 +102,7 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 	if budget.background != parent {
 		t.Fatal("failed Filter/Mask sibling changed the active Background frame")
 	}
-	if budget.usedPixels != bounds.Dx()*bounds.Dy() {
+	if budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
 		t.Fatalf("temporary pixels after failed sibling = %d, want retained Background surface %d",
 			budget.usedPixels, bounds.Dx()*bounds.Dy())
 	}
@@ -120,7 +120,7 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 	if budget.background != parent {
 		t.Fatal("successful Filter/Mask retry changed the active Background frame")
 	}
-	if budget.usedPixels != bounds.Dx()*bounds.Dy() {
+	if budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
 		t.Fatalf("temporary pixels after successful retry = %d, want retained Background surface %d",
 			budget.usedPixels, bounds.Dx()*bounds.Dy())
 	}
