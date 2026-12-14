@@ -656,12 +656,14 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" { return "", false }
 	var out strings.Builder
+	first := true
 	for i := 0; i < len(raw); {
 		ch := raw[i]
+		escaped := false
 		if ch == '\\\\' {
+			escaped = true
 			i++
-			if i >= len(raw) { return "", false }
-			if raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
+			if i >= len(raw) || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
 				return "", false
 			}
 			start := i
@@ -692,25 +694,25 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 				out.WriteByte(raw[start])
 				i++
 			}
-			continue
+		} else {
+			if ch <= 0x20 || ch == 0x7f || ch == ':' || ch == ';' || ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == '"' || ch == '\\'' {
+				return "", false
+			}
+			if first && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') {
+				return "", false
+			}
+			if !first && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9') {
+				return "", false
+			}
+			out.WriteByte(ch)
+			i++
 		}
-		if ch <= 0x20 || ch == 0x7f || ch == ':' || ch == ';' || ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == '"' || ch == '\\'' {
-			return "", false
-		}
-		out.WriteByte(ch)
-		i++
+		first = false
 	}
 	decoded := out.String()
 	if decoded == "" { return "", false }
 	for i := 0; i < len(decoded); i++ {
-		ch := decoded[i]
-		if ch <= 0x20 || ch == 0x7f { return "", false }
-		if i == 0 && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') {
-			return "", false
-		}
-		if i > 0 && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9') {
-			return "", false
-		}
+		if decoded[i] <= 0x20 || decoded[i] == 0x7f { return "", false }
 	}
 	if strings.HasPrefix(decoded, "--") { return decoded, true }
 	return strings.ToLower(decoded), true
