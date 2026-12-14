@@ -159,8 +159,8 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		for i < len(src) && src[i] != ')' { i++ }
 		if i >= len(src) { return matrix{}, fmt.Errorf("unterminated CSS transform %s", name) }
 		argText := strings.TrimSpace(src[argStart:i])
-		if strings.HasPrefix(argText, ",") || strings.HasSuffix(argText, ",") || strings.Contains(argText, ",,") {
-			return matrix{}, fmt.Errorf("invalid CSS transform argument separators")
+		if err := validateCSSTransformCommaSeparators(argText); err != nil {
+			return matrix{}, fmt.Errorf("CSS transform %s: %w", name, err)
 		}
 		fields := strings.Fields(strings.ReplaceAll(argText, ",", " "))
 		if len(fields) == 0 { return matrix{}, fmt.Errorf("CSS transform %s requires arguments", name) }
@@ -225,6 +225,25 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		}
 	}
 	return result, nil
+}
+
+
+func validateCSSTransformCommaSeparators(args string) error {
+	for i := 0; i < len(args); i++ {
+		if args[i] != ',' { continue }
+		before := i - 1
+		for before >= 0 && isCSSTransformWhitespace(args[before]) { before-- }
+		after := i + 1
+		for after < len(args) && isCSSTransformWhitespace(args[after]) { after++ }
+		if before < 0 || after >= len(args) || args[before] == ',' || args[after] == ',' {
+			return fmt.Errorf("invalid CSS transform argument separators")
+		}
+	}
+	return nil
+}
+
+func isCSSTransformWhitespace(b byte) bool {
+	return b == ' ' || b == '\n' || b == '\r' || b == '\t' || b == '\f'
 }
 
 func parseCSSPixelLength(raw string) (float64, error) {
