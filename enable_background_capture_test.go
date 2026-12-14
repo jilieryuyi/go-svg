@@ -1,0 +1,99 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"testing"
+)
+
+func backgroundCaptureTestStyle() svgStyle {
+	return svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+}
+
+func backgroundCaptureTestBudget() (*temporarySurfaceBudget, func()) {
+	rootValue := enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: rootValue.mode, value: rootValue}}
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	return budget, restore
+}
+
+func renderBackgroundCaptureTestNode(t *testing.T, dst *image.RGBA, budget *temporarySurfaceBudget, node *svgNode) error {
+	t.Helper()
+	return renderNodeWithBackgroundCapture(dst, node, backgroundCaptureTestStyle(), identity(), nil, nil, nil, nil, nil, budget)
+}
+
+func TestRenderNodeWithBackgroundCapturePublishesCompletedSiblingPixelsInOrder(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 2)
+	dst := image.NewRGBA(bounds)
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+
+	first := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
+	}}
+	second := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "1", "y": "0", "width": "2", "height": "2", "fill": "blue",
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, first); err != nil {
+		t.Fatalf("render first sibling: %v", err)
+	}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, second); err != nil {
+		t.Fatalf("render second sibling: %v", err)
+	}
+	snapshot := budget.background.surface
+	if snapshot == nil || snapshot.Bounds() != bounds {
+		t.Fatalf("backdrop snapshot = %#v, want bounds %v", snapshot, bounds)
+	}
+	for _, x := range []int{0, 1, 2} {
+		if got, want := dst.RGBAAt(x, 0), snapshot.RGBAAt(x, 0); got != want {
+			t.Fatalf("visible/backdrop pixel at x=%d differs: visible=%#v backdrop=%#v", x, got, want)
+		}
+	}
+	if got := snapshot.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("first sibling backdrop pixel = %#v, want opaque red", got)
+	}
+	if got := snapshot.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("overlap backdrop pixel = %#v, want later opaque blue", got)
+	}
+}
+
+func TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+	failed := &svgNode{name: "g", children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red"}},
+		{name: "text", attrs: map[string]string{"x": "0", "y": "1"}},
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, failed); err == nil {
+		t.Fatal("render failed child: expected unsupported text error")
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("failed child changed visible destination: %#v", got)
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("failed child changed backdrop snapshot: %#v", got)
+	}
+}
+
+func TestNestedNewScopePublishesOnlyFinalContributionToAncestor(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+	nested := &svgNode{name: "g", attrs: map[string]string{"enable-background": "new"}, children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"x": "1", "y": "1", "width": "1", "height": "1", "fill": "green"}},
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, nested); err != nil {
+		t.Fatalf("render nested new scope: %v", err)
+	}
+	if got := budget.background.surface.RGBAAt(1, 1); got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("ancestor backdrop pixel = %#v, want opaque green contribution", got)
+	}
+	if budget.backgroundCaptureOwner != nil {
+		t.Fatal("background capture owner leaked after nested render")
+	}
+}
