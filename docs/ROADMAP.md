@@ -1855,3 +1855,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested Mask surface-budget failure/retry: added `background_nested_mask_surface_budget_failure_retry_test.go`, forcing the inner Mask's second full-canvas surface allocation to fail while the outer Mask's two surfaces and the inner Mask's first surface are reserved. It asserts budget rollback, background preservation, scope unwind, and retry success after capacity recovery. Runtime validation remains pending.
+
+
+- C3 repeated nested Mask budget cycles: expanded the inner-Surface allocation failure regression to exercise four consecutive failures at a stable budget baseline, then four successful renders after capacity recovery. The test compares successful outputs byte-for-byte and checks temporary-pixel and recursion-stack cleanup after each pass. Go runtime validation remains pending.
