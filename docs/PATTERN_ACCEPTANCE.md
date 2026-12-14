@@ -718,3 +718,10 @@ Current status: source and regression inventory are available remotely; local Go
 - Expanded `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` in `pattern_href_invalid_precedence_test.go` from the missing-ID case to a table covering missing local targets, wrong element types, and external URIs, each paired with a valid `xlink:href` target.
 - The full output surface is asserted transparent for every invalid unprefixed reference. This complements `TestPatternHrefTakesPrecedenceOverXLinkHref`, which checks that a valid unprefixed href wins over a different valid legacy href.
 - Status: regression-authored; not runtime-verified. Continue with specification traceability and independent-renderer fixture evidence; do not infer acceptance from the new tests alone.
+
+
+### Empty Pattern href precedence (2026-12-15)
+
+- In `resolvePatternDefinition` (`pattern.go`), reference selection now checks whether the `href` attribute exists instead of treating an empty trimmed value as absence. `xlink:href` is selected only when the unprefixed attribute is absent.
+- `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` now covers empty and whitespace-only `href` values in addition to missing targets, wrong element types, and external URIs, always with a valid `xlink:href` target present.
+- Expected behavior: an explicitly present but empty `href` does not inherit from the legacy reference; the resulting Pattern remains transparent in this fixture. Status: source-reviewed and regression-authored, not runtime-verified.
