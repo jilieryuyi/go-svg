@@ -73,7 +73,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// href so inert elements cannot consume decode time or temporary pixels.
 	if w == 0 || h == 0 { return nil }
 	// Reject NaN before decoding an image that cannot be composited reliably.
-	if math.IsNaN(opacity) {
+	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
 		return errors.New("non-finite opacity on SVG image")
 	}
 	href := strings.TrimSpace(n.attrs["href"])
