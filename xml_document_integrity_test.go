@@ -183,3 +183,43 @@ func TestParseSVGValidatesProcessingInstructionTargets(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGAcceptsDocumentBoundaryWhitespaceAndMarkupCombinations(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "whitespace before and after root", source: " \n\t<svg/> \r\n"},
+		{name: "comments and whitespace around root", source: " \n<!--before-->\t<svg/>\r<!--after--> "},
+		{name: "processing instructions and whitespace around root", source: " \n<?before value?>\t<svg/>\r<?after value?> "},
+		{name: "mixed boundary markup", source: "\n<!--before--><?before value?> <svg/> <!--after--><?after value?>\n"},
+		{name: "empty element with boundary markup", source: "<!--before--><?before value?><svg/><?after value?><!--after-->"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
+				t.Fatalf("parseSVG() rejected valid document boundary markup: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsNonWhitespaceCharacterDataOutsideRoot(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "text before root", source: "text<svg/>"},
+		{name: "text after root", source: "<svg/>text"},
+		{name: "text between comments and root", source: "<!--before-->text<svg/>"},
+		{name: "text after processing instruction", source: "<?before value?>text<svg/>"},
+		{name: "whitespace followed by text after root", source: "<svg/> \n text"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted character data outside the root: %s", tt.source)
+			}
+		})
+	}
+}
