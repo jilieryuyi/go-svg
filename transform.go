@@ -4,6 +4,7 @@ import (
  "fmt"
  "math"
  "strconv"
+ "strings"
 )
 
 const maxSVGTransformFunctions = 4096
@@ -134,3 +135,109 @@ func makeTransform(name string,v []float64)(matrix,error){
  default:return matrix{},fmt.Errorf("unsupported transform function %q",name)
  }
 }
+
+// parseCSSPatternTransform parses the supported two-dimensional CSS transform
+// subset used by Pattern paint servers. Lengths are limited to px (and unitless
+// zero); angles accept deg, rad, grad, and turn. Percentages and 3D functions
+// need reference-box / 3D semantics and are deliberately rejected.
+func parseCSSPatternTransform(src string) (matrix, error) {
+	result := identity()
+	for i := 0; i < len(src); {
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		if i == len(src) { break }
+		start := i
+		for i < len(src) && isTransformName(src[i]) { i++ }
+		if start == i { return matrix{}, fmt.Errorf("invalid CSS transform near %q", src[i:]) }
+		name := src[start:i]
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("CSS transform %s requires parentheses", name) }
+		i++
+		argStart := i
+		for i < len(src) && src[i] != ')' { i++ }
+		if i >= len(src) { return matrix{}, fmt.Errorf("unterminated CSS transform %s", name) }
+		fields := strings.Fields(strings.ReplaceAll(src[argStart:i], ",", " "))
+		if len(fields) == 0 { return matrix{}, fmt.Errorf("CSS transform %s requires arguments", name) }
+		values := make([]float64, len(fields))
+		for j, field := range fields {
+			var value float64
+			var err error
+			switch name {
+			case "translate", "translateX", "translateY":
+				value, err = parseCSSPixelLength(field)
+			case "rotate", "skew", "skewX", "skewY":
+				value, err = parseCSSAngleDegrees(field)
+			default:
+				value, err = strconv.ParseFloat(field, 64)
+				if err == nil && (math.IsNaN(value) || math.IsInf(value, 0)) { err = fmt.Errorf("non-finite CSS transform number") }
+			}
+			if err != nil { return matrix{}, fmt.Errorf("CSS transform %s: %w", name, err) }
+			values[j] = value
+		}
+		var local matrix
+		var err error
+		switch name {
+		case "translateX":
+			if len(values) != 1 { return matrix{}, fmt.Errorf("translateX expects one argument") }
+			local = matrix{a: 1, d: 1, e: values[0]}
+		case "translateY":
+			if len(values) != 1 { return matrix{}, fmt.Errorf("translateY expects one argument") }
+			local = matrix{a: 1, d: 1, f: values[0]}
+		case "skew":
+			if len(values) != 1 && len(values) != 2 { return matrix{}, fmt.Errorf("skew expects one or two arguments") }
+			local, err = makeTransform("skewX", values[:1])
+			if err == nil && len(values) == 2 {
+				second, e := makeTransform("skewY", values[1:])
+				if e != nil { err = e } else { local = local.mul(second) }
+			}
+		default:
+			if name == "translate" && len(values) > 0 {
+				if len(values) > 2 { return matrix{}, fmt.Errorf("translate expects one or two arguments") }
+			} else if (name == "rotate" || name == "skewX" || name == "skewY") && len(values) != 1 {
+				return matrix{}, fmt.Errorf("%s expects one argument", name)
+			}
+			local, err = makeTransform(name, values)
+		}
+		if err != nil { return matrix{}, err }
+		result = result.mul(local)
+		if !result.finite() { return matrix{}, fmt.Errorf("CSS transform list produced non-finite matrix") }
+		i++
+		if i < len(src) && !(src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') {
+			return matrix{}, fmt.Errorf("invalid CSS transform separator near %q", src[i:])
+		}
+	}
+	return result, nil
+}
+
+func parseCSSPixelLength(raw string) (float64, error) {
+	value := strings.TrimSpace(raw)
+	if strings.HasSuffix(value, "px") { value = strings.TrimSpace(strings.TrimSuffix(value, "px")) }
+	parsed, err := strconv.ParseFloat(value, 64)
+	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) { return 0, fmt.Errorf("unsupported or invalid CSS length %q", raw) }
+	if !strings.HasSuffix(strings.TrimSpace(raw), "px") && parsed != 0 {
+		return 0, fmt.Errorf("CSS length %q requires px units", raw)
+	}
+	return parsed, nil
+}
+
+func parseCSSAngleDegrees(raw string) (float64, error) {
+	value := strings.TrimSpace(raw)
+	unit := "deg"
+	for _, candidate := range []string{"deg", "rad", "grad", "turn"} {
+		if strings.HasSuffix(value, candidate) {
+			unit = candidate
+			value = strings.TrimSpace(strings.TrimSuffix(value, candidate))
+			break
+		}
+	}
+	parsed, err := strconv.ParseFloat(value, 64)
+	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) { return 0, fmt.Errorf("invalid CSS angle %q", raw) }
+	switch unit {
+	case "deg":
+	case "rad": parsed *= 180 / math.Pi
+	case "grad": parsed *= 0.9
+	case "turn": parsed *= 360
+	}
+	if math.IsNaN(parsed) || math.IsInf(parsed, 0) { return 0, fmt.Errorf("non-finite CSS angle %q", raw) }
+	return parsed, nil
+}
+
