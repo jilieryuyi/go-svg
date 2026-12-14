@@ -2,16 +2,16 @@ package svg2image
 
 import "testing"
 
-func TestSVGFilterBlendWithImplicitCurrentInputKeepsBothInputSubregions(t *testing.T) {
+func TestSVGFilterCompositeWithImplicitCurrentInputKeepsBothInputSubregions(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
 		<defs>
-			<filter id="blend" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse">
+			<filter id="composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse">
 				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
 				<feFlood flood-color="blue" x="5" y="1" width="2" height="2" result="right"/>
-				<feBlend in2="left"/>
+				<feComposite in2="left" operator="over"/>
 			</filter>
 		</defs>
-		<rect width="8" height="5" fill="green" filter="url(#blend)"/>
+		<rect width="8" height="5" fill="green" filter="url(#composite)"/>
 	</svg>`
 
 	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
