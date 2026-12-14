@@ -8,6 +8,97 @@ import (
 	"strings"
 )
 
+
+const (
+	maxPatternContextCacheEntries = 64
+	maxPatternContextCachePixels  = 4 << 20
+)
+
+// patternContextKey includes every geometric input that can change a
+// target-specific Pattern content tile. Float values are stored by bit pattern
+// so fractional bounds and transforms never alias through integer rounding.
+type patternContextKey struct {
+	definitionID string
+	values [16]uint64
+}
+
+func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
+	if definitionID == "" || !bounds.usable() || !target.finite() || budget == nil ||
+		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
+		return patternContextKey{}, false
+	}
+	values := [16]float64{
+		bounds.minX, bounds.minY, bounds.maxX, bounds.maxY,
+		target.a, target.b, target.c, target.d, target.e, target.f,
+		budget.viewportOriginX, budget.viewportOriginY,
+		budget.viewportWidth, budget.viewportHeight, scaleX, scaleY,
+	}
+	key := patternContextKey{definitionID: definitionID}
+	for i, value := range values {
+		if !finiteMatrixValue(value) {
+			return patternContextKey{}, false
+		}
+		key.values[i] = math.Float64bits(value)
+	}
+	return key, true
+}
+
+type patternContextEntry struct {
+	tile *image.RGBA
+	pixels int
+	release func()
+}
+
+// patternContextCache owns target-specific tiles for one render operation.
+// Entries are immutable after insertion and released together at document end.
+type patternContextCache struct {
+	entries map[patternContextKey]patternContextEntry
+	pixels int
+	releases []func()
+}
+
+func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget) (*image.RGBA, bool) {
+	if c == nil || budget == nil {
+		return nil, false
+	}
+	if c.entries == nil {
+		c.entries = make(map[patternContextKey]patternContextEntry)
+	}
+	if entry, ok := c.entries[key]; ok {
+		return entry.tile, true
+	}
+	if len(c.entries) >= maxPatternContextCacheEntries {
+		return nil, false
+	}
+	if bounds.Dx() <= 0 || bounds.Dy() <= 0 || bounds.Dx() > maxPatternContextCachePixels/bounds.Dy() {
+		return nil, false
+	}
+	pixels := bounds.Dx() * bounds.Dy()
+	if pixels > maxPatternContextCachePixels-c.pixels {
+		return nil, false
+	}
+	tile, release, err := budget.allocate(bounds)
+	if err != nil {
+		return nil, false
+	}
+	c.entries[key] = patternContextEntry{tile: tile, pixels: pixels, release: release}
+	c.pixels += pixels
+	c.releases = append(c.releases, release)
+	return tile, true
+}
+
+func (c *patternContextCache) close() {
+	if c == nil {
+		return
+	}
+	for _, release := range c.releases {
+		release()
+	}
+	c.entries = nil
+	c.releases = nil
+	c.pixels = 0
+}
+
 type svgPattern struct {
 	x, y, width, height float64
 	scaleX, scaleY       float64
