@@ -151,6 +151,60 @@ func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix
 	}
 }
 
+// contentTransformForTile maps pattern child coordinates into the tile's
+// raster coordinate system. It deliberately cancels the target CTM in local
+// coordinates, avoiding an inverse of a potentially ill-conditioned device
+// transform. Tile placement and patternTransform remain sampling concerns.
+func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) (matrix, bool) {
+	if p == nil || !target.finite() ||
+		!finiteMatrixValue(p.scaleX) || !finiteMatrixValue(p.scaleY) ||
+		p.scaleX <= 0 || p.scaleY <= 0 ||
+		!finiteMatrixValue(p.x) || !finiteMatrixValue(p.y) {
+		return matrix{}, false
+	}
+	// Validate the same target-space composition used by the eventual
+	// contextual renderer, including overflow in transformed target bounds.
+	if _, ok := p.contentTransformForTarget(bounds, target); !ok {
+		return matrix{}, false
+	}
+	tileUnits := identity()
+	switch p.units {
+	case "userSpaceOnUse":
+	case "objectBoundingBox":
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
+			return matrix{}, false
+		}
+		tileUnits = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	default:
+		return matrix{}, false
+	}
+	contentUnits := identity()
+	switch p.contentUnits {
+	case "userSpaceOnUse":
+	case "objectBoundingBox":
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
+			return matrix{}, false
+		}
+		contentUnits = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	default:
+		return matrix{}, false
+	}
+	inverseTileUnits, ok := tileUnits.inverse()
+	if !ok {
+		return matrix{}, false
+	}
+	contentInTile, err := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	if err != nil {
+		return matrix{}, false
+	}
+	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: -p.x * p.scaleX, f: -p.y * p.scaleY}
+	mapped, err := multiplyFiniteMatrices(pixelMapping, contentInTile)
+	if err != nil {
+		return matrix{}, false
+	}
+	return mapped, true
+}
+
 func parsePatternCoordinate(raw string, fallback float64, units string) float64 {
 	value, ok := parsePatternCoordinateStrict(raw, units)
 	if !ok {
