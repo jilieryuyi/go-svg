@@ -2217,3 +2217,21 @@ func TestPatternDefinitionUnderDisplayNoneAncestorRemainsReferenceable(t *testin
 		}
 	}
 }
+
+
+func TestPatternCSSInlineTransformNoneOverridesPatternTransform(t *testing.T) {
+	img := renderPatternFixture(t, `patternTransform="translate(2 0)" style="transform: none"`)
+	for _, x := range []int{0, 1, 4, 5} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("CSS transform:none should override patternTransform and restore tile origin at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Fatalf("presentation-attribute translation should be overridden by CSS transform:none at x=%d: %#v", x, got)
+		}
+	}
+}
+
