@@ -56,6 +56,7 @@ type patternContextEntry struct {
 // Entries are immutable after insertion and released together at document end.
 type patternContextCache struct {
 	entries map[patternContextKey]patternContextEntry
+	buildingDefinitions map[string]bool
 	pixels int
 	releases []func()
 }
@@ -118,6 +119,7 @@ func (c *patternContextCache) close() {
 		release()
 	}
 	c.entries = nil
+	c.buildingDefinitions = nil
 	c.releases = nil
 	c.pixels = 0
 }
@@ -484,6 +486,17 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	if cache == nil {
 		return nil
 	}
+	// A definition-level guard is required in addition to cache-key lookup:
+	// recursive paint-server references can change target bounds on each
+	// nested render and would otherwise evade an exact-context-key cycle check.
+	if cache.buildingDefinitions == nil {
+		cache.buildingDefinitions = make(map[string]bool)
+	}
+	if cache.buildingDefinitions[p.definitionID] {
+		return nil
+	}
+	cache.buildingDefinitions[p.definitionID] = true
+	defer delete(cache.buildingDefinitions, p.definitionID)
 	tileBounds := image.Rect(0, 0, int(math.Ceil(p.width*p.scaleX)), int(math.Ceil(p.height*p.scaleY)))
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
 		transform, valid := p.contentTransformForTile(bounds, target)
