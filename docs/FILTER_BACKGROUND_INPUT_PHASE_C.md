@@ -513,3 +513,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_nested_feimage_combined_background_inputs_failure_cleanup_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
 - The nested feImage target Filter consumes both BackgroundAlpha and BackgroundImage before a later primitive hits the injected temporary-pixel-budget failure. The test now compares the complete caller backdrop buffer after failure and again after the same graph is retried successfully.
 - This supplements the existing destination atomicity, temporary-pixel baseline, Filter stack, feImage reference stack, and Background-context pointer assertions. Runtime Go execution remains pending.
+
+
+### C3 combined Filter + Mask + ClipPath caller snapshot pixel immutability (2026-12-15)
+
+- Strengthened `background_combined_filter_mask_clip_failure_retry_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
+- The combined Filter consumes BackgroundAlpha and BackgroundImage while the target is wrapped by both Mask and ClipPath. The test now verifies byte-for-byte backdrop immutability after the injected unsupported-primitive failure and after a successful retry of the same effect graph.
+- This extends the existing destination atomicity and scope/resource cleanup checks from context-pointer identity to actual snapshot contents. Runtime Go execution remains pending.
