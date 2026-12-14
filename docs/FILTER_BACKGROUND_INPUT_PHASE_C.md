@@ -369,3 +369,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_alpha_region_mask_intersection_test.go`. A half-alpha red sibling is captured by a 2x2 `enable-background="new"` region; a later full-viewport blue sibling consumes BackgroundAlpha and is independently restricted by a user-space alpha Mask covering the adjacent 2x2 region.
 - The fixture samples the four spatial classes: region-only, region/Mask intersection, Mask-only, and outside both. Only the intersection may add the filtered blue contribution; all excluded classes must preserve the preceding half-alpha red pixel including color and alpha.
 - This is source-level SVG integration coverage. Focused/full Go execution and independent SVG 1.1 renderer parity remain pending.
+
+### C3 BackgroundImage region with independent post-filter alpha Mask (2026-12-15)
+
+- Added `background_image_region_mask_intersection_test.go`. A half-alpha red sibling is captured by a 2x2 `enable-background="new"` region; a later blue sibling uses BackgroundImage in a multiply blend. The Filter output region matches the capture region, while an independent user-space alpha Mask covers the adjacent 2x2 area.
+- The fixture samples region-only, intersection, Mask-only, and outside-both areas. Only the overlap may receive the filtered contribution; excluded samples must preserve the prior red backdrop's color and alpha.
+- This is source-level coverage; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
