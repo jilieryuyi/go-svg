@@ -3,6 +3,8 @@ package svg2image
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/png"
@@ -427,6 +429,42 @@ func TestEmbeddedImageDecodeValidatesTrailingBase64WithoutAllocatingPixels(t *te
 	}
 	if err == nil {
 		t.Fatalf("decodeEmbeddedSVGImage accepted invalid trailing base64 data (image %v)", img)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
+	}
+}
+
+
+func TestEmbeddedImageDecodeRejectsOversizedHeaderBeforePixelReservation(t *testing.T) {
+	// A valid PNG IHDR is sufficient for DecodeConfig; no large pixel buffer
+	// is needed to exercise the dimension guard.
+	var pngHeader bytes.Buffer
+	pngHeader.Write([]byte{137, 80, 78, 71, 13, 10, 26, 10})
+	chunk := make([]byte, 4+4+13+4)
+	binary.BigEndian.PutUint32(chunk[:4], 13)
+	copy(chunk[4:8], "IHDR")
+	binary.BigEndian.PutUint32(chunk[8:12], 8193)
+	binary.BigEndian.PutUint32(chunk[12:16], 8192)
+	chunk[16] = 8  // bit depth
+	chunk[17] = 6  // RGBA
+	chunk[18] = 0  // compression
+	chunk[19] = 0  // filter
+	chunk[20] = 0  // interlace
+	binary.BigEndian.PutUint32(chunk[21:25], crc32.ChecksumIEEE(chunk[4:21]))
+	pngHeader.Write(chunk)
+
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if release != nil {
+		release()
+	}
+	if err == nil {
+		t.Fatalf("oversized PNG dimensions accepted (image %v)", img)
+	}
+	if !strings.Contains(err.Error(), "64-megapixel decode limit") {
+		t.Fatalf("error = %v, want 64-megapixel decode limit", err)
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
