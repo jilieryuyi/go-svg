@@ -391,3 +391,23 @@ func TestStripCSSImportantDeclarationRejectsUnescapedStringNewline(t *testing.T)
 		}
 	}
 }
+
+func TestStripCSSCommentsDoNotNestOrInterpretCommentContents(t *testing.T) {
+	raw := "fill:/* quote \" and slash \\ /* inner opener */red;stroke:blue"
+	want := "fill: red;stroke:blue"
+	if got := stripCSSComments(raw); got != want {
+		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
+	}
+	got := cssDeclarations(raw)
+	if got["fill"] != "red" || got["stroke"] != "blue" {
+		t.Fatalf("cssDeclarations() = %#v, want fill=red and stroke=blue", got)
+	}
+}
+
+func TestStripCSSCommentsStopsAtFirstClosingDelimiter(t *testing.T) {
+	raw := "fill:/* first */red/* second */;stroke:blue"
+	want := "fill: red red ;stroke:blue"
+	if got := stripCSSComments(raw); got != want {
+		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
+	}
+}
