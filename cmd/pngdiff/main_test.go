@@ -129,3 +129,33 @@ func TestRunExitCodesAndPNGDecoding(t *testing.T) {
 		t.Fatalf("invalid tolerance exit code = %d, want 2", code)
 	}
 }
+
+
+func TestDecodePNGComparisonPreservesTransparentRGB(t *testing.T) {
+	dir := t.TempDir()
+	referencePath := filepath.Join(dir, "reference.png")
+	candidatePath := filepath.Join(dir, "candidate.png")
+
+	reference := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	candidate := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	reference.SetNRGBA(0, 0, color.NRGBA{R: 12, G: 34, B: 56, A: 0})
+	candidate.SetNRGBA(0, 0, color.NRGBA{R: 12, G: 34, B: 57, A: 0})
+	writeTestPNG(t, referencePath, reference)
+	writeTestPNG(t, candidatePath, candidate)
+
+	referenceDecoded, err := decodePNG(referencePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidateDecoded, err := decodePNG(candidatePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := compareImages(referenceDecoded, candidateDecoded, 0, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "different" || got.DifferingPixels != 1 || got.MaxChannelError.Blue != 1 {
+		t.Fatalf("transparent RGB difference was not preserved: %+v", got)
+	}
+}
