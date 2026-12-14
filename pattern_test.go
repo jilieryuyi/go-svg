@@ -1293,3 +1293,36 @@ func TestPatternHrefInheritsAndOverridesPreserveAspectRatio(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternContentOverflowRemainsClippedAfterNestedGroupTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<g transform="translate(1 0)">
+					<g transform="scale(2 1)">
+						<rect x="0.5" y="0" width="2" height="4" fill="red"/>
+					</g>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="12" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The nested transforms place the child over tile-local x=[2,6).
+	// Only columns 2 and 3 belong to each 4-pixel tile; columns 4 and 5
+	// must remain transparent rather than receiving overflow from its neighbor.
+	for _, x := range []int{2, 3, 6, 7, 10, 11} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed tile content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{0, 1, 4, 5, 8, 9} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("transformed content overflow leaked across tile edge at x=%d: %#v", x, got)
+		}
+	}
+}
