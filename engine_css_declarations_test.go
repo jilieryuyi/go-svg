@@ -111,11 +111,11 @@ func TestDecodeCSSPropertyNameRejectsInvalidTokens(t *testing.T) {
 }
 
 func TestCSSDeclarationsRespectEscapedSeparators(t *testing.T) {
-	got := cssDeclarations(`foo\\;bar:value; content:left\\;middle; f\\3A ill:red; fill:blue`)
+	got := cssDeclarations(`foo\;bar:value; content:left\;middle; f\3A ill:red; fill:blue`)
 	if got["foo;bar"] != "value" {
 		t.Fatalf("escaped-semicolon property = %q, want value", got["foo;bar"])
 	}
-	if got["content"] != "left\\;middle" {
+	if got["content"] != "left\;middle" {
 		t.Fatalf("content = %q, want escaped semicolon preserved", got["content"])
 	}
 	if got["f:ill"] != "red" {
@@ -127,8 +127,8 @@ func TestCSSDeclarationsRespectEscapedSeparators(t *testing.T) {
 }
 
 func TestStripCSSCommentsPreservesEscapedCommentOpener(t *testing.T) {
-	got := stripCSSComments(`--value: \\/\\*not-a-comment*/; fill:red`)
-	if !strings.Contains(got, `\\/*not-a-comment*/`) {
+	got := stripCSSComments(`--value: \/\*not-a-comment*/; fill:red`)
+	if !strings.Contains(got, `\/\*not-a-comment*/`) {
 		t.Fatalf("escaped comment opener was altered: %q", got)
 	}
 }
