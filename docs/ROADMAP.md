@@ -1566,7 +1566,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - A normative review of SVG 1.1 Filter Effects 15.5 / the background-image algorithm found that every `new` buffer must start transparent. The previously recorded behavior of seeding the outermost `new` scope from the already-painted destination was incorrect and has been removed.
 - A nested `new` buffer composes the nearest ancestor's accumulated buffer with earlier content in its own transactional destination. Pixels painted before the outermost `new` scope remain outside the background image.
 - Updated regression expectations so pre-scope canvas pixels are excluded, while earlier siblings inside the `new` scope remain visible. Region-limited `BackgroundImage` and `BackgroundAlpha` fixtures now paint their backdrop siblings inside the scope.
-- Normative reference: [SVG 1.1 Second Edition, Filter Effects, accessing the background image](https://www.w3.org/TR/SVG11/filters.html#EnableBackgroundProperty). The W3C algorithm initializes each ancestor buffer to transparent black and composites nested buffers in order.
+- Normative reference: [SVG 1.1 Second Edition, Filter Effects, accessing the background image](https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=423). The W3C algorithm initializes each ancestor buffer to transparent black and composites nested buffers in order.
 - Tests remain committed but unexecuted. The normative correction must be checked with the full Go suite and an independent renderer before acceptance.
 ### SVG 1.1 unavailable background input fallback (2026-12-15)
 
