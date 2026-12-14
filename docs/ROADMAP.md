@@ -1886,3 +1886,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 end-to-end Pattern-content BackgroundImage refresh: added `background_pattern_filter_background_snapshot_refresh_test.go`. A contextual Pattern contains a child rectangle whose Filter multiplies SourceGraphic by BackgroundImage; the same target geometry is painted again after an opaque backdrop mutation. The final pixel must differ from the no-mutation control and reflect the refreshed backdrop, exercising the contextual tile key through the actual Pattern-content Filter renderer rather than only cache helper tests. Runtime Go validation remains pending. Next: add equivalent BackgroundAlpha coverage and verify the same scenario across nested viewport restoration and budget-failure retry.
+
+
+- C3 end-to-end Pattern-content BackgroundAlpha refresh: added `background_pattern_filter_background_alpha_refresh_test.go`. A Pattern child Filter clips SourceGraphic using BackgroundAlpha; the same Pattern target is painted again after the backdrop changes from translucent to opaque. The test compares the refreshed render with a no-mutation control. Runtime Go validation remains pending. Next: verify nested viewport restoration and budget-failure retry for Pattern-content BackgroundImage/Alpha filters, then audit cache/surface release.
