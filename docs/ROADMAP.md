@@ -502,3 +502,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go` to verify Pattern-backed host stroke paint is propagated into marker `context-stroke` rendering. Execution remains pending.
+
+
+- Added `TestPatternFillFlowsIntoMarkerContextFill` in `pattern_marker_context_fill_test.go` to complement the Pattern-backed `context-stroke` marker case with Pattern-backed `context-fill` propagation. Execution remains pending.
