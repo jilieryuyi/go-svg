@@ -1257,3 +1257,19 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. Add a valid follow-up render after each malformed filter case to prove errors do not contaminate later render operations or temporary-surface accounting.
 3. Revisit conservative inverse bounds for skewed rectangles and document the exact rasterization tolerance expected from independent renderers.
 4. Run focused Filter tests, `go test ./...`, and `go vet ./...` from a full checkout when available; retain the CI runner waiver without changing workflow files.
+
+
+### Extreme partial-region transform rejection (2026-12-15)
+
+- Added `filter_primitive_partial_region_safety_test.go`.
+- Direct region-resolution tests exercise a finite but extreme scale whose affine inverse is not representable, and a finite target/viewport composition that overflows. Both must return errors before any device rectangle conversion.
+- Added a render-level recovery check: an SVG containing an extreme transform must fail, and a separate valid render immediately afterward must still produce the expected opaque red pixel.
+- This increment adds defensive regression coverage only; no production code was changed. The tests are committed but remain unexecuted in this remote-only pass. In particular, scientific-notation transform parsing and exact failure paths still require local runtime confirmation.
+
+#### Next focused increment
+
+1. Verify the new safety tests compile and execute; adjust only failures that reveal incorrect assumptions, not by weakening overflow guarantees.
+2. Add overflow cases for inverse-mapped corner coordinates and transformed primitive bounds, including finite inputs whose intermediate arithmetic becomes non-finite.
+3. Confirm temporary surface budget and filter recursion state are released after errors during primitive processing.
+4. Compare rotated/skewed/objectBoundingBox partial-region fixtures against an independent SVG renderer and record renderer version plus raster tolerance.
+5. After these gates, return to the Filter Effects built-in input gap and decide whether to implement BackgroundImage/BackgroundAlpha/FillPaint/StrokePaint or document deterministic unsupported behavior.
