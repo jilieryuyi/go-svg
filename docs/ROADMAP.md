@@ -820,3 +820,17 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Review Pattern percentage behavior when viewport dimensions are established through nested viewBox plus preserveAspectRatio meet/slice; record any unsupported corner cases.
 3. Once a local Go runtime is available, run the viewport percentage unit tests and the nested viewport/cache integration subset before any implementation changes.
 4. Keep full-suite, Vet, race, resource lifecycle, and independent-renderer parity as separate acceptance gates.
+
+
+### Transformed nested viewport percentage rendering (2026-12-15)
+
+- Added `pattern_transformed_nested_viewport_percent_render_test.go` to join percentage coordinate resolution with an ancestor-transformed nested SVG viewport. The fixture asserts tile placement, gaps, and transformed viewport clipping in rendered pixels.
+- This complements the unit-level positional-versus-length percentage matrix, nested viewport cache isolation fixtures, and skewed viewport clipping regression. It does not yet cover percentages under skew/rotation or all preserveAspectRatio meet/slice combinations.
+- Regression authored and source-reviewed; runtime execution remains pending.
+
+#### Next focused increment
+
+1. Add a second rendered fixture with a skewed or rotated ancestor transform and percentage-based Pattern tile geometry; assert placement using robust interior samples and transformed viewport clipping.
+2. Cover percentage resolution with a nested viewBox whose aspect ratio differs from the viewport under preserveAspectRatio meet and slice.
+3. Run the focused viewport/Pattern tests and `go test ./...` / `go vet ./...` when a checkout-capable Go runtime is available; do not report unexecuted checks as passing.
+4. Continue building the independent renderer corpus and leave Phase 1 open until execution and parity evidence are recorded.
