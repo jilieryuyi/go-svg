@@ -852,3 +852,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_transformed_nested_svg_filter_budget_failure_retry_test.go`. The fixture applies translation and 90-degree rotation to a nested SVG viewport whose Filter consumes BackgroundAlpha.
 - Synthetic temporary-pixel pressure permits SourceGraphic and the derived BackgroundAlpha snapshot, then forces the Filter primitive output allocation to fail. Three repeated failures assert that destination pixels remain atomic, temporary-pixel usage returns to the exact pre-render reservation, caller Background context/backdrop bytes remain unchanged, and the Filter/use/clip recursion maps remain empty.
 - After releasing the synthetic pressure, the same node graph and renderer state must succeed and release all temporary pixels. Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 transformed nested SVG Filter rollback with retained contextual Pattern cache (2026-12-15)
+
+- Added `background_transformed_nested_svg_pattern_cache_budget_failure_retry_test.go`. A contextual Pattern is rasterized first and its completed tile is retained as a render-scoped cache entry and caller backdrop.
+- A translated + rotated nested SVG Filter consumes BackgroundAlpha. Synthetic pixel-budget pressure allows SourceGraphic and the derived BackgroundAlpha snapshot, then rejects the primitive output allocation. Three consecutive failures assert destination atomicity, exact budget restoration, immutable caller backdrop/context, empty recursion maps, and preservation of the exact Pattern cache/tile identity.
+- After pressure is released, the same transformed node graph must render successfully while retaining the cache entry; closing the render cache must release all remaining tile reservations.
+- Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
