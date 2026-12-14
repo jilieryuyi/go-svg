@@ -591,9 +591,7 @@ func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
 }
 
 func TestEmbeddedImageDecodeAcceptsCaseInsensitiveDataURIComponents(t *testing.T) {
-	uri := strings.Replace(embeddedPNG(t), "data:image/png;", "DATA:IMAGE/PNG;name=sample.png;", 1)
-	uri = strings.TrimSuffix(uri, ";") // keep payload untouched; uppercase only the metadata marker below.
-	uri = strings.Replace(uri, ";base64,", ";BASE64,", 1)
+	uri := strings.Replace(embeddedPNG(t), "data:image/png;base64,", "DATA:IMAGE/PNG;name=sample.png;BASE64,", 1)
 	budget := &temporarySurfaceBudget{}
 	img, release, err := decodeEmbeddedSVGImage(uri, budget)
 	if err != nil {
