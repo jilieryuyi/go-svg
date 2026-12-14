@@ -33,15 +33,18 @@ func TestPatternCoordinateStrictGrammar(t *testing.T) {
 }
 
 func TestMalformedPatternCoordinateDoesNotFallBackToOrigin(t *testing.T) {
-	for _, attr := range []string{
-		`x="2junk"`,
-		`y="2junk"`,
-		`width="4junk"`,
-		`height="4junk"`,
-	} {
-		t.Run(attr, func(t *testing.T) {
+	tests := []struct {
+		name, attrs string
+	}{
+		{"x", `x="2junk" y="0" width="4" height="4"`},
+		{"y", `x="0" y="2junk" width="4" height="4"`},
+		{"width", `x="0" y="0" width="4junk" height="4"`},
+		{"height", `x="0" y="0" width="4" height="4junk"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
-				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" ` + attr + `>
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" ` + tt.attrs + `>
 					<rect width="4" height="4" fill="red"/>
 				</pattern></defs>
 				<rect width="8" height="8" fill="url(#p)"/>
@@ -51,7 +54,7 @@ func TestMalformedPatternCoordinateDoesNotFallBackToOrigin(t *testing.T) {
 				t.Fatal(err)
 			}
 			if got := img.RGBAAt(2, 2); got.A != 0 {
-				t.Fatalf("malformed pattern coordinate %s unexpectedly painted: %#v", attr, got)
+				t.Fatalf("malformed pattern %s coordinate unexpectedly painted: %#v", tt.name, got)
 			}
 		})
 	}
