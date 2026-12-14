@@ -1916,3 +1916,40 @@ func TestUserSpacePatternExactTileBoundariesAreHalfOpen(t *testing.T) {
 		}
 	}
 }
+
+func TestObjectBoundingBoxPatternMapsNonSquareTargetOnBothAxes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="0.5" height="0.5">
+				<rect width="0.25" height="0.25" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The target is twice as wide as it is tall. A half-bounds tile
+	// therefore spans 4x2 device pixels; its quarter-bounds content
+	// spans 2x1 pixels. Check every pixel against normalized target space.
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			wantPainted := false
+			if x >= 2 && x < 10 && y >= 1 && y < 5 {
+				u := math.Mod((float64(x)+0.5-2)/8, 0.5)
+				v := math.Mod((float64(y)+0.5-1)/4, 0.5)
+				wantPainted = u < 0.25 && v < 0.25
+			}
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("non-square objectBoundingBox Pattern content missing at (%d,%d): %#v", x, y, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("non-square objectBoundingBox Pattern painted outside normalized tile content at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
