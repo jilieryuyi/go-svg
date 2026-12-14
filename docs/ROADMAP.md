@@ -765,3 +765,21 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 
 - Added `TestPatternViewBoxSliceCropsContentToTileViewport` for a 2:1 viewBox mapped into a square Pattern tile with `preserveAspectRatio="xMinYMid slice"`.
 - Pixel expectations verify the enlarged child content is clipped at each tile viewport and repeats at the expected tile offsets. Runtime execution and independent-renderer comparison remain pending.
+
+
+### Pattern slice four-edge coverage and next acceptance plan (2026-12-15)
+
+- Added `pattern_viewbox_slice_left_top_edges_test.go` with explicit left- and top-edge child-overflow pixel regressions. Existing right- and bottom-edge fixtures complete the four-boundary inventory.
+- Updated `docs/PATTERN_SLICE_CLIPPING.md` and `docs/PATTERN_ACCEPTANCE.md` to map each tile edge to its concrete test and state that the cases are authored, not runtime-verified.
+- No production renderer behavior changed in this slice.
+
+#### Next execution plan: Pattern acceptance evidence closure
+
+1. **Source/spec traceability:** audit the current Pattern implementation against SVG 2 §§14.1, 14.1.1, 14.3.1 and 14.3.2. For each supported behavior, record the concrete source function and focused test; explicitly list unsupported external references and CSS cascade boundaries.
+2. **Transform matrix:** strengthen exact pixel oracles for nested Pattern-content transforms and combined target transforms (translation, non-uniform scale, rotation and skew). Avoid adding duplicate fixtures without a distinct coordinate-space assertion.
+3. **Reference corpus:** define deterministic SVG fixtures for mixed coordinate modes, nested viewport percentages, viewBox meet/slice, href template inheritance, and Pattern + Mask / Filter / ClipPath composition. Record the independent renderer and version, raster dimensions, color/alpha comparison method, and per-fixture tolerance before interpreting differences.
+4. **Execution evidence:** run focused Pattern tests, `go test ./...`, `go vet ./...`, repeated-render/resource-lifecycle checks, and race tests where the concurrency contract permits. Record commands and actual outcomes; if the Go checkout/runtime remains unavailable, mark each check not run rather than passing.
+5. **Defect-only fixes:** make production changes only for defects demonstrated by source/spec review, executable regressions, or independent-renderer comparisons. Keep public APIs stable and the Go standard-library-only constraint.
+6. **Exit review:** update the acceptance matrix with evidence and explicit limitations. Phase 1 remains open until all required gates in `docs/PATTERN_ACCEPTANCE.md` have evidence. Only then may Phase 2A Text compatibility inventory begin; do not start production Text rendering early.
+
+The GitHub Actions runner-allocation waiver remains unchanged and is not a validation result.
