@@ -783,3 +783,19 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 6. **Exit review:** update the acceptance matrix with evidence and explicit limitations. Phase 1 remains open until all required gates in `docs/PATTERN_ACCEPTANCE.md` have evidence. Only then may Phase 2A Text compatibility inventory begin; do not start production Text rendering early.
 
 The GitHub Actions runner-allocation waiver remains unchanged and is not a validation result.
+
+### Pattern source traceability and non-zero viewBox origin (2026-12-15)
+
+- Audited `pattern.go` entry points for template/shadow-content resolution, coordinate-unit separation, viewBox mapping, Pattern transform application, viewport-relative percentages, and tile/context raster lifecycle.
+- Added a source-to-requirement table and explicit compatibility boundaries to `docs/PATTERN_ACCEPTANCE.md`. The audit distinguishes local-fragment-only href resolution and transform-specific inline CSS handling from full external-resource and CSS support.
+- Added `TestPatternViewBoxTransformAccountsForNonZeroViewBoxOrigin` for exact meet, slice, and none affine matrices with non-zero viewBox origins.
+- No production renderer change was justified by this source-only pass. All newly authored tests remain unexecuted in this session.
+
+#### Next focused increment
+
+1. Add a rendered-pixel fixture proving a non-zero viewBox origin is applied consistently to child geometry, including when tile placement has a Pattern transform.
+2. Review nested viewport percentage resolution against SVG viewport establishment and nested SVG behavior; identify any unsupported unit syntax explicitly.
+3. Inspect contextual tile cache keys and lifecycle against target transforms, bounds, and viewport changes; add tests only where a cache collision or stale-context scenario is not already represented.
+4. When local Go execution is available, run the new geometry test and focused Pattern tests before broadening the fixture corpus. Keep the full suite, Vet, race checks, and independent renderer comparison as explicit acceptance gates.
+
+No Phase 1 exit is declared, and Text rendering remains gated on Pattern acceptance.
