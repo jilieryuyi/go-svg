@@ -111,18 +111,30 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, _, err := parseFilterDeviation(primitive.attrs["stdDeviation"]); err != nil {
 				return err
 			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 		case "feColorMatrix":
 			mode := strings.TrimSpace(primitive.attrs["type"])
 			if mode == "" { mode = "matrix" }
 			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
 				return err
 			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 		case "feDisplacementMap":
 			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
 				return err
 			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 		case "feConvolveMatrix":
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive); err != nil {
+				return err
+			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
 				return err
 			}
 		case "feTurbulence":
@@ -131,6 +143,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feComponentTransfer":
 			if _, err := parseComponentTransfer(primitive); err != nil {
+				return err
+			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
 				return err
 			}
 		case "feFlood":
