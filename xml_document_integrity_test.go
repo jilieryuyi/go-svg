@@ -234,6 +234,7 @@ func TestParseSVGEnforcesUTF8InputBoundary(t *testing.T) {
 		{name: "UTF-8 declaration uppercase", source: []byte(`<?xml version="1.0" encoding="UTF-8"?><svg/>`)},
 		{name: "UTF-8 declaration lowercase", source: []byte(`<?xml version="1.0" encoding="utf-8"?><svg/>`)},
 		{name: "UTF-8 byte order mark", source: append([]byte{0xEF, 0xBB, 0xBF}, []byte("<svg/>")...)},
+		{name: "UTF-8 byte order mark before declaration", source: append([]byte{0xEF, 0xBB, 0xBF}, []byte(`<?xml version="1.0" encoding="UTF-8"?><svg/>`)...)},
 		{name: "invalid UTF-8 byte in document", source: []byte{'<', 's', 'v', 'g', '>', 0xFF, '<', '/', 's', 'v', 'g', '>'}, wantErr: true},
 		{name: "non-UTF-8 declaration", source: []byte(`<?xml version="1.0" encoding="ISO-8859-1"?><svg/>`), wantErr: true},
 	}
@@ -242,6 +243,27 @@ func TestParseSVGEnforcesUTF8InputBoundary(t *testing.T) {
 			_, err := parseSVG(bytes.NewReader(tt.source))
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsDocumentsWithoutARootElement(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "empty input", source: ""},
+		{name: "whitespace only", source: " \n\t\r"},
+		{name: "comment only", source: "<!--document comment-->"},
+		{name: "processing instruction only", source: "<?build-step ready?>"},
+		{name: "declaration only", source: `<?xml version="1.0"?>`},
+		{name: "BOM only", source: "\uFEFF"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted a document without an SVG root: %q", tt.source)
 			}
 		})
 	}
