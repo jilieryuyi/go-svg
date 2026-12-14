@@ -435,3 +435,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternObjectBoundingBoxSkewTransformsTileAndContentTogether` to verify that a skew transforms the objectBoundingBox tile basis and child-content basis together. The pixel matrix samples two rows so the skew-dependent tile phase changes with target-local y; runtime execution and independent renderer comparison remain pending.
 
 - Added `TestPatternObjectBoundingBoxRotationTransformsTileAndContentTogether` for a 90-degree `patternTransform` with both Pattern coordinate modes set to `objectBoundingBox`. The fixture checks that the fractional Pattern x interval becomes alternating vertical bands in target space; execution and independent renderer comparison remain pending.
+
+- Added `TestPatternObjectBoundingBoxRotationScaleListMatchesEquivalentMatrix`, comparing rendered pixels for `rotate(90) scale(2)` and its equivalent `matrix(0 2 -2 0 0 0)` on an objectBoundingBox Pattern. This adds a composition-equivalence regression without hard-coding raster edge expectations; execution and independent renderer comparison remain pending.
