@@ -12,32 +12,34 @@ import (
 )
 
 type channelErrors struct {
-	Red   uint8 \`json:"red"\`
-	Green uint8 \`json:"green"\`
-	Blue  uint8 \`json:"blue"\`
-	Alpha uint8 \`json:"alpha"\`
+	Red   uint8 `json:"red"`
+	Green uint8 `json:"green"`
+	Blue  uint8 `json:"blue"`
+	Alpha uint8 `json:"alpha"`
 }
 
 type pixelDiff struct {
-	X         int         \`json:"x"\`
-	Y         int         \`json:"y"\`
-	Reference color.NRGBA \`json:"reference"\`
-	Candidate color.NRGBA \`json:"candidate"\`
+	X         int         `json:"x"`
+	Y         int         `json:"y"`
+	Reference color.NRGBA `json:"reference"`
+	Candidate color.NRGBA `json:"candidate"`
 }
 
 type comparison struct {
-	Status              string        \`json:"status"\`
-	Width               int           \`json:"width,omitempty"\`
-	Height              int           \`json:"height,omitempty"\`
-	Pixels              uint64        \`json:"pixels,omitempty"\`
-	ExactMatchPixels    uint64        \`json:"exact_match_pixels,omitempty"\`
-	DifferingPixels     uint64        \`json:"differing_pixels,omitempty"\`
-	AlphaMismatchPixels uint64        \`json:"alpha_mismatch_pixels,omitempty"\`
-	MaxChannelError     channelErrors \`json:"max_channel_error"\`
-	DimensionMismatch   bool          \`json:"dimension_mismatch,omitempty"\`
-	ReferenceSize       string        \`json:"reference_size,omitempty"\`
-	CandidateSize       string        \`json:"candidate_size,omitempty"\`
-	DiffSamples         []pixelDiff   \`json:"diff_samples,omitempty"\`
+	Status              string        `json:"status"`
+	Width               int           `json:"width,omitempty"`
+	Height              int           `json:"height,omitempty"`
+	Pixels              uint64        `json:"pixels,omitempty"`
+	ExactMatchPixels    uint64        `json:"exact_match_pixels,omitempty"`
+	ToleratedPixels     uint64        `json:"tolerated_pixels,omitempty"`
+	Tolerance           uint8         `json:"tolerance"`
+	DifferingPixels     uint64        `json:"differing_pixels,omitempty"`
+	AlphaMismatchPixels uint64        `json:"alpha_mismatch_pixels,omitempty"`
+	MaxChannelError     channelErrors `json:"max_channel_error"`
+	DimensionMismatch   bool          `json:"dimension_mismatch,omitempty"`
+	ReferenceSize       string        `json:"reference_size,omitempty"`
+	CandidateSize       string        `json:"candidate_size,omitempty"`
+	DiffSamples         []pixelDiff   `json:"diff_samples,omitempty"`
 }
 
 func compareImages(reference, candidate image.Image, tolerance uint8, maxSamples int) (comparison, error) {
@@ -49,7 +51,7 @@ func compareImages(reference, candidate image.Image, tolerance uint8, maxSamples
 	}
 
 	rb, cb := reference.Bounds(), candidate.Bounds()
-	result := comparison{Status: "match"}
+	result := comparison{Status: "match", Tolerance: tolerance}
 	if rb.Dx() != cb.Dx() || rb.Dy() != cb.Dy() {
 		result.Status = "dimension_mismatch"
 		result.DimensionMismatch = true
