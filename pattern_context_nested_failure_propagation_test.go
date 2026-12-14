@@ -16,6 +16,7 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 		}}},
 		budget: budget,
 	}
+	child.patterns = map[string]*svgPattern{"recoverable-child": child}
 	parent := &svgPattern{
 		width: 4, height: 4, scaleX: 1, scaleY: 1,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
