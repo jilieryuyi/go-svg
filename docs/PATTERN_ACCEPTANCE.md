@@ -244,3 +244,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - The expected behavior is fail-closed recursion termination before a second allocation or cache publication; the outer in-progress marker must remain intact until its own deferred cleanup, and a later non-recursive request must be allowed to build.
 - This closes the specific gap where exact-context cache keys alone cannot detect a definition cycle whose nested target bounds change. It does not replace end-to-end self-reference/mutual-reference fixtures or the cache failure/retry tests.
 - The regression is committed on `main`, but has not been executed. It is coverage evidence only; Phase 1 acceptance remains open pending Go 1.27 test/vet execution and independent renderer comparison.
+
+
+### Contextual Pattern + Gradient opacity composition (2026-12-14)
+
+- Added `TestContextualPatternOpacityComposesWithGradientStopOpacity` for a mixed-coordinate Pattern whose child rectangle is painted by a Gradient with 50% stop opacity, while the Pattern itself has 50% opacity.
+- The pixel assertion checks approximately 25% final alpha and verifies that unused contextual tile space remains transparent. This specifically extends the existing non-contextual Pattern/Gradient opacity test to the target-specific contextual tile path.
+- The regression is committed directly to `main`; it has not been executed with the module-required Go 1.27 toolchain and is coverage evidence only.
