@@ -180,7 +180,11 @@ func (p *svgPattern) contentTransformForRaster(bounds floatBounds, target matrix
 	if !ok {
 		return matrix{}, false
 	}
-	return multiplyFiniteMatrices(matrix{a: 1, d: 1, e: float64(raster.Min.X), f: float64(raster.Min.Y)}, mapped)
+	result, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: float64(raster.Min.X), f: float64(raster.Min.Y)}, mapped)
+	if err != nil {
+		return matrix{}, false
+	}
+	return result, true
 }
 
 // contentTransformForTarget maps pattern child coordinates into output space.
