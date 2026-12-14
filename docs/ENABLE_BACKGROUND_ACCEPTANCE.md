@@ -68,8 +68,17 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | Pixel-center boundary semantics | `background_region_pixel_center_boundary_test.go`, `background_region_vertical_pixel_center_boundary_test.go`, `background_region_transformed_pixel_center_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go` | Fractional horizontal/vertical tests plus scale, rotation, and shear fixtures pin inclusive left/top and exclusive right/bottom edges using inverse-mapped pixel centers; runtime execution and independent-renderer parity pending. |
 | Rotated nested SVG boundary integration | `background_rotated_nested_svg_fractional_region_integration_test.go` | End-to-end nested SVG viewport and quarter-turn transform exercise fractional explicit-region edges through BackgroundAlpha compositing; runtime execution and independent-renderer parity pending. |
 | Sheared nested SVG boundary integration | `background_sheared_nested_svg_fractional_region_integration_test.go` | End-to-end nested SVG viewport and shear transform exercise fractional explicit-region edges through BackgroundAlpha compositing; runtime execution and independent-renderer parity pending. |
+| Composed-affine nested SVG boundary integration | `background_composed_affine_nested_svg_fractional_region_boundary_test.go` | One end-to-end fixture combines rotation, shear, and translation, with pixel centers inverse-mapped to all four fractional region edges through BackgroundAlpha; runtime execution and independent-renderer parity pending. |
 | Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
 | Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
 
 The matrix is intentionally evidence-oriented: a source file being present is not equivalent to a passing test, and passing this bounded matrix is not equivalent to full SVG 1.1 conformance.
+
+
+### Composed-affine nested SVG fractional-region boundary integration (2026-12-15)
+
+- Added `background_composed_affine_nested_svg_fractional_region_boundary_test.go` with `TestComposedAffineNestedSVGBackgroundRegionUsesHalfOpenPixelCenters`.
+- The nested SVG combines rotation, shear, and translation in one affine matrix. Its fractional explicit background region is consumed by an end-to-end `BackgroundAlpha` filter, with device pixel centers selected to inverse-map exactly to the inclusive left/top and exclusive right/bottom user-space edges.
+- The fixture checks the filtered contribution at the inclusive corner and interior, and verifies that bottom/right boundary samples retain only the prior sibling backdrop. This complements the separate rotation and shear fixtures with one composed-transform integration case.
+- The regression is authored and committed, not runtime-verified. Focused Go execution, the full suite, `go vet`, and independent-renderer parity remain open; this does not close C3 or Phase C.
