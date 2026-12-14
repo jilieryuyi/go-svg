@@ -186,6 +186,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodOpacity, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1)
 			if err != nil { return err }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
+			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
 		case "feOffset":
 			dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
 			if err != nil { return err }
