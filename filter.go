@@ -416,6 +416,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 				delete(useStack, stackKey)
 				if renderErr != nil { release(); return renderErr }
+				// Internal fragment references must obey the same primitive
+				// subregion clipping as raster-backed feImage inputs.
+				clipFilterSurface(out, primitiveRegion)
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
