@@ -147,3 +147,45 @@ func TestDecodeFilterImageDataURIRejectsMismatchedMIMEWithoutReservingPixels(t *
 		t.Fatalf("rejected URI reserved %d pixels, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestDecodeFilterImageDataURIReleasesPixelBudgetWhenDecodeFails(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 4, 3))); err != nil {
+		t.Fatal(err)
+	}
+	data := append([]byte(nil), encoded.Bytes()...)
+
+	// DecodeConfig reads the PNG header without decoding IDAT. Corrupt the
+	// compressed image payload so the later full decode fails after reserve.
+	for offset := 8; offset+12 <= len(data); {
+		length := int(binary.BigEndian.Uint32(data[offset : offset+4]))
+		chunkType := string(data[offset+4 : offset+8])
+		if length < 0 || offset+12+length > len(data) {
+			t.Fatalf("invalid generated PNG chunk %q length %d", chunkType, length)
+		}
+		if chunkType == "IDAT" {
+			if length == 0 {
+				t.Fatal("generated PNG has an empty IDAT chunk")
+			}
+			data[offset+8] ^= 0xff
+			break
+		}
+		offset += 12 + length
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decoded corrupted PNG successfully (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed decode retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
