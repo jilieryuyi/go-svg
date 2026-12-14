@@ -58,3 +58,25 @@ func TestPatternContentTransformForTargetRejectsInvalidContext(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternContentTransformForTargetRejectsOverflowingBounds(t *testing.T) {
+	pattern := &svgPattern{contentUnits: "objectBoundingBox"}
+	target := identity()
+	tests := []struct {
+		name string
+		bounds floatBounds
+	}{
+		{name: "width overflow", bounds: floatBounds{minX: -math.MaxFloat64, minY: 0, maxX: math.MaxFloat64, maxY: 1, valid: true}},
+		{name: "height overflow", bounds: floatBounds{minX: 0, minY: -math.MaxFloat64, maxX: 1, maxY: math.MaxFloat64, valid: true}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !tt.bounds.usable() {
+				t.Fatal("test bounds should have finite endpoints and positive extents")
+			}
+			if got, ok := pattern.contentTransformForTarget(tt.bounds, target); ok {
+				t.Fatalf("contentTransformForTarget = %#v, true; want false", got)
+			}
+		})
+	}
+}
