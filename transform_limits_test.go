@@ -66,3 +66,26 @@ func TestParseCSSPatternTransformRejectsUnsupportedUnits(t *testing.T) {
 	}
 }
 
+
+
+func TestParseCSSPatternTransformSupportsAxisScaleFunctions(t *testing.T) {
+	got, err := parseCSSPatternTransform("scaleX(2) scaleY(3)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 2, d: 3}
+	if got != want {
+		t.Fatalf("axis scale matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformEnforcesFunctionBudget(t *testing.T) {
+	valid := strings.TrimSpace(strings.Repeat("scale(1) ", maxSVGTransformFunctions))
+	if _, err := parseCSSPatternTransform(valid); err != nil {
+		t.Fatalf("CSS parser rejected function budget boundary: %v", err)
+	}
+	if _, err := parseCSSPatternTransform(valid + " scale(1)"); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("CSS parser over-budget error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
