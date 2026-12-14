@@ -313,3 +313,38 @@ func TestStripCSSImportantDeclarationRespectsBackslashParity(t *testing.T) {
 		})
 	}
 }
+
+func TestStripCSSCommentsUsesBackslashParityBeforeCommentOpener(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "one backslash escapes slash", raw: "x\\/*comment*/y", want: "x\\/*comment*/y"},
+		{name: "two backslashes allow comment", raw: "x\\\\/*comment*/y", want: "x\\\\ y"},
+		{name: "three backslashes escape slash", raw: "x\\\\\\/*comment*/y", want: "x\\\\\\/*comment*/y"},
+		{name: "four backslashes allow comment", raw: "x\\\\\\\\/*comment*/y", want: "x\\\\\\\\ y"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := stripCSSComments(tt.raw); got != tt.want {
+				t.Fatalf("stripCSSComments(%q) = %q; want %q", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestStripCSSCommentsDropsUnterminatedCommentThroughEOF(t *testing.T) {
+	got := stripCSSComments("fill:red; /* unterminated ; stroke:blue")
+	if got != "fill:red; " {
+		t.Fatalf("stripCSSComments() = %q; want comment and trailing text removed", got)
+	}
+}
+
+func TestStripCSSCommentsPreservesCommentMarkersInEscapedQuotedStrings(t *testing.T) {
+	raw := "content:\"one\\\\\\\"/*still-string*/\"; fill:red"
+	got := stripCSSComments(raw)
+	if got != raw {
+		t.Fatalf("stripCSSComments() = %q; want quoted escaped content unchanged", got)
+	}
+}
