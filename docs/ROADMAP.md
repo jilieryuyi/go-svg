@@ -1818,3 +1818,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 contextual Pattern raster-dimension validation: added `patternContextTileBounds` to validate finite positive dimensions, outward rounding, integer conversion safety, and the per-tile pixel ceiling before constructing an image rectangle or allocating a cache surface. Regression tests cover fractional dimensions, exact/over pixel limits, non-finite values, and multiplication overflow. Runtime Go execution remains pending.
 
 - C3 nested contextual Pattern cache failure recovery: added `pattern_context_cache_nested_failure_test.go`. A completed child tile remains valid and reserved when its parent builder fails; retrying the parent reuses the child without rebuilding or double-reserving it, and cache close releases both entries. Runtime Go execution remains pending.
+
+- C3 Pattern cache close/reuse lifecycle: added `pattern_context_cache_reuse_test.go` to verify that closing a cache releases its generation exactly once, repeated close is harmless, and the same cache object can build and release a fresh independent generation. Runtime Go execution remains pending.
