@@ -1,6 +1,6 @@
 # SVG Filter Background Inputs — Phase B Plan
 
-Status: planned; implementation begins after the Phase A parser/scope skeleton.
+Status: in progress; the Phase A parser/scope skeleton is integrated, with Phase B acceptance and regression validation still outstanding.
 
 ## Goal
 
@@ -43,12 +43,12 @@ Implement a shared compositing boundary that records only previously painted bac
 - Scope entry occurs after the outer ClipPath/Mask/Filter dispatch has selected the content-rendering path. This is intentional: those wrappers render a clone of the target, and the clone enters the target container scope exactly once rather than creating a duplicate frame.
 - Scope frames now retain the complete computed value so explicit `inherit` resolves correctly through nested containers.
 - Added renderer-level cleanup coverage for a container whose child rendering returns an error, and a check that non-container graphics nodes do not push scopes.
-- Remaining acceptance: add deeper nested-container and sibling-order traversal coverage; verify the existing opacity, ClipPath, Mask, nested viewport, and Filter regression suites in a Go checkout; then finish Phase B and prepare Phase C implementation details.
+- Remaining acceptance: sibling scope isolation is covered at the scope-stack level, and nested container success/error paths are covered at the renderer level. Still required: verify opacity, ClipPath, Mask, nested viewport, and Filter regression suites in a Go checkout; review whether clone-based paths preserve the intended scope lifecycle; then finish Phase B and prepare Phase C implementation details.
 - Background pixel surfaces are still not allocated and BackgroundImage/BackgroundAlpha remain unavailable.
 
 - Added nested `g` → `svg` traversal coverage: an explicit inherited value is exercised through nested content, and both frames must unwind when a descendant fails. The non-container test confirms a painted geometry node does not alter the scope stack.
 - Phase B is still not complete: renderer-level sibling-order observation and regression execution remain outstanding. No Background input has been enabled.
 
 - Added sibling-scope isolation coverage: sequential `new` siblings each attach directly to the same parent and the first sibling's region/frame cannot leak into the second.
-- Added surface-ownership invariants: `accumulate` exposes the active ancestor surface without taking ownership, while nested `new` starts with no aliased ancestor surface. These tests protect the future Phase C boundary from accidentally treating a foreground or ancestor surface as a fresh backdrop.
+- Added surface-ownership invariants: `accumulate` exposes the active ancestor surface without taking ownership, while nested `new` starts with no aliased ancestor surface. These tests protect the future Phase C boundary from accidentally treating a foreground or ancestor surface as a fresh backdrop.\n- Added a successful nested `g` → `svg` → painted-geometry traversal test, complementing the error-unwind case; it verifies both scope restoration and that ordinary child rendering still occurs.
 - The renderer still does not allocate or capture backdrop pixels. This completes the structural scope topology coverage, but does not by itself complete Phase B regression acceptance.
