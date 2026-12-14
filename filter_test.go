@@ -946,6 +946,28 @@ func TestSVGFilterImageRendersInternalSVGReference(t *testing.T) {
 	if got:=img.RGBAAt(10,8);got.A!=0{t.Fatalf("expected transparent pixel outside referenced element, got %#v",got)}
 }
 
+func TestSVGFilterImageRendersInternalXLinkReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="12">
+		<defs>
+			<rect id="imageSource" x="2" y="3" width="5" height="4" fill="lime"/>
+			<filter id="f"><feImage xlink:href="#imageSource"/></filter>
+		</defs>
+		<rect width="16" height="12" fill="none" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(4, 4); got.G < 240 || got.A < 240 {
+		t.Fatalf("expected referenced lime SVG element, got %#v", got)
+	}
+	if got := img.RGBAAt(10, 8); got.A != 0 {
+		t.Fatalf("expected transparent pixel outside referenced element, got %#v", got)
+	}
+}
+
 func TestSVGFilterImageRejectsExternalAndMissingReferences(t *testing.T) {
 	for _,href:=range []string{"https://example.com/image.png","#missing"} {
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feImage href="`+href+`"/></filter></defs><rect width="8" height="8" filter="url(#f)"/></svg>`)
