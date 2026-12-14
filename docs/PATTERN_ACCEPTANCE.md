@@ -753,3 +753,10 @@ Current status: source and regression inventory are available remotely; local Go
 - Updated `TestPatternHrefThreeNodeCyclePreservesOwnContentAndIndependentPattern` and `TestPatternHrefInvalidIntermediateReferencePreservesOwnContentAndIndependentPattern` to assert that a broken optional template chain does not erase the referencing Pattern's own drawable content.
 - Updated `TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit` so a chain beyond the resolver's safety bound stops attribute inheritance while leaving the local Pattern definition resolvable; missing attributes remain eligible for their initial values.
 - This distinguishes rejecting an unsafe reference traversal from rejecting the paint-server element itself. Regression-authored, not runtime-verified.
+
+
+### Pattern initial values after template-chain exhaustion
+
+- SVG 2 §14.1.1 says initial values are substituted only after all valid template references are exhausted. Pattern §14.3.1 defines `patternUnits` initial value `objectBoundingBox`, `patternContentUnits` initial value `userSpaceOnUse`, `x/y/width/height` initial value `0`, and `patternTransform` initial value identity. `viewBox` is initially as if not specified; `preserveAspectRatio` uses `xMidYMid meet` when a viewBox is present.
+- Added `TestPatternHrefInvalidTailUsesPatternInitialValues`: a two-node chain where the base supplies width/height but its own missing href exhausts the chain. Rendered pixel expectations distinguish default object-bounding-box tile coordinates from default user-space content coordinates.
+- Source-reviewed against SVG 2 §14.1.1 and §14.3.1. Test has not been executed locally; reference-renderer comparison remains outstanding.
