@@ -93,6 +93,28 @@ func TestNestedMaskInnerSurfaceBudgetFailureReleasesOuterAndRetries(t *testing.T
 			budget.maskStack, budget.filterStack, useStack, clipStack)
 	}
 
+	// Repeat the same forced failure while the synthetic reservation remains
+	// active. Each attempt must return to exactly the same budget baseline.
+	for attempt := 2; attempt <= 4; attempt++ {
+		dst = image.NewRGBA(bounds)
+		err = renderNode(dst, target, base, identity(), nil, nil,
+			ids, useStack, clipStack, budget)
+		if !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("nested Mask allocation attempt %d error = %v, want ErrTemporaryPixelLimit", attempt, err)
+		}
+		if budget.usedPixels != baseline {
+			t.Fatalf("temporary pixels after failed attempt %d = %d, want baseline %d", attempt, budget.usedPixels, baseline)
+		}
+		if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("scope state after failed attempt %d: mask=%v filter=%v use=%v clip=%v",
+				attempt, budget.maskStack, budget.filterStack, useStack, clipStack)
+		}
+		if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+			t.Fatalf("failed attempt %d changed caller background state", attempt)
+		}
+	}
+
 	// Release the synthetic pressure and retry the same nested graph.
 	releaseReservation()
 	if budget.usedPixels != 0 {
@@ -118,5 +140,31 @@ func TestNestedMaskInnerSurfaceBudgetFailureReleasesOuterAndRetries(t *testing.T
 	}
 	if got := dst.RGBAAt(0, 0).A; got == 0 {
 		t.Fatal("successful nested Mask retry produced no visible output")
+	}
+	successPixels := append([]byte(nil), dst.Pix...)
+
+	// Re-render repeatedly with fresh destinations to detect retained
+	// temporary surfaces or state that accumulates across successful renders.
+	for attempt := 2; attempt <= 4; attempt++ {
+		dst = image.NewRGBA(bounds)
+		if err := renderNode(dst, target, base, identity(), nil, nil,
+			ids, useStack, clipStack, budget); err != nil {
+			t.Fatalf("nested Mask successful render %d = %v", attempt, err)
+		}
+		if !bytes.Equal(dst.Pix, successPixels) {
+			t.Fatalf("nested Mask render %d differs from first successful output: got %v, want %v",
+				attempt, dst.Pix, successPixels)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixels after successful render %d = %d, want 0", attempt, budget.usedPixels)
+		}
+		if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("scope state after successful render %d: mask=%v filter=%v use=%v clip=%v",
+				attempt, budget.maskStack, budget.filterStack, useStack, clipStack)
+		}
+		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+			t.Fatalf("successful render %d changed caller background state", attempt)
+		}
 	}
 }
