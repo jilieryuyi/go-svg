@@ -355,3 +355,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - SVG 2 defines the Pattern user-agent default as `overflow: hidden`, clipping content outside the rectangular tile; `overflow: visible` has explicitly undefined rendering behavior in the current specification. <https://www.w3.org/TR/SVG/2026/CR-SVG2-20261006/pservers.html#PatternNotes>
 - Added `TestPatternContentIsClippedToTileByDefault` with both omitted overflow and explicit `overflow="hidden"`. Content crossing the tile's right edge must paint only the in-tile portion and must not leak into the following repeated tile.
 - No assertion is made for `overflow="visible"` because the specification leaves that behavior undefined. Runtime execution and independent renderer comparison remain pending.
+
+
+### Pattern viewBox overrides patternContentUnits (2026-12-14)
+
+- SVG 2 states that `patternContentUnits` has no effect when the Pattern has a `viewBox`; the viewBox establishes the Pattern content coordinate system instead. <https://www.w3.org/TR/SVG2/pservers.html#PatternElementPatternContentUnitsAttribute>
+- Added `TestPatternViewBoxOverridesObjectBoundingBoxContentUnits`: a Pattern explicitly declares `patternContentUnits="objectBoundingBox"` alongside a viewBox. The fixture asserts the child geometry follows viewBox coordinates rather than being scaled by the painted target's object bounding box.
+- The current construction path selects the viewBox transform for tile content, independently of patternContentUnits. This test records that precedence as a renderer regression contract. Runtime execution and browser pixel comparison remain pending.
