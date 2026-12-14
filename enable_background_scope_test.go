@@ -1,0 +1,54 @@
+package svg2image
+
+import "testing"
+
+func TestPushBackgroundScopeRestoresParent(t *testing.T) {
+	root := &backgroundContext{mode: enableBackgroundAccumulate}
+	budget := &temporarySurfaceBudget{background: root}
+
+	restoreNew := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 1, y: 2, width: 30, height: 40},
+		hasRegion: true,
+		regionValid: true,
+	})
+	newScope := budget.background
+	if newScope == root || newScope.parent != root {
+		t.Fatalf("new scope = %#v, want child of root %#v", newScope, root)
+	}
+	if !newScope.available || newScope.region != (enableBackgroundRegion{x: 1, y: 2, width: 30, height: 40}) {
+		t.Fatalf("new scope lost availability or region: %#v", newScope)
+	}
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulateScope := budget.background
+	if accumulateScope.parent != newScope || !accumulateScope.available {
+		t.Fatalf("accumulate scope did not retain active ancestor availability: %#v", accumulateScope)
+	}
+	restoreAccumulate()
+	if budget.background != newScope {
+		t.Fatal("restoring nested scope did not restore exact parent pointer")
+	}
+	restoreNew()
+	if budget.background != root {
+		t.Fatal("restoring new scope did not restore root pointer")
+	}
+}
+
+func TestPushBackgroundScopeDoesNotEnableInvalidNewRegion(t *testing.T) {
+	root := &backgroundContext{mode: enableBackgroundAccumulate}
+	budget := &temporarySurfaceBudget{background: root}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{width: 0, height: 10},
+		hasRegion: true,
+		regionValid: true,
+	})
+	defer restore()
+	if budget.background.available {
+		t.Fatal("zero-area new region unexpectedly enabled background access")
+	}
+	if budget.background.surface != nil {
+		t.Fatal("structural scope unexpectedly allocated a background surface")
+	}
+}
