@@ -1687,3 +1687,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 shared Filter cache isolation across sibling scopes: added `background_shared_filter_sibling_scope_cache_isolation_test.go`. The same filter definition is evaluated independently in two sibling `enable-background="new"` scopes with different backdrop alpha values. The test checks both scope-specific output alpha values and reverses paint order to detect stale BackgroundAlpha snapshots leaking between filter evaluations. Source committed; runtime execution remains pending.
+
+
+- C3 cross-filter backdrop refresh: added `background_distinct_sequential_filters_updated_snapshot_test.go`. Two distinct filters run sequentially in one `enable-background="new"` scope: the first consumes BackgroundAlpha, while the second consumes BackgroundImage. Expected pixel alpha and green-channel values verify that the second evaluation sees the updated sibling backdrop, not a stale snapshot from the first Filter invocation. Source committed; runtime execution and independent-renderer comparison remain pending.
