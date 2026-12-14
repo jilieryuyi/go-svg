@@ -268,3 +268,25 @@ func TestParseSVGRejectsDocumentsWithoutARootElement(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGRejectsNonXMLWhitespaceOutsideRoot(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "non-breaking space before root", source: "\u00a0<svg/>"},
+		{name: "non-breaking space after root", source: "<svg/>\u00a0"},
+		{name: "em space before root", source: "\u2003<svg/>"},
+		{name: "em space after root", source: "<svg/>\u2003"},
+		{name: "next line character before root", source: "\u0085<svg/>"},
+		{name: "next line character after root", source: "<svg/>\u0085"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted non-XML whitespace outside the root: %q", tt.source)
+			}
+		})
+	}
+}
+
