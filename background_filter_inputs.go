@@ -31,6 +31,26 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 	return frame
 }
 
+// nearestAvailableBackgroundFrame finds the nearest enabled new-scope buffer
+// that can receive rendered contributions. Unlike filter input lookup, an
+// unavailable new scope behaves as accumulate for painting, so it does not
+// prevent an available outer scope from receiving its descendants.
+func nearestAvailableBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
+	for frame := nearestBackgroundNewFrame(budget); frame != nil; {
+		if frame.available {
+			return frame
+		}
+		for parent := frame.parent; parent != nil; parent = parent.parent {
+			if parent.mode == enableBackgroundNew {
+				frame = parent
+				break
+			}
+			frame = nil
+		}
+	}
+	return nil
+}
+
 // makeBackgroundAlphaSurface materializes only the backdrop alpha channel.
 // Pixels outside the captured surface remain transparent; the allocation is
 // charged to the same temporary-surface budget as every other filter input.
@@ -68,15 +88,10 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	}
 	var ancestor *backgroundContext
 	for parent := frame.parent; parent != nil; parent = parent.parent {
-		if parent.mode != enableBackgroundNew {
-			continue
-		}
-		// The nearest new scope defines the only eligible ancestor backdrop.
-		// If it is unavailable, an outer scope must not leak through it.
-		if parent.available {
+		if parent.mode == enableBackgroundNew && parent.available {
 			ancestor = parent
+			break
 		}
-		break
 	}
 	// Every new buffer starts transparent. A nested new scope composes the
 	// nearest ancestor's accumulated buffer with any earlier content already
