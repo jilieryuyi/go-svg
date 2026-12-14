@@ -465,3 +465,22 @@ The current source review confirms these distinctions:
 | Pattern template content replaces descriptive-only host content | `hasPatternContentChildren` selects inherited content when the host has no non-descriptive children. |
 
 This is a source-level traceability update, not a claim of complete SVG 2 conformance. In particular, SVG animation of Pattern attributes, external template resources, full CSS cascade, and all legal SVG child-element behavior are not established by this matrix. Runtime execution and independent renderer comparison remain acceptance gates.
+
+
+### SVG 2 Pattern animation and content-model scope (2026-12-14)
+
+The current renderer produces a static image. SVG 2 marks the Pattern geometry and coordinate attributes (`x`, `y`, `width`, `height`, `patternUnits`, `patternContentUnits`), `patternTransform`, and `href` as animatable. Parsing and rendering their static base values does **not** implement SMIL animation, animated attribute sampling, timeline evaluation, or animation event processing. These capabilities are outside the current Pattern phase and must not be counted as covered by the static regression matrix.
+
+The SVG 2 `pattern` content model also permits animation elements (`animate`, `animateMotion`, `animateTransform`, `set`) alongside descriptive, paint-server, shape, and structural elements. Static child rendering coverage is not evidence that those animation elements execute. The implementation remains a bounded static SVG renderer; unsupported animation children must not be described as supported Pattern content.
+
+Reference: [W3C SVG 2, §14.3 Patterns](https://www.w3.org/TR/2026/CR-SVG2-20261006/pservers.html#Patterns), including §14.3.1 attribute tables and the `pattern` content model. The source-level review is based on the 2026-10-06 Candidate Recommendation snapshot; it is not a claim of conformance.
+
+| Scope item | Status |
+|---|---|
+| Static Pattern geometry and coordinate values | Regression coverage present; execution pending |
+| Static `patternTransform` and inline supported 2D CSS transform | Bounded implementation and regression coverage present; execution pending |
+| SMIL animation of Pattern attributes | Not implemented / outside current phase |
+| Animation children inside Pattern (`animate`, `animateTransform`, `set`, etc.) | Not implemented / outside current phase |
+| Pattern event processing | Not implemented; Pattern is processed for rendering aspects only |
+
+This boundary should remain visible in future SVG coverage reporting: the project's percentage, if reported, must be scoped to static supported behavior rather than all SVG 2 features or all animatable Pattern attributes.
