@@ -1370,3 +1370,17 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. Review `feComposite` and other branches for equivalent staged-allocation failure coverage; avoid duplicating cases that test the same ownership transition.
 3. Revisit any test fixture whose budget assumptions or pixel expectations fail under actual execution, and fix the fixture or production defect based on observed behavior.
 4. After runtime verification, resume built-in Filter input support and independent renderer comparisons. GitHub Actions runner allocation failures remain intentionally out of scope.
+
+
+### feDisplacementMap and feComposite staged-allocation coverage refinement (2026-12-15)
+
+- Corrected the displacement-map budget fixture so it reserves exactly 12 pixels of remaining capacity for a 2×2 SourceGraphic plus both linearRGB input-conversion surfaces. The next 2×2 output allocation is therefore the operation forced to fail; the earlier budget of 8 pixels would have failed while allocating the second converted input and did not match the test's stated scenario.
+- Added `filter_composite_partial_allocation_cleanup_test.go` for the analogous `feComposite` path: SourceGraphic and both linearRGB conversion surfaces fit, then output allocation fails.
+- Both regressions assert the temporary-pixel budget returns to its pre-call baseline, the Filter recursion stack is cleared, and a subsequent sRGB render succeeds with the expected opaque-red pixel.
+- These tests are committed but remain runtime-unverified pending a complete checkout and Go test execution.
+
+#### Next focused increment
+
+1. Obtain a complete source checkout through an available GitHub repository workflow and run the focused cleanup tests before treating the assertions as verified.
+2. Review whether additional primitives have genuinely distinct multi-stage ownership transitions; do not add tests solely to increase the count.
+3. After runtime verification, resume Filter built-in input support and independent renderer pixel comparisons. Continue to leave CI runner allocation failures untouched.
