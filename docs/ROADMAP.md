@@ -666,3 +666,17 @@ The next implementation work returns to the Phase 1 Pattern acceptance gates in 
 - Added coverage that comment contents are opaque to quote, backslash, and nested-opener syntax: CSS comments do not nest, and the first closing `*/` terminates the comment.
 - Added declaration-level coverage proving that quote-like and backslash content inside a comment cannot corrupt the following property/value scanner state.
 - The implementation behavior was already consistent with these boundaries; this increment adds focused regression tests without changing comment semantics. Go tests and vet remain unexecuted in this environment.
+
+
+## Pattern acceptance execution slice — 2026-12-15
+
+The bounded CSS inline-declaration scanner hardening slice is closed. The next work returns to Phase 1 Pattern acceptance; this is an acceptance-evidence phase, not permission to start production Text Layout.
+
+Ordered work:
+1. Close explicit reference-precedence regression gaps for Pattern `href` versus legacy `xlink:href`, including invalid/missing/wrong-type unprefixed references when a valid legacy reference is also present. A present unprefixed `href` must remain authoritative; do not silently fall back to `xlink:href` after it fails.
+2. Keep the normative clause-to-code/test matrix in `docs/PATTERN_ACCEPTANCE.md` synchronized with concrete source functions and test names. Mark source review separately from executed behavior.
+3. Build and record a deterministic external-renderer fixture corpus for mixed coordinate modes, nested viewport percentages, viewBox/preserveAspectRatio, href templating, and Filter/Mask/ClipPath composition. Record renderer name/version and pixel tolerances; do not infer parity from internal pixel tests.
+4. Run `go test ./...`, `go vet ./...`, and appropriate repeated-render/resource-lifecycle checks when a checkout-capable Go environment is available. Until then, report these checks as not run.
+5. Fix only concrete defects revealed by code review, local execution, specification review, or reference-renderer comparison. Keep the GitHub Actions runner-allocation waiver unchanged.
+
+Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Layout remains gated until Pattern acceptance evidence is complete.
