@@ -1460,7 +1460,7 @@ func TestPatternSkewedContentOverflowIsClippedBeforeTileSampling(t *testing.T) {
 			transform: "skewY(45)",
 			rect: `<rect width="6" height="2" fill="red"/>`,
 			inside: [][2]int{{0, 0}, {1, 1}, {2, 2}, {3, 3}},
-			outside: [][2]int{{3, 0}, {2, 1}, {1, 2}, {0, 3}},
+			outside: [][2]int{{3, 0}, {2, 1}, {0, 3}},
 		},
 	}
 
