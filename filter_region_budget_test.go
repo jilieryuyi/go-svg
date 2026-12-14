@@ -115,7 +115,7 @@ func TestSVGFilterBlendSecondarySourceGraphicAllocatesSource(t *testing.T) {
 			"x": "0", "y": "0", "width": "2", "height": "2",
 		},
 		children: []*svgNode{
-			{name: "feFlood", attrs: map[string]string{"flood-color": "red"}},
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
 			{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceGraphic"}},
 		},
 	}
