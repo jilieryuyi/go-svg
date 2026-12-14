@@ -449,3 +449,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_combined_filter_mask_clip_failure_retry_test.go` to inspect every destination pixel after the injected unsupported Filter primitive fails. The destination must remain fully transparent; no partially rendered Filter source or intermediate Mask/ClipPath content may escape.
 - The existing retry then removes only the injected primitive and reruns the same graph, preserving the checks for Background context, temporary-pixel accounting, and recursion-stack cleanup.
 - Source-level regression committed directly to `main`; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 Mask-content Background Filter failure atomicity (2026-12-15)
+
+- Strengthened three Mask-content regressions: single-channel BackgroundAlpha failure, combined BackgroundAlpha + BackgroundImage failure, and temporary-pixel budget exhaustion while entering the Mask child's Filter.
+- Each failure now checks every pixel in the caller's destination remains transparent before the same graph is repaired/retried. This complements existing assertions for caller Background context restoration, temporary-surface accounting, and Mask/Filter/reference-stack cleanup.
+- The changes are committed directly to `main`. They remain source-level assertions until focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison are performed.
