@@ -552,3 +552,58 @@ func TestPatternContextCachePreservesNonZeroRasterOrigin(t *testing.T) {
 		t.Fatalf("closing offset cache leaked resources: entries=%d cache pixels=%d budget=%d", len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 }
+
+
+func TestPatternContentTransformForRasterAccountsForOffsetOrigin(t *testing.T) {
+	target := matrix{a: 2, b: 0.5, c: -0.25, d: 3, e: 100, f: -40}
+	raster := image.Rect(30, -12, 80, 48)
+	bounds := floatBounds{minX: 4, minY: 5, maxX: 14, maxY: 15, valid: true}
+
+	tests := []struct {
+		name         string
+		contentUnits string
+		point        [2]float64
+		want         [2]float64
+	}{
+		{
+			name:         "user space content",
+			contentUnits: "userSpaceOnUse",
+			point:        [2]float64{4, 5},
+			// target*(4,5) = (106.75,-23); subtract raster.Min.
+			want: [2]float64{76.75, -11},
+		},
+		{
+			name:         "object bounding box content",
+			contentUnits: "objectBoundingBox",
+			point:        [2]float64{0.5, 0.5},
+			// bounds maps (0.5,0.5) to (9,10), then target to
+			// (115.5,-5.5); subtract raster.Min.
+			want: [2]float64{85.5, 6.5},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pattern := &svgPattern{contentUnits: tt.contentUnits}
+			transform, ok := pattern.contentTransformForRaster(bounds, target, raster)
+			if !ok {
+				t.Fatal("content transform rejected valid offset raster")
+			}
+			gotX, gotY := transform.point(tt.point[0], tt.point[1])
+			if math.Abs(gotX-tt.want[0]) > 1e-9 || math.Abs(gotY-tt.want[1]) > 1e-9 {
+				t.Fatalf("offset raster mapping = (%g,%g), want (%g,%g)", gotX, gotY, tt.want[0], tt.want[1])
+			}
+		})
+	}
+}
+
+func TestPatternContentTransformForRasterRejectsEmptyRasterAndOverflow(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 3, valid: true}
+	pattern := &svgPattern{contentUnits: "userSpaceOnUse"}
+	if _, ok := pattern.contentTransformForRaster(bounds, identity(), image.Rectangle{}); ok {
+		t.Fatal("empty raster bounds accepted")
+	}
+	if _, ok := pattern.contentTransformForRaster(bounds, matrix{a: 1, d: 1, e: math.MaxFloat64}, image.Rect(-1, 0, 2, 3)); ok {
+		t.Fatal("overflowing raster-origin translation accepted")
+	}
+}
