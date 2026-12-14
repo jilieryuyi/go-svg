@@ -686,10 +686,15 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 		if quote != 0 {
 			if escaped {
 				escaped = false
+				if ch == '\r' && i+1 < bang && value[i+1] == '\n' {
+					i++
+				}
 			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
 				quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' {
+				return value, false
 			}
 			continue
 		}
