@@ -118,3 +118,54 @@ func TestOuterPatternSnapshotIsStableAcrossNestedViewportSiblingOrder(t *testing
 		}
 	}
 }
+
+
+// Paint the same Pattern target before and after a nested viewport publishes
+// its contribution. The target bounds and transform are identical, so the
+// only cache-key input expected to change is the ancestor Background generation.
+func TestOuterPatternRebuildsContextTileAfterNestedViewportContribution(t *testing.T) {
+	render := func(t *testing.T, nestedColor string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="read-changing-outer-background">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+					<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+				</filter>
+				<pattern id="changing-outer-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="1" height="1">
+					<rect x="0" y="0" width="1" height="1" fill="white"
+						filter="url(#read-changing-outer-background)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="4" height="2" fill="gray" opacity="0.25"/>
+				<rect x="0" y="0" width="4" height="2" fill="url(#changing-outer-pattern)"/>
+				<svg x="0" y="0" width="4" height="2" overflow="hidden"
+					enable-background="new">
+					<rect x="0" y="0" width="4" height="2" fill="` + nestedColor + `" opacity="0.6"/>
+				</svg>
+				<rect x="0" y="0" width="4" height="2" fill="url(#changing-outer-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render repeated outer Pattern samples around nested contribution (%s): %v", nestedColor, err)
+		}
+		return dst
+	}
+
+	redNested := render(t, "red")
+	blueNested := render(t, "blue")
+	changed := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if redNested.RGBAAt(x, y) != blueNested.RGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed == 0 {
+		t.Fatal("second same-geometry Pattern sample did not observe the nested viewport's updated ancestor Background snapshot")
+	}
+}
