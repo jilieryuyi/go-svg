@@ -536,3 +536,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Tests are committed but not executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
 
 - Added `TestDuplicateIDShadowedPatternDoesNotResolveThroughCSSURL` to verify that inline CSS `style="fill:url(#id)"` uses the same winning global ID node as presentation-attribute paint. A later non-Pattern node with the same ID must prevent the earlier Pattern from being resolved.
+
+### Pattern paint server on stroke (2026-12-14)
+
+- Added `TestPatternPaintServerCanBeUsedForStroke`.
+- Verifies that a Pattern paint server is sampled for SVG stroke paint, not only fill paint. The fixture checks repeated painted stripes, transparent tile gaps, and pixels outside the stroked path.
+- This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
