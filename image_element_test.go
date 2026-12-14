@@ -573,3 +573,19 @@ func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
 		})
 	}
 }
+
+func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
+	uri := strings.Replace(embeddedPNG(t), "data:image/png;", "data:image/png;name=sample.png;", 1)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if err != nil {
+		t.Fatalf("decodeEmbeddedSVGImage rejected a valid MIME parameter: %v", err)
+	}
+	if img == nil {
+		t.Fatal("decoded image is nil")
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
+	}
+}
