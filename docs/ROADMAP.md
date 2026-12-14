@@ -1384,3 +1384,17 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 1. Obtain a complete source checkout through an available GitHub repository workflow and run the focused cleanup tests before treating the assertions as verified.
 2. Review whether additional primitives have genuinely distinct multi-stage ownership transitions; do not add tests solely to increase the count.
 3. After runtime verification, resume Filter built-in input support and independent renderer pixel comparisons. Continue to leave CI runner allocation failures untouched.
+
+
+### SourceGraphic allocation decision regression coverage (2026-12-15)
+
+- Added `filter_source_graphic_budget_decision_test.go` to lock down when the renderer needs to allocate the original SourceGraphic surface.
+- The cases cover source-independent chains beginning with `feFlood` or `feImage`, the default SourceGraphic input of an initial `feTile`, explicit SourceGraphic/SourceAlpha references later in a chain, SourceAlpha referenced by `feMergeNode`, and an empty descriptive-only filter.
+- This is a focused allocation-planning regression, not a claim that the remaining SVG filter built-in inputs (BackgroundImage, BackgroundAlpha, FillPaint, StrokePaint) are implemented.
+- The test is committed but has not been run locally. GitHub Actions runner failures remain out of scope.
+
+#### Immediate next work
+
+1. Acquire a complete checkout or another genuine Go execution environment and run the new allocation-decision test plus all Filter cleanup regressions.
+2. Do not add more allocation-only tests until those tests have runtime results.
+3. Once runtime verification is available, continue implementing Filter built-in inputs with explicit coverage for paint servers and source/background semantics; do not silently substitute approximations.
