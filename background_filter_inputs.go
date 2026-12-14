@@ -31,21 +31,7 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 	return frame
 }
 
-// nearestAvailableBackgroundFrame finds the nearest enabled new-scope buffer
-// that can receive rendered contributions. Unlike filter input lookup, an
-// unavailable new scope behaves as accumulate for painting, so it does not
-// prevent an available outer scope from receiving its descendants.
-func nearestAvailableBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
-	if budget == nil {
-		return nil
-	}
-	for frame := budget.background; frame != nil; frame = frame.parent {
-		if frame.mode == enableBackgroundNew && frame.available {
-			return frame
-		}
-	}
-	return nil
-}
+
 
 // makeBackgroundAlphaSurface materializes only the backdrop alpha channel.
 // Pixels outside the captured surface remain transparent; the allocation is
