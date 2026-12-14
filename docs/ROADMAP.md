@@ -362,3 +362,4 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added a focused regression for the definition-level recursion guard when nested rendering changes target bounds. It verifies rejection without allocation, preservation of the outer guard marker, and successful retry after unwind. Execution remains pending Go 1.27.
+- Rotated mixed-coordinate Pattern regression: added `TestMixedUnitPatternWithObjectBoundingBoxTilesRespectsRotatedTarget` for `patternUnits="objectBoundingBox"` combined with `patternContentUnits="userSpaceOnUse"`. The test verifies that tile placement and user-space tile content remain aligned to the target-local X axis after a 90-degree target rotation, preserving both painted regions and transparent tile gaps. The regression is committed directly to `main`; execute it with the required Go 1.27 toolchain before treating the scenario as runtime-verified.
