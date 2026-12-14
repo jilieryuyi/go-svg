@@ -837,3 +837,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended `background_nested_mask_surface_budget_failure_retry_test.go` to repeat the forced inner-Mask second-Surface allocation failure four times under the same synthetic reservation. Every attempt must restore the exact pre-render pixel-budget baseline and unwind all reference stacks without changing the caller Background context or backdrop.
 - After capacity recovery, the same nested graph is rendered four times into fresh destinations. Each output must match the first successful render byte-for-byte, with zero retained temporary pixels and empty recursion stacks after every pass.
 - Runtime execution remains pending; this is a source-level regression assertion only.
+
+
+### C3 nested Mask dual-background retry with contextual Pattern cache (2026-12-15)
+
+- Added `background_nested_mask_pattern_cache_failure_retry_test.go`. It paints the real backdrop from a contextual Pattern, then renders a two-level Mask whose inner Mask content Filter consumes both BackgroundAlpha and BackgroundImage.
+- An injected unsupported Filter primitive forces failure after the Pattern tile has been cached. The regression checks that Mask/Filter scopes unwind, the caller backdrop and Background context remain unchanged, and the completed render-scoped Pattern cache entry remains owned and reusable rather than being prematurely discarded.
+- After removing only the injected primitive, the same nested Mask graph retries against the exact same cached Pattern tile. The test then closes the render cache and verifies all tile reservations and cache entries are released.
+- Runtime execution remains pending; this is a source-level regression assertion only.
