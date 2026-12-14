@@ -535,3 +535,16 @@ func TestEmbeddedImageDecodePassesDimensionLimitButExceedsTemporaryBudget(t *tes
 		t.Fatalf("temporary pixel budget after rejected reservation = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestEmbeddedImageDecodeRejectsNilTemporaryPixelBudget(t *testing.T) {
+	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), nil)
+	if err == nil || !strings.Contains(err.Error(), "nil temporary surface budget") {
+		t.Fatalf("decodeEmbeddedSVGImage error = %v, want nil budget error", err)
+	}
+	if img != nil {
+		t.Fatalf("decodeEmbeddedSVGImage returned image %v with nil budget", img)
+	}
+	if release != nil {
+		t.Fatal("decodeEmbeddedSVGImage returned a release callback with nil budget")
+	}
+}
