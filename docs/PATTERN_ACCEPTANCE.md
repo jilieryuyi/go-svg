@@ -422,3 +422,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestSharedPatternDefinitionSeparatesSameSizeTargetsAtDifferentOrigins` in `pattern_shared_definition_same_size_different_origins_test.go`.
 - Both target rectangles are 8×4, but their objectBoundingBox origins differ. The shared Pattern uses a four-unit user-space tile and objectBoundingBox content covering 25% of each target width. Assertions check the painted intervals and transparent gaps at both positions.
 - This isolates target-origin handling from target-size handling. The test is committed but has not yet been run; independent renderer comparison also remains pending.
+
+
+### Shared nested contextual Patterns across different targets (2026-12-14)
+
+- Added `TestSharedNestedContextualPatternRendersForDifferentTargets` in `pattern_shared_nested_context_different_targets_test.go`.
+- A shared outer Pattern uses `objectBoundingBox` content coordinates and references a second Pattern that also uses contextual content coordinates. The same outer definition paints two target rectangles with different widths. The test verifies nested blue paint reaches both target regions and does not leak into the gap between them.
+- This adds end-to-end nested-context coverage to the existing independent nested-Pattern tests. Go test execution and independent renderer comparison remain pending; this does not close Pattern acceptance.
