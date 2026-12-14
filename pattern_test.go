@@ -1025,7 +1025,7 @@ func TestPatternFillComposesWithClipPathAndGroupOpacity(t *testing.T) {
 
 	inside := img.RGBAAt(2, 3)
 	outsideClip := img.RGBAAt(6, 3)
-	outsideGeometry := img.RGBAAt(0, 0)
+	outsideGeometry := img.RGBAAt(11, 7)
 	if inside.R < 240 || inside.A < 120 || inside.A > 136 {
 		t.Fatalf("Pattern inside clip should retain group opacity: %#v", inside)
 	}
@@ -1082,7 +1082,7 @@ func TestPatternFillComposesWithGaussianFilter(t *testing.T) {
 
 	// A repeated Pattern has the same phase two user units apart. The
 	// filter must process the rendered Pattern paint rather than discard it.
-	for _, x := range []int{2, 4, 6, 8} {
+	for _, x := range []int{1, 3, 5, 7} {
 		got := img.RGBAAt(x, 3)
 		if got.R < 100 || got.A < 100 {
 			t.Fatalf("filtered Pattern sample at x=%d is not visible red: %#v", x, got)
