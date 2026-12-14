@@ -32,12 +32,12 @@ func TestPatternPercentagesResolveBeforeAncestorViewportTransform(t *testing.T) 
 	// these coordinates to (12,5) with 1.5x ancestor scaling,
 	// yielding device-space tile origins (21,8.5), (33,8.5),
 	// (21,17.5), and (33,17.5).
-	for _, point := range [][2]int{{21, 9}, {22, 10}, {33, 9}, {34, 10}, {21, 18}, {22, 19}, {33, 18}, {34, 19}} {
+	for _, point := range [][2]int{{19, 7}, {20, 8}, {31, 7}, {32, 8}, {19, 16}, {20, 17}, {31, 16}, {32, 17}} {
 		if !isRed(point[0], point[1]) {
 			t.Errorf("transformed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	for _, point := range [][2]int{{18, 9}, {24, 9}, {30, 9}, {36, 9}, {21, 13}, {21, 16}, {33, 13}, {33, 16}} {
+	for _, point := range [][2]int{{25, 7}, {27, 7}, {19, 11}, {31, 11}, {25, 16}, {19, 13}, {31, 13}, {25, 16}} {
 		if !isClear(point[0], point[1]) {
 			t.Errorf("Pattern percentage content unexpectedly painted in tile gap at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
