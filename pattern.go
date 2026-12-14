@@ -443,6 +443,11 @@ func hasPatternContentChildren(children []*svgNode) bool {
 // bound. Attributes inherit from the referenced pattern when absent on the
 // referencing node; child content inherits only when the referencing pattern
 // has no children of its own. A cyclic or over-deep chain is rejected.
+var patternTemplateAttributeNames = []string{
+	"x", "y", "width", "height", "viewBox", "preserveAspectRatio",
+	"patternTransform", "patternUnits", "patternContentUnits",
+}
+
 func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting map[string]bool) (*svgNode, bool) {
 	if node == nil || node.name != "pattern" {
 		return nil, false
@@ -465,22 +470,22 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 	}
 	href = strings.TrimSpace(href)
 	var inherited *svgNode
-	if href != "" {
-		// Pattern inheritance is supported only for resolvable local Pattern
-		// references. A missing ID, a reference to another element type, or an
-		// external URI must not silently turn the referencing node into an
-		// independent paint server.
-		if !strings.HasPrefix(href, "#") || len(href) == 1 {
-			return nil, false
+	// SVG 2 processes a paint-server template URL only when at least one
+	// template attribute is missing or the current Pattern has no drawable
+	// child content. A self-contained Pattern does not depend on href, so an
+	// invalid or cyclic optional reference must not disable its own content.
+	needsTemplate := !hasPatternContentChildren(node.children)
+	for _, key := range patternTemplateAttributeNames {
+		if _, exists := node.attrs[key]; !exists {
+			needsTemplate = true
+			break
 		}
-		target := ids[strings.TrimPrefix(href, "#")]
-		if target == nil || target.name != "pattern" {
-			return nil, false
-		}
-		var ok bool
-		inherited, ok = resolvePatternDefinition(target, ids, visiting)
-		if !ok {
-			return nil, false
+	}
+	if href != "" && needsTemplate {
+		if strings.HasPrefix(href, "#") && len(href) > 1 {
+			if target := ids[strings.TrimPrefix(href, "#")]; target != nil && target.name == "pattern" {
+				inherited, _ = resolvePatternDefinition(target, ids, visiting)
+			}
 		}
 	}
 
