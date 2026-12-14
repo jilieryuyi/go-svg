@@ -68,6 +68,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if transformErr != nil { return transformErr }
 		if !visible { return nil }
 	}
+	// Reject unsupported primitive elements even when the computed filter
+	// region is empty; clipping must not make invalid filter content succeed.
+	for _, primitive := range filter.children {
+		switch primitive.name {
+		case "title", "desc", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
+			"feImage", "feTile", "feDisplacementMap", "feDropShadow", "feTurbulence",
+			"feConvolveMatrix", "feMorphology", "feOffset", "feFlood", "feBlend",
+			"feComposite", "feMerge":
+		default:
+			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
+		}
+	}
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
