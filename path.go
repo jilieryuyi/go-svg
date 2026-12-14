@@ -220,10 +220,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			}
 		}
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
-		segmentStart:=pathPoint{x,y}
 		segmentOut,segmentIn:=pathPoint{},pathPoint{}
-		_ = segmentStart
-		_ = hasSegmentTangent
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
 		// breaks that reflection history.
