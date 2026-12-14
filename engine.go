@@ -633,6 +633,10 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 	escaped := false
 	for i := 0; i < bang; i++ {
 		ch := value[i]
+		if quote == 0 && ch == '\\\\' {
+			i++
+			continue
+		}
 		if quote != 0 {
 			if escaped {
 				escaped = false
