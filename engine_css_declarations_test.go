@@ -1,6 +1,6 @@
 package svg2image
 
-import "testing"
+import ("strings"; "testing")
 
 func TestCSSDeclarationsIgnoreCommentsWithoutSplittingQuotedContent(t *testing.T) {
 	got := cssDeclarations(`fill:red; /* semicolon ; and colon : are comment text */ stroke:blue; transform:translate(1px, 0px) ! /* priority comment ; */ important; content:"/* keep ; this */"`)
@@ -107,5 +107,28 @@ func TestDecodeCSSPropertyNameRejectsInvalidTokens(t *testing.T) {
 		if got, ok := decodeCSSPropertyName(raw); ok {
 			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
 		}
+	}
+}
+
+func TestCSSDeclarationsRespectEscapedSeparators(t *testing.T) {
+	got := cssDeclarations(`foo\\;bar:value; content:left\\;middle; f\\3A ill:red; fill:blue`)
+	if got["foo;bar"] != "value" {
+		t.Fatalf("escaped-semicolon property = %q, want value", got["foo;bar"])
+	}
+	if got["content"] != "left\\;middle" {
+		t.Fatalf("content = %q, want escaped semicolon preserved", got["content"])
+	}
+	if got["f:ill"] != "red" {
+		t.Fatalf("escaped-colon property = %q, want red", got["f:ill"])
+	}
+	if got["fill"] != "blue" {
+		t.Fatalf("fill = %q, want blue after escaped separators", got["fill"])
+	}
+}
+
+func TestStripCSSCommentsPreservesEscapedCommentOpener(t *testing.T) {
+	got := stripCSSComments(`--value: \\/\\*not-a-comment*/; fill:red`)
+	if !strings.Contains(got, `\\/*not-a-comment*/`) {
+		t.Fatalf("escaped comment opener was altered: %q", got)
 	}
 }
