@@ -412,18 +412,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
 				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
 				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-				referenced, releaseReferenced, allocErr := budget.allocate(dst.Bounds())
-				if allocErr != nil { release(); return allocErr }
 				useStack[stackKey] = true
-				renderErr := renderNode(referenced, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 				delete(useStack, stackKey)
-				if renderErr != nil { releaseReferenced(); release(); return renderErr }
-				// Treat the rendered fragment as an image source: map it into the
-				// feImage viewport and apply the same preserveAspectRatio behavior
-				// used for embedded raster images.
-				err = drawFilterRaster(out, referenced, primitiveRegion, p.attrs["preserveAspectRatio"])
-				releaseReferenced()
-				if err != nil { release(); return err }
+				if renderErr != nil { release(); return renderErr }
+				// Same-document element references render with use-like semantics:
+				// keep the referenced element's user-space position and crop the
+				// result to the filter primitive subregion. The feImage viewport
+				// and preserveAspectRatio fitting are for external image sources.
+				clipFilterSurface(out, primitiveRegion)
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
