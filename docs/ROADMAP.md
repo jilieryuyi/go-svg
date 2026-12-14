@@ -1655,3 +1655,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 fractional region boundary semantics: added `background_region_pixel_center_boundary_test.go` to pin down pixel-center inclusion at the inclusive left edge and exclusion at the half-open right edge. Runtime execution and independent-renderer edge parity remain pending.
+
+- C3 vertical fractional boundary coverage: added `background_region_vertical_pixel_center_boundary_test.go` for top-inclusive/bottom-exclusive pixel-center semantics; runtime execution and independent-renderer parity remain pending.
+- C3 transformed fractional boundary coverage: added `background_region_transformed_pixel_center_boundary_test.go` to verify that scale-and-translation mapping preserves the half-open pixel-center rule at exact transformed edges. Runtime execution and independent-renderer parity remain pending.
