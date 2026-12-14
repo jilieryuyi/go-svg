@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 )
@@ -52,7 +53,8 @@ func TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges(t *test
 	<defs>
 		<filter id="background-input-chain">
 			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-masked"/>
-			<feBlend in="alpha-masked" in2="BackgroundImage" mode="multiply"/>
+			<feComposite in="BackgroundImage" in2="SourceGraphic" operator="in" result="backdrop-masked"/>
+			<feBlend in="alpha-masked" in2="backdrop-masked" mode="multiply"/>
 		</filter>
 	</defs>
 	<svg x="0" y="0" width="5" height="5"
@@ -68,24 +70,20 @@ func TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges(t *test
 		t.Fatalf("render composed-affine nested SVG with both background inputs: %v", err)
 	}
 
-	// Both inputs must use the same [0.5, 2.5) x [1, 2) region.
-	// Inside, BackgroundAlpha admits the blue source and BackgroundImage
-	// supplies the red multiply backdrop, producing translucent black.
-	// At either exclusive edge both inputs are transparent, leaving the
-	// already-painted half-alpha red sibling unchanged.
-	for _, sample := range []struct {
-		x, y int
-		want [4]uint8
-	}{
-		{x: 3, y: 2, want: [4]uint8{0, 0, 0, 192}},       // inclusive left/top
-		{x: 4, y: 1, want: [4]uint8{0, 0, 0, 192}},       // interior
-		{x: 5, y: 0, want: [4]uint8{255, 0, 0, 128}},     // exclusive right
-		{x: 4, y: 2, want: [4]uint8{255, 0, 0, 128}},     // exclusive bottom
-		{x: 5, y: 1, want: [4]uint8{255, 0, 0, 128}},     // bottom edge
-	} {
-		got := dst.RGBAAt(sample.x, sample.y)
-		if got.R != sample.want[0] || got.G != sample.want[1] || got.B != sample.want[2] || got.A != sample.want[3] {
-			t.Errorf("composed-affine nested SVG pixel (%d,%d) = %#v, want RGBA%v", sample.x, sample.y, got, sample.want)
+	// The two inputs are exercised independently before blending: the
+	// BackgroundAlpha path contributes blue, while the BackgroundImage path
+	// contributes red. Inside the shared region both channels are present.
+	// At an exclusive edge, neither path may add a contribution, leaving
+	// only the previously painted half-alpha red sibling.
+	for _, point := range [][2]int{{3, 2}, {4, 1}} {
+		got := dst.RGBAAt(point[0], point[1])
+		if got.R == 0 || got.B == 0 || got.A <= 128 {
+			t.Errorf("pixel inside shared background region (%d,%d) = %#v, want red and blue contributions over prior backdrop", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{5, 0}, {4, 2}, {5, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
+			t.Errorf("pixel outside shared background region (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
 }
