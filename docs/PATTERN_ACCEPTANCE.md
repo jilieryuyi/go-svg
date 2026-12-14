@@ -514,3 +514,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternMetadataChildDoesNotBlockTemplateContentInheritance`: a derived Pattern containing only a `metadata` child still inherits the referenced Pattern's drawable content.
 - This complements the existing `title` / `desc` descriptive-only case and exercises all three non-rendering child categories ignored by the content-child check.
 - The regression is committed but not executed in this environment; Go test, race, vet, and independent renderer comparison remain pending.
+
+### Invalid nested Pattern reference isolation (2026-12-14)
+
+- Added `TestInvalidNestedPatternReferenceDoesNotAffectIndependentPattern`.
+- The fixture places a Pattern with a missing local template target beside an independent valid Pattern. It verifies that the invalid reference paints transparently while the valid sibling Pattern remains usable for multiple targets.
+- This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
