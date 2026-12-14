@@ -487,3 +487,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternPaintServerCanBeUsedForStroke` to verify Pattern paint-server integration with stroke painting, including transparent repeated tile gaps and stroke bounds. Execution and independent renderer validation remain pending.
 
 - Added `TestPatternStrokeComposesWithDashArrayAndOpacity` to cover Pattern-backed strokes combined with dash segmentation and stroke opacity. Runtime and independent-renderer validation remain pending.
+
+
+- Added `TestPatternStrokePreservesNonScalingStrokeGeometry` in `pattern_stroke_vector_effect_test.go`. This checks Pattern paint on a transformed `non-scaling-stroke` path, including the expected host-space stroke width. Runtime execution and independent-renderer comparison remain pending.
