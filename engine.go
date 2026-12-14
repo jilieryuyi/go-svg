@@ -247,8 +247,7 @@ type svgStyle struct {
 	dashArray []float64
 	dashOffset float64
 	nonScalingStroke bool
-}
-type matrix struct { a,b,c,d,e,f float64 }
+}type matrix struct { a,b,c,d,e,f float64 }
 
 func (m matrix) finite() bool {
 	return finiteMatrixValue(m.a) && finiteMatrixValue(m.b) &&
@@ -497,8 +496,7 @@ func parseColor(s string) color.Color {
    } else if space=="a98-rgb" {
     channels=a98RGBToSRGB(channels)
    } else if space=="rec2020" {    channels=rec2020ToSRGB(channels)
-   } else if space=="srgb-linear" {
-    for j,value:=range channels { channels[j]=encodeSRGB(value) }
+   } else if space=="srgb-linear" {    for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
    for j:=range channels { channels[j]=clampUnit(channels[j]) }
    return color.NRGBA{R:uint8(channels[0]*255+0.5),G:uint8(channels[1]*255+0.5),B:uint8(channels[2]*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
@@ -747,8 +745,7 @@ func splitCSSDeclarations(raw string) []string {
 		case ')', ']':
 			if overflowDepth > 0 {				overflowDepth--
 			} else if len(stack) > 0 {
-				open := stack[len(stack)-1]
-				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
+				open := stack[len(stack)-1]				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
 					stack = stack[:len(stack)-1]
 				} else {
 					stack = nil
@@ -997,8 +994,7 @@ func cssIdentifierStartsValid(raw string) bool {
 	}	validEscape := func(index int) bool {
 		return index+1 < len(raw) && raw[index] == '\\' &&
 			raw[index+1] != '\n' && raw[index+1] != '\r' && raw[index+1] != '\f'
-	}
-	if raw[0] == '-' {
+	}	if raw[0] == '-' {
 		if len(raw) < 2 { return false }
 		return raw[1] == '-' || nameStart(raw[1]) || validEscape(1)
 	}
@@ -1247,8 +1243,7 @@ func fillSubpaths(dst *image.RGBA,paths [][]image.Point,c color.Color,rule strin
 	const samples=4
 	const total=samples*samples
 	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
-		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
-			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
+		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
 				for _,pts:=range paths{if len(pts)<2{continue};for i,a:=range pts{b:=pts[(i+1)%len(pts)];ay,by:=float64(a.Y),float64(b.Y);if (ay>py)==(by>py){continue};ix:=float64(a.X)+(py-ay)*float64(b.X-a.X)/(by-ay);if ix>px{crossings++;if by>ay{winding++}else{winding--}}}}
 				inside:=winding!=0;if rule=="evenodd"{inside=crossings%2==1};if inside{hits++}
 			}
@@ -1497,8 +1492,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    if remain<=0{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
    segments++
    if segments>maxSVGDashSegments{return nil}
-   step:=math.Min(remain,length-pos)
-   nextPos:=pos+step
+   step:=math.Min(remain,length-pos)   nextPos:=pos+step
    // Floating-point addition can stop advancing when a tiny dash is applied
    // to a path whose accumulated distance is much larger. Reject instead of
    // spinning forever or allocating an unbounded number of dash fragments.
@@ -1747,8 +1741,7 @@ func (b floatBounds) height() float64 {
 func (b *floatBounds) addPoint(x,y float64) {
 	if math.IsNaN(x)||math.IsNaN(y)||math.IsInf(x,0)||math.IsInf(y,0){return}
 	if !b.valid { b.minX,b.maxX,b.minY,b.maxY=x,x,y,y;b.valid=true;return }
-	b.minX=math.Min(b.minX,x);b.maxX=math.Max(b.maxX,x);b.minY=math.Min(b.minY,y);b.maxY=math.Max(b.maxY,y)
-}
+	b.minX=math.Min(b.minX,x);b.maxX=math.Max(b.maxX,x);b.minY=math.Min(b.minY,y);b.maxY=math.Max(b.maxY,y)}
 
 // geometryFloatBounds returns exact, unrounded bounds for local geometry.
 // Non-finite vertices invalidate the whole result rather than changing shape.
@@ -1997,8 +1990,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }
-		delete(clipStack,ref)
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
 		return nil
 	}
@@ -2082,8 +2074,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			previousBackgroundSeed := budget.backgroundSeed
 			if previousBackgroundSeed == nil {
 				budget.backgroundSeed = dst
-				defer func() { budget.backgroundSeed = previousBackgroundSeed }()
+			} else if previousBackgroundSeed != dst {
+				combinedSeed, releaseSeed, seedErr := budget.allocate(dst.Bounds())
+				if seedErr != nil { return seedErr }
+				copyFilterSurface(combinedSeed, previousBackgroundSeed)
+				compositeSurfaceOver(combinedSeed, dst, 1)
+				budget.backgroundSeed = combinedSeed
+				defer releaseSeed()
 			}
+			defer func() { budget.backgroundSeed = previousBackgroundSeed }()
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 			if clipViewport {
 				clipTransform:=m
@@ -2247,8 +2246,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
 	if n.name == "svg" {
 		parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
-		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
-			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())		}
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())		}
 		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
 	}
 	viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight := 0.0, 0.0, 0.0, 0.0
@@ -2497,8 +2495,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var scaleX,scaleY,tx,ty float64
 	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
 		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
-		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale		offsetX,offsetY:=0.0,0.0
-		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
+		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale		offsetX,offsetY:=0.0,0.0		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
 		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
