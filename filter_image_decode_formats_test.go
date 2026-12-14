@@ -2,9 +2,9 @@ package svg2image
 
 import (
 	"bytes"
-	"errors"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"hash/crc32"
 	"image"
 	"image/color"
