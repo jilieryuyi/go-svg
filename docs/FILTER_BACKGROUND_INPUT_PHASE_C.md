@@ -98,3 +98,10 @@ Instead, use a container-child compositing boundary when a live `new` backdrop s
 ### C1 status
 
 C1 source-path audit and compositing-boundary decision are complete. Added `compositeSurfaceOver` as the shared source-over operation for completed foreground surfaces and routed group-opacity compositing through it without changing its pixel math. Added focused tests for partial opacity, transparent no-op, and offset surface bounds. ClipPath, Mask, nested viewport, and Filter retain their specialized final-compositing paths for C3 integration. No backdrop surface is allocated and no filter input support changed. C2 implementation is the next task.
+### C2 implementation progress — surface ownership foundation
+
+- Added lazy `temporarySurfaceBudget.ensureBackgroundSurface` allocation for a valid active `new` frame. The surface is transparent, allocated through the shared pixel budget, and owned/released by that exact frame.
+- Scope restoration now releases a surface owned by the frame before restoring its parent. Accumulate frames continue to share the nearest ancestor surface without taking ownership.
+- Added `accumulateBackgroundSurface` to composite a completed contribution into the nearest active `new` owner. It uses the shared source-over helper and does not allocate or alias surfaces.
+- Added tests for transparent initialization, budget accounting, owner cleanup, accumulate-frame sharing, actual pixel accumulation, and invalid-region non-allocation.
+- This is the ownership primitive only: renderer child traversal is not wired to allocate/capture snapshots yet. Region-to-device clipping and per-child final-composition publication remain required before C2 can be considered complete.
