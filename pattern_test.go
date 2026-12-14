@@ -1144,9 +1144,9 @@ func TestPatternOpacityIsAppliedAtEachCompositionLevel(t *testing.T) {
 		},
 		{
 			name: "nested pattern opacity",
-			svg: `<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern><pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#inner)"/></pattern>`,
+			svg: `<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern><pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="url(#inner)"/></pattern>`,
 			patternID: "outer",
-			wantAlpha: 128,
+			wantAlpha: 64,
 		},
 	}
 	for _, tt := range tests {
@@ -1164,5 +1164,22 @@ func TestPatternOpacityIsAppliedAtEachCompositionLevel(t *testing.T) {
 				t.Fatalf("Pattern opacity alpha=%d, want approximately %d: %#v", got.A, tt.wantAlpha, got)
 			}
 		})
+	}
+}
+
+
+func TestPatternOpacityComposesWithAncestorGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern></defs>
+		<g opacity="0.5"><rect width="4" height="4" fill="url(#p)"/></g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(2, 2)
+	if got.R < 240 || got.G > 20 || got.B > 20 {
+		t.Fatalf("expected red Pattern sample, got %#v", got)
+	}
+	if got.A < 56 || got.A > 72 {
+		t.Fatalf("Pattern opacity and ancestor Group opacity should compose to alpha 64, got %#v", got)
 	}
 }
