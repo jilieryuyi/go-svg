@@ -919,7 +919,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		switch name {
 		case "CURRENT":
 			subregion = current
-		case "SourceGraphic", "SourceAlpha":
+		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
 			subregion = filterRegion
 		default:
 			if value, ok := named[name]; ok {
