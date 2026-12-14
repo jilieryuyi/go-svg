@@ -6,8 +6,8 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 
 - Parse the SVG 1.1 `enable-background` values `accumulate`, `new`, and explicit `inherit`.
 - Track nested background scopes and restore the previous scope on every traversal exit.
-- Initialize regionless `new` scopes from the already-painted destination; nested `new` scopes seed from the nearest active ancestor snapshot and overlay the current offscreen destination.
-- Preserve the outer destination through opacity-created offscreen group layers; nested opacity layers combine their inherited seed and current parent layer using a budget-accounted temporary surface.
+- Initialize each `new` scope with a transparent buffer, as required by SVG 1.1. Nested `new` scopes compose the nearest active ancestor buffer with earlier content in their own transactional destination; pixels painted before the outermost `new` scope are not imported.
+- Keep background buffers separate from the visible destination through opacity-created offscreen group layers. A `new` container's own group opacity is applied only when its completed child result is published to the visible destination, not while its children are accumulated into that container's background buffer.
 - For active `new` scopes, render each child into a temporary foreground surface and publish it to the visible destination and backdrop snapshot only after successful child completion. Explicit regions gate backdrop seeding and accumulation without clipping ordinary visible painting.
 - Nested `new` scopes publish their completed contribution once to the nearest active ancestor scope.
 - Non-isolated `accumulate` containers preserve painter-order visibility by allowing each child to publish independently; later siblings can read earlier sibling contributions through the background filter inputs.
@@ -24,7 +24,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `enable_background_capture_test.go` covers sibling order, atomic publication on child failure, nested scope publication, and nested error cleanup.
 - `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
 - `enable_background_capture_backdrop_budget_test.go` covers failure of the backdrop snapshot reservation itself; it asserts no surface is published, no capture owner is installed, and pixel accounting and visible output remain unchanged.
-- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, pre-scope and nested-scope backdrop seeding, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, SVG-level BackgroundImage/BackgroundAlpha region behavior, and nested `accumulate` sibling painter order.
+- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, transparent outer-scope initialization, nested-scope backdrop composition, exclusion of pre-scope canvas pixels, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, SVG-level BackgroundImage/BackgroundAlpha region behavior, and nested `accumulate` sibling painter order.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
