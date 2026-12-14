@@ -146,3 +146,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Confirmed the available toolchain is Go 1.23.2.
 - Retried `git clone --depth 1 https://github.com/jilieryuyi/svg2image.git` to obtain the current `main` source. The attempt again failed before checkout with DNS resolution error `Could not resolve host: github.com`.
 - Consequently, `go test ./...` and `go vet ./...` could not be started. This is an environment/network limitation; neither command has a passing or failing result for the current commits.
+
+
+### External comparison fixture corpus (2026-12-14)
+
+- Added three standalone SVG inputs under `testdata/pattern-reference/`: mixed coordinate modes; viewBox with meet/slice alignment; and href inheritance combined with Pattern transforms, transformed targets, and stroke paint.
+- Added `testdata/pattern-reference/README.md` defining the comparison protocol: renderer/version provenance, intrinsic-size renders, alpha and per-channel pixel metrics, tolerance justification, and explicit reporting of unsupported behavior.
+- These are comparison inputs, not golden outputs. No independent renderer has been run and no pixel-equivalence claim is made. The fixture corpus therefore improves reproducibility but does not close the external-renderer acceptance gate.
