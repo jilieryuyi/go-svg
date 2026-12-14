@@ -513,7 +513,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					out.Pix[i+3] = filterByte(a * 255)
 				}
 			}
-			mergeFilterSurface(out, in1)
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { release(); return e }
+			if colorSpace == "linearRGB" {
+				// Drop-shadow compositing is performed in the primitive's filter
+				// color space, just like the other color-sensitive filter ops.
+				sourceLinear, releaseSourceLinear, linearErr := budget.allocate(dst.Bounds())
+				if linearErr != nil { release(); return linearErr }
+				convertFilterSurfaceColorSpace(out, out, true)
+				convertFilterSurfaceColorSpace(sourceLinear, in1, true)
+				mergeFilterSurface(out, sourceLinear)
+				convertFilterSurfaceColorSpace(out, out, false)
+				releaseSourceLinear()
+			} else {
+				mergeFilterSurface(out, in1)
+			}
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
