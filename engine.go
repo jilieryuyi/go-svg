@@ -1327,6 +1327,13 @@ type temporarySurfaceBudget struct {
 	filterStack map[string]bool
 	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
 	patternContexts *patternContextCache
+	patternContextFailureGeneration uint64
+}
+
+func (b *temporarySurfaceBudget) notePatternContextFailure() {
+	if b != nil {
+		b.patternContextFailureGeneration++
+	}
 }
 
 // pushViewport scopes percentage-coordinate resolution to one SVG viewport.
