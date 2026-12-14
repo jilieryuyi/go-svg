@@ -87,7 +87,7 @@ func TestUserSpacePatternPercentagesRenderAgainstRootViewBox(t *testing.T) {
  src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="10 20 20 10">
   <defs>
    <pattern id="p" patternUnits="userSpaceOnUse" x="10%" y="20%" width="50%" height="50%">
-    <rect width="10" height="5" fill="red"/>
+    <rect width="5" height="2.5" fill="red"/>
    </pattern>
   </defs>
   <rect x="10" y="20" width="20" height="10" fill="url(#p)"/>
@@ -100,7 +100,7 @@ func TestUserSpacePatternPercentagesRenderAgainstRootViewBox(t *testing.T) {
  if got := img.RGBAAt(11, 2); got.A != 0 {
   t.Fatalf("pattern width percentage should end at x=22: %#v", got)
  }
- if got := img.RGBAAt(2, 7); got.A != 0 {
-  t.Fatalf("pattern height percentage should end at y=27: %#v", got)
+ if got := img.RGBAAt(2, 5); got.A != 0 {
+  t.Fatalf("pattern content should leave the second half of its 5-unit tile transparent: %#v", got)
  }
 }

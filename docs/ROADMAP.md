@@ -33,7 +33,7 @@ Remaining work:
 
 - Support `patternContentUnits="objectBoundingBox"` independently of `patternUnits`, including mixed coordinate modes; do not silently approximate unsupported combinations.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
-- Resolve `userSpaceOnUse` percentage coordinates against the correct viewport basis; the current strict parser deliberately rejects them because viewport dimensions are not yet threaded into Pattern construction.
+- `userSpaceOnUse` x/y/width/height percentage coordinates now resolve against the active root viewport basis, including the viewBox origin for positional coordinates; continue validating nested viewport and transformed-context behavior.
 - Implement mixed `patternUnits` / `patternContentUnits` with target-contextual content rendering. Preserve the shared-tile path for matching coordinate modes and budget any target-specific intermediate surfaces.
 - Add regression coverage for one pattern shared by targets with different bounding boxes, nested transforms, non-square targets, clipping at tile edges, and zero-sized geometry.
 - Add specification-derived coverage for opacity composition, clipping, percentages, transformed targets, inherited `viewBox` / `preserveAspectRatio`, and invalid or over-budget references.

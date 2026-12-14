@@ -112,7 +112,7 @@ func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
 }
 
 
- // parsePatternCoordinateInViewport resolves user-space percentages against
+// parsePatternCoordinateInViewport resolves user-space percentages against
  // the active SVG viewport. Positional coordinates are measured from the
  // viewport origin; lengths are measured from zero.
 func parsePatternCoordinateInViewport(raw, units string, origin, extent float64, positional bool) (float64, bool) {
