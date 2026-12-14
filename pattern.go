@@ -508,11 +508,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
 	if !ok {
-		p.lastContextBounds = bounds
-		p.lastContextTransform = target
+		// Failed builds are not stable cache results: the same definition and
+		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
-		p.lastContextValid = true
-		p.lastContextViewport = viewportContext
+		p.lastContextValid = false
 		return nil
 	}
 	cache := p.budget.patternContextCacheForRender()
@@ -552,11 +551,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		return nil
 	})
 	if !ok {
-		p.lastContextBounds = bounds
-		p.lastContextTransform = target
+		// Failed builds are not stable cache results: the same definition and
+		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
-		p.lastContextValid = true
-		p.lastContextViewport = viewportContext
+		p.lastContextValid = false
 		return nil
 	}
 	p.lastContextBounds = bounds
