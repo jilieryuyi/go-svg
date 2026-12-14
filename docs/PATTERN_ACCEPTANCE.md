@@ -548,3 +548,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternStrokeComposesWithDashArrayAndOpacity`.
 - Verifies that a Pattern-backed stroke retains its paint while applying `stroke-dasharray` gaps and `stroke-opacity`. The fixture checks painted dash segments at approximately half alpha and transparent dash gaps.
 - This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+
+### Pattern stroke with non-scaling vector effect (2026-12-14)
+
+- Added `TestPatternStrokePreservesNonScalingStrokeGeometry` in `pattern_stroke_vector_effect_test.go`.
+- The fixture paints a transformed path with a Pattern paint server and `vector-effect="non-scaling-stroke"`. It checks that the Pattern color remains present inside the host-space stroke width and that the parent scale does not expand the stroke.
+- This extends the Pattern stroke matrix beyond dash segmentation and opacity into the interaction with vector-effect geometry. The regression is committed but has not been executed; local Go tests, vet, and independent-renderer comparison remain pending.
