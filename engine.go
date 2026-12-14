@@ -165,7 +165,50 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	}
 	b.background = frame
 	return func() {
+		if frame.release != nil {
+			frame.release()
+			frame.release = nil
+			frame.surface = nil
+		}
 		b.background = previous
+	}
+}
+
+// ensureBackgroundSurface lazily creates the transparent accumulation surface
+// owned by the current valid new scope. Region mapping is deliberately kept
+// out of this primitive; callers must pass the correctly clipped device bounds.
+func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle) error {
+	if b == nil || b.background == nil || b.background.mode != enableBackgroundNew || !b.background.available {
+		return nil
+	}
+	frame := b.background
+	if frame.surface != nil {
+		return nil
+	}
+	surface, release, err := b.allocate(bounds)
+	if err != nil {
+		return err
+	}
+	frame.surface = surface
+	frame.release = release
+	return nil
+}
+
+// accumulateBackgroundSurface adds a completed foreground contribution to
+// the nearest active new-scope surface. Accumulate frames share their
+// ancestor's surface and never own or release it.
+func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, opacity float64) {
+	if b == nil || layer == nil {
+		return
+	}
+	for frame := b.background; frame != nil; frame = frame.parent {
+		if frame.mode != enableBackgroundNew || !frame.available {
+			continue
+		}
+		if frame.surface != nil {
+			compositeSurfaceOver(frame.surface, layer, opacity)
+		}
+		return
 	}
 }
 
