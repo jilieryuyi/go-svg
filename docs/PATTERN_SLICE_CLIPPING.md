@@ -17,7 +17,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 
 1. Add nested Pattern content fixtures with additional transform types and strengthen pixel-level oracles for combined target transforms.
 2. Expand alignment coverage across the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
-3. Add slice-specific Filter composition fixtures, then compare representative cases with an independent SVG renderer, recording renderer/version and pixel tolerances.
+3. Compare representative Slice + Mask and Slice + Filter cases with an independent SVG renderer, recording renderer/version and pixel tolerances.
 4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
 5. Review the complete Pattern conformance matrix and update `PATTERN_ACCEPTANCE.md` before declaring Phase 1 accepted.
 
@@ -97,3 +97,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceComposesWithAlphaMask` with a sliced Pattern and an independent user-space alpha Mask.
 - The pixel oracle verifies the exact two-column intersection across repeated tiles and requires all other pixels to remain transparent.
 - This isolates the interaction between Pattern tile clipping and target alpha masking. Runtime execution remains pending.
+
+## Pattern slice and offset Filter composition
+
+- Added `TestPatternViewBoxSliceComposesWithOffsetFilter` using a user-space filter region and a one-pixel `feOffset`.
+- The pixel oracle checks the shifted paint across both repeated Pattern tiles, including clipping at the explicit filter region and canvas edge.
+- This isolates the interaction between Pattern tile slice clipping and target Filter output. Runtime execution remains pending.
