@@ -21,6 +21,19 @@ These deterministic SVG documents are inputs for the Phase 1 external-renderer c
 
 The corpus is committed as input material only. No independent renderer has been run against these fixtures yet; no pixel-comparison result is claimed. The local Go test/vet gates also remain unexecuted because the current development shell cannot resolve `github.com` to obtain a checkout.
 
+## Reproducible local comparison
+
+On a Linux environment with the repository's required Go toolchain and `librsvg`'s `rsvg-convert` installed, run:
+
+```sh
+sudo apt-get install librsvg2-bin
+bash scripts/compare-pattern-reference.sh
+```
+
+The script builds the project's `cmd/svg2image` and `cmd/pngdiff` commands, renders each fixture with `rsvg-convert`, renders the same fixture with this project at the fixture's declared intrinsic dimensions, and compares the PNGs with zero tolerance. It records the renderer version and Go toolchain in `manifest.txt`, retains both sets of PNGs, and writes one JSON comparison report per fixture. Pass an output directory as the first argument to choose where those artifacts are stored.
+
+The script is a repeatable comparison harness, not a declaration that librsvg is a normative oracle or that pixel-identical output is required. Review version information, dimensions, alpha behavior, channel metrics, and representative differences before classifying a result. Differences are findings to investigate, not automatic proof of a project defect. No comparison is considered run until the script has actually executed in an environment with the required tools.
+
 ## Local PNG comparison tool
 
 The repository includes `cmd/pngdiff`, a standard-library-only comparator for two PNG files. Render each fixture with the project and an independent renderer at the same intrinsic dimensions, then compare the resulting files:
