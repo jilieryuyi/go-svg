@@ -13,7 +13,7 @@ func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
 				<filter id="named-merge">
-					<feComposite in="BackgroundAlpha" in2="SourceGraphic" operator="in" result="alpha-derived"/>
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-derived"/>
 					<feMerge>
 						<feMergeNode in="` + first + `"/>
 						<feMergeNode in="` + second + `"/>
