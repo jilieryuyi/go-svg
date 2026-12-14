@@ -1596,3 +1596,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 chained-filter coverage added: `feComposite` reads `BackgroundAlpha`, then `feBlend` reads `BackgroundImage` with the named intermediate result. Test execution remains pending.
 - C3 nested-scope alpha coverage added: an inner `enable-background:new` filter reads the half-transparent ancestor backdrop through `BackgroundAlpha`; execution remains pending.
 - C3 filter-reference cleanup regression added: repeated invalid-filter attempts must return primitive-validation errors, not stale cycle errors, and leave the reference stack empty. Execution remains pending.
+
+- C3 resource-lifecycle regression added for background scope restoration: child backdrop release must clear its surface, restore the parent scope, return temporary-pixel usage to zero, and tolerate repeated restore calls. Runtime execution remains pending.
