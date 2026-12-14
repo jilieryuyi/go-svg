@@ -727,3 +727,62 @@ func TestContextualPatternCacheSeparatesTargetBoundsAndCTM(t *testing.T) {
 		t.Fatalf("closing target-context cache leaked %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	goodKey := patternContextKey{definitionID: "completed-before-failure"}
+	failedKey := patternContextKey{definitionID: "independent-failure"}
+	bounds := image.Rect(0, 0, 4, 3)
+	want := color.RGBA{R: 90, G: 40, B: 10, A: 255}
+
+	completed, ok := cache.getOrBuild(goodKey, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(1, 1, want)
+		return nil
+	})
+	if !ok || completed == nil {
+		t.Fatal("initial completed entry failed to build")
+	}
+	if budget.usedPixels != 12 || cache.pixels != 12 {
+		t.Fatalf("initial accounting: budget=%d cache=%d, want 12 each", budget.usedPixels, cache.pixels)
+	}
+
+	if tile, ok := cache.getOrBuild(failedKey, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(2, 1, color.RGBA{B: 255, A: 255})
+		return ErrDocumentTooComplex
+	}); ok || tile != nil {
+		t.Fatal("independent failed entry was published")
+	}
+	if len(cache.entries) != 1 || cache.entries[goodKey].tile != completed ||
+		cache.pixels != 12 || budget.usedPixels != 12 || len(cache.releases) != 1 {
+		t.Fatalf("failed build disturbed completed entry or accounting: entries=%d pixels=%d budget=%d releases=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	}
+	if got := completed.RGBAAt(1, 1); got != want {
+		t.Fatalf("previous completed tile changed after independent failure: got %#v want %#v", got, want)
+	}
+
+	calls := 0
+	retried, ok := cache.getOrBuild(failedKey, bounds, budget, func(tile *image.RGBA) error {
+		calls++
+		tile.SetRGBA(2, 1, color.RGBA{B: 255, A: 255})
+		return nil
+	})
+	if !ok || retried == nil || calls != 1 {
+		t.Fatalf("independent failed key retry: tile=%v ok=%v calls=%d", retried, ok, calls)
+	}
+	if got := retried.RGBAAt(2, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("retried tile pixel = %#v", got)
+	}
+	if len(cache.entries) != 2 || cache.pixels != 24 || budget.usedPixels != 24 || len(cache.releases) != 2 {
+		t.Fatalf("post-retry accounting: entries=%d pixels=%d budget=%d releases=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("cache close failed to release mixed success/failure lifecycle: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+}
