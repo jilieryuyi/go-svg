@@ -80,7 +80,7 @@ func TestPatternContentTransformForTileRejectsInvalidContext(t *testing.T) {
 }
 
 
-func TestPatternContentTransformForRasterAppliesDeviceOrigin(t *testing.T) {
+func TestPatternContentTransformForRasterOffsetsDeviceOriginToLocal(t *testing.T) {
 	pattern := &svgPattern{
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		x: 2, y: 3, scaleX: 8, scaleY: 4,
@@ -92,11 +92,11 @@ func TestPatternContentTransformForRasterAppliesDeviceOrigin(t *testing.T) {
 	if !ok {
 		t.Fatal("valid offset raster transform rejected")
 	}
-	base, _ := pattern.contentTransformForTile(bounds, target)
+	base, _ := pattern.contentTransformForTarget(bounds, target)
 	for _, point := range [][2]float64{{0, 0}, {1, 1}, {0.25, 0.75}} {
 		x, y := base.point(point[0], point[1])
-		x += float64(raster.Min.X)
-		y += float64(raster.Min.Y)
+		x -= float64(raster.Min.X)
+		y -= float64(raster.Min.Y)
 		gotX, gotY := got.point(point[0], point[1])
 		if math.Abs(gotX-x) > 1e-12 || math.Abs(gotY-y) > 1e-12 {
 			t.Errorf("mapped (%v,%v) = (%v,%v), want (%v,%v)", point[0], point[1], gotX, gotY, x, y)
