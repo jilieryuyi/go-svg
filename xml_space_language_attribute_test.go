@@ -82,3 +82,29 @@ func TestParseSVGResolvesXMLAttributesThroughAlternatePrefix(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSVGPreservesXMLAttributesOnForeignNamespaceElements(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign"><f:widget xml:base="data/" xml:lang="ja" xml:space="preserve"/></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected XML attributes on a foreign-namespace element: %v", err)
+	}
+	if len(root.children) != 1 {
+		t.Fatalf("root has %d children, want 1", len(root.children))
+	}
+	foreign := root.children[0]
+	if foreign.name != "{urn:foreign}widget" {
+		t.Fatalf("foreign element name = %q, want {urn:foreign}widget", foreign.name)
+	}
+
+	const xmlNS = "{http://www.w3.org/XML/1998/namespace}"
+	for name, want := range map[string]string{
+		xmlNS + "base":  "data/",
+		xmlNS + "lang":  "ja",
+		xmlNS + "space": "preserve",
+	} {
+		if got := foreign.attrs[name]; got != want {
+			t.Errorf("foreign element attribute %q = %q, want %q", name, got, want)
+		}
+	}
+}
