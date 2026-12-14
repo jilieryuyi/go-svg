@@ -441,3 +441,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternObjectBoundingBoxRotationAroundCenterMatchesEquivalentMatrix`, checking that `rotate(90 0.5 0.5)` produces the same complete pixel buffer as its equivalent affine matrix. This extends Pattern transform coverage to an explicit non-origin rotation center; execution and independent renderer comparison remain pending.
 
 - Added `TestSharedPatternDefinitionRendersContentAgainstEachTargetBounds`, an end-to-end SVG fixture that paints one user-space-tiled Pattern onto two differently sized targets while its content uses objectBoundingBox. Pixel assertions distinguish the per-target content widths while preserving the shared tile period; execution and independent renderer comparison remain pending.
+
+- Added `TestSharedPatternDefinitionSeparatesSameSizeTargetsAtDifferentOrigins`. Unlike the different-size fixture, both targets have identical dimensions but distinct objectBoundingBox origins; pixel assertions verify each receives target-relative content and gaps. Runtime execution and independent renderer comparison remain pending.
