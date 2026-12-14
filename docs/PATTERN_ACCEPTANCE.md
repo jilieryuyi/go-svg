@@ -112,6 +112,8 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 ### Bounded CSS 2D transform parser (2026-12-14)
 
 - Inline Pattern `style="transform:…"` now uses a dedicated CSS 2D parser rather than passing CSS values to the SVG attribute parser. Supported functions are `matrix`, `translate`/`translateX`/`translateY`, `scale`/`scaleX`/`scaleY`, `rotate`, and `skew`/`skewX`/`skewY`.
-- Translation lengths accept `px` and unitless zero only. Angles accept `deg`, `rad`, `grad`, `turn`, and unitless zero only. Percentages, `em`/`rem`, 3D transforms, and reference-box-dependent behavior are rejected explicitly.
+- Translation lengths accept `px` and unitless zero only; angle and length unit suffixes and transform function names are matched case-insensitively. Angles accept `deg`, `rad`, `grad`, `turn`, and unitless zero only. Percentages, `em`/`rem`, 3D transforms, and reference-box-dependent behavior are rejected explicitly. CSS `matrix()` comma-separated arguments are covered.
 - Added parser coverage for CSS units, transform-list composition, unsupported units, and malformed/over-budget inputs; Pattern pixel coverage checks inline CSS precedence over the presentation attribute.
 - These source/test additions have not been run locally; they must pass `go test ./...` and `go vet ./...` before acceptance.
+
+- Additional parser regressions cover mixed-case function/unit spelling and CSS `matrix()` arguments. These tests are committed but remain unexecuted pending a working local checkout.
