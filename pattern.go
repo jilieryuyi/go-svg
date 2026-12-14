@@ -183,6 +183,7 @@ type svgPattern struct {
 	contextual    bool
 	definitionID  string
 	content       []*svgNode
+	contentStyle  svgStyle
 	gradients     map[string]*svgGradient
 	patterns      map[string]*svgPattern
 	ids           map[string]*svgNode
@@ -548,7 +549,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		if !valid {
 			return ErrTemporaryPixelLimit
 		}
-		base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+		base := p.contentStyle
 		useStack := make(map[string]bool)
 		for _, child := range p.content {
 			if err := renderNode(dst, child, base, transform, p.gradients, p.patterns, p.ids, useStack, make(map[string]bool), p.budget); err != nil {
@@ -716,6 +717,19 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	return result, result.finite()
 }
 
+func patternContentBaseStyle(node *svgNode) svgStyle {
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	style := styleFor(node, base)
+	// Pattern opacity is applied once to the completed paint server, not
+	// inherited by each child as an element opacity.
+	style.opacity = 1
+	return style
+}
+
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
@@ -782,7 +796,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
 		units: units, contentUnits: contentUnits, transform: identity(), opacity: parseOpacity(node.attrs["opacity"], 1), tile: tile,
-		contextual: contextual, content: node.children,
+		contextual: contextual, content: node.children, contentStyle: patternContentBaseStyle(node),
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
 		dynamicViewportCoordinates: dynamicViewportCoordinates,
 		rawX: node.attrs["x"], rawY: node.attrs["y"],
