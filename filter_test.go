@@ -2346,3 +2346,49 @@ func TestSVGFilterLinearRGBBlendAndCompositeAllocationFailuresRestoreBudget(t *t
 		}
 	}
 }
+
+func TestSVGFilterLinearRGBConvolveAndMorphologyAllocationFailuresRestoreBudget(t *testing.T) {
+	for _, primitive := range []string{"feConvolveMatrix", "feMorphology"} {
+		cases := []struct {
+			name string
+			initialUsed int64
+		}{
+			{name: "converted input", initialUsed: maxTemporarySurfacePixels - 11},
+			{name: "output surface", initialUsed: maxTemporarySurfacePixels - 15},
+		}
+		if primitive == "feMorphology" {
+			cases = append(cases, struct {
+				name string
+				initialUsed int64
+			}{name: "scratch surface", initialUsed: maxTemporarySurfacePixels - 19})
+		}
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+				attrs := map[string]string{}
+				if primitive == "feConvolveMatrix" {
+					attrs["order"] = "1"
+					attrs["kernelMatrix"] = "1"
+				} else {
+					attrs["operator"] = "dilate"
+					attrs["radius"] = "1"
+				}
+				filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f", "color-interpolation-filters": "linearRGB"}, children: []*svgNode{
+					{name: "feFlood", attrs: map[string]string{"flood-color": "#808080"}},
+					{name: primitive, attrs: attrs},
+				}}
+				node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+				parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+				budget := &temporarySurfaceBudget{usedPixels: tc.initialUsed}
+
+				err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+				if !errors.Is(err, ErrTemporaryPixelLimit) {
+					t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit", err)
+				}
+				if budget.usedPixels != tc.initialUsed {
+					t.Fatalf("temporary pixel budget after failed %s allocation = %d, want %d", tc.name, budget.usedPixels, tc.initialUsed)
+				}
+			})
+		}
+	}
+}
