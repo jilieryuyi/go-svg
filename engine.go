@@ -1166,9 +1166,8 @@ func localBounds(pts []pathPoint) image.Rectangle {
 	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
 }
 
-func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,_ image.Rectangle) {
-	bounds, ok := geometryFloatBounds(paths)
-	if !ok { return }
+func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,bounds floatBounds) {
+	if !bounds.usable() { return }
 	mapped:=make([][]pathPoint,len(paths))
 	for i,p:=range paths { mapped[i]=transformFloatPoints(p,m) }
 	paint:=resolveSVGPaint(s,gradients,patterns)
@@ -1595,7 +1594,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
 		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))
+		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
 	case "circle","ellipse":
 		if !drawVisible { break }
@@ -1603,7 +1602,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))
+		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
 	case "line":
 		if !drawVisible { break }
@@ -1613,7 +1612,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
-		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))}
+		if n.name=="polygon" { if bounds, ok := geometryFloatBounds([][]pathPoint{local}); ok { fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,bounds) } }
 		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
 		markerPoints:=local
 		if n.name=="polygon" && len(local)>0 {
