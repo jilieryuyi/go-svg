@@ -113,22 +113,28 @@ func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
 
 
 // parsePatternCoordinateInViewport resolves user-space percentages against
- // the active SVG viewport. Positional coordinates are measured from the
- // viewport origin; lengths are measured from zero.
+// the active SVG viewport. Positional coordinates are measured from the
+// viewport origin; lengths are measured from zero.
 func parsePatternCoordinateInViewport(raw, units string, origin, extent float64, positional bool) (float64, bool) {
- raw = strings.TrimSpace(raw)
- if strings.HasSuffix(raw, "%") {
-  if units != "userSpaceOnUse" || extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) || math.IsNaN(origin) || math.IsInf(origin, 0) {
-   return 0, false
-  }
-  fraction, ok := parsePatternCoordinateStrict(raw, "objectBoundingBox")
-  if !ok { return 0, false }
-  value := fraction * extent
-  if positional { value += origin }
-  if math.IsNaN(value) || math.IsInf(value, 0) { return 0, false }
-  return value, true
- }
- return parsePatternCoordinateStrict(raw, units)
+	raw = strings.TrimSpace(raw)
+	if strings.HasSuffix(raw, "%") {
+		if units != "userSpaceOnUse" || extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) || math.IsNaN(origin) || math.IsInf(origin, 0) {
+			return 0, false
+		}
+		fraction, ok := parsePatternCoordinateStrict(raw, "objectBoundingBox")
+		if !ok {
+			return 0, false
+		}
+		value := fraction * extent
+		if positional {
+			value += origin
+		}
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return 0, false
+		}
+		return value, true
+	}
+	return parsePatternCoordinateStrict(raw, units)
 }
 
 func hasPatternContentChildren(children []*svgNode) bool {
