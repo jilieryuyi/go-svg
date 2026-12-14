@@ -1570,20 +1570,20 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
 		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))}
 		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{n.name=="polygon"},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
 		paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/matrixMaxScale(m));if err!=nil{return err}
-		markerPoints:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths))
-		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);closed=append(closed,subpath.closed)}
-		if err:=renderMarkers(dst,n,markerPoints,closed,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		markerPoints:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths));incoming:=make([][]pathPoint,0,len(paths));outgoing:=make([][]pathPoint,0,len(paths))
+		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
+		if err:=renderMarkers(dst,n,markerPoints,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"])
 		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
