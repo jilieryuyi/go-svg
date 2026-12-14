@@ -392,3 +392,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Three-level contextual Pattern follow-up: added `TestThreeLevelContextualPatternContentKeepsNestedBoundsIsolated`, extending the nested contextual Pattern chain from two levels to three. It asserts expected paint at repeated outer tile origins and transparency through inner content and outer tile gaps. Run with Go 1.27 and inspect resource accounting before treating deep nesting as verified.
+
+
+
+- Added a bounded active-build depth for contextual Pattern paint servers, reusing `maxSVGReferenceDepth` so distinct-ID acyclic nested chains cannot recurse without a limit. The follow-up test checks the last allowed level and verifies that one level beyond is rejected without allocating or publishing cache state. Runtime verification remains pending.
