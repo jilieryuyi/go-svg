@@ -1636,3 +1636,33 @@ func TestObjectBoundingBoxPatternTransformMovesTileInTargetCoordinates(t *testin
 		}
 	}
 }
+
+func TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="0.5" height="1" patternTransform="translate(0.25 0.25)">
+				<rect width="0.25" height="1" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Both normalized offsets are applied in the target's bounding-box space:
+	// the first painted column begins two pixels to the right and one pixel
+	// below the target origin. The pattern still repeats horizontally.
+	for _, point := range []image.Point{{4, 2}, {5, 2}, {8, 3}, {9, 4}} {
+		if got := img.RGBAAt(point.X, point.Y); got.B < 240 || got.A < 240 {
+			t.Fatalf("translated objectBoundingBox Pattern content missing at (%d,%d): %#v", point.X, point.Y, got)
+		}
+	}
+	for _, point := range []image.Point{{2, 2}, {3, 2}, {6, 3}, {7, 4}, {4, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("objectBoundingBox Pattern transform lost expected transparent region at (%d,%d): %#v", point.X, point.Y, got)
+		}
+	}
+}
