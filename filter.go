@@ -283,7 +283,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight);if err!=nil{return err}
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
 		// payloads must still decode successfully even when no pixels are drawn.
