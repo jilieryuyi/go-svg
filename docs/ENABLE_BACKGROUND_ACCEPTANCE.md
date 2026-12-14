@@ -150,3 +150,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `enable_background_mask_clip_failure_retry_scope_test.go` with `TestRenderNodeMaskAndClipFailuresRestoreBackgroundScopeForRetry`.
 - Table-driven Mask and ClipPath cases render a target that also opens `enable-background="new"`. Temporary-surface capacity is deliberately constrained so effect evaluation must fail after entering the cloned scope.
 - Each case checks the original ancestor Background context and budget baseline after failure, then retries the same target with capacity restored and checks successful rendering plus complete reservation/scope cleanup. This is source-level evidence only; actual Go execution is required to confirm the failure point and expected cleanup behavior.
+
+
+### Chained Filter / Mask / ClipPath failure unwinding and retry (2026-12-15)
+
+- Added `filter_mask_clip_failure_unwind_retry_test.go` with `TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry`.
+- A target combines a Filter, alpha Mask, and ClipPath. The ClipPath and Mask wrappers acquire their temporary layers before the nested Filter encounters an unsupported primitive, exercising cleanup across the composed wrapper stack.
+- The failure path asserts restoration of the caller Background context, zero outstanding temporary pixels, and empty ClipPath, Mask, and Filter recursion maps. After repairing the primitive, the same target is rendered again using the same references and maps; visible output and complete cleanup are required. This remains source-level coverage until Go execution is performed.
