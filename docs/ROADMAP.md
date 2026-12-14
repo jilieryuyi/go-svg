@@ -1548,9 +1548,9 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 ### Background scope snapshot initialization follow-up (2026-12-15)
 
-- Newly entered regionless `enable-background:new` scopes now seed their backdrop from the already-painted destination rather than starting transparent.
-- Nested `new` scopes initialize from the nearest active ancestor snapshot and overlay the current transactional destination, while publication still occurs through the outer child transaction exactly once.
-- Opacity-created offscreen group layers preserve their outer destination as a background seed. Nested opacity layers combine the inherited seed and current parent layer using a shared-budget temporary surface.
+- Newly entered `enable-background:new` scopes now start with transparent buffers, matching SVG 1.1. Pixels painted before the outermost `new` scope are not imported into its background image.
+- Nested `new` scopes initialize from the nearest active ancestor buffer and overlay earlier content in their own transactional destination, while publication still occurs through the outer child transaction exactly once.
+- Opacity-created offscreen group layers remain separate from the background buffer. A `new` container's own group opacity is applied to its completed visible result, not to the children accumulated into its background buffer.
 - Added regressions for pre-scope backdrop visibility, nested `new` scope inheritance, and offscreen-layer seeding. Tests remain authored but unexecuted; reference-renderer parity and deeper opacity nesting remain acceptance work.
 
 ### Explicit SVG 1.1 background region mapping (2026-12-15)
@@ -1561,3 +1561,10 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added unit regressions for rotated and sheared regions, destination clipping, singular transforms, transformed bounds, and derived overflow; added SVG integration fixtures for BackgroundImage and BackgroundAlpha outside/inside an explicit region, a scaled/translated group, and nested SVG viewBox mapping.
 - Corrected non-isolated `accumulate` container traversal so its children publish independently in painter order; added a nested-group regression where a later sibling's BackgroundImage blend must observe an earlier sibling.
 - Tests are committed but have not been executed. Nested viewport behavior beyond the current viewBox fixture, exact edge coverage comparison with an independent renderer, broader nested `new`/`accumulate` behavior, and budget/error-path validation remain open.
+### SVG 1.1 background buffer semantics correction (2026-12-15)
+
+- A normative review of SVG 1.1 Filter Effects 15.5 / the background-image algorithm found that every `new` buffer must start transparent. The previously recorded behavior of seeding the outermost `new` scope from the already-painted destination was incorrect and has been removed.
+- A nested `new` buffer composes the nearest ancestor's accumulated buffer with earlier content in its own transactional destination. Pixels painted before the outermost `new` scope remain outside the background image.
+- Updated regression expectations so pre-scope canvas pixels are excluded, while earlier siblings inside the `new` scope remain visible. Region-limited `BackgroundImage` and `BackgroundAlpha` fixtures now paint their backdrop siblings inside the scope.
+- Normative reference: [SVG 1.1 Second Edition, Filter Effects, accessing the background image](https://www.w3.org/TR/SVG11/filters.html#EnableBackgroundProperty). The W3C algorithm initializes each ancestor buffer to transparent black and composites nested buffers in order.
+- Tests remain committed but unexecuted. The normative correction must be checked with the full Go suite and an independent renderer before acceptance.
