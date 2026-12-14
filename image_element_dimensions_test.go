@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"strings"
 	"testing"
 )
@@ -56,5 +57,23 @@ func TestDrawSVGImageRejectsNegativeDimensionsBeforeImageDecoding(t *testing.T) 
 				t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
 			}
 		})
+	}
+}
+
+
+func TestDrawSVGImageRejectsNaNOpacityBeforeImageDecoding(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	budget := &temporarySurfaceBudget{}
+	n := &svgNode{attrs: map[string]string{
+		"href": "not-a-valid-data-uri",
+		"width": "2",
+		"height": "2",
+	}}
+	err := drawSVGImage(dst, n, identity(), math.NaN(), budget)
+	if err == nil || !strings.Contains(err.Error(), "non-finite opacity") {
+		t.Fatalf("error = %v, want non-finite opacity error", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
 	}
 }
