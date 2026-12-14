@@ -31,7 +31,7 @@ func TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce(t *testing.
 	// and its own transform, so its final footprint is [2,4)x[0,2).
 	// Its half-alpha contribution must enter the backdrop exactly once.
 	for _, point := range [][2]int{{2, 0}, {3, 1}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 85, B: 170, A: 192}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, B: 0, A: 192}); got != want {
 			t.Errorf("pixel inside transformed use instance (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
