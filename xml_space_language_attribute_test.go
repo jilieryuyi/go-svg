@@ -108,3 +108,32 @@ func TestParseSVGPreservesXMLAttributesOnForeignNamespaceElements(t *testing.T) 
 		}
 	}
 }
+
+func TestParseSVGResetsDefaultNamespaceWithoutResettingXMLAttributeNamespace(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg"><foreign xmlns=""><item xml:lang="en"/></foreign></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected a default namespace reset: %v", err)
+	}
+	if len(root.children) != 1 {
+		t.Fatalf("root has %d children, want 1", len(root.children))
+	}
+	foreign := root.children[0]
+	if foreign.name != "foreign" {
+		t.Fatalf("element after xmlns reset = %q, want unqualified foreign", foreign.name)
+	}
+	if len(foreign.children) != 1 {
+		t.Fatalf("foreign element has %d children, want 1", len(foreign.children))
+	}
+	item := foreign.children[0]
+	if item.name != "item" {
+		t.Fatalf("unprefixed child after xmlns reset = %q, want unqualified item", item.name)
+	}
+	const xmlLang = "{http://www.w3.org/XML/1998/namespace}lang"
+	if got := item.attrs[xmlLang]; got != "en" {
+		t.Fatalf("xml:lang after default namespace reset = %q, want en", got)
+	}
+	if _, ok := item.attrs["lang"]; ok {
+		t.Fatal("xml:lang was incorrectly stored as an unqualified attribute")
+	}
+}
