@@ -53,7 +53,7 @@ func TestParseSVGRejectsMalformedQualifiedNames(t *testing.T) {
 	}
 }
 
-func TestParseSVGAcceptsceptsUnicodeQualifiedNames(t *testing.T) {
+func TestParseSVGAcceptsUnicodeQualifiedNames(t *testing.T) {
 	source := "<svg xmlns:图形=\"urn:shapes\"><图形:路径 图形:编号=\"1\"/></svg>"
 	if _, err := parseSVG(strings.NewReader(source)); err != nil {
 		t.Fatalf("parseSVG() rejected legal Unicode qualified names: %v", err)
