@@ -427,3 +427,48 @@ func TestObjectBoundingBoxPatternIsContextualForDifferentTargets(t *testing.T) {
 		}
 	}
 }
+
+
+func TestObjectBoundingBoxPatternRespectsTransformedTargetContext(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="50%" height="100%">
+				<rect width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="1" y="1" width="4" height="4" fill="url(#p)"/>
+		<g transform="translate(11 1) scale(2 1)">
+			<rect width="4" height="4" fill="url(#p)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The untransformed target has a two-unit tile with a one-unit red region.
+	for _, point := range []image.Point{{1, 2}, {5, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("untransformed target pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{3, 2}, {7, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("untransformed target pattern gap lost at %v: %#v", point, got)
+		}
+	}
+
+	// The x-scale doubles both the target-relative tile period and content
+	// width in output space; it must not reuse the first target's pixel tile.
+	for _, point := range []image.Point{{11, 2}, {15, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed target pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{13, 2}, {17, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("transformed target pattern gap lost at %v: %#v", point, got)
+		}
+	}
+}
