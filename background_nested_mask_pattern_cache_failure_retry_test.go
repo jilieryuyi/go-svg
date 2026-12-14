@@ -155,6 +155,62 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 	if got := dst.RGBAAt(0, 0).A; got == 0 {
 		t.Fatal("successful nested Mask dual-background Filter retry produced no visible output")
 	}
+	successPixels := append([]byte(nil), dst.Pix...)
+
+	// Repeatedly reintroduce the same late Filter failure after a successful
+	// render. Each failed pass must preserve the completed contextual tile,
+	// leave the destination atomic, and permit another byte-identical retry.
+	for attempt := 2; attempt <= 4; attempt++ {
+		filter.children = append(filter.children, &svgNode{name: "feUnsupported", attrs: map[string]string{}})
+		dst = image.NewRGBA(bounds)
+		err = renderNode(dst, ids["nested-mask-target"], base, identity(),
+			gradients, patterns, ids, useStack, clipStack, budget)
+		if !errors.Is(err, ErrUnsupportedElement) {
+			t.Fatalf("nested Mask failure cycle %d error = %v, want ErrUnsupportedElement", attempt, err)
+		}
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+					t.Fatalf("destination after failure cycle %d at (%d,%d) = %#v, want transparent", attempt, x, y, got)
+				}
+			}
+		}
+		if budget.patternContexts != cache || len(cache.entries) != 1 ||
+			budget.usedPixels != cache.pixels || cache.entries[func() patternContextKey {
+				for key := range cache.entries { return key }
+				return patternContextKey{}
+			}()].tile != cacheTile {
+			t.Fatalf("failure cycle %d changed completed Pattern cache ownership", attempt)
+		}
+		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) ||
+			len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("failure cycle %d leaked background or scope state", attempt)
+		}
+
+		filter.children = filter.children[:len(filter.children)-1]
+		dst = image.NewRGBA(bounds)
+		if err := renderNode(dst, ids["nested-mask-target"], base, identity(),
+			gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+			t.Fatalf("nested Mask successful retry cycle %d = %v", attempt, err)
+		}
+		if !bytes.Equal(dst.Pix, successPixels) {
+			t.Fatalf("successful retry cycle %d differs from first output: got %v, want %v",
+				attempt, dst.Pix, successPixels)
+		}
+		if budget.patternContexts != cache || len(cache.entries) != 1 ||
+			budget.usedPixels != cache.pixels || cache.entries[func() patternContextKey {
+				for key := range cache.entries { return key }
+				return patternContextKey{}
+			}()].tile != cacheTile {
+			t.Fatalf("successful retry cycle %d changed completed Pattern cache ownership", attempt)
+		}
+		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) ||
+			len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("successful retry cycle %d leaked background or scope state", attempt)
+		}
+	}
 
 	budget.closePatternContextCache()
 	if budget.patternContexts != nil || budget.usedPixels != 0 ||
