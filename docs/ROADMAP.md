@@ -1586,3 +1586,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Next: cover group-opacity and Filter final-output boundaries, then `use`/Pattern composition and duplicate-publication/error cleanup. Keep the existing shared temporary-surface budget and direct-main workflow.
 
 - Expanded C3 regression inventory to include final Filter output, `<use>` instance contributions, and Pattern-painted contributions, in addition to ClipPath, Mask, nested SVG viewport clipping, and group-opacity boundaries. Tests are authored but not executed locally.
+
+- Added an alpha-sensitive nested-`new` regression to detect duplicate publication of a completed child scope into its ancestor backdrop. C3 now covers both contribution completeness and single-publication semantics.
