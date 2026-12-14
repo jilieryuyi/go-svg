@@ -45,6 +45,7 @@ func newPatternContextKey(definitionID string, bounds floatBounds, target matrix
 
 type patternContextEntry struct {
 	tile *image.RGBA
+	bounds image.Rectangle
 	pixels int
 	release func()
 }
@@ -65,6 +66,12 @@ func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.
 		c.entries = make(map[patternContextKey]patternContextEntry)
 	}
 	if entry, ok := c.entries[key]; ok {
+		// A caller bug must not turn a key collision into an incorrectly
+		// sized tile. The full context belongs in the key, but retain this
+		// structural check as a fail-closed invariant.
+		if entry.bounds != bounds {
+			return nil, false
+		}
 		return entry.tile, true
 	}
 	if len(c.entries) >= maxPatternContextCacheEntries {
@@ -87,7 +94,7 @@ func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.
 	if err != nil {
 		return nil, false
 	}
-	c.entries[key] = patternContextEntry{tile: tile, pixels: pixels, release: release}
+	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
 	c.pixels += pixels
 	c.releases = append(c.releases, release)
 	return tile, true
