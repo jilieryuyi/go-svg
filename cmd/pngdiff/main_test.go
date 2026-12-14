@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
@@ -93,43 +95,76 @@ func writeTestPNG(t *testing.T, path string, img image.Image) {
 	}
 }
 
-func TestRunExitCodesAndPNGDecoding(t *testing.T) {
+func TestRunExitCodesAndOutput(t *testing.T) {
 	dir := t.TempDir()
 	referencePath := filepath.Join(dir, "reference.png")
 	candidatePath := filepath.Join(dir, "candidate.png")
+	nonPNGPath := filepath.Join(dir, "not-a-png.txt")
 	reference := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	candidate := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	reference.SetNRGBA(0, 0, color.NRGBA{R: 1, A: 255})
 	candidate.SetNRGBA(0, 0, color.NRGBA{R: 2, A: 255})
 	writeTestPNG(t, referencePath, reference)
 	writeTestPNG(t, candidatePath, candidate)
-
-	stdout, err := os.Create(filepath.Join(dir, "stdout.txt"))
-	if err != nil {
+	if err := os.WriteFile(nonPNGPath, []byte("not a PNG"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	defer stdout.Close()
-	stderr, err := os.Create(filepath.Join(dir, "stderr.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stderr.Close()
 
+	var stdout, stderr bytes.Buffer
 	args := []string{"-reference", referencePath, "-candidate", candidatePath, "-json"}
-	if code := run(args, stdout, stderr); code != 1 {
+	if code := run(args, &stdout, &stderr); code != 1 {
 		t.Fatalf("mismatch exit code = %d, want 1", code)
 	}
-	if code := run([]string{"-reference", referencePath, "-candidate", referencePath}, stdout, stderr); code != 0 {
+	var got comparison
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("decode JSON output: %v; output: %s", err, stdout.String())
+	}
+	if got.Status != "different" || got.DifferingPixels != 1 || got.MaxChannelError.Red != 1 {
+		t.Fatalf("unexpected JSON comparison result: %+v", got)
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("unexpected stderr for valid comparison: %s", stderr.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-reference", referencePath, "-candidate", referencePath}, &stdout, &stderr); code != 0 {
 		t.Fatalf("identical exit code = %d, want 0", code)
 	}
-	if code := run([]string{"-reference", filepath.Join(dir, "missing.png"), "-candidate", candidatePath}, stdout, stderr); code != 2 {
+	if !bytes.Contains(stdout.Bytes(), []byte("status: match")) {
+		t.Fatalf("text output does not report a match: %s", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("unexpected stderr for identical images: %s", stderr.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-reference", filepath.Join(dir, "missing.png"), "-candidate", candidatePath}, &stdout, &stderr); code != 2 {
 		t.Fatalf("input error exit code = %d, want 2", code)
 	}
-	if code := run([]string{"-reference", referencePath, "-candidate", candidatePath, "-tolerance", "256"}, stdout, stderr); code != 2 {
+	if stderr.Len() == 0 {
+		t.Fatal("input error did not produce a diagnostic")
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-reference", nonPNGPath, "-candidate", candidatePath}, &stdout, &stderr); code != 2 {
+		t.Fatalf("non-PNG input exit code = %d, want 2", code)
+	}
+	if !bytes.Contains(stderr.Bytes(), []byte("not PNG")) {
+		t.Fatalf("non-PNG diagnostic missing: %s", stderr.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-reference", referencePath, "-candidate", candidatePath, "-tolerance", "256"}, &stdout, &stderr); code != 2 {
 		t.Fatalf("invalid tolerance exit code = %d, want 2", code)
 	}
+	if !bytes.Contains(stderr.Bytes(), []byte("tolerance must be 0..255")) {
+		t.Fatalf("invalid tolerance diagnostic missing: %s", stderr.String())
+	}
 }
-
 
 func TestDecodePNGComparisonPreservesTransparentRGB(t *testing.T) {
 	dir := t.TempDir()
