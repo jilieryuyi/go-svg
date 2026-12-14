@@ -470,3 +470,32 @@ func TestEmbeddedImageDecodeRejectsOversizedHeaderBeforePixelReservation(t *test
 		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestEmbeddedImageDecodeReleasesPixelsWhenImageDataIsTruncated(t *testing.T) {
+	var pngHeader bytes.Buffer
+	pngHeader.Write([]byte{137, 80, 78, 71, 13, 10, 26, 10})
+	chunk := make([]byte, 4+4+13+4)
+	binary.BigEndian.PutUint32(chunk[:4], 13)
+	copy(chunk[4:8], "IHDR")
+	binary.BigEndian.PutUint32(chunk[8:12], 1)
+	binary.BigEndian.PutUint32(chunk[12:16], 1)
+	chunk[16] = 8 // bit depth
+	chunk[17] = 6 // RGBA
+	binary.BigEndian.PutUint32(chunk[21:25], crc32.ChecksumIEEE(chunk[4:21]))
+	pngHeader.Write(chunk)
+
+	// DecodeConfig can inspect IHDR, but Decode must reject the missing IDAT.
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if release != nil {
+		release()
+	}
+	if err == nil {
+		t.Fatalf("truncated PNG accepted (image %v)", img)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after failed decode = %d, want 0", budget.usedPixels)
+	}
+}
