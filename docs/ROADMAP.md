@@ -1095,3 +1095,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add an end-to-end transparent-but-non-empty named tile result with internal transparent gaps and non-zero source origin; verify the tile phase is determined by the declared primitive subregion, not visible pixel bounds.
 3. Verify repeated `result` names across different primitive types replace both the surface and its recorded subregion; add a disjoint-region rendered regression if existing coverage is not sufficient.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available.
+
+
+### Transparent tile patterns and cross-type named-result replacement (2026-12-15)
+
+- Added an end-to-end transparent named-tile fixture. Two disjoint `feFlood` outputs are merged into a named pattern whose declared region has a non-zero origin and contains transparent gaps; `feTile` must repeat the full declared union rectangle, including those gaps, rather than trimming to visible pixels.
+- Added an end-to-end repeated-result-name fixture across different primitive types: an initial `feFlood` writes a red surface and region under a name, then `feComposite` reuses that name with a disjoint white source region. A downstream `feTile` must consume the latest surface and the latest region together. The rendered result is expected to tile only the replacement white surface.
+- Audited tile-related test sources in the repository tree. The direct helper tests now use the three-argument `tileFilterSurface(dst, src, sourceRegion)` API; the primitive implementation passes its resolved input subregion. Existing helper tests cover negative origins, phase, and transparent cells.
+- Source inspection confirms named-result surface and region are replaced together in the same primitive-loop assignment (`results[name]` and `resultRegions[name]`). The new rendered regression guards against future divergence.
+- No production-code change was required. The two new rendered tests are committed but were not executed in a Go runtime during this remote-only pass.
+
+#### Next focused increment
+
+1. Audit `feTile` input lookup and its primitive output-region defaults against Filter Effects §9.20, especially unknown names, built-in inputs, empty source regions, and partial explicit output attributes.
+2. Add targeted tests for `feTile` with an explicitly empty output primitive region and with partial output attributes, ensuring the tile source subregion remains independent from the tile output region.
+3. Review named-result lifetime and memory-budget release behavior when names are overwritten repeatedly; ensure old surfaces remain valid only as long as already-consumed primitive outputs require them.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; no CI infrastructure failure should be represented as a passing code test.
