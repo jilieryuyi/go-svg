@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"io"
+	"mime"
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -24,13 +25,16 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 		return nil, nil, errors.New("external SVG image references are not supported")
 	}
 	meta, payload, ok := strings.Cut(uri[5:], ",")
-	meta = strings.ToLower(meta)
-	if !ok || !strings.HasSuffix(meta, ";base64") {
+	if !ok || !strings.HasSuffix(strings.ToLower(meta), ";base64") {
 		return nil, nil, errors.New("SVG image data URI must use base64 encoding")
 	}
-	mime := strings.TrimSuffix(meta, ";base64")
-	if mime != "image/png" && mime != "image/jpeg" && mime != "image/gif" {
-		return nil, nil, fmt.Errorf("unsupported SVG image data MIME type %q", mime)
+	mediaType, _, err := mime.ParseMediaType(strings.TrimSuffix(meta, ";base64"))
+	if err != nil {
+		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
+	}
+	mediaType = strings.ToLower(mediaType)
+	if mediaType != "image/png" && mediaType != "image/jpeg" && mediaType != "image/gif" {
+		return nil, nil, fmt.Errorf("unsupported SVG image data MIME type %q", mediaType)
 	}
 	// Validate the complete payload without allocating a decoded copy. SVG
 	// input limits bound the source string; streaming avoids another large
