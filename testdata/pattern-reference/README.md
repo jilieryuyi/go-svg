@@ -29,7 +29,7 @@ The repository includes `cmd/pngdiff`, a standard-library-only comparator for tw
 go run ./cmd/pngdiff -reference reference.png -candidate candidate.png -json
 ```
 
-Use `-tolerance N` to allow an absolute difference of at most N in **each** 8-bit RGBA channel (default: 0, exact comparison), and `-max-diffs N` to cap the number of reported differing-pixel samples (default: 20; zero disables samples). The JSON report includes:
+Use `-tolerance N` to allow an absolute difference of at most N in **each** 8-bit RGBA channel (default: 0, exact comparison), and `-max-diffs N` to cap the number of reported differing-pixel samples (default: 20; zero disables samples). The JSON report includes the configured tolerance and:
 
 - image dimensions and total pixel count; dimension mismatch is a comparison failure;
 - exact-match pixels, non-exact pixels accepted by tolerance, and pixels exceeding tolerance;
