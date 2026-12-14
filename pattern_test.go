@@ -1,7 +1,5 @@
 package svg2image
 
-import "image"
-
 import (
 	"fmt"
 	"image"
