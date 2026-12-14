@@ -44,10 +44,10 @@ func TestFeMergePreservesNestedFeImageAndBackgroundImageOrder(t *testing.T) {
 	backdropOverNested := render(t, "nested-image", "BackgroundImage")
 
 	if nestedOverBackdrop.A < 185 || nestedOverBackdrop.A > 200 {
-		t.Fatalf("nested feImage over BackgroundImage alpha = %d, want approximately 192", nestedOverBackdrop.3)
+		t.Fatalf("nested feImage over BackgroundImage alpha = %d, want approximately 192", nestedOverBackdrop.A)
 	}
 	if backdropOverNested.A < 185 || backdropOverNested.A > 200 {
-		t.Fatalf("BackgroundImage over nested feImage alpha = %d, want approximately 192", backdropOverNested.3)
+		t.Fatalf("BackgroundImage over nested feImage alpha = %d, want approximately 192", backdropOverNested.A)
 	}
 	if nestedOverBackdrop.G <= nestedOverBackdrop.R {
 		t.Fatalf("nested lime feImage should dominate green when painted last: RGBA=(%d,%d,%d,%d)", nestedOverBackdrop.R, nestedOverBackdrop.G, nestedOverBackdrop.B, nestedOverBackdrop.A)
