@@ -538,3 +538,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Inline CSS declaration parsing now respects quoted strings, escapes, and nested parentheses/brackets when locating declaration semicolons and property/value colons. Added regression cases for URL-like values, quoted separators, and nested functions. Full Go test execution remains pending.
+
+
+- Hardened inline CSS declaration parsing against malformed delimiters and unterminated strings. Mismatched closer recovery and invalid-declaration rejection now have regression tests; unterminated strings intentionally prevent unsafe semicolon-based recovery. Full test execution remains pending.
