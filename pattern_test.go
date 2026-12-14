@@ -2250,3 +2250,39 @@ func TestPatternCSSInlineTransformOverridesPresentationAttribute(t *testing.T) {
 	}
 }
 
+
+func TestPatternHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="modern" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+			<pattern id="legacy" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="blue"/></pattern>
+			<pattern id="derived" href="#modern" xlink:href="#legacy"/>
+		</defs>
+		<rect width="4" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	got := img.RGBAAt(2, 2)
+	if got.R < 240 || got.B > 20 || got.A < 240 {
+		t.Fatalf("unqualified href must take precedence over xlink:href; got %#v", got)
+	}
+}
+
+func TestInvalidPatternHrefDoesNotFallBackToXLinkHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="legacy" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="blue"/></pattern>
+			<pattern id="derived" href="https://example.invalid/pattern.svg#external" xlink:href="#legacy"/>
+		</defs>
+		<rect width="4" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("invalid modern href must not fall back to xlink:href; got %#v", got)
+	}
+}
