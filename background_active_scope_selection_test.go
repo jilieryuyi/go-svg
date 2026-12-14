@@ -42,7 +42,7 @@ func TestUnavailableNearestBackgroundScopeDoesNotFallThrough(t *testing.T) {
 	if got := activeBackgroundFrame(budget); got != nil {
 		t.Fatalf("activeBackgroundFrame() with unavailable nearest new scope = %p, want nil (transparent background)", got)
 	}
-	if got := nearestAvailableBackgroundFrame(budget); got != outer {
-		t.Fatalf("nearestAvailableBackgroundFrame() with unavailable nearest scope = %p, want outer paint accumulator %p", got, outer)
+	if got := nearestBackgroundNewFrame(budget); got != inner {
+		t.Fatalf("nearestBackgroundNewFrame() with unavailable nearest scope = %p, want the nearest disabled new canvas %p", got, inner)
 	}
 }
