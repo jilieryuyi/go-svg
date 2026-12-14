@@ -762,3 +762,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The referenced nested SVG paints a mixed-unit contextual Pattern as its backdrop and applies a nested Filter to a foreground object.
 - The nested Filter consumes both `BackgroundImage` and `BackgroundAlpha`. The test compares renders with and without those background reads, requiring the Pattern marks to change while transparent tile gaps remain unchanged after feImage scaling.
 - Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 rotated nested SVG viewport backdrop regression (2026-12-15)
+
+- Added `background_rotated_nested_svg_viewport_test.go` to complement the translated-viewport fixture with a non-axis-aligned compositing boundary.
+- The fixture paints an oversized blue child through a 3×1 nested SVG viewport rotated by 90 degrees, then samples the published parent backdrop through a following `BackgroundImage` Filter.
+- Interior pixels must blend to black while pixels outside the rotated viewport remain lime, checking that the parent snapshot receives the transformed viewport contribution rather than the unclipped child surface.
+- This is source-level regression coverage only. Local Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next C3 gap: combine a transformed nested viewport with a nested Filter that consumes its own prior-sibling backdrop, then verify the completed nested contribution is published exactly once to the ancestor scope.
