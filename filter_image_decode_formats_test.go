@@ -14,6 +14,31 @@ import (
 	"testing"
 )
 
+func TestSVGFilterDataURIReleasesDecodedPixelsWhenOutputAllocationFails(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 3, 2))); err != nil {
+		t.Fatal(err)
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage",
+		attrs: map[string]string{"href": uri},
+	}}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{"f": filter}
+	initialPixels := maxTemporarySurfacePixels - 10
+	budget := &temporarySurfaceBudget{usedPixels: initialPixels}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, nil, budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != initialPixels {
+		t.Fatalf("reserved pixels after failed feImage output allocation = %d, want %d", budget.usedPixels, initialPixels)
+	}
+}
+
 func TestDecodeFilterImageDataURISupportedFormatsReleasePixelBudget(t *testing.T) {
 	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
 	for y := 0; y < 2; y++ {
