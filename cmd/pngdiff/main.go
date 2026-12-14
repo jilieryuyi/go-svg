@@ -64,8 +64,8 @@ func compareImages(reference, candidate image.Image, tolerance uint8, maxSamples
 	result.Pixels = uint64(result.Width) * uint64(result.Height)
 	for y := 0; y < result.Height; y++ {
 		for x := 0; x < result.Width; x++ {
-			r := color.NRGBAModel.Convert(reference.At(rb.Min.X+x, rb.Min.Y+y)).(color.NRGBA)
-			c := color.NRGBAModel.Convert(candidate.At(cb.Min.X+x, cb.Min.Y+y)).(color.NRGBA)
+			r := straightNRGBA(reference, rb.Min.X+x, rb.Min.Y+y)
+			c := straightNRGBA(candidate, cb.Min.X+x, cb.Min.Y+y)
 			deltas := [4]uint8{
 				channelDelta(r.R, c.R), channelDelta(r.G, c.G),
 				channelDelta(r.B, c.B), channelDelta(r.A, c.A),
@@ -112,6 +112,23 @@ func compareImages(reference, candidate image.Image, tolerance uint8, maxSamples
 		result.Status = "different"
 	}
 	return result, nil
+}
+
+// straightNRGBA preserves RGB values in transparent NRGBA pixels. The generic
+// color-model conversion would premultiply and lose those values when A is zero.
+func straightNRGBA(img image.Image, x, y int) color.NRGBA {
+	switch pixels := img.(type) {
+	case *image.NRGBA:
+		return pixels.NRGBAAt(x, y)
+	case *image.NRGBA64:
+		c := pixels.NRGBA64At(x, y)
+		return color.NRGBA{
+			R: uint8(c.R >> 8), G: uint8(c.G >> 8),
+			B: uint8(c.B >> 8), A: uint8(c.A >> 8),
+		}
+	default:
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
 }
 
 func channelDelta(a, b uint8) uint8 {
