@@ -490,3 +490,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokePreservesNonScalingStrokeGeometry` in `pattern_stroke_vector_effect_test.go`. This checks Pattern paint on a transformed `non-scaling-stroke` path, including the expected host-space stroke width. Runtime execution and independent-renderer comparison remain pending.
+
+
+- Added `TestPatternStrokeDoesNotInheritNonScalingVectorEffect` to verify that a group-level `vector-effect` does not leak into a child Pattern-backed stroke. Together with the explicit non-scaling case, this pins both sides of the SVG inheritance boundary; runtime verification remains pending.
