@@ -2328,7 +2328,7 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
-	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy}
+	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy, background: &backgroundContext{mode: enableBackgroundAccumulate}}
 	defer budget.closePatternContextCache()
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
