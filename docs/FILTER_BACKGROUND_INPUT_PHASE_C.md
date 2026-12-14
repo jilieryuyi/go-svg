@@ -375,3 +375,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_image_region_mask_intersection_test.go`. A half-alpha red sibling is captured by a 2x2 `enable-background="new"` region; a later blue sibling uses BackgroundImage in a multiply blend. The Filter output region matches the capture region, while an independent user-space alpha Mask covers the adjacent 2x2 area.
 - The fixture samples region-only, intersection, Mask-only, and outside-both areas. Only the overlap may receive the filtered contribution; excluded samples must preserve the prior red backdrop's color and alpha.
 - This is source-level coverage; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 three-stage sibling Filter BackgroundAlpha refresh (2026-12-15)
+
+- Added `background_three_stage_refreshed_alpha_filters_test.go`. Three distinct sibling Filters each use `feComposite` with `in2="BackgroundAlpha"` under one `enable-background="new"` scope, following an initial half-alpha red sibling.
+- The expected accumulated alpha progresses approximately 128 → 192 → 240 → 255. The final pixel must reach at least 253, detecting stale backdrop snapshots between any of the three filtered siblings.
+- This is source-level SVG integration coverage. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
