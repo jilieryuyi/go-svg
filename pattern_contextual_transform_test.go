@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -109,5 +110,40 @@ func TestPatternContentTransformForRasterRejectsEmptyBounds(t *testing.T) {
 	bounds := floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 1, valid: true}
 	if got, ok := pattern.contentTransformForRaster(bounds, identity(), image.Rectangle{}); ok {
 		t.Fatalf("empty raster produced transform %#v", got)
+	}
+}
+
+
+func TestPatternContentTransformForRasterRendersIntoZeroBasedSurface(t *testing.T) {
+	pattern := &svgPattern{
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		scaleX: 4, scaleY: 4,
+	}
+	targetBounds := floatBounds{minX: 10, minY: 20, maxX: 14, maxY: 26, valid: true}
+	rasterBounds := image.Rect(10, 20, 14, 26)
+	transform, ok := pattern.contentTransformForRaster(targetBounds, identity(), rasterBounds)
+	if !ok {
+		t.Fatal("valid contextual raster transform rejected")
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, rasterBounds.Dx(), rasterBounds.Dy()))
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 6}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "1", "height": "1",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	if err := renderNode(dst, node, parent, transform, nil, nil, nil, map[string]bool{}, map[string]bool{}, budget); err != nil {
+		t.Fatalf("render contextual pattern content: %v", err)
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{R: 0, G: 0, B: 0, A: 255}) {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque black", x, y, got)
+			}
+		}
 	}
 }
