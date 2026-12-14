@@ -168,6 +168,16 @@ type svgPattern struct {
 	contentUnits         string
 	transform            matrix
 	tile                 *image.RGBA
+
+	// Mixed patternUnits / patternContentUnits require a tile whose content
+	// geometry is interpreted against the painted target's object bounds.
+	contextual    bool
+	definitionID  string
+	content       []*svgNode
+	gradients     map[string]*svgGradient
+	patterns      map[string]*svgPattern
+	ids           map[string]*svgNode
+	budget        *temporarySurfaceBudget
 }
 
 // contentTransformForRaster maps pattern child coordinates into a
@@ -461,8 +471,49 @@ func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) colo
 	return p.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
 }
 
+func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RGBA {
+	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
+		!bounds.usable() || !target.finite() {
+		return nil
+	}
+	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
+	if !ok {
+		return nil
+	}
+	cache := p.budget.patternContextCacheForRender()
+	if cache == nil {
+		return nil
+	}
+	tileBounds := image.Rect(0, 0, int(math.Ceil(p.width*p.scaleX)), int(math.Ceil(p.height*p.scaleY)))
+	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
+		transform, valid := p.contentTransformForTile(bounds, target)
+		if !valid {
+			return ErrTemporaryPixelLimit
+		}
+		base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+		useStack := make(map[string]bool)
+		for _, child := range p.content {
+			if err := renderNode(dst, child, base, transform, p.gradients, p.patterns, p.ids, useStack, make(map[string]bool), p.budget); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if !ok {
+		return nil
+	}
+	return tile
+}
+
 func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
-	if p == nil || p.tile == nil || p.width <= 0 || p.height <= 0 {
+	if p == nil || p.width <= 0 || p.height <= 0 {
+		return nil
+	}
+	tile := p.tile
+	if p.contextual {
+		tile = p.contextualTile(bounds, m)
+	}
+	if tile == nil {
 		return nil
 	}
 	base := m
@@ -491,10 +542,10 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	}
 	px := int(math.Floor(tx * p.scaleX))
 	py := int(math.Floor(ty * p.scaleY))
-	if !image.Pt(px, py).In(p.tile.Bounds()) {
+	if !image.Pt(px, py).In(tile.Bounds()) {
 		return nil
 	}
-	return p.tile.At(px, py)
+	return tile.At(px, py)
 }
 
 func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
@@ -582,9 +633,10 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// A viewBox establishes its own content coordinate system and therefore
 	// overrides patternContentUnits as specified by SVG.
 	hasViewBox := strings.TrimSpace(node.attrs["viewBox"]) != ""
-	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || (!hasViewBox && contentUnits != units) {
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return nil, nil
 	}
+	contextual := !hasViewBox && contentUnits != units
 	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportOriginX, budget.viewportWidth, true)
 	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportOriginY, budget.viewportHeight, true)
 	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, 0, budget.viewportWidth, false)
@@ -604,24 +656,38 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
 		return nil, nil
 	}
-	tile, release, err := budget.allocate(image.Rect(0, 0, pw, ph))
-	if err != nil {
-		return nil, nil
+	var tile *image.RGBA
+	var release func()
+	if !contextual {
+		var err error
+		tile, release, err = budget.allocate(image.Rect(0, 0, pw, ph))
+		if err != nil {
+			return nil, nil
+		}
 	}
-	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, units: units, contentUnits: contentUnits, transform: identity(), tile: tile}
+	p := &svgPattern{
+		x: x, y: y, width: w, height: h,
+		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
+		units: units, contentUnits: contentUnits, transform: identity(), tile: tile,
+		contextual: contextual, content: node.children,
+		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
+	}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
 		if err != nil {
-			release()
+			if release != nil { release() }
 			return nil, nil
 		}
 		p.transform = m
+	}
+	if contextual {
+		return p, nil
 	}
 	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -x * p.scaleX, f: -y * p.scaleY}
 	if hasViewBox {
 		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
 		if !ok {
-			release()
+			if release != nil { release() }
 			return nil, nil
 		}
 		contentTransform = viewTransform
@@ -632,7 +698,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		// A pattern is a paint server, not a visible element. Nested pattern
 		// references are intentionally not resolved in this initial stage.
 		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
-			release()
+			if release != nil { release() }
 			return nil, nil
 		}
 	}
@@ -740,8 +806,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if pattern == nil {
 			return nil
 		}
+		pattern.definitionID = id
 		patterns[id] = pattern
-		releases = append(releases, release)
+		if release != nil {
+			releases = append(releases, release)
+		}
 		aggregatePixels += pixels
 		return pattern
 	}
