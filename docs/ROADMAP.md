@@ -400,3 +400,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - End-to-end deep-chain follow-up: generate an acyclic contextual Pattern chain longer than `maxSVGReferenceDepth` and verify it fails closed while a separate Pattern in the same document still paints. This checks recovery across independent paint servers, beyond the direct active-stack unit test.
+
+
+
+- Nested contextual Pattern failure propagation: track a render-budget failure generation so an enclosing tile build aborts if any nested contextual Pattern failed while its children were rendered. Verify no outer transparent tile is cached after inner Filter validation failure, then repair the inner definition and retry the same outer context successfully. Keep Phase 1 open until runtime verification.
