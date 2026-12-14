@@ -271,3 +271,11 @@ This plan closes the current source-level implementation track without treating 
 - Phase C acceptance: **OPEN**.
 
 The next development action is validation-environment setup and evidence collection, not another speculative implementation slice. If local validation remains unavailable, continue source review only where it can establish a specific actionable defect, and leave acceptance open.
+
+
+### Validation environment probe (2026-12-15)
+
+- The repository declares Go 1.27.0 in go.mod, and the checked-in GitHub Actions workflow reads that exact version via go-version-file.
+- The available local container toolchain is Go 1.23.2, which is below the repository's declared toolchain and is not a valid environment for claiming the requested project validation.
+- A shallow clone of the main branch was attempted but could not resolve github.com from this execution environment. No repository checkout was obtained, so no project Go command was run.
+- Result: focused tests, go test ./..., go vet ./..., and race validation remain **not executed**. This is an environment/toolchain blocker, distinct from the GitHub Actions runner-allocation issue that remains waived by request. Retry validation only when a Go 1.27.0-compatible toolchain and repository checkout are available.
