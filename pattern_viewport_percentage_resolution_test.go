@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestPatternViewportPercentageSeparatesPositionOriginFromLength(t *testing.T) {
 	tests := []struct {
@@ -39,8 +42,8 @@ func TestPatternViewportPercentageRejectsInvalidContextAndSyntax(t *testing.T) {
 		{name: "object bounding box percentage", raw: "25%", units: "objectBoundingBox", extent: 100},
 		{name: "zero viewport extent", raw: "25%", units: "userSpaceOnUse", extent: 0},
 		{name: "negative viewport extent", raw: "25%", units: "userSpaceOnUse", extent: -1},
-		{name: "non finite origin", raw: "25%", units: "userSpaceOnUse", origin: 1.0 / 0.0, extent: 100, positional: true},
-		{name: "non finite extent", raw: "25%", units: "userSpaceOnUse", extent: 1.0 / 0.0},
+		{name: "non finite origin", raw: "25%", units: "userSpaceOnUse", origin: math.Inf(1), extent: 100, positional: true},
+		{name: "non finite extent", raw: "25%", units: "userSpaceOnUse", extent: math.Inf(1)},
 		{name: "missing percent number", raw: "%", units: "userSpaceOnUse", extent: 100},
 		{name: "repeated percent", raw: "25%%", units: "userSpaceOnUse", extent: 100},
 		{name: "unsupported unit", raw: "25em", units: "userSpaceOnUse", extent: 100},
