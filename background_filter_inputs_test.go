@@ -125,6 +125,9 @@ func TestSeedOutermostBackgroundScopeStartsTransparent(t *testing.T) {
 	if budget.usedPixels != 2 {
 		t.Fatalf("seed reservation = %d, want 2", budget.usedPixels)
 	}
+	if budget.background.generation != 1 {
+		t.Fatalf("seeded Background generation = %d, want 1", budget.background.generation)
+	}
 }
 
 func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *testing.T) {
