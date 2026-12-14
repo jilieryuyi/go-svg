@@ -241,10 +241,10 @@ func TestGradientForeignHrefAloneDoesNotResolveInheritance(t *testing.T) {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
 	g := parseGradients(root)["derived"]
-	if g == nil && len(parseGradients(root)) == 0 {
-		return
+	if g == nil {
+		t.Fatal("derived gradient should resolve as a standalone gradient")
 	}
-	if g != nil && len(g.stops) != 0 {
+	if len(g.stops) != 0 {
 		t.Fatalf("foreign href unexpectedly supplied inherited stops: %#v", g.stops)
 	}
 }
