@@ -309,3 +309,23 @@ func TestBackgroundAlphaIsTransparentOutsideExplicitRegion(t *testing.T) {
 		t.Fatalf("outside-region alpha composite = %#v, want unchanged red backdrop", got)
 	}
 }
+
+
+func TestBackgroundRegionUsesNestedSVGViewBoxMapping(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="8" height="8" fill="red"/>
+	<svg x="1" y="1" width="6" height="6" viewBox="0 0 3 3" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="3" height="3" fill="blue" filter="url(#f)"/>
+	</svg></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested SVG region: %v", err)
+	}
+	if got := dst.RGBAAt(3, 3); got != (color.RGBA{A: 255}) {
+		t.Fatalf("nested viewBox region pixel = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(2, 3); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside nested viewBox region = %#v, want source blue", got)
+	}
+}
