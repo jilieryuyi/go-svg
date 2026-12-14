@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"io"
-	"mime"
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"io"
 	"math"
+	"mime"
 	"strings"
 )
 
@@ -28,7 +28,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	if !ok || !strings.HasSuffix(strings.ToLower(meta), ";base64") {
 		return nil, nil, errors.New("SVG image data URI must use base64 encoding")
 	}
-	mediaType, _, err := mime.ParseMediaType(strings.TrimSuffix(meta, ";base64"))
+	mediaType, _, err := mime.ParseMediaType(meta[:len(meta)-len(";base64")])
 	if err != nil {
 		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
 	}
