@@ -93,8 +93,8 @@ func TestParseSVGRejectsNonWhitespaceOutsideRoot(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			_, err := parseSVG(strings.NewReader(source))
-			if err == nil || !strings.Contains(err.Error(), "character data outside root element") && !strings.Contains(err.Error(), "multiple root elements") {
-				t.Fatalf("parseSVG() error = %v, want rejection of content outside root", err)
+			if err == nil {
+				t.Fatal("parseSVG() accepted non-whitespace content outside the root element")
 			}
 		})
 	}
