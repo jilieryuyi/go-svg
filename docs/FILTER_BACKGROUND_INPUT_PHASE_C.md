@@ -147,3 +147,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Remaining C3 work: add transformed-viewport and nested-filter interaction cases where a concrete gap is identified, then perform full local test execution and normative/reference-renderer comparison. Do not expand BackgroundImage/BackgroundAlpha support beyond the current SVG 1.1 compatibility scope.
 
 - Added a background-scope release regression: allocate a child backdrop, restore its scope, and verify the parent pointer is reinstated, the child surface is cleared, and temporary-pixel accounting returns to zero. Calling the restore closure a second time must remain harmless.
+
+
+### Nested SVG viewport + BackgroundAlpha filter regression (2026-12-15)
+
+- Added `background_nested_svg_filter_test.go` to exercise a nested `svg` viewport that owns its own `enable-background:new` scope, captures a half-transparent prior sibling, and feeds that snapshot to an inner `BackgroundAlpha` filter.
+- A following ancestor-level filter consumes the completed nested SVG contribution through the ancestor `BackgroundAlpha` input. The pixel assertion checks the expected alpha after both compositing boundaries; a second assertion checks that pixels outside the nested viewport remain transparent.
+- This closes a concrete integration gap between nested SVG viewport clipping, nested background-scope ownership, and filter evaluation across both inner and ancestor scopes. The test is committed but has not been executed; its expected alpha must be confirmed with the local Go suite and an independent renderer.
+- Remaining C3 work: extend this interaction to explicit transformed nested viewports (non-zero origin plus scale/rotation or shear), verify region-bearing nested `enable-background:new` scopes, and audit repeated nested filter evaluation for stable snapshot identity and budget release. Then run focused background/filter/viewport tests, `go test ./...`, and `go vet ./...`, followed by normative SVG 1.1 and independent-renderer comparison.
