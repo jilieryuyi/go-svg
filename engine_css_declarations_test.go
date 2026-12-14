@@ -382,3 +382,12 @@ func TestSplitCSSPropertyValueRejectsUnescapedStringNewline(t *testing.T) {
 		}
 	}
 }
+
+func TestStripCSSImportantDeclarationRejectsUnescapedStringNewline(t *testing.T) {
+	for _, newline := range []string{"\n", "\r", "\f"} {
+		raw := "\"bad" + newline + "string\" !important"
+		if got, important := stripCSSImportantDeclaration(raw); important || got != raw {
+			t.Errorf("newline %q: stripCSSImportantDeclaration = %q, %v; want unchanged value", newline, got, important)
+		}
+	}
+}
