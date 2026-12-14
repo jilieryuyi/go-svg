@@ -1420,6 +1420,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		clipStack[ref]=true
+		defer delete(clipStack, ref)
 		// Render the target without reapplying its own clip-path. Descendant
 		// clip paths remain active, and a recursive reference still fails closed.
 		clone:=*n
