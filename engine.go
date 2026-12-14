@@ -443,6 +443,43 @@ func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool
 }
 
 
+// isXMLNCName validates an XML 1.0 Fifth Edition NCName. Namespace
+// prefixes and local names use NCName rather than the broader XML Name
+// production, so colons are deliberately excluded.
+func isXMLNCName(value string) bool {
+	if value == "" {
+		return false
+	}
+	first := true
+	for _, r := range value {
+		valid := false
+		if first {
+			valid = r == '_' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' ||
+				(r >= 0xC0 && r <= 0xD6) || (r >= 0xD8 && r <= 0xF6) ||
+				(r >= 0xF8 && r <= 0x2FF) || (r >= 0x370 && r <= 0x37D) ||
+				(r >= 0x37F && r <= 0x1FFF) || (r >= 0x200C && r <= 0x200D) ||
+				(r >= 0x2070 && r <= 0x218F) || (r >= 0x2C00 && r <= 0x2FEF) ||
+				(r >= 0x3001 && r <= 0xD7FF) || (r >= 0xF900 && r <= 0xFDCF) ||
+				(r >= 0xFDF0 && r <= 0xFFFD) || (r >= 0x10000 && r <= 0xEFFFF)
+		} else {
+			valid = r == '_' || r == '-' || r == '.' || r >= '0' && r <= '9' ||
+				r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r == 0xB7 ||
+				(r >= 0xC0 && r <= 0xD6) || (r >= 0xD8 && r <= 0xF6) ||
+				(r >= 0xF8 && r <= 0x2FF) || (r >= 0x300 && r <= 0x36F) ||
+				(r >= 0x370 && r <= 0x37D) || (r >= 0x37F && r <= 0x1FFF) ||
+				(r >= 0x200C && r <= 0x200D) || (r >= 0x203F && r <= 0x2040) ||
+				(r >= 0x2070 && r <= 0x218F) || (r >= 0x2C00 && r <= 0x2FEF) ||
+				(r >= 0x3001 && r <= 0xD7FF) || (r >= 0xF900 && r <= 0xFDCF) ||
+				(r >= 0xFDF0 && r <= 0xFFFD) || (r >= 0x10000 && r <= 0xEFFFF)
+		}
+		if !valid {
+			return false
+		}
+		first = false
+	}
+	return true
+}
+
 func resolveRawXMLName(raw xml.Name, scope map[string]string, useDefault bool) (xml.Name, error) {
 	if raw.Space == "" {
 		if useDefault {
@@ -554,10 +591,16 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		seenXMLToken = true
 		switch t:=tok.(type) {
 		case xml.StartElement:
+			if !isXMLNCName(t.Name.Local) || t.Name.Space != "" && !isXMLNCName(t.Name.Space) {
+				return nil, errors.New("invalid XML qualified element name")
+			}
 			if !isValidXML10String(t.Name.Space) || !isValidXML10String(t.Name.Local) {
 				return nil, errors.New("invalid XML character in element name")
 			}
 			for _, attr := range t.Attr {
+				if !isXMLNCName(attr.Name.Local) || attr.Name.Space != "" && !isXMLNCName(attr.Name.Space) {
+					return nil, errors.New("invalid XML qualified attribute name")
+				}
 				if !isValidXML10String(attr.Name.Space) || !isValidXML10String(attr.Name.Local) || !isValidXML10String(attr.Value) {
 					return nil, errors.New("invalid XML character in attribute")
 				}
@@ -631,6 +674,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			stack=append(stack,n)
 			elementNames = append(elementNames, rawElementName)
 		case xml.EndElement:
+			if !isXMLNCName(t.Name.Local) || t.Name.Space != "" && !isXMLNCName(t.Name.Space) {
+				return nil, errors.New("invalid XML qualified closing element name")
+			}
 			if !isValidXML10String(t.Name.Space) || !isValidXML10String(t.Name.Local) {
 				return nil, errors.New("invalid XML character in closing element name")
 			}
