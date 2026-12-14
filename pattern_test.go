@@ -1254,3 +1254,42 @@ func TestPatternHrefInheritsAndOverridesViewBox(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternHrefInheritsAndOverridesPreserveAspectRatio(t *testing.T) {
+	tests := []struct {
+		name string
+		derivedPreserveAspectRatio string
+		wantTopRowPainted bool
+	}{
+		{name: "inherits base meet alignment", wantTopRowPainted: false},
+		{name: "derived none overrides base meet", derivedPreserveAspectRatio: "none", wantTopRowPainted: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			preserve := ""
+			if tt.derivedPreserveAspectRatio != "" { preserve = ` preserveAspectRatio="` + tt.derivedPreserveAspectRatio + `"` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+				<defs>
+					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="0 0 4 2" preserveAspectRatio="xMidYMid meet">
+						<rect width="4" height="2" fill="red"/>
+					</pattern>
+					<pattern id="derived" href="#base"`+preserve+`/>
+				</defs>
+				<rect width="4" height="4" fill="url(#derived)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil { t.Fatal(err) }
+			top := img.RGBAAt(2, 0)
+			middle := img.RGBAAt(2, 2)
+			if tt.wantTopRowPainted && (top.R < 240 || top.A < 240) {
+				t.Fatalf("derived preserveAspectRatio=none should stretch content to top row: %#v", top)
+			}
+			if !tt.wantTopRowPainted && top.A != 0 {
+				t.Fatalf("inherited meet should retain vertical letterboxing at top row: %#v", top)
+			}
+			if middle.R < 240 || middle.A < 240 {
+				t.Fatalf("Pattern content missing from tile middle: %#v", middle)
+			}
+		})
+	}
+}

@@ -38,6 +38,7 @@ Implemented in the current source and regression suite:
 - Pattern definition opacity is now applied once to the completed tile sample, including target-specific mixed-unit tiles; child opacity remains rasterized within the tile. This keeps Pattern-level transparency separate from the paint operation's fill/stroke opacity and ancestor Group compositing.
 - Added href opacity inheritance and override regressions: a derived Pattern inherits its base definition's opacity when omitted, while an explicit derived opacity replaces the inherited value, including restoring full opacity.
 - Added href-based `viewBox` inheritance and override rendering coverage: a derived Pattern without its own `viewBox` uses the base content mapping, while an explicit derived `viewBox` changes that mapping.
+- Added href-based `preserveAspectRatio` inheritance and override rendering coverage: inherited `xMidYMid meet` retains vertical letterboxing, while an explicit derived `none` stretches the content to the full tile viewport.
 - Added viewport-percentage boundary tests for negative and over-100% coordinates (which remain valid SVG values), large finite percentages, multiplication/addition overflow, invalid viewport extents, and wrong coordinate-unit modes.
 
 Remaining work:
