@@ -1064,3 +1064,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 3. Exercise `feTile` with empty and transparent named inputs and verify its special filter-region output defaults remain distinct from the input tile's source subregion.
 4. Review named-result replacement when the same `result` name is declared more than once; ensure subsequent references resolve to the most recent surface and its matching subregion.
 5. Run the focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Continue to treat GitHub Actions infrastructure failures as non-blocking, without claiming tests passed when not executed.
+
+
+### Transparent and empty named-result subregion chains (2026-12-15)
+
+- Added an end-to-end transparent-result regression: `feFlood` creates a fully transparent named surface with a non-empty declared region; a downstream arithmetic `feComposite` generates opaque pixels from its constant term. Pixel assertions prove output is limited to the transparent input's declared region, not alpha-derived bounds.
+- Added an end-to-end empty-result/partial-attribute regression: an empty named result is retained, a later primitive establishes a larger current region, and a partial `feComposite` explicitly references the earlier empty result. Its omitted region components must remain empty instead of expanding to the current result.
+- These fixtures exercise the named result image and region metadata as separate pieces of state through actual filter execution.
+- No production-code change was necessary in this increment; existing `resultRegions` bookkeeping and the empty-input distinction satisfy these cases by inspection. The new tests are committed but have not been executed in a local Go runtime.
+
+#### Next focused increment
+
+1. Exercise transparent and empty named results through `feTile`, including non-zero-origin source regions and a fully transparent tile whose declared subregion still controls tile phase and repetition.
+2. Add an end-to-end `feMerge` case where an empty named input is combined with a non-empty input, then verify the output region is the union and no pixels appear outside it.
+3. Audit repeated `result` names across different primitive types, checking that the latest image and latest subregion are replaced together; include a chain where the earlier and later regions are disjoint.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Remote CI infrastructure failures remain non-blocking and must not be reported as successful test execution.
