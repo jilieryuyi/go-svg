@@ -29,6 +29,8 @@ func parseTransformList(src string) (matrix, error) {
 		start := i
 		for i < len(src) && isTransformName(src[i]) { i++ }
 		if start == i { return matrix{}, fmt.Errorf("invalid transform near %q", src[i:]) }
+		functionCount++
+		if functionCount > maxSVGTransformFunctions { return matrix{}, ErrDocumentTooComplex }
 		name := src[start:i]
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
 		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("transform %s requires parentheses", name) }
@@ -142,6 +144,7 @@ func makeTransform(name string,v []float64)(matrix,error){
 // need reference-box / 3D semantics and are deliberately rejected.
 func parseCSSPatternTransform(src string) (matrix, error) {
 	result := identity()
+	functionCount := 0
 	for i := 0; i < len(src); {
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
 		if i == len(src) { break }
@@ -155,7 +158,11 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		argStart := i
 		for i < len(src) && src[i] != ')' { i++ }
 		if i >= len(src) { return matrix{}, fmt.Errorf("unterminated CSS transform %s", name) }
-		fields := strings.Fields(strings.ReplaceAll(src[argStart:i], ",", " "))
+		argText := strings.TrimSpace(src[argStart:i])
+		if strings.HasPrefix(argText, ",") || strings.HasSuffix(argText, ",") || strings.Contains(argText, ",,") {
+			return matrix{}, fmt.Errorf("invalid CSS transform argument separators")
+		}
+		fields := strings.Fields(strings.ReplaceAll(argText, ",", " "))
 		if len(fields) == 0 { return matrix{}, fmt.Errorf("CSS transform %s requires arguments", name) }
 		values := make([]float64, len(fields))
 		for j, field := range fields {
