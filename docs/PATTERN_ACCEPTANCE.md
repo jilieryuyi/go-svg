@@ -215,3 +215,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added a same-definition/two-target regression: one user-space Pattern with objectBoundingBox content paints two differently sized target rectangles.
 - Pixel assertions verify the content occupies 25% of each target independently, catching accidental reuse of a contextual tile built for another target's bounds.
 - Test execution remains pending Go 1.27; this records coverage, not a passing test run.
+
+
+### Sibling nested viewport origin isolation (2026-12-14)
+
+- Added a render regression where one percentage-based user-space Pattern is referenced from two sibling nested SVG viewports with identical dimensions but different viewport origins.
+- Pixel assertions check each viewport's independently resolved percentage x/width, ensure no cross-sibling paint leakage, and verify root viewport percentage coordinates are restored after both nested scopes exit.
+- The test is committed but not executed here; validate with the required Go 1.27 toolchain before treating this scenario as passing.
