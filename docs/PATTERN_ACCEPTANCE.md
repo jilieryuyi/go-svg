@@ -690,3 +690,11 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Ordinary property names are normalized case-insensitively. Custom properties beginning with `--` retain case-sensitive identity.
 - Invalid unescaped identifier starts, whitespace/control characters, malformed trailing escapes, and declaration delimiters in raw identifiers are rejected. This is a bounded identifier decoder, not a full CSS tokenizer or custom-property substitution implementation.
 - Regression coverage includes escaped `fill`, an escaped leading digit, invalid identifiers, and case-sensitive custom property names.
+
+
+### Escaped delimiters in inline declarations (2026-12-14)
+
+- Declaration boundary and property/value scanning now skip escaped characters outside quoted strings, so escaped semicolons and colons are not treated as structural delimiters.
+- Comment stripping preserves escaped comment-opening characters instead of treating them as the start of a comment.
+- Trailing `!important` detection also ignores escaped exclamation marks, preventing escaped literal text from being mistaken for declaration priority.
+- Regression tests cover escaped semicolon and colon property identifiers, escaped semicolons in values, escaped comment openers, and escaped priority markers. Full CSS tokenization and complete escape normalization remain outside this bounded parser.
