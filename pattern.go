@@ -181,9 +181,10 @@ type svgPattern struct {
 	ids           map[string]*svgNode
 	budget        *temporarySurfaceBudget
 
-	lastContextKey   patternContextKey
-	lastContextTile  *image.RGBA
-	lastContextValid bool
+	lastContextBounds    floatBounds
+	lastContextTransform matrix
+	lastContextTile      *image.RGBA
+	lastContextValid     bool
 }
 
 // contentTransformForRaster maps pattern child coordinates into a
@@ -482,15 +483,19 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		!bounds.usable() || !target.finite() {
 		return nil
 	}
+	// Sampling calls colorAt once per covered output pixel. Reuse the last
+	// target tile before constructing its exact cache key or performing a map
+	// lookup; bounds and matrices are comparable value types.
+	if p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target {
+		return p.lastContextTile
+	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
 	if !ok {
+		p.lastContextBounds = bounds
+		p.lastContextTransform = target
+		p.lastContextTile = nil
+		p.lastContextValid = true
 		return nil
-	}
-	// Sampling calls colorAt once per covered output pixel. Reuse the last
-	// target tile directly while a shape is being rasterized instead of
-	// rebuilding the exact cache key and performing a map lookup per pixel.
-	if p.lastContextValid && p.lastContextKey == key {
-		return p.lastContextTile
 	}
 	cache := p.budget.patternContextCacheForRender()
 	if cache == nil {
@@ -523,12 +528,14 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		return nil
 	})
 	if !ok {
-		p.lastContextKey = key
+		p.lastContextBounds = bounds
+		p.lastContextTransform = target
 		p.lastContextTile = nil
 		p.lastContextValid = true
 		return nil
 	}
-	p.lastContextKey = key
+	p.lastContextBounds = bounds
+	p.lastContextTransform = target
 	p.lastContextTile = tile
 	p.lastContextValid = true
 	return tile
