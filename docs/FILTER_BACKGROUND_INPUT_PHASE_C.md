@@ -239,3 +239,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_sequential_filtered_siblings_snapshot_test.go` with two adjacent filtered siblings in one active `enable-background:new` scope.
 - The first filter consumes the original half-alpha backdrop. Its final composited contribution must then be visible to the second sibling's `BackgroundAlpha` lookup. The expected final alpha (~220) distinguishes a refreshed painter-order snapshot from incorrectly reusing the earlier ~128-alpha backdrop.
 - This covers snapshot progression between separate filter invocations. It does not yet exercise recursive Filter evaluation through `feImage`; that remains a separate nested-call case. Runtime execution and reference-renderer comparison remain pending.
+
+
+### Nested feImage Filter caller-snapshot isolation regression (2026-12-15)
+
+- Added `background_nested_feimage_filter_snapshot_test.go`. An outer Filter evaluates an internal-fragment `feImage` whose referenced element has its own Filter; both nested and outer filters read `BackgroundAlpha`.
+- The referenced element is rendered into the `feImage` intermediate surface. Its filtered contribution must remain isolated and must not mutate/publish into the caller's active backdrop snapshot. The outer Filter's later BackgroundAlpha composite therefore still observes only the original half-alpha preceding sibling.
+- Together with the sequential filtered-sibling regression, this distinguishes correct painter-order updates at actual sibling compositing boundaries from accidental mutation by an isolated nested Filter evaluation. Both tests are authored/committed; runtime execution and reference-renderer comparison remain pending.
