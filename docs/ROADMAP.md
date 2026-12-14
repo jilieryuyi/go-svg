@@ -37,6 +37,7 @@ Implemented in the current source and regression suite:
 - Added opacity-composition regressions for Pattern element opacity, child-element opacity, and opacity on a nested Pattern paint server; each checks the resulting rendered alpha rather than only parser state.
 - Pattern definition opacity is now applied once to the completed tile sample, including target-specific mixed-unit tiles; child opacity remains rasterized within the tile. This keeps Pattern-level transparency separate from the paint operation's fill/stroke opacity and ancestor Group compositing.
 - Added href opacity inheritance and override regressions: a derived Pattern inherits its base definition's opacity when omitted, while an explicit derived opacity replaces the inherited value, including restoring full opacity.
+- Added viewport-percentage boundary tests for negative and over-100% coordinates (which remain valid SVG values), large finite percentages, multiplication/addition overflow, invalid viewport extents, and wrong coordinate-unit modes.
 
 Remaining work:
 

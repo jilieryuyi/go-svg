@@ -1,6 +1,6 @@
 package svg2image
 
-import "testing"
+import ("testing"; "math")
 
 func TestPatternCoordinateStrictGrammar(t *testing.T) {
 	tests := []struct {
@@ -104,5 +104,36 @@ func TestUserSpacePatternPercentagesRenderAgainstRootViewBox(t *testing.T) {
 	}
 	if got := img.RGBAAt(2, 5); got.A != 0 {
 		t.Fatalf("pattern content should leave the second half of its 5-unit tile transparent: %#v", got)
+	}
+}
+
+func TestPatternViewportPercentageBoundaryValues(t *testing.T) {
+	tests := []struct {
+		name string
+		raw, units string
+		origin, extent float64
+		positional bool
+		want float64
+		ok bool
+	}{
+		{name: "negative positional percentage", raw: "-25%", units: "userSpaceOnUse", origin: 10, extent: 20, positional: true, want: 5, ok: true},
+		{name: "percentage above one hundred", raw: "150%", units: "userSpaceOnUse", extent: 20, want: 30, ok: true},
+		{name: "large but finite percentage", raw: "1000000%", units: "userSpaceOnUse", extent: 20, want: 200000, ok: true},
+		{name: "percentage multiplication overflow", raw: "1e308%", units: "userSpaceOnUse", extent: 20, ok: false},
+		{name: "positional addition overflow", raw: "100%", units: "userSpaceOnUse", origin: math.MaxFloat64, extent: 20, positional: true, ok: false},
+		{name: "zero viewport extent", raw: "50%", units: "userSpaceOnUse", extent: 0, ok: false},
+		{name: "negative viewport extent", raw: "50%", units: "userSpaceOnUse", extent: -1, ok: false},
+		{name: "percentage is not valid for object bounding box viewport resolver", raw: "50%", units: "objectBoundingBox", extent: 20, ok: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := parsePatternCoordinateInViewport(tt.raw, tt.units, tt.origin, tt.extent, tt.positional)
+			if ok != tt.ok {
+				t.Fatalf("parsePatternCoordinateInViewport(%q) ok=%v, want %v (value %v)", tt.raw, ok, tt.ok, got)
+			}
+			if ok && math.Abs(got-tt.want) > 1e-9*math.Max(1, math.Abs(tt.want)) {
+				t.Fatalf("parsePatternCoordinateInViewport(%q)=%v, want %v", tt.raw, got, tt.want)
+			}
+		})
 	}
 }
