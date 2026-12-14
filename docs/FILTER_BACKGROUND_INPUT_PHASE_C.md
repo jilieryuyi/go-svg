@@ -741,3 +741,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - A parent Pattern references a self-recursive child definition. The nested cycle must increment the render failure generation, prevent both incomplete child and parent tiles from being published, and release all temporary pixel reservations.
 - The test then repairs the child definition and retries in the same render-scoped cache, expecting both tiles to publish with exact accounting and clean shutdown.
 - Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 contextual Pattern with BackgroundImage Filter and Mask/ClipPath (2026-12-15)
+
+- Added `background_contextual_pattern_filter_mask_clip_test.go` as an end-to-end composition regression.
+- The backdrop uses mixed `patternUnits="userSpaceOnUse"` and `patternContentUnits="objectBoundingBox"`, forcing target-specific contextual Pattern content rasterization.
+- A foreground Filter samples `BackgroundImage` while Mask and ClipPath constrain the output. The test compares filtered and unfiltered renders pixel-by-pixel, requiring all changes to remain inside the common Mask/ClipPath intersection.
+- Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
