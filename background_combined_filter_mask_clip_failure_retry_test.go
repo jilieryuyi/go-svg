@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -10,11 +11,11 @@ import (
 func TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			backdrop.SetRGBA(x, y, color.RGBA{R: 255, A: 128})
-		}
-	}
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
 	}
@@ -99,6 +100,9 @@ func TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry(t *
 	if budget.background != background {
 		t.Fatal("failed nested Mask/ClipPath Filter changed the caller's Background context")
 	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("failed nested Mask/ClipPath Filter mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels after nested Mask/ClipPath Filter failure = %d, want 0", budget.usedPixels)
 	}
@@ -116,6 +120,9 @@ func TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry(t *
 	}
 	if budget.background != background {
 		t.Fatal("successful nested Mask/ClipPath Filter retry changed the caller's Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful nested Mask/ClipPath Filter retry mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels after nested Mask/ClipPath retry = %d, want 0", budget.usedPixels)
