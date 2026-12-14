@@ -278,3 +278,31 @@ func TestNestedGroupFilterCanReadAncestorBackgroundAlpha(t *testing.T) {
 		t.Fatalf("pixel alpha after nested group BackgroundAlpha filter = %d, want 192 (half-alpha backdrop plus half-alpha filtered group)", got)
 	}
 }
+
+
+func TestBackgroundCaptureUsesFinalFilterMaskAndClipIntersection(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<clipPath id="left-clip"><rect x="0" y="0" width="3" height="2"/></clipPath>
+		<mask id="left-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="4" height="2" mask-type="alpha">
+			<rect x="0" y="0" width="2" height="2" fill="white"/>
+		</mask>
+		<filter id="paint-blue"><feFlood flood-color="blue"/></filter>
+		<filter id="observe"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="4" height="2" fill="red"
+			filter="url(#paint-blue)" mask="url(#left-mask)" clip-path="url(#left-clip)"/>
+		<rect x="0" y="0" width="4" height="2" fill="lime" filter="url(#observe)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 4, 2))
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pixel inside filter/mask/clip intersection = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("pixel outside mask but inside clip = %#v, want unmodified lime", got)
+	}
+	if got := dst.RGBAAt(3, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("pixel outside clip = %#v, want unmodified lime", got)
+	}
+}
