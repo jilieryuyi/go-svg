@@ -47,7 +47,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 		return nil
 	}
 	frame := b.background
-	if frame.mode != enableBackgroundNew || !frame.available || frame.surface != nil {
+	if frame.mode != enableBackgroundNew || !frame.available || frame.hasRegion || frame.surface != nil {
 		return nil
 	}
 	surface, release, err := b.allocate(dst.Bounds())
@@ -64,6 +64,8 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	base := dst
 	if ancestor != nil && ancestor.surface != nil {
 		base = ancestor.surface
+	} else if b.backgroundSeed != nil {
+		base = b.backgroundSeed
 	}
 	copyBounds := surface.Bounds().Intersect(base.Bounds())
 	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
@@ -72,7 +74,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 			copy(surface.Pix[di:di+4], base.Pix[si:si+4])
 		}
 	}
-	if ancestor != nil && ancestor.surface != nil {
+	if base != dst {
 		compositeSurfaceOver(surface, dst, 1)
 	}
 	frame.surface = surface
