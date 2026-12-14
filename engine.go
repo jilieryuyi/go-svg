@@ -673,6 +673,9 @@ func isCSSIdentByte(ch byte) bool {
 // decodeCSSPropertyName decodes CSS escapes in a property identifier.
 // It intentionally handles identifier tokens only, not the full CSS tokenizer.
 func decodeCSSPropertyName(raw string) (string, bool) {
+	if !utf8.ValidString(raw) {
+		return "", false
+	}
 	raw = strings.TrimSpace(raw)
 	if raw == "" { return "", false }
 	var out strings.Builder
@@ -735,9 +738,6 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	}
 	decoded := out.String()
 	if decoded == "" { return "", false }
-	for i := 0; i < len(decoded); i++ {
-		if decoded[i] <= 0x20 || decoded[i] == 0x7f { return "", false }
-	}
 	if strings.HasPrefix(decoded, "--") { return decoded, true }
 	return strings.ToLower(decoded), true
 }
