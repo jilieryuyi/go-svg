@@ -1227,3 +1227,18 @@ Acceptance plan:
 5. Run focused transformed Filter tests, `go test ./...`, and `go vet ./...` from a complete checkout; compare representative fixtures with an independent SVG renderer and record its name/version and tolerance.
 
 No production Text Layout work is authorized by this stage. Pattern Phase 1 remains formally unaccepted pending its separate runtime and independent-renderer gates. GitHub Actions runner-allocation failures remain temporarily non-blocking and must not be described as successful validation.
+
+
+### Rotated and skewed partial primitive regions: rendered-pixel coverage (2026-12-15)
+
+- Added `filter_primitive_partial_transform_render_test.go` with end-to-end fixtures for a 90-degree rotated target and a `skewX(45)` target.
+- Each fixture generates a named `feFlood` input region, then applies an `feOffset` primitive with only x explicitly overridden. Exact pixel assertions verify the transformed partial output region and require transparency outside it.
+- These tests complement the earlier direct rectangle-resolution tests: they exercise transform composition, inverse-mapped omitted defaults, forward mapping, surface clipping, and final filter compositing together.
+- The test is committed to `main`, but has not been executed locally. Its expected pixels are source-derived and must not be reported as runtime-confirmed.
+
+#### Next focused increment
+
+1. Add an end-to-end `objectBoundingBox` partial-region case using a target with non-zero geometry origin and non-uniform scale; distinguish normalized omitted defaults from explicit percentage overrides.
+2. Add finite-but-overflowing transform/coordinate cases to confirm partial defaults fail closed before integer conversion, while a subsequent valid render remains unaffected.
+3. Review whether the conservative axis-aligned inverse bounds under skew intentionally enlarge the primitive region as required by the current bounding-rectangle model; record any renderer parity differences rather than weakening pixel assertions without evidence.
+4. Run the transformed Filter tests, full Go tests, and vet from a complete checkout; independent renderer comparison remains outstanding.
