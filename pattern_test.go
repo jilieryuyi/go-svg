@@ -2153,7 +2153,7 @@ func TestPatternInheritsPaintFromDefinitionAncestorsNotPaintTarget(t *testing.T)
 	}{
 		{
 			name: "inherited fill",
-			ancestorStyle: `fill="#00cc00"`,
+			ancestorStyle: `fill="#00cc00" opacity="0.2"`,
 			childStyle: "",
 			want: "fill",
 		},
