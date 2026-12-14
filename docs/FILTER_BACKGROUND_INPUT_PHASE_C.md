@@ -64,3 +64,37 @@ Phase B's computed-value and structural scope work is a prerequisite. Its focuse
 - Do not use the current destination or SourceGraphic as a fallback backdrop.
 - Do not bypass the shared surface budget.
 - Do not change public APIs merely to thread internal backdrop context.
+## C1 architecture audit (2026-12-15)
+
+### Existing render paths
+
+- Ordinary geometry is rasterized directly into the current destination. Fill and stroke helpers eventually call the shared `blend`/coverage path; SVG raster images have a separate `drawSVGImage` path.
+- A `g`/`svg` with group opacity or an active nested viewport clip renders `renderNodeContent` into a budgeted intermediate surface, then uses `compositeOpacity` or `compositeNestedSVGViewport`.
+- ClipPath renders a target clone and a geometry mask into separate intermediate surfaces, then calls `compositeMasked`.
+- Mask renders target and mask content separately, applies mask alpha to the target layer, and currently blends the result into the destination in an inline pixel loop.
+- Filter renders SourceGraphic and primitive results into intermediate surfaces; its final output is composited separately from ordinary geometry. The source clone enters the target container scope, but that scope is restored before primitive evaluation.
+- `temporarySurfaceBudget.allocate` already provides the shared pixel cap and idempotent release closures. The current background scope stack tracks computed values and ownership topology only; it has no backdrop surface.
+
+### Architectural decision
+
+Do not make `blend` itself update backdrop state. It is called while rendering both final visible content and isolated/intermediate content (clip geometry, mask content, filter source and primitive surfaces, opacity layers, patterns). A global side effect there would contaminate backdrop snapshots with non-final pixels and would capture content that has not yet crossed its visible compositing boundary.
+
+Instead, use a container-child compositing boundary when a live `new` backdrop scope exists:
+
+1. Render each child node into a transparent, budgeted foreground surface while the current scope's backdrop snapshot remains unchanged. This preserves the backdrop seen by filters on that child.
+2. If child rendering succeeds, composite that completed foreground surface onto the ordinary destination using source-over semantics, then composite the same completed contribution onto the active backdrop snapshot. If rendering fails, do not publish a partial child contribution to the parent's backdrop.
+3. Nested `new` containers maintain their own snapshot while their descendants are traversed. Once the nested container has completed and is composited as a child, only its final contribution is added to the enclosing scope.
+4. Apply the same boundary to root SVG children. `accumulate` frames reuse the active ancestor snapshot; they do not allocate another one.
+5. Refactor the inline Mask final blend and the opacity/viewport/ClipPath/Filter final compositors to share a well-defined source-over surface primitive where practical, but never feed intermediate surfaces to the backdrop updater.
+
+### Constraints and follow-up
+
+- The per-child foreground surface is allocated only when a valid backdrop snapshot is active; the no-background rendering path remains unchanged.
+- New-scope snapshot allocation and child foreground allocations must use `temporarySurfaceBudget`; allocation failure must abort before partially publishing the child.
+- Snapshot bounds and `enable-background` region clipping require a separate coordinate-space design before C2; retain the parsed region in user space and do not approximate it with untransformed device bounds.
+- Filter evaluation needs an explicit immutable snapshot handle captured before target source rendering and retained through primitive evaluation. It must not query a mutable current traversal frame after the source clone unwinds.
+- The architecture is intentionally staged: C1 records the boundary design; C2 implements ownership and prior-sibling accumulation with pixel tests; C3 integrates all isolated final compositors; C4 enables filter input lookup.
+
+### C1 status
+
+C1 source-path audit and compositing-boundary decision are complete. No renderer behavior or filter input support changed in this documentation-only step. C2 implementation is the next task.
