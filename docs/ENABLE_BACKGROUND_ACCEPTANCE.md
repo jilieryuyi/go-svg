@@ -28,6 +28,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `background_region_pixel_center_boundary_test.go` covers fractional horizontal region boundaries at pixel centers.
 - `background_region_vertical_pixel_center_boundary_test.go` covers fractional vertical top-inclusive/bottom-exclusive boundaries and samples outside the region.
 - `background_region_transformed_pixel_center_boundary_test.go` verifies the same half-open pixel-center rule after a scale-and-translation affine transform, including exact transformed right and bottom edges.
+- `background_region_rotated_sheared_pixel_center_boundary_test.go` verifies inclusive/exclusive pixel-center edges after a quarter-turn and a shear, where user-space edges no longer align with the same device-space axes.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
@@ -56,7 +57,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | Painter-order accumulation | `background_sequential_filtered_siblings_snapshot_test.go`, `background_filter_inputs_test.go` | Sequential visible sibling updates are covered; runtime execution pending. |
 | Nested Filter isolation | `background_nested_feimage_filter_snapshot_test.go` | Internal-fragment `feImage` rendering must not mutate caller backdrop; runtime execution pending. |
 | `BackgroundImage` / `BackgroundAlpha` lookup | `background_filter_inputs_test.go`, `background_alpha_named_result_subregion_test.go` | Active-scope lookup, transparent fallback, alpha extraction, and named-result subregion propagation have source-level fixtures; runtime execution pending. |
-| Pixel-center boundary semantics | `background_region_pixel_center_boundary_test.go`, `background_region_vertical_pixel_center_boundary_test.go`, `background_region_transformed_pixel_center_boundary_test.go` | Fractional horizontal/vertical and transformed-region tests pin inclusive left/top and exclusive right/bottom edges using pixel centers; runtime execution pending. |
+| Pixel-center boundary semantics | `background_region_pixel_center_boundary_test.go`, `background_region_vertical_pixel_center_boundary_test.go`, `background_region_transformed_pixel_center_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go` | Fractional horizontal/vertical tests plus scale, rotation, and shear fixtures pin inclusive left/top and exclusive right/bottom edges using inverse-mapped pixel centers; runtime execution and independent-renderer parity pending. |
 | Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
 | Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
