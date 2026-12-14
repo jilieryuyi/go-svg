@@ -45,9 +45,10 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	useStack := make(map[string]bool)
 
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-		ids, make(map[string]bool), make(map[string]bool), budget, "outer")
+		ids, useStack, make(map[string]bool), budget, "outer")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
 	}
@@ -57,12 +58,15 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after nested failure = %v, want empty", budget.filterStack)
 	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after nested failure = %v, want empty", useStack)
+	}
 
 	// Make the nested filter fit the remaining budget and retry the same
 	// outer reference. Both nested and outer reference stacks must be clean.
 	innerFilter.children = innerFilter.children[:1]
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-		ids, make(map[string]bool), make(map[string]bool), budget, "outer"); err != nil {
+		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
 		t.Fatalf("nested retry after allocation failure = %v", err)
 	}
 	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
@@ -70,6 +74,9 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 	}
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after nested retry = %v, want empty", budget.filterStack)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after nested retry = %v, want empty", useStack)
 	}
 	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 		t.Fatalf("nested retry output pixel = %#v, want opaque red", got)
