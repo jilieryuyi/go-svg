@@ -3,6 +3,12 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 output_dir="${1:-"${TMPDIR:-/tmp}/svg2image-pattern-reference"}"
+tolerance="${PATTERN_DIFF_TOLERANCE:-0}"
+
+if [[ ! "$tolerance" =~ ^[0-9]+$ ]] || (( tolerance > 255 )); then
+  echo "PATTERN_DIFF_TOLERANCE must be an integer from 0 to 255" >&2
+  exit 2
+fi
 
 for tool in go rsvg-convert; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -15,12 +21,13 @@ renderer_version="$(rsvg-convert --version 2>&1 | head -n 1)"
 go_version="$(go version)"
 echo "reference renderer: $renderer_version"
 echo "project toolchain: $go_version"
+echo "RGBA channel tolerance: $tolerance"
 echo "output directory: $output_dir"
 
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd)"
 mkdir -p "$output_dir/reference" "$output_dir/candidate" "$output_dir/reports"
-printf "reference renderer: %s\nproject toolchain: %s\n" "$renderer_version" "$go_version" > "$output_dir/manifest.txt"
+printf "reference renderer: %s\nproject toolchain: %s\nRGBA channel tolerance: %s\n" "$renderer_version" "$go_version" "$tolerance" > "$output_dir/manifest.txt"
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 
@@ -54,6 +61,7 @@ compare_fixture() {
   "$build_dir/pngdiff" \
     -reference "$reference" \
     -candidate "$candidate" \
+    -tolerance "$tolerance" \
     -json > "$report" || code=$?
   cat "$report"
 
