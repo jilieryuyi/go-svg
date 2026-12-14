@@ -469,3 +469,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - This extends the independent-renderer corpus; it does not establish that either renderer passes. The comparison script, Go tests, and vet remain unexecuted in the current environment. Phase 1 acceptance remains open.
 
 - Added `TestPatternHrefTakesPrecedenceOverXLinkHref` and `TestInvalidPatternHrefDoesNotFallBackToXLinkHref`. Together with the existing xlink-only inheritance case, these pin the selection rule: use unqualified `href` when present; consult legacy `xlink:href` only when `href` is absent; do not fall back after an invalid or unsupported modern `href`. The tests and documentation are committed; execution and independent renderer comparison remain pending.
+
+- Added `TestPatternMultiLevelHrefInheritsAttributesAndContent` to verify base → middle → derived Pattern template chains. The test checks that drawable children and absent attributes propagate through intermediate nodes, while the nearest explicit `width` override wins. Runtime execution remains pending.
