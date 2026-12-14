@@ -433,7 +433,6 @@ func TestNestedPatternReferenceCycleTerminates(t *testing.T) {
 	}
 }
 
-
 func TestObjectBoundingBoxPatternIsContextualForDifferentTargets(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
 		<defs>
@@ -462,7 +461,6 @@ func TestObjectBoundingBoxPatternIsContextualForDifferentTargets(t *testing.T) {
 		}
 	}
 }
-
 
 func TestObjectBoundingBoxPatternRespectsTransformedTargetContext(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
@@ -507,7 +505,6 @@ func TestObjectBoundingBoxPatternRespectsTransformedTargetContext(t *testing.T) 
 		}
 	}
 }
-
 
 func TestPatternContentIsClippedToTileBounds(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
@@ -596,7 +593,6 @@ func TestObjectBoundingBoxPatternHandlesZeroSizedTargets(t *testing.T) {
 	}
 }
 
-
 func TestMixedUnitPatternBuildsDistinctTilesForDifferentTargets(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
 		<defs>
@@ -621,7 +617,6 @@ func TestMixedUnitPatternBuildsDistinctTilesForDifferentTargets(t *testing.T) {
 	}
 }
 
-
 func TestContextualPatternSelfReferenceTerminates(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
@@ -637,7 +632,6 @@ func TestContextualPatternSelfReferenceTerminates(t *testing.T) {
 		t.Fatalf("recursive contextual pattern reference unexpectedly painted: %#v", got)
 	}
 }
-
 
 func TestMixedUnitPatternRespectsTargetTransform(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
@@ -663,7 +657,6 @@ func TestMixedUnitPatternRespectsTargetTransform(t *testing.T) {
 		}
 	}
 }
-
 
 func TestContextualPatternMutualReferenceTerminates(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
