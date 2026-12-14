@@ -61,26 +61,24 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 			break
 		}
 	}
-	base := dst
+	// Every new buffer starts transparent. A nested new scope composes the
+	// nearest ancestor's accumulated buffer with any earlier content already
+	// present in its transactional destination; pixels painted before the
+	// outermost new scope are deliberately not imported.
 	if ancestor != nil && ancestor.surface != nil {
-		base = ancestor.surface
-	} else if b.backgroundSeed != nil {
-		base = b.backgroundSeed
-	}
-	copyBounds := surface.Bounds().Intersect(base.Bounds())
-	if frame.hasRegion {
-		copyBounds = copyBounds.Intersect(frame.regionDeviceBounds)
-	}
-	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
-		for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
-			if !backgroundPixelInRegion(frame, x, y) {
-				continue
-			}
-			si, di := base.PixOffset(x, y), surface.PixOffset(x, y)
-			copy(surface.Pix[di:di+4], base.Pix[si:si+4])
+		copyBounds := surface.Bounds().Intersect(ancestor.surface.Bounds())
+		if frame.hasRegion {
+			copyBounds = copyBounds.Intersect(frame.regionDeviceBounds)
 		}
-	}
-	if base != dst {
+		for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
+			for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
+				if !backgroundPixelInRegion(frame, x, y) {
+					continue
+				}
+				si, di := ancestor.surface.PixOffset(x, y), surface.PixOffset(x, y)
+				copy(surface.Pix[di:di+4], ancestor.surface.Pix[si:si+4])
+			}
+		}
 		compositeSurfaceOverBackground(surface, dst, 1, frame)
 	}
 	frame.surface = surface
