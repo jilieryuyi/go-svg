@@ -124,3 +124,21 @@ func TestBackgroundCaptureIncludesPatternPaintContribution(t *testing.T) {
 		t.Fatalf("pixel inside Pattern backdrop = %#v, want opaque black", got)
 	}
 }
+
+
+func TestNestedNewScopePublishesFinalContributionToAncestorOnce(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="alpha"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter>
+	</defs>
+	<g enable-background="new">
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="blue" opacity="0.5"/>
+		</g>
+		<rect x="0" y="0" width="2" height="2" fill="red" filter="url(#alpha)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 2, 2))
+	if got := dst.RGBAAt(0, 0).A; got != 192 {
+		t.Fatalf("pixel alpha after nested contribution = %d, want 192 (one 50%% contribution plus one 50%% filtered contribution)", got)
+	}
+}
