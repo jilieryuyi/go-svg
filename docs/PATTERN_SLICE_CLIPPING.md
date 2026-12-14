@@ -32,6 +32,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Nested transformed Groups inside Pattern content: `xMinYMid`.
 - Pattern slice composed with a user-space target ClipPath: `xMinYMid`.
 - Pattern slice composed with a user-space alpha Mask: `xMinYMid`.
+- Pattern slice composed with a user-space offset Filter: `xMinYMid`.
 - Rotated target (90 degrees): `xMinYMid`.
 - Skewed target (`skewX(20)`): `xMinYMid`.
 - Non-uniform target scale (`scale(2 1)`): `xMinYMid`.
