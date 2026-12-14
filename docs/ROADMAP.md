@@ -1696,3 +1696,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 documentation maintenance: repaired literal escaped newline sequences in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` so the evidence bullets and acceptance matrix render as separate Markdown lines and rows. No implementation or acceptance status changed.
+
+
+- C3 rotated nested SVG fractional-region integration: added `background_rotated_nested_svg_fractional_region_integration_test.go`. The SVG-level fixture combines a nested viewport, quarter-turn affine transform, fractional `enable-background="new"` region, and BackgroundAlpha filter input. Pixel samples target transformed inclusive and exclusive boundaries plus an outside point. Expected alpha values are source-level expectations only until the test is executed; independent-renderer parity remains pending.
