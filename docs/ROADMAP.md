@@ -396,3 +396,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added a bounded active-build depth for contextual Pattern paint servers, reusing `maxSVGReferenceDepth` so distinct-ID acyclic nested chains cannot recurse without a limit. The follow-up test checks the last allowed level and verifies that one level beyond is rejected without allocating or publishing cache state. Runtime verification remains pending.
+
+
+
+- End-to-end deep-chain follow-up: generate an acyclic contextual Pattern chain longer than `maxSVGReferenceDepth` and verify it fails closed while a separate Pattern in the same document still paints. This checks recovery across independent paint servers, beyond the direct active-stack unit test.
