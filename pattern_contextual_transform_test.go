@@ -208,3 +208,75 @@ func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
 		t.Fatalf("offset destination render leaked %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+func TestContextualPatternCacheSeparatesDifferentTargetBounds(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 32, viewportHeight: 8}
+	patternNode := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "shared-context", "patternUnits": "userSpaceOnUse",
+		"patternContentUnits": "objectBoundingBox",
+		"x": "0", "y": "0", "width": "4", "height": "4",
+	}, children: []*svgNode{{
+		name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "0.25", "height": "1", "fill": "red",
+		},
+	}}}
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "defs", children: []*svgNode{patternNode}},
+	}}
+	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	if releasePatterns != nil {
+		defer releasePatterns()
+	}
+	if patterns["shared-context"] == nil || !patterns["shared-context"].contextual {
+		t.Fatal("mixed-coordinate Pattern was not retained for contextual rendering")
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 4))
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	targets := []*svgNode{
+		{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "8", "height": "4", "fill": "url(#shared-context)"}},
+		{name: "rect", attrs: map[string]string{"x": "12", "y": "0", "width": "4", "height": "4", "fill": "url(#shared-context)"}},
+	}
+	for _, target := range targets {
+		if err := renderNode(dst, target, parent, identity(), nil, patterns, nil,
+			make(map[string]bool), make(map[string]bool), budget); err != nil {
+			t.Fatalf("render target with shared contextual Pattern: %v", err)
+		}
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 2 {
+		t.Fatalf("different target bounds shared contextual cache entries: %#v; want two", cache)
+	}
+
+	// For the 8-unit target, one quarter of its local box occupies two of
+	// the four user-space tile units. For the 4-unit target it occupies one.
+	for x := 0; x < 8; x++ {
+		got := dst.RGBAAt(x, 2)
+		wantPainted := x < 2 || (x >= 4 && x < 6)
+		if wantPainted && (got.R < 240 || got.A < 240) {
+			t.Errorf("wide target lost contextual paint at x=%d: %#v", x, got)
+		}
+		if !wantPainted && got.A != 0 {
+			t.Errorf("wide target lost transparent tile gap at x=%d: %#v", x, got)
+		}
+	}
+	for x := 12; x < 16; x++ {
+		got := dst.RGBAAt(x, 2)
+		wantPainted := x == 12 || x == 16
+		_ = wantPainted
+		if x == 12 && (got.R < 240 || got.A < 240) {
+			t.Errorf("narrow target lost initial contextual paint: %#v", got)
+		}
+		if x > 12 && got.A != 0 {
+			t.Errorf("narrow target expected transparent tile gap at x=%d: %#v", x, got)
+		}
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("shared Pattern render leaked %d temporary pixels", budget.usedPixels)
+	}
+}
