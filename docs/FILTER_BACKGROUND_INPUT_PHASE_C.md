@@ -492,3 +492,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_nested_feimage_background_image_snapshot_test.go`. A referenced target now exercises an inner `feBlend` that reads `BackgroundImage`, while the outer filter subsequently reads `BackgroundAlpha` from its caller scope.
 - The integration test compares the nested-read render against a control render without the inner BackgroundImage read and verifies that the caller's final backdrop alpha remains unchanged. This complements the existing nested BackgroundAlpha isolation case and exercises the color-bearing background input path.
 - Runtime Go tests and `go vet` remain pending.
+
+
+### C3 nested feImage combined BackgroundImage / BackgroundAlpha snapshot isolation (2026-12-15)
+
+- Added `background_nested_feimage_combined_background_inputs_snapshot_test.go`. The referenced element's own Filter consumes BackgroundImage through `feBlend`, then derives its output through BackgroundAlpha using `feComposite`.
+- The outer Filter subsequently composites the nested feImage result against its BackgroundAlpha. The nested-read case must produce the expected approximately 160-alpha result, while the control without the inner Filter produces approximately 192; this detects accidental publication of nested Filter output into the caller's backdrop snapshot.
+- This complements the separate nested BackgroundImage-only and BackgroundAlpha-only isolation fixtures. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
