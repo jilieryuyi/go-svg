@@ -119,6 +119,7 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 **Status: partial; continue closing documented gaps after the active Pattern work.**
 
 - Evaluate remaining filter primitive semantics and edge cases against specification-derived fixtures.
+- Continue the bounded SVG 1.1 `enable-background` / `BackgroundImage` / `BackgroundAlpha` acceptance track in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; source-level coverage now includes fractional horizontal and vertical region pixel-center boundaries, while independent-renderer parity and local runtime validation remain open.
 - Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.
 - Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.
 - Keep embedded raster decoding and all intermediate surfaces under explicit byte, pixel, dimension, and reference-depth budgets.
