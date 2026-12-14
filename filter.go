@@ -635,17 +635,6 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	if dst == nil || src == nil { return fmt.Errorf("SVG feImage requires a raster source and destination") }
 	region = region.Intersect(dst.Bounds())
 	bounds := src.Bounds()
-	if region.Empty() || bounds.Empty() { return nil }
-
-	// The destination is cleared before drawing. Preserve the source when
-	// the two RGBA images share any backing pixels, including distinct
-	// SubImage views of the same allocation.
-	if sourceRGBA, ok := src.(*image.RGBA); ok && rgbaPixelStorageOverlaps(sourceRGBA, dst) {
-		copyOfSource := image.NewRGBA(bounds)
-		draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
-		src = copyOfSource
-		bounds = src.Bounds()
-	}
 
 	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
 	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
@@ -658,6 +647,21 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align) }
 	if mode != "meet" && mode != "slice" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode) }
 	if align == "none" && len(fields) > 1 { return fmt.Errorf("SVG feImage preserveAspectRatio none cannot specify a meet or slice mode") }
+
+	// Invalid presentation attributes must be rejected even when there is
+	// nothing to paint. Avoid alias-copy work and scale calculations for
+	// empty inputs only after validating the attribute.
+	if region.Empty() || bounds.Empty() { return nil }
+
+	// The destination is cleared before drawing. Preserve the source when
+	// the two RGBA images share any backing pixels, including distinct
+	// SubImage views of the same allocation.
+	if sourceRGBA, ok := src.(*image.RGBA); ok && rgbaPixelStorageOverlaps(sourceRGBA, dst) {
+		copyOfSource := image.NewRGBA(bounds)
+		draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
+		src = copyOfSource
+		bounds = src.Bounds()
+	}
 
 	// Validate all arguments before mutating a caller-owned destination.
 	// feImage replaces its primitive subregion, leaving uncovered pixels
