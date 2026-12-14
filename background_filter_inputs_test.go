@@ -406,3 +406,36 @@ func TestFilterBackgroundAlphaOutsideNewScopeIsTransparent(t *testing.T) {
 		t.Fatalf("unavailable BackgroundAlpha result = %#v, want transparent black", got)
 	}
 }
+
+
+func TestNewContainerOwnOpacityDoesNotAffectItsBackgroundBuffer(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new" opacity="0.5">
+	<rect x="0" y="0" width="2" height="2" fill="red"/>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render new container with opacity: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0).A; got != 128 {
+		t.Fatalf("result alpha = %d, want 128; the new container's own opacity must not be applied to BackgroundAlpha", got)
+	}
+}
+
+func TestChildGroupOpacityIsIncludedInAncestorBackgroundBuffer(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+	<g opacity="0.5"><rect x="0" y="0" width="2" height="2" fill="red"/></g>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render child group opacity in background buffer: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0).A; got != 192 {
+		t.Fatalf("result alpha = %d, want 192 after a half-alpha prior sibling masks the blue source", got)
+	}
+}
