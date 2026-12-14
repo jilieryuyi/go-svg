@@ -250,6 +250,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if child.name != "feMergeNode" {
 					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
 				}
+				if len(child.children) != 0 {
+					return fmt.Errorf("%w: feMergeNode must not contain child elements", ErrUnsupportedElement)
+				}
 				mergeNodes++
 				if mergeNodes > 32 {
 					return ErrDocumentTooComplex

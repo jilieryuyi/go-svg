@@ -77,6 +77,7 @@ func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) 
 	}{
 		{name: "merge without nodes", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}}},
 		{name: "merge with unsupported child", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeSomething", attrs: map[string]string{}}}}},
+		{name: "merge node contains child element", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}, children: []*svgNode{{name: "rect", attrs: map[string]string{}}}}}}},
 		{name: "component transfer with unsupported child", primitive: &svgNode{name: "feComponentTransfer", attrs: map[string]string{}, children: []*svgNode{{name: "feFuncX", attrs: map[string]string{}}}}},
 		{name: "offset primitive contains child element", primitive: &svgNode{name: "feOffset", attrs: map[string]string{}, children: []*svgNode{{name: "rect", attrs: map[string]string{}}}}},
 		{name: "flood primitive contains child element", primitive: &svgNode{name: "feFlood", attrs: map[string]string{}, children: []*svgNode{{name: "g", attrs: map[string]string{}}}}},
