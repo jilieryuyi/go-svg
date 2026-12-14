@@ -23,7 +23,9 @@ type patternContextKey struct {
 }
 
 func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
-	if definitionID == "" || !bounds.usable() || !target.finite() || budget == nil ||
+	if definitionID == "" || !bounds.usable() ||
+		!finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) ||
+		!target.finite() || budget == nil ||
 		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
 		return patternContextKey{}, false
 	}
