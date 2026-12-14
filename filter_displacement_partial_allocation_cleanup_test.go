@@ -25,7 +25,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
 	}}
 	budget := &temporarySurfaceBudget{
-		usedPixels: maxTemporarySurfacePixels - 8,
+		usedPixels: maxTemporarySurfacePixels - 12,
 		filterStack: make(map[string]bool),
 	}
 	ids := map[string]*svgNode{"displacement": filter}
@@ -36,7 +36,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feDisplacementMap error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
 		t.Fatalf("temporary pixel budget after failed displacement output allocation = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -48,7 +48,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement"); err != nil {
 		t.Fatalf("sRGB feDisplacementMap retry = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
 		t.Fatalf("temporary pixel budget after displacement retry = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
