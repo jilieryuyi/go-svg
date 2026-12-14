@@ -186,6 +186,7 @@ type svgPattern struct {
 	lastContextTransform matrix
 	lastContextTile      *image.RGBA
 	lastContextValid     bool
+	lastContextViewport [4]float64
 
 	// Percentage coordinates are resolved against the active viewport at
 	// sampling time, not the root viewport used while indexing definitions.
@@ -501,7 +502,8 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// Sampling calls colorAt once per covered output pixel. Reuse the last
 	// target tile before constructing its exact cache key or performing a map
 	// lookup; bounds and matrices are comparable value types.
-	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target {
+	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext {
 		return p.lastContextTile
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
@@ -510,6 +512,8 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.lastContextTransform = target
 		p.lastContextTile = nil
 		p.lastContextValid = true
+	p.lastContextViewport = viewportContext
+		p.lastContextViewport = viewportContext
 		return nil
 	}
 	cache := p.budget.patternContextCacheForRender()
@@ -553,12 +557,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.lastContextTransform = target
 		p.lastContextTile = nil
 		p.lastContextValid = true
+	p.lastContextViewport = viewportContext
+		p.lastContextViewport = viewportContext
 		return nil
 	}
 	p.lastContextBounds = bounds
 	p.lastContextTransform = target
 	p.lastContextTile = tile
 	p.lastContextValid = true
+	p.lastContextViewport = viewportContext
 	return tile
 }
 
