@@ -171,3 +171,12 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The expected backdrop region maps to a single device-space column. Assertions distinguish pixels inside the mapped region from pixels inside the viewport but outside the region, and from pixels outside the viewport. This checks that the scope's transformed region constrains filter backdrop access without changing ordinary source painting.
 - The regression is committed but not runtime-verified. Validate region mapping, filter output, and exact pixel expectations using focused Go tests and an independent renderer.
 - Remaining C3 work: add `BackgroundAlpha` coverage for the same transformed explicit region, test repeated nested-filter snapshot stability and temporary-surface budget restoration, then complete focused/full validation and normative comparison.
+
+
+### Transformed nested SVG BackgroundAlpha region regression (2026-12-15)
+
+- Added `background_transformed_nested_svg_alpha_test.go` to combine a non-zero nested viewport origin, translation, explicit `enable-background:new 0 0 1 2`, and an `feComposite` that consumes `BackgroundAlpha`.
+- The first sibling contributes half alpha. Assertions check that the transformed one-unit region exposes that alpha (expected output alpha 192), while pixels inside the viewport but outside the explicit background region and pixels outside the viewport remain transparent to the filter input.
+- Added `background_alpha_snapshot_lifecycle_test.go` to materialize the same frame's alpha input twice, with the first temporary surface released before the second evaluation. It checks byte-for-byte stable alpha content, source backdrop immutability, and budget returning to zero after each release.
+- Both regressions are committed but not runtime-verified. Their exact pixel expectations and lifecycle assertions require focused Go test execution.
+- Remaining C3 work: verify repeated nested Filter graph evaluation (not only repeated alpha-input materialization), add rotation/shear interactions, then run focused and full validation plus normative SVG 1.1 comparison.
