@@ -420,3 +420,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
  
 
 - Pattern integration follow-up: added end-to-end render fixtures combining `viewBox` content mapping with Pattern placement transforms, including CSS transform precedence over `patternTransform`. Runtime and independent browser pixel verification remain pending; Phase 1 remains open.
+ 
+
+- Pattern clipping follow-up: added default and explicit-hidden overflow render fixtures. SVG 2 specifies hidden overflow by default and leaves visible overflow undefined, so the tests deliberately avoid prescribing visible-overflow behavior. Go runtime and browser comparison remain pending; Phase 1 stays open.
