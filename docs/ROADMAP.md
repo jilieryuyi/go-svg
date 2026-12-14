@@ -117,8 +117,7 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 
 - Evaluate remaining filter primitive semantics and edge cases against specification-derived fixtures.
 - Continue the bounded SVG 1.1 `enable-background` / `BackgroundImage` / `BackgroundAlpha` acceptance track in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; source-level coverage now includes fractional horizontal and vertical region pixel-center boundaries, while independent-renderer parity and local runtime validation remain open.
-- Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.- Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.
-- Keep embedded raster decoding and all intermediate surfaces under explicit byte, pixel, dimension, and reference-depth budgets.
+- Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.- Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.- Keep embedded raster decoding and all intermediate surfaces under explicit byte, pixel, dimension, and reference-depth budgets.
 - Continue to reject external resource loading unless a separately designed, bounded, opt-in resource model is introduced.
 
 ## Phase 5 — Compatibility review and performance
@@ -236,7 +235,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndependentPattern`: verifies that a derived Pattern does not fall back to its own drawable children when an intermediate href target is broken, and that the broken chain does not prevent an unrelated valid Pattern from rendering. This covers failure propagation across multiple inheritance edges. The regression is committed directly on `main`; local Go execution remains pending.
-
 
 - Added `TestPatternHrefDescriptiveChildrenInheritContentButDrawableChildrenReplaceIt`: verifies that a derived Pattern containing only `title`, `desc`, and `metadata` inherits its ancestor's drawable children, while a derived Pattern with its own drawable rectangle replaces the ancestor's drawing rather than combining with it. Pixel assertions cover both the expected color and the transparent area left by replacement. The regression is committed directly on `main`; local Go execution remains pending.
 
@@ -357,7 +355,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Contextual href/style follow-up: added a pixel-level regression for a derived Pattern inheriting mixed coordinate modes and child content from a template. It verifies that inherited content resolves fill from the derived Pattern's host ancestry, that a derived Pattern presentation attribute overrides that inherited fill, and that contextual tile gaps remain transparent. The test is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
 
 - Contextual paint-server reference follow-up: added an end-to-end regression where contextual Pattern content uses a derived linearGradient with stops inherited through Gradient `href`. Assertions cover repeated red paint and transparent tile gaps. The regression is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
-
 - Contextual Pattern composition follow-up: added a nested, independent user-space Pattern paint server inside mixed-coordinate contextual Pattern content. This covers nested paint-server sampling and transparency across repeated outer tiles; Go 1.27 execution is still pending.
 
 
@@ -478,7 +475,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go` to verify Pattern-backed host stroke paint is propagated into marker `context-stroke` rendering. Execution remains pending.
 
 - Added `TestPatternFillFlowsIntoMarkerContextFill` in `pattern_marker_context_fill_test.go` to complement the Pattern-backed `context-stroke` marker case with Pattern-backed `context-fill` propagation. Execution remains pending.
-
 - Added `TestMarkerGeometryUsesReferencedPatternFill` in `pattern_marker_paint_server_test.go` to exercise a direct Pattern paint-server reference from geometry inside a marker, separate from contextual paint inheritance. Execution remains pending.
 
 
@@ -597,8 +593,7 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Next: review whether these rendering fixtures actually exercise multiple Pattern cache generations within one render (rather than only equivalent final snapshots), strengthen the fixture if needed, then run focused tests and full Go validation when a local checkout is available.
 
 
-- C3 same-target Pattern cache generation refresh within one render: extended `background_nested_svg_pattern_outer_scope_snapshot_test.go` with `TestOuterPatternRebuildsContextTileAfterNestedViewportContribution`. It samples one Pattern target, renders a nested `enable-background="new"` viewport that publishes into the ancestor, then samples the identical Pattern definition at identical target geometry again. Paired renders vary only the nested contribution color; the final output must differ, exercising the ancestor Background generation in the contextual cache key rather than relying on target-bounds changes or a fresh document cache. Runtime Go validation remains pending.
-- Next: validate these fixtures locally when Go is available; inspect cache generation updates at nested viewport publication and confirm whether failed/retried Pattern builds preserve the old generation entry without exposing partially built tiles.
+- C3 same-target Pattern cache generation refresh within one render: extended `background_nested_svg_pattern_outer_scope_snapshot_test.go` with `TestOuterPatternRebuildsContextTileAfterNestedViewportContribution`. It samples one Pattern target, renders a nested `enable-background="new"` viewport that publishes into the ancestor, then samples the identical Pattern definition at identical target geometry again. Paired renders vary only the nested contribution color; the final output must differ, exercising the ancestor Background generation in the contextual cache key rather than relying on target-bounds changes or a fresh document cache. Runtime Go validation remains pending.- Next: validate these fixtures locally when Go is available; inspect cache generation updates at nested viewport publication and confirm whether failed/retried Pattern builds preserve the old generation entry without exposing partially built tiles.
 
 
 - C3 direct Pattern cache failed-build ownership/retry coverage: added `pattern_context_cache_build_retry_test.go`. An injected builder writes a partial pixel then fails; the test requires no published entry, no release callback retained, and zero temporary-pixel reservation. Retrying the same key must receive a clean tile, publish exactly one entry/reservation, and serve subsequent hits without rebuilding. Closing the cache must release all resources. This complements the existing nested Pattern and dual-Background Filter failure/retry integration tests with direct cache ownership assertions. Runtime Go validation remains pending.
@@ -688,3 +683,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - XML reserved-prefix scope regressions: added `xml_namespace_reserved_scope_test.go`. It checks that nested declarations cannot rebind or undeclare the reserved `xml` prefix, cannot declare `xmlns`, and cannot assign the reserved XML/XMLNS namespace URIs to another prefix or the default namespace. It also verifies that the required `xml` prefix binding remains valid when repeated in a nested scope. This is source-level coverage; execution remains pending Go 1.27.0. Next: finish the lexical end-tag conformance matrix (including prefix aliases that resolve to the same URI), then resume Phase C's documented local validation and independent-renderer gates when a compatible environment is available.
 
 - Implicit XML namespace binding regression: extended `xml_namespace_reserved_scope_test.go` to verify that the predefined `xml` prefix is available without an explicit `xmlns:xml` declaration, including on nested elements. Runtime validation remains pending Go 1.27.0.
+
+- XML lexical end-tag matching matrix: extended `xml_raw_namespace_prefix_test.go` to distinguish lexical QName matching from expanded-name equivalence. Cases cover exact prefix/local-name match, alias prefixes mapped to the same namespace URI, different namespace URI, different local name, default namespace names, and prefixed/unprefixed mismatches. The parser must accept only the exact lexical QName used by the corresponding start tag. Source-level regression coverage; execution remains pending Go 1.27.0.
