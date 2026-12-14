@@ -677,7 +677,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 		return "", false
 	}
 	raw = strings.TrimSpace(raw)
-	if raw == "" { return "", false }
+	if raw == "" || !cssIdentifierStartsValid(raw) { return "", false }
 	var out strings.Builder
 	first := true
 	for i := 0; i < len(raw); {
@@ -740,6 +740,24 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	if decoded == "" { return "", false }
 	if strings.HasPrefix(decoded, "--") { return decoded, true }
 	return lowerASCII(decoded), true
+}
+
+// cssIdentifierStartsValid implements the CSS identifier-start lookahead for
+// the first source character, before escape decoding.
+func cssIdentifierStartsValid(raw string) bool {
+	nameStart := func(ch byte) bool {
+		return ch == '_' || ch >= 0x80 ||
+			ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z'
+	}
+	validEscape := func(index int) bool {
+		return index+1 < len(raw) && raw[index] == '\\' &&
+			raw[index+1] != '\n' && raw[index+1] != '\r' && raw[index+1] != '\f'
+	}
+	if raw[0] == '-' {
+		if len(raw) < 2 { return false }
+		return raw[1] == '-' || nameStart(raw[1]) || validEscape(1)
+	}
+	return nameStart(raw[0]) || validEscape(0)
 }
 
 // lowerASCII applies CSS property-name case folding without changing non-ASCII
