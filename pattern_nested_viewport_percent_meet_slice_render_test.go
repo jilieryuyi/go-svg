@@ -11,7 +11,7 @@ func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
 			name: "meet letterboxes vertically",
 			preserve: "xMidYMid meet",
 			// The 16x8 viewBox is centered in a 16x12 viewport.
-			// Percentage tile geometry is 8x4 at viewBox (14,22).
+			// Percentage tile geometry is 8x4 at user coordinate (4,2).
 			marks: [][2]int{{10, 6}, {18, 6}, {10, 10}, {18, 10}},
 			gaps: [][2]int{{14, 6}, {10, 8}, {16, 10}},
 		},
@@ -20,8 +20,8 @@ func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
 			preserve: "xMidYMid slice",
 			// Slice scales the viewBox by 1.5 and crops 4 viewport
 			// units from each horizontal side. Tile period becomes 12x6.
-			marks: [][2]int{{20, 24}},
-			gaps: [][2]int{{16, 24}, {20, 21}, {23, 24}},
+			marks: [][2]int{{20, 6}, {20, 12}},
+			gaps: [][2]int{{16, 6}, {20, 9}, {23, 6}},
 		},
 	}
 
