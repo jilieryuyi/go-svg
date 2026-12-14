@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+output_dir="${1:-"${TMPDIR:-/tmp}/svg2image-pattern-reference"}"
+
+for tool in go rsvg-convert; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "required command not found: $tool" >&2
+    exit 2
+  fi
+done
+
+renderer_version="$(rsvg-convert --version 2>&1 | head -n 1)"
+go_version="$(go version)"
+echo "reference renderer: $renderer_version"
+echo "project toolchain: $go_version"
+echo "output directory: $output_dir"
+
+mkdir -p "$output_dir/reference" "$output_dir/candidate"
+build_dir="$(mktemp -d)"
+trap 'rm -rf "$build_dir"' EXIT
+
+(
+  cd "$repo_root"
+  go build -o "$build_dir/svg2image" ./cmd/svg2image
+  go build -o "$build_dir/pngdiff" ./cmd/pngdiff
+)
+
+mismatches=0
+compare_fixture() {
+  local fixture="$1"
+  local width="$2"
+  local height="$3"
+  local name
+  name="$(basename "$fixture" .svg)"
+  local reference="$output_dir/reference/$name.png"
+  local candidate="$output_dir/candidate/$name.png"
+
+  echo
+  echo "== $fixture ($width x $height) =="
+  rsvg-convert --format=png --output="$reference" "$repo_root/$fixture"
+  "$build_dir/svg2image" \
+    -input "$repo_root/$fixture" \
+    -output "$candidate" \
+    -width "$width" \
+    -height "$height"
+
+  local code=0
+  "$build_dir/pngdiff" \
+    -reference "$reference" \
+    -candidate "$candidate" \
+    -json || code=$?
+
+  case "$code" in
+    0)
+      ;;
+    1)
+      mismatches=1
+      ;;
+    *)
+      echo "pngdiff failed with exit code $code for $fixture" >&2
+      return "$code"
+      ;;
+  esac
+}
+
+cd "$repo_root"
+compare_fixture testdata/pattern-reference/mixed-coordinate-modes.svg 96 48
+compare_fixture testdata/pattern-reference/viewbox-preserve-aspect-ratio.svg 120 80
+compare_fixture testdata/pattern-reference/transformed-target-and-href.svg 128 96
+
+if [[ "$mismatches" -ne 0 ]]; then
+  echo
+  echo "Pattern reference comparison found pixel differences."
+  echo "Review the reference/ and candidate/ PNGs under: $output_dir"
+  exit 1
+fi
+
+echo
+echo "All Pattern fixtures matched the selected librsvg renderer."
