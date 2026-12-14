@@ -330,6 +330,47 @@ func TestSVGFilterBlendLinearRGBReleasesTemporarySurfaces(t *testing.T) {
 	}
 }
 
+func TestSVGFilterCompositeLinearRGBReleasesTemporarySurfaces(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "result", "in2": "SourceAlpha", "operator": "in",
+			}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	// SourceGraphic, SourceAlpha, feFlood output, two linearRGB inputs,
+	// and composite output coexist at the peak: six 2x2 surfaces.
+	baseline := maxTemporarySurfacePixels - 24
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() in linearRGB mode failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("linearRGB feComposite output = %#v, want visible output", got)
+	}
+}
+
 func TestFilterNeedsSourceGraphic(t *testing.T) {
 	tests := []struct {
 		name   string
