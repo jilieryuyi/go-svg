@@ -1129,3 +1129,20 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Audit all supported filter primitives' default input-region calculations, especially multi-input primitives with omitted `in`/explicit `in2`, and verify empty named inputs remain empty where required.
 3. Add tests for `feTile` built-in inputs and unknown named inputs, including error behavior and no accidental fallback.
 4. When a Go checkout/runtime is available, run focused tile/filter tests, `go test ./...`, and `go vet ./...`; do not treat remote CI failures as successful test execution.
+
+
+### feTile built-in and unresolved input coverage (2026-12-15)
+
+- Added `filter_tile_builtin_and_unknown_input_render_test.go` with rendered coverage for the two built-in inputs currently supported by the filter input resolver:
+  - `SourceGraphic` must preserve the source object's red pixels and transparency outside its geometry.
+  - `SourceAlpha` must produce an opaque black alpha silhouette, transparent outside the source geometry.
+- Added an unknown named-input case and asserted the renderer returns the explicit unresolved-input error instead of silently using the current primitive result.
+- Audited the early filter-input validation: it tracks `SourceGraphic`, `SourceAlpha`, and prior named results, and validates both `in` and `in2` plus `feMergeNode in`. The runtime `feTile` special-case for Background/FillPaint/StrokePaint does not make those names usable today: the shared lookup does not resolve them and early validation rejects them. They remain unsupported rather than being accidentally treated as supported built-ins.
+- No production change was made; the tests document the current supported-input boundary and the no-fallback behavior. Tests have not been executed in a local Go runtime.
+
+#### Next focused increment
+
+1. Review whether the SVG filter built-in inputs beyond `SourceGraphic` and `SourceAlpha` should be implemented or explicitly documented as unsupported; avoid leaving misleading dead branches in `feTile`.
+2. Audit multi-input default subregion behavior for `feBlend`, `feComposite`, and `feDisplacementMap`, including omitted `in` with explicit `in2`, and ensure input-region unions are clipped consistently.
+3. Add focused rendered tests for those multi-input region defaults and empty named inputs.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a local Go environment is available.
