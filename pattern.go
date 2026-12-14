@@ -99,15 +99,21 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	if err != nil {
 		return nil, false
 	}
+	published := false
+	defer func() {
+		if !published {
+			release()
+		}
+	}()
 	if build != nil {
 		if err := build(tile); err != nil {
-			release()
 			return nil, false
 		}
 	}
 	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
 	c.pixels += pixels
 	c.releases = append(c.releases, release)
+	published = true
 	return tile, true
 }
 
