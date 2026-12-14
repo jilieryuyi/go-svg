@@ -267,3 +267,50 @@ func TestStraightNRGBA64PreservesTransparentRGB(t *testing.T) {
 		t.Fatalf("transparent 16-bit RGB difference was not preserved: %+v", result)
 	}
 }
+
+
+func FuzzCompareImagesInvariants(f *testing.F) {
+	f.Add(make([]byte, 32), uint8(0))
+	f.Add([]byte{
+		255, 0, 0, 255, 0, 255, 0, 128,
+		0, 0, 255, 0, 10, 20, 30, 40,
+		255, 0, 0, 255, 0, 255, 1, 128,
+		0, 0, 255, 0, 10, 20, 30, 40,
+	}, uint8(1))
+
+	f.Fuzz(func(t *testing.T, raw []byte, tolerance uint8) {
+		if len(raw) < 32 {
+			t.Skip()
+		}
+		raw = raw[:32]
+
+		// Different non-zero origins ensure comparison uses image-relative
+		// coordinates rather than assuming both bounds start at (0, 0).
+		reference := image.NewNRGBA(image.Rect(2, 3, 4, 5))
+		candidate := image.NewNRGBA(image.Rect(-1, 7, 1, 9))
+		copy(reference.Pix, raw[:16])
+		copy(candidate.Pix, raw[16:])
+
+		forward, err := compareImages(reference, candidate, tolerance, 4)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reverse, err := compareImages(candidate, reference, tolerance, 4)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if forward.ExactMatchPixels+forward.ToleratedPixels+forward.DifferingPixels != forward.Pixels {
+			t.Fatalf("pixel accounting does not sum to total: %+v", forward)
+		}
+		if forward.Status != reverse.Status ||
+			forward.Pixels != reverse.Pixels ||
+			forward.ExactMatchPixels != reverse.ExactMatchPixels ||
+			forward.ToleratedPixels != reverse.ToleratedPixels ||
+			forward.DifferingPixels != reverse.DifferingPixels ||
+			forward.AlphaMismatchPixels != reverse.AlphaMismatchPixels ||
+			forward.MaxChannelError != reverse.MaxChannelError {
+			t.Fatalf("comparison is not symmetric: forward=%+v reverse=%+v", forward, reverse)
+		}
+	})
+}
