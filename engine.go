@@ -2685,8 +2685,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
 			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-			useStack[id]=true
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+			useStack[id]=true
 			instance := target
 			if target.name == "symbol" {
 				// A symbol is a reusable template, not a directly painted
