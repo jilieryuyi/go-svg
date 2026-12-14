@@ -151,7 +151,7 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		if start == i { return matrix{}, fmt.Errorf("invalid CSS transform near %q", src[i:]) }
 		functionCount++
 		if functionCount > maxSVGTransformFunctions { return matrix{}, ErrDocumentTooComplex }
-		name := src[start:i]
+		name := strings.ToLower(src[start:i])
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
 		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("CSS transform %s requires parentheses", name) }
 		i++
@@ -223,10 +223,12 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 
 func parseCSSPixelLength(raw string) (float64, error) {
 	value := strings.TrimSpace(raw)
-	if strings.HasSuffix(value, "px") { value = strings.TrimSpace(strings.TrimSuffix(value, "px")) }
+	lower := strings.ToLower(value)
+	hasPX := strings.HasSuffix(lower, "px")
+	if hasPX { value = strings.TrimSpace(value[:len(value)-2]) }
 	parsed, err := strconv.ParseFloat(value, 64)
 	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) { return 0, fmt.Errorf("unsupported or invalid CSS length %q", raw) }
-	if !strings.HasSuffix(strings.TrimSpace(raw), "px") && parsed != 0 {
+	if !hasPX && parsed != 0 {
 		return 0, fmt.Errorf("CSS length %q requires px units", raw)
 	}
 	return parsed, nil
@@ -234,11 +236,12 @@ func parseCSSPixelLength(raw string) (float64, error) {
 
 func parseCSSAngleDegrees(raw string) (float64, error) {
 	value := strings.TrimSpace(raw)
+	lower := strings.ToLower(value)
 	unit := ""
 	for _, candidate := range []string{"deg", "rad", "grad", "turn"} {
-		if strings.HasSuffix(value, candidate) {
+		if strings.HasSuffix(lower, candidate) {
 			unit = candidate
-			value = strings.TrimSpace(strings.TrimSuffix(value, candidate))
+			value = strings.TrimSpace(value[:len(value)-len(candidate)])
 			break
 		}
 	}
