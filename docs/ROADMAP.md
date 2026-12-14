@@ -222,3 +222,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefOverridesIndividualTileGeometryAttributes`: table-driven SVG regression covers independent derived-pattern overrides for `x`, `y`, `width`, and `height`. Origin overrides must move the tile away from the inherited origin, while period overrides must change the repeat interval without losing paint at the original tile origin. This complements existing href inheritance tests for content, units-related behavior, opacity, viewBox, preserveAspectRatio, and patternTransform. Local Go execution remains pending.
+
+
+- Added `TestPatternHrefTakesPrecedenceOverXLinkHref`: an SVG Pattern declares both the unprefixed `href` and legacy `xlink:href`, each pointing to a different drawable Pattern. Pixel assertions require the unprefixed reference to win and preserve the inherited transparent tile gap. This pins down reference selection precedence while retaining the existing xlink-only fallback coverage. The regression is committed on `main`; local Go execution remains pending.
