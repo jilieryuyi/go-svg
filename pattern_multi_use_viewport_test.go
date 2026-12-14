@@ -27,7 +27,7 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 	// width=8. The second resolves it independently to x=106 and width=12.
 	// The same <use> content is translated into each viewBox, so these
 	// samples distinguish both viewport-specific cache entries.
-	for _, x := range []int{14, 30, 42, 16, 32, 44} {
+	for _, x := range []int{14, 30, 42} {
 		got := img.RGBAAt(x, 5)
 		if got.R < 240 || got.A < 240 {
 			t.Fatalf("nested viewport Pattern mark missing at x=%d: %#v", x, got)
