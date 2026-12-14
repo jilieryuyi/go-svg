@@ -2249,3 +2249,33 @@ func TestSVGFilterDropShadowRestoresBudgetWhenIntermediateAllocationFails(t *tes
 		})
 	}
 }
+
+func TestSVGFilterLinearRGBInputAllocationFailureRestoresBudget(t *testing.T) {
+	for _, primitive := range []string{"feGaussianBlur", "feColorMatrix"} {
+		t.Run(primitive, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			attrs := map[string]string{}
+			if primitive == "feGaussianBlur" {
+				attrs["stdDeviation"] = "1"
+			} else {
+				attrs["type"] = "saturate"
+				attrs["values"] = "0.5"
+			}
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f", "color-interpolation-filters": "linearRGB"}, children: []*svgNode{
+				{name: primitive, attrs: attrs},
+			}}
+			node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+			initialUsed := maxTemporarySurfacePixels - 7
+			budget := &temporarySurfaceBudget{usedPixels: initialUsed}
+
+			err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.usedPixels != initialUsed {
+				t.Fatalf("temporary pixel budget after failed LinearRGB input allocation = %d, want %d", budget.usedPixels, initialUsed)
+			}
+		})
+	}
+}
