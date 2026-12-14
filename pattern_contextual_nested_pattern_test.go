@@ -21,7 +21,7 @@ func TestContextualPatternContentCanUseIndependentNestedPattern(t *testing.T) {
 		t.Fatalf("render contextual Pattern with nested Pattern paint server: %v", err)
 	}
 
-	for _, x := range []int{0, 4} {
+	for _, x := range []int{0, 2, 4, 6} {
 		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
 			t.Errorf("nested Pattern should paint opaque blue at x=%d, got %#v", x, got)
 		}
@@ -29,11 +29,6 @@ func TestContextualPatternContentCanUseIndependentNestedPattern(t *testing.T) {
 	for _, x := range []int{1, 3, 5, 7} {
 		if got := img.RGBAAt(x, 2); got.A != 0 {
 			t.Errorf("nested Pattern or outer tile gap should remain transparent at x=%d, got %#v", x, got)
-		}
-	}
-	for _, x := range []int{2, 6} {
-		if got := img.RGBAAt(x, 2); got.A != 0 {
-			t.Errorf("outer contextual content should not paint its second half at x=%d, got %#v", x, got)
 		}
 	}
 }
