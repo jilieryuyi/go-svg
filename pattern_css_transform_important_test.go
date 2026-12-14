@@ -34,12 +34,13 @@ func TestPatternCSSInlineTransformAcceptsImportant(t *testing.T) {
 		return pixels
 	}
 
-	withoutPriority := render("")
-	withImportant := render("!important")
-	got, want := withImportant, withoutPriority
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("pixel %d differs with !important: got %#v, want %#v", i, got[i], want[i])
+	want := render("")
+	for _, priority := range []string{"!important", "! IMPORTANT", "!  ImPoRtAnT  "} {
+		got := render(priority)
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("pixel %d differs with priority %q: got %#v, want %#v", i, priority, got[i], want[i])
+			}
 		}
 	}
 }
