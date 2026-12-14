@@ -1476,3 +1476,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Remaining before BackgroundImage/BackgroundAlpha: cover FillPaint through feTile and StrokePaint through feComposite; add ClipPath/Mask interaction and repeated-reference/cache behavior; inspect and correct any fixture failures before claiming the paint-input acceptance gate is complete.
 
 - Completed the remaining input/consumer cross-checks in fixtures: StrokePaint is consumed as `feComposite in2`, FillPaint is consumed by `feTile`, and target clip-path plus alpha mask constraints are exercised while materializing FillPaint. These tests are committed but remain unexecuted; verify pixel expectations before marking this acceptance item complete.
+
+
+#### Paint-input cache reuse acceptance (2026-12-15)
+
+- Added direct Filter-level regression cases where `feBlend` references the same FillPaint or StrokePaint surface as both `in` and `in2`.
+- The fixtures constrain the temporary pixel budget to exactly one paint-input surface plus one primitive output. This makes a duplicate paint materialization fail with a budget error, while a cached reuse path can complete.
+- Each case also checks that deferred cleanup restores the temporary pixel reservation to its starting baseline and that the resulting pixel retains the expected paint color.
+- These tests are committed but not executed in this environment. Run the focused test and the full Go suite from a complete checkout before treating cache reuse as runtime-verified.
