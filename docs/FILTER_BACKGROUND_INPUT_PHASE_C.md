@@ -499,3 +499,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_nested_feimage_combined_background_inputs_snapshot_test.go`. The referenced element's own Filter consumes BackgroundImage through `feBlend`, then derives its output through BackgroundAlpha using `feComposite`.
 - The outer Filter subsequently composites the nested feImage result against its BackgroundAlpha. The nested-read case must produce the expected approximately 160-alpha result, while the control without the inner Filter produces approximately 192; this detects accidental publication of nested Filter output into the caller's backdrop snapshot.
 - This complements the separate nested BackgroundImage-only and BackgroundAlpha-only isolation fixtures. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 Mask-content combined-background caller snapshot pixel immutability (2026-12-15)
+
+- Strengthened `background_mask_content_combined_background_failure_retry_test.go` and `background_mask_content_combined_background_budget_retry_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
+- Both tests now compare the complete backdrop pixel buffer after the injected unsupported-primitive failure / temporary-pixel-budget failure and again after a successful retry. This supplements the existing Background context pointer, destination atomicity, temporary-pixel accounting, and recursion-stack checks.
+- The assertions verify that nested Mask-content Filter evaluation cannot mutate the caller's captured backdrop even when both BackgroundAlpha and BackgroundImage are consumed. Go runtime execution remains pending.
