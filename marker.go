@@ -89,6 +89,26 @@ func parseMarkerAngle(raw string) float64 {
 	}
 }
 
+func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
+	value := strings.TrimSpace(raw)
+	switch strings.ToLower(value) {
+	case "left", "top":
+		return 0
+	case "center":
+		return extent / 2
+	case "right", "bottom":
+		return extent
+	}
+	if strings.HasSuffix(value, "%") {
+		percent := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+		if !finiteMatrixValue(percent) {
+			return fallback
+		}
+		return extent * percent / 100
+	}
+	return number(value, fallback)
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace(nodeProperty(node,spec.attr))
@@ -104,7 +124,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if units=="" || units=="strokeWidth" { unitScale=style.strokeWidth } else if units!="userSpaceOnUse" { delete(useStack,id);return ErrUnsupportedElement }
 		width,height:=number(marker.attrs["markerWidth"],3),number(marker.attrs["markerHeight"],3)
 		if width<=0 || height<=0 { delete(useStack,id);continue }
-		refX,refY:=number(marker.attrs["refX"],0),number(marker.attrs["refY"],0)
+		refX,refY:=markerReferenceCoordinate(marker.attrs["refX"],width,0),markerReferenceCoordinate(marker.attrs["refY"],height,0)
 		orient:=marker.attrs["orient"]
 		for pi,points:=range paths {
 			if len(points)==0 {continue}
