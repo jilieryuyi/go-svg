@@ -42,3 +42,18 @@ These gates are deliberately separate from the regression-coverage inventory:
 **Phase 1 status: implementation and regression inventory substantially complete; acceptance is pending the gates above.**
 
 Do not start broad Pattern feature expansion solely to increase test count. Fix concrete defects found by local execution, specification review, or reference-renderer comparison. In parallel, the next planned feature phase is Text layout and font abstraction, as outlined in `docs/ROADMAP.md`.
+
+
+## Next execution slice (2026-12-14)
+
+The regression inventory is broad enough that adding more similar href or pixel fixtures without new evidence has diminishing value. The next work is acceptance-oriented:
+
+1. Run the complete local Go suite and static analysis in a working Go environment; classify failures as product defects, environment failures, or existing unrelated failures. The current remote-only editing path cannot execute these commands, so their status remains **not run**.
+2. Perform a clause-by-clause review of the implemented Pattern subset against SVG 2 paint-server and paint-server inheritance requirements. Record each supported rule, intentional deviation, and corresponding test path here; do not infer conformance from test names.
+3. Create a small deterministic fixture corpus for mixed coordinate modes, nested viewport percentages, viewBox/preserveAspectRatio, href templating, and Filter/Mask/ClipPath composition. Render the exact same fixtures with an independent reference renderer and record pixel/geometry differences, renderer/version, and any justified tolerance.
+4. Exercise repeated renders and cache/resource cleanup; add race coverage only after confirming the package's concurrency contract.
+5. Fix only concrete defects revealed by these checks. Keep GitHub Actions runner allocation waived as requested; do not weaken workflow definitions or report skipped checks as passing.
+
+### Exit decision
+
+Phase 1 remains **open**. Regression coverage is present for the listed areas, but test execution, specification review, and external-renderer comparison are still evidence gaps. Phase 2 text production work remains gated; the existing Text Layout plan is the next feature design, not permission to bypass Pattern acceptance.
