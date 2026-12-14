@@ -54,3 +54,10 @@ func TestParseSVGAcceptsCorrectXMLPrefixRedeclarationInNestedScope(t *testing.T)
 		t.Fatalf("parseSVG() rejected the required xml namespace binding in a nested scope: %v", err)
 	}
 }
+
+func TestParseSVGAcceptsImplicitXMLNamespaceBinding(t *testing.T) {
+	source := `<svg xml:lang="en"><g xml:space="preserve"/></svg>`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected the implicitly declared xml namespace: %v", err)
+	}
+}
