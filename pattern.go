@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"math"
@@ -9,6 +10,8 @@ import (
 	"unicode"
 )
 
+
+var errNestedPatternBuildFailed = errors.New("nested contextual Pattern build failed")
 
 const (
 	maxPatternContextCacheEntries = 64
@@ -515,6 +518,9 @@ func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) colo
 func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RGBA {
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		!bounds.usable() || !target.finite() {
+		if p != nil && p.budget != nil {
+			p.budget.notePatternContextFailure()
+		}
 		return nil
 	}
 	// The fast tile belongs to one render-scoped cache. Resolve that cache
@@ -522,6 +528,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// if this Pattern object is sampled again in a later render operation.
 	cache := p.budget.patternContextCacheForRender()
 	if cache == nil {
+		p.budget.notePatternContextFailure()
 		return nil
 	}
 	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
@@ -534,6 +541,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
 		p.lastContextValid = false
+		p.budget.notePatternContextFailure()
 		return nil
 	}
 	// A definition-level guard is required in addition to cache-key lookup:
@@ -546,6 +554,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// Pattern references a different nested Pattern. Apply the same document
 	// reference-depth limit to the active paint-server build stack.
 	if cache.buildingDefinitions[p.definitionID] || len(cache.buildingDefinitions) >= maxSVGReferenceDepth {
+		p.budget.notePatternContextFailure()
 		return nil
 	}
 	cache.buildingDefinitions[p.definitionID] = true
@@ -564,9 +573,16 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		}
 		base := p.contentStyle
 		useStack := make(map[string]bool)
+		failureGeneration := p.budget.patternContextFailureGeneration
 		for _, child := range p.content {
 			if err := renderNode(dst, child, base, transform, p.gradients, p.patterns, p.ids, useStack, make(map[string]bool), p.budget); err != nil {
 				return err
+			}
+			// Paint sampling reports a failed nested Pattern as transparent.
+			// Without this generation check, renderNode would treat that as a
+			// successful child and publish an incomplete outer tile.
+			if p.budget.patternContextFailureGeneration != failureGeneration {
+				return errNestedPatternBuildFailed
 			}
 		}
 		return nil
@@ -576,6 +592,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
 		p.lastContextValid = false
+		p.budget.notePatternContextFailure()
 		return nil
 	}
 	p.lastContextBounds = bounds
