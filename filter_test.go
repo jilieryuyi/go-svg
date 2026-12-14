@@ -220,6 +220,20 @@ func TestSVGFilterAllowsUseOnlyReferenceCycles(t *testing.T) {
 	}
 }
 
+func TestSVGFilterReferenceValidationSupportsXLinkHref(t *testing.T) {
+	ids := map[string]*svgNode{
+		"source": {
+			name: "g",
+			children: []*svgNode{{name: "use", attrs: map[string]string{"xlink:href": "#shape"}}},
+		},
+		"shape": {name: "rect", attrs: map[string]string{"width": "1", "height": "1"}},
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"xlink:href": "#source"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("xlink:href reference validation error = %v, want success", err)
+	}
+}
+
 func TestSVGFilterUseReferenceDepthAtLimitIsAllowed(t *testing.T) {
 	ids := make(map[string]*svgNode, maxSVGReferenceDepth)
 	for i := 0; i < maxSVGReferenceDepth; i++ {
