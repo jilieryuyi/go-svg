@@ -295,3 +295,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestThreeLevelContextualPatternContentKeepsNestedBoundsIsolated`. Three successive Patterns use mixed `userSpaceOnUse` tile units and `objectBoundingBox` content units; each level paints through the next nested paint server.
 - Pixel assertions cover all three outer tile origins and the transparent remainder at each nested level. This adds depth-three coverage beyond the existing single- and double-level contextual cases.
 - This is a regression fixture only. Its runtime result, nested cache/resource accounting, and reference-renderer equivalence remain unverified until Go 1.27 and the Phase 1 acceptance workflow are run.
+
+
+
+### Nested contextual Pattern build-depth limit (2026-12-14)
+
+- Contextual Pattern construction now applies `maxSVGReferenceDepth` to the active definition-build stack, in addition to rejecting repeated definition IDs. This bounds acyclic chains whose every nested Pattern has a distinct ID.
+- Added `TestContextualPatternBuildDepthIsBounded`: the final permitted nested level must build and release normally; the next level must be rejected without allocation, cache publication, or mutation of ancestor build markers.
+- This is source and regression-test coverage only. Go 1.27 execution and an end-to-end SVG chain comparison remain pending.
