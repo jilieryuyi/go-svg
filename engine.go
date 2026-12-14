@@ -37,6 +37,10 @@ type svgStyle struct {
 	fill color.Color
 	fillRef string
 	strokeRef string
+	contextFill color.Color
+	contextFillRef string
+	contextStroke color.Color
+	contextStrokeRef string
 	currentColor color.Color
 	visibility string
 	stroke color.Color
@@ -531,6 +535,10 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	}
 	if v, ok := property("fill"); ok {
 		switch {
+		case strings.EqualFold(v, "context-fill"):
+			s.fill, s.fillRef = parent.contextFill, parent.contextFillRef
+		case strings.EqualFold(v, "context-stroke"):
+			s.fill, s.fillRef = parent.contextStroke, parent.contextStrokeRef
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.fill, s.fillRef = parent.fill, parent.fillRef
 		case strings.EqualFold(v, "initial"):
@@ -542,6 +550,10 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	}
 	if v, ok := property("stroke"); ok {
 		switch {
+		case strings.EqualFold(v, "context-fill"):
+			s.stroke, s.strokeRef = parent.contextFill, parent.contextFillRef
+		case strings.EqualFold(v, "context-stroke"):
+			s.stroke, s.strokeRef = parent.contextStroke, parent.contextStrokeRef
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
 		case strings.EqualFold(v, "initial"):
