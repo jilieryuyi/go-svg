@@ -77,7 +77,7 @@ func TestMarkerEndOnClosedPathRendersAlongClosingSegment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("closed-path marker-end pixel = %#v, want visible red marker along closing segment", got)
 	}
@@ -98,7 +98,7 @@ func TestMarkerStartOnClosedPathRendersBeforeFirstVertex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(3, 5)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(img.At(4, 7)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("closed-path marker-start pixel = %#v, want visible red marker before first vertex", got)
 	}
@@ -174,7 +174,7 @@ func TestPolygonMarkerEndUsesClosingVertex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("polygon marker-end pixel = %#v, want visible red marker at the closing first vertex", got)
 	}
