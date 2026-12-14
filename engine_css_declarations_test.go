@@ -1,6 +1,9 @@
 package svg2image
 
-import ("strings"; "testing")
+import (
+	"strings"
+	"testing"
+)
 
 func TestCSSDeclarationsIgnoreCommentsWithoutSplittingQuotedContent(t *testing.T) {
 	got := cssDeclarations(`fill:red; /* semicolon ; and colon : are comment text */ stroke:blue; transform:translate(1px, 0px) ! /* priority comment ; */ important; content:"/* keep ; this */"`)
@@ -134,8 +137,8 @@ func TestStripCSSCommentsPreservesEscapedCommentOpener(t *testing.T) {
 }
 
 func TestCSSDeclarationsDoNotStripEscapedImportantMarker(t *testing.T) {
-	got := cssDeclarations(`content:literal\\!important; fill:red`)
-	if got["content"] != `literal\\!important` {
+	got := cssDeclarations(`content:literal\!important; fill:red`)
+	if got["content"] != `literal\!important` {
 		t.Fatalf("content = %q, want escaped exclamation preserved", got["content"])
 	}
 	if got["fill"] != "red" {
