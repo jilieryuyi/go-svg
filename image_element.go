@@ -47,6 +47,10 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// A zero-sized image paints nothing. Return before parsing or decoding its
 	// href so inert elements cannot consume decode time or temporary pixels.
 	if w == 0 || h == 0 { return nil }
+	// Reject NaN before decoding an image that cannot be composited reliably.
+	if math.IsNaN(opacity) {
+		return errors.New("non-finite opacity on SVG image")
+	}
 	href := strings.TrimSpace(n.attrs["href"])
 	if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
 	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget)
@@ -137,9 +141,6 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	}
 	if maxY < boundsMaxY {
 		y1 = int(math.Ceil(maxY))
-	}
-	if math.IsNaN(opacity) {
-		return errors.New("non-finite opacity on SVG image")
 	}
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
