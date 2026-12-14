@@ -336,13 +336,13 @@ func TestConfigureBackgroundRegionClipsToDestinationBounds(t *testing.T) {
 		mode: enableBackgroundNew,
 		available: true,
 		hasRegion: true,
-		region: enableBackgroundRegion{x: -2, y: -2, width: 4, height: 4},
+		region: enableBackgroundRegion{x: -1, y: -1, width: 2, height: 2},
 	}
 	bounds := image.Rect(0, 0, 2, 2)
 	if err := configureBackgroundRegion(frame, identity(), bounds); err != nil {
 		t.Fatalf("configure partially visible region: %v", err)
 	}
-	if got, want := frame.regionDeviceBounds, bounds; got != want {
+	if got, want := frame.regionDeviceBounds, image.Rect(0, 0, 1, 1); got != want {
 		t.Fatalf("clipped device bounds = %v, want %v", got, want)
 	}
 	if !backgroundPixelInRegion(frame, 0, 0) || backgroundPixelInRegion(frame, 1, 1) {
