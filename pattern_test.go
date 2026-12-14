@@ -1397,3 +1397,45 @@ func TestPatternMultipleChildrenOverflowPreservesTileIsolationAndGroupOpacity(t 
 		}
 	}
 }
+
+func TestPatternRotatedContentOverflowIsClippedBeforeTileSampling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<g transform="translate(2 0) rotate(90)">
+					<rect width="2" height="6" fill="red"/>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The 90-degree rotation maps the child to tile-local x=[-4,2),
+	// y=[0,2). Only columns 0-1 of each tile and the first two rows
+	// should be painted; the negative-x overflow must not wrap around.
+	for _, y := range []int{0, 1} {
+		for _, x := range []int{0, 1, 4, 5} {
+			if got := img.RGBAAt(x, y); got.R < 240 || got.A < 240 {
+				t.Fatalf("rotated in-tile content missing at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	for _, y := range []int{0, 1} {
+		for _, x := range []int{2, 3, 6, 7} {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("rotated overflow wrapped into transparent tile columns at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	for _, y := range []int{2, 3} {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("rotated content escaped tile-local vertical bounds at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
