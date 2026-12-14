@@ -49,14 +49,19 @@ func TestPatternFillOpacityAppliesToTile(t *testing.T) {
 	if got.A < 120 || got.A > 136 { t.Fatalf("fill opacity not applied to pattern: %#v", got) }
 }
 
-func TestUnsupportedPatternUnitsDoNotPaint(t *testing.T) {
+func TestDefaultObjectBoundingBoxPatternUsesUserSpaceContent(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
 		<defs><pattern id="p" width="1" height="1"><rect width="1" height="1" fill="red"/></pattern></defs>
 		<rect width="8" height="8" fill="url(#p)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width:8, Height:8})
 	if err != nil { t.Fatal(err) }
-	if got := img.RGBAAt(4,4); got.A != 0 { t.Fatalf("unsupported default objectBoundingBox pattern must not be misinterpreted: %#v", got) }
+	if got := img.RGBAAt(0,0); got.R < 240 || got.A < 240 {
+		t.Fatalf("default mixed-unit pattern content missing at its user-space extent: %#v", got)
+	}
+	if got := img.RGBAAt(4,4); got.A != 0 {
+		t.Fatalf("user-space pattern content unexpectedly scaled with object bounds: %#v", got)
+	}
 }
 
 func TestPatternPaintCanBeUsedForStroke(t *testing.T) {
