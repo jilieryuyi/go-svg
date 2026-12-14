@@ -1509,3 +1509,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - This phase is structural only: it must not allocate or capture backdrop pixels, change compositing boundaries, or enable `BackgroundImage` / `BackgroundAlpha`.
 - Acceptance requires scope restoration on early errors and nested traversal, while preserving existing opacity, ClipPath, Mask, viewport, and Filter behavior.
 - Phase C is reserved for the shared foreground/backdrop compositing boundary and lazy filter-input materialization. Background inputs remain unsupported until that work and its acceptance matrix are complete.
+
+### Background-input Phase B implementation progress (2026-12-15)
+
+- Added a pure computed-value resolver: an absent declaration evaluates to the initial `accumulate`, while explicit `inherit` copies the parent's computed value. Added focused fixtures for both parent modes, explicit `new`, and invalid declarations.
+- Added structural background-scope push/pop support. Frames retain parent links and region metadata, propagate an active ancestor's availability through `accumulate`, and restore the exact prior pointer through a deferred cleanup closure. No backdrop pixels are allocated.
+- Added scope tests for nested restoration, inherited availability, zero-area regions, and the invariant that Phase B does not allocate a background surface.
+- Remaining: integrate the scope lifecycle exactly once per container traversal (including wrapper/clone paths), add nested/sibling renderer-level coverage, and verify no behavior changes to opacity, ClipPath, Mask, nested SVG viewport, and Filter paths. Do not enable BackgroundImage/BackgroundAlpha.
+- Runtime test status: not executed in this environment; no test-pass claim is made.
