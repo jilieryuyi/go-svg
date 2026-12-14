@@ -830,3 +830,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The regression checks transactional destination behavior, exact restoration to the caller's pre-existing pixel-budget reservation, preservation of the caller Background context and backdrop pixels, and complete Mask/Filter/reference-scope unwind.
 - After releasing the synthetic reservation, the same nested Mask graph and renderer state are retried; successful output and zero remaining temporary pixels are asserted.
 - Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG renderer comparison remain pending.
+
+
+### C3 repeated nested Mask budget failures and successful renders (2026-12-15)
+
+- Extended `background_nested_mask_surface_budget_failure_retry_test.go` to repeat the forced inner-Mask second-Surface allocation failure four times under the same synthetic reservation. Every attempt must restore the exact pre-render pixel-budget baseline and unwind all reference stacks without changing the caller Background context or backdrop.
+- After capacity recovery, the same nested graph is rendered four times into fresh destinations. Each output must match the first successful render byte-for-byte, with zero retained temporary pixels and empty recursion stacks after every pass.
+- Runtime execution remains pending; this is a source-level regression assertion only.
