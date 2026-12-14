@@ -204,7 +204,7 @@ func TestDecodeCSSPropertyNameRejectsInvalidUTF8(t *testing.T) {
 }
 
 func TestDecodeCSSPropertyNameAllowsEscapedWhitespaceCodePoint(t *testing.T) {
-	got, ok := decodeCSSPropertyName(`f\\20 oo`)
+	got, ok := decodeCSSPropertyName(`f\20 oo`)
 	if !ok || got != "f oo" {
 		t.Fatalf("decodeCSSPropertyName with escaped space = %q, %v; want escaped space preserved", got, ok)
 	}
