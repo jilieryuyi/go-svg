@@ -1831,9 +1831,23 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-			x,y,w,h=-0.1*(bounds.maxX-bounds.minX),-0.1*(bounds.maxY-bounds.minY),1.2*(bounds.maxX-bounds.minX),1.2*(bounds.maxY-bounds.minY)
+			// The default region is expressed in the active user-space
+			// viewport, not in the painted target's object bounds.
+			x,y,w,h=-0.1*budget.viewportWidth,-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
 		}
-		coord:=func(key string, fallback float64) float64 { raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}; if strings.HasSuffix(raw,"%") {fraction:=number(strings.TrimSuffix(raw,"%"),fallback*100)/100; if maskUnits=="userSpaceOnUse" {if key=="x"||key=="width" {return fraction*(bounds.maxX-bounds.minX)};return fraction*(bounds.maxY-bounds.minY)}; return fraction}; return number(raw,fallback) }
+		coord:=func(key string, fallback float64) float64 {
+			raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}
+			if strings.HasSuffix(raw,"%") {
+				fraction:=number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),math.NaN())/100
+				if !finiteMatrixValue(fraction) {return fallback}
+				if maskUnits=="userSpaceOnUse" {
+					if key=="x"||key=="width" {return fraction*budget.viewportWidth}
+					return fraction*budget.viewportHeight
+				}
+				return fraction
+			}
+			return number(raw,fallback)
+		}
 		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}
 		regionMatrix,err=multiplyFiniteMatrices(regionMatrix,matrix{a:w,d:h,e:x,f:y});if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
