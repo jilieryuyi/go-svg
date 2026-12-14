@@ -608,3 +608,57 @@ func TestPatternContentTransformForRasterRejectsEmptyRasterAndOverflow(t *testin
 		t.Fatal("overflowing object-bounds transform accepted")
 	}
 }
+
+
+func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 32, viewportHeight: 24,
+		usedPixels: maxTemporarySurfacePixels - 8,
+	}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "affine-retry",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "0.5", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 2, minY: 3, maxX: 10, maxY: 7, valid: true}
+	target := matrix{a: 1, b: 0.25, c: 0.5, d: 1, e: 6, f: 9}
+
+	if tile := pattern.contextualTile(bounds, target); tile != nil {
+		t.Fatal("affine contextual tile exceeding the temporary pixel budget was accepted")
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("budget after rejected affine allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0 {
+		t.Fatalf("failed affine build left published cache state: %#v", cache)
+	}
+	if pattern.lastContextValid || pattern.lastContextTile != nil {
+		t.Fatal("failed affine build was memoized as a completed contextual tile")
+	}
+
+	// Release the competing temporary surface, then retry with exactly the
+	// same target bounds and affine matrix in the same render scope.
+	budget.usedPixels = 0
+	tile := pattern.contextualTile(bounds, target)
+	if tile == nil {
+		t.Fatal("same affine target could not be retried after budget became available")
+	}
+	if got := tile.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("retried affine tile has unexpected content at origin: %#v", got)
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || cache.pixels != 16 || len(cache.releases) != 1 {
+		t.Fatalf("successful affine retry was not published exactly once: %#v", cache)
+	}
+	if !pattern.lastContextValid || pattern.lastContextTile != tile {
+		t.Fatal("successful affine retry did not publish its fast-path context")
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("closing affine retry cache leaked %d temporary pixels", budget.usedPixels)
+	}
+}
