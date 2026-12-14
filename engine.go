@@ -586,6 +586,69 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 	return declaration[:colon], declaration[colon+1:], true
 }
 
+// stripCSSImportantDeclaration removes a trailing top-level !important flag.
+// Text inside strings and nested functions is never treated as priority syntax.
+func stripCSSImportantDeclaration(raw string) (string, bool) {
+	value := strings.TrimSpace(raw)
+	end := len(value)
+	startImportant := end
+	for startImportant > 0 && isCSSSpace(value[startImportant-1]) {
+		startImportant--
+	}
+	wordStart := startImportant
+	for wordStart > 0 && isCSSIdentByte(value[wordStart-1]) {
+		wordStart--
+	}
+	if !strings.EqualFold(value[wordStart:startImportant], "important") {
+		return value, false
+	}
+	bangEnd := wordStart
+	for bangEnd > 0 && isCSSSpace(value[bangEnd-1]) {
+		bangEnd--
+	}
+	if bangEnd == 0 || value[bangEnd-1] != '!' {
+		return value, false
+	}
+	bang := bangEnd - 1
+
+	depth := 0
+	var quote byte
+	escaped := false
+	for i := 0; i < bang; i++ {
+		ch := value[i]
+		if quote != 0 {
+			if escaped {
+				escaped = false
+			} else if ch == '\\' {
+				escaped = true
+			} else if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch ch {
+		case '\'', '"':
+			quote = ch
+		case '(', '[':
+			depth++
+		case ')', ']':
+			if depth > 0 { depth-- }
+		}
+	}
+	if quote != 0 || depth != 0 {
+		return value, false
+	}
+	return strings.TrimSpace(value[:bang]), true
+}
+
+func isCSSSpace(ch byte) bool {
+	return ch == ' ' || ch == '\\t' || ch == '\\n' || ch == '\\r' || ch == '\\f'
+}
+
+func isCSSIdentByte(ch byte) bool {
+	return ch == '-' || ch == '_' || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch >= 0x80
+}
+
 // cssDeclarations resolves duplicate inline declarations using CSS's
 // important priority first and source order second.
 func cssDeclarations(raw string) map[string]string {
@@ -597,19 +660,7 @@ func cssDeclarations(raw string) map[string]string {
 		if !ok { continue }
 		key := strings.ToLower(strings.TrimSpace(property))
 		if key == "" { continue }
-		value := strings.TrimSpace(rawValue)
-		lower := strings.ToLower(value)
-		isImportant := strings.HasSuffix(lower, "!important")
-		if isImportant {
-			value = strings.TrimSpace(value[:len(value)-len("!important")])
-		} else {
-			fields := strings.Fields(value)
-			if len(fields) >= 2 && strings.EqualFold(fields[len(fields)-1], "important") && fields[len(fields)-2] == "!" {
-				isImportant = true
-				idx := strings.LastIndex(value, "!")
-				value = strings.TrimSpace(value[:idx])
-			}
-		}
+		value, isImportant := stripCSSImportantDeclaration(rawValue)
 		if important[key] && !isImportant { continue }
 		values[key] = value
 		important[key] = isImportant
