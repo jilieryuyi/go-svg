@@ -598,3 +598,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Custom properties continue to preserve their complete case-sensitive spelling.
 - Added decoder and declaration-map regressions covering mixed ASCII/non-ASCII names and distinct non-ASCII case variants.
 - This remains bounded inline declaration support, not a general CSS tokenizer or stylesheet cascade. Go test/vet execution remains outstanding.
+
+
+### CSS identifier start and ASCII folding correctness (2026-12-14)
+
+- Ordinary property-name normalization now folds ASCII letters only. Non-ASCII code points are preserved, avoiding Unicode case-fold collisions that CSS property-name matching does not define.
+- Added the CSS identifier-start lookahead before escape decoding: a lone hyphen and a hyphen followed by an unescaped digit are rejected, while double-hyphen names and valid escaped starts remain accepted.
+- Added direct decoder and declaration-map regressions for ASCII/non-ASCII case behavior and identifier-start boundaries.
+- The parser remains a bounded inline-style subset. Full CSS Syntax tokenization, custom-property substitution, and stylesheet cascade are not claimed; Go tests and vet remain unexecuted.
