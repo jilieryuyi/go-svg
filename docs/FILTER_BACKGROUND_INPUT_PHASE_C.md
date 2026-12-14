@@ -868,3 +868,13 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The budget allows SourceGraphic, the additional nested 8x8 contextual Pattern tile, and BackgroundAlpha to be allocated, then rejects the Filter primitive output. The initial failure therefore leaves a completed nested Pattern tile available for later attempts.
 - Repeated failures and the successful retry assert that both the original backdrop tile and nested-target tile retain their cache keys and exact tile identities; render close must release both.
 - Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 contextual Pattern cache isolation across mutable Background snapshots (2026-12-15)
+
+- Added `backgroundContext.generation`; it advances when a new Background surface is seeded or created and whenever a completed layer is accumulated into the active Background surface.
+- Extended `patternContextKey` with the active nearest available Background frame identity and its generation. Identical geometry under distinct Background scopes, or after the same scope's pixels change, now produces a distinct contextual tile.
+- Updated `svgPattern`'s last-context fast path to compare the Background frame and generation as well, preventing it from bypassing the full cache-key isolation.
+- Added tests for key isolation across Background frame identities and generation changes, unavailable nearest scopes, and fast-cache invalidation after backdrop accumulation.
+- Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: add end-to-end Pattern-content Filter coverage across sequential backdrop updates, then audit generation behavior through nested viewport/scope restoration and failure/retry paths.
