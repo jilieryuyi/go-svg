@@ -894,3 +894,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The same Pattern target is rendered after the backdrop changes from translucent to opaque; the output is compared with a no-mutation control to exercise BackgroundAlpha snapshot refresh through Pattern-content rendering.
 - Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: verify nested viewport restoration and budget-failure retry for Pattern-content BackgroundImage/Alpha filters, then audit cache and temporary-surface release.
+
+
+### C3 contextual Pattern cache restoration across nested Background scopes (2026-12-15)
+
+- Added `TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope` to cover outer frame → nested frame → restored outer frame transitions.
+- The test asserts nested scope isolation, reuse of the original outer tile after restoration, invalidation after a subsequent outer-scope Background accumulation, and release of all cache reservations on close.
+- Audited the known Background surface mutation points: lazy surface creation and seed initialization advance the frame generation, while completed foreground accumulation advances it after compositing. No additional direct mutation site was identified in the inspected Background input and surface code.
+- Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: exercise Pattern-content BackgroundImage/Alpha through nested viewport rendering and temporary-surface failure/retry.
