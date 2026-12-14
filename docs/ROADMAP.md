@@ -33,8 +33,9 @@ Remaining work:
 
 - Support `patternContentUnits="objectBoundingBox"` independently of `patternUnits`, including mixed coordinate modes; do not silently approximate unsupported combinations.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
-- Tighten `preserveAspectRatio` parsing: reject dangling `defer`, extra tokens, unsupported alignment modes, and a meet/slice token paired with `none`; cover valid and invalid forms with focused regression tests.
-- Validate Pattern x/y/width/height syntax strictly before tile allocation: reject malformed numeric suffixes, incomplete exponents, non-finite values, invalid coordinate-system units, and percentages without a supported viewport basis. Valid physical lengths in user space and number/percentage values in objectBoundingBox are covered by parser tests.
+- Resolve `userSpaceOnUse` percentage coordinates against the correct viewport basis; the current strict parser deliberately rejects them because viewport dimensions are not yet threaded into Pattern construction.
+- Implement mixed `patternUnits` / `patternContentUnits` with target-contextual content rendering. Preserve the shared-tile path for matching coordinate modes and budget any target-specific intermediate surfaces.
+- Add regression coverage for one pattern shared by targets with different bounding boxes, nested transforms, non-square targets, clipping at tile edges, and zero-sized geometry.
 - Add specification-derived coverage for opacity composition, clipping, percentages, transformed targets, inherited `viewBox` / `preserveAspectRatio`, and invalid or over-budget references.
 - Review reference-resolution error semantics so malformed definitions are distinguishable from unsupported combinations where the public behavior permits it.
 
