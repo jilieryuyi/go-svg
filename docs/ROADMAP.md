@@ -511,3 +511,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternPaintInMarkerRespectsMarkerViewBoxTransform` in `pattern_marker_viewbox_test.go` to cover Pattern sampling inside marker geometry after non-uniform marker viewBox mapping, including viewport clipping. Execution remains pending.
+
+
+- Added `TestPatternTransformComposesWithTransformedMarkerPlacement` in `pattern_marker_transform_test.go` to exercise Pattern `patternTransform` together with a transformed referencing path and its resulting marker placement. Execution remains pending.
