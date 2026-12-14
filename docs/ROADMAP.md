@@ -987,3 +987,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added an end-to-end `feMerge` regression combining two disjoint named `feFlood` results. Pixel assertions verify both source subregions survive and pixels outside their union are transparent.
 
 - Added an end-to-end `feMerge` regression combining an implicit-current `feMergeNode` with an explicitly named input. Pixel assertions verify both disjoint subregions survive the merge and output outside their union remains transparent.
+
+- Added an end-to-end `feDisplacementMap` regression with an omitted `in` and a separately bounded named `in2` map. With zero displacement, the source pixels remain unchanged and the disjoint map-only subregion contributes no output pixels; the test guards the two-input default-region union path.
