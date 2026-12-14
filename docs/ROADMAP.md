@@ -347,3 +347,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added focused Pattern `href` regression coverage for `viewBox` and `preserveAspectRatio`: base inheritance across references plus nearest-definition overrides in a multi-level chain. This is test-only because the current resolver already implements the template-attribute inheritance. Execution remains pending Go 1.27; Pattern acceptance is still open.
+
+
+- Added a combined integration regression for contextual/mixed-coordinate Pattern + offset Filter + objectBoundingBox ClipPath + userSpaceOnUse alpha Mask. It checks the expected pixel intersection and surrounding transparency. Run remains pending Go 1.27; acceptance is still open.
