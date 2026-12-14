@@ -29,6 +29,79 @@ const (
 	maxCSSNestingDepth = 256
 )
 
+// enableBackgroundMode models the SVG 1.1 enable-background property.
+// The property is deprecated by Filter Effects Level 1, but is parsed here
+// for the renderer's explicit SVG 1.1 BackgroundImage compatibility path.
+type enableBackgroundMode uint8
+
+const (
+	enableBackgroundAccumulate enableBackgroundMode = iota
+	enableBackgroundNew
+	enableBackgroundInherit
+)
+
+type enableBackgroundRegion struct {
+	x, y, width, height float64
+}
+
+type enableBackground struct {
+	mode enableBackgroundMode
+	region enableBackgroundRegion
+	hasRegion bool
+}
+
+// parseEnableBackground parses the SVG 1.1 value grammar. The property is
+// non-inherited; the explicit "inherit" keyword is retained for the caller
+// to resolve against the parent computed value.
+func parseEnableBackground(raw string) (enableBackground, error) {
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if value == "" || value == "accumulate" {
+		return enableBackground{mode: enableBackgroundAccumulate}, nil
+	}
+	if value == "inherit" {
+		return enableBackground{mode: enableBackgroundInherit}, nil
+	}
+	fields := strings.Fields(strings.ReplaceAll(value, ",", " "))
+	if len(fields) == 0 || fields[0] != "new" {
+		return enableBackground{}, fmt.Errorf("invalid SVG enable-background value %q", raw)
+	}
+	result := enableBackground{mode: enableBackgroundNew}
+	if len(fields) == 1 {
+		return result, nil
+	}
+	if len(fields) != 5 {
+		return enableBackground{}, fmt.Errorf("SVG enable-background new region requires four numbers")
+	}
+	values := [4]float64{}
+	for i, field := range fields[1:] {
+		parsed, err := strconv.ParseFloat(field, 64)
+		if err != nil || !finiteMatrixValue(parsed) {
+			return enableBackground{}, fmt.Errorf("invalid SVG enable-background region coordinate %q", field)
+		}
+		values[i] = parsed
+	}
+	if values[2] < 0 || values[3] < 0 {
+		return enableBackground{}, fmt.Errorf("SVG enable-background region width and height must not be negative")
+	}
+	result.region = enableBackgroundRegion{x: values[0], y: values[1], width: values[2], height: values[3]}
+	result.hasRegion = true
+	return result, nil
+}
+
+// backgroundContext is a renderer-owned scope frame. Its surfaces are
+// populated only by the later accumulation-boundary implementation; keeping
+// the scope separate from the immediate destination prevents accidental
+// SourceGraphic/destination aliasing.
+type backgroundContext struct {
+	parent *backgroundContext
+	mode enableBackgroundMode
+	region enableBackgroundRegion
+	hasRegion bool
+	surface *image.RGBA
+	release func()
+	available bool
+}
+
 type svgNode struct {
 	name string
 	attrs map[string]string
@@ -1685,6 +1758,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 }
 
 type temporarySurfaceBudget struct {
+	background *backgroundContext
 	usedPixels int64
 	maskStack map[string]bool
 	filterStack map[string]bool
