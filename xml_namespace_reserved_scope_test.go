@@ -61,3 +61,33 @@ func TestParseSVGAcceptsImplicitXMLNamespaceBinding(t *testing.T) {
 		t.Fatalf("parseSVG() rejected the implicitly declared xml namespace: %v", err)
 	}
 }
+func TestParseSVGAllowsDefaultNamespaceUndeclarationInNestedScope(t *testing.T) {
+	source := "<svg xmlns=\"http://www.w3.org/2000/svg\"><g xmlns=\"\"><foreign/></g><rect/></svg>"
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected default namespace undeclaration: %v", err)
+	}
+	if got := root.children[0].name; got != "{http://www.w3.org/2000/svg}g" {
+		t.Fatalf("nested g name = %q, want SVG expanded name", got)
+	}
+	if got := root.children[0].children[0].name; got != "foreign" {
+		t.Fatalf("unqualified child name = %q, want foreign", got)
+	}
+	if got := root.children[1].name; got != "{http://www.w3.org/2000/svg}rect" {
+		t.Fatalf("sibling rect name = %q, want SVG expanded name", got)
+	}
+}
+
+func TestParseSVGRejectsReservedNamespaceURIOnDefaultDeclaration(t *testing.T) {
+	tests := []string{
+		"<svg xmlns=\"http://www.w3.org/XML/1998/namespace\"/>",
+		"<svg xmlns=\"http://www.w3.org/2000/xmlns/\"/>",
+	}
+	for _, source := range tests {
+		t.Run(source, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(source)); err == nil {
+				t.Fatalf("parseSVG() accepted reserved namespace URI as default namespace: %s", source)
+			}
+		})
+	}
+}
