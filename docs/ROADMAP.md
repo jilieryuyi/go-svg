@@ -1593,3 +1593,4 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 nested-filter integration coverage: a filtered group reads `BackgroundImage` inside a multi-primitive filter and publishes its completed output for an ancestor backdrop consumer. Runtime execution remains pending.
 - C3 now includes nested group-filter coverage for both `BackgroundImage` (multi-primitive blend) and `BackgroundAlpha` (ancestor alpha masks the filtered group source). These regressions are authored but not runtime-verified.
 - C3 combined-compositor coverage added for Filter + Mask + ClipPath on one painted element; the ancestor backdrop consumer checks that only the mask/clip intersection is published. Test execution remains pending.
+- C3 chained-filter coverage added: `feComposite` reads `BackgroundAlpha`, then `feBlend` reads `BackgroundImage` with the named intermediate result. Test execution remains pending.
