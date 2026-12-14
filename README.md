@@ -44,11 +44,13 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 The staged implementation plan, current phase status, CI release gates, and
 acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md).
-The active feature phase is completing Pattern paint-server coordinate
-systems, `viewBox` mapping, and local `href` inheritance. GitHub Actions runner
-allocation is temporarily waived as a development prerequisite; focused
-regression tests remain required, and local `go test ./...` / `go vet ./...`
-results must be reported only when actually executed.
+Pattern implementation and regression inventory are substantially complete,
+but formal acceptance remains pending the local and reference-renderer gates
+in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions
+runner allocation is temporarily waived as a development prerequisite; this
+is not a passing CI result. The next planned phase is Text layout and font
+abstraction, gated on Pattern acceptance and specified in
+[docs/TEXT_LAYOUT_PLAN.md](docs/TEXT_LAYOUT_PLAN.md).
 
 ## SVG markers
 
