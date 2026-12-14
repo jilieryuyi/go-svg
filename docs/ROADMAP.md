@@ -1182,3 +1182,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add tests proving explicit primitive subregions clip multi-input unions, including partially intersecting and zero-area output regions.
 3. Audit whether an empty `in2` result is consistently handled by all three pixel operations, not just by the region resolver.
 4. Continue the built-in input audit: decide whether unsupported `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint` should receive implementations or clearer deterministic errors; remove unreachable special-case code if it remains misleading.
+
+
+### Partial explicit regions for multi-input primitives (2026-12-15)
+
+- Added `filter_multi_input_partial_region_render_test.go` with end-to-end pixel regressions for `feBlend` and arithmetic `feComposite`.
+- Both fixtures omit `in`, reference a disjoint named `in2`, and explicitly override only primitive `x`. The expected output proves that the explicit x clips the previously computed input-region union while omitted y/width/height continue to derive from that union.
+- The assertions check the surviving current-input pixels and require transparency everywhere outside the resulting primitive subregion. This covers the interaction between two-input default-region union and per-component explicit overrides at the rendered-pixel level.
+- The test was committed directly to `main`; it has not yet been executed. No production behavior change is claimed.
+
+#### Next focused increment
+
+1. Add end-to-end empty named `in2` cases for `feBlend`, `feComposite`, and `feDisplacementMap`; verify the current input remains intact and the empty map/input does not widen output or introduce pixels.
+2. Add explicit zero-area partial-region coverage for a multi-input primitive, ensuring a zero width or height remains empty after input-union defaults are resolved.
+3. Reconcile the input-region helper and actual pixel operators for empty and disjoint inputs, including transparent-but-non-empty map surfaces; change production code only if a concrete mismatch is demonstrated.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` from a complete checkout when available. The current environment has a Go toolchain but no repository checkout, so these checks remain unrun; GitHub Actions runner allocation remains temporarily waived.
