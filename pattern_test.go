@@ -1036,3 +1036,31 @@ func TestPatternFillComposesWithClipPathAndGroupOpacity(t *testing.T) {
 		t.Fatalf("Pattern painted outside the clipped group: %#v", outsideGeometry)
 	}
 }
+
+func TestPatternFillComposesWithAlphaMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<mask id="left" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="12" height="8">
+				<rect width="6" height="8" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="12" height="8" fill="url(#p)" mask="url(#left)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	inside := img.RGBAAt(2, 3)
+	outside := img.RGBAAt(8, 3)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("Pattern fill inside alpha mask should remain opaque red: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("alpha mask should hide Pattern fill outside its region: %#v", outside)
+	}
+}
