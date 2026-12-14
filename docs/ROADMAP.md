@@ -1622,3 +1622,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C4 repeated-input optimization: `filter.go` now lazily materializes and reuses one BackgroundAlpha surface for all primitive lookups within a single filter evaluation; its release remains tied to the filter invocation. Added `background_alpha_filter_graph_test.go` for two sequential composites consuming the same input. Runtime verification and error-path budget validation remain pending.
+
+
+- C4 cache-budget regression: added `background_alpha_filter_budget_reuse_test.go`. Two filter primitives consume BackgroundAlpha while the temporary-pixel budget permits only one alpha snapshot plus both outputs; successful evaluation demonstrates per-filter reuse, and the test checks full budget restoration afterward. Runtime verification remains pending.
+- Follow-up: add combined nested SVG rotation/shear and explicit background-region coverage; then run focused/full tests, `go vet`, and SVG 1.1/reference-renderer comparison.
