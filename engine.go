@@ -1185,6 +1185,23 @@ func (b *floatBounds) addPoint(x,y float64) {
 	if !b.valid { b.minX,b.maxX,b.minY,b.maxY=x,x,y,y;b.valid=true;return }
 	b.minX=math.Min(b.minX,x);b.maxX=math.Max(b.maxX,x);b.minY=math.Min(b.minY,y);b.maxY=math.Max(b.maxY,y)
 }
+
+// geometryFloatBounds returns exact, unrounded bounds for local geometry.
+// Non-finite vertices invalidate the whole result rather than changing shape.
+func geometryFloatBounds(paths [][]pathPoint) (floatBounds, bool) {
+	var bounds floatBounds
+	found := false
+	for _, path := range paths {
+		for _, point := range path {
+			if !finiteMatrixValue(point.x) || !finiteMatrixValue(point.y) {
+				return floatBounds{}, false
+			}
+			bounds.addPoint(point.x, point.y)
+			found = true
+		}
+	}
+	return bounds, found && bounds.valid
+}
 func (b *floatBounds) addBoundsChecked(other floatBounds, m matrix) error {
 	if !other.valid {
 		return nil
