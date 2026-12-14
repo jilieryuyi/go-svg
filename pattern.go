@@ -717,20 +717,15 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	return result, result.finite()
 }
 
-func patternContentBaseStyle(node *svgNode) svgStyle {
-	base := svgStyle{
-		fill: color.Black, currentColor: color.Black, visibility: "visible",
-		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
-		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
-	}
-	style := styleFor(node, base)
-	// Pattern opacity is applied once to the completed paint server, not
-	// inherited by each child as an element opacity.
+func patternContentBaseStyle(node *svgNode, inherited svgStyle) svgStyle {
+	style := styleFor(node, inherited)
+	// Opacity is not inherited. Pattern opacity is applied once to the
+	// completed paint server, not to each child as an element opacity.
 	style.opacity = 1
 	return style
 }
 
-func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
+func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget, inheritedStyle svgStyle) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
 	}
@@ -796,7 +791,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
 		units: units, contentUnits: contentUnits, transform: identity(), opacity: parseOpacity(node.attrs["opacity"], 1), tile: tile,
-		contextual: contextual, content: node.children, contentStyle: patternContentBaseStyle(node),
+		contextual: contextual, content: node.children, contentStyle: patternContentBaseStyle(node, inheritedStyle),
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
 		dynamicViewportCoordinates: dynamicViewportCoordinates,
 		rawX: node.attrs["x"], rawY: node.attrs["y"],
@@ -849,22 +844,32 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
 	definitions := make(map[string]*svgNode)
+	inheritedStyles := make(map[string]svgStyle)
 	var definitionOrder []string
-	var collect func(*svgNode)
-	collect = func(n *svgNode) {
+	var collect func(*svgNode, svgStyle)
+	collect = func(n *svgNode, inherited svgStyle) {
 		if n.name == "pattern" {
 			if id := n.attrs["id"]; id != "" {
 				if definitions[id] == nil {
 					definitionOrder = append(definitionOrder, id)
 				}
 				definitions[id] = n
+				inheritedStyles[id] = inherited
 			}
 		}
+		childStyle := styleFor(n, inherited)
+		// Opacity is a group effect and is not inherited by descendants.
+		childStyle.opacity = 1
 		for _, child := range n.children {
-			collect(child)
+			collect(child, childStyle)
 		}
 	}
-	collect(root)
+	baseStyle := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	collect(root, baseStyle)
 
 	const maxPatterns = 64
 	const maxAggregatePixels = 4 << 20
@@ -939,7 +944,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if pixels > maxAggregatePixels-aggregatePixels {
 			return nil
 		}
-		pattern, release := buildPatternTile(resolved, gradients, patterns, ids, budget)
+		pattern, release := buildPatternTile(resolved, gradients, patterns, ids, budget, inheritedStyles[id])
 		if pattern == nil {
 			return nil
 		}
