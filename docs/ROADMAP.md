@@ -1290,3 +1290,19 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 3. Inspect all primitive-local temporary allocations for symmetric release on both allocation and post-allocation error paths; production changes require a demonstrated leak.
 4. Execute focused Filter cleanup tests and the full Go test/vet suite from a complete checkout. Keep CI runner allocation failures waived as requested, without altering workflow configuration.
 5. Once cleanup and transformed-region tests run successfully, resume the built-in filter input support audit and compare the completed Filter subset against an independent SVG renderer.
+
+
+### Nested Filter failure cleanup and retry (2026-12-15)
+
+- Added `filter_nested_failure_retry_cleanup_test.go`.
+- The outer filter renders an internal `feImage` fragment whose target invokes a second Filter. The temporary-pixel budget permits the outer image surface and the first inner primitive, but forces the next inner primitive allocation to fail.
+- The test asserts the nested error propagates as `ErrTemporaryPixelLimit`, every active Filter reference is removed from `budget.filterStack`, and both outer and inner temporary surface reservations return to the original budget baseline.
+- It then reduces the inner filter to one primitive and retries the same outer filter reference with the same budget. Successful output and an empty recursion stack are required.
+- This extends the previous single-filter retry test to a genuinely nested render path. The test is committed to `main`, but cannot be marked passing until executed from a complete checkout.
+
+#### Next focused increment
+
+1. Audit nested `feImage` render errors for the paired cleanup of the `useStack` reference and the allocated output surface; current code performs explicit cleanup and should receive a failure-path regression.
+2. Add a repeated-call case with distinct outer filter IDs sharing one budget, ensuring no stale recursion entries survive between calls.
+3. Obtain a complete checkout and execute the new single- and nested-filter retry tests, then all existing Filter cleanup and transformed-region tests. This environment has Go installed but cannot resolve GitHub for a clone, so runtime validation remains blocked by checkout availability rather than by CI.
+4. Only after runtime validation, continue the built-in filter input audit and independent-renderer comparisons. Keep the requested GitHub Actions runner waiver and do not modify CI configuration.
