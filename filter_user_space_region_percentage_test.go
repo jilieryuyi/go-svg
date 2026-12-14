@@ -18,14 +18,17 @@ func TestSVGFilterUserSpacePercentagesUseViewportExtentsWithoutOrigin(t *testing
 		},
 	}
 
+	// A non-zero viewBox minimum is represented by the viewport
+	// transform. The percentage result itself must not add that minimum.
+	viewBoxTransform := matrix{a: 1, d: 1, e: -10, f: -20}
 	got, err := svgFilterRegion(
-		image.Rect(0, 0, 100, 80), target, filter, identity(),
+		image.Rect(0, 0, 100, 80), target, filter, viewBoxTransform,
 		nil, 100, 80,
 	)
 	if err != nil {
 		t.Fatalf("svgFilterRegion() failed: %v", err)
 	}
-	want := image.Rect(50, 20, 70, 40)
+	want := image.Rect(40, 0, 60, 20)
 	if got != want {
 		t.Fatalf("filter region = %v, want %v", got, want)
 	}
