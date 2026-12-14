@@ -707,3 +707,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added outward integer rounding and clipping coverage, including partially off-canvas geometry.
 - Added rejection cases for invalid bounds, non-finite transforms, empty clips, and targets fully outside the active clip.
 - These tests exercise source-level geometry contracts only; runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 contextual Pattern cache bounds-mismatch isolation (2026-12-15)
+
+- Added `pattern_context_cache_bounds_test.go` to verify that a cache hit whose key matches but raster bounds differ is rejected safely.
+- The regression test asserts the replacement builder is never called, the original immutable tile and its pixels remain intact, entry/pixel/release accounting does not change, and the original bounds still reuse the original tile.
+- Cache close must release the retained reservation after the rejected mismatch. Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
