@@ -425,3 +425,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Pattern clipping follow-up: added default and explicit-hidden overflow render fixtures. SVG 2 specifies hidden overflow by default and leaves visible overflow undefined, so the tests deliberately avoid prescribing visible-overflow behavior. Go runtime and browser comparison remain pending; Phase 1 stays open.
 
 - Pattern coordinate-system follow-up: added a render fixture confirming `viewBox` overrides `patternContentUnits="objectBoundingBox"`, as required by SVG 2. Source implementation already selects the viewBox content transform; the new regression case guards against future content-unit scaling leaks. Runtime and independent browser verification remain pending.
+
+- Added an end-to-end pixel fixture for `patternTransform` combined with `patternUnits="objectBoundingBox"` and `patternContentUnits="objectBoundingBox"`. Next verify additional scale/rotation/skew cases and compare transform order with an independent SVG renderer; runtime execution is still pending.
