@@ -229,3 +229,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added a cache lifecycle regression with one completed Pattern tile followed by an independent contextual tile build failure.
 - The test verifies the failed build releases only its own temporary pixel reservation, does not evict or mutate the already-published tile, remains retryable under the same key, and that final cache close releases both successful allocations.
 - The test is committed but has not been executed in this environment.
+
+
+### Definition-level contextual recursion guard across target bounds (2026-12-14)
+
+- Added a focused regression that simulates an outer contextual Pattern definition build and attempts a nested lookup of the same definition using different object bounds.
+- Verifies the definition-level guard rejects the nested lookup even when the exact context key differs, preserves the outer invocation's guard marker, allocates/publishes no partial tile, and allows a valid build after the outer invocation unwinds.
+- The test is committed but has not been executed in this environment.
