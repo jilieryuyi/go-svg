@@ -72,6 +72,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | BackgroundAlpha region plus post-filter clip | `background_alpha_filter_clip_region_composition_test.go` | SVG-level fixture separates the explicit backdrop-input region from final clip coverage and checks the earlier sibling backdrop in all excluded areas; runtime execution pending. |
 | BackgroundAlpha region plus post-filter alpha Mask | `background_alpha_filter_mask_region_composition_test.go` | SVG-level fixture separates the explicit backdrop-input region from independent user-space alpha Mask coverage and checks prior backdrop pixels in all excluded areas; runtime execution pending. |
 | BackgroundImage region plus post-filter alpha Mask | `background_image_filter_mask_region_composition_test.go` | SVG-level fixture exercises full-color BackgroundImage blending inside the explicit region and independent user-space alpha Mask coverage; checks intersection color/alpha and prior backdrop outside; runtime execution pending. |
+| BackgroundAlpha + BackgroundImage with post-filter Mask and ClipPath | `background_inputs_filter_mask_clip_composition_test.go` | One SVG fixture combines both backdrop inputs with independently bounded user-space Mask and ClipPath; samples the intersection and excluded coverage classes; runtime execution pending. |
 | Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
 | Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
@@ -113,3 +114,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_image_filter_mask_region_composition_test.go` with `TestBackgroundImageFilterRegionAndPostFilterMaskComposeIndependently`.
 - The Filter blends SourceGraphic with BackgroundImage using multiply inside an explicit 4x4 backdrop region. A separate user-space alpha Mask admits only a 2x4 strip.
 - The intersection asserts the blended pixel's color and alpha; background-only, mask-only, and outside-both samples assert the original half-alpha red backdrop. This is source-level evidence only; focused runtime tests and independent-renderer parity remain pending.
+
+
+### Combined BackgroundAlpha / BackgroundImage, Mask, and ClipPath composition (2026-12-15)
+
+- Added `background_inputs_filter_mask_clip_composition_test.go` with `TestBackgroundInputsFilterRegionMaskAndClipComposeIndependently`.
+- The Filter graph first gates SourceGraphic with BackgroundAlpha, then blends with BackgroundImage. An explicit 4x4 backdrop region, a separate 2x4 alpha Mask, and a shifted 2x4 ClipPath have distinct horizontal boundaries.
+- The test checks the three-way intersection and samples Mask-only, ClipPath-only, background-region-only, and outside-all areas, requiring excluded pixels to preserve the prior half-alpha red sibling. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
