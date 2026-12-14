@@ -1451,3 +1451,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 2. Add pixel regressions for inherited `currentColor`, gradients, Pattern paint, transforms, clipping/masking, `feBlend`, `feComposite`, and `feTile` consumption.
 3. Add budget-exhaustion and retry tests proving paint-input reservations and Filter recursion state are released after failures.
 4. Only after the paint-input matrix is covered, proceed to BackgroundImage/BackgroundAlpha design. Keep them unsupported until a real backdrop accumulation model exists.
+
+
+#### Paint-input coverage expansion (2026-12-15)
+
+- Added regression fixtures for inherited `currentColor` on both FillPaint and StrokePaint, plus a red-to-blue linearGradient sampled through FillPaint.
+- The tests exercise the existing inherited-style and paint-server resolution paths through the lazy input surface renderer. They are committed but remain unexecuted in this environment.
+- Remaining focused coverage: Pattern-backed FillPaint/StrokePaint, transformed geometry, clip-path/mask interaction, feBlend/feComposite/feTile consumers, and temporary-surface budget exhaustion/retry cleanup.
+- Do not enable BackgroundImage/BackgroundAlpha yet. Their semantics still require renderer-level backdrop capture rather than reuse of SourceGraphic.
