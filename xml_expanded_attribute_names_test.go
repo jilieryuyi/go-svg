@@ -26,7 +26,7 @@ func TestParseSVGAllowsSameLocalAttributeAcrossNamespaces(t *testing.T) {
 }
 
 func TestParseSVGDefaultNamespaceDoesNotApplyToUnprefixedAttributes(t *testing.T) {
-	source := `<svg xmlns="urn:default" id="plain"/>`
+	source := `<svg xmlns="http://www.w3.org/2000/svg" id="plain"/>`
 	root, err := parseSVG(strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("parseSVG() rejected unprefixed attribute with a default namespace: %v", err)
