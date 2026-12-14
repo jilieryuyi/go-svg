@@ -632,3 +632,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternPaintUsesMarkerUnitsStrokeWidthScale` in `pattern_marker_units_test.go`.
 - The fixture compares the full raster for a `markerUnits="strokeWidth"` marker (host stroke width 2) with an equivalent `markerUnits="userSpaceOnUse"` marker whose marker geometry and user-space Pattern tile dimensions are doubled. The comparison is intended to detect a mismatch where marker geometry scales but Pattern sampling does not.
 - This extends the marker integration inventory alongside marker viewBox mapping, transformed marker placement, context-fill/context-stroke, href-derived Pattern content, and marker opacity composition. The test is committed but not executed; it does not yet establish SVG 2 conformance or independent-renderer parity.
+
+
+### Inline CSS transform priority annotation (2026-12-14)
+
+- Updated Pattern inline-style transform handling to strip a trailing case-insensitive `!important` annotation before passing the value to the bounded CSS 2D transform parser. Cascade selection remains intentionally limited: the inline declaration overrides the SVG presentation attribute; this change does not implement stylesheet rules or a general CSS cascade.
+- Added `TestPatternCSSInlineTransformAcceptsImportant` in `pattern_css_transform_important_test.go`. It compares the complete raster from an inline transform with and without `!important`, while a conflicting `patternTransform` attribute verifies that the inline declaration remains the selected value.
+- The production fix and regression are committed directly to `main`. Runtime execution and independent-renderer comparison remain pending.
