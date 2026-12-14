@@ -72,6 +72,13 @@ func TestNestedFeImageFeMergeFailureRestoresSurfacesAndStacksForRetry(t *testing
 	if !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("nested feImage/feMerge filter error = %v, want ErrUnsupportedElement", err)
 	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after nested feImage failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels after nested feMerge failure = %d, want 0", budget.usedPixels)
 	}
