@@ -221,7 +221,7 @@ func parseCSSPixelLength(raw string) (float64, error) {
 
 func parseCSSAngleDegrees(raw string) (float64, error) {
 	value := strings.TrimSpace(raw)
-	unit := "deg"
+	unit := ""
 	for _, candidate := range []string{"deg", "rad", "grad", "turn"} {
 		if strings.HasSuffix(value, candidate) {
 			unit = candidate
@@ -231,6 +231,8 @@ func parseCSSAngleDegrees(raw string) (float64, error) {
 	}
 	parsed, err := strconv.ParseFloat(value, 64)
 	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) { return 0, fmt.Errorf("invalid CSS angle %q", raw) }
+	if unit == "" && parsed != 0 { return 0, fmt.Errorf("CSS angle %q requires an angle unit", raw) }
+	if unit == "" { unit = "deg" }
 	switch unit {
 	case "deg":
 	case "rad": parsed *= 180 / math.Pi
