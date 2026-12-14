@@ -1723,3 +1723,35 @@ func TestObjectBoundingBoxPatternTransformScalesTilePeriod(t *testing.T) {
 		}
 	}
 }
+
+func TestUserSpacePatternTransformAppliesNonUniformScaleToTileLattice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="6" viewBox="0 0 16 6">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="scale(2 0.5)">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="6" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The transform doubles the horizontal period and halves the vertical
+	// period. The painted half of each tile must follow both scale factors.
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 16; x++ {
+			localX := (float64(x) + 0.5) / 2
+			localY := (float64(y) + 0.5) / 0.5
+			wantPainted := math.Mod(localX, 4) < 2 && math.Mod(localY, 4) < 2
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("non-uniformly scaled Pattern content missing at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("non-uniformly scaled Pattern gap painted at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+		}
+	}
+}
