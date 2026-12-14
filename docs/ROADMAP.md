@@ -1577,3 +1577,10 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - Added pixel-level alpha fixtures for the SVG 1.1 rule that a `new` container's own group opacity does not affect its child buffer, while opacity on a child group is applied before that child is published into the ancestor background buffer.
 - These tests are authored only; confirm exact alpha values with the compatible Go toolchain and an independent SVG renderer.
+
+### Background-input Phase C progress (2026-12-15)
+
+- C1 shared compositing primitive and C2 transactional child capture are implemented, including transformed `enable-background:new` region clipping, nested viewport mapping, transparent scope initialization, painter-order publication, nested owner isolation, and budget/error rollback coverage.
+- C2 formal acceptance remains pending local `go test ./...`, `go vet ./...`, and independent SVG renderer comparison. Authored tests are not runtime-pass evidence.
+- C3 isolated-compositor acceptance has begun. Added pixel-level tests proving ClipPath, Mask, and nested SVG viewport contributions enter the backdrop only after their final clipping/masking operation; outside pixels must not leak into BackgroundImage.
+- Next: cover group-opacity and Filter final-output boundaries, then `use`/Pattern composition and duplicate-publication/error cleanup. Keep the existing shared temporary-surface budget and direct-main workflow.
