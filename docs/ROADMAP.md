@@ -309,3 +309,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Transform-composition validation: added pixel-level render tests for SVG `patternTransform` and inline CSS `transform` with `translate(2, 0) scale(2)`, checking both the transformed tile placement and repeated tile period. Pending actual Go test execution and external renderer comparison.
 
 - Coordinate-space regression coverage: add pixel tests for Pattern tile placement versus child-content mapping with `viewBox` and mixed `userSpaceOnUse` / `objectBoundingBox` units. Keep Phase 1 acceptance pending actual test execution and renderer comparison.
+
+- Context-cache isolation: verify one Pattern definition cannot reuse a tile across changed target bounds or affine CTMs, while exact prior contexts remain reusable and render-scope cleanup releases all cached pixels.
