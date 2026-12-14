@@ -493,3 +493,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokeDoesNotInheritNonScalingVectorEffect` to verify that a group-level `vector-effect` does not leak into a child Pattern-backed stroke. Together with the explicit non-scaling case, this pins both sides of the SVG inheritance boundary; runtime verification remains pending.
+
+
+- Added `TestPatternStrokeMatchesSolidPaintForLineCapsAndJoins` in `pattern_stroke_cap_join_test.go`. It compares complete pixel buffers for Pattern-backed and solid-color strokes across butt/square/round caps and miter/bevel/round joins, keeping stroke geometry and paint composition independently observable. Runtime verification remains pending.
