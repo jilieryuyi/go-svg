@@ -327,7 +327,7 @@ func TestPatternContextRasterBoundsTransformsAndClipsTarget(t *testing.T) {
 	}{
 		{name: "identity", transform: identity(), want: image.Rect(10, 20, 30, 40)},
 		{name: "translation", transform: matrix{a: 1, d: 1, e: 5, f: -3}, want: image.Rect(15, 17, 35, 37)},
-		{name: "rotation", transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(-40, 10, -20, 30).Intersect(clip)},
+		{name: "rotation", transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 60}, want: image.Rect(20, 10, 40, 30)},
 		{name: "skew", transform: matrix{a: 1, b: .5, c: .25, d: 1}, want: image.Rect(15, 25, 40, 55)},
 	}
 	for _, tt := range tests {
