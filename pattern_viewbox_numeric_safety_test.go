@@ -30,3 +30,35 @@ func TestPatternViewBoxTransformKeepsFiniteMappings(t *testing.T) {
 		}
 	}
 }
+
+
+func TestPatternViewBoxTransformRejectsEmptyCommaSeparatedComponents(t *testing.T) {
+	for _, viewBox := range []string{
+		",0 0 4 4",
+		"0 0 4 4,",
+		"0,,0 4 4",
+		"0, ,0,4,4",
+		"0 , , 0 4 4",
+	} {
+		t.Run(viewBox, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); ok {
+				t.Fatalf("malformed viewBox %q unexpectedly produced transform %#v", viewBox, got)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxTransformAcceptsCommaWhitespaceSeparators(t *testing.T) {
+	for _, viewBox := range []string{
+		"0,0,4,4",
+		"0 , 0 , 4 , 4",
+		"0 0,4 4",
+		"0\t,\t0\n4\r4",
+	} {
+		t.Run(viewBox, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); !ok || !got.finite() {
+				t.Fatalf("valid comma-wsp viewBox %q rejected: transform=%#v ok=%v", viewBox, got, ok)
+			}
+		})
+	}
+}
