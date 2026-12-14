@@ -126,3 +126,5 @@ The Pattern subsystem now has a render-operation-scoped cache primitive for targ
 The cache also validates the requested raster rectangle against the rectangle stored with an existing key. A mismatched size fails closed rather than returning an incompatible tile, even if a future caller accidentally constructs an incomplete key. This invariant has a dedicated regression test.
 
 A dedicated key-completeness test mutates each of the 16 geometric inputs independently (four target-bound coordinates, six affine coefficients, four viewport values, and two output scales) and verifies that every mutation changes the key.
+
+Cache-key construction also rejects finite endpoints whose subtraction overflows, because a nominally positive target width or height must itself remain finite before it can describe a usable geometry context. Both axes have explicit regression coverage.
