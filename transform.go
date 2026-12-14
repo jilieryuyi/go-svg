@@ -29,8 +29,6 @@ func parseTransformList(src string) (matrix, error) {
 		start := i
 		for i < len(src) && isTransformName(src[i]) { i++ }
 		if start == i { return matrix{}, fmt.Errorf("invalid transform near %q", src[i:]) }
-		functionCount++
-		if functionCount > maxSVGTransformFunctions { return matrix{}, ErrDocumentTooComplex }
 		name := src[start:i]
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
 		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("transform %s requires parentheses", name) }
@@ -151,6 +149,8 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		start := i
 		for i < len(src) && isTransformName(src[i]) { i++ }
 		if start == i { return matrix{}, fmt.Errorf("invalid CSS transform near %q", src[i:]) }
+		functionCount++
+		if functionCount > maxSVGTransformFunctions { return matrix{}, ErrDocumentTooComplex }
 		name := src[start:i]
 		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
 		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("CSS transform %s requires parentheses", name) }
