@@ -35,3 +35,13 @@ Make the SVG 1.1 `enable-background` computed value and container scope behavior
 ## Deferred Phase C
 
 Implement a shared compositing boundary that records only previously painted backdrop pixels into active `new` scopes. The boundary must account for ordinary siblings, isolated group opacity, ClipPath, Mask, nested SVG viewport clipping, nested filters, and error cleanup. Only after that should filter lookup materialize BackgroundImage and derive BackgroundAlpha under the shared temporary-surface pixel budget.
+
+## Implementation progress (2026-12-15)
+
+- Integrated scope entry into `renderNodeContent` for `g` and `svg`, so the scope is entered at the actual content boundary and restored with `defer`.
+- Root SVG computed value is resolved once in `renderTree` and kept active while its children are traversed.
+- Scope entry occurs after the outer ClipPath/Mask/Filter dispatch has selected the content-rendering path. This is intentional: those wrappers render a clone of the target, and the clone enters the target container scope exactly once rather than creating a duplicate frame.
+- Scope frames now retain the complete computed value so explicit `inherit` resolves correctly through nested containers.
+- Added renderer-level cleanup coverage for a container whose child rendering returns an error, and a check that non-container graphics nodes do not push scopes.
+- Remaining acceptance: add deeper nested-container and sibling-order traversal coverage; verify the existing opacity, ClipPath, Mask, nested viewport, and Filter regression suites in a Go checkout; then finish Phase B and prepare Phase C implementation details.
+- Background pixel surfaces are still not allocated and BackgroundImage/BackgroundAlpha remain unavailable.
