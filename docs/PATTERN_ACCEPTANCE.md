@@ -9,7 +9,7 @@ This document is a test-coverage and review checklist for Phase 1 of `docs/ROADM
 | Tile coordinate systems | `userSpaceOnUse`, `objectBoundingBox`, both mixed tile/content unit combinations | Regression coverage present |
 | Tile geometry | x/y/width/height, non-positive dimensions, non-square and tall/wide targets, tile clipping | Regression coverage present |
 | Content mapping | target object bounds, offset raster origins, non-uniform transforms, rotation and skew | Regression coverage present |
-| Pattern transforms | translation, both axes, rotation, non-uniform scale, affine matrix, shear, negative coordinates, half-open tile edges | Regression coverage present |
+| Pattern transforms | translation, both axes, rotation, non-uniform scale, affine matrix, shear, negative coordinates, half-open tile edges, multi-level `href` inheritance and nearest-definition overrides | Regression coverage present |
 | ViewBox mapping | viewBox transforms, preserveAspectRatio none/meet/slice, alignment positions, malformed values and overflow | Regression coverage present |
 | Viewport percentages | root and nested viewports, non-zero viewBox origins, transformed nested viewport, boundary and overflow values | Regression coverage present |
 | href inheritance | href/xlink precedence, whitespace fallback, attribute overrides (including multi-level `patternUnits` / `patternContentUnits` overrides), multilevel chains, descriptive-only children, cycles, invalid references and depth limits | Regression coverage present |
