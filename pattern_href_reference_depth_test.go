@@ -17,7 +17,7 @@ func makePatternHrefChain(length int) (*svgNode, map[string]*svgNode) {
 	return ids["p0"], ids
 }
 
-func TestPatternHrefReferenceDepthAcceptsLimitAndRejectsLimitPlusOne(t *testing.T) {
+func TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit(t *testing.T) {
 	t.Run("at limit", func(t *testing.T) {
 		root, ids := makePatternHrefChain(maxSVGReferenceDepth)
 		resolved, ok := resolvePatternDefinition(root, ids, make(map[string]bool))
