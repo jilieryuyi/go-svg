@@ -353,3 +353,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added a same-Pattern/two-target regression with different object bounds. Pixel checks verify objectBoundingBox content scales independently per target and that contextual tiles do not leak between target contexts. Go 1.27 execution remains pending; Pattern acceptance remains open.
+
+
+- Added coverage for a shared percentage-based Pattern used by sibling nested SVG viewports with equal dimensions but different origins. Assertions cover independent placement, no cross-viewport leakage, and restoration of root viewport coordinates. Execution remains pending Go 1.27.
