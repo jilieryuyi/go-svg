@@ -362,3 +362,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - SVG 2 states that `patternContentUnits` has no effect when the Pattern has a `viewBox`; the viewBox establishes the Pattern content coordinate system instead. <https://www.w3.org/TR/SVG2/pservers.html#PatternElementPatternContentUnitsAttribute>
 - Added `TestPatternViewBoxOverridesObjectBoundingBoxContentUnits`: a Pattern explicitly declares `patternContentUnits="objectBoundingBox"` alongside a viewBox. The fixture asserts the child geometry follows viewBox coordinates rather than being scaled by the painted target's object bounding box.
 - The current construction path selects the viewBox transform for tile content, independently of patternContentUnits. This test records that precedence as a renderer regression contract. Runtime execution and browser pixel comparison remain pending.
+
+
+### objectBoundingBox Pattern transform placement (2026-12-14)
+
+- Added `TestPatternObjectBoundingBoxTransformMovesTileInTargetSpace` for a Pattern whose tile and content both use `objectBoundingBox`, with a fractional tile width and `patternTransform="translate(0.25 0)"`.
+- The pixel assertions check that the implicit target-bounds mapping and explicit Pattern transform compose in target space: tile content shifts by one target-space unit and repeats at the transformed tile interval, without painting at the untransformed origin.
+- This is a regression fixture for the transform/implicit-coordinate-system composition. It has not yet been executed in a Go 1.27 environment or compared against a browser reference renderer.
