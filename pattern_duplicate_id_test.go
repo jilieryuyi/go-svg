@@ -30,3 +30,32 @@ func TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences(t *testi
 		}
 	}
 }
+
+ 
+// When a non-Pattern element is the last node with a duplicated ID, it owns
+// that ID in the document-wide index; the earlier Pattern must not remain
+// reachable through the separate paint-server registry.
+func TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="shared" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<rect id="shared" width="4" height="4" fill="blue"/>
+			<pattern id="derived" href="#shared" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="lime"/>
+			</pattern>
+		</defs>
+		<rect x="0" width="4" height="4" fill="url(#shared)"/>
+		<rect x="4" width="4" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	for _, x := range []int{1, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("ID won by a non-Pattern node must not resolve as a Pattern at x=%d: %#v", x, got)
+		}
+	}
+}
