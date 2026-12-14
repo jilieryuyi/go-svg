@@ -48,3 +48,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceClipsIntoNonSquareTile` for a 6×4 tile using a 2:1 viewBox and `xMinYMid slice`.
 - The expected pixels verify the visible child region repeats at each tile period while cropped content and inter-tile gaps remain transparent.
 - This fixture broadens the slice matrix beyond square tiles; it is authored but not runtime-verified.
+
+## Rotated target coverage
+
+- Added `TestPatternViewBoxSliceClippingSurvivesRotatedTarget` with a square Pattern-filled target rotated by 90 degrees.
+- The test checks that painted pixels stay within the transformed target bounds and that rendering produces visible content.
+- This is a geometric-boundary regression, not a complete pixel-for-pixel oracle for rotation. Runtime execution remains pending.
