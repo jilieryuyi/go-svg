@@ -659,9 +659,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	first := true
 	for i := 0; i < len(raw); {
 		ch := raw[i]
-		escaped := false
 		if ch == '\\\\' {
-			escaped = true
 			i++
 			if i >= len(raw) || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
 				return "", false
