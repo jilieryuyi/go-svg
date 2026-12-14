@@ -356,3 +356,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added coverage for a shared percentage-based Pattern used by sibling nested SVG viewports with equal dimensions but different origins. Assertions cover independent placement, no cross-viewport leakage, and restoration of root viewport coordinates. Execution remains pending Go 1.27.
+
+
+- Added regression coverage for a contextual cache containing a completed tile while a second key fails to build. It checks isolation of the existing entry, retry of the failed key, exact pixel/release accounting, and full cleanup on cache close. Execution remains pending Go 1.27.
