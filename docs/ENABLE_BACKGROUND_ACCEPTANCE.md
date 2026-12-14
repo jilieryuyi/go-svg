@@ -6,6 +6,8 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 
 - Parse the SVG 1.1 `enable-background` values `accumulate`, `new`, and explicit `inherit`.
 - Track nested background scopes and restore the previous scope on every traversal exit.
+- Initialize regionless `new` scopes from the already-painted destination; nested `new` scopes seed from the nearest active ancestor snapshot and overlay the current offscreen destination.
+- Preserve the outer destination through opacity-created offscreen group layers; nested opacity layers combine their inherited seed and current parent layer using a budget-accounted temporary surface.
 - For active regionless `new` scopes, render each child into a temporary foreground surface and publish it to the visible destination and backdrop snapshot only after successful child completion.
 - Nested `new` scopes publish their completed contribution once to the nearest active ancestor scope.
 - Temporary surfaces use the shared pixel budget; nested render failures release capture state and temporary reservations.
@@ -20,14 +22,13 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `enable_background_capture_test.go` covers sibling order, atomic publication on child failure, nested scope publication, and nested error cleanup.
 - `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
 - `enable_background_capture_backdrop_budget_test.go` covers failure of the backdrop snapshot reservation itself; it asserts no surface is published, no capture owner is installed, and pixel accounting and visible output remain unchanged.
-- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction, and budget release.
+- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, plus pre-scope and nested-scope backdrop seeding.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
 ## Next implementation sequence
 
-1. Seed a newly opened background accumulation surface from the already-rendered destination at the scope boundary, then verify nested `new` scopes see the correct pre-existing backdrop without double-publishing nested content. This is now the highest-priority correctness gap: current snapshots accumulate completed siblings but begin transparent rather than copying the destination at scope entry.
-2. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
+1. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, opacity-layer nesting, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
 3. Implement region-bearing `enable-background:new x y width height`: resolve the region in the active user coordinate system, transform and clip it to destination bounds, and accumulate only within that region. Reject non-finite or overflowing derived bounds before allocation.
 4. Add SVG-level integration fixtures for sibling ordering, nested `new`/`accumulate`, filter BackgroundImage/BackgroundAlpha inputs, region clipping under translation/scale/rotation/shear, failure rollback, and shared-budget exhaustion.
 5. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
