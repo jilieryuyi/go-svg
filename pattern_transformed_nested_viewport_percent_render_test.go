@@ -27,11 +27,11 @@ func TestPatternPercentagesResolveBeforeAncestorViewportTransform(t *testing.T) 
 	}
 	isClear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
 
-	// In the nested viewBox (10,20,16,12), the tile origin is
-	// (14,23) and its size is (8,6). The nested SVG viewport maps
-	// these coordinates to (12,5) with 1.5x ancestor scaling,
-	// yielding device-space tile origins (21,8.5), (33,8.5),
-	// (21,17.5), and (33,17.5).
+	// In the nested viewBox (10,20,16,12), the percentage-derived
+	// tile origin is (4,3) and its size is (8,6). The target rectangle
+	// intersects repeated tiles at (12,21), (20,21), (12,27), and
+	// (20,27); after the viewBox and ancestor transforms, their device
+	// origins are (18,5.5), (30,5.5), (18,14.5), and (30,14.5).
 	for _, point := range [][2]int{{19, 7}, {20, 8}, {31, 7}, {32, 8}, {19, 16}, {20, 17}, {31, 16}, {32, 17}} {
 		if !isRed(point[0], point[1]) {
 			t.Errorf("transformed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
