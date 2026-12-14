@@ -567,3 +567,10 @@ Acceptance criteria:
 - Keep scans linear in input length and avoid unbounded allocation for hostile style attributes.
 
 This is a bounded inline-declaration parsing increment. Full tokenization, custom-property substitution, stylesheet selectors/cascade, and external stylesheets remain out of scope. Local Go tests and vet remain the required evidence when a Go runtime is available; GitHub Actions runner-allocation failures remain temporarily non-blocking under the validation policy above.
+
+
+### CSS hexadecimal escape CRLF terminator (2026-12-14)
+
+- Corrected `decodeCSSPropertyName` so the optional whitespace terminator after a hexadecimal escape consumes CRLF as one newline sequence. Previously it consumed only CR and left LF to be rejected as an illegal raw identifier character.
+- Added direct decoder coverage for CRLF termination, explicit rejection of escaped LF/CR/FF in property identifiers, and declaration-level integration proving subsequent declarations remain available.
+- This is a narrow CSS escape-token correctness fix; it does not expand support to stylesheet parsing or the general CSS cascade. Tests are committed but were not executed in this environment; local Go test/vet evidence remains outstanding.
