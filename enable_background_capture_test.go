@@ -163,6 +163,10 @@ func TestInvalidNewScopeKeepsDirectChildInOwnCanvas(t *testing.T) {
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("invalid new scope leaked the capture owner")
 	}
+	restoreInvalid()
+	if budget.usedPixels != 0 {
+		t.Fatalf("invalid new-scope canvas leaked temporary pixels after restore: used=%d", budget.usedPixels)
+	}
 }
 
 func TestInvalidNewContainerPublishesCompletedGroupToOuterCapture(t *testing.T) {
