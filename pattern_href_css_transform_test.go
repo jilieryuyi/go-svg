@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 func renderPatternHrefCSSTransformFixture(t *testing.T, baseAttrs, leafAttrs string) *image.RGBA {
 	t.Helper()
