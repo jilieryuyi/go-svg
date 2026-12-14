@@ -13,7 +13,7 @@ func TestTileFilterSurfacePreservesTransparentGapsAndPhase(t *testing.T) {
 	src.SetRGBA(1, 3, color.RGBA{B: 30, A: 255})
 
 	dst := image.NewRGBA(image.Rect(0, 0, 7, 2))
-	tileFilterSurface(dst, src)
+	tileFilterSurface(dst, src, src.Bounds())
 
 	want := []color.RGBA{
 		{},                         // x=0 maps to the transparent middle cell
@@ -40,7 +40,7 @@ func TestTileFilterSurfaceClearsDestinationForTransparentInput(t *testing.T) {
 		dst.Pix[i] = 0xff
 	}
 
-	tileFilterSurface(dst, src)
+	tileFilterSurface(dst, src, src.Bounds())
 
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
 		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
