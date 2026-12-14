@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"strings"
@@ -54,10 +55,10 @@ func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *test
 	if budget.background != parent {
 		t.Fatal("later sibling failure changed the active parent Background frame")
 	}
-	if !equalBytes(dst.Pix, visibleBeforeFailure) {
+	if !bytes.Equal(dst.Pix, visibleBeforeFailure) {
 		t.Fatal("failed sibling partially changed the visible destination")
 	}
-	if !equalBytes(parent.surface.Pix, backdropBeforeFailure) {
+	if !bytes.Equal(parent.surface.Pix, backdropBeforeFailure) {
 		t.Fatal("failed sibling partially changed the already-published Background contribution")
 	}
 	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
@@ -75,14 +76,3 @@ func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *test
 	}
 }
 
-func equalBytes(a, b []byte) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
