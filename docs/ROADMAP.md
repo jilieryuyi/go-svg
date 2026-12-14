@@ -1693,3 +1693,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 failed-evaluation snapshot lifecycle: added `background_alpha_snapshot_failure_retry_refresh_test.go`. The test exhausts the temporary-surface budget after BackgroundAlpha is materialized, checks that the failed invocation restores the pixel budget and filter stack, changes the same active backdrop, then retries and checks that the new alpha is observed. Runtime execution and independent-renderer comparison remain pending.
+
+
+- C3 documentation maintenance: repaired literal escaped newline sequences in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` so the evidence bullets and acceptance matrix render as separate Markdown lines and rows. No implementation or acceptance status changed.
