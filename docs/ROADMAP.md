@@ -311,3 +311,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Coordinate-space regression coverage: add pixel tests for Pattern tile placement versus child-content mapping with `viewBox` and mixed `userSpaceOnUse` / `objectBoundingBox` units. Keep Phase 1 acceptance pending actual test execution and renderer comparison.
 
 - Context-cache isolation: verify one Pattern definition cannot reuse a tile across changed target bounds or affine CTMs, while exact prior contexts remain reusable and render-scope cleanup releases all cached pixels.
+
+
+- Repeated-render determinism: added an end-to-end mixed-coordinate Pattern test that compares the full pixel buffer across 16 sequential `Render` calls and checks repeated tile content plus transparent gaps. The regression is committed; execute it with the full local suite when a working checkout is available.
