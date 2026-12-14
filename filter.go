@@ -108,6 +108,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
 			}
+		case "feOffset":
+			dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
+			if err != nil { return err }
+			dy, err := parseFilterNumber(primitive.attrs["dy"], 0)
+			if err != nil { return err }
+			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+				return fmt.Errorf("SVG filter offset exceeds viewport limit")
+			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 		case "feMerge":
 			mergeNodes := 0
 			for _, child := range primitive.children {
