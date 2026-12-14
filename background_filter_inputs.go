@@ -70,7 +70,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	}
 	var ancestor *backgroundContext
 	for parent := frame.parent; parent != nil; parent = parent.parent {
-		if parent.mode == enableBackgroundNew && parent.available {
+		if parent.mode == enableBackgroundNew {
 			ancestor = parent
 			break
 		}
