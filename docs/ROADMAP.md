@@ -1355,3 +1355,18 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. If runtime tests confirm the fixtures, audit the remaining allocation-heavy paths and add targeted cases only where a distinct failure stage is not already covered.
 3. Resume the Filter built-in input support work after resource cleanup is runtime-verified; compare output pixels with an independent SVG renderer.
 4. Continue to ignore GitHub Actions runner allocation failures without changing CI workflows.
+
+
+### feDisplacementMap output-allocation failure after two linearRGB inputs (2026-12-15)
+
+- Added `filter_displacement_partial_allocation_cleanup_test.go`.
+- The test constrains the remaining budget to exactly two 2×2 temporary surfaces. In `linearRGB`, `feDisplacementMap` can allocate both converted inputs, but its output allocation must fail.
+- It verifies both converted inputs are released, the Filter recursion stack is cleared, and the same budget can be reused by a subsequent sRGB invocation.
+- The retry also checks the expected opaque-red pixel. This test is committed but has not been executed in a complete checkout.
+
+#### Next focused increment
+
+1. Runtime-verify all cleanup regressions, including the staged `feBlend`, `feDropShadow`, and `feDisplacementMap` allocation failures.
+2. Review `feComposite` and other branches for equivalent staged-allocation failure coverage; avoid duplicating cases that test the same ownership transition.
+3. Revisit any test fixture whose budget assumptions or pixel expectations fail under actual execution, and fix the fixture or production defect based on observed behavior.
+4. After runtime verification, resume built-in Filter input support and independent renderer comparisons. GitHub Actions runner allocation failures remain intentionally out of scope.
