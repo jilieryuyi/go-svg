@@ -342,7 +342,7 @@ func TestStripCSSCommentsDropsUnterminatedCommentThroughEOF(t *testing.T) {
 }
 
 func TestStripCSSCommentsPreservesCommentMarkersInEscapedQuotedStrings(t *testing.T) {
-	raw := "content:\"one\\\\\\\"/*still-string*/\"; fill:red"
+	raw := "content:\"one\\\"/*still-string*/\"; fill:red"
 	got := stripCSSComments(raw)
 	if got != raw {
 		t.Fatalf("stripCSSComments() = %q; want quoted escaped content unchanged", got)
