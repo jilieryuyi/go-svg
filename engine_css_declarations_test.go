@@ -268,3 +268,26 @@ func TestSplitCSSPropertyValueRejectsExcessiveNesting(t *testing.T) {
 		t.Fatalf("splitCSSPropertyValue accepted excessive nesting: %q:%q", property, value)
 	}
 }
+
+func TestCSSDeclarationsDoNotStripImportantAfterMismatchedDelimiters(t *testing.T) {
+	for _, raw := range []string{
+		"fill:rgb(1, 2] !important",
+		"fill:rgb[1, 2) !important",
+		"fill:rgb(1, 2 !important",
+		"fill:rgb] !important",
+	} {
+		got := cssDeclarations(raw)
+		if value, ok := got["fill"]; ok && value != strings.TrimSpace(strings.TrimPrefix(raw, "fill:")) {
+			t.Errorf("cssDeclarations(%q) stripped priority from malformed value: %q", raw, value)
+		}
+	}
+}
+
+func TestStripCSSImportantDeclarationRejectsExcessiveNesting(t *testing.T) {
+	nested := strings.Repeat("(", maxCSSNestingDepth+1) + "value" + strings.Repeat(")", maxCSSNestingDepth+1)
+	raw := nested + " !important"
+	got, important := stripCSSImportantDeclaration(raw)
+	if important || got != raw {
+		t.Fatalf("stripCSSImportantDeclaration(excessive nesting) = %q, %v; want unchanged value", got, important)
+	}
+}
