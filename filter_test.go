@@ -220,6 +220,22 @@ func TestSVGFilterAllowsUseOnlyReferenceCycles(t *testing.T) {
 	}
 }
 
+func TestSVGFilterUseReferenceDepthAtLimitIsAllowed(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		id := fmt.Sprintf("u%d", i)
+		if i == maxSVGReferenceDepth-1 {
+			ids[id] = &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}
+			continue
+		}
+		ids[id] = &svgNode{name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": fmt.Sprintf("#u%d", i+1)}}}}
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#u0"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("reference validation error = %v, want success at the configured depth limit", err)
+	}
+}
+
 func TestSVGFilterUseReferenceDepthIsBounded(t *testing.T) {
 	ids := make(map[string]*svgNode, maxSVGReferenceDepth+1)
 	for i := 0; i <= maxSVGReferenceDepth; i++ {
