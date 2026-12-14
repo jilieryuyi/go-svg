@@ -1212,3 +1212,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Check that partial explicit region resolution remains bounded for extreme finite coordinates and non-invertible transforms when some components are omitted.
 3. Reconcile the multi-input Filter Effects §9.4 region rules with the source and acceptance notes, then identify the next independent Filter correctness gap.
 4. Execute focused tests, `go test ./...`, and `go vet ./...` from a full checkout when available. They remain unrun here because only the Go toolchain is present, not the repository working tree.
+
+
+## Next Filter verification stage — transformed partial subregions (2026-12-15)
+
+The multi-input input-region increment is now covered at helper and rendered-pixel levels for disjoint inputs, empty named `in2`, explicit partial overrides, and zero-area output. Source review found no concrete mismatch in the current input lookup or pixel operators, so the next stage is to strengthen transformed-coordinate evidence rather than make speculative production changes.
+
+Acceptance plan:
+
+1. Add end-to-end pixel fixtures for partially explicit primitive subregions on rotated and skewed targets. The tests must prove that omitted components are inverse-mapped from the device-space input union, while explicit components remain in primitive coordinate space.
+2. Add an objectBoundingBox fixture with a non-zero target origin and non-uniform target transform, checking that normalized defaults and explicit percentages compose in the correct order.
+3. Add adversarial finite-coordinate cases for partial defaults: inverse-mapped bounds, derived width/height, and forward-transformed corners must remain finite and bounded before integer conversion. Preserve deterministic empty output or explicit errors for invalid transforms.
+4. Keep the source-region metadata independent from alpha bounds, and retain named-result replacement/lifetime accounting under the existing primitive and temporary-surface limits.
+5. Run focused transformed Filter tests, `go test ./...`, and `go vet ./...` from a complete checkout; compare representative fixtures with an independent SVG renderer and record its name/version and tolerance.
+
+No production Text Layout work is authorized by this stage. Pattern Phase 1 remains formally unaccepted pending its separate runtime and independent-renderer gates. GitHub Actions runner-allocation failures remain temporarily non-blocking and must not be described as successful validation.
