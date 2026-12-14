@@ -1,0 +1,79 @@
+package svg2image
+
+import (
+	"math"
+	"testing"
+)
+
+func TestPatternContentTransformForTileMixedCoordinateModes(t *testing.T) {
+	bounds := floatBounds{minX: 10, minY: 20, maxX: 14, maxY: 26, valid: true}
+	target := matrix{a: 2, b: 0.25, c: -0.5, d: 3, e: 7, f: -9}
+	tests := []struct {
+		name string
+		pattern *svgPattern
+		points [][4]float64 // input x/y followed by expected tile pixel x/y
+	}{
+		{
+			name: "user-space tile with object-bounding-box content",
+			pattern: &svgPattern{units: "userSpaceOnUse", contentUnits: "objectBoundingBox", x: 2, y: 3, scaleX: 8, scaleY: 4},
+			points: [][4]float64{{0, 0, 64, 68}, {1, 1, 96, 92}},
+		},
+		{
+			name: "object-bounding-box tile with user-space content",
+			pattern: &svgPattern{units: "objectBoundingBox", contentUnits: "userSpaceOnUse", x: .25, y: .5, scaleX: 4, scaleY: 8},
+			points: [][4]float64{{10, 20, -1, -4}, {14, 26, 3, 4}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			transform, ok := tt.pattern.contentTransformForTile(bounds, target)
+			if !ok {
+				t.Fatal("valid mixed coordinate transform rejected")
+			}
+			for _, point := range tt.points {
+				x, y := transform.point(point[0], point[1])
+				if math.Abs(x-point[2]) > 1e-12 || math.Abs(y-point[3]) > 1e-12 {
+					t.Errorf("mapped (%v,%v) = (%v,%v), want (%v,%v)", point[0], point[1], x, y, point[2], point[3])
+				}
+			}
+		})
+	}
+}
+
+func TestPatternContentTransformForTileMatchingModesPreservesSharedMapping(t *testing.T) {
+	for _, units := range []string{"userSpaceOnUse", "objectBoundingBox"} {
+		t.Run(units, func(t *testing.T) {
+			pattern := &svgPattern{units: units, contentUnits: units, x: .25, y: .5, scaleX: 4, scaleY: 8}
+			bounds := floatBounds{minX: 10, minY: 20, maxX: 14, maxY: 26, valid: true}
+			got, ok := pattern.contentTransformForTile(bounds, identity())
+			want := matrix{a: 4, d: 8, e: -1, f: -4}
+			if !ok || got != want {
+				t.Fatalf("contentTransformForTile = %#v, %v; want %#v, true", got, ok, want)
+			}
+		})
+	}
+}
+
+func TestPatternContentTransformForTileRejectsInvalidContext(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	tests := []struct {
+		name string
+		pattern *svgPattern
+		bounds floatBounds
+		target matrix
+	}{
+		{name: "nil pattern", target: identity()},
+		{name: "unknown tile units", pattern: &svgPattern{contentUnits: "userSpaceOnUse", scaleX: 1, scaleY: 1}, bounds: bounds, target: identity()},
+		{name: "unknown content units", pattern: &svgPattern{units: "userSpaceOnUse", contentUnits: "invalid", scaleX: 1, scaleY: 1}, bounds: bounds, target: identity()},
+		{name: "degenerate bounds", pattern: &svgPattern{units: "objectBoundingBox", contentUnits: "userSpaceOnUse", scaleX: 1, scaleY: 1}, bounds: floatBounds{minX: 0, minY: 0, maxX: 0, maxY: 4, valid: true}, target: identity()},
+		{name: "non-finite target", pattern: &svgPattern{units: "userSpaceOnUse", contentUnits: "userSpaceOnUse", scaleX: 1, scaleY: 1}, bounds: bounds, target: matrix{a: math.NaN(), d: 1}},
+		{name: "invalid scale", pattern: &svgPattern{units: "userSpaceOnUse", contentUnits: "userSpaceOnUse", scaleX: math.Inf(1), scaleY: 1}, bounds: bounds, target: identity()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, ok := tt.pattern.contentTransformForTile(tt.bounds, tt.target); ok {
+				t.Fatalf("contentTransformForTile = %#v, true; want false", got)
+			}
+		})
+	}
+}
