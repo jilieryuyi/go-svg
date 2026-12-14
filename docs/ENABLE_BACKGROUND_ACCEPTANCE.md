@@ -30,7 +30,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 ## Next implementation sequence
 
 1. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, opacity-layer nesting, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
-2. Expand SVG-level integration fixtures for nested viewport/viewBox transforms, nested `new`/`accumulate`, region clipping under rotation/shear, failure rollback, and shared-budget exhaustion. Current fixtures cover direct group transforms and both background filter inputs; nested viewport and independent-renderer parity remain outstanding.
+2. Expand SVG-level integration fixtures for nested `new`/`accumulate`, region clipping under rotation/shear, failure rollback, and shared-budget exhaustion. Current fixtures cover direct group transforms, nested SVG viewBox mapping, and both background filter inputs; independent-renderer parity remains outstanding.
 3. Compare region-boundary behavior with an independent renderer and verify exact edge coverage before treating this slice as accepted.
 4. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
 
