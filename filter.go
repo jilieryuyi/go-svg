@@ -330,7 +330,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	releases:=make([]func(),0,32)
 	defer func(){for i:=len(releases)-1;i>=0;i--{releases[i]()}}()
 	results:=map[string]*image.RGBA{}
+	resultRegions:=map[string]image.Rectangle{}
 	current:=source
+	currentRegion:=region
 	var sourceAlpha *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
@@ -352,7 +354,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if surfaces>=32{return ErrDocumentTooComplex}
 		var in1 *image.RGBA
 		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
-		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids, viewportWidth, viewportHeight)
+		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, currentRegion, region, resultRegions)
+		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
 		var release func()
@@ -762,7 +765,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		clipFilterSurface(out, primitiveRegion)
 		surfaces++;releases=append(releases,release);current=out
-		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out}
+		currentRegion = primitiveRegion
+		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
 	}
 	// The viewport transform is constant for the whole filter surface. Build
 	// its inverse once rather than recomputing a matrix determinant per pixel.
@@ -863,10 +867,68 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 	return bounds, bounds.valid
 }
 
+
+// filterPrimitiveInputRegion returns the default subregion for a primitive
+// from the subregions of its inputs. Standard inputs and input-independent
+// primitives use the complete filter region; feTile also defaults to it.
+func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, filterRegion image.Rectangle, named map[string]image.Rectangle) image.Rectangle {
+	if primitive == nil {
+		return filterRegion
+	}
+	switch primitive.name {
+	case "feFlood", "feImage", "feTurbulence", "feTile":
+		return filterRegion
+	}
+	inputs := make([]string, 0, 3)
+	addInput := func(raw string) {
+		name := strings.TrimSpace(raw)
+		if name == "" {
+			return
+		}
+		inputs = append(inputs, name)
+	}
+	addInput(primitive.attrs["in"])
+	addInput(primitive.attrs["in2"])
+	if primitive.name == "feMerge" {
+		inputs = inputs[:0]
+		for _, child := range primitive.children {
+			if child.name == "feMergeNode" {
+				addInput(child.attrs["in"])
+			}
+		}
+	}
+	if len(inputs) == 0 {
+		return current
+	}
+	var union image.Rectangle
+	for _, name := range inputs {
+		var subregion image.Rectangle
+		switch name {
+		case "SourceGraphic", "SourceAlpha":
+			subregion = filterRegion
+		default:
+			if value, ok := named[name]; ok {
+				subregion = value
+			} else {
+				continue
+			}
+		}
+		if union.Empty() {
+			union = subregion
+		} else {
+			union = union.Union(subregion)
+		}
+	}
+	if union.Empty() {
+		return current
+	}
+	return union.Intersect(filterRegion)
+}
+
 // svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
-func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (image.Rectangle, error) {
+func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (image.Rectangle, error) {
 	if target == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
 	}
@@ -911,7 +973,7 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 		return image.Rectangle{}, nil
 	}
 	if strings.TrimSpace(primitive.attrs["x"]) == "" && strings.TrimSpace(primitive.attrs["y"]) == "" && strings.TrimSpace(primitive.attrs["width"]) == "" && strings.TrimSpace(primitive.attrs["height"]) == "" {
-		return filterRegion, nil
+		return defaultRegion.Intersect(filterRegion).Intersect(viewport), nil
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
 	if err != nil { return image.Rectangle{}, err }
