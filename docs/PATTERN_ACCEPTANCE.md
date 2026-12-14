@@ -194,3 +194,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Hardened the Pattern `viewBox` number-list parser to reject empty comma-separated components before whitespace normalization. Previously, normalization through `strings.Fields` could silently accept malformed leading, trailing, doubled, or whitespace-separated repeated commas.
 - Added regression cases for malformed separators and valid comma-wsp forms (including mixed whitespace). Numeric overflow and finite-matrix checks remain in place.
 - The implementation and regression tests are committed directly to `main`; execution is pending the required Go 1.27 toolchain. No test pass is claimed.
+
+
+### Pattern href viewBox inheritance regression coverage (2026-12-14)
+
+- Added direct resolver regressions proving `viewBox` and `preserveAspectRatio` inherit from a base Pattern through `href` chains, and that the nearest referencing definition overrides each independently.
+- This closes a focused coverage gap in the existing multi-level inheritance tests; no production behavior was changed because the resolver already copies these template attributes.
+- Tests are committed but not executed here. Run the focused test and full suite with the module-required Go 1.27 toolchain; no test-pass claim is made.
