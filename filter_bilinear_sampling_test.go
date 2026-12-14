@@ -58,3 +58,17 @@ func TestSampleFilterBilinearUsesSourceBoundsOrigin(t *testing.T) {
 		t.Fatalf("sample at source's non-zero origin = %#v, want opaque green pixel", got)
 	}
 }
+
+func TestSampleFilterBilinearInterpolatesPremultipliedChannels(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	// A fully transparent source pixel must contribute no hidden RGB.
+	src.SetRGBA(1, 0, color.RGBA{R: 255, G: 80, B: 40, A: 0})
+
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	sampleFilterBilinear(dst, 0, 0, src, 0.5, 0)
+
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 128, A: 128}) {
+		t.Fatalf("midpoint sample = %#v, want premultiplied red with half alpha", got)
+	}
+}
