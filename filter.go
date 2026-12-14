@@ -79,6 +79,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
 		}
+		// Validate nested primitive structure before an empty region can skip
+		// execution-time checks.
+		switch primitive.name {
+		case "feComponentTransfer":
+			if _, err := parseComponentTransfer(primitive); err != nil {
+				return err
+			}
+		case "feMerge":
+			mergeNodes := 0
+			for _, child := range primitive.children {
+				if child.name != "feMergeNode" {
+					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
+				}
+				mergeNodes++
+				if mergeNodes > 32 {
+					return ErrDocumentTooComplex
+				}
+			}
+			if mergeNodes == 0 {
+				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
+			}
+		}
 	}
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
