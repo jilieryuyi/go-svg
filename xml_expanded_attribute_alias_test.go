@@ -39,3 +39,10 @@ func TestParseSVGDoesNotApplyDefaultNamespaceToUnqualifiedAttributes(t *testing.
 		t.Fatalf("prefixed id = %q, want namespaced", got)
 	}
 }
+
+func TestParseSVGRejectsDuplicateXMLAttributesAcrossPrefixAliases(t *testing.T) {
+	source := `<svg xmlns:meta="http://www.w3.org/XML/1998/namespace" xml:base="assets/" meta:base="../shared/"/>`
+	if _, err := parseSVG(strings.NewReader(source)); err == nil {
+		t.Fatal("parseSVG() accepted duplicate xml:base attributes through the xml and meta prefixes")
+	}
+}
