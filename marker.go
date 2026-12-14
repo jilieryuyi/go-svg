@@ -95,7 +95,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if raw=="" || strings.EqualFold(raw,"none") { continue }
 		id:=parseGradientReference(raw)
 		marker:=ids[id]
-		if marker==nil || marker.name!="marker" { return ErrUnsupportedElement }
+		if marker==nil || marker.name!="marker" { continue }
 		if useStack[id] { continue }
 		if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		useStack[id]=true
