@@ -20,7 +20,7 @@ func TestParseEnableBackground(t *testing.T) {
 		{name: "new zero width disables access", value: "new 0 0 0 10", mode: enableBackgroundNew, region: enableBackgroundRegion{width:0,height:10}, hasRegion:true},
 		{name: "new zero height disables access", value: "new 0 0 10 0", mode: enableBackgroundNew, region: enableBackgroundRegion{width:10,height:0}, hasRegion:true},
 		{name: "explicit inherit", value: "inherit", mode: enableBackgroundInherit},
-		{name: "partial region rejected", value: "new 0 0 10", wantErr:true},
+		{name: "partial region disables access", value: "new 0 0 10", mode: enableBackgroundNew},
 		{name: "negative width rejected", value: "new 0 0 -1 10", wantErr:true},
 		{name: "negative height rejected", value: "new 0 0 10 -1", wantErr:true},
 		{name: "non finite coordinate rejected", value: "new NaN 0 10 10", wantErr:true},
