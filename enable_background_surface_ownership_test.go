@@ -77,3 +77,43 @@ func TestInvalidNewBackgroundDoesNotAllocateSurface(t *testing.T) {
 		t.Fatalf("invalid new region allocated surface: surface=%v used=%d", budget.background.surface, budget.usedPixels)
 	}
 }
+
+func TestNestedNewBackgroundSurfacesHaveIndependentOwners(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatal(err)
+	}
+	outer := budget.background.surface
+	restoreInner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 3, 2)); err != nil {
+		t.Fatal(err)
+	}
+	inner := budget.background.surface
+	if inner == nil || inner == outer {
+		t.Fatal("nested new scope did not receive an independent surface")
+	}
+	if budget.usedPixels != 10 {
+		t.Fatalf("nested surface budget = %d, want 10", budget.usedPixels)
+	}
+	restoreInner()
+	if budget.background.surface != outer || budget.usedPixels != 4 {
+		t.Fatalf("inner unwind did not restore outer owner: surface=%p want=%p used=%d", budget.background.surface, outer, budget.usedPixels)
+	}
+	restoreOuter()
+	if budget.usedPixels != 0 {
+		t.Fatalf("outer surface leaked %d budgeted pixels", budget.usedPixels)
+	}
+}
+
+func TestEnsureBackgroundSurfaceAllocationFailureDoesNotAttachSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels}
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	defer restore()
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 1, 1)); err != ErrTemporaryPixelLimit {
+		t.Fatalf("ensureBackgroundSurface() error = %v, want %v", err, ErrTemporaryPixelLimit)
+	}
+	if budget.background.surface != nil || budget.background.release != nil {
+		t.Fatal("failed allocation left a partially initialized background owner")
+	}
+}
