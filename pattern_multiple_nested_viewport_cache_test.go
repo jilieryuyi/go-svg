@@ -59,3 +59,56 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 		t.Errorf("root Pattern content leaked from a nested cache entry: %#v", img.RGBAAt(18, 15))
 	}
 }
+
+
+func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="4" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#p)"/>
+		</svg>
+		<svg x="24" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#p)"/>
+		</svg>
+		<rect x="0" y="10" width="40" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.A >= 240
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// Each nested viewport has width 12: x=25% resolves to local 3,
+	// and width=50% resolves to 6. Their different viewport origins
+	// therefore place the red marks at global x=7 and x=27.
+	for _, point := range [][2]int{{7, 3}, {13, 3}, {27, 3}, {33, 3}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("sibling viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{10, 3}, {30, 3}, {17, 3}} {
+		if !clear(point[0], point[1]) {
+			t.Errorf("Pattern content leaked between sibling viewport contexts at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+
+	// After both nested viewport scopes exit, root percentages are restored:
+	// x=25% => 10, width=50% => 20.
+	for _, point := range [][2]int{{10, 12}, {30, 12}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("root viewport Pattern mark missing after sibling scopes at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	if !clear(15, 12) {
+		t.Errorf("nested viewport cache entry leaked into root viewport: %#v", img.RGBAAt(15, 12))
+	}
+}
