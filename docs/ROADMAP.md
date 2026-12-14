@@ -1111,3 +1111,21 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add targeted tests for `feTile` with an explicitly empty output primitive region and with partial output attributes, ensuring the tile source subregion remains independent from the tile output region.
 3. Review named-result lifetime and memory-budget release behavior when names are overwritten repeatedly; ensure old surfaces remain valid only as long as already-consumed primitive outputs require them.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; no CI infrastructure failure should be represented as a passing code test.
+
+
+### feTile output-region semantics and intermediate-surface lifetime audit (2026-12-15)
+
+- Added `filter_tile_output_region_render_test.go` with two end-to-end cases:
+  - An explicitly zero-width `feTile` output region must remain fully transparent even when its named tile input is non-empty.
+  - A partial explicit output region (`x` only) clips the rendered tile while preserving the source tile's non-zero-origin phase and transparent gaps.
+- Reviewed input resolution: `feTile`'s explicitly named input resolves through the same lookup used by other primitives; built-in inputs use the filter region for tile phase, and a known empty named result keeps its empty source region. An unresolved name fails in the shared lookup rather than silently falling back.
+- Reviewed primitive-region defaults: `feTile` currently deliberately uses the filter region as its default output region, while its tile source region is resolved separately from the selected input. Explicit output attributes are then applied and the result is clipped. The new partial-output test locks down this separation.
+- Reviewed intermediate surface ownership: each allocated primitive output is appended to the per-filter `releases` stack and released in reverse order when filter evaluation exits. Replacing a `result` map entry does not prematurely release the old surface, so previously consumed inputs remain valid; the tradeoff is that intermediate surfaces remain budget-accounted until filter completion. The existing 32-primitive cap bounds this retention. No unsafe early-release optimization was introduced.
+- No production-code change was necessary in this increment. The new Go tests were committed remotely but not executed locally.
+
+#### Next focused increment
+
+1. Compare `feTile` default output-region behavior and built-in input region handling with the normative Filter Effects specification; document any intentional implementation limits.
+2. Audit all supported filter primitives' default input-region calculations, especially multi-input primitives with omitted `in`/explicit `in2`, and verify empty named inputs remain empty where required.
+3. Add tests for `feTile` built-in inputs and unknown named inputs, including error behavior and no accidental fallback.
+4. When a Go checkout/runtime is available, run focused tile/filter tests, `go test ./...`, and `go vet ./...`; do not treat remote CI failures as successful test execution.
