@@ -822,3 +822,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The inner Filter injects an unsupported primitive after consuming both background channels. The regression checks that the failure unwinds both Mask scopes and all Filter/reference recursion state, leaves the destination and caller backdrop unchanged, and releases all temporary pixels.
 - The same nested graph and renderer state are retried after removing only the injected unsupported primitive; the test checks successful output and complete scope/resource cleanup.
 - Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG renderer comparison remain pending.
+
+
+### C3 nested Mask surface-allocation budget failure and retry (2026-12-15)
+
+- Added `background_nested_mask_surface_budget_failure_retry_test.go`. The outer Mask reserves its two full-canvas surfaces; the synthetic pixel-budget pressure then permits exactly one of the inner Mask's two surfaces, forcing the inner Mask's second allocation to fail.
+- The regression checks transactional destination behavior, exact restoration to the caller's pre-existing pixel-budget reservation, preservation of the caller Background context and backdrop pixels, and complete Mask/Filter/reference-scope unwind.
+- After releasing the synthetic reservation, the same nested Mask graph and renderer state are retried; successful output and zero remaining temporary pixels are asserted.
+- Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG renderer comparison remain pending.
