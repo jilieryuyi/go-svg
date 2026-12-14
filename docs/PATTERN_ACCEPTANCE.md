@@ -534,3 +534,5 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer`: a later non-Pattern element shadows an earlier Pattern, so neither direct `url(#id)` paint nor a Pattern template `href` may resolve to the shadowed Pattern.
 - Together with `TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences`, this keeps the recovery behavior consistent for duplicate Pattern IDs and cross-element duplicate IDs. Duplicate IDs remain invalid SVG; these tests describe deterministic recovery only.
 - Tests are committed but not executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+- Added `TestDuplicateIDShadowedPatternDoesNotResolveThroughCSSURL` to verify that inline CSS `style="fill:url(#id)"` uses the same winning global ID node as presentation-attribute paint. A later non-Pattern node with the same ID must prevent the earlier Pattern from being resolved.
