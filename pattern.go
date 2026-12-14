@@ -456,10 +456,14 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		defer delete(visiting, id)
 	}
 
-	href := strings.TrimSpace(node.attrs["href"])
-	if href == "" {
-		href = strings.TrimSpace(node.attrs["xlink:href"])
+	href, hasHref := node.attrs["href"]
+	if !hasHref {
+		// SVG 2 href is authoritative whenever the attribute is present,
+		// including an empty value. Only documents without an href attribute
+		// use the legacy XLink spelling.
+		href = node.attrs["xlink:href"]
 	}
+	href = strings.TrimSpace(href)
 	var inherited *svgNode
 	if href != "" {
 		// Pattern inheritance is supported only for resolvable local Pattern
