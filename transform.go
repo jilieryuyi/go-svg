@@ -197,10 +197,13 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 			local = matrix{a: 1, d: values[0]}
 		case "skew":
 			if len(values) != 1 && len(values) != 2 { return matrix{}, fmt.Errorf("skew expects one or two arguments") }
-			local, err = makeTransform("skewX", values[:1])
-			if err == nil && len(values) == 2 {
-				second, e := makeTransform("skewY", values[1:])
-				if e != nil { err = e } else { local = local.mul(second) }
+			angleY := 0.0
+			if len(values) == 2 { angleY = values[1] }
+			local = matrix{
+				a: 1,
+				b: math.Tan(math.Mod(angleY, 180) * math.Pi / 180),
+				c: math.Tan(math.Mod(values[0], 180) * math.Pi / 180),
+				d: 1,
 			}
 		default:
 			if name == "translate" && len(values) > 0 {
