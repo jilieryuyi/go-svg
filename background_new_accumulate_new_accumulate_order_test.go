@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 )
@@ -66,8 +67,10 @@ func TestNewAccumulateNewAccumulateBackdropFollowsSiblingOrder(t *testing.T) {
 			if got, plain := reverseFiltered.RGBAAt(x, y), reversePlain.RGBAAt(x, y); got == plain {
 				t.Errorf("reverse pixel (%d,%d) did not include deepest Filter contribution: %#v", x, y, got)
 			}
-			if forward, reverse := forwardFiltered.RGBAAt(x, y), reverseFiltered.RGBAAt(x, y); forward == reverse {
-				t.Errorf("pixel (%d,%d) did not reflect the changed sibling paint order: %#v", x, y, forward)
+			forwardDelta := rgbaDelta(forwardFiltered.RGBAAt(x, y), forwardPlain.RGBAAt(x, y))
+			reverseDelta := rgbaDelta(reverseFiltered.RGBAAt(x, y), reversePlain.RGBAAt(x, y))
+			if forwardDelta == reverseDelta {
+				t.Errorf("pixel (%d,%d) deepest Filter contribution did not change with sibling paint order: forward=%#v reverse=%#v", x, y, forwardDelta, reverseDelta)
 			}
 		}
 		for x := 2; x < 4; x++ {
@@ -82,5 +85,14 @@ func TestNewAccumulateNewAccumulateBackdropFollowsSiblingOrder(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func rgbaDelta(got, baseline color.RGBA) [4]int {
+	return [4]int{
+		int(got.R) - int(baseline.R),
+		int(got.G) - int(baseline.G),
+		int(got.B) - int(baseline.B),
+		int(got.A) - int(baseline.A),
 	}
 }
