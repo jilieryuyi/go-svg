@@ -1242,3 +1242,18 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. Add finite-but-overflowing transform/coordinate cases to confirm partial defaults fail closed before integer conversion, while a subsequent valid render remains unaffected.
 3. Review whether the conservative axis-aligned inverse bounds under skew intentionally enlarge the primitive region as required by the current bounding-rectangle model; record any renderer parity differences rather than weakening pixel assertions without evidence.
 4. Run the transformed Filter tests, full Go tests, and vet from a complete checkout; independent renderer comparison remains outstanding.
+
+
+### ObjectBoundingBox partial primitive region rendering (2026-12-15)
+
+- Added `filter_primitive_object_bbox_partial_render_test.go` with an end-to-end pixel fixture using a target with non-zero geometry origin and non-uniform scale.
+- The filter uses `primitiveUnits="objectBoundingBox"`; a named full-box `feFlood` result feeds an `feOffset` whose x is explicitly overridden by 50%, while y/width/height derive from the inverse-mapped input subregion.
+- The expected output checks the normalized-to-target transform composition and confirms that the explicit percentage clips the left half of the source region without changing its vertical extent.
+- This regression is authored and committed; runtime and independent-renderer validation remain pending.
+
+#### Next focused increment
+
+1. Add finite-but-overflowing transform and derived-bound cases for partial primitive defaults, verifying deterministic rejection before float-to-integer conversion.
+2. Add a valid follow-up render after each malformed filter case to prove errors do not contaminate later render operations or temporary-surface accounting.
+3. Revisit conservative inverse bounds for skewed rectangles and document the exact rasterization tolerance expected from independent renderers.
+4. Run focused Filter tests, `go test ./...`, and `go vet ./...` from a full checkout when available; retain the CI runner waiver without changing workflow files.
