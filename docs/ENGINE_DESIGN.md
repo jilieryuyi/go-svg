@@ -33,19 +33,18 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 ## Next implementation order
 
 The authoritative phase plan, status, acceptance criteria, and CI gates are in
-[ROADMAP.md](ROADMAP.md). The active feature phase is completing Pattern paint
-servers: independent `patternUnits` / `patternContentUnits` coordinate
-systems, pattern viewBox mapping, and local href inheritance with bounded
-cycle detection. GitHub Actions runner allocation is temporarily waived as a
-development prerequisite at the user's direction; focused regression tests
-remain required and local test/vet results must not be claimed unless run.
+[ROADMAP.md](ROADMAP.md). Pattern implementation and regression inventory are
+substantially complete; formal acceptance remains open in
+[ PATTERN_ACCEPTANCE.md ](PATTERN_ACCEPTANCE.md) until local Go tests/vet,
+specification review, independent renderer comparisons, and resource-lifecycle
+validation are recorded. GitHub Actions runner allocation is temporarily
+waived at the user's direction; this is not a passing CI result.
 
-After Pattern completion, proceed with the deterministic text-layout and
-font-abstraction design, then continue expanding specification-derived
-conformance fixtures, fuzz targets, golden images, and benchmarks. Filter and
-mask work should address the remaining semantic gaps documented in this file
-and the roadmap, rather than reimplementing primitives already listed as
-supported.
+The next feature phase is Text layout and font abstraction. Its detailed,
+gated plan is in [TEXT_LAYOUT_PLAN.md](TEXT_LAYOUT_PLAN.md). Do not begin
+production text rendering before Pattern acceptance. Preserve the pure-Go,
+standard-library-only constraint and explicit errors for unsupported shaping,
+external fonts, and advanced text features.
 
 Do not weaken CI or bypass tests to advance the roadmap.
 ## Affine stroke geometry
