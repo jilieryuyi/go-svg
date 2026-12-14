@@ -630,3 +630,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Fixed priority-marker detection so an exclamation mark preceded by an odd-length run of backslashes is treated as escaped, while even-length runs leave the marker active.
 - Added regression cases for one through four consecutive backslashes immediately before !important. This closes a gap in the existing escaped-marker coverage: the declaration scanner already preserved escaped punctuation, but the priority recognizer previously stripped it.
 - Full Go tests and vet remain unexecuted in this environment.
+
+
+### CSS comment escape-boundary regression coverage (2026-12-14)
+
+- Added focused tests for one through four consecutive backslashes immediately before a CSS comment opener, confirming that odd runs escape the slash and even runs allow the comment to begin.
+- Added coverage that an unterminated comment consumes the remainder of the declaration text, and that comment-like text following an escaped quote remains inside the quoted string.
+- Inspection found the current comment scanner's pairwise backslash consumption already follows the tested odd/even behavior; this increment strengthens regression coverage without changing parser semantics.
+- Full Go tests and vet remain unexecuted in this environment.
