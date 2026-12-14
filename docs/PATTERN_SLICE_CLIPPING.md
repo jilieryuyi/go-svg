@@ -29,6 +29,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Horizontal non-square tile slice: `xMinYMid`.
 - Translated target Group: `xMinYMid`.
 - Nested translated and non-uniformly scaled Groups: `xMinYMid`.
+- Nested transformed Groups inside Pattern content: `xMinYMid`.
 - Rotated target (90 degrees): `xMinYMid`.
 - Skewed target (`skewX(20)`): `xMinYMid`.
 - Non-uniform target scale (`scale(2 1)`): `xMinYMid`.
