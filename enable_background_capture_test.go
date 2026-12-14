@@ -131,6 +131,7 @@ func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) 
 	dst := image.NewRGBA(bounds)
 	budget, restore := backgroundCaptureTestBudget()
 	defer restore()
+	outer := budget.background
 
 	restoreInvalid := budget.pushBackgroundScope(enableBackground{
 		mode: enableBackgroundNew,
@@ -146,10 +147,10 @@ func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) 
 	if err := renderBackgroundCaptureTestNode(t, dst, budget, child); err != nil {
 		t.Fatalf("render child under invalid new scope: %v", err)
 	}
-	if budget.background.surface == nil {
+	if outer.surface == nil {
 		t.Fatal("invalid new scope prevented the available outer backdrop from being initialized")
 	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
+	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
 		t.Fatalf("outer backdrop pixel = %#v, want opaque CSS green", got)
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
