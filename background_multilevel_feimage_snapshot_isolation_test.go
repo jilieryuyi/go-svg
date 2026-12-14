@@ -17,6 +17,10 @@ func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 		<defs>
+			<pattern id="outer-backdrop-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="red" opacity="0.5"/>
+			</pattern>
 			` + innerFilter + `
 			<filter id="middle-filter">
 				<feImage href="#inner-target" x="0" y="0" width="2" height="2"/>
@@ -34,7 +38,7 @@ func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T
 			<rect id="middle-target" x="0" y="0" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
 		</defs>
 		<g enable-background="new">
-			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="2" height="2" fill="url(#outer-backdrop-pattern)"/>
 			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
 		</g>
 		</svg>`
