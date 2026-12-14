@@ -16,19 +16,37 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 		if closed && prev<0 { for i:=len(points)-1;i>index;i-- {if points[i]!=points[index]{prev=i;break}} }
 		if closed && next<0 { for i:=0;i<index;i++ {if points[i]!=points[index]{next=i;break}} }
 		var inX,inY,outX,outY float64
-		hasIn,hasOut:=prev>=0,next>=0
-		if hasIn {inX=points[index].x-points[prev].x;inY=points[index].y-points[prev].y}
-		if hasOut {outX=points[next].x-points[index].x;outY=points[next].y-points[index].y}
-		if index<len(incoming) && incoming[index]!=(pathPoint{}) {inX,inY=incoming[index].x,incoming[index].y}
-		if index<len(outgoing) && outgoing[index]!=(pathPoint{}) {outX,outY=outgoing[index].x,outgoing[index].y}
-		if position==0 && hasOut {inX,inY=outX,outY;hasIn=true}
-		if position==2 && hasIn {outX,outY=inX,inY;hasOut=true}
+		hasIn,hasOut:=false,false
+		// Zero-length segments still create vertices. Their own tangent is
+		// undefined, so inherit the nearest non-zero segment direction in the
+		// same subpath (wrapping around for closed subpaths).
+		for i:=index;i>=0 && !hasIn;i-- {
+			if i<len(incoming) && incoming[i]!=(pathPoint{}) {
+				inX,inY=incoming[i].x,incoming[i].y
+				hasIn=true
+			}
+		}
+		if closed && !hasIn {
+			for i:=len(incoming)-1;i>index;i-- {
+				if incoming[i]!=(pathPoint{}) { inX,inY=incoming[i].x,incoming[i].y;hasIn=true;break }
+			}
+		}
+		for i:=index;i<len(outgoing) && !hasOut;i++ {
+			if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
+		}
+		if closed && !hasOut {
+			for i:=0;i<index && !hasOut;i++ {
+				if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
+			}
+		}
+		if !hasIn && prev>=0 { inX=points[index].x-points[prev].x;inY=points[index].y-points[prev].y;hasIn=true }
+		if !hasOut && next>=0 { outX=points[next].x-points[index].x;outY=points[next].y-points[index].y;hasOut=true }
 		if hasIn && hasOut {
 			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
 			if inLen>0 {inX/=inLen;inY/=inLen}
 			if outLen>0 {outX/=outLen;outY/=outLen}
 			dx,dy:=inX+outX,inY+outY
-			if math.Hypot(dx,dy)<1e-12 {dx,dy=outX,outY}
+			if math.Hypot(dx,dy)<1e-12 {dx,dy=inX,inY}
 			angle:=math.Atan2(dy,dx)*180/math.Pi
 			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 			return angle
