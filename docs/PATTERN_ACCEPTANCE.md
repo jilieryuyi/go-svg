@@ -127,3 +127,5 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - CSS transform function arguments now follow the comma-separated grammar: empty arguments and whitespace-only multi-argument lists are rejected rather than silently normalized. Tests cover `translate`, `matrix`, and `skew` malformed separators, plus an explicit transform-list matrix-order assertion.
 
 - Added end-to-end href-template coverage for the distinction between template attributes and inline CSS: a referenced Pattern's `style="transform: …"` is not copied to the referencing Pattern, while the referencing Pattern's own inline CSS transform overrides an inherited `patternTransform` presentation attribute. These pixel assertions are committed but remain pending execution.
+
+- Added rendered-pixel integration cases for both the `patternTransform` presentation attribute and inline CSS `transform`, using the ordered list `translate(2, 0) scale(2)`. The assertions check the transformed tile origin, scaled content width, and repeat period, complementing parser-only matrix tests. These tests are committed but have not yet been executed locally.
