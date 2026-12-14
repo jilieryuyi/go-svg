@@ -605,3 +605,32 @@ func TestEmbeddedImageDecodeAcceptsCaseInsensitiveDataURIComponents(t *testing.T
 		t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestEmbeddedImageDecodeRejectsMIMEFormatMismatchBeforeReservation(t *testing.T) {
+	uri := embeddedPNG(t)
+	for _, tt := range []struct {
+		name string
+		mime string
+	}{
+		{name: "PNG declared as JPEG", mime: "image/jpeg"},
+		{name: "PNG declared as GIF", mime: "image/gif"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mismatchedURI := strings.Replace(uri, "image/png", tt.mime, 1)
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGImage(mismatchedURI, budget)
+			if release != nil {
+				release()
+			}
+			if err == nil || !strings.Contains(err.Error(), "does not match decoded format") {
+				t.Fatalf("decodeEmbeddedSVGImage error = %v, want MIME/format mismatch", err)
+			}
+			if img != nil {
+				t.Fatalf("decodeEmbeddedSVGImage returned image %v for mismatched MIME", img)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget = %d after MIME mismatch, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
