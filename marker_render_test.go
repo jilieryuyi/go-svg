@@ -40,3 +40,24 @@ func TestMarkerStartAutoStartReversePointsAgainstPathDirection(t *testing.T) {
 		t.Fatalf("auto-start-reverse marker pixel = %#v, want visible red marker extending before the path start", got)
 	}
 }
+
+func TestMarkerMidRendersAtIntermediatePathVertex(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4" viewBox="0 0 9 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2 L7 2" fill="none" stroke="black" marker-mid="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("marker-mid tip pixel = %#v, want visible red marker at the intermediate vertex", got)
+	}
+}
