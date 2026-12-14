@@ -42,8 +42,16 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	if _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload))); err != nil {
 		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
 	}
-	cfg, _, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
+	cfg, format, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
 	if err != nil { return nil, nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
+	expectedFormat := map[string]string{
+		"image/png":  "png",
+		"image/jpeg": "jpeg",
+		"image/gif":  "gif",
+	}[mediaType]
+	if format != expectedFormat {
+		return nil, nil, fmt.Errorf("embedded SVG image MIME type %q does not match decoded format %q", mediaType, format)
+	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > (64<<20)/int64(cfg.Height) {
 		return nil, nil, errors.New("embedded SVG image exceeds the 64-megapixel decode limit")
 	}
