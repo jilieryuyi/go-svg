@@ -58,11 +58,32 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				angle:=markerOrientation(orient,points,index,pi<len(closed)&&closed[pi])
 				rad:=angle*math.Pi/180
 				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale}).mul(matrix{a:1,d:1,e:-refX,f:-refY})
-				world,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
-				markerStyle:=styleFor(marker,style)
-				for _,child:=range marker.children {
-					if err:=renderNode(dst,child,markerStyle,world,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(useStack,id);return err}
+				viewportWorld,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
+				// A marker establishes its own viewport. Render into an isolated
+				// surface so the viewport can clip overflow before compositing.
+				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{delete(useStack,id);return allocErr}
+				markerSVG:=*marker
+				markerSVG.name="svg"
+				markerSVG.attrs=make(map[string]string,len(marker.attrs)+2)
+				for key,value:=range marker.attrs { markerSVG.attrs[key]=value }
+				delete(markerSVG.attrs,"x");delete(markerSVG.attrs,"y")
+				markerSVG.attrs["width"]=strconv.FormatFloat(width,'g',-1,64)
+				markerSVG.attrs["height"]=strconv.FormatFloat(height,'g',-1,64)
+				viewWorld,visible,mapErr:=nestedSVGViewportMatrix(&markerSVG,viewportWorld,width,height,width,height)
+				if mapErr!=nil { release();delete(useStack,id);return mapErr }
+				if visible {
+					markerStyle:=styleFor(marker,style)
+					for _,child:=range marker.children {
+						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
+					}
+					overflow:=strings.ToLower(strings.TrimSpace(nodeProperty(marker,"overflow")))
+					if overflow=="visible" {
+						compositeOpacity(dst,layer,1)
+					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,1);err!=nil {
+						release();delete(useStack,id);return err
+					}
 				}
+				release()
 			}
 		}
 		delete(useStack,id)
