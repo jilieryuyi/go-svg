@@ -615,6 +615,8 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Translucent Pattern tile publication | `background_pattern_translucent_contribution_snapshot_test.go` (`TestBackgroundCapturePublishesTranslucentPatternTilesOnce`) | Repeated half-alpha marks and transparent tile gaps covered; runtime pending |
 | Translucent Pattern BackgroundImage snapshot | `background_pattern_translucent_background_image_snapshot_test.go` (`TestBackgroundImageReadsTranslucentPatternTilesAndGaps`) | BackgroundImage consumption of half-alpha Pattern marks and transparent gaps; runtime pending |
 | Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
+| Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry and BackgroundAlpha marks/gaps; runtime pending |
+| Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry and final-location BackgroundAlpha samples; runtime pending |
 | Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry, BackgroundAlpha marks/gaps covered; runtime pending |
 | Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry, final-location BackgroundAlpha samples covered; runtime pending |
 
@@ -652,7 +654,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is now combined with the C3 BackgroundAlpha publication oracle in `background_nested_viewport_pattern_percentage_snapshot_test.go`. A rotated/sheared target using Pattern paint inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. These remain source-level fixtures pending runtime and renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
