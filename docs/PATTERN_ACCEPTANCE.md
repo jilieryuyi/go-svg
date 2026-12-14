@@ -750,6 +750,6 @@ Current status: source and regression inventory are available remotely; local Go
 
 ### Invalid and over-depth optional template references
 
-- Updated `TestPatternHrefThreeNodeCycleFailsClosedAndAllowsIndependentPattern` and `TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndependentPattern` to assert that a broken optional template chain does not erase the referencing Pattern's own drawable content.
-- Updated `TestPatternHrefReferenceDepthAcceptsLimitAndRejectsLimitPlusOne` so a chain beyond the resolver's safety bound stops attribute inheritance while leaving the local Pattern definition resolvable; missing attributes remain eligible for their initial values.
+- Updated `TestPatternHrefThreeNodeCyclePreservesOwnContentAndIndependentPattern` and `TestPatternHrefInvalidIntermediateReferencePreservesOwnContentAndIndependentPattern` to assert that a broken optional template chain does not erase the referencing Pattern's own drawable content.
+- Updated `TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit` so a chain beyond the resolver's safety bound stops attribute inheritance while leaving the local Pattern definition resolvable; missing attributes remain eligible for their initial values.
 - This distinguishes rejecting an unsafe reference traversal from rejecting the paint-server element itself. Regression-authored, not runtime-verified.
