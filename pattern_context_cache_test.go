@@ -457,3 +457,48 @@ func TestContextualPatternBudgetExhaustionDoesNotCachePartialTile(t *testing.T) 
 	budget.usedPixels = 0
 	budget.closePatternContextCache()
 }
+
+
+func TestContextualPatternBudgetExhaustionCanRetrySameTarget(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 8}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "retry-after-budget",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "0.25", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+
+	if tile := pattern.contextualTile(bounds, identity()); tile != nil {
+		t.Fatal("contextual tile exceeding the temporary pixel budget was accepted")
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("budget after rejected allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if cache := budget.patternContexts; cache != nil && (len(cache.entries) != 0 || cache.pixels != 0) {
+		t.Fatalf("budget failure published a partial cache entry: entries=%d pixels=%d", len(cache.entries), cache.pixels)
+	}
+	if pattern.lastContextValid || pattern.lastContextTile != nil {
+		t.Fatal("budget failure was memoized as a successful active context")
+	}
+
+	// Simulate another temporary surface being released within the same render.
+	budget.usedPixels = 0
+	tile := pattern.contextualTile(bounds, identity())
+	if tile == nil {
+		t.Fatal("same target could not be retried after temporary capacity became available")
+	}
+	if got := tile.RGBAAt(0, 0); got.R != 255 || got.A != 255 {
+		t.Fatalf("retried contextual tile has unexpected content: %#v", got)
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 1 || cache.pixels != 16 {
+		t.Fatalf("successful retry was not published exactly once: cache=%v", cache)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close leaked %d temporary pixels after retry", budget.usedPixels)
+	}
+}
