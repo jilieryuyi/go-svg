@@ -205,6 +205,8 @@ type svgPattern struct {
 	lastContextValid     bool
 	lastContextViewport [4]float64
 	lastContextCache     *patternContextCache
+	lastContextBackground *backgroundContext
+	lastContextBackgroundGeneration uint64
 
 	// Percentage coordinates are resolved against the active viewport at
 	// sampling time, not the root viewport used while indexing definitions.
@@ -565,7 +567,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		return nil
 	}
 	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
-	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext {
+	backgroundFrame := activeBackgroundFrame(p.budget)
+	var backgroundGeneration uint64
+	if backgroundFrame != nil { backgroundGeneration = backgroundFrame.generation }
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration {
 		return p.lastContextTile
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
@@ -638,6 +643,8 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	p.lastContextValid = true
 	p.lastContextViewport = viewportContext
 	p.lastContextCache = cache
+	p.lastContextBackground = backgroundFrame
+	p.lastContextBackgroundGeneration = backgroundGeneration
 	return tile
 }
 
