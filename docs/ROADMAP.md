@@ -34,6 +34,7 @@ Implemented in the current source and regression suite:
 - Added an end-to-end Pattern plus alpha-mask regression: a repeated Pattern remains visible inside the mask, while Pattern-painted pixels outside the mask region remain fully transparent.
 - Added an end-to-end Pattern plus Gaussian Filter regression: filtered Pattern paint remains visible across repeated tile periods and does not leak beyond the element's filter region.
 - Added an end-to-end Pattern + alpha Mask + ClipPath composition regression. It checks an opaque Pattern pixel in the intersection and transparent pixels outside either the mask or clip region.
+- Added opacity-composition regressions for Pattern element opacity, child-element opacity, and opacity on a nested Pattern paint server; each checks the resulting rendered alpha rather than only parser state.
 
 Remaining work:
 

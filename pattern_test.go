@@ -1124,3 +1124,44 @@ func TestPatternFillComposesWithAlphaMaskAndClipPath(t *testing.T) {
 		}
 	}
 }
+
+func TestPatternOpacityIsAppliedAtEachCompositionLevel(t *testing.T) {
+	tests := []struct {
+		name string
+		svg string
+		wantAlpha int
+	}{
+		{
+			name: "pattern element opacity",
+			svg: `<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern>`,
+			wantAlpha: 128,
+		},
+		{
+			name: "pattern child opacity",
+			svg: `<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red" opacity="0.5"/></pattern>`,
+			wantAlpha: 128,
+		},
+		{
+			name: "nested pattern opacity",
+			svg: `<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern><pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#inner)"/></pattern>`,
+			patternID: "outer",
+			wantAlpha: 128,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			patternID := "p"
+			if tt.patternID != "" { patternID = tt.patternID }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4"><defs>`+tt.svg+`</defs><rect width="4" height="4" fill="url(#`+patternID+`)"/></svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(2, 2)
+			if got.R < 240 || got.G > 20 || got.B > 20 {
+				t.Fatalf("expected red Pattern sample, got %#v", got)
+			}
+			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+				t.Fatalf("Pattern opacity alpha=%d, want approximately %d: %#v", got.A, tt.wantAlpha, got)
+			}
+		})
+	}
+}
