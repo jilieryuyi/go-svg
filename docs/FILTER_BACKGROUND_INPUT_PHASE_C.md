@@ -860,3 +860,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - A translated + rotated nested SVG Filter consumes BackgroundAlpha. Synthetic pixel-budget pressure allows SourceGraphic and the derived BackgroundAlpha snapshot, then rejects the primitive output allocation. Three consecutive failures assert destination atomicity, exact budget restoration, immutable caller backdrop/context, empty recursion maps, and preservation of the exact Pattern cache/tile identity.
 - After pressure is released, the same transformed node graph must render successfully while retaining the cache entry; closing the render cache must release all remaining tile reservations.
 - Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 transformed nested SVG Pattern cache hit under Filter allocation failure (2026-12-15)
+
+- Expanded `background_transformed_nested_svg_pattern_cache_budget_failure_retry_test.go`: the transformed nested SVG's SourceGraphic now paints the contextual Pattern itself, rather than only retaining a Pattern cache entry created by a prior sibling.
+- The budget allows SourceGraphic, the additional nested 8x8 contextual Pattern tile, and BackgroundAlpha to be allocated, then rejects the Filter primitive output. The initial failure therefore leaves a completed nested Pattern tile available for later attempts.
+- Repeated failures and the successful retry assert that both the original backdrop tile and nested-target tile retain their cache keys and exact tile identities; render close must release both.
+- Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
