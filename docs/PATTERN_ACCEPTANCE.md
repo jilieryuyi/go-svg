@@ -774,3 +774,10 @@ Current status: source and regression inventory are available remotely; local Go
 - Added `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender` as a rendered-pixel regression, complementing the resolver-only multi-level attribute tests.
 - The base template provides tile geometry and `viewBox` with `preserveAspectRatio="none"`; the middle template overrides only `preserveAspectRatio="xMidYMid meet"`; the leaf inherits both values through the chain. The expected vertical transparent margins verify that the nearest template's aspect-ratio value is applied with the inherited viewBox.
 - SVG 2 specifies that `patternContentUnits` has no effect when `viewBox` is specified. This case exercises the resulting viewBox coordinate-system path. Runtime execution remains pending.
+
+
+### Multi-level viewBox overriding inherited patternContentUnits
+
+- Added `TestPatternHrefMultiLevelViewBoxOverridesInheritedContentUnits` to cover attributes supplied by different template levels: the base contributes `patternContentUnits="objectBoundingBox"`, the middle contributes `viewBox`, and the leaf inherits both.
+- Pixel expectations distinguish viewBox coordinates from object-bounding-box scaling: the inherited child remains one user unit wide within each tile. SVG 2 specifies that `patternContentUnits` has no effect when `viewBox` is specified.
+- Test authored but not runtime-verified; independent renderer comparison remains outstanding.
