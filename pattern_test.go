@@ -863,7 +863,7 @@ func TestPatternContextCacheEnforcesEntryLimit(t *testing.T) {
 	cache := &patternContextCache{}
 	bounds := image.Rect(0, 0, 1, 1)
 	for i := 0; i < maxPatternContextCacheEntries; i++ {
-		key := patternContextKey{definitionID: strconv.Itoa(i)}
+		key := patternContextKey{definitionID: fmt.Sprintf("%d", i)}
 		if _, ok := cache.getOrBuild(key, bounds, budget, nil); !ok {
 			t.Fatalf("cache rejected entry %d before reaching its limit", i)
 		}
