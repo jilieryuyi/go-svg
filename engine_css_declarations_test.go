@@ -250,3 +250,21 @@ func TestDecodeCSSPropertyNameValidatesIdentifierStart(t *testing.T) {
 		})
 	}
 }
+
+func TestCSSDeclarationsRejectExcessiveNestingAndRecover(t *testing.T) {
+	nested := strings.Repeat("(", maxCSSNestingDepth+1) + "value" + strings.Repeat(")", maxCSSNestingDepth+1)
+	got := cssDeclarations("fill:" + nested + ";stroke:blue")
+	if _, ok := got["fill"]; ok {
+		t.Fatalf("declaration beyond nesting limit was accepted: %#v", got)
+	}
+	if got["stroke"] != "blue" {
+		t.Fatalf("parser did not recover after excessive nesting: %#v", got)
+	}
+}
+
+func TestSplitCSSPropertyValueRejectsExcessiveNesting(t *testing.T) {
+	nested := strings.Repeat("(", maxCSSNestingDepth+1) + "value" + strings.Repeat(")", maxCSSNestingDepth+1)
+	if property, value, ok := splitCSSPropertyValue("fill:" + nested); ok {
+		t.Fatalf("splitCSSPropertyValue accepted excessive nesting: %q:%q", property, value)
+	}
+}
