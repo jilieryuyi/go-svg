@@ -527,3 +527,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Duplicate IDs are invalid SVG; this test documents the renderer's deterministic recovery behavior rather than asserting a standards-conforming duplicate-ID interpretation.
 - The last document-order Pattern with a duplicated ID must be selected consistently by both the global ID index (used by `href`) and the Pattern definition registry (used for direct paint-server lookup). Direct and templated references are both checked.
 - The regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+### Duplicate-ID paint-server consistency (2026-12-14)
+
+- The document-wide ID index uses the last document-order element for a duplicated ID. Pattern collection now registers a Pattern only when that exact node wins the global ID index.
+- Added `TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer`: a later non-Pattern element shadows an earlier Pattern, so neither direct `url(#id)` paint nor a Pattern template `href` may resolve to the shadowed Pattern.
+- Together with `TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences`, this keeps the recovery behavior consistent for duplicate Pattern IDs and cross-element duplicate IDs. Duplicate IDs remain invalid SVG; these tests describe deterministic recovery only.
+- Tests are committed but not executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
