@@ -851,3 +851,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `pattern_viewport_percentage_resolution_test.go` with direct tests for positional x/y percentages (viewport origin plus percentage of the corresponding extent) versus width/height percentages (percentage of extent only).
 - Includes negative percentages, distinct horizontal/vertical extents, and rejection of objectBoundingBox percentages in this user-space viewport resolver, zero/negative extents, non-finite context, malformed percent tokens, and unsupported units.
 - Existing integration fixtures cover nested viewport and sibling viewport cache separation. This new unit-level matrix makes the origin-versus-length rule explicit. Runtime execution remains pending.
+
+
+#### Percentages under transformed nested SVG viewports (2026-12-15)
+
+- Added `pattern_transformed_nested_viewport_percent_render_test.go` with `TestPatternPercentagesResolveBeforeAncestorViewportTransform`.
+- The fixture combines non-zero nested viewBox origin, percentage x/y/width/height, user-space Pattern content, and ancestor translation plus non-uniform-free scale. Exact pixel assertions check the repeated tile origins and content gaps after the viewport transform; full edge scans verify clipping remains in transformed device bounds.
+- Regression authored and source-reviewed; runtime execution and independent-renderer comparison remain pending.
