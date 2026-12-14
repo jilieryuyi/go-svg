@@ -35,3 +35,11 @@ func TestMarkerAutoOrientationUsesCurveEndpointTangents(t *testing.T) {
 	if math.Abs(start-90)>1e-9 {t.Fatalf("curve start angle = %v, want 90",start)}
 	if math.Abs(end+90)>1e-9 {t.Fatalf("curve end angle = %v, want -90",end)}
 }
+
+func TestMarkerMidUsesCurveAndLineTangents(t *testing.T) {
+	paths,err:=parsePath("M0 0 C0 10 10 10 10 0 L20 0")
+	if err!=nil {t.Fatal(err)}
+	sub:=paths[0]
+	got:=markerOrientation("auto",sub.vertices,sub.incoming,sub.outgoing,1,false,1)
+	if math.Abs(got+45)>1e-9 {t.Fatalf("curve/line join angle = %v, want -45",got)}
+}
