@@ -138,7 +138,11 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 	for id:=range nodes { resolve(id,0) }
 	return resolved
 }
-func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.Color {
+func (g *svgGradient) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
+	return g.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
+}
+
+func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
 	if g==nil{return nil}
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
@@ -153,8 +157,9 @@ func (g *svgGradient) sample(x,y float64,bounds image.Rectangle,m matrix) color.
 	}
 	base:=m
 	if g.units=="objectBoundingBox" {
-		w,h:=float64(bounds.Dx()),float64(bounds.Dy());if w==0||h==0{return nil}
-		base=m.mul(matrix{a:w,d:h,e:float64(bounds.Min.X),f:float64(bounds.Min.Y)})
+		w, h := bounds.width(), bounds.height()
+		if !bounds.usable() { return nil }
+		base = m.mul(matrix{a: w, d: h, e: bounds.minX, f: bounds.minY})
 	} else if g.units!="userSpaceOnUse" {return nil}
 	if !base.finite() { return nil }
 	base=base.mul(g.transform)
@@ -253,12 +258,12 @@ func (m matrix) inverse() (matrix, bool) {
 	return result, true
 }
 
-func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradient, bounds image.Rectangle, m matrix, opacity float64, rule string) {
+func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradient, bounds floatBounds, m matrix, opacity float64, rule string) {
 	if g == nil || len(paths) == 0 {
 		return
 	}
 	rasterizeFloatPaint(dst, paths, rule, func(x, y float64) color.Color {
-		return withOpacity(g.sample(x, y, bounds, m), opacity)
+		return withOpacity(g.sampleWithBounds(x, y, bounds, m), opacity)
 	})
 }
 
