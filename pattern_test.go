@@ -1217,3 +1217,40 @@ func TestPatternHrefInheritsAndOverridesOpacity(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternHrefInheritsAndOverridesViewBox(t *testing.T) {
+	tests := []struct {
+		name string
+		derivedViewBox string
+		wantRedX1 bool
+	}{
+		{name: "inherits base viewBox", wantRedX1: true},
+		{name: "derived viewBox overrides base", derivedViewBox: "0 0 4 4", wantRedX1: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			viewBox := ""
+			if tt.derivedViewBox != "" { viewBox = ` viewBox="` + tt.derivedViewBox + `"` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+				<defs>
+					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+						<rect width="1" height="2" fill="red"/>
+					</pattern>
+					<pattern id="derived" href="#base"`+viewBox+`/>
+				</defs>
+				<rect width="4" height="4" fill="url(#derived)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil { t.Fatal(err) }
+			first := img.RGBAAt(0, 2)
+			if first.R < 240 || first.A < 240 { t.Fatalf("inherited Pattern viewBox content missing: %#v", first) }
+			second := img.RGBAAt(1, 2)
+			if tt.wantRedX1 && (second.R < 240 || second.A < 240) {
+				t.Fatalf("base viewBox should scale content across x=1: %#v", second)
+			}
+			if !tt.wantRedX1 && second.A != 0 {
+				t.Fatalf("derived viewBox should override base mapping at x=1: %#v", second)
+			}
+		})
+	}
+}
