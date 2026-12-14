@@ -3137,3 +3137,53 @@ func TestParseConvolveMatrixAcceptsCommaWhitespaceKernelValues(t *testing.T) {
 		})
 	}
 }
+
+
+func FuzzParseConvolveMatrix(f *testing.F) {
+	for _, seed := range [][9]string{
+		{"", "0 0 0 0 1 0 0 0 0", "", "", "", "", "", "", ""},
+		{"2", "1,0,0,1", "1", "0", "0", "0", "duplicate", "false", ""},
+		{"3 2", "1 0 0 1 1 0", "0", "0.5", "1", "0", "wrap", "true", ""},
+		{"9 9", strings.Repeat("1 ", 81), "1", "0", "4", "4", "none", "false", ""},
+		{"2", ",1 0 0 1,", "", "", "", "", "", "", ""},
+	} {
+		f.Add(seed[0], seed[1], seed[2], seed[3], seed[4], seed[5], seed[6], seed[7], seed[8])
+	}
+
+	f.Fuzz(func(t *testing.T, order, kernelMatrix, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, _ string) {
+		node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": order,
+			"kernelMatrix": kernelMatrix,
+			"divisor": divisor,
+			"bias": bias,
+			"targetX": targetX,
+			"targetY": targetY,
+			"edgeMode": edgeMode,
+			"preserveAlpha": preserveAlpha,
+		}}
+		values, columns, rows, parsedDivisor, parsedBias, parsedTargetX, parsedTargetY, _, _, err := parseConvolveMatrix(node)
+		if err != nil {
+			return
+		}
+		if columns < 1 || columns > 9 || rows < 1 || rows > 9 {
+			t.Fatalf("successful parse returned invalid dimensions %dx%d", columns, rows)
+		}
+		if len(values) != columns*rows {
+			t.Fatalf("successful parse returned %d kernel values for %dx%d matrix", len(values), columns, rows)
+		}
+		if parsedDivisor == 0 || math.IsNaN(parsedDivisor) || math.IsInf(parsedDivisor, 0) {
+			t.Fatalf("successful parse returned invalid divisor %v", parsedDivisor)
+		}
+		if math.IsNaN(parsedBias) || math.IsInf(parsedBias, 0) {
+			t.Fatalf("successful parse returned invalid bias %v", parsedBias)
+		}
+		if parsedTargetX < 0 || parsedTargetX >= columns || parsedTargetY < 0 || parsedTargetY >= rows {
+			t.Fatalf("successful parse returned out-of-range target (%d,%d) for %dx%d matrix", parsedTargetX, parsedTargetY, columns, rows)
+		}
+		for i, value := range values {
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				t.Fatalf("successful parse returned non-finite kernel value at %d: %v", i, value)
+			}
+		}
+	})
+}
