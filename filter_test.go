@@ -2392,3 +2392,23 @@ func TestSVGFilterLinearRGBConvolveAndMorphologyAllocationFailuresRestoreBudget(
 		}
 	}
 }
+
+func TestSVGFilterFailureReleasesNamedResultsAndSourceAlpha(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "first"}},
+		{name: "feOffset", attrs: map[string]string{"in": "SourceAlpha", "dx": "1", "result": "second"}},
+		{name: "feOffset", attrs: map[string]string{"in": "missing", "dx": "1"}},
+	}}
+	node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	budget := &temporarySurfaceBudget{}
+
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+	if err == nil || !strings.Contains(err.Error(), "missing") {
+		t.Fatalf("filter error = %v, want unresolved named input error", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after failed filter = %d, want 0; named results and SourceAlpha must be released", budget.usedPixels)
+	}
+}
