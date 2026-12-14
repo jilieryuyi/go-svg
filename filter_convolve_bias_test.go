@@ -16,8 +16,12 @@ func TestConvolveMatrixAppliesBiasAfterDividingKernelResult(t *testing.T) {
 	// independently to each convolved channel.
 	convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, 2, 0.25, 0, 0, "none", false)
 
-	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 84, G: 74, B: 69, A: 128}) {
-		t.Fatalf("biased convolution = %#v, want %#v", got, color.RGBA{R: 84, G: 74, B: 69, A: 128})
+	got := dst.Pix[:4]
+	want := []uint8{74, 69, 66, 128}
+	for channel := range want {
+		if got[channel] != want[channel] {
+			t.Fatalf("biased convolution premultiplied channel %d = %d, want %d (all channels: %v)", channel, got[channel], want[channel], got)
+		}
 	}
 }
 
