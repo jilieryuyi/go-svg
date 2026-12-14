@@ -1,0 +1,39 @@
+package svg2image
+
+import "testing"
+
+func TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="none">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+			<pattern id="middle" href="#base" preserveAspectRatio="xMidYMid meet"/>
+			<pattern id="leaf" href="#middle"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#leaf)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The base supplies viewBox through two href edges. The middle overrides
+	// preserveAspectRatio, so the 4x2 viewBox is centered vertically in the
+	// 4x4 tile (meet), rather than stretched vertically (none).
+	for _, x := range []int{0, 4} {
+		for _, y := range []int{1, 2} {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("inherited viewBox with nearest preserveAspectRatio should paint at (%d,%d), got %#v", x, y, got)
+			}
+		}
+		for _, y := range []int{0, 3} {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("meet alignment should leave vertical tile margin at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
