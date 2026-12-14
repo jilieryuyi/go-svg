@@ -107,3 +107,28 @@ func TestParseSVGRejectsDocumentTypeDeclarations(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGEnforcesXMLDeclarationPositionAndReservedTarget(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "declaration at document start", source: `<?xml version="1.0" encoding="UTF-8"?><svg/>`},
+		{name: "stylesheet processing instruction", source: `<?xml-stylesheet type="text/css"?><svg/>`},
+		{name: "declaration after comment", source: `<!--leading--><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "declaration after processing instruction", source: `<?before value?><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "declaration inside root", source: `<svg><?xml version="1.0"?></svg>`, wantErr: true},
+		{name: "duplicate declaration", source: `<?xml version="1.0"?><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "uppercase reserved target", source: `<?XML version="1.0"?><svg/>`, wantErr: true},
+		{name: "mixed case reserved target", source: `<?XmL version="1.0"?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
