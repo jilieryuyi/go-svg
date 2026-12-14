@@ -618,3 +618,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestMarkerGeometryUsesMultiLevelHrefDerivedPattern` in `pattern_marker_href_inheritance_test.go`.
 - Marker child geometry references a leaf Pattern whose attributes and content are inherited through a middle Pattern from a base Pattern.
 - The middle Pattern overrides tile width; pixel checks distinguish inherited base content from the nearest-definition width override. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
+
+
+### Pattern opacity composed with marker opacity (2026-12-14)
+
+- Added `TestPatternOpacityComposesWithMarkerOpacity` in `pattern_marker_opacity_test.go`.
+- A marker child is painted by a Pattern with opacity 0.5, and the containing Marker also has opacity 0.5.
+- The pixel assertion expects red output with alpha near 64, checking multiplicative composition across the completed Pattern sample and Marker layer. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
