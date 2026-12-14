@@ -2118,3 +2118,59 @@ func TestSVGFilterOnSkewedNestedSVGIsClippedToTransformedViewport(t *testing.T) 
 		t.Fatalf("pixel inside skewed nested SVG viewport = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterImageDecodeReservesAndReleasesTemporaryPixels(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if err := png.Encode(&encoded, fixture); err != nil {
+		t.Fatal(err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(href, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img == nil {
+		t.Fatal("decoded image is nil")
+	}
+	if got, want := budget.usedPixels, int64(4); got != want {
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterImageDecodeHonorsRemainingTemporaryPixelBudget(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if err := png.Encode(&encoded, fixture); err != nil {
+		t.Fatal(err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 3}
+	img, release, err := decodeFilterImageDataURI(href, budget)
+	if err == nil {
+		release()
+		t.Fatalf("decoded image %v despite insufficient temporary pixel budget", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode returned image %v or release callback %v", img, release != nil)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-3; got != want {
+		t.Fatalf("reserved pixels after rejected decode = %d, want %d", got, want)
+	}
+}
+
+func TestSVGFilterImageDecodeRejectsNilTemporaryPixelBudget(t *testing.T) {
+	_, release, err := decodeFilterImageDataURI("data:image/png;base64,AAAA", nil)
+	if err == nil || err.Error() != "nil temporary surface budget for SVG feImage" {
+		t.Fatalf("decode error = %v, want nil budget error", err)
+	}
+	if release != nil {
+		t.Fatal("decode returned release callback for nil budget")
+	}
+}
