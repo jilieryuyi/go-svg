@@ -272,3 +272,8 @@ The Phase 2 sequence is: (1) inventory parser/style/renderer behavior and pin a 
 The initial scope explicitly excludes full shaping, bidirectional reordering, ligatures, text-on-path, vertical writing, external/system font discovery, and third-party runtime dependencies. Unsupported behavior must remain explicit; do not silently approximate browser text layout.
 
 The Phase 2 kickoff must include a focused test baseline and a documented compatibility boundary; it must not silently substitute approximate glyph placement for unsupported shaping behavior.
+
+
+### Phase 1 follow-up decision (2026-12-14)
+
+The latest Pattern href style-inheritance work is recorded in the source tests and acceptance matrix. The implementation/regression inventory is substantially complete, but Phase 1 is not accepted: local Go execution, specification review, and independent-renderer comparison remain outstanding. The next development slice is therefore evidence collection and defect-driven fixes, not another broad Pattern feature expansion and not production text rendering. See the updated Next execution slice in PATTERN_ACCEPTANCE.md. The GitHub Actions runner-allocation issue remains temporarily waived by the user and must not be treated as a successful validation result.
