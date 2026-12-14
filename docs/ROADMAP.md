@@ -1461,3 +1461,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Do not enable BackgroundImage/BackgroundAlpha yet. Their semantics still require renderer-level backdrop capture rather than reuse of SourceGraphic.
 
 - Added a Pattern-backed FillPaint pixel regression using a repeating userSpaceOnUse tile; this extends paint-server coverage beyond linear gradients. The fixture is committed but not runtime-executed here.
+
+- Added transformed-target FillPaint coverage and an `feBlend` regression consuming FillPaint as `in2`, verifying that the independent fill input composes with the original SourceGraphic (including its stroke). These fixtures are committed but have not been executed in this environment.
