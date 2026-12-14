@@ -907,3 +907,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `filter_primitive_user_space_percentage_test.go` with non-zero viewBox transform and objectBoundingBox regression cases.
 - Primitive subregion default propagation is not yet implemented: it requires tracking the subregions of referenced inputs and the Filter Effects §9.4 special cases. This work remains open and is not included as completed Pattern coverage.
 - Go runtime tests and independent renderer comparison remain pending.
+
+
+#### Filter primitive input-subregion tracking (2026-12-15)
+
+- Added tracking for current and named-result subregions during filter execution.
+- Added input-subregion union/default selection for named inputs, SourceGraphic/SourceAlpha, multi-input primitives, feMerge nodes, input-independent primitives, and feTile.
+- Fully omitted primitive region attributes now use the derived input subregion instead of always using the filter region.
+- Added `filter_primitive_input_subregion_test.go` with six focused cases.
+- Partial explicit primitive region attributes still need coordinate-space-aware per-component defaults. Runtime Go tests and independent renderer comparisons remain pending; this adjacent Filter work does not complete Pattern acceptance.
