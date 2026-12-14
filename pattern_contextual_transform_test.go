@@ -300,3 +300,56 @@ func TestContextualPatternRotatedAndSkewedTargetKeepsPaintAndTransparentGaps(t *
 		t.Fatal("rotated and skewed contextual Pattern unexpectedly covered the full viewport")
 	}
 }
+
+
+func TestContextualPatternCacheSeparatesAffineTargetTransforms(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 32, viewportHeight: 24}
+	patternNode := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "affine-context", "patternUnits": "userSpaceOnUse",
+		"patternContentUnits": "objectBoundingBox",
+		"x": "0", "y": "0", "width": "4", "height": "4",
+	}, children: []*svgNode{{
+		name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "0.5", "height": "1", "fill": "red",
+		},
+	}}}
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "defs", children: []*svgNode{patternNode}},
+	}}
+	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	if releasePatterns != nil {
+		defer releasePatterns()
+	}
+	if patterns["affine-context"] == nil || !patterns["affine-context"].contextual {
+		t.Fatal("mixed-coordinate Pattern was not retained for contextual rendering")
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, 32, 24))
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "2", "y": "2", "width": "8", "height": "4",
+		"fill": "url(#affine-context)",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	transforms := []matrix{
+		identity(),
+		{a: 0, b: 1, c: -1, d: 0, e: 20, f: 0},
+		{a: 1, b: 0.25, c: 0.5, d: 1, e: 4, f: 12},
+	}
+	for i, transform := range transforms {
+		if err := renderNode(dst, target, parent, transform, nil, patterns, nil,
+			make(map[string]bool), make(map[string]bool), budget); err != nil {
+			t.Fatalf("render target with affine transform %d: %v", i, err)
+		}
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != len(transforms) {
+		t.Fatalf("distinct affine target transforms shared contextual cache entries: got %#v, want %d entries", cache, len(transforms))
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("affine target renders leaked %d temporary pixels", budget.usedPixels)
+	}
+}
