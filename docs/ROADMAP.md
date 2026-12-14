@@ -1626,3 +1626,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C4 cache-budget regression: added `background_alpha_filter_budget_reuse_test.go`. Two filter primitives consume BackgroundAlpha while the temporary-pixel budget permits only one alpha snapshot plus both outputs; successful evaluation demonstrates per-filter reuse, and the test checks full budget restoration afterward. Runtime verification remains pending.
 - Follow-up: add combined nested SVG rotation/shear and explicit background-region coverage; then run focused/full tests, `go vet`, and SVG 1.1/reference-renderer comparison.
+
+
+- C3 composed-affine mapping: added `background_composed_rotation_shear_region_test.go` for a composed rotation + shear + translation transform. It validates inverse-mapped pixel-center membership and rejects false positives inside the axis-aligned bounding box. Runtime verification remains pending.
