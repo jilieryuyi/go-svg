@@ -185,6 +185,12 @@ type svgPattern struct {
 	lastContextTransform matrix
 	lastContextTile      *image.RGBA
 	lastContextValid     bool
+
+	// Percentage coordinates are resolved against the active viewport at
+	// sampling time, not the root viewport used while indexing definitions.
+	dynamicViewportCoordinates bool
+	rawX, rawY, rawWidth, rawHeight string
+	rawViewBox, rawPreserveAspectRatio string
 }
 
 // contentTransformForRaster maps pattern child coordinates into a
@@ -486,7 +492,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// Sampling calls colorAt once per covered output pixel. Reuse the last
 	// target tile before constructing its exact cache key or performing a map
 	// lookup; bounds and matrices are comparable value types.
-	if p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target {
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target {
 		return p.lastContextTile
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
@@ -514,7 +520,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	defer delete(cache.buildingDefinitions, p.definitionID)
 	tileBounds := image.Rect(0, 0, int(math.Ceil(p.width*p.scaleX)), int(math.Ceil(p.height*p.scaleY)))
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
-		transform, valid := p.contentTransformForTile(bounds, target)
+		var transform matrix
+		var valid bool
+		if strings.TrimSpace(p.rawViewBox) != "" {
+			transform, valid = patternViewBoxTransform(p.rawViewBox, p.rawPreserveAspectRatio, dst.Bounds().Dx(), dst.Bounds().Dy())
+		} else {
+			transform, valid = p.contentTransformForTile(bounds, target)
+		}
 		if !valid {
 			return ErrTemporaryPixelLimit
 		}
@@ -542,9 +554,38 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 }
 
 func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
-	if p == nil || p.width <= 0 || p.height <= 0 {
+	if p == nil {
 		return nil
 	}
+	active := p
+	if p.dynamicViewportCoordinates {
+		if p.budget == nil {
+			return nil
+		}
+		viewport := p.budget
+		x, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportOriginX, viewport.viewportWidth, true)
+		y, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewport.viewportOriginY, viewport.viewportHeight, true)
+		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, 0, viewport.viewportWidth, false)
+		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, 0, viewport.viewportHeight, false)
+		if !xOK && strings.TrimSpace(p.rawX) == "" { x, xOK = 0, true }
+		if !yOK && strings.TrimSpace(p.rawY) == "" { y, yOK = 0, true }
+		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
+			math.Abs(x) > 1e6 || math.Abs(y) > 1e6 {
+			return nil
+		}
+		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+		if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
+			return nil
+		}
+		resolved := *p
+		resolved.x, resolved.y, resolved.width, resolved.height = x, y, w, h
+		resolved.scaleX, resolved.scaleY = float64(pw)/w, float64(ph)/h
+		active = &resolved
+	}
+	if active.width <= 0 || active.height <= 0 {
+		return nil
+	}
+	p = active
 	base := m
 	if p.units == "objectBoundingBox" {
 		if !bounds.usable() { return nil }
@@ -673,7 +714,12 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return nil, nil
 	}
-	contextual := !hasViewBox && contentUnits != units
+	dynamicViewportCoordinates := units == "userSpaceOnUse" &&
+		(strings.HasSuffix(strings.TrimSpace(node.attrs["x"]), "%") ||
+			strings.HasSuffix(strings.TrimSpace(node.attrs["y"]), "%") ||
+			strings.HasSuffix(strings.TrimSpace(node.attrs["width"]), "%") ||
+			strings.HasSuffix(strings.TrimSpace(node.attrs["height"]), "%"))
+	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates
 	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportOriginX, budget.viewportWidth, true)
 	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportOriginY, budget.viewportHeight, true)
 	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, 0, budget.viewportWidth, false)
@@ -708,6 +754,10 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		units: units, contentUnits: contentUnits, transform: identity(), tile: tile,
 		contextual: contextual, content: node.children,
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
+		dynamicViewportCoordinates: dynamicViewportCoordinates,
+		rawX: node.attrs["x"], rawY: node.attrs["y"],
+		rawWidth: node.attrs["width"], rawHeight: node.attrs["height"],
+		rawViewBox: node.attrs["viewBox"], rawPreserveAspectRatio: node.attrs["preserveAspectRatio"],
 	}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
