@@ -74,14 +74,23 @@ func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
 	}
 }
 
-func TestDrawFilterRasterRejectsInvalidPreserveAspectRatio(t *testing.T) {
+func TestDrawFilterRasterRejectsInvalidPreserveAspectRatioWithoutMutatingDestination(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 
 	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "none meet"} {
 		t.Run(value, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+					dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+				}
+			}
+			before := append([]byte(nil), dst.Pix...)
 			if err := drawFilterRaster(dst, src, dst.Bounds(), value); err == nil {
 				t.Fatalf("drawFilterRaster(%q) succeeded, want validation error", value)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatalf("drawFilterRaster(%q) mutated destination on validation error", value)
 			}
 		})
 	}
