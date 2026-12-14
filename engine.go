@@ -515,7 +515,8 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 					namespaceScope[""] = attr.Value
 				}
 			}
-			resolvedElementName, err := resolveRawXMLName(t.Name, namespaceScope, true)
+			rawElementName := t.Name
+			resolvedElementName, err := resolveRawXMLName(rawElementName, namespaceScope, true)
 			if err != nil {
 				return nil, fmt.Errorf("invalid XML element name: %w", err)
 			}
@@ -568,12 +569,12 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			}
 			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
-			elementNames = append(elementNames, t.Name)
+			elementNames = append(elementNames, rawElementName)
 		case xml.EndElement:
 			if len(stack)==0 || len(namespaceScopes)==0 { return nil,errors.New("unexpected closing element") }
 			closingName, err := resolveRawXMLName(t.Name, namespaceScopes[len(namespaceScopes)-1], true)
 			if err != nil { return nil, fmt.Errorf("invalid XML closing element: %w", err) }
-			if closingName != elementNames[len(elementNames)-1] { return nil, errors.New("mismatched closing element") }
+			if closingName != func() xml.Name { n, _ := resolveRawXMLName(elementNames[len(elementNames)-1], namespaceScopes[len(namespaceScopes)-1], true); return n }() || t.Name != elementNames[len(elementNames)-1] { return nil, errors.New("mismatched closing element") }
 			stack=stack[:len(stack)-1]
 			elementNames=elementNames[:len(elementNames)-1]
 			namespaceScopes = namespaceScopes[:len(namespaceScopes)-1]
