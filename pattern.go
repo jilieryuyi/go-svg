@@ -521,6 +521,27 @@ func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) colo
 	return p.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
 }
 
+// patternContextTileBounds validates floating-point raster dimensions before
+// converting them to ints. This prevents overflowed or oversized Pattern
+// geometry from relying on implementation-specific float-to-int conversion.
+func patternContextTileBounds(width, height, scaleX, scaleY float64) (image.Rectangle, bool) {
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) ||
+		width <= 0 || height <= 0 || scaleX <= 0 || scaleY <= 0 {
+		return image.Rectangle{}, false
+	}
+	rasterWidth, rasterHeight := math.Ceil(width*scaleX), math.Ceil(height*scaleY)
+	maxInt := float64(int(^uint(0) >> 1))
+	if !finiteMatrixValue(rasterWidth) || !finiteMatrixValue(rasterHeight) ||
+		rasterWidth < 1 || rasterHeight < 1 || rasterWidth > maxInt || rasterHeight > maxInt ||
+		rasterWidth > float64(maxPatternContextCachePixels) ||
+		rasterHeight > float64(maxPatternContextCachePixels) ||
+		rasterWidth > float64(maxPatternContextCachePixels)/rasterHeight {
+		return image.Rectangle{}, false
+	}
+	return image.Rect(0, 0, int(rasterWidth), int(rasterHeight)), true
+}
+
 func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RGBA {
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		!bounds.usable() || !target.finite() {
@@ -565,7 +586,11 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	}
 	cache.buildingDefinitions[p.definitionID] = true
 	defer delete(cache.buildingDefinitions, p.definitionID)
-	tileBounds := image.Rect(0, 0, int(math.Ceil(p.width*p.scaleX)), int(math.Ceil(p.height*p.scaleY)))
+	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, p.scaleX, p.scaleY)
+	if !validTileBounds {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
 		var transform matrix
 		var valid bool
