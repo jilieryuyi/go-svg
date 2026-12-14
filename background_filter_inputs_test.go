@@ -289,3 +289,23 @@ func TestBackgroundFilterRegionUsesElementTransform(t *testing.T) {
 		t.Fatalf("outside transformed region = %#v, want source blue", got)
 	}
 }
+
+
+func TestBackgroundAlphaIsTransparentOutsideExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render region-limited BackgroundAlpha: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("inside-region alpha composite = %#v, want opaque blue", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("outside-region alpha composite = %#v, want unchanged red backdrop", got)
+	}
+}
