@@ -189,6 +189,12 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		case "translateY":
 			if len(values) != 1 { return matrix{}, fmt.Errorf("translateY expects one argument") }
 			local = matrix{a: 1, d: 1, f: values[0]}
+		case "scaleX":
+			if len(values) != 1 { return matrix{}, fmt.Errorf("scaleX expects one argument") }
+			local = matrix{a: values[0], d: 1}
+		case "scaleY":
+			if len(values) != 1 { return matrix{}, fmt.Errorf("scaleY expects one argument") }
+			local = matrix{a: 1, d: values[0]}
 		case "skew":
 			if len(values) != 1 && len(values) != 2 { return matrix{}, fmt.Errorf("skew expects one or two arguments") }
 			local, err = makeTransform("skewX", values[:1])
