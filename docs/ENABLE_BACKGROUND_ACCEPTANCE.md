@@ -179,9 +179,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 
 ### Nested seeding respects a disabled nearest ancestor (2026-12-15)
 
-- Fixed `seedCurrentBackgroundScope` to stop ancestor lookup at the nearest `enable-background="new"` frame, regardless of availability. If that nearest ancestor has a disabled/incomplete region, an inner enabled scope starts from transparent black rather than importing pixels from a more distant outer scope.
-- Added `background_nested_disabled_ancestor_seed_test.go` with `TestNestedBackgroundSeedDoesNotFallThroughDisabledAncestor`. It constructs an opaque outer backdrop, an unavailable intermediate `new` scope, and an enabled inner `new` scope, then verifies that the inner seeded surface remains transparent and its temporary-pixel reservation is released.
-- This complements `activeBackgroundFrame` lookup: both filter input selection and nested scope initialization now enforce the same nearest-scope boundary. Source-level only; Go execution and independent-renderer comparison remain pending.
+- Corrected the distinction between filter-input lookup and paint accumulation. An unavailable nearest `new` scope makes BackgroundImage/BackgroundAlpha resolve to transparent black, but its children are painted as if that scope used `accumulate`; therefore an available outer backdrop remains the destination for their rendered contribution.
+- Updated `seedCurrentBackgroundScope` to inherit from the nearest available outer `new` buffer when an enabled inner `new` scope is nested beneath an unavailable intermediate scope.
+- Updated `background_nested_disabled_ancestor_seed_test.go` to verify that an opaque outer pixel seeds the inner scope across the unavailable intermediate scope, with temporary-pixel reservation released afterward.
+- This behavior follows SVG 1.1 §15.6's separate rules for BackgroundImage/BackgroundAlpha availability and the `accumulate` behavior when a `new` region is incomplete or has zero width/height. Source-level only; Go execution and independent-renderer comparison remain pending.
 
 ### Consistent disabled-scope propagation across backdrop lifecycle (2026-12-15)
 
