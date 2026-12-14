@@ -51,8 +51,8 @@ func TestSVGFilterDropShadowBlurProducesSoftAlphaEdge(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 
-	center := img.RGBAAt(9, 6)
-	edge := img.RGBAAt(10, 6)
+	center := img.RGBAAt(10, 6)
+	edge := img.RGBAAt(12, 6)
 	if center.G < 200 || center.A < 200 {
 		t.Fatalf("drop shadow center = %#v, want visible lime shadow", center)
 	}
