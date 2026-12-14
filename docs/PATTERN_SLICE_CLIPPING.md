@@ -17,7 +17,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 
 1. Add nested Pattern content fixtures with additional transform types and strengthen pixel-level oracles for combined target transforms.
 2. Expand alignment coverage across the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
-3. Compare representative fixtures with an independent SVG renderer, recording renderer/version and pixel tolerances.
+3. Add slice-specific Mask and Filter composition fixtures, then compare representative cases with an independent SVG renderer, recording renderer/version and pixel tolerances.
 4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
 5. Review the complete Pattern conformance matrix and update `PATTERN_ACCEPTANCE.md` before declaring Phase 1 accepted.
 
@@ -83,3 +83,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceClipsNestedTransformedContent` with nested Groups inside the Pattern definition and a fractional translation on the outer content Group.
 - Pixel assertions verify the translated child is clipped at the tile edge and repeats at the next tile.
 - Unlike the transformed-target fixtures, this case checks explicit red and transparent pixels. Runtime execution remains pending.
+
+## Pattern slice and ClipPath composition
+
+- Added `TestPatternViewBoxSliceClipsBeforeTargetClipPath` with a sliced Pattern tile painted through an independent user-space ClipPath.
+- The pixel oracle checks the exact intersection column and requires all other output pixels to remain transparent.
+- This separates Pattern viewBox slice clipping from target ClipPath clipping. Runtime execution remains pending.
