@@ -139,3 +139,16 @@ func TestParseCSSPatternTransformAxisFunctionsAndSkewMatrix(t *testing.T) {
 	}
 }
 
+
+
+func TestParseCSSPatternTransformAcceptsFormFeedWhitespace(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(2px\f, 3px)\fscaleY(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() rejected CSS form-feed whitespace: %v", err)
+	}
+	want := matrix{a: 1, d: 2, e: 2, f: 3}
+	if got != want {
+		t.Fatalf("form-feed transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
