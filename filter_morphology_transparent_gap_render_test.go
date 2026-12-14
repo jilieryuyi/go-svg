@@ -8,10 +8,8 @@ import (
 func TestSVGFilterMorphologyErodeUsesTransparentAlphaInGap(t *testing.T) {
 	img := renderMorphologyTransparentGap(t, "erode")
 	for x := 0; x < 5; x++ {
-		wantAlpha := uint8(0)
-		if x == 0 || x == 4 { wantAlpha = 255 }
-		if got := img.RGBAAt(x, 0); got.A != wantAlpha {
-			t.Errorf("erode pixel at (%d,0) = %#v, want alpha %d", x, got, wantAlpha)
+		if got := img.RGBAAt(x, 0); got.A != 0 {
+			t.Errorf("erode pixel at (%d,0) = %#v, want transparent because the 3-pixel neighborhood includes transparent input", x, got)
 		}
 	}
 }
