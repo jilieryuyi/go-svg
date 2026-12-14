@@ -103,3 +103,35 @@ func TestContextualPatternAndNestedGroupOpacityComposeOnce(t *testing.T) {
 	}
 }
 
+func TestPatternOpacityComposesWithGradientStopOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<linearGradient id="translucent-red" x1="0" y1="0" x2="4" y2="0"
+				gradientUnits="userSpaceOnUse">
+				<stop offset="0" stop-color="red" stop-opacity="0.5"/>
+				<stop offset="1" stop-color="red" stop-opacity="0.5"/>
+			</linearGradient>
+			<pattern id="gradient-pattern" patternUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4" opacity="0.5">
+				<rect width="4" height="4" fill="url(#translucent-red)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#gradient-pattern)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.R < 240 || got.G > 10 || got.B > 10 {
+		t.Fatalf("expected translucent red Gradient content in Pattern, got %#v", got)
+	}
+	// Gradient stop opacity contributes 50% alpha inside the tile. The
+	// Pattern's 50% opacity is applied to the completed tile exactly once.
+	if got.A < 60 || got.A > 68 {
+		t.Fatalf("Gradient stop and Pattern opacity should compose to about 25%% alpha, got %#v", got)
+	}
+}
+
