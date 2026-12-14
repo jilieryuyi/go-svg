@@ -1079,3 +1079,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add an end-to-end `feMerge` case where an empty named input is combined with a non-empty input, then verify the output region is the union and no pixels appear outside it.
 3. Audit repeated `result` names across different primitive types, checking that the latest image and latest subregion are replaced together; include a chain where the earlier and later regions are disjoint.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Remote CI infrastructure failures remain non-blocking and must not be reported as successful test execution.
+
+
+### Empty-input feTile and feMerge integration; tile-test API alignment (2026-12-15)
+
+- Added an end-to-end `feTile in="emptyNamedResult"` fixture. A later non-empty current result is deliberately present, so the assertion detects accidental fallback from the explicitly referenced empty tile region to the current result.
+- Added an end-to-end `feMerge` fixture combining an empty named input with a disjoint non-empty named input. Pixel assertions verify that the non-empty island survives and no pixels are emitted outside its region.
+- Audited existing tile helper tests against the current `tileFilterSurface(dst, src, sourceRegion)` signature. Two legacy phase tests still called the older two-argument form; updated them to pass `src.Bounds()` explicitly. This is a source-level test compile correction, not a renderer behavior change.
+- Existing direct tile tests already cover non-zero-origin source regions, transparent holes inside the tile, negative-coordinate phase, and clearing a destination for an empty transparent source. The new end-to-end test adds the named-empty-result path.
+- No Go test command was executed in this remote-only pass; do not interpret the CI issue waiver as a passing test result.
+
+#### Next focused increment
+
+1. Audit every `tileFilterSurface` call site and every filter tile test for signature consistency, including any non-test helper or benchmark references.
+2. Add an end-to-end transparent-but-non-empty named tile result with internal transparent gaps and non-zero source origin; verify the tile phase is determined by the declared primitive subregion, not visible pixel bounds.
+3. Verify repeated `result` names across different primitive types replace both the surface and its recorded subregion; add a disjoint-region rendered regression if existing coverage is not sufficient.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available.
