@@ -159,3 +159,27 @@ func TestParseSVGValidatesXMLDeclarationGrammar(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGValidatesProcessingInstructionTargets(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "hyphenated target", source: `<?build-step ready?><svg/>`},
+		{name: "colon in target", source: `<?vendor:hint value?><svg/>`},
+		{name: "unicode target", source: `<?构建 状态?><svg/>`},
+		{name: "target cannot start with digit", source: `<?1invalid value?><svg/>`, wantErr: true},
+		{name: "target cannot start with punctuation", source: `<?-invalid value?><svg/>`, wantErr: true},
+		{name: "unterminated processing instruction", source: `<?build-step value<svg/>`, wantErr: true},
+		{name: "empty processing instruction target", source: `<? value?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
