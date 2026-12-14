@@ -886,3 +886,36 @@ func TestPatternContextCacheEnforcesEntryLimit(t *testing.T) {
 		t.Fatalf("cache close retained %d reserved pixels, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestPatternContextCacheEnforcesAggregatePixelLimit(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	large := image.Rect(0, 0, 2048, 1024) // 2 Mi pixels per tile.
+
+	for i := 0; i < 2; i++ {
+		key := patternContextKey{definitionID: fmt.Sprintf("large-%d", i)}
+		if _, ok := cache.getOrBuild(key, large, budget, nil); !ok {
+			t.Fatalf("cache rejected large tile %d within aggregate limit", i)
+		}
+	}
+	if cache.pixels != maxPatternContextCachePixels || budget.usedPixels != maxPatternContextCachePixels {
+		t.Fatalf("aggregate accounting cache=%d budget=%d, want %d",
+			cache.pixels, budget.usedPixels, maxPatternContextCachePixels)
+	}
+
+	overflowKey := patternContextKey{definitionID: "aggregate-overflow"}
+	if _, ok := cache.getOrBuild(overflowKey, image.Rect(0, 0, 1, 1), budget, nil); ok {
+		t.Fatal("cache accepted a tile beyond its aggregate pixel limit")
+	}
+	if len(cache.entries) != 2 || cache.pixels != maxPatternContextCachePixels ||
+		budget.usedPixels != maxPatternContextCachePixels {
+		t.Fatalf("aggregate overflow changed cache state: entries=%d cache=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
