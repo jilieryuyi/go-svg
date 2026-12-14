@@ -608,10 +608,16 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	if p == nil {
 		return nil
 	}
+	fail := func() color.Color {
+		if p.contextual && p.budget != nil {
+			p.budget.notePatternContextFailure()
+		}
+		return nil
+	}
 	active := p
 	if p.dynamicViewportCoordinates {
 		if p.budget == nil {
-			return nil
+			return fail()
 		}
 		viewport := p.budget
 		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportOriginX, viewport.viewportWidth, true)
@@ -622,11 +628,11 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 		if !yOK && strings.TrimSpace(p.rawY) == "" { patternY, yOK = 0, true }
 		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
 			math.Abs(patternX) > 1e6 || math.Abs(patternY) > 1e6 {
-			return nil
+			return fail()
 		}
 		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
 		if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
-			return nil
+			return fail()
 		}
 		resolved := *p
 		resolved.x, resolved.y, resolved.width, resolved.height = patternX, patternY, w, h
@@ -634,28 +640,33 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 		active = &resolved
 	}
 	if active.width <= 0 || active.height <= 0 {
-		return nil
+		return fail()
 	}
 	p = active
 	base := m
 	if p.units == "objectBoundingBox" {
-		if !bounds.usable() { return nil }
+		if !bounds.usable() { return fail() }
 		base = m.mul(matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY})
 	} else if p.units != "userSpaceOnUse" {
-		return nil
+		return fail()
 	}
-	if !base.finite() { return nil }
+	if !base.finite() { return fail() }
 	base = base.mul(p.transform)
-	if !base.finite() { return nil }
+	if !base.finite() { return fail() }
 	inv, ok := base.inverse()
 	if !ok {
-		return nil
+		return fail()
 	}
 	tile := p.tile
 	if p.contextual {
 		tile = p.contextualTile(bounds, m)
 	}
 	if tile == nil {
+		if p.contextual && p.budget != nil {
+			// contextualTile records its own failure; avoid losing failures
+			// from any future contextual paint implementation.
+			return nil
+		}
 		return nil
 	}
 	lx, ly := inv.point(x, y)
