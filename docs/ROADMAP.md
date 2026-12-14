@@ -234,3 +234,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefMultiLevelInheritanceCombinesNearestAttributesAndBaseChildren`: a leaf Pattern inherits through an intermediate Pattern that overrides only tile width, while drawable children come from the base definition. Pixel assertions verify that the nearest explicit attribute and the deepest inherited content are both retained through a multi-level href chain. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefMultiLevelAttributeOverridesComposeByNearestDefinition`: a three-level inheritance fixture distributes `x`/`width` overrides across the middle Pattern and `y`/`height` overrides across the leaf. A full output-grid assertion verifies that each attribute comes from the nearest definition that explicitly supplies it, while the base drawable child remains inherited. The regression is committed directly on `main`; local Go execution remains pending.
