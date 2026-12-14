@@ -1,0 +1,32 @@
+package svg2image
+
+import "testing"
+
+// Duplicate IDs are invalid SVG, but the renderer's recovery behavior must
+// remain internally consistent: the last document-order node wins in both
+// the general ID index and the Pattern definition registry.
+func TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="shared" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<pattern id="shared" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+			<pattern id="derived" href="#shared"/>
+		</defs>
+		<rect x="0" width="4" height="4" fill="url(#shared)"/>
+		<rect x="4" width="4" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	for _, x := range []int{1, 5} {
+		got := img.RGBAAt(x, 2)
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Fatalf("last duplicate Pattern definition should win for direct and href references at x=%d: %#v", x, got)
+		}
+	}
+}
