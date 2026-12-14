@@ -2,7 +2,7 @@ package svg2image
 
 import "testing"
 
-func TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndependentPattern(t *testing.T) {
+func TestPatternHrefInvalidIntermediateReferencePreservesOwnContentAndIndependentPattern(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
 			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
