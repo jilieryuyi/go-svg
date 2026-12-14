@@ -216,3 +216,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternNonPositiveTileDimensionsDoNotPaint`: table-driven SVG-level regression for zero and negative `width`/`height` values on `userSpaceOnUse` Pattern tiles. Each case renders a fully covered target and asserts every output pixel remains transparent, while requiring rendering itself to complete without an error. This pins down the invalid-tile fallback and guards against accidental division-by-zero, unbounded repetition, or painting from malformed tile periods. The regression is committed on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefInheritsAndOverridesPatternTransform`: table-driven SVG regression verifies that a derived Pattern inherits its base `patternTransform` when omitted, and that an explicitly supplied derived transform replaces (rather than concatenates with) the inherited value. Pixel assertions distinguish the translated base tile from the derived identity transform at both the original and translated content positions. This closes an attribute-inheritance gap alongside existing href coverage for opacity, viewBox, and preserveAspectRatio. Local Go execution remains pending.
