@@ -650,6 +650,13 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 		return value, false
 	}
 	bang := bangEnd - 1
+	backslashes := 0
+	for i := bang - 1; i >= 0 && value[i] == '\\'; i-- {
+		backslashes++
+	}
+	if backslashes%2 == 1 {
+		return value, false
+	}
 
 	var stack []byte
 	var quote byte
