@@ -183,16 +183,16 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		var local matrix
 		var err error
 		switch name {
-		case "translateX":
+		case "translatex":
 			if len(values) != 1 { return matrix{}, fmt.Errorf("translateX expects one argument") }
 			local = matrix{a: 1, d: 1, e: values[0]}
-		case "translateY":
+		case "translatey":
 			if len(values) != 1 { return matrix{}, fmt.Errorf("translateY expects one argument") }
 			local = matrix{a: 1, d: 1, f: values[0]}
-		case "scaleX":
+		case "scalex":
 			if len(values) != 1 { return matrix{}, fmt.Errorf("scaleX expects one argument") }
 			local = matrix{a: values[0], d: 1}
-		case "scaleY":
+		case "scaley":
 			if len(values) != 1 { return matrix{}, fmt.Errorf("scaleY expects one argument") }
 			local = matrix{a: 1, d: values[0]}
 		case "skew":
