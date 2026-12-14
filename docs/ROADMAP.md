@@ -1831,3 +1831,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 rotated nested SVG viewport backdrop follow-up: added `background_rotated_nested_svg_viewport_test.go` to verify that an oversized child contributes to the ancestor BackgroundImage snapshot only within a 90-degree-rotated nested viewport. The fixture is source-level only; local Go tests, vet, and independent SVG 1.1 renderer comparison remain pending. The next focused gap is a transformed nested viewport whose own Filter reads its prior-sibling backdrop before the completed viewport contribution is published to the ancestor.
+
+
+- C3 transformed nested viewport / nested Filter follow-up: added `background_transformed_nested_svg_filter_test.go`. It exercises a nested `enable-background:new` scope under a translated SVG viewport, verifies the inner Filter reads the prior sibling's BackgroundAlpha, and verifies the completed nested contribution is visible to the ancestor exactly once. Source-level only; runtime Go tests, vet, and independent renderer comparison remain pending.
