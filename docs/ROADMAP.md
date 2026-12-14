@@ -973,3 +973,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - A non-invertible transform now fails explicitly when partial attributes require input-subregion-derived defaults; fully explicit primitive regions and the all-attributes-omitted fast path do not require this inverse mapping.
 - Added focused helper and integration tests for axis-aligned, rotated, skewed, userSpaceOnUse partial attributes, objectBoundingBox partial attributes, and non-invertible transforms.
 - Runtime tests and independent renderer comparisons remain pending; do not mark this work as validated until executed.
+
+- Added an end-to-end named-result filter chain regression: a small `feFlood` result is offset into a primitive whose explicit x is combined with inherited y/width/height defaults; the rendered output is checked pixel-by-pixel for exact clipping.
