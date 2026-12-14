@@ -1,11 +1,11 @@
 package svg2image
 
 import (
-	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"image"
+	"io"
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -24,16 +24,20 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	if !ok || !strings.HasSuffix(strings.ToLower(meta), ";base64") {
 		return nil, nil, errors.New("SVG image data URI must use base64 encoding")
 	}
-	data, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil { return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err) }
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	// Validate the complete payload without allocating a decoded copy. SVG
+	// input limits bound the source string; streaming avoids another large
+	// allocation proportional to an attacker-controlled data URI.
+	if _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload))); err != nil {
+		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
+	}
+	cfg, _, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
 	if err != nil { return nil, nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > (64<<20)/int64(cfg.Height) {
 		return nil, nil, errors.New("embedded SVG image exceeds the 64-megapixel decode limit")
 	}
 	release, err := budget.reservePixels(int64(cfg.Width)*int64(cfg.Height))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG image exceeds temporary pixel budget: %w", err) }
-	img, _, err := image.Decode(bytes.NewReader(data))
+	img, _, err := image.Decode(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
 	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
 	return img, release, nil
 }
