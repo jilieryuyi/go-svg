@@ -39,3 +39,35 @@ func TestContextualPatternOpacityComposesWithChildOpacityOnce(t *testing.T) {
 		t.Fatalf("transparent contextual tile area became opaque: %#v", gap)
 	}
 }
+
+func TestContextualPatternOpacityAppliesAfterChildCompositing(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="context" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4" opacity="0.5">
+				<rect x="0" y="0" width="75%" height="100%" fill="red"/>
+				<rect x="25%" y="0" width="75%" height="100%" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#context)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The second opaque child covers the first in the overlap. The completed
+	// tile is opaque blue there; Pattern opacity is then applied once to the
+	// composited result, so alpha remains about 50% rather than accumulating
+	// as if opacity had been applied independently to both children.
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 10 || got.G > 10 {
+		t.Fatalf("expected the later blue child on top in the overlap, got %#v", got)
+	}
+	if got.A < 124 || got.A > 132 {
+		t.Fatalf("Pattern opacity should be applied once after child compositing, got %#v", got)
+	}
+}
+
