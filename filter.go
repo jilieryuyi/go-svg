@@ -625,6 +625,15 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	bounds := src.Bounds()
 	if region.Empty() || bounds.Empty() { return nil }
 
+	// The destination is cleared before drawing. Preserve the source when a
+	// caller passes the same RGBA surface as both source and destination.
+	if sourceRGBA, ok := src.(*image.RGBA); ok && sourceRGBA == dst {
+		copyOfSource := image.NewRGBA(bounds)
+		draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
+		src = copyOfSource
+		bounds = src.Bounds()
+	}
+
 	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
 	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
 	align, mode := "xMidYMid", "meet"
