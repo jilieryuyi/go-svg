@@ -590,3 +590,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternFillFlowsIntoMarkerContextFill` in `pattern_marker_context_fill_test.go`.
 - The host path supplies a Pattern paint server as its fill; its end marker paints geometry with `fill="context-fill"`.
 - The pixel assertion verifies the marker receives and renders the host's Pattern-backed fill. The test is committed but not executed; local runtime and independent renderer verification remain pending.
+
+
+### Pattern paint server referenced inside marker geometry (2026-12-14)
+
+- Added `TestMarkerGeometryUsesReferencedPatternFill` in `pattern_marker_paint_server_test.go`.
+- The marker's own path directly references a user-space Pattern paint server, independently of host `context-fill` / `context-stroke` propagation.
+- The marker tip pixel is checked for the expected opaque red output. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
