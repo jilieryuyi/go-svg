@@ -591,6 +591,15 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		seenXMLToken = true
 		switch t:=tok.(type) {
 		case xml.StartElement:
+			// Enforce structural limits before copying namespace scopes or
+			// allocating per-element attribute maps.
+			if len(stack) >= maxSVGElementDepth || len(t.Attr) > maxSVGAttributesPerElement {
+				return nil, ErrDocumentTooComplex
+			}
+			elementCount++
+			if elementCount > maxSVGElementCount {
+				return nil, ErrDocumentTooComplex
+			}
 			if !isXMLNCName(t.Name.Local) || t.Name.Space != "" && !isXMLNCName(t.Name.Space) {
 				return nil, errors.New("invalid XML qualified element name")
 			}
@@ -640,13 +649,6 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			t.Name = resolvedElementName
 			t.Attr = resolvedAttrs
 			namespaceScopes = append(namespaceScopes, namespaceScope)
-			// Bound tree depth, total nodes, and per-node map allocation. The
-			// byte limit alone does not prevent pathological XML structures.
-			if len(stack)>=maxSVGElementDepth || len(t.Attr)>maxSVGAttributesPerElement {
-				return nil,ErrDocumentTooComplex
-			}
-			elementCount++
-			if elementCount>maxSVGElementCount { return nil,ErrDocumentTooComplex }
 			name := t.Name.Local
 			if root == nil {
 				rootUsesSVGNamespace = t.Name.Space == "http://www.w3.org/2000/svg"
