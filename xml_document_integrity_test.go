@@ -358,4 +358,20 @@ func TestParseSVGRejectsInvalidEntityAndCharacterReferences(t *testing.T) {
 		})
 	}
 }
-
+func TestParseSVGRejectsUnsupportedXMLDirectives(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "unknown declaration before root", source: "<!BOGUS payload><svg/>"},
+		{name: "unknown declaration after root", source: "<svg/><!BOGUS payload>"},
+		{name: "element declaration", source: "<!ELEMENT svg EMPTY><svg/>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted unsupported XML directive: %s", tt.source)
+			}
+		})
+	}
+}
