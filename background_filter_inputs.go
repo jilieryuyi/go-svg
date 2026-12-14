@@ -5,8 +5,9 @@ import (
 	"image"
 )
 
-// activeBackgroundFrame returns the nearest enabled SVG 1.1 new scope.
-// Accumulate scopes share their ancestor's frame and never shadow it.
+// activeBackgroundFrame resolves BackgroundImage/BackgroundAlpha against the
+// nearest SVG 1.1 new scope. An unavailable nearest scope disables access;
+// accumulate scopes share their ancestor's frame and never shadow it.
 func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 	if budget == nil {
 		return nil
