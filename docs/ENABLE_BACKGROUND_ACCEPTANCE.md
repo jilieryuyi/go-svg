@@ -213,3 +213,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - The isolated `accumulate` group applies a user-space alpha Mask, an intersecting ClipPath, and group opacity before a following sibling samples BackgroundAlpha.
 - Samples inside the Mask/ClipPath intersection must include the completed group contribution; samples in either independently excluded area must retain only the prior sibling backdrop. This checks that only the final effected group result is published to the outer background canvas.
 - Expected alpha ranges are source-level assertions; runtime execution and independent-renderer parity remain pending.
+
+### Alternating `new → accumulate → new → accumulate` publication (2026-12-15)
+
+- Added `background_new_accumulate_new_accumulate_snapshot_test.go` with `TestNewAccumulateNewAccumulatePublishesCompletedNestedBackdrop`.
+- The fixture alternates two `new` scopes and two isolated `accumulate` groups with distinct opacities. Paired renders toggle a BackgroundAlpha/BackgroundImage Filter on the deepest painted child, then compare the later ancestor-filtered result.
+- Pixels within the nested scopes must reflect the deepest Filter after publication through both accumulate boundaries; pixels outside the nested region are unchanged controls.
+- This is source-level coverage only. Execute the focused and full Go test suites and compare with an independent SVG 1.1 renderer before accepting the expected painter-order behavior.
