@@ -73,6 +73,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | BackgroundAlpha region plus post-filter alpha Mask | `background_alpha_filter_mask_region_composition_test.go` | SVG-level fixture separates the explicit backdrop-input region from independent user-space alpha Mask coverage and checks prior backdrop pixels in all excluded areas; runtime execution pending. |
 | BackgroundImage region plus post-filter alpha Mask | `background_image_filter_mask_region_composition_test.go` | SVG-level fixture exercises full-color BackgroundImage blending inside the explicit region and independent user-space alpha Mask coverage; checks intersection color/alpha and prior backdrop outside; runtime execution pending. |
 | BackgroundAlpha + BackgroundImage with post-filter Mask and ClipPath | `background_inputs_filter_mask_clip_composition_test.go` | One SVG fixture combines both backdrop inputs with independently bounded user-space Mask and ClipPath; samples the intersection and excluded coverage classes; runtime execution pending. |
+| Nested SVG Mask / ancestor BackgroundAlpha snapshot isolation | `background_nested_svg_mask_snapshot_isolation_test.go` | Nested SVG establishes a private `enable-background:new` scope and masks its child; a following ancestor Filter samples the completed masked contribution, guarding against Mask or nested-surface leakage; runtime execution pending. |
 | Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
 | Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
@@ -121,3 +122,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_inputs_filter_mask_clip_composition_test.go` with `TestBackgroundInputsFilterRegionMaskAndClipComposeIndependently`.
 - The Filter graph first gates SourceGraphic with BackgroundAlpha, then blends with BackgroundImage. An explicit 4x4 backdrop region, a separate 2x4 alpha Mask, and a shifted 2x4 ClipPath have distinct horizontal boundaries.
 - The test checks the three-way intersection and samples Mask-only, ClipPath-only, background-region-only, and outside-all areas, requiring excluded pixels to preserve the prior half-alpha red sibling. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
+
+
+### Nested SVG Mask and ancestor BackgroundAlpha snapshot isolation (2026-12-15)
+
+- Added `background_nested_svg_mask_snapshot_isolation_test.go` with `TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot`.
+- A nested SVG opens its own `enable-background:new` scope and renders a lime child through a user-space alpha Mask. A later sibling Filter in the ancestor scope consumes BackgroundAlpha.
+- Pixel assertions distinguish the opaque masked contribution from the half-alpha red backdrop outside the Mask. The ancestor must observe the completed nested SVG output, not mask-definition painting or the nested scope's temporary surface. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
