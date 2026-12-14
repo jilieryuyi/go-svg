@@ -271,3 +271,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestContextualPatternContentCanUseIndependentNestedPattern`. A mixed-coordinate contextual Pattern paints its child rectangle using a separate user-space Pattern paint server.
 - Pixel assertions cover the nested Pattern's alternating painted/transparent stripes across repeated outer tiles, including transparent regions where the outer child has no coverage.
 - This exercises a non-recursive nested paint-server dependency inside contextual tile rasterization, complementing the existing recursive-cycle rejection tests. The test is committed but not executed with Go 1.27; runtime behavior remains to be verified.
+
+
+
+### Href-derived nested Pattern inside contextual content (2026-12-14)
+
+- Added `TestContextualPatternContentCanUseHrefDerivedNestedPattern`. A mixed-coordinate contextual outer Pattern paints a child rectangle through a derived user-space Pattern that references a base Pattern by `href`.
+- The derived nested Pattern overrides its tile width while inheriting the base drawable rectangle. Pixel assertions require opaque blue content at the expected repeated origins and transparent pixels across the inherited content/tile gaps.
+- This covers the combined path of contextual tile construction, nested paint-server sampling, and Pattern href child inheritance. It is regression coverage only: the test has not been executed with Go 1.27 and does not close the Phase 1 acceptance gate.
