@@ -311,3 +311,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern`. It generates a distinct-ID nested contextual Pattern chain longer than `maxSVGReferenceDepth`, then paints an independent contextual Pattern elsewhere in the same SVG.
 - The over-depth chain must fail closed (transparent output) without aborting document rendering or poisoning the independent Pattern's cache/build state.
 - This complements the direct boundary/accounting test with an actual SVG traversal. Runtime execution and resource profiling remain pending.
+
+
+
+### Nested contextual Pattern failure propagation and outer-cache retry (2026-12-14)
+
+- Added a render-budget failure generation for contextual Pattern builds. When a nested contextual Pattern fails, an enclosing tile build detects the generation change and aborts instead of publishing a partially rendered/transparent tile.
+- Added `TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry`: an inner Pattern first fails during child Filter validation; neither inner nor outer tile may be published, all build markers and temporary pixels must be released, then repairing the inner child and retrying the same outer Pattern/context must publish both tiles and paint non-transparent pixels.
+- This closes a cache-poisoning path where paint sampling represented a failed nested Pattern as transparent and the enclosing `renderNode` otherwise returned success. Runtime Go 1.27 execution remains pending.
