@@ -78,6 +78,12 @@ func TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild(t *testing.T) 
 	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("failed child changed backdrop snapshot: %#v", got)
 	}
+	if budget.backgroundCaptureOwner != nil {
+		t.Fatal("failed child leaked active capture owner")
+	}
+	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
+		t.Fatalf("failed child leaked temporary foreground pixels: used=%d", budget.usedPixels)
+	}
 }
 
 func TestNestedNewScopePublishesOnlyFinalContributionToAncestor(t *testing.T) {
@@ -95,5 +101,27 @@ func TestNestedNewScopePublishesOnlyFinalContributionToAncestor(t *testing.T) {
 	}
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("background capture owner leaked after nested render")
+	}
+}
+
+func TestNestedNewFailureReleasesInnerSnapshotAndDoesNotPublishToOuter(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+	failed := &svgNode{name: "g", attrs: map[string]string{"enable-background": "new"}, children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red"}},
+		{name: "text"},
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, failed); err == nil {
+		t.Fatal("nested render: expected unsupported text error")
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("failed nested scope published to ancestor backdrop: %#v", got)
+	}
+	if budget.backgroundCaptureOwner != nil {
+		t.Fatal("nested error leaked active capture owner")
+	}
+	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
+		t.Fatalf("nested error leaked inner/foreground surfaces: used=%d", budget.usedPixels)
 	}
 }
