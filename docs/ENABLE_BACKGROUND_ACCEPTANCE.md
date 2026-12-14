@@ -170,3 +170,9 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_region_offset_surface_test.go` with `TestBackgroundRegionUsesOffsetDestinationPixelCenters`.
 - The low-level region fixture uses an `image.RGBA`-style destination rectangle whose minimum is non-zero and checks absolute device-space pixel centers against inclusive left/top and exclusive right/bottom boundaries.
 - This pins the coordinate-origin contract independently of SVG document viewport setup. It is source-level regression coverage only; focused Go execution and full-suite execution remain pending.
+
+### Nearest disabled `new` scope blocks ancestor fallback (2026-12-15)
+
+- Updated `activeBackgroundFrame` so the nearest `enable-background="new"` scope is authoritative even when its region is incomplete, zero-sized, or otherwise unavailable. In that case BackgroundImage and BackgroundAlpha resolve to transparent black rather than exposing an outer scope's pixels.
+- Added `background_active_scope_selection_test.go` with `TestActiveBackgroundFrameUsesNearestNewScope` and `TestUnavailableNearestBackgroundScopeDoesNotFallThrough`. The tests also pin that an intervening `accumulate` frame shares the outer new scope and that an available nested new scope takes precedence.
+- This follows SVG 1.1 §15.6: select the nearest ancestor whose computed `enable-background` value is `new`; incomplete or zero-sized region parameters disable background processing. Source committed; Go execution and independent-renderer comparison remain pending.
