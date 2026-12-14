@@ -214,6 +214,44 @@ func TestDrawSVGImagePreserveAspectRatioVerticalAlignment(t *testing.T) {
 	}
 }
 
+func TestDrawSVGImagePreserveAspectRatioSliceCropsSourceCenter(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 2, 2))
+	src.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+	src.SetNRGBA(1, 0, color.NRGBA{G: 255, A: 255})
+	src.SetNRGBA(0, 1, color.NRGBA{B: 255, A: 255})
+	src.SetNRGBA(1, 1, color.NRGBA{R: 255, G: 255, A: 255})
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": uri, "width": "4", "height": "2",
+		"preserveAspectRatio": "xMidYMid slice",
+	}}
+	if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+		t.Fatalf("drawSVGImage: %v", err)
+	}
+
+	// The square source is scaled to 4x4 and vertically cropped to its
+	// center 4x2 viewport. At the left and right edges, horizontal sampling
+	// clamps to the corresponding source edge while blending both rows.
+	tests := []struct {
+		x    int
+		want color.NRGBA
+	}{
+		{x: 0, want: color.NRGBA{R: 191, B: 64, A: 255}},
+		{x: 3, want: color.NRGBA{R: 64, G: 255, A: 255}},
+	}
+	for _, tt := range tests {
+		got := color.NRGBAModel.Convert(dst.At(tt.x, 0)).(color.NRGBA)
+		if got != tt.want {
+			t.Errorf("pixel (%d,0) = %#v, want %#v", tt.x, got, tt.want)
+		}
+	}
+}
+
 func TestDrawSVGImagePreserveAspectRatioSliceCoversViewport(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
 	n := &svgNode{attrs: map[string]string{
