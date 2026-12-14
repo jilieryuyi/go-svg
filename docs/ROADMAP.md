@@ -989,3 +989,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added an end-to-end `feMerge` regression combining an implicit-current `feMergeNode` with an explicitly named input. Pixel assertions verify both disjoint subregions survive the merge and output outside their union remains transparent.
 
 - Added an end-to-end `feDisplacementMap` regression with an omitted `in` and a separately bounded named `in2` map. With zero displacement, the source pixels remain unchanged and the disjoint map-only subregion contributes no output pixels; the test guards the two-input default-region union path.
+
+- Rechecked the default-subregion special cases against Filter Effects §9.4: if any referenced input is one of the standard inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, or `StrokePaint`), the default primitive subregion is the complete filter region, even when another input is a smaller named result. Added a table-driven regression for all six standard input names mixed with a named second input. Specification reference: https://www.w3.org/TR/filter-effects-1/#filter-primitive-subregion.

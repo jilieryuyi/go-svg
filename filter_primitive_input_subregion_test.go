@@ -122,3 +122,18 @@ func TestFilterPrimitiveInputRegionIgnoresIn2ForSingleInputPrimitive(t *testing.
 		t.Fatalf("single-input primitive subregion = %v, want current input %v", got, current)
 	}
 }
+
+func TestFilterPrimitiveInputRegionStandardInputsForceFullFilterRegion(t *testing.T) {
+ filterRegion := image.Rect(7, 9, 107, 89)
+ current := image.Rect(12, 14, 22, 24)
+ named := map[string]image.Rectangle{"small": image.Rect(40, 30, 50, 40)}
+ for _, standard := range []string{"SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint"} {
+  t.Run(standard, func(t *testing.T) {
+   primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": standard, "in2": "small"}}
+   got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+   if got != filterRegion {
+    t.Fatalf("standard input union = %v, want full filter region %v", got, filterRegion)
+   }
+  })
+ }
+}
