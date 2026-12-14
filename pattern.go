@@ -146,14 +146,27 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	par := strings.Fields(rawPAR)
 	align, mode := "xMidYMid", "meet"
 	if len(par) > 0 {
-		if par[0] == "defer" && len(par) > 1 {
+		if par[0] == "defer" {
 			par = par[1:]
+			if len(par) == 0 {
+				return matrix{}, false
+			}
 		}
-		if len(par) > 0 {
-			align = par[0]
+		if len(par) == 0 || len(par) > 2 {
+			return matrix{}, false
 		}
-		if len(par) > 1 {
-			mode = par[1]
+		align = par[0]
+		if align == "none" {
+			if len(par) != 1 {
+				return matrix{}, false
+			}
+		} else {
+			if len(par) == 2 {
+				mode = par[1]
+			}
+			if mode != "meet" && mode != "slice" {
+				return matrix{}, false
+			}
 		}
 	}
 	sx, sy := float64(width)/vw, float64(height)/vh
