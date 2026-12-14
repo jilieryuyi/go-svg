@@ -1439,6 +1439,18 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
 	parseOrder := func() (int,int,error) {
 		raw:=strings.TrimSpace(node.attrs["order"]);if raw==""{return 3,3,nil}
+		// The SVG number-optional-number grammar permits either whitespace
+		// or one comma-wsp separator between the two dimensions.
+		if strings.Count(raw, ",") > 1 {
+			return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")
+		}
+		if strings.Contains(raw, ",") {
+			groups := strings.Split(raw, ",")
+			if strings.TrimSpace(groups[0]) == "" || strings.TrimSpace(groups[1]) == "" {
+				return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")
+			}
+			raw = strings.Replace(raw, ",", " ", 1)
+		}
 		parts:=strings.Fields(raw);if len(parts)==1{v,e:=strconv.Atoi(parts[0]);if e!=nil||v<1||v>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return v,v,nil}
 		if len(parts)!=2{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")}
 		x,e1:=strconv.Atoi(parts[0]);y,e2:=strconv.Atoi(parts[1]);if e1!=nil||e2!=nil||x<1||x>9||y<1||y>9{return 0,0,fmt.Errorf("invalid SVG feConvolveMatrix order")};return x,y,nil

@@ -3187,3 +3187,34 @@ func FuzzParseConvolveMatrix(f *testing.F) {
 		}
 	})
 }
+
+
+func TestParseConvolveMatrixOrderAcceptsCommaWhitespace(t *testing.T) {
+	for _, raw := range []string{"2,3", "2, 3", "2 ,3", "2 , 3"} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": raw, "kernelMatrix": "1 0 0 0 1 0",
+			}}
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node)
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if columns != 2 || rows != 3 {
+				t.Fatalf("parsed order = %dx%d, want 2x3", columns, rows)
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixOrderRejectsMalformedCommaSeparators(t *testing.T) {
+	for _, raw := range []string{",2 3", "2 3,", "2,,3", "2, ,3"} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": raw, "kernelMatrix": "1 0 0 0 1 0",
+			}}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+				t.Fatalf("order %q should be rejected", raw)
+			}
+		})
+	}
+}
