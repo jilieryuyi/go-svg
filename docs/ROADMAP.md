@@ -344,3 +344,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Pattern viewBox parsing now rejects empty comma-separated components (leading/trailing commas, doubled commas, and commas separated only by whitespace) before token normalization. Regression tests preserve valid comma-wsp forms with spaces, tabs, and newlines. Changes are committed on `main`; run the focused Pattern tests and full suite with Go 1.27. No test result is claimed.
+
+
+- Added focused Pattern `href` regression coverage for `viewBox` and `preserveAspectRatio`: base inheritance across references plus nearest-definition overrides in a multi-level chain. This is test-only because the current resolver already implements the template-attribute inheritance. Execution remains pending Go 1.27; Pattern acceptance is still open.
