@@ -303,3 +303,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Follow-up hardening: CSS transform function names and unit suffixes are normalized case-insensitively; CSS `matrix()` and axis functions have regression coverage; `skew(ax, ay)` now builds the CSS shear matrix directly to avoid introducing an unintended cross-term. These tests remain unexecuted locally.
 
 - Parser hardening follow-up: reject empty comma arguments (including whitespace between commas) and require CSS comma separators for multi-argument transform functions. Added malformed-input cases and a direct expected-matrix test for `translate(...) scale(...)` composition order. No local Go test/vet result is claimed.
+
+- Pattern href transform follow-up: added pixel-level tests confirming that inline CSS `transform` from the referenced template is not copied, while a transform declared on the referencing Pattern takes precedence over its inherited `patternTransform` attribute. This keeps CSS declaration behavior distinct from the SVG 2 Pattern template-attribute list. Tests are not yet executed locally.
