@@ -157,3 +157,34 @@ func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) 
 		t.Fatalf("visible destination pixel = %#v, want opaque CSS green", got)
 	}
 }
+
+func TestInvalidNewContainerRendersChildrenThroughOuterCapture(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	dst := image.NewRGBA(bounds)
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+	outer := budget.background
+
+	invalid := &svgNode{name: "g", attrs: map[string]string{
+		"enable-background": "new 0 0 0 2",
+	}, children: []*svgNode{
+		{name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "1", "height": "1", "fill": "green",
+		}},
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, invalid); err != nil {
+		t.Fatalf("render group with zero-width background region: %v", err)
+	}
+	if outer.surface == nil {
+		t.Fatal("invalid new container did not publish its child into the available outer backdrop")
+	}
+	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
+		t.Fatalf("outer backdrop pixel = %#v, want opaque CSS green", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
+		t.Fatalf("visible destination pixel = %#v, want opaque CSS green", got)
+	}
+	if budget.backgroundCaptureOwner != nil {
+		t.Fatal("invalid new container leaked the capture owner")
+	}
+}
