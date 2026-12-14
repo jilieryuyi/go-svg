@@ -1545,3 +1545,10 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added integration regressions for `feBlend` with `BackgroundImage` and `feComposite` with `BackgroundAlpha`, including pixel-level blend/alpha expectations, plus rejection outside a `new` scope and alpha-surface budget release.
 - These tests are committed but not executed in the current environment. Do not treat authored tests as passing evidence; run Go test/vet and reference-renderer comparisons when the compatible toolchain is available.
 - Remaining correctness priority: seed each new-scope backdrop from the already-painted destination at the scope boundary, then verify nested `new` scopes and accumulation do not double-publish. Region-bearing capture and full SVG 1.1 parity remain outstanding.
+
+### Background scope snapshot initialization follow-up (2026-12-15)
+
+- Newly entered regionless `enable-background:new` scopes now seed their backdrop from the already-painted destination rather than starting transparent.
+- Nested `new` scopes initialize from the nearest active ancestor snapshot and overlay the current transactional destination, while publication still occurs through the outer child transaction exactly once.
+- Opacity-created offscreen group layers preserve their outer destination as a background seed. Nested opacity layers combine the inherited seed and current parent layer using a shared-budget temporary surface.
+- Added regressions for pre-scope backdrop visibility, nested `new` scope inheritance, and offscreen-layer seeding. Tests remain authored but unexecuted; reference-renderer parity and deeper opacity nesting remain acceptance work.
