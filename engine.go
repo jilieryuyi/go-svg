@@ -500,7 +500,8 @@ func stripCSSComments(raw string) string {
 // splitCSSDeclarations separates declarations only at top-level semicolons.
 func splitCSSDeclarations(raw string) []string {
 	var declarations []string
-	start, depth := 0, 0
+	start := 0
+	var stack []byte
 	var quote byte
 	escaped := false
 	for i := 0; i < len(raw); i++ {
@@ -519,11 +520,16 @@ func splitCSSDeclarations(raw string) []string {
 		case '\'', '"':
 			quote = ch
 		case '(', '[':
-			depth++
+			stack = append(stack, ch)
 		case ')', ']':
-			if depth > 0 { depth-- }
+			if len(stack) > 0 {
+				open := stack[len(stack)-1]
+				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
+					stack = stack[:len(stack)-1]
+				}
+			}
 		case ';':
-			if depth == 0 {
+			if len(stack) == 0 {
 				declarations = append(declarations, raw[start:i])
 				start = i + 1
 			}
@@ -532,11 +538,13 @@ func splitCSSDeclarations(raw string) []string {
 	return append(declarations, raw[start:])
 }
 
-// splitCSSPropertyValue finds the first colon outside strings and nested blocks.
+// splitCSSPropertyValue finds the first top-level colon and rejects unbalanced
+// strings or delimiters instead of accepting a partial declaration.
 func splitCSSPropertyValue(declaration string) (string, string, bool) {
-	depth := 0
+	var stack []byte
 	var quote byte
 	escaped := false
+	colon := -1
 	for i := 0; i < len(declaration); i++ {
 		ch := declaration[i]
 		if quote != 0 {
@@ -553,14 +561,26 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 		case '\'', '"':
 			quote = ch
 		case '(', '[':
-			depth++
+			stack = append(stack, ch)
 		case ')', ']':
-			if depth > 0 { depth-- }
+			if len(stack) == 0 {
+				return "", "", false
+			}
+			open := stack[len(stack)-1]
+			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) {
+				return "", "", false
+			}
+			stack = stack[:len(stack)-1]
 		case ':':
-			if depth == 0 { return declaration[:i], declaration[i+1:], true }
+			if len(stack) == 0 && colon < 0 {
+				colon = i
+			}
 		}
 	}
-	return "", "", false
+	if quote != 0 || escaped || len(stack) != 0 || colon < 0 {
+		return "", "", false
+	}
+	return declaration[:colon], declaration[colon+1:], true
 }
 
 // cssDeclarations resolves duplicate inline declarations using CSS's
