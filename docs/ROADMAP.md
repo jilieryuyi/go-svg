@@ -1465,3 +1465,12 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added transformed-target FillPaint coverage and an `feBlend` regression consuming FillPaint as `in2`, verifying that the independent fill input composes with the original SourceGraphic (including its stroke). These fixtures are committed but have not been executed in this environment.
 
 - Added a Filter paint-input budget-failure/retry regression: it exhausts the remaining pixel budget after the lazy paint surface is allocated, checks deferred release and recursion-stack cleanup, then retries successfully with sufficient capacity. Committed, not runtime-executed here.
+
+
+#### StrokePaint paint-server and primitive-consumer coverage (2026-12-15)
+
+- Added StrokePaint pixel fixtures for a userSpaceOnUse linearGradient and a repeating userSpaceOnUse Pattern, including transparent pattern gaps and repeated tile samples.
+- Added `feComposite` coverage using FillPaint as `in2` with the `in` operator; the expected output retains fill pixels while removing stroke-only pixels.
+- Added `feTile` coverage consuming StrokePaint, checking a painted stroke sample and a transparent sample outside the stroke.
+- These are regression fixtures only. They are committed but have not been executed in this environment; pixel expectations must be confirmed by running the focused tests from a complete Go checkout.
+- Remaining before BackgroundImage/BackgroundAlpha: cover FillPaint through feTile and StrokePaint through feComposite; add ClipPath/Mask interaction and repeated-reference/cache behavior; inspect and correct any fixture failures before claiming the paint-input acceptance gate is complete.
