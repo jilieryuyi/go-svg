@@ -129,3 +129,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_nested_svg_mask_snapshot_isolation_test.go` with `TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot`.
 - A nested SVG opens its own `enable-background:new` scope and renders a lime child through a user-space alpha Mask. A later sibling Filter in the ancestor scope consumes BackgroundAlpha.
 - Pixel assertions distinguish the opaque masked contribution from the half-alpha red backdrop outside the Mask. The ancestor must observe the completed nested SVG output, not mask-definition painting or the nested scope's temporary surface. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
+
+
+### Three-stage alternating BackgroundAlpha / BackgroundImage sibling Filters (2026-12-15)
+
+- Added `background_three_stage_alternating_filter_snapshots_test.go` with `TestThreeStageFiltersConsumeRefreshedBackgroundInputs`.
+- Three sequential siblings use BackgroundAlpha, BackgroundImage, then BackgroundAlpha. Their expected backdrop alpha progresses from approximately 128 to 192, 240, and finally 255.
+- The final pixel assertion detects stale backdrop snapshots across either transition. This is source-level evidence only; focused Go execution and independent-renderer parity remain pending.
