@@ -16,7 +16,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 ## Remaining acceptance work
 
 1. Add nested Pattern content fixtures with additional transform types and strengthen pixel-level oracles for combined target transforms.
-2. Expand vertical alignment coverage for the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
+2. Verify clipping at all four tile edges with dedicated boundary fixtures, including the horizontal and vertical alignment matrices.
 3. Compare representative Slice + Mask and Slice + Filter cases with an independent SVG renderer, recording renderer/version and pixel tolerances.
 4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
 5. Review the complete Pattern conformance matrix and update `PATTERN_ACCEPTANCE.md` before declaring Phase 1 accepted.
@@ -111,3 +111,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceHorizontalAlignmentPositions` for `xMinYMid`, `xMidYMid`, and `xMaxYMid` with a landscape viewBox sliced into a square tile.
 - Each alignment uses child geometry chosen to distinguish its horizontal offset; the pixel oracle checks the exact visible columns and transparency elsewhere.
 - Vertical alignment variants and the remaining four-edge clipping matrix are still outstanding. Runtime execution remains pending.
+
+## Vertical preserveAspectRatio alignment matrix
+
+- Added `TestPatternViewBoxSliceVerticalAlignmentPositions` for `xMidYMin`, `xMidYMid`, and `xMidYMax` using a portrait viewBox sliced into square tiles.
+- Each Pattern child is placed at a different source-space y coordinate so the three vertical alignment offsets produce the same known visible rows.
+- The pixel oracle checks both repeated tile rows and transparency everywhere else. Runtime execution remains pending.
