@@ -653,3 +653,16 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added coverage that comment contents are opaque to quote, backslash, and nested-opener syntax: CSS comments do not nest, and the first closing `*/` terminates the comment.
 - Added declaration-level coverage proving that quote-like and backslash content inside a comment cannot corrupt the following property/value scanner state.
 - The implementation behavior was already consistent with these boundaries; this increment adds focused regression tests without changing comment semantics. Go tests and vet remain unexecuted in this environment.
+
+
+## CSS inline-declaration scanner hardening — slice review (2026-12-14)
+
+The bounded scanner hardening slice is complete for the currently identified edge cases: comment boundaries, quoted-string newline termination and escaped continuations, typed delimiter nesting, escaped separators, property-name escape decoding, ASCII case normalization, and top-level `!important` recognition. Focused regression tests and implementation notes are recorded above. This completion applies only to the inline declaration subset used by the current renderer; it does not imply full CSS Syntax, custom-property substitution, stylesheet selectors, computed-style cascade, or external stylesheet support.
+
+The next implementation work returns to the Phase 1 Pattern acceptance gates in `docs/PATTERN_ACCEPTANCE.md`, not broad CSS or Text Layout expansion. Priorities are to strengthen the normative clause-to-code/test traceability, finish the independent-renderer fixture corpus and comparison report, and run the Go test/vet gates when a checkout-capable Go environment is available. Do not mark Phase 1 accepted, and do not start production Text Layout, until those gates are satisfied. The user's temporary CI runner-error waiver remains in effect and is not a passing validation result.
+
+### CSS comment termination boundary regressions (2026-12-14)
+
+- Added coverage that comment contents are opaque to quote, backslash, and nested-opener syntax: CSS comments do not nest, and the first closing `*/` terminates the comment.
+- Added declaration-level coverage proving that quote-like and backslash content inside a comment cannot corrupt the following property/value scanner state.
+- The implementation behavior was already consistent with these boundaries; this increment adds focused regression tests without changing comment semantics. Go tests and vet remain unexecuted in this environment.
