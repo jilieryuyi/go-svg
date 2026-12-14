@@ -834,3 +834,16 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Cover percentage resolution with a nested viewBox whose aspect ratio differs from the viewport under preserveAspectRatio meet and slice.
 3. Run the focused viewport/Pattern tests and `go test ./...` / `go vet ./...` when a checkout-capable Go runtime is available; do not report unexecuted checks as passing.
 4. Continue building the independent renderer corpus and leave Phase 1 open until execution and parity evidence are recorded.
+
+
+### Skewed nested viewport percentage rendering (2026-12-15)
+
+- Added `pattern_skewed_nested_viewport_percent_render_test.go`: percentage tile coordinates and dimensions are rendered inside a nested non-zero-origin viewBox under an ancestor `skewX(15)` transform. Pixel samples cover tile periods, gaps, and the transformed viewport boundary.
+- Together with the prior scale/translation fixture, this now exercises two materially different ancestor transforms. Rotation and meet/slice letterboxing/cropping remain uncovered by this specific combined percentage fixture.
+
+#### Next focused increment
+
+1. Add percentage Pattern geometry coverage for a nested viewBox using `preserveAspectRatio="xMidYMid meet"` where letterboxing is visible.
+2. Add a corresponding `slice` case and assert clipping against the tile/viewBox and nested viewport boundaries independently.
+3. When a Go checkout/runtime is available, run both transformed viewport fixtures plus the existing nested viewport and Pattern viewBox suites; then run `go test ./...` and `go vet ./...`.
+4. Compare the focused SVG fixtures with an independent SVG renderer before closing Pattern Phase 1.
