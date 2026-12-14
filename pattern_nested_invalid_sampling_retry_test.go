@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"image/color"
 	"testing"
 )
 
@@ -110,4 +109,3 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 	}
 }
 
-var _ color.Color
