@@ -1613,9 +1613,15 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string) [4]float64 {
 	var result [4]float64
 	bounds := src.Bounds()
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
 	if bounds.Empty() || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
-		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
-		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) {
+		x < float64(minInt)+2048 || x > float64(maxInt)-2048 ||
+		y < float64(minInt)+2048 || y > float64(maxInt)-2048 {
+		return result
+	}
+	if edgeMode == "none" && (x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
+		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y)) {
 		return result
 	}
 	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
