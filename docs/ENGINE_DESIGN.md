@@ -128,3 +128,5 @@ The cache also validates the requested raster rectangle against the rectangle st
 A dedicated key-completeness test mutates each of the 16 geometric inputs independently (four target-bound coordinates, six affine coefficients, four viewport values, and two output scales) and verifies that every mutation changes the key.
 
 Cache-key construction also rejects finite endpoints whose subtraction overflows, because a nominally positive target width or height must itself remain finite before it can describe a usable geometry context. Both axes have explicit regression coverage.
+
+The target-relative Pattern content transform applies the same finite-derived-width/height guard as the contextual cache key, rejecting finite endpoints whose bounding-box extent overflows before composing the objectBoundingBox mapping.
