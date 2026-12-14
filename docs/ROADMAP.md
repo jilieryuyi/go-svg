@@ -1005,3 +1005,17 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Fixed `feTile in="namedResult"` to use the referenced result's recorded primitive subregion, rather than the immediately preceding primitive's region. Added an end-to-end regression with two differently colored results in disjoint regions and an explicit tile reference to the first result.
 
 - Added an end-to-end regression for reusing the same `result` name on successive primitives. It verifies that both the named surface and its recorded subregion resolve to the latest preceding result when consumed by `feTile`.
+
+
+### Partial primitive subregion composition regressions (2026-12-15)
+
+- Added an end-to-end partial-attribute `feBlend` fixture with two disjoint named `feFlood` results. Explicit `x` replaces only that component; omitted `y`/width/height must be derived from the union of both input subregions. Pixel assertions verify both inputs and the clipped output boundary.
+- Added an end-to-end partial-attribute `feTile` fixture. Explicit `x` is combined with the Filter Effects §9.4 filter-region defaults for omitted components, while the repeated source tile continues to use the referenced named result's own subregion.
+- These tests extend the existing partial-default matrix from a single named input to multi-input union and the `feTile` special case. They are authored but not runtime-validated in this remote-only pass.
+
+#### Next focused increment
+
+1. Review partial primitive subregion resolution under nested viewBox transforms and transformed target geometry; add rendered fixtures where inverse-mapped input bounds are rotated or skewed and one or two explicit region attributes override the corresponding defaults.
+2. Verify objectBoundingBox partial defaults against Filter Effects §9.4 with non-zero target origins and non-uniform target transforms; keep normalized primitive coordinates separate from user-space viewport percentages.
+3. Audit per-primitive clipping and named-result region replacement together for `feMerge`, repeated result names, empty results, and primitives whose output is transparent but whose declared subregion is non-empty.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; compare representative transformed fixtures with an independent SVG renderer. GitHub Actions runner failures remain temporarily waived and must not be represented as passing validation.
