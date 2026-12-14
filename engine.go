@@ -138,10 +138,8 @@ type backgroundContext struct {
 	regionEmpty bool
 }
 
-// pushBackgroundScope records a container's computed SVG 1.1 background
-// policy. It deliberately allocates no pixels; the later accumulation
-// boundary owns surface creation. The returned closure restores the exact
-// previous scope and is safe to defer on every traversal exit path.
+// configureBackgroundRegion maps an explicit user-space region through
+// the scope's composed transform and clips its device-space bounds.
 func configureBackgroundRegion(frame *backgroundContext, transform matrix, bounds image.Rectangle) error {
 	if frame == nil || !frame.hasRegion {
 		return nil
@@ -242,6 +240,10 @@ func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
 	return b.background.value
 }
 
+// pushBackgroundScope records a container's computed SVG 1.1 background
+// policy. It deliberately allocates no pixels; the later accumulation
+// boundary owns surface creation. The returned closure restores the exact
+// previous scope and is safe to defer on every traversal exit path.
 func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
 	if b == nil {
 		return func() {}
