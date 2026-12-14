@@ -1595,6 +1595,9 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 }
 
 func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, error) {
+	if len(node.children) != 0 {
+		return componentTransferFunction{}, fmt.Errorf("SVG %s must not contain child elements", node.name)
+	}
 	fn := componentTransferFunction{kind: strings.TrimSpace(node.attrs["type"]), slope:1, amplitude:1, exponent:1}
 	if fn.kind == "" { fn.kind = "identity" }
 	switch fn.kind {
