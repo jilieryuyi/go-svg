@@ -478,3 +478,28 @@ func TestNestedNewScopeBackgroundAlphaIncludesAncestorBackdrop(t *testing.T) {
 		t.Fatalf("nested ancestor-alpha composite = %#v, want red/blue blend with alpha 192", got)
 	}
 }
+
+
+func TestFailedFilterValidationRestoresFilterReferenceStack(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		children: []*svgNode{{
+			name: "feBlend",
+			attrs: map[string]string{"in2": "SourceGraphic", "mode": "unsupported"},
+		}},
+	}
+	ids := map[string]*svgNode{"broken": filter}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	node := &svgNode{name: "rect", attrs: map[string]string{}}
+
+	for attempt := 0; attempt < 2; attempt++ {
+		err := applySVGFilter(dst, node, svgStyle{}, identity(), nil, nil, ids, nil, nil, budget, "broken")
+		if err == nil || !strings.Contains(err.Error(), "unsupported SVG feBlend mode") {
+			t.Fatalf("attempt %d error = %v, want unsupported feBlend mode validation error", attempt+1, err)
+		}
+		if len(budget.filterStack) != 0 {
+			t.Fatalf("attempt %d left filter reference stack populated: %#v", attempt+1, budget.filterStack)
+		}
+	}
+}
