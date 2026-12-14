@@ -401,3 +401,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Added `TestPatternObjectBoundingBoxRotationScaleListMatchesEquivalentMatrix` in `pattern_object_bbox_rotation_scale_test.go`. It compares the complete rendered pixel buffers for `patternTransform="rotate(90) scale(2)"` and the equivalent affine matrix `matrix(0 2 -2 0 0 0)`.
 - This checks transform-list composition against an explicit matrix on the Pattern paint-server path. It is not an executed test result; Go runtime and independent renderer comparison remain pending.
+
+
+### objectBoundingBox Pattern rotation around a non-origin center (2026-12-14)
+
+- Added `TestPatternObjectBoundingBoxRotationAroundCenterMatchesEquivalentMatrix` in `pattern_object_bbox_rotation_center_test.go`.
+- The test compares the full rendered pixel buffers for `patternTransform="rotate(90 0.5 0.5)"` and `matrix(0 1 -1 0 1 0)`, covering the translate-rotate-translate composition implied by a specified rotation center.
+- This remains an unexecuted regression specification; Go 1.27 execution and independent renderer comparison are still pending.
