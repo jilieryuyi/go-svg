@@ -2387,3 +2387,35 @@ func TestPatternMetadataChildDoesNotBlockTemplateContentInheritance(t *testing.T
 		}
 	}
 }
+
+
+func TestPatternPaintServerCycleTerminatesWithoutBlockingIndependentPatterns(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="a" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#b)"/>
+			</pattern>
+			<pattern id="b" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#a)"/>
+			</pattern>
+			<pattern id="independent" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#a)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#b)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#independent)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("cyclic Pattern paint servers should terminate without failing the document: %v", err)
+	}
+	for _, x := range []int{1, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("cyclic Pattern paint unexpectedly produced pixels at x=%d: %#v", x, got)
+		}
+	}
+	if got := img.RGBAAt(9, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("cyclic Pattern dependency prevented independent Pattern rendering: %#v", got)
+	}
+}
