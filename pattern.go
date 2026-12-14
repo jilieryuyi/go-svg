@@ -187,6 +187,7 @@ type svgPattern struct {
 	lastContextTile      *image.RGBA
 	lastContextValid     bool
 	lastContextViewport [4]float64
+	lastContextCache     *patternContextCache
 
 	// Percentage coordinates are resolved against the active viewport at
 	// sampling time, not the root viewport used while indexing definitions.
@@ -499,11 +500,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		!bounds.usable() || !target.finite() {
 		return nil
 	}
-	// Sampling calls colorAt once per covered output pixel. Reuse the last
-	// target tile before constructing its exact cache key or performing a map
-	// lookup; bounds and matrices are comparable value types.
+	// The fast tile belongs to one render-scoped cache. Resolve that cache
+	// before the shortcut so a tile released at render close cannot be reused
+	// if this Pattern object is sampled again in a later render operation.
+	cache := p.budget.patternContextCacheForRender()
+	if cache == nil {
+		return nil
+	}
 	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
-	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext {
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext {
 		return p.lastContextTile
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
@@ -512,10 +517,6 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
 		p.lastContextValid = false
-		return nil
-	}
-	cache := p.budget.patternContextCacheForRender()
-	if cache == nil {
 		return nil
 	}
 	// A definition-level guard is required in addition to cache-key lookup:
@@ -562,6 +563,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	p.lastContextTile = tile
 	p.lastContextValid = true
 	p.lastContextViewport = viewportContext
+	p.lastContextCache = cache
 	return tile
 }
 
