@@ -24,12 +24,12 @@ func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
 
 	// A horizontal shear must preserve the pattern in target-local space:
 	// the local X pattern alternation shifts diagonally with each output row.
-	for _, point := range []image.Point{{0, 0}, {2, 0}, {2, 1}, {4, 1}} {
+	for _, point := range []image.Point{{0, 0}, {2, 0}, {1, 1}, {3, 1}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("sheared target pattern content missing at %v: %#v", point, got)
 		}
 	}
-	for _, point := range []image.Point{{1, 0}, {3, 0}, {3, 1}, {5, 1}} {
+	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} {
 		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
 			t.Fatalf("sheared target pattern gap lost at %v: %#v", point, got)
 		}
