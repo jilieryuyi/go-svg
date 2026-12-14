@@ -65,3 +65,44 @@ func TestContextualPatternCacheCanRetryAfterContentRenderError(t *testing.T) {
 		t.Fatalf("closing contextual cache retained %d reserved pixels, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestPatternContextCacheReleasesReservationWhenBuilderPanics(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "panic-retry"}
+	bounds := image.Rect(0, 0, 4, 4)
+
+	var recovered any
+	func() {
+		defer func() {
+			recovered = recover()
+		}()
+		cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+			panic("simulated Pattern content panic")
+		})
+	}()
+	if recovered == nil {
+		t.Fatal("builder panic was not propagated")
+	}
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("builder panic leaked cache resources: reserved=%d cachePixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+
+	tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+		tile.Set(1, 1, color.RGBA{R: 255, A: 255})
+		return nil
+	})
+	if !ok || tile == nil {
+		t.Fatal("cache could not retry after a builder panic")
+	}
+	if budget.usedPixels != 16 || cache.pixels != 16 || len(cache.entries) != 1 {
+		t.Fatalf("successful retry accounting: reserved=%d cachePixels=%d entries=%d, want 16/16/1",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close retained %d pixels after retry", budget.usedPixels)
+	}
+}
