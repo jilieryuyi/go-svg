@@ -25,3 +25,17 @@ func TestParseSVGKeepsUnqualifiedAndNamespacedAttributesDistinct(t *testing.T) {
 		t.Fatalf("namespaced role = %q, want namespaced", got)
 	}
 }
+
+func TestParseSVGDoesNotApplyDefaultNamespaceToUnqualifiedAttributes(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" id="plain" s:id="namespaced"/>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if got := root.attrs["id"]; got != "plain" {
+		t.Fatalf("unqualified id = %q, want plain", got)
+	}
+	if got := root.attrs["{http://www.w3.org/2000/svg}id"]; got != "namespaced" {
+		t.Fatalf("prefixed id = %q, want namespaced", got)
+	}
+}
