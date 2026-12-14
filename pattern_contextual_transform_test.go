@@ -261,3 +261,42 @@ func TestContextualPatternCacheSeparatesDifferentTargetBounds(t *testing.T) {
 		t.Fatalf("shared Pattern render leaked %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+func TestContextualPatternRotatedAndSkewedTargetKeepsPaintAndTransparentGaps(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48" viewBox="0 0 64 48">
+		<defs>
+			<pattern id="rotated-context" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="5" height="5">
+				<rect x="0" y="0" width="50%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="7" y="6" width="18" height="12"
+			transform="translate(20 12) rotate(18) skewX(12)"
+			fill="url(#rotated-context)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 64, Height: 48})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	painted, transparent := 0, 0
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 0; x < img.Bounds().Dx(); x++ {
+			got := img.RGBAAt(x, y)
+			if got.A == 0 {
+				transparent++
+				continue
+			}
+			if got.R > 200 && got.G < 80 && got.B < 80 {
+				painted++
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("rotated and skewed contextual Pattern produced no red pixels")
+	}
+	if transparent == 0 {
+		t.Fatal("rotated and skewed contextual Pattern unexpectedly covered the full viewport")
+	}
+}
