@@ -520,3 +520,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternOpacityComposesWithMarkerOpacity` in `pattern_marker_opacity_test.go` to check multiplicative alpha composition when a Pattern-painted marker child is additionally composited through marker-level opacity. Execution remains pending.
+
+
+- Added `TestPatternPaintUsesMarkerUnitsStrokeWidthScale` in `pattern_marker_units_test.go`. It compares the complete rendered pixel buffer for a Pattern-painted marker using `markerUnits="strokeWidth"` against an equivalent `userSpaceOnUse` marker with explicitly doubled marker, Pattern-tile, and child geometry. This checks that marker-unit scaling reaches Pattern sampling consistently rather than only scaling the marker outline. The regression is committed directly to `main`; execution and independent-renderer comparison remain pending.
