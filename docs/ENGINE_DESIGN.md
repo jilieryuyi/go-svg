@@ -33,10 +33,12 @@ This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particula
 ## Next implementation order
 
 The authoritative phase plan, status, acceptance criteria, and CI gates are in
-[ROADMAP.md](ROADMAP.md). The next feature phase is completing Pattern paint
-servers: object-bounding-box coordinate systems, pattern viewBox mapping, and
-local href inheritance with bounded cycle detection. This work is blocked
-until GitHub Actions successfully runs the full test and vet workflow.
+[ROADMAP.md](ROADMAP.md). The active feature phase is completing Pattern paint
+servers: independent `patternUnits` / `patternContentUnits` coordinate
+systems, pattern viewBox mapping, and local href inheritance with bounded
+cycle detection. GitHub Actions runner allocation is temporarily waived as a
+development prerequisite at the user's direction; focused regression tests
+remain required and local test/vet results must not be claimed unless run.
 
 After Pattern completion, proceed with the deterministic text-layout and
 font-abstraction design, then continue expanding specification-derived
