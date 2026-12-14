@@ -28,7 +28,7 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 				"order": tc.order,
-				"kernelMatrix": "1 1 1 1 1 1",
+				"kernelMatrix": "1 1 1 1 1 1 1 1 1",
 			}}
 			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node)
 			if tc.wantErr {
