@@ -111,3 +111,14 @@ func TestFilterPrimitiveInputRegionClipsImplicitAndNamedUnionToFilter(t *testing
 		t.Fatalf("clipped input subregion = %v, want %v", got, want)
 	}
 }
+
+func TestFilterPrimitiveInputRegionIgnoresIn2ForSingleInputPrimitive(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	current := image.Rect(10, 12, 30, 32)
+	named := map[string]image.Rectangle{"unrelated": image.Rect(60, 40, 90, 70)}
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in2": "unrelated"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	if got != current {
+		t.Fatalf("single-input primitive subregion = %v, want current input %v", got, current)
+	}
+}

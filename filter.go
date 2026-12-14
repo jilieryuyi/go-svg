@@ -888,15 +888,15 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		inputs = append(inputs, name)
 	}
 	addInput(primitive.attrs["in"])
-	addInput(primitive.attrs["in2"])
-	// For two-input primitives, an omitted "in" means the current
-	// previous-primitive result. It still contributes its subregion when
-	// "in2" is explicitly named; otherwise the union would omit the primary
-	// input and could clip valid output.
-	if primitive.name != "feMerge" &&
-		strings.TrimSpace(primitive.attrs["in"]) == "" &&
-		strings.TrimSpace(primitive.attrs["in2"]) != "" {
-		inputs = append(inputs, "CURRENT")
+	// Only these primitives consume in2. Do not let an irrelevant in2
+	// attribute on a single-input primitive widen its default subregion.
+	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
+	if twoInput {
+		addInput(primitive.attrs["in2"])
+		// An omitted in defaults to the current previous-primitive result.
+		if strings.TrimSpace(primitive.attrs["in"]) == "" && strings.TrimSpace(primitive.attrs["in2"]) != "" {
+			inputs = append(inputs, "CURRENT")
+		}
 	}
 	if primitive.name == "feMerge" {
 		inputs = inputs[:0]

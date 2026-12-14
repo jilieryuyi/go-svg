@@ -979,3 +979,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Fixed default input-subregion union for two-input filter primitives: when `in` is omitted and `in2` is named, the implicit current result is now included alongside the second input. Added focused coverage for `feBlend`, `feComposite`, and `feDisplacementMap`, including clipping to the filter region.
 
 - Added an end-to-end pixel regression for `feBlend` with omitted `in` and named `in2`: the current result and second input occupy disjoint regions, and both must survive the primitive's default subregion union while pixels outside the union remain transparent.
+
+- Tightened the implicit-current/in2 union rule to the actual two-input primitives (`feBlend`, `feComposite`, and `feDisplacementMap`). A regression ensures an irrelevant `in2` attribute on a single-input primitive cannot expand its default subregion.
