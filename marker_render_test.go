@@ -124,3 +124,37 @@ func TestMarkerMidOnClosedPathRendersAtClosingJoin(t *testing.T) {
 		t.Fatalf("closed-path marker-mid pixel = %#v, want visible red marker at closing join", got)
 	}
 }
+
+func TestMarkersStartAndEndOnlyAtPathDataExtremes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L6 3 M14 3 L18 3" fill="none" stroke="black"
+			marker-start="url(#tip)" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	isRed := func(x, y int) bool {
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100
+	}
+	if !isRed(0, 3) {
+		t.Fatal("marker-start missing at the first subpath's first vertex")
+	}
+	if isRed(12, 3) {
+		t.Fatal("marker-start incorrectly rendered at the second subpath's first vertex")
+	}
+	if isRed(8, 3) {
+		t.Fatal("marker-end incorrectly rendered at the first subpath's last vertex")
+	}
+	if !isRed(20, 3) {
+		t.Fatal("marker-end missing at the final subpath's last vertex")
+	}
+}
