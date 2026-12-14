@@ -845,3 +845,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - An injected unsupported Filter primitive forces failure after the Pattern tile has been cached. The regression checks that Mask/Filter scopes unwind, the caller backdrop and Background context remain unchanged, and the completed render-scoped Pattern cache entry remains owned and reusable rather than being prematurely discarded.
 - After removing only the injected primitive, the same nested Mask graph retries against the exact same cached Pattern tile. The test then closes the render cache and verifies all tile reservations and cache entries are released.
 - Runtime execution remains pending; this is a source-level regression assertion only.
+
+
+### C3 transformed nested SVG Filter allocation rollback (2026-12-15)
+
+- Added `background_transformed_nested_svg_filter_budget_failure_retry_test.go`. The fixture applies translation and 90-degree rotation to a nested SVG viewport whose Filter consumes BackgroundAlpha.
+- Synthetic temporary-pixel pressure permits SourceGraphic and the derived BackgroundAlpha snapshot, then forces the Filter primitive output allocation to fail. Three repeated failures assert that destination pixels remain atomic, temporary-pixel usage returns to the exact pre-render reservation, caller Background context/backdrop bytes remain unchanged, and Filter/use/ClipPath recursion state is unwound.
+- After releasing the synthetic pressure, the same node graph and renderer state must succeed and release all temporary pixels. Runtime execution, full-suite validation, vet, and independent SVG 1.1 renderer comparison remain pending.
