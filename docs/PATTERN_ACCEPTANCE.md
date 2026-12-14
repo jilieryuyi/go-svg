@@ -287,3 +287,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestContextualPatternContentCanUseNestedContextualPattern`. Both the outer and inner Pattern use mixed `userSpaceOnUse` / `objectBoundingBox` coordinate modes, so the inner Pattern must build a target-specific content tile for a child rendered inside the outer contextual tile.
 - Pixel assertions check blue paint at the expected repeated outer origins and transparent pixels in the inner content remainder and outer tile gaps.
 - This exercises nested contextual cache construction and target-local bounds propagation across two Pattern rasterization levels. It is regression coverage only; Go 1.27 execution and resource-accounting verification remain outstanding.
+
+
+
+### Three-level contextual Pattern chain (2026-12-14)
+
+- Added `TestThreeLevelContextualPatternContentKeepsNestedBoundsIsolated`. Three successive Patterns use mixed `userSpaceOnUse` tile units and `objectBoundingBox` content units; each level paints through the next nested paint server.
+- Pixel assertions cover all three outer tile origins and the transparent remainder at each nested level. This adds depth-three coverage beyond the existing single- and double-level contextual cases.
+- This is a regression fixture only. Its runtime result, nested cache/resource accounting, and reference-renderer equivalence remain unverified until Go 1.27 and the Phase 1 acceptance workflow are run.
