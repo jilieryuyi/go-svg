@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-func renderPatternBackgroundInputVariant(t *testing.T, secondInput string) *image.RGBA {
+func renderPatternBackgroundInputVariant(t *testing.T, firstInput, secondInput string) *image.RGBA {
 	t.Helper()
-	filterBody := `<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+	filterBody := `<feComposite in="SourceGraphic" in2="` + firstInput + `" operator="in" result="alpha-gated"/>
 			<feBlend in="alpha-gated" in2="` + secondInput + `" mode="multiply"/>`
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
 		<defs>
@@ -26,15 +26,15 @@ func renderPatternBackgroundInputVariant(t *testing.T, secondInput string) *imag
 	</svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
 	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
-		t.Fatalf("render Pattern background input variant %q: %v", secondInput, err)
+		t.Fatalf("render Pattern background input variant %q then %q: %v", firstInput, secondInput, err)
 	}
 	return dst
 }
 
 func TestPatternBackdropSupportsCombinedBackgroundAlphaAndImageInputs(t *testing.T) {
-	both := renderPatternBackgroundInputVariant(t, "BackgroundImage")
-	alphaOnly := renderPatternBackgroundInputVariant(t, "BackgroundAlpha")
-	imageOnly := renderPatternBackgroundInputVariant(t, "SourceGraphic")
+	both := renderPatternBackgroundInputVariant(t, "BackgroundAlpha", "BackgroundImage")
+	alphaOnly := renderPatternBackgroundInputVariant(t, "BackgroundAlpha", "SourceGraphic")
+	imageOnly := renderPatternBackgroundInputVariant(t, "SourceGraphic", "BackgroundImage")
 
 	// The Pattern paints only the first column of each 2px tile. Both
 	// backdrop inputs must be available to the same Filter graph: the
