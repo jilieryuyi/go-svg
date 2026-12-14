@@ -95,3 +95,35 @@ func TestSVGFilterFeImageFragmentPreservesReferencedTransform(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterFeImageNestedSVGFragmentUsesItsViewport(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<svg id="source" x="2" y="2" width="4" height="4" viewBox="0 0 2 2">
+				<rect width="2" height="2" fill="#ff0000"/>
+			</svg>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="7" y="7" width="2" height="2" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{2, 2}, {5, 5}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("nested SVG viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {6, 6}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside nested SVG viewport", point, got)
+		}
+	}
+}
