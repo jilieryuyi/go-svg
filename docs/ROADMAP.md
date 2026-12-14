@@ -134,3 +134,4 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 ## Working sequence
 
 Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit. During the temporary CI waiver, continue feature work with focused regression coverage and run local test/vet checks whenever possible; do not describe unavailable CI runs as passing. Reassess the CI release gate separately from feature progress.
+- Added a non-zero 90-degree Pattern child rotation regression: the rotated child crosses the negative tile edge, and pixel assertions verify clipping before periodic sampling on both axes.
