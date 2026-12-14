@@ -193,3 +193,98 @@ func TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop(t *testing.T) {
 		t.Fatalf("nested backdrop blend = %#v, want opaque black", got)
 	}
 }
+
+func TestConfigureBackgroundRegionMapsAndClipsUserSpaceRegion(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 1, y: 1, width: 2, height: 2},
+	}
+	bounds := image.Rect(0, 0, 5, 5)
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 4, f: 0}
+	if err := configureBackgroundRegion(frame, transform, bounds); err != nil {
+		t.Fatalf("configure rotated region: %v", err)
+	}
+	if got, want := frame.regionDeviceBounds, image.Rect(1, 1, 3, 3); got != want {
+		t.Fatalf("device region = %v, want %v", got, want)
+	}
+	if !backgroundPixelInRegion(frame, 1, 1) || !backgroundPixelInRegion(frame, 2, 2) {
+		t.Fatal("rotated region rejected pixels whose centers map inside user-space region")
+	}
+	if backgroundPixelInRegion(frame, 0, 1) || backgroundPixelInRegion(frame, 3, 2) {
+		t.Fatal("rotated region accepted pixels outside transformed region")
+	}
+}
+
+func TestBackgroundRegionUsesInverseMappingForShear(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 1, b: 0, c: 1, d: 1}, image.Rect(0, 0, 5, 4)); err != nil {
+		t.Fatalf("configure sheared region: %v", err)
+	}
+	if !backgroundPixelInRegion(frame, 1, 1) {
+		t.Fatal("sheared region rejected an interior pixel")
+	}
+	if backgroundPixelInRegion(frame, 3, 0) {
+		t.Fatal("sheared region accepted a pixel inside its bounding box but outside its parallelogram")
+	}
+}
+
+func TestConfigureBackgroundRegionRejectsDerivedOverflow(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: math.MaxFloat64 / 2, y: 0, width: math.MaxFloat64 / 2, height: 1},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 2, d: 1}, image.Rect(0, 0, 4, 4)); err == nil {
+		t.Fatal("overflowing transformed region unexpectedly succeeded")
+	}
+	frame.region = enableBackgroundRegion{x: math.MaxFloat64, y: 0, width: math.MaxFloat64, height: 1}
+	if err := configureBackgroundRegion(frame, identity(), image.Rect(0, 0, 4, 4)); err == nil {
+		t.Fatal("overflowing region max coordinate unexpectedly succeeded")
+	}
+}
+
+func TestBackgroundFilterCapturesOnlyExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render region-limited BackgroundImage: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("inside-region blend = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside-region blend = %#v, want source blue over transparent backdrop", got)
+	}
+}
+
+func TestBackgroundFilterRegionUsesElementTransform(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="8" height="8" fill="red"/>
+	<g transform="matrix(2 0 0 2 2 0)" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed BackgroundImage region: %v", err)
+	}
+	if got := dst.RGBAAt(4, 2); got != (color.RGBA{A: 255}) {
+		t.Fatalf("transformed-region pixel = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(2, 2); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside transformed region = %#v, want source blue", got)
+	}
+}
