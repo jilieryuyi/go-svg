@@ -573,6 +573,9 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 		}
 		if strings.HasSuffix(raw, "%") {
 			raw = strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+			if raw == "" {
+				return image.Rectangle{}, fmt.Errorf("invalid SVG filter number %q", primitive.attrs[key])
+			}
 		}
 		if _, err := parseFilterNumber(raw, 0); err != nil {
 			return image.Rectangle{}, err
