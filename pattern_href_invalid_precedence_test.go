@@ -9,6 +9,8 @@ func TestPatternInvalidHrefDoesNotFallBackToXLinkHref(t *testing.T) {
 		extra string
 	}{
 		{name: "missing local target", href: "#missing"},
+		{name: "empty href attribute", href: ""},
+		{name: "whitespace-only href attribute", href: "   "},
 		{name: "wrong element type", href: "#shape", extra: `<rect id="shape" width="4" height="4" fill="red"/>`},
 		{name: "external target", href: "https://example.invalid/pattern.svg#base"},
 	}
@@ -35,7 +37,7 @@ func TestPatternInvalidHrefDoesNotFallBackToXLinkHref(t *testing.T) {
 			for y := 0; y < img.Bounds().Dy(); y++ {
 				for x := 0; x < img.Bounds().Dx(); x++ {
 					if got := img.RGBAAt(x, y); got.A != 0 {
-						t.Fatalf("invalid non-empty href must not fall back to xlink:href; pixel (%d,%d) = %#v", x, y, got)
+						t.Fatalf("invalid authoritative href must not fall back to xlink:href; pixel (%d,%d) = %#v", x, y, got)
 					}
 				}
 			}
