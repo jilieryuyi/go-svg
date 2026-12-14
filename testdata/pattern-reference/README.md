@@ -7,6 +7,7 @@ These deterministic SVG documents are inputs for the Phase 1 external-renderer c
 | `mixed-coordinate-modes.svg` | `patternUnits="userSpaceOnUse"` with `patternContentUnits="objectBoundingBox"`; repeated tile; rectangle and circle content | Tile period and clipping; content geometry follows the painted target bounds; no content leaks into the gray outer canvas. |
 | `viewbox-preserve-aspect-ratio.svg` | Pattern `viewBox`; `preserveAspectRatio` meet/slice and alignment; href-derived Pattern override | Meet and slice differ as expected; viewBox takes precedence over patternContentUnits; inherited tile content and overridden alignment are visible. |
 | `transformed-target-and-href.svg` | href inheritance; SVG `patternTransform`; inline CSS 2D `transform`; transformed target; Pattern paint on stroke | Pattern transform changes tile placement; href geometry overrides are applied; transformed target and stroke remain clipped/composited consistently. |
+| `object-bbox-pattern-units.svg` | `patternUnits="objectBoundingBox"` with `patternContentUnits="userSpaceOnUse"`; one Pattern reused by targets with different aspect ratios | Tile geometry follows each target's object bounds while tile content remains in the referencing user coordinate system; both targets remain clipped to their own bounds. |
 
 ## Comparison protocol
 
