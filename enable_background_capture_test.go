@@ -126,7 +126,7 @@ func TestNestedNewFailureReleasesInnerSnapshotAndDoesNotPublishToOuter(t *testin
 	}
 }
 
-func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) {
+func TestInvalidNewScopeKeepsDirectChildInOwnCanvas(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	dst := image.NewRGBA(bounds)
 	budget, restore := backgroundCaptureTestBudget()
@@ -147,18 +147,18 @@ func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) 
 	if err := renderBackgroundCaptureTestNode(t, dst, budget, child); err != nil {
 		t.Fatalf("render child under invalid new scope: %v", err)
 	}
-	if outer.surface == nil {
-		t.Fatal("invalid new scope prevented the available outer backdrop from being initialized")
-	}
-	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
-		t.Fatalf("outer backdrop pixel = %#v, want opaque CSS green", got)
+	if outer.surface != nil {
+		t.Fatal("direct child under invalid new scope unexpectedly allocated the outer backdrop")
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
 		t.Fatalf("visible destination pixel = %#v, want opaque CSS green", got)
 	}
+	if budget.backgroundCaptureOwner != nil {
+		t.Fatal("invalid new scope leaked the capture owner")
+	}
 }
 
-func TestInvalidNewContainerRendersChildrenThroughOuterCapture(t *testing.T) {
+func TestInvalidNewContainerPublishesCompletedGroupToOuterCapture(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	dst := image.NewRGBA(bounds)
 	budget, restore := backgroundCaptureTestBudget()
