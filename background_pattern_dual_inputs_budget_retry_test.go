@@ -5,86 +5,88 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"strings"
 	"testing"
 )
 
 func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="backdrop-pattern" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect x="0" y="0" width="1" height="2" fill="red" opacity="0.5"/>
+			</pattern>
+			<filter id="pattern-budget-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha"
+					operator="in" result="alpha-input"/>
+				<feBlend in="alpha-input" in2="BackgroundImage"
+					mode="multiply" result="combined-inputs"/>
+			</filter>
+			<mask id="pattern-budget-mask" mask-type="alpha"
+				maskUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"
+					filter="url(#pattern-budget-filter)"/>
+			</mask>
+		</defs>
+		<rect id="pattern-backdrop" x="0" y="0" width="2" height="2"
+			fill="url(#backdrop-pattern)"/>
+		<rect id="pattern-target" x="0" y="0" width="2" height="2"
+			fill="lime" mask="url(#pattern-budget-mask)"/>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse Pattern dual-input budget fixture: %v", err)
+	}
+	ids := make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs = func(n *svgNode) {
+		if id := n.attrs["id"]; id != "" {
+			ids[id] = n
+		}
+		for _, child := range n.children {
+			collectIDs(child)
+		}
+	}
+	collectIDs(root)
+
 	bounds := image.Rect(0, 0, 2, 2)
-	// Model the already-published Pattern backdrop: translucent marks in
-	// column zero and transparent tile gaps in column one.
+	gradients := parseGradients(root)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
 	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 0, B: 0, A: 128})
-	backdrop.SetRGBA(0, 1, color.RGBA{R: 255, G: 0, B: 0, A: 128})
+	if err := renderNode(backdrop, ids["pattern-backdrop"], base, identity(),
+		gradients, patterns, ids, make(map[string]bool), make(map[string]bool), budget); err != nil {
+		releasePatterns()
+		t.Fatalf("render actual Pattern backdrop: %v", err)
+	}
+	// The Pattern tile has already been painted into the backdrop. Release its
+	// construction reservation so this test isolates the nested Mask/Filter
+	// temporary-surface failure rather than Pattern tile allocation.
+	releasePatterns()
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
 	}
+	budget.background = background
 
-	maskFilter := &svgNode{
-		name: "filter",
-		attrs: map[string]string{
-			"filterUnits": "userSpaceOnUse",
-			"x": "0", "y": "0", "width": "2", "height": "2",
-		},
-		children: []*svgNode{
-			{name: "feComposite", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "BackgroundAlpha",
-				"operator": "in", "result": "alpha-input",
-			}},
-			{name: "feBlend", attrs: map[string]string{
-				"in": "alpha-input", "in2": "BackgroundImage",
-				"mode": "multiply", "result": "combined-inputs",
-			}},
-		},
-	}
-	mask := &svgNode{
-		name: "mask",
-		attrs: map[string]string{
-			"id": "pattern-budget-mask", "mask-type": "alpha",
-			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
-			"width": "2", "height": "2",
-		},
-		children: []*svgNode{{
-			name: "rect",
-			attrs: map[string]string{
-				"width": "2", "height": "2", "fill": "white",
-				"filter": "url(#pattern-budget-filter)",
-			},
-		}},
-	}
-	target := &svgNode{
-		name: "rect",
-		attrs: map[string]string{
-			"width": "2", "height": "2", "fill": "lime",
-			"mask": "url(#pattern-budget-mask)",
-		},
-	}
-	ids := map[string]*svgNode{
-		"pattern-budget-mask": mask,
-		"pattern-budget-filter": maskFilter,
-	}
-	// Mask evaluation reserves two destination-sized surfaces first. Force
-	// the nested dual-input Filter's first temporary allocation to fail.
+	// The Mask wrapper reserves two destination-sized surfaces. Leave exactly
+	// that capacity, so the nested Filter's SourceGraphic allocation fails.
 	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
-	budget := &temporarySurfaceBudget{
-		background: background,
-		usedPixels: baseline,
-		filterStack: make(map[string]bool),
-		viewportWidth: 2, viewportHeight: 2,
-	}
+	budget.usedPixels = baseline
 	dst := image.NewRGBA(bounds)
-	base := svgStyle{
-		fill: color.Black, visibility: "visible", opacity: 1,
-		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
-		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
-	}
 	useStack := make(map[string]bool)
 	clipStack := make(map[string]bool)
 
-	err := renderNode(dst, target, base, identity(), nil, nil,
-		ids, useStack, clipStack, budget)
+	err = renderNode(dst, ids["pattern-target"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget)
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
-		t.Fatalf("Pattern dual-input Mask-content Filter error = %v, want ErrTemporaryPixelLimit", err)
+		t.Fatalf("actual Pattern dual-input Mask-content Filter error = %v, want ErrTemporaryPixelLimit", err)
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("destination after Pattern Filter budget failure = %#v, want transparent", got)
@@ -96,7 +98,7 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 		t.Fatal("Pattern Filter budget failure changed caller Background context")
 	}
 	if !bytes.Equal(backdrop.Pix, backdropPixels) {
-		t.Fatalf("Pattern backdrop mutated after budget failure: got %v, want %v", backdrop.Pix, backdropPixels)
+		t.Fatalf("actual Pattern backdrop mutated after budget failure: got %v, want %v", backdrop.Pix, backdropPixels)
 	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
 		len(useStack) != 0 || len(clipStack) != 0 {
@@ -104,12 +106,12 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 			budget.maskStack, budget.filterStack, useStack, clipStack)
 	}
 
-	// Recover capacity and retry the same node graph. Both background inputs
-	// must remain readable and all temporary reservations must be released.
+	// Restore capacity and retry the same graph. Both background inputs must
+	// still read the real Pattern-painted backdrop without leaking state.
 	budget.usedPixels = 0
-	if err := renderNode(dst, target, base, identity(), nil, nil,
-		ids, useStack, clipStack, budget); err != nil {
-		t.Fatalf("Pattern dual-input Filter retry after budget recovery = %v", err)
+	if err := renderNode(dst, ids["pattern-target"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("actual Pattern dual-input Filter retry after budget recovery = %v", err)
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels after Pattern Filter retry = %d, want 0", budget.usedPixels)
@@ -118,7 +120,7 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 		t.Fatal("successful Pattern Filter retry changed caller Background context")
 	}
 	if !bytes.Equal(backdrop.Pix, backdropPixels) {
-		t.Fatalf("successful Pattern Filter retry mutated caller Pattern backdrop: got %v, want %v", backdrop.Pix, backdropPixels)
+		t.Fatalf("successful Pattern Filter retry mutated actual Pattern backdrop: got %v, want %v", backdrop.Pix, backdropPixels)
 	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
 		len(useStack) != 0 || len(clipStack) != 0 {
@@ -126,6 +128,6 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 			budget.maskStack, budget.filterStack, useStack, clipStack)
 	}
 	if got := dst.RGBAAt(0, 0).A; got == 0 {
-		t.Fatal("successful Pattern dual-input Filter retry produced no visible output")
+		t.Fatal("successful actual Pattern dual-input Filter retry produced no visible output")
 	}
 }
