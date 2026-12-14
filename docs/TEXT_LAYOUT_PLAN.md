@@ -111,3 +111,16 @@ Every increment must include unit tests and SVG-level pixel or geometry assertio
 ## Work sequencing rule
 
 Phase 2 implementation starts only after the Pattern entry gate is met. Until then, work is limited to completing Pattern acceptance evidence and refining this plan from source/specification review. Do not change the public API or add third-party runtime dependencies to shortcut font handling.
+
+## SVG 2 specification review notes
+
+Initial review is based on the W3C SVG 2 Text chapter: [Text](https://www.w3.org/TR/SVG2/text.html), especially the `text` / `tspan` model, text layout introduction and algorithm, pre-formatted text, positioning lists, and `text-anchor`.
+
+- SVG text is not simply a sequence of independently positioned code points. The specification describes a CSS text-layout stage that produces typographic characters and glyph positions, followed by SVG-specific positioning, anchoring, and (for `textPath`) path layout. A renderer that has no shaping engine must explicitly narrow its supported character/font subset.
+- `tspan` is an inline text-content element that can change style and position relative to its parent. Its character data and inherited text properties must be retained in source order until the layout model is built.
+- `x`, `y`, `dx`, `dy`, and `rotate` are character-indexed positioning lists. Nested ancestors participate, with nearest-ancestor precedence for applicable per-character values; extra list values have different behavior for absolute, relative, and rotation lists. Do not implement them as a single scalar offset or naïvely zip code points and glyphs.
+- `text-anchor` applies to text chunks, not unconditionally to an entire document-wide string. Chunk boundaries can be introduced by absolute positioning and line breaks; multi-line chunks are anchored independently.
+- The specification's distinction between typographic characters and glyphs matters: one character may map to multiple glyphs and shaping may combine characters into one typographic unit. A basic code-point-to-glyph loop is therefore not a conforming substitute for shaping.
+- Pre-formatted text is the appropriate initial compatibility target because it avoids automatic line wrapping. Auto-wrapped text, CSS paragraph layout, text-on-path, bidi reordering, vertical writing, and complex shaping remain outside the first implementation increments.
+
+Implementation consequence: begin with a deliberately documented pre-formatted subset and a deterministic font source. Only add per-character positioning after the internal model can represent source-character indices separately from emitted glyphs. Any unsupported sequence must produce an explicit, stable result rather than silently dropping text or pretending to match browser output.
