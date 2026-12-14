@@ -583,3 +583,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go`.
 - The host path uses a Pattern paint server for its stroke; its end marker paints geometry with `fill="context-stroke"`.
 - The assertion checks that the marker receives and renders the host's Pattern-backed stroke paint as opaque red. The test is committed but not executed; runtime and cross-renderer verification remain pending.
+
+
+### Pattern fill as marker context-fill (2026-12-14)
+
+- Added `TestPatternFillFlowsIntoMarkerContextFill` in `pattern_marker_context_fill_test.go`.
+- The host path supplies a Pattern paint server as its fill; its end marker paints geometry with `fill="context-fill"`.
+- The pixel assertion verifies the marker receives and renders the host's Pattern-backed fill. The test is committed but not executed; local runtime and independent renderer verification remain pending.
