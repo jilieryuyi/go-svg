@@ -3218,3 +3218,47 @@ func TestParseConvolveMatrixOrderRejectsMalformedCommaSeparators(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseConvolveMatrixRejectsNonSVGNumericForms(t *testing.T) {
+	for _, tc := range []struct {
+		name, attribute, value string
+	}{
+		{name: "hex kernel", attribute: "kernelMatrix", value: "0x1p0 0 0 1"},
+		{name: "underscore kernel", attribute: "kernelMatrix", value: "1_0 0 0 1"},
+		{name: "hex divisor", attribute: "divisor", value: "0x1p1"},
+		{name: "underscore divisor", attribute: "divisor", value: "1_0"},
+		{name: "hex bias", attribute: "bias", value: "0x1p-1"},
+		{name: "underscore bias", attribute: "bias", value: "1_0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"order": "2", "kernelMatrix": "1 0 0 1"}
+			attrs[tc.attribute] = tc.value
+			if tc.attribute == "kernelMatrix" {
+				attrs["kernelMatrix"] = tc.value
+			}
+			node := &svgNode{name: "feConvolveMatrix", attrs: attrs}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+				t.Fatalf("%s value %q should be rejected", tc.attribute, tc.value)
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixAcceptsSVGDecimalNumberForms(t *testing.T) {
+	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+		"order": "2", "kernelMatrix": "+1. .5 1e-1 -0.25",
+		"divisor": "1e+0", "bias": ".5",
+	}}
+	kernel, _, _, divisor, bias, _, _, _, _, err := parseConvolveMatrix(node)
+	if err != nil {
+		t.Fatalf("parseConvolveMatrix() error = %v", err)
+	}
+	want := []float64{1, .5, .1, -.25}
+	if !reflect.DeepEqual(kernel, want) {
+		t.Fatalf("kernel = %v, want %v", kernel, want)
+	}
+	if divisor != 1 || bias != .5 {
+		t.Fatalf("divisor/bias = %v/%v, want 1/0.5", divisor, bias)
+	}
+}

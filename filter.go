@@ -1436,6 +1436,18 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	}
 }
 
+func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return fallback, nil
+	}
+	value, end, err := parseSVGNumberAt(raw, 0)
+	if err != nil || end != len(raw) {
+		return 0, fmt.Errorf("invalid SVG feConvolveMatrix number %q", raw)
+	}
+	return value, nil
+}
+
 func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
 	parseOrder := func() (int,int,error) {
 		raw:=strings.TrimSpace(node.attrs["order"]);if raw==""{return 3,3,nil}
@@ -1467,9 +1479,9 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	}
 	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
 	kernel:=make([]float64,len(fields));sum:=0.0
-	for i,field:=range fields{kernel[i],err=parseFilterNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i]}
-	divisor,err:=parseFilterNumber(node.attrs["divisor"],sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
-	bias,err:=parseFilterNumber(node.attrs["bias"],0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
+	for i,field:=range fields{kernel[i],err=parseConvolveMatrixNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i]}
+	divisor,err:=parseConvolveMatrixNumber(node.attrs["divisor"],sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
+	bias,err:=parseConvolveMatrixNumber(node.attrs["bias"],0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	parseTarget:=func(key string,fallback,limit int)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{return fallback,nil};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
 	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
