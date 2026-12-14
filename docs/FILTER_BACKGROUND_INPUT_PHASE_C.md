@@ -591,6 +591,13 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Exact pixel assertions check half-alpha Pattern marks at their rotated destination and transparent exterior samples. This complements the existing rotated BackgroundAlpha fixture with full-color BackgroundImage coverage.
 - Source-level assertions only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 sheared nested-viewBox Pattern BackgroundImage snapshot (2026-12-15)
+
+- Added `background_sheared_pattern_background_image_snapshot_test.go` with `TestBackgroundImageReadsShearedPatternInNestedViewBox`.
+- A Pattern-painted target is sheared inside a non-zero-origin nested viewBox; a following Filter reads the transformed backdrop through BackgroundImage.
+- Exact pixel assertions cover half-alpha marks at their sheared device locations and transparent gaps. This complements the existing sheared BackgroundAlpha fixture.
+- Source-level assertions only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 ### C3 use / Pattern contribution audit (2026-12-15)
 
 Current explicit renderer-boundary fixtures:
@@ -631,6 +638,7 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Pattern combined BackgroundAlpha + BackgroundImage | `background_pattern_dual_background_inputs_snapshot_test.go` (`TestPatternBackdropSupportsCombinedBackgroundAlphaAndImageInputs`) | Both backdrop inputs consumed in one Filter graph; single-input controls and transparent gaps covered; runtime pending |
 | Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
 | Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry and BackgroundAlpha marks/gaps; runtime pending |
+| Sheared nested-viewBox Pattern BackgroundImage | `background_sheared_pattern_background_image_snapshot_test.go` (`TestBackgroundImageReadsShearedPatternInNestedViewBox`) | Full-color BackgroundImage reads at sheared half-alpha marks and transparent gaps; runtime pending |
 | Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry and final-location BackgroundAlpha samples; runtime pending |
 | Rotated nested-viewBox Pattern BackgroundImage | `background_rotated_pattern_background_image_snapshot_test.go` (`TestBackgroundImageReadsRotatedPatternInNestedViewBox`) | Full-color BackgroundImage reads at transformed half-alpha marks and transparent exterior; runtime pending |
 
