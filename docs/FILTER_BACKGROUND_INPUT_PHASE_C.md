@@ -520,3 +520,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_combined_filter_mask_clip_failure_retry_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
 - The combined Filter consumes BackgroundAlpha and BackgroundImage while the target is wrapped by both Mask and ClipPath. The test now verifies byte-for-byte backdrop immutability after the injected unsupported-primitive failure and after a successful retry of the same effect graph.
 - This extends the existing destination atomicity and scope/resource cleanup checks from context-pointer identity to actual snapshot contents. Runtime Go execution remains pending.
+
+
+### C3 nested SVG Mask-content combined BackgroundAlpha + BackgroundImage success isolation (2026-12-15)
+
+- Added `background_nested_svg_mask_combined_background_inputs_filter_test.go`. The Mask's offscreen content Filter first consumes BackgroundAlpha with `feComposite`, then consumes BackgroundImage with `feBlend`; the nested SVG is followed by an ancestor Filter that reads BackgroundAlpha.
+- The test compares the combined-read Mask render with a control lacking the Mask-content Filter. Pixels inside the nested viewport must reflect the Mask Filter, while pixels outside it must remain identical and retain the alpha derived from the original ancestor backdrop.
+- This closes the success-path combination gap between the existing separate BackgroundAlpha and BackgroundImage Mask-content integration tests. Runtime Go execution remains pending.
