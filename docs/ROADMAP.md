@@ -738,3 +738,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Added `TestPatternHrefMultiLevelShadowContentUsesNearestNonDescriptiveTemplate`.
 - The fixture checks both branches of SVG 2 §14.1.1: a descriptive-only intermediate Pattern recursively uses the base Pattern's drawing, while an intermediate Pattern with drawable content becomes the nearest source for a further derived Pattern. It also verifies the original base remains independently paintable.
 - Existing shadow-style tests continue to check that template Pattern presentation attributes and inline style do not become derived-host styles, while cloned child declarations remain in effect. Source-reviewed; runtime execution remains pending.
+
+
+### Multi-level Pattern viewBox and preserveAspectRatio rendering (2026-12-15)
+
+- Added `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender`: the base supplies `viewBox` and tile geometry, the middle overrides only `preserveAspectRatio`, and the leaf inherits both across two href edges.
+- Pixel assertions distinguish the middle template's `xMidYMid meet` from the base's `none` by checking the vertical letterbox margin. This also exercises the rule that `viewBox` establishes the content coordinate system and overrides `patternContentUnits`.
+- Source-reviewed against SVG 2 §14.3.1; test authored but not runtime-verified.
