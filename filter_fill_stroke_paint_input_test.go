@@ -211,3 +211,81 @@ func TestSVGFilterPaintInputAllocationFailureReleasesSurfaceForRetry(t *testing.
 		t.Fatalf("retry output pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterStrokePaintSamplesGradientPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<linearGradient id="strokeGradient" gradientUnits="userSpaceOnUse" x1="1" y1="0" x2="13" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter>
+		</defs>
+		<path d="M1 6H13" fill="none" stroke="url(#strokeGradient)" stroke-width="4" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	left, right := img.RGBAAt(3, 5), img.RGBAAt(13, 5)
+	if left.A < 240 || left.R <= left.B {
+		t.Fatalf("gradient StrokePaint left sample = %#v, want opaque red-dominant paint", left)
+	}
+	if right.A < 240 || right.B <= right.R {
+		t.Fatalf("gradient StrokePaint right sample = %#v, want opaque blue-dominant paint", right)
+	}
+}
+
+func TestSVGFilterStrokePaintSamplesPatternPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<pattern id="strokePattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="green"/>
+			</pattern>
+			<filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter>
+		</defs>
+		<path d="M1 6H13" fill="none" stroke="url(#strokePattern)" stroke-width="4" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	painted, gap, repeated := img.RGBAAt(3, 5), img.RGBAAt(5, 5), img.RGBAAt(7, 5)
+	if painted.G < 100 || painted.A < 200 { t.Fatalf("pattern StrokePaint first tile = %#v, want opaque green", painted) }
+	if gap.A != 0 { t.Fatalf("pattern StrokePaint transparent tile = %#v, want transparent", gap) }
+	if repeated.G < 100 || repeated.A < 200 { t.Fatalf("pattern StrokePaint repeated tile = %#v, want opaque green", repeated) }
+}
+
+func TestSVGFilterCompositeConsumesFillPaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feComposite in="SourceGraphic" in2="FillPaint" operator="in"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	fill := img.RGBAAt(5, 5)
+	stroke := img.RGBAAt(5, 2)
+	if fill.R < 240 || fill.A < 240 { t.Fatalf("feComposite FillPaint interior = %#v, want opaque red", fill) }
+	if stroke.A != 0 { t.Fatalf("feComposite with FillPaint should remove stroke-only pixels, got %#v", stroke) }
+}
+
+func TestSVGFilterTileConsumesStrokePaintInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+			<feTile in="StrokePaint"/>
+		</filter></defs>
+		<path d="M3 6H8" fill="none" stroke="red" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.R < 240 || got.A < 240 {
+		t.Fatalf("feTile StrokePaint source sample = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(5, 3); got.A != 0 {
+		t.Fatalf("feTile StrokePaint unexpectedly included pixels outside the stroke: %#v", got)
+	}
+}
