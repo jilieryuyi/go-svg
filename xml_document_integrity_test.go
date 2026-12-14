@@ -343,7 +343,7 @@ func TestParseSVGRejectsInvalidEntityAndCharacterReferences(t *testing.T) {
 		{name: "unknown named entity", source: `<svg id="&unknown;"/>`},
 		{name: "unterminated named entity", source: `<svg id="&amp"/>`},
 		{name: "empty numeric reference", source: `<svg id="&#;"/>`},
-		{name: "invalid decimal reference", source: `<svg id="&#xZZ;"/>`},
+		{name: "invalid decimal reference", source: `<svg id="&#ZZ;"/>`},
 		{name: "invalid hexadecimal reference", source: `<svg id="&#xGG;"/>`},
 		{name: "zero character reference", source: `<svg id="&#0;"/>`},
 		{name: "forbidden control character reference", source: `<svg id="&#1;"/>`},
