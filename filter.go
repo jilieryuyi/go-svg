@@ -965,14 +965,15 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 	rowBytes := bounds.Dx() * 4
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		row := surface.PixOffset(bounds.Min.X, y)
+		if y < region.Min.Y || y >= region.Max.Y {
+			clear(surface.Pix[row : row+rowBytes])
+			continue
+		}
 		if leftBytes > 0 {
 			clear(surface.Pix[row : row+leftBytes])
 		}
 		if rightStart < rowBytes {
 			clear(surface.Pix[row+rightStart : row+rowBytes])
-		}
-		if y < region.Min.Y || y >= region.Max.Y {
-			clear(surface.Pix[row : row+rowBytes])
 		}
 	}
 }
