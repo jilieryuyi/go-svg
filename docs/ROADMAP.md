@@ -1497,7 +1497,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 ### Background-input Phase A: SVG 1.1 semantics and scope model (2026-12-15)
 
 - Confirmed the compatibility target: implement the legacy SVG 1.1 Filter Effects background-input model explicitly. Filter Effects Level 1 deprecates `enable-background` and does not require it; do not conflate the legacy background buffer with CSS compositing isolation.
-- Added parsing for `enable-background` values `accumulate`, `new`, `new x y width height`, and the explicit `inherit` keyword. Region parsing rejects partial tuples, non-finite coordinates, and negative dimensions; zero width/height disables access.
+- Added parsing for `enable-background` values `accumulate`, `new`, `new x y width height`, and the explicit `inherit` keyword. Region parsing disables access for partial tuples, rejects non-finite coordinates and negative dimensions, and disables access for zero width/height.
 - Added a renderer-owned background scope frame and initialized the root render budget with the default `accumulate` context. The frame is currently structural only: no background pixels are captured and Filter inputs remain unsupported.
 - Added parser regression fixtures for defaulting, region parsing, zero-sized regions, invalid tuples, and presentation-attribute/style lookup. Tests are committed but not executed in this environment.
 - Next: resolve explicit `inherit` against the parent computed value, push/pop scope frames for container traversal, and establish the transparent buffer for `new` before implementing the shared foreground/backdrop compositing boundary.

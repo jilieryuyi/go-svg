@@ -28,7 +28,7 @@ For the SVG 1.1 profile:
 - A filter's BackgroundImage is the active ancestor background buffer at the filter boundary, containing prior painted content but excluding the filtered element's own graphical content.
 - If no ancestor established a background buffer, SVG 1.1 filter processing supplies transparent black for BackgroundImage/BackgroundAlpha rather than substituting SourceGraphic.
 - BackgroundAlpha is derived from that same snapshot's alpha channel, with zero RGB.
-- A zero width or height in an explicit `new` region disables background access; negative dimensions are invalid. Partial region tuples are invalid for this parser.
+- A zero width or height in an explicit `new` region disables background access; negative dimensions are invalid. Partial region tuples disable background access, matching SVG 1.1 filter processing.
 - The background region and scope must be respected across nested containers. Nested filters, clip/mask wrappers, group opacity, and nested SVG viewports require explicit tests.
 
 The parser added in Phase A covers the value grammar and region validation. Runtime buffer accumulation is not yet implemented. Never substitute SourceGraphic, the current primitive result, or an arbitrary destination layer.
