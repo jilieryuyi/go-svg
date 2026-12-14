@@ -14,8 +14,8 @@ func TestPatternHrefInheritsTileGeometryAndTransform(t *testing.T) {
 	}{
 		{
 			name:         "inherits x y width height and patternTransform",
-			paintedX:     []int{2, 3, 6, 7},
-			transparentX: []int{0, 1, 4, 5, 8, 9, 10, 11},
+			paintedX:     []int{2, 3, 6, 7, 10, 11},
+			transparentX: []int{0, 1, 4, 5, 8, 9},
 			paintedY:     []int{2, 3, 6, 7},
 			transparentY: []int{0, 1, 4, 5},
 			sampleYAtX:   2,
