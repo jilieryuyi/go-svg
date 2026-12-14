@@ -1523,3 +1523,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Additional Phase B tests now cover sibling scope isolation, `accumulate` ancestor-surface visibility, nested `new` surface isolation, and successful as well as failing nested `g` → `svg` renderer traversal. Remaining gate is runtime regression execution for opacity, ClipPath, Mask, nested viewport, and Filter paths, plus review of clone-based scope lifecycle. Background pixel capture remains deferred to Phase C.
 
 - Added Background scope cleanup coverage through ClipPath, Mask, and Filter source clone paths. A code review found that filter primitive evaluation occurs after the temporary source-clone scope is restored; Phase C must carry the target's computed background context across the full filter evaluation and avoid duplicate scope entry.
+
+- Added Background scope restoration regression coverage around isolated group opacity and nested SVG viewport clipping. Renderer-level sibling traversal identity remains a Phase B acceptance item; current sibling coverage checks stack topology only.
