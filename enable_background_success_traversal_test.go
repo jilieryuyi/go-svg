@@ -42,7 +42,7 @@ func TestRenderNodeContentNestedBackgroundScopesRestoreAfterSuccess(t *testing.T
 	if budget.background != root {
 		t.Fatal("nested container scopes were not fully restored after successful rendering")
 	}
-	if got := dst.RGBAAt(2, 2); got != color.Black {
+	if got := dst.RGBAAt(2, 2); got != (color.RGBA{A: 255}) {
 		t.Fatalf("nested child was not rendered; pixel = %#v, want black", got)
 	}
 }
