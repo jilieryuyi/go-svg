@@ -1551,7 +1551,7 @@ func TestPatternSkewedContentRespectsNestedSVGViewportClip(t *testing.T) {
 	}
 	// Check that a representative interior sample is painted, so an
 	// entirely missing nested viewport render cannot satisfy the clip checks.
-	if got := img.RGBAAt(8, 2); got.R < 240 || got.A < 240 {
-		t.Fatalf("nested skewed Pattern did not paint its viewport: %#v", got)
+	if got := img.RGBAAt(9, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("nested skewed Pattern did not paint its viewport at (9,2): %#v", got)
 	}
 }
