@@ -40,3 +40,47 @@ func TestParseSVGRejectsForeignNamespaceRoot(t *testing.T) {
 		t.Fatalf("parseSVG() error = %v, want foreign root rejection", err)
 	}
 }
+
+func TestParseSVGDoesNotTreatExplicitlyUnnamespacedDescendantsAsSVG(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">
+		<g xmlns=""><rect width="1" height="1"/><svg:rect width="1" height="1"/></g>
+		<rect width="1" height="1"/>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	group := root.children[0]
+	if got, want := group.name, "{}g"; got != want {
+		t.Fatalf("namespace-reset group name = %q, want %q", got, want)
+	}
+	if got, want := group.children[0].name, "{}rect"; got != want {
+		t.Fatalf("namespace-reset child name = %q, want %q", got, want)
+	}
+	if got := group.children[1].name; got != "rect" {
+		t.Fatalf("explicitly prefixed SVG child name = %q, want rect", got)
+	}
+	if got := root.children[1].name; got != "rect" {
+		t.Fatalf("SVG child after namespace reset = %q, want rect", got)
+	}
+}
+
+func TestRenderRejectsUnnamespacedElementInsideSVGNamespaceDocument(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><g xmlns=""><rect width="2" height="2" fill="red"/></g></svg>`)
+	_, err := Render(source, Options{Width: 2, Height: 2})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render() error = %v, want ErrUnsupportedElement for namespace-reset subtree", err)
+	}
+}
+
+func TestParseSVGRetainsLegacyNoNamespaceDocumentCompatibility(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg><g><rect width="1" height="1"/></g></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() legacy document error = %v", err)
+	}
+	if got := root.children[0].name; got != "g" {
+		t.Fatalf("legacy group name = %q, want g", got)
+	}
+	if got := root.children[0].children[0].name; got != "rect" {
+		t.Fatalf("legacy rect name = %q, want rect", got)
+	}
+}
