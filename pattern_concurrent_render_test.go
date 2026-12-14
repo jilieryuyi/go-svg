@@ -2,11 +2,14 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"sync"
 	"testing"
 )
 
-var errPatternConcurrentPixelsDiffer = errors.New("pixel buffer differs from sequential baseline")\n\nfunc TestPatternConcurrentRendersRemainIsolatedAndDeterministic(t *testing.T) {
+var errPatternConcurrentPixelsDiffer = errors.New("pixel buffer differs from sequential baseline")
+
+func TestPatternConcurrentRendersRemainIsolatedAndDeterministic(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12">
 		<defs>
 			<pattern id="mixed" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="6" height="6">
