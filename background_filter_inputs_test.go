@@ -541,3 +541,34 @@ func TestBackgroundScopeReleaseIsIdempotentAndRestoresParent(t *testing.T) {
 		t.Fatalf("second restore changed state: background=%p usedPixels=%d", budget.background, budget.usedPixels)
 	}
 }
+
+
+func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) {
+	bounds := image.Rect(3, 4, 5, 5)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(3, 4, color.RGBA{R: 220, G: 80, B: 40, A: 96})
+	backdrop.SetRGBA(4, 4, color.RGBA{B: 200, A: 192})
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		surface: backdrop,
+	}
+	budget := &temporarySurfaceBudget{}
+	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	if err != nil {
+		t.Fatalf("materialize BackgroundAlpha snapshot: %v", err)
+	}
+	defer release()
+
+	backdrop.SetRGBA(3, 4, color.RGBA{G: 255, A: 224})
+	backdrop.SetRGBA(4, 4, color.RGBA{})
+	if got, want := snapshot.RGBAAt(3, 4), (color.RGBA{A: 96}); got != want {
+		t.Errorf("first cached alpha pixel changed with backdrop mutation: got=%#v want=%#v", got, want)
+	}
+	if got, want := snapshot.RGBAAt(4, 4), (color.RGBA{A: 192}); got != want {
+		t.Errorf("second cached alpha pixel changed with backdrop mutation: got=%#v want=%#v", got, want)
+	}
+	if got, want := budget.usedPixels, 2; got != want {
+		t.Fatalf("snapshot reservation after source mutation = %d, want %d", got, want)
+	}
+}
