@@ -67,8 +67,8 @@ func TestNewAccumulateNewAccumulateBackdropFollowsSiblingOrder(t *testing.T) {
 			if got, plain := reverseFiltered.RGBAAt(x, y), reversePlain.RGBAAt(x, y); got == plain {
 				t.Errorf("reverse pixel (%d,%d) did not include deepest Filter contribution: %#v", x, y, got)
 			}
-			forwardDelta := rgbaDelta(forwardFiltered.RGBAAt(x, y), forwardPlain.RGBAAt(x, y))
-			reverseDelta := rgbaDelta(reverseFiltered.RGBAAt(x, y), reversePlain.RGBAAt(x, y))
+			forwardDelta := backgroundRGBAChannelDelta(forwardFiltered.RGBAAt(x, y), forwardPlain.RGBAAt(x, y))
+			reverseDelta := backgroundRGBAChannelDelta(reverseFiltered.RGBAAt(x, y), reversePlain.RGBAAt(x, y))
 			if forwardDelta == reverseDelta {
 				t.Errorf("pixel (%d,%d) deepest Filter contribution did not change with sibling paint order: forward=%#v reverse=%#v", x, y, forwardDelta, reverseDelta)
 			}
@@ -88,7 +88,7 @@ func TestNewAccumulateNewAccumulateBackdropFollowsSiblingOrder(t *testing.T) {
 	}
 }
 
-func rgbaDelta(got, baseline color.RGBA) [4]int {
+func backgroundRGBAChannelDelta(got, baseline color.RGBA) [4]int {
 	return [4]int{
 		int(got.R) - int(baseline.R),
 		int(got.G) - int(baseline.G),
