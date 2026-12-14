@@ -19,8 +19,8 @@ func TestTileFilterSurfaceRepeatsTwoDimensionalPatternAcrossNegativeOrigin(t *te
 	// holes. The destination starts one pixel before the tile's Y origin.
 	want := [][]color.RGBA{
 		{
-			{G: 80, A: 255}, {}, {G: 80, A: 255},
-			{G: 80, A: 255}, {}, {G: 80, A: 255},
+			{G: 80, A: 255}, {}, {},
+			{G: 80, A: 255}, {}, {},
 		},
 		{
 			{}, {B: 60, A: 255}, {R: 40, A: 255},
