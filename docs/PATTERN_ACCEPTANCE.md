@@ -808,3 +808,32 @@ The dedicated tile-edge regressions now cover all four boundaries:
 | Bottom | `TestPatternViewBoxVerticalSliceClipsAtTileEdge` in `pattern_viewbox_vertical_slice_clip_test.go` | Bottom-aligned content crosses the bottom edge; only the final in-tile row is painted. |
 
 The fixture inventory is complete at source level, not runtime-verified. Next acceptance work is to run these focused tests and the full Go suite when a checkout-capable environment is available, then compare the deterministic slice/Mask/Filter fixtures with a named independent renderer. No renderer parity or Phase 1 acceptance is claimed by this inventory update.
+
+
+### Pattern implementation source traceability audit (2026-12-15)
+
+This table maps the current implementation path to the relevant SVG 2 Pattern behavior. It is a source-level trace, not proof of complete specification conformance.
+
+| Concern | Implementation entry point | Current behavior / boundary | Existing focused evidence |
+|---|---|---|---|
+| Pattern template attributes and shadow content | `resolvePatternDefinition` (`pattern.go`) | Independently copies the nine SVG Pattern template attributes from the nearest valid local Pattern; own drawable children take precedence, descriptive-only children permit recursive shadow-content inheritance. | `pattern_href_multilevel_inheritance_test.go`, `pattern_href_multilevel_attribute_overrides_test.go`, `pattern_href_descriptive_children_inheritance_test.go` |
+| href precedence and safe traversal | `resolvePatternDefinition` | Unprefixed `href` is authoritative when present; XLink is fallback only when it is absent. Local Pattern references are depth- and cycle-bounded. External/non-local references are not fetched. | `pattern_href_precedence_test.go`, `pattern_href_whitespace_fallback_test.go`, `pattern_href_reference_depth_test.go`, `pattern_href_three_node_cycle_test.go` |
+| Pattern initial coordinate modes | `buildPatternTile` | Missing `patternUnits` defaults to `objectBoundingBox`; missing `patternContentUnits` defaults to `userSpaceOnUse`; missing x/y/width/height resolve to zero and zero-size tiles are rejected. | `pattern_href_initial_values_test.go`, `pattern_href_invalid_reference_test.go` |
+| Tile/content coordinate separation | `contentTransformForTarget`, `contentTransformForTile`, `sampleWithBounds` | Tile units and content units are mapped separately; object-bounding-box mappings require finite, positive target bounds. Pattern transform participates in tile sampling, not child-content coordinate mapping. | `pattern_context_transform_test.go`, `pattern_transform_coordinate_system_test.go`, `pattern_object_bbox_transform_order_test.go` |
+| viewBox and preserveAspectRatio | `patternViewBoxTransform`, `buildPatternTile` | Validates a four-number positive viewBox and alignment/mode grammar; computes meet/slice/none mapping and rejects non-finite matrices. A specified viewBox overrides patternContentUnits for content mapping. | `pattern_viewbox_geometry_test.go`, `pattern_viewbox_preserve_aspect_ratio_test.go`, `pattern_viewbox_content_units_override_test.go`, `pattern_href_multilevel_viewbox_render_test.go` |
+| Pattern transform and bounded inline CSS | `buildPatternTile`, `sampleWithBounds` | Parses presentation `patternTransform` or inline `style` transform; inline style is handled as a higher-priority declaration in the implemented bounded cascade. This is not a general CSS cascade engine. | `pattern_transform_composition_test.go`, `pattern_css_transform_important_test.go`, `pattern_href_css_transform_test.go` |
+| Percentage tile geometry | `parsePatternCoordinateInViewport`, `sampleWithBounds` | User-space percentage coordinates can be deferred to the active viewport during sampling. | `pattern_nested_viewport_xy_percent_test.go`, `pattern_multi_use_viewport_test.go` |
+| Tile clipping and resource lifecycle | `buildPatternTile`, contextual tile builders, `patternContextCache` | Raster surfaces are budgeted; tile/context cache ownership has explicit release paths. Four-edge Slice fixtures and composition fixtures exist, but runtime and renderer parity evidence is pending. | `pattern_tile_overflow_clip_test.go`, `pattern_context_cache_lifetime_test.go`, `pattern_viewbox_slice_clip_path_composition_test.go`, `pattern_viewbox_slice_mask_composition_test.go`, `pattern_viewbox_slice_filter_composition_test.go` |
+
+#### Explicit compatibility boundaries
+
+- Template lookup is local-fragment-only; no network retrieval or external document loading is implemented.
+- The inline CSS handling described above is a bounded transform-specific path, not full CSS parsing, selector matching, inheritance, cascade layers, or computed-style conformance.
+- Source inspection and authored regressions do not establish pixel equivalence with browsers or other SVG renderers.
+- SVG feature support outside the mapped Pattern paths must be assessed independently; this table does not imply complete SVG 1.1 or SVG 2 conformance.
+
+#### New coordinate-origin regression
+
+- Added `TestPatternViewBoxTransformAccountsForNonZeroViewBoxOrigin` to `pattern_viewbox_geometry_test.go`.
+- The test checks exact affine matrices for non-zero viewBox minX/minY under meet alignment, slice alignment, and `preserveAspectRatio="none"`. This isolates source-origin subtraction from alignment offsets and independent axis scaling.
+- Regression authored and source-reviewed; execution remains pending.
