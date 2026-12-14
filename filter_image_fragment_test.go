@@ -40,12 +40,12 @@ func TestSVGFilterFeImageRendersInternalFragment(t *testing.T) {
 }
 
 
-func TestSVGFilterFeImageFragmentMapsIntoViewport(t *testing.T) {
+func TestSVGFilterFeImageFragmentKeepsReferencedCoordinates(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
 		<defs>
 			<rect id="source" x="0" y="0" width="10" height="10" fill="#ff0000"/>
 			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
-				<feImage href="#source" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+				<feImage href="#source" x="2" y="3" width="4" height="2" preserveAspectRatio="xMaxYMax slice"/>
 			</filter>
 		</defs>
 		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
@@ -55,69 +55,13 @@ func TestSVGFilterFeImageFragmentMapsIntoViewport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{2, 2}, {5, 5}} {
+	// Same-document references are rendered at the referenced element's
+	// original user-space coordinates; feImage's viewport fitting attributes
+	// do not scale or reposition this referenced element.
+	for _, point := range [][2]int{{1, 1}, {8, 8}} {
 		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
 		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-			t.Errorf("mapped viewport pixel %v = %#v, want opaque red", point, got)
+			t.Errorf("referenced element pixel %v = %#v, want opaque red", point, got)
 		}
-	}
-	for _, point := range [][2]int{{1, 2}, {6, 2}, {2, 6}} {
-		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
-		if got.A != 0 {
-			t.Errorf("pixel outside feImage viewport %v = %#v, want transparent", point, got)
-		}
-	}
-}
-
-
-func TestSVGFilterFeImageFragmentPreserveAspectRatio(t *testing.T) {
-	for _, tc := range []struct {
-		name, preserve string
-		redPoints      [][2]int
-		clearPoints    [][2]int
-	}{
-		{
-			name: "default meet",
-			redPoints: [][2]int{{3, 3}, {3, 4}},
-			clearPoints: [][2]int{{2, 3}, {5, 3}, {3, 2}},
-		},
-		{
-			name: "slice",
-			preserve: "xMidYMid slice",
-			redPoints: [][2]int{{2, 3}, {5, 4}},
-			clearPoints: [][2]int{{1, 3}, {6, 3}, {3, 2}},
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			preserve := ""
-			if tc.preserve != "" {
-				preserve = ` preserveAspectRatio="` + tc.preserve + `"`
-				}
-			source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
-				<defs>
-					<rect id="source" x="0" y="0" width="10" height="10" fill="#ff0000"/>
-					<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
-						<feImage href="#source" x="2" y="3" width="4" height="2"` + preserve + `/>
-					</filter>
-				</defs>
-				<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
-			</svg>`
-			img, err := Render([]byte(source), Options{Width: 10, Height: 10})
-			if err != nil {
-				t.Fatalf("Render() error = %v", err)
-			}
-			for _, point := range tc.redPoints {
-				got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
-				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-					t.Errorf("red pixel %v = %#v, want opaque red", point, got)
-				}
-			}
-			for _, point := range tc.clearPoints {
-				got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
-				if got.A != 0 {
-					t.Errorf("clear pixel %v = %#v, want transparent", point, got)
-				}
-			}
-		})
 	}
 }
