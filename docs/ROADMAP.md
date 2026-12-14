@@ -623,3 +623,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added regression coverage for crossed/mismatched parentheses and brackets, unmatched closers, and excessive nesting.
 - Declaration parsing continues to reject malformed property/value structures independently; this change prevents priority detection from silently normalizing malformed values when used directly or in future parser paths.
 - Full Go tests and vet remain unexecuted in this environment.
+
+
+### Escaped CSS !important marker parity (2026-12-14)
+
+- Fixed priority-marker detection so an exclamation mark preceded by an odd-length run of backslashes is treated as escaped, while even-length runs leave the marker active.
+- Added regression cases for one through four consecutive backslashes immediately before !important. This closes a gap in the existing escaped-marker coverage: the declaration scanner already preserved escaped punctuation, but the priority recognizer previously stripped it.
+- Full Go tests and vet remain unexecuted in this environment.
