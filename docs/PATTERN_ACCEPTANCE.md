@@ -667,3 +667,11 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Replaced naive semicolon splitting and first-colon splitting with bounded scanners that track quoted strings, escapes, and parenthesis/bracket nesting.
 - Semicolons inside function arguments or strings no longer start a new declaration; colons inside nested values or strings no longer split the property/value pair.
 - Added `TestCSSDeclarationsRespectNestedAndQuotedSeparators` alongside the existing comment regression. This remains a bounded inline-style declaration parser, not a full CSS Syntax implementation; malformed-token recovery and full Go test execution remain pending.
+
+
+### Malformed inline declaration recovery (2026-12-14)
+
+- Declaration scanning now tracks matching parenthesis/bracket types rather than a single nesting counter.
+- A mismatched closing delimiter resets the declaration-boundary scanner so the next top-level semicolon can recover subsequent declarations; the malformed declaration itself is rejected by the property/value scanner.
+- Unmatched closing delimiters, mismatched delimiter types, unterminated strings, and unclosed nested blocks are rejected rather than accepted as partial values.
+- Added regression coverage for recovery after malformed delimiters and for unterminated quoted values. An unterminated quote consumes the remainder because semicolons within a quoted string cannot safely be treated as declaration boundaries.
