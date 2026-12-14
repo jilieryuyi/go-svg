@@ -170,17 +170,17 @@ type svgPattern struct {
 	tile                 *image.RGBA
 }
 
-// contentTransformForRaster adapts the target-relative content mapping to
-// an image.RGBA whose bounds may have a non-zero device-space origin.
+// contentTransformForRaster maps pattern child coordinates into a
+// zero-based raster surface representing the device-space rectangle raster.
 func (p *svgPattern) contentTransformForRaster(bounds floatBounds, target matrix, raster image.Rectangle) (matrix, bool) {
 	if raster.Empty() {
 		return matrix{}, false
 	}
-	mapped, ok := p.contentTransformForTile(bounds, target)
+	mapped, ok := p.contentTransformForTarget(bounds, target)
 	if !ok {
 		return matrix{}, false
 	}
-	result, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: float64(raster.Min.X), f: float64(raster.Min.Y)}, mapped)
+	result, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: -float64(raster.Min.X), f: -float64(raster.Min.Y)}, mapped)
 	if err != nil {
 		return matrix{}, false
 	}
