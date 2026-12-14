@@ -237,3 +237,37 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - A same-document `feImage` target has its own Filter consuming the caller's BackgroundAlpha snapshot. The outer Filter then merges the isolated named feImage result with BackgroundImage in both node orders.
 - Assertions check approximately equal accumulated alpha and require the last-painted lime nested image or red backdrop to dominate the corresponding channel. This supplements standalone nested-feImage snapshot-isolation coverage with explicit multi-input merge ordering.
 - Source-level assertions only; focused/full Go tests and independent SVG 1.1 renderer comparison remain pending.
+
+
+## Bounded Phase C exit plan (2026-12-15)
+
+This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
+
+### Implementation inventory
+
+- **Scope parsing and lifecycle:** accumulate, new, and explicit inherit are represented; nested scope push/restore and nearest-enabled-scope lookup have focused source fixtures.
+- **Backdrop visibility and publication:** completed-child transactional publication, sibling painter order, nested publication, opacity-layer behavior, and failure rollback have source fixtures.
+- **Region semantics:** explicit user-space regions are transformed through composed affine matrices; clipping uses inverse-mapped pixel centers with half-open right/bottom edges. Fractional, scaled, rotated, sheared, and composed nested-SVG cases have source fixtures.
+- **Filter integration:** BackgroundImage and BackgroundAlpha lookup, transparent fallback, alpha-only materialization, named-result propagation, feMerge ordering, Mask/ClipPath composition, and nested feImage use have source fixtures.
+- **Resource ownership:** shared pixel-budget accounting, alpha snapshot reuse, nested Filter/Mask/Pattern interactions, allocation failure, cleanup, and retry have source-level fixtures.
+- **Known implementation boundary:** this remains a bounded Background compatibility track, not full SVG 1.1 rendering conformance. No concrete source-level feature gap was identified in the latest review.
+
+### Exit gates and execution order
+
+1. **Establish an executable checkout/toolchain.** Obtain the repository at the exact main commit under review and record go version plus the commit SHA. If the environment still cannot obtain the checkout/toolchain, keep all runtime gates explicitly blocked; do not substitute source inspection or GitHub runner-allocation failures.
+2. **Run focused Background tests.** Run the test files listed in this document's matrix, first by subsystem (scope/lifecycle, capture/rollback, regions/boundaries, Filter inputs, nested SVG/feImage, budget/cleanup), then as one combined focused selection. Record exact commands and outcomes.
+3. **Run repository-wide Go validation.** Run go test ./..., go vet ./..., and go test -race ./.... Record failures separately from infrastructure failures; do not waive code/test failures as runner-allocation noise.
+4. **Run independent-renderer comparisons.** Use a named, versioned SVG renderer and record its version, invocation, fixtures, output dimensions, and pixel comparison method. Prioritize Background input semantics, nested painter order, opacity, fractional half-open boundaries under composed transforms, and Mask/ClipPath composition. Any intentional renderer difference must be justified against the SVG 1.1 normative model.
+5. **Resolve discrepancies.** Every reproducible implementation discrepancy gets a minimal regression fixture and a code fix on main, with an independent commit. Update the matrix and repeat the affected focused tests and renderer comparison.
+6. **Close documentation only after evidence exists.** Mark individual matrix rows verified only when their stated runtime and parity gates have evidence. Phase C may be marked accepted only after steps 2–5 pass. Preserve the distinction between this bounded track and full SVG conformance.
+
+### Current exit status
+
+- Source-level implementation inventory: reviewed; no concrete missing feature identified in this pass.
+- Runtime Go tests: **not executed / blocked**.
+- go vet: **not executed / blocked**.
+- Race validation: **not executed / blocked**.
+- Independent renderer parity: **not executed / blocked**.
+- Phase C acceptance: **OPEN**.
+
+The next development action is validation-environment setup and evidence collection, not another speculative implementation slice. If local validation remains unavailable, continue source review only where it can establish a specific actionable defect, and leave acceptance open.
