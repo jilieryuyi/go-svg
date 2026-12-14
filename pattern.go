@@ -170,9 +170,6 @@ type svgPattern struct {
 	tile                 *image.RGBA
 }
 
-// contentTransformForTarget maps pattern child coordinates into output space.
-// Tile placement (patternUnits and patternTransform) is deliberately handled
-// by sampleWithBounds and is not folded into this content-coordinate mapping.
 // contentTransformForRaster adapts the target-relative content mapping to
 // an image.RGBA whose bounds may have a non-zero device-space origin.
 func (p *svgPattern) contentTransformForRaster(bounds floatBounds, target matrix, raster image.Rectangle) (matrix, bool) {
@@ -186,6 +183,9 @@ func (p *svgPattern) contentTransformForRaster(bounds floatBounds, target matrix
 	return multiplyFiniteMatrices(matrix{a: 1, d: 1, e: float64(raster.Min.X), f: float64(raster.Min.Y)}, mapped)
 }
 
+// contentTransformForTarget maps pattern child coordinates into output space.
+// Tile placement (patternUnits and patternTransform) is deliberately handled
+// by sampleWithBounds and is not folded into this content-coordinate mapping.
 func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix) (matrix, bool) {
 	if p == nil || !target.finite() {
 		return matrix{}, false
