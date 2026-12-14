@@ -1619,3 +1619,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 affine transform coverage: added `background_rotated_sheared_region_test.go` with end-to-end `BackgroundImage` tests for rotated and sheared explicit regions. The shear case probes a point inside the region's bounding box but outside its transformed parallelogram. Authored/committed; runtime verification remains pending.
 - Next: inspect/reduce repeated `BackgroundAlpha` input materialization within a single filter graph, then complete focused/full Go validation and SVG 1.1 normative comparison.
+
+
+- C4 repeated-input optimization: `filter.go` now lazily materializes and reuses one BackgroundAlpha surface for all primitive lookups within a single filter evaluation; its release remains tied to the filter invocation. Added `background_alpha_filter_graph_test.go` for two sequential composites consuming the same input. Runtime verification and error-path budget validation remain pending.
