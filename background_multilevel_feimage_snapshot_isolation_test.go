@@ -22,8 +22,8 @@ func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T
 				<feImage href="#inner-target" x="0" y="0" width="2" height="2"/>
 			</filter>
 			<filter id="outer-filter">
-				<feImage href="#middle-target" x="0" y="0" width="2" height="2"/>
-				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundAlpha" operator="in"/>
 			</filter>
 			<rect id="inner-target" x="0" y="0" width="2" height="2" fill="lime" ` + func() string {
 				if nestedFilter {
