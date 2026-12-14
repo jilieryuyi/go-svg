@@ -603,7 +603,8 @@ func TestPatternContentTransformForRasterRejectsEmptyRasterAndOverflow(t *testin
 	if _, ok := pattern.contentTransformForRaster(bounds, identity(), image.Rectangle{}); ok {
 		t.Fatal("empty raster bounds accepted")
 	}
-	if _, ok := pattern.contentTransformForRaster(bounds, matrix{a: 1, d: 1, e: math.MaxFloat64}, image.Rect(-1, 0, 2, 3)); ok {
-		t.Fatal("overflowing raster-origin translation accepted")
+	overflowingPattern := &svgPattern{contentUnits: "objectBoundingBox"}
+	if _, ok := overflowingPattern.contentTransformForRaster(bounds, matrix{a: math.MaxFloat64, d: 1}, image.Rect(-1, 0, 2, 3)); ok {
+		t.Fatal("overflowing object-bounds transform accepted")
 	}
 }
