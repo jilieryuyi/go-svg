@@ -15,7 +15,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 
 ## Remaining acceptance work
 
-1. Add nested Pattern content fixtures and stronger pixel-level oracles for combined transforms.
+1. Add nested Pattern content fixtures with additional transform types and strengthen pixel-level oracles for combined target transforms.
 2. Expand alignment coverage across the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
 3. Compare representative fixtures with an independent SVG renderer, recording renderer/version and pixel tolerances.
 4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
@@ -76,3 +76,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceClippingSurvivesNestedGroupTransforms` with a translated outer Group and a non-uniformly scaled inner Group.
 - The regression checks that paint remains inside the composed transformed target bounds.
 - This complements the standalone translated Group and non-uniform target scale fixtures. Runtime execution remains pending.
+
+## Nested Pattern content transform coverage
+
+- Added `TestPatternViewBoxSliceClipsNestedTransformedContent` with nested Groups inside the Pattern definition and a fractional translation on the outer content Group.
+- Pixel assertions verify the translated child is clipped at the tile edge and repeats at the next tile.
+- Unlike the transformed-target fixtures, this case checks explicit red and transparent pixels. Runtime execution remains pending.
