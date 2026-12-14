@@ -334,3 +334,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Added direct parser coverage for omitted/default alignment, `none`, `defer`, all supported token-shape categories, and invalid alignment/mode/extra-token combinations.
 - Invalid values must be rejected rather than silently mapped to a default transform. This is parser-level regression coverage; SVG rendering and runtime test execution remain pending Go 1.27.
+
+
+### Pattern viewBox alignment geometry and number-list validation (2026-12-14)
+
+- Added geometry assertions for all nine `xMin/xMid/xMax` × `YMin/YMid/YMax` alignment keywords, including horizontal-offset cases, plus explicit `slice` cropping and non-uniform `none` scaling.
+- Added accepted/rejected viewBox comma-separator forms and a non-finite transform-result guard.
+- These tests validate the transform parser/math contract, not browser-equivalent rendered pixels. They are committed coverage only; Go 1.27 execution and independent renderer comparison remain outstanding.
