@@ -364,3 +364,25 @@ func TestConfigureBackgroundRegionTreatsSingularTransformAsEmpty(t *testing.T) {
 		t.Fatal("singular transformed region should expose no backdrop pixels")
 	}
 }
+
+
+func TestNestedAccumulateGroupPublishesSiblingsInPainterOrder(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new 1 1 2 2">
+	<g enable-background="accumulate">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested accumulate siblings: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("later sibling did not see earlier backdrop: %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside outer background region = %#v, want source blue", got)
+	}
+}
