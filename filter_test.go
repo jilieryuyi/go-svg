@@ -2454,3 +2454,34 @@ func TestSVGFilterImageDataURIAllocationAndDrawFailuresRestoreBudget(t *testing.
 		})
 	}
 }
+
+func TestSVGFilterImageDecodeRejectsMalformedDataURIsWithoutReservingPixels(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		uri  string
+	}{
+		{name: "missing comma", uri: "data:image/png;base64"},
+		{name: "missing base64 marker", uri: "data:image/png,AAAA"},
+		{name: "unsupported MIME", uri: "data:image/webp;base64,AAAA"},
+		{name: "invalid base64", uri: "data:image/png;base64,%%%"},
+		{name: "MIME format mismatch", uri: "data:image/jpeg;base64,iVBORw0KGgo="},
+		{name: "truncated image header", uri: "data:image/png;base64,AAAA"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(tc.uri, budget)
+			if err == nil {
+				if release != nil {
+					release()
+				}
+				t.Fatalf("decoded malformed URI to %T without error", img)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("failed decode returned image %T or release callback %v", img, release != nil)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after rejected URI = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
