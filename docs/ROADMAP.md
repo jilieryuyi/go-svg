@@ -21,7 +21,7 @@ During this temporary waiver:
 Implemented in the current source and regression suite:
 
 - Bounded tile rasterization, periodic sampling, and aggregate pattern-count/pixel budgets.
-- `patternUnits="userSpaceOnUse"` and `patternUnits="objectBoundingBox"` for matching supported content coordinate modes.
+- `patternUnits="userSpaceOnUse"` and `patternUnits="objectBoundingBox"`, each combined with either supported `patternContentUnits` mode, including both mixed-coordinate directions.
 - Object-bounding-box-relative tile coordinates and percentages.
 - Pattern transforms.
 - Pattern `viewBox` and `preserveAspectRatio` mapping, including `none`, `meet`, and `slice` alignment behavior.
@@ -46,6 +46,7 @@ Implemented in the current source and regression suite:
 Remaining work:
 
 - Continue validating mixed `patternUnits` / `patternContentUnits` rendering across non-square and transformed targets, nested groups/viewports, cache reuse, and failure/budget paths.
+- Replaced the obsolete mixed-coordinate regression that expected transparent output before contextual rendering existed. It now asserts painted pixels and transparent tile gaps for both mixed-coordinate directions, using the same known-good geometry cases as the established Pattern rendering tests.
 - Added end-to-end rendering regressions for both mixed combinations: `objectBoundingBox` tile with `userSpaceOnUse` content, and `userSpaceOnUse` tile with `objectBoundingBox` content. Both verify repeated tile content and transparent tile gaps.
 - Added a target-reuse fixture proving one mixed-unit definition builds distinct cached tiles for different non-square target bounds, plus a non-uniform group-scale fixture verifying tile periods and content remain aligned in the transformed target's local coordinate system. Added a rotation-plus-skew fixture that checks every interior pixel against inverse-mapped target-local coordinates.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
