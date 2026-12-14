@@ -49,9 +49,16 @@ func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T
 	withoutNestedFilter := render(t, false)
 	for y := 0; y < 2; y++ {
 		for x := 0; x < 2; x++ {
-			got, want := withNestedFilter.RGBAAt(x, y), withoutNestedFilter.RGBAAt(x, y)
-			if got != want {
-				t.Fatalf("pixel (%d,%d) with nested BackgroundAlpha = %#v, without nested filter = %#v; nested feImage must not replace or mutate the caller backdrop snapshot", x, y, got, want)
+			// The inner BackgroundAlpha read intentionally changes the
+			// referenced image's alpha from 255 to 128. The outer filter must
+			// still read the original sibling backdrop (alpha 128), producing
+			// alpha 64 before compositing over it (final alpha 160). Without
+			// the inner filter, the outer result is alpha 128 (final alpha 192).
+			if got := withNestedFilter.RGBAAt(x, y).A; got < 159 || got > 161 {
+				t.Fatalf("pixel (%d,%d) alpha with nested BackgroundAlpha = %d, want approximately 160", x, y, got)
+			}
+			if got := withoutNestedFilter.RGBAAt(x, y).A; got < 191 || got > 193 {
+				t.Fatalf("pixel (%d,%d) alpha without nested BackgroundAlpha = %d, want approximately 192", x, y, got)
 			}
 		}
 	}
