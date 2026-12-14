@@ -447,13 +447,13 @@ func TestObjectBoundingBoxPatternRespectsTransformedTargetContext(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	// The untransformed target has a two-unit tile with a one-unit red region.
-	for _, point := range []image.Point{{1, 2}, {5, 2}} {
+	// The untransformed target has a half-bounding-box tile with a quarter-bounding-box red region.
+	for _, point := range []image.Point{{1, 2}, {3, 2}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("untransformed target pattern content missing at %v: %#v", point, got)
 		}
 	}
-	for _, point := range []image.Point{{3, 2}, {7, 2}} {
+	for _, point := range []image.Point{{2, 2}, {4, 2}} {
 		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
 			t.Fatalf("untransformed target pattern gap lost at %v: %#v", point, got)
 		}
