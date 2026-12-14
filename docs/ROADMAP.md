@@ -35,7 +35,7 @@ Remaining work:
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
 - `userSpaceOnUse` x/y/width/height percentage coordinates now resolve against the active root viewport basis, including the viewBox origin for positional coordinates; continue validating nested viewport and transformed-context behavior.
 - Implement mixed `patternUnits` / `patternContentUnits` with target-contextual content rendering. Preserve the shared-tile path for matching coordinate modes and budget any target-specific intermediate surfaces.
-- Added regression fixtures reusing one object-bounding-box Pattern across differently sized, non-square targets and across a non-uniformly scaled target. Added a tile-edge overflow fixture to ensure pattern content is clipped to its tile; continue with nested transforms and zero-sized geometry.
+- Added regression fixtures reusing one object-bounding-box Pattern across differently sized, non-square targets and across a non-uniformly scaled target. Added a tile-edge overflow fixture to ensure pattern content is clipped to its tile, plus nested group-transform coverage for `userSpaceOnUse` tile mapping. Zero-sized geometry and deeper transformed-context cases remain.
 - Add specification-derived coverage for opacity composition, clipping, percentages, transformed targets, inherited `viewBox` / `preserveAspectRatio`, and invalid or over-budget references.
 - Review reference-resolution error semantics so malformed definitions are distinguishable from unsupported combinations where the public behavior permits it.
 
