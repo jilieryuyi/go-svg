@@ -63,14 +63,17 @@ func TestFilterAcceptsBackgroundAlphaInActiveNewScope(t *testing.T) {
 	}
 }
 
-func TestFilterRejectsBackgroundImageOutsideNewScope(t *testing.T) {
+func TestFilterBackgroundImageOutsideNewScopeIsTransparent(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
-	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage"/></filter></defs>
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
 	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
 	</svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	if _, _, err := renderDocument(strings.NewReader(svg), dst); err == nil {
-		t.Fatal("filter using BackgroundImage outside enable-background:new unexpectedly succeeded")
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage without a new scope: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("unavailable BackgroundImage result = %#v, want SourceGraphic over transparent black", got)
 	}
 }
 func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T) {
@@ -386,5 +389,20 @@ func TestNestedAccumulateGroupPublishesSiblingsInPainterOrder(t *testing.T) {
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
 		t.Fatalf("outside outer background region = %#v, want source blue", got)
+	}
+}
+
+
+func TestFilterBackgroundAlphaOutsideNewScopeIsTransparent(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundAlpha without a new scope: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("unavailable BackgroundAlpha result = %#v, want transparent black", got)
 	}
 }
