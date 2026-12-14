@@ -487,6 +487,13 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		case xml.EndElement:
 			if len(stack)==0 { return nil,errors.New("unexpected closing element") }
 			stack=stack[:len(stack)-1]
+		case xml.CharData:
+			// XML permits whitespace around the document element, but any
+			// non-whitespace character data outside it makes the document
+			// malformed and must not be silently discarded.
+			if len(stack)==0 && strings.TrimSpace(string(t))!="" {
+				return nil,errors.New("character data outside root element")
+			}
 		case xml.Directive:
 			if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(string(t))),"DOCTYPE") { return nil,errors.New("DOCTYPE is not supported") }
 		}
