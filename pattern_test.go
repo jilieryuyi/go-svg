@@ -1064,3 +1064,31 @@ func TestPatternFillComposesWithAlphaMask(t *testing.T) {
 		t.Fatalf("alpha mask should hide Pattern fill outside its region: %#v", outside)
 	}
 }
+
+func TestPatternFillComposesWithGaussianFilter(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+			<filter id="blur"><feGaussianBlur stdDeviation="0.5"/></filter>
+		</defs>
+		<rect x="1" y="1" width="8" height="6" fill="url(#p)" filter="url(#blur)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A repeated Pattern has the same phase two user units apart. The
+	// filter must process the rendered Pattern paint rather than discard it.
+	for _, x := range []int{2, 4, 6, 8} {
+		got := img.RGBAAt(x, 3)
+		if got.R < 100 || got.A < 100 {
+			t.Fatalf("filtered Pattern sample at x=%d is not visible red: %#v", x, got)
+		}
+	}
+	if got := img.RGBAAt(0, 0); got.A != 0 {
+		t.Fatalf("filtered Pattern escaped the element/filter region: %#v", got)
+	}
+}
