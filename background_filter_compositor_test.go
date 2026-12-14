@@ -142,3 +142,50 @@ func TestNestedNewScopePublishesFinalContributionToAncestorOnce(t *testing.T) {
 		t.Fatalf("pixel alpha after nested contribution = %d, want 192 (one 50%% contribution plus one 50%% filtered contribution)", got)
 	}
 }
+
+
+func TestBackgroundCaptureFailureRollsBackPixelsAndTemporarySurface(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{}
+	backdrop, releaseBackdrop, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate backdrop: %v", err)
+	}
+	defer releaseBackdrop()
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	owner := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		surface: backdrop,
+	}
+	budget.background = owner
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
+	beforeDestination := dst.RGBAAt(0, 0)
+	beforeBackdrop := backdrop.RGBAAt(0, 0)
+	beforeUsedPixels := budget.usedPixels
+	beforeCaptureOwner := budget.backgroundCaptureOwner
+
+	badNode := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "-1", "height": "2",
+	}}
+	err = renderNodeWithBackgroundCapture(
+		dst, badNode, svgStyle{}, identity(),
+		nil, nil, nil, nil, nil, budget,
+	)
+	if err == nil {
+		t.Fatal("invalid child unexpectedly rendered successfully")
+	}
+	if got := dst.RGBAAt(0, 0); got != beforeDestination {
+		t.Fatalf("destination changed after failed capture: %#v, want %#v", got, beforeDestination)
+	}
+	if got := backdrop.RGBAAt(0, 0); got != beforeBackdrop {
+		t.Fatalf("backdrop changed after failed capture: %#v, want %#v", got, beforeBackdrop)
+	}
+	if budget.usedPixels != beforeUsedPixels {
+		t.Fatalf("temporary surface budget after failed capture = %d, want %d", budget.usedPixels, beforeUsedPixels)
+	}
+	if budget.backgroundCaptureOwner != beforeCaptureOwner {
+		t.Fatalf("capture owner after failed render = %p, want %p", budget.backgroundCaptureOwner, beforeCaptureOwner)
+	}
+}
