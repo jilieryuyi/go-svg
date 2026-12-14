@@ -5,7 +5,16 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 output_dir="${1:-"${TMPDIR:-/tmp}/svg2image-pattern-reference"}"
 tolerance="${PATTERN_DIFF_TOLERANCE:-0}"
 
-if [[ ! "$tolerance" =~ ^[0-9]+$ ]] || (( tolerance > 255 )); then
+if [[ ! "$tolerance" =~ ^[0-9]+$ ]]; then
+  echo "PATTERN_DIFF_TOLERANCE must be an integer from 0 to 255" >&2
+  exit 2
+fi
+
+# Strip leading zeroes before arithmetic so values such as 08 are decimal,
+# not invalid octal literals in Bash arithmetic evaluation.
+tolerance="${tolerance#"${tolerance%%[!0]*}"}"
+tolerance="${tolerance:-0}"
+if (( ${#tolerance} > 3 )) || (( 10#$tolerance > 255 )); then
   echo "PATTERN_DIFF_TOLERANCE must be an integer from 0 to 255" >&2
   exit 2
 fi
