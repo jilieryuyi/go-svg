@@ -496,3 +496,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternHrefTakesPrecedenceOverXLinkHref`: when both attributes are present and valid, the unqualified SVG 2 `href` selects the template, even when `xlink:href` points to a different Pattern.
 - Added `TestInvalidPatternHrefDoesNotFallBackToXLinkHref`: when the unqualified `href` is present but cannot be resolved as a supported local fragment, the implementation rejects that template rather than silently falling back to a valid `xlink:href`.
 - These tests pin the implementation's precedence/fallback contract and complement the existing xlink-only inheritance test. They are committed but not executed in this environment; runtime and independent-renderer gates remain pending.
+
+### Multi-level Pattern template inheritance (2026-12-14)
+
+- Added `TestPatternMultiLevelHrefInheritsAttributesAndContent` for a three-node template chain (base → middle → derived).
+- The base supplies the drawable child and `patternUnits`; the middle overrides the tile width; the final node overrides it again. Pixel assertions verify inherited drawable content, final-node attribute precedence, and transparent gaps across repeated tiles.
+- This is a committed regression test only. It has not been executed in the current environment; Go and independent-renderer gates remain pending.
