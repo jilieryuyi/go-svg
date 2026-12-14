@@ -979,7 +979,9 @@ func TestPatternContextKeyIsolatesBackgroundSnapshotIdentityAndGeneration(t *tes
 	}
 
 	budget.background = firstFrame
-	firstFrame.generation++
+	contribution := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	contribution.SetRGBA(2, 2, color.RGBA{R: 255, A: 255})
+	budget.accumulateBackgroundSurface(contribution, 1)
 	updated, ok := newPatternContextKey("background-sensitive", bounds, transform, budget, 1, 1)
 	if !ok || updated == base {
 		t.Fatal("updated pixels in the same Background frame reused a stale contextual Pattern key")
