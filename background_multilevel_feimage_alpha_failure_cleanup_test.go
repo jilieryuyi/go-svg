@@ -10,7 +10,15 @@ import (
 func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 128})
+	originalBackdropPixels := []color.RGBA{
+		{R: 255, G: 11, B: 19, A: 128},
+		{R: 23, G: 255, B: 37, A: 96},
+		{R: 41, G: 53, B: 255, A: 192},
+		{R: 67, G: 79, B: 89, A: 224},
+	}
+	for i, pixel := range originalBackdropPixels {
+		backdrop.SetRGBA(i%2, i/2, pixel)
+	}
 	background := &backgroundContext{
 		mode:      enableBackgroundNew,
 		available: true,
@@ -115,6 +123,11 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 	if budget.background != background {
 		t.Fatalf("active background after multi-level failure = %p, want original scope %p", budget.background, background)
 	}
+	for i, want := range originalBackdropPixels {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop snapshot pixel (%d,%d) after failed nested filter = %#v, want original %#v", i%2, i/2, got, want)
+		}
+	}
 
 	innerFilter.children = innerFilter.children[:1]
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
@@ -129,5 +142,10 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 	}
 	if budget.background != background {
 		t.Fatalf("active background after multi-level retry = %p, want original scope %p", budget.background, background)
+	}
+	for i, want := range originalBackdropPixels {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop snapshot pixel (%d,%d) after nested filter retry = %#v, want original %#v", i%2, i/2, got, want)
+		}
 	}
 }
