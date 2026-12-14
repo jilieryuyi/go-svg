@@ -2308,3 +2308,41 @@ func TestSVGFilterDisplacementMapLinearRGBAllocationFailuresRestoreBudget(t *tes
 		})
 	}
 }
+
+func TestSVGFilterLinearRGBBlendAndCompositeAllocationFailuresRestoreBudget(t *testing.T) {
+	for _, primitive := range []string{"feBlend", "feComposite"} {
+		for _, tc := range []struct {
+			name string
+			initialUsed int64
+		}{
+			{name: "first converted input", initialUsed: maxTemporarySurfacePixels - 11},
+			{name: "second converted input", initialUsed: maxTemporarySurfacePixels - 15},
+			{name: "output surface", initialUsed: maxTemporarySurfacePixels - 19},
+		} {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+				attrs := map[string]string{"in": "SourceGraphic", "in2": "map"}
+				if primitive == "feBlend" {
+					attrs["mode"] = "multiply"
+				} else {
+					attrs["operator"] = "over"
+				}
+				filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f", "color-interpolation-filters": "linearRGB"}, children: []*svgNode{
+					{name: "feFlood", attrs: map[string]string{"flood-color": "#808080", "result": "map"}},
+					{name: primitive, attrs: attrs},
+				}}
+				node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+				parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+				budget := &temporarySurfaceBudget{usedPixels: tc.initialUsed}
+
+				err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+				if !errors.Is(err, ErrTemporaryPixelLimit) {
+					t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit", err)
+				}
+				if budget.usedPixels != tc.initialUsed {
+					t.Fatalf("temporary pixel budget after failed %s allocation = %d, want %d", tc.name, budget.usedPixels, tc.initialUsed)
+				}
+			})
+		}
+	}
+}
