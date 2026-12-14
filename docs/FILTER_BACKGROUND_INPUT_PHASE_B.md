@@ -48,3 +48,7 @@ Implement a shared compositing boundary that records only previously painted bac
 
 - Added nested `g` → `svg` traversal coverage: an explicit inherited value is exercised through nested content, and both frames must unwind when a descendant fails. The non-container test confirms a painted geometry node does not alter the scope stack.
 - Phase B is still not complete: renderer-level sibling-order observation and regression execution remain outstanding. No Background input has been enabled.
+
+- Added sibling-scope isolation coverage: sequential `new` siblings each attach directly to the same parent and the first sibling's region/frame cannot leak into the second.
+- Added surface-ownership invariants: `accumulate` exposes the active ancestor surface without taking ownership, while nested `new` starts with no aliased ancestor surface. These tests protect the future Phase C boundary from accidentally treating a foreground or ancestor surface as a fresh backdrop.
+- The renderer still does not allocate or capture backdrop pixels. This completes the structural scope topology coverage, but does not by itself complete Phase B regression acceptance.
