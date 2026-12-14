@@ -122,6 +122,45 @@ func (c *patternContextCache) close() {
 	c.pixels = 0
 }
 
+// patternContextRasterBounds returns the clipped device-space pixel region
+// needed to rasterize one target's Pattern content. All four corners are
+// transformed so rotation and skew produce a conservative axis-aligned box.
+func patternContextRasterBounds(bounds floatBounds, target matrix, clip image.Rectangle) (image.Rectangle, bool) {
+	if !bounds.usable() || !target.finite() || clip.Empty() {
+		return image.Rectangle{}, false
+	}
+	corners := [][2]float64{
+		{bounds.minX, bounds.minY},
+		{bounds.maxX, bounds.minY},
+		{bounds.minX, bounds.maxY},
+		{bounds.maxX, bounds.maxY},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := target.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return image.Rectangle{}, false
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
+	}
+	// Clamp before integer conversion to avoid overflow from off-canvas SVG
+	// coordinates, including values close to the float64 range limit.
+	minX = math.Max(minX, float64(clip.Min.X))
+	minY = math.Max(minY, float64(clip.Min.Y))
+	maxX = math.Min(maxX, float64(clip.Max.X))
+	maxY = math.Min(maxY, float64(clip.Max.Y))
+	if maxX <= minX || maxY <= minY {
+		return image.Rectangle{}, false
+	}
+	rect := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(clip)
+	if rect.Empty() {
+		return image.Rectangle{}, false
+	}
+	return rect, true
+}
+
 type svgPattern struct {
 	x, y, width, height float64
 	scaleX, scaleY       float64
