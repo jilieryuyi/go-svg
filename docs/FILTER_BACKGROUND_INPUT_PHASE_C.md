@@ -105,3 +105,18 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `accumulateBackgroundSurface` to composite a completed contribution into the nearest active `new` owner. It uses the shared source-over helper and does not allocate or alias surfaces.
 - Added tests for transparent initialization, budget accounting, owner cleanup, accumulate-frame sharing, actual pixel accumulation, and invalid-region non-allocation.
 - This is the ownership primitive only: renderer child traversal is not wired to allocate/capture snapshots yet. Region-to-device clipping and per-child final-composition publication remain required before C2 can be considered complete.
+### C2 implementation progress — transactional child capture
+
+- Root SVG and container child loops now route through `renderNodeWithBackgroundCapture`.
+- When the nearest active `new` scope has no explicit region, each child is rendered into a budgeted transparent foreground layer. Only after successful rendering is that completed layer composited into the visible destination and the scope's backdrop surface.
+- Failed child rendering discards its partial foreground layer, so it cannot publish partial pixels to either destination or backdrop.
+- Added capture-owner tracking to prevent nested ordinary/accumulate containers from publishing the same descendants multiple times. A nested regionless `new` scope captures its own children independently; its final completed contribution is then published once to its ancestor.
+- Added renderer-helper pixel tests for sibling painter's order, visible/backdrop agreement, failed-child atomicity, and nested `new` publication.
+- Explicit-region scopes are intentionally not captured yet. User-space region to device-space mapping, transformed bounds, and clipping must be implemented before region-bearing scopes can allocate/use backdrop snapshots. Specialized ClipPath/Mask/Filter final compositors also still require C3 integration.
+
+### C2 remaining
+
+1. Implement transformed region mapping and clipping, including invalid/empty region behavior.
+2. Verify allocation-failure and error cleanup through actual renderer traversal.
+3. Integrate and test the final contribution semantics of nested viewport, ClipPath, Mask, Filter, and other isolated render paths.
+4. Run focused and full Go suites in a complete checkout before declaring the phase accepted.
