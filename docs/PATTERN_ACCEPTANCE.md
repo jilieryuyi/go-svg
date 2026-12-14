@@ -698,3 +698,16 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Comment stripping preserves escaped comment-opening characters instead of treating them as the start of a comment.
 - Trailing `!important` detection also ignores escaped exclamation marks, preventing escaped literal text from being mistaken for declaration priority.
 - Regression tests cover escaped semicolon and colon property identifiers, escaped semicolons in values, escaped comment openers, and escaped priority markers. Full CSS tokenization and complete escape normalization remain outside this bounded parser.
+
+
+## Next execution slice — 2026-12-15: Pattern reference precedence and acceptance evidence
+
+The CSS inline-declaration scanner hardening slice is closed. Work now returns to Pattern Phase 1 acceptance. The next focused regression is the negative precedence boundary for dual-reference attributes: when a non-empty unprefixed `href` is present but cannot resolve to a local Pattern, a valid `xlink:href` must not be used as a fallback. This complements the existing positive test where a valid unprefixed `href` wins over a different valid `xlink:href`.
+
+Acceptance evidence must continue to distinguish three categories:
+
+- **Source-reviewed:** a normative rule has been traced to implementation code and a named test.
+- **Regression-authored:** a deterministic test or fixture exists in the repository, but has not necessarily been executed.
+- **Runtime/reference-verified:** local Go checks or an independent renderer comparison actually ran, with toolchain/renderer versions and results recorded.
+
+Current status: source and regression inventory are available remotely; local Go tests and vet have not been executed in the remote-only editing environment; no independent renderer/version comparison is recorded. Do not mark these as passed. Keep production Text Layout gated until all Phase 1 acceptance gates are met.
