@@ -173,3 +173,34 @@ func TestDrawFilterRasterPreservesOverlappingSubImageSource(t *testing.T) {
 		}
 	}
 }
+
+
+func TestDrawFilterRasterValidatesPreserveAspectRatioForEmptyInputs(t *testing.T) {
+	invalid := "xBogusYMid meet"
+	tests := []struct {
+		name   string
+		dst    *image.RGBA
+		src    image.Image
+		region image.Rectangle
+	}{
+		{
+			name:   "empty destination region",
+			dst:    image.NewRGBA(image.Rect(0, 0, 2, 2)),
+			src:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
+			region: image.Rect(3, 3, 4, 4),
+		},
+		{
+			name:   "empty source bounds",
+			dst:    image.NewRGBA(image.Rect(0, 0, 2, 2)),
+			src:    image.NewRGBA(image.Rectangle{}),
+			region: image.Rect(0, 0, 2, 2),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := drawFilterRaster(tc.dst, tc.src, tc.region, invalid); err == nil {
+				t.Fatalf("drawFilterRaster with %s accepted invalid preserveAspectRatio %q", tc.name, invalid)
+			}
+		})
+	}
+}
