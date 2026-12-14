@@ -152,3 +152,31 @@ func TestParseCSSPatternTransformAcceptsFormFeedWhitespace(t *testing.T) {
 	}
 }
 
+
+
+func TestParseCSSPatternTransformRejectsEmptyCommaArguments(t *testing.T) {
+	for _, input := range []string{
+		"matrix(1, , 0, 1, 2, 3)",
+		"matrix(1 , ,0, 1, 2, 3)",
+		"translate(1px,, 2px)",
+		"translate(1px, ,2px)",
+		"scale(,2)",
+		"rotate(20deg,)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
+func TestParseCSSPatternTransformPreservesFunctionListMatrixOrder(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(10px, 0px) scale(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 2, d: 2, e: 10}
+	if got != want {
+		t.Fatalf("CSS transform composition matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
