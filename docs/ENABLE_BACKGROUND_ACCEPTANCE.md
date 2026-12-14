@@ -230,3 +230,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Corrected `background_feMerge_named_alpha_result_order_test.go` so `feComposite` uses SourceGraphic as `in` and BackgroundAlpha as `in2`; with operator `in`, this retains the source color while masking it by backdrop alpha. The reverse input order would produce an alpha-only black result and invalidate the intended color-order assertion.
 - Added `background_feMerge_named_alpha_subregion_test.go` with `TestFeMergeNamedBackgroundAlphaResultRespectsPrimitiveSubregion`. The named alpha-masked source is merged over BackgroundImage only within an explicit user-space `feMerge` subregion; sampled pixels outside that region must preserve the red backdrop.
 - These assertions are source-level only; execute focused/full Go tests and compare with an independent SVG 1.1 renderer before accepting pixel expectations.
+
+### Nested `feImage` as an ordered `feMerge` input (2026-12-15)
+
+- Added `background_feMerge_nested_feimage_order_test.go` with `TestFeMergePreservesNestedFeImageAndBackgroundImageOrder`.
+- A same-document `feImage` target has its own Filter consuming the caller's BackgroundAlpha snapshot. The outer Filter then merges the isolated named feImage result with BackgroundImage in both node orders.
+- Assertions check approximately equal accumulated alpha and require the last-painted lime nested image or red backdrop to dominate the corresponding channel. This supplements standalone nested-feImage snapshot-isolation coverage with explicit multi-input merge ordering.
+- Source-level assertions only; focused/full Go tests and independent SVG 1.1 renderer comparison remain pending.
