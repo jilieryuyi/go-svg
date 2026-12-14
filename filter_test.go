@@ -219,6 +219,24 @@ func TestSVGFilterAllowsUseOnlyReferenceCycles(t *testing.T) {
 	}
 }
 
+func TestSVGFilterCombinedUseAndFeImageReferenceDepthIsBounded(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth+2)
+	useDepth := maxSVGReferenceDepth / 2
+	for i := 0; i < useDepth; i++ {
+		ids[fmt.Sprintf("u%d", i)] = &svgNode{name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": fmt.Sprintf("#u%d", i+1)}}}}
+	}
+	ids[fmt.Sprintf("u%d", useDepth)] = &svgNode{name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#f0"}}}}
+	feDepth := maxSVGReferenceDepth - useDepth
+	for i := 0; i < feDepth; i++ {
+		ids[fmt.Sprintf("f%d", i)] = &svgNode{name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": fmt.Sprintf("#f%d", i+1)}}}}
+	}
+	ids[fmt.Sprintf("f%d", feDepth)] = &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#u0"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("reference validation error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
 func TestSVGFilterImageReferenceDepthIsBounded(t *testing.T) {
 	ids := make(map[string]*svgNode, maxSVGReferenceDepth+1)
 	for i := 0; i <= maxSVGReferenceDepth; i++ {
