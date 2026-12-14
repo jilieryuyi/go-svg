@@ -550,3 +550,20 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Inline CSS scanning now respects escaped separators and escaped comment openers; priority detection no longer mistakes an escaped `!` for a top-level `!important` marker. Regression tests added. Full test execution remains pending.
+
+
+
+## Next implementation slice — CSS escape-token correctness
+
+The current inline-style scanner has bounded handling for comments, strings, nested delimiters, escaped declaration separators, escaped property identifiers, and top-level `!important`. The next slice should close the remaining CSS escape-token edge cases before broadening stylesheet support.
+
+Acceptance criteria:
+- Treat CSS escaped newline continuations (LF, CR, FF, and CRLF) consistently in identifier scanning; CRLF is one continuation.
+- Decode one-to-six-digit hexadecimal escapes using CSS code-point rules, including replacement of zero, surrogate, and out-of-range values with U+FFFD.
+- Preserve the optional whitespace terminator after a hexadecimal escape without consuming following identifier characters.
+- Reject malformed trailing escapes and invalid raw identifier characters without corrupting later declarations.
+- Keep custom-property names case-sensitive and ordinary property names ASCII-case-insensitive.
+- Add focused table-driven tests for decoder boundaries and declaration-level integration; avoid claiming full CSS Syntax or stylesheet-cascade support.
+- Keep scans linear in input length and avoid unbounded allocation for hostile style attributes.
+
+This is a bounded inline-declaration parsing increment. Full tokenization, custom-property substitution, stylesheet selectors/cascade, and external stylesheets remain out of scope. Local Go tests and vet remain the required evidence when a Go runtime is available; GitHub Actions runner-allocation failures remain temporarily non-blocking under the validation policy above.
