@@ -606,3 +606,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added the CSS identifier-start lookahead before escape decoding: a lone hyphen and a hyphen followed by an unescaped digit are rejected, while double-hyphen names and valid escaped starts remain accepted.
 - Added direct decoder and declaration-map regressions for ASCII/non-ASCII case behavior and identifier-start boundaries.
 - The parser remains a bounded inline-style subset. Full CSS Syntax tokenization, custom-property substitution, and stylesheet cascade are not claimed; Go tests and vet remain unexecuted.
+
+
+### CSS declaration nesting bounds and scanner literal correction (2026-12-14)
+
+- Added a maximum inline CSS delimiter nesting depth of 256. The declaration splitter tracks overflow without growing its delimiter stack beyond the limit, rejects the over-deep declaration, and resumes at the next top-level semicolon. The property/value splitter rejects over-deep values directly.
+- Added regression tests proving that an over-deep declaration is discarded while a following valid declaration is still parsed.
+- Corrected five backslash rune literals in the comment/declaration/priority/property scanners. Their source spelling contained duplicated escape slashes and was not a valid single-rune backslash literal; they now consistently compare against one backslash character.
+- Existing XML structural limits bound node depth and attribute count, but no separate arbitrary inline-style byte limit was added in this change.
+- Go test/vet execution remains outstanding; this update is not represented as runtime-verified.
