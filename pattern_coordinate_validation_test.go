@@ -1,6 +1,9 @@
 package svg2image
 
-import ("testing"; "math")
+import (
+	"math"
+	"testing"
+)
 
 func TestPatternCoordinateStrictGrammar(t *testing.T) {
 	tests := []struct {
