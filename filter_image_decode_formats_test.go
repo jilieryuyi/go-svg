@@ -3,6 +3,8 @@ package svg2image
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/gif"
@@ -79,5 +81,43 @@ func TestDecodeFilterImageDataURIRejectsMIMEParameters(t *testing.T) {
 				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
 			}
 		})
+	}
+}
+
+ 
+// TestDecodeFilterImageDataURIRejectsOversizedDimensions checks the header
+// guard independently of compressed image size: a tiny PNG must not be fully
+// decoded or reserve pixels when its declared dimensions exceed the limit.
+func TestDecodeFilterImageDataURIRejectsOversizedDimensions(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	data := append([]byte(nil), encoded.Bytes()...)
+	if len(data) < 33 {
+		t.Fatalf("encoded PNG is unexpectedly short: %d bytes", len(data))
+	}
+
+	// Keep the PNG payload tiny while declaring an image just beyond the
+	// decoder's 16-megapixel limit. Recompute the IHDR CRC so DecodeConfig
+	// accepts the header and the resource-limit check is what rejects it.
+	binary.BigEndian.PutUint32(data[16:20], 4097)
+	binary.BigEndian.PutUint32(data[20:24], 4097)
+	binary.BigEndian.PutUint32(data[29:33], crc32.ChecksumIEEE(data[12:29]))
+
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted oversized image dimensions: image=%T", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("rejected image returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("rejected image reserved %d pixels, want 0", budget.usedPixels)
 	}
 }
