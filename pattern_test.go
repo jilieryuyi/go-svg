@@ -397,3 +397,33 @@ func TestNestedPatternReferenceCycleTerminates(t *testing.T) {
 		t.Fatalf("cyclic nested pattern should not produce recursive paint: %#v", got)
 	}
 }
+
+
+func TestObjectBoundingBoxPatternIsContextualForDifferentTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="50%" height="50%">
+				<rect width="50%" height="50%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#p)"/>
+		<rect x="12" y="0" width="4" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The same definition must be sampled in each target's own bounding box.
+	for _, point := range []image.Point{{1, 1}, {5, 1}, {12, 1}, {13, 5}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("target-relative tile content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{3, 1}, {1, 3}, {13, 1}, {12, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("target-relative transparent tile area lost at %v: %#v", point, got)
+		}
+	}
+}
