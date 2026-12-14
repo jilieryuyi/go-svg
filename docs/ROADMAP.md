@@ -496,3 +496,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokeMatchesSolidPaintForLineCapsAndJoins` in `pattern_stroke_cap_join_test.go`. It compares complete pixel buffers for Pattern-backed and solid-color strokes across butt/square/round caps and miter/bevel/round joins, keeping stroke geometry and paint composition independently observable. Runtime verification remains pending.
+
+
+- Added `TestPatternStrokeClosedPathMatchesSolidPaintWithDash` in `pattern_stroke_closed_path_test.go`, comparing Pattern and solid paint across continuous, separated, and near-seam dash runs on a closed path. This extends stroke parity coverage from open paths to closed-path seam behavior; execution remains pending.
