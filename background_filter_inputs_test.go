@@ -152,8 +152,6 @@ func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *t
 
 func TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 1)
-	outer := image.NewRGBA(bounds)
-	outer.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
 	layer := image.NewRGBA(bounds)
 	layer.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
 	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundNew, available: true}}
