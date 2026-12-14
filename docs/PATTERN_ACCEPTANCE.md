@@ -319,3 +319,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added a render-budget failure generation for contextual Pattern builds. When a nested contextual Pattern fails, an enclosing tile build detects the generation change and aborts instead of publishing a partially rendered/transparent tile.
 - Added `TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry`: an inner Pattern first fails during child Filter validation; neither inner nor outer tile may be published, all build markers and temporary pixels must be released, then repairing the inner child and retrying the same outer Pattern/context must publish both tiles and paint non-transparent pixels.
 - This closes a cache-poisoning path where paint sampling represented a failed nested Pattern as transparent and the enclosing `renderNode` otherwise returned success. Runtime Go 1.27 execution remains pending.
+
+
+
+### Invalid nested contextual Pattern sampling recovery (2026-12-14)
+
+- Extended failure propagation to contextual Pattern sampling paths that reject a definition before tile construction, including invalid viewport coordinates, non-positive dimensions, unsupported tile units, non-finite transforms, and non-invertible transforms.
+- Added `TestInvalidNestedContextualPatternSamplingAbortsOuterCache`: an inner contextual Pattern with unsupported tile units must prevent the enclosing tile from being published; correcting the units and retrying the same context must render and cache both levels.
+- This complements the child-render-error case by covering failures that previously returned transparent paint before `contextualTile` could report a build failure. Go runtime execution remains pending.
