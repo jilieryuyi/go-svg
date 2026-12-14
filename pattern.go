@@ -509,13 +509,6 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	if p == nil || p.width <= 0 || p.height <= 0 {
 		return nil
 	}
-	tile := p.tile
-	if p.contextual {
-		tile = p.contextualTile(bounds, m)
-	}
-	if tile == nil {
-		return nil
-	}
 	base := m
 	if p.units == "objectBoundingBox" {
 		if !bounds.usable() { return nil }
@@ -528,6 +521,13 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	if !base.finite() { return nil }
 	inv, ok := base.inverse()
 	if !ok {
+		return nil
+	}
+	tile := p.tile
+	if p.contextual {
+		tile = p.contextualTile(bounds, m)
+	}
+	if tile == nil {
 		return nil
 	}
 	lx, ly := inv.point(x, y)
