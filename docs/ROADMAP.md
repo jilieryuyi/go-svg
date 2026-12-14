@@ -905,3 +905,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Review filter region percentage handling for the same viewport-versus-target-bounds distinction.
 3. Run focused Pattern, mask, and viewport tests, then `go test ./...` and `go vet ./...` when a checkout-capable runtime is available.
 4. Keep Pattern Phase 1 open until runtime and independent-renderer evidence is recorded.
+
+
+### Correct userSpaceOnUse filter region percentages (2026-12-15)
+
+- Reviewed Filter Effects Level 1 §8. The filter region coordinate system is selected by `filterUnits`; userSpaceOnUse values are interpreted in the referencing element's current user coordinate system, while objectBoundingBox values are relative to the referencing element's bounds.
+- Corrected `svgFilterRegion`: userSpaceOnUse x/y percentages now resolve from the active viewport extents without adding a non-zero viewBox minimum. The default `-10%/-10%/120%/120%` region now uses the same viewport coordinate system. objectBoundingBox percentages and defaults remain target-bounds-relative.
+- Added `filter_user_space_region_percentage_test.go` covering non-zero viewBox transform behavior, viewport-relative defaults, and unchanged objectBoundingBox percentages.
+- Removed now-obsolete viewport-origin plumbing from filter-region resolution.
+- No Go tests have been executed in this remote editing pass.
+
+#### Next focused increment
+
+1. Audit `primitiveUnits="userSpaceOnUse"` subregion percentages: the current primitive-region resolver uses target bounds as the percentage axis and adds target bounds minima to x/y. Verify the percentage basis and defaults against Filter Effects Level 1 before changing it.
+2. Add rendered filter-region clipping coverage with nested non-zero viewBox and transformed target geometry.
+3. Run focused filter/Pattern/mask tests, then `go test ./...` and `go vet ./...` in a checkout-capable Go environment.
+4. Compare the filter fixtures with an independent SVG renderer and retain Pattern Phase 1 as open until its runtime/reference evidence is complete.
