@@ -320,4 +320,4 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 - Pattern cache exceptional-exit coverage: a new regression verifies that a panic in the contextual tile builder propagates without leaking the temporary-surface reservation or publishing a partial cache entry, and that the same key can be retried afterward. Test execution remains pending.
 
-- Concurrent Pattern render coverage: a new test compares 48 concurrent mixed-coordinate Pattern renders against a sequential baseline to detect render-scope cache/budget leakage. Run the test and `go test -race ./...` when a working Go checkout is available; no execution result is claimed yet.
+- Concurrent Pattern render coverage: a new test compares 48 concurrent mixed-coordinate Pattern renders across 12 distinct output viewport sizes against matching sequential baselines to detect render-scope cache/budget leakage and scale-sensitive state contamination. Run the test and `go test -race ./...` when a working Go checkout is available; no execution result is claimed yet.
