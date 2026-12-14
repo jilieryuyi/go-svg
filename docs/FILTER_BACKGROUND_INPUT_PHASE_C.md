@@ -615,10 +615,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 ### C3 Pattern dual-input temporary-budget failure and retry (2026-12-15)
 
 - Added `background_pattern_dual_inputs_budget_retry_test.go` with `TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry`.
-- The fixture seeds an enabled Background scope with a Pattern-like translucent mark / transparent-gap backdrop, then evaluates a Mask-content Filter that consumes BackgroundAlpha and BackgroundImage together.
-- The temporary-pixel budget is positioned so Mask setup succeeds but the nested Filter's first temporary allocation fails. Assertions require destination atomicity, unchanged caller backdrop pixels and Background context, restored Mask/Filter/use/ClipPath stacks, and exact reservation rollback.
-- The same node graph is retried after capacity recovery; the test requires visible output and zero leaked temporary pixels or recursion state.
-- The backdrop is seeded as a Pattern-equivalent surface in this direct renderer-level fixture; it does not independently exercise Pattern tile construction in the same test. Runtime Go execution remains pending.
+- The fixture now builds a real Pattern definition through `buildPatterns`, paints its translucent mark / transparent tile gap into the backdrop with `renderNode`, and then evaluates a Mask-content Filter that consumes BackgroundAlpha and BackgroundImage together.
+- The temporary-pixel budget is positioned so Mask setup succeeds but the nested Filter's SourceGraphic allocation fails. Assertions require destination atomicity, unchanged actual Pattern-painted backdrop pixels and Background context, restored Mask/Filter/use/ClipPath stacks, and exact reservation rollback.
+- The same node graph is retried after capacity recovery; the test requires visible output and zero leaked temporary pixels or recursion state. Pattern tile construction reservations are released before the controlled failure so the test isolates the nested Mask/Filter budget boundary.
+- This closes the previous fixture limitation: the failure/retry case now exercises Pattern tile construction and paint publication rather than seeding a Pattern-equivalent bitmap. Source assertions are committed; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
 ### C3 use / Pattern contribution audit (2026-12-15)
 
