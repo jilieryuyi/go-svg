@@ -2085,14 +2085,34 @@ func compositeMasked(dst,layer,mask *image.RGBA) {
 	} }
 }
 
-func compositeOpacity(dst,layer *image.RGBA,opacity float64) {
-	if opacity<=0{return}
+// compositeSurfaceOver applies a completed premultiplied foreground surface
+// to the destination using source-over compositing. The optional opacity is
+// applied to the foreground alpha, not baked into its intermediate pixels.
+func compositeSurfaceOver(dst, layer *image.RGBA, opacity float64) {
+	if opacity <= 0 {
+		return
+	}
 	bounds := dst.Bounds().Intersect(layer.Bounds())
-	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
-		i:=layer.PixOffset(x,y);a:=layer.Pix[i+3];if a==0{continue}
-		c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
-		blend(dst,x,y,c)
-	} }
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := layer.PixOffset(x, y)
+			a := layer.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			c := color.NRGBA{
+				R: uint8(min(255, uint32(layer.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(layer.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(layer.Pix[i+2])*255/uint32(a))),
+				A: uint8(float64(a)*opacity + 0.5),
+			}
+			blend(dst, x, y, c)
+		}
+	}
+}
+
+func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
+	compositeSurfaceOver(dst, layer, opacity)
 }
 
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
