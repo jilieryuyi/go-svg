@@ -123,7 +123,7 @@ func TestSVGFilterBlendSecondarySourceGraphicAllocatesSource(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := maxTemporarySurfacePixels - 20
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
