@@ -2362,3 +2362,28 @@ func TestPatternTemplateDoesNotInheritReferencedPresentationStyle(t *testing.T) 
 		t.Fatalf("derived Pattern's presentation style should apply to inherited content; referenced Pattern style must not be copied: %#v", got)
 	}
 }
+
+
+func TestPatternMetadataChildDoesNotBlockTemplateContentInheritance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="green"/>
+			</pattern>
+			<pattern id="derived" href="#base" width="8">
+				<metadata>Descriptive metadata only</metadata>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	for _, point := range [][2]int{{1, 2}, {5, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Fatalf("metadata-only child must not block inherited drawable content at (%d,%d): %#v", point[0], point[1], got)
+		}
+	}
+}
