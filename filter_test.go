@@ -404,6 +404,22 @@ func TestSVGFilterReferenceCycleTerminates(t *testing.T) {
 	if _,err:=Render(src,opts);err==nil{t.Fatal("cyclic filter reference should be rejected")}
 }
 
+func TestSVGFilterRejectsMixedUseAndFeImageCycleDuringRender(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="a"><use href="#b"/></g>
+			<g id="b"><feImage href="#a"/></g>
+			<filter id="f"><feImage href="#a"/></filter>
+		</defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(src, opts); err == nil {
+		t.Fatal("mixed use and feImage reference cycle should be rejected")
+	}
+}
+
 func TestSVGFilterNamedResultsSurviveLaterPrimitivesAndImplicitInput(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
 		<defs><filter id="f">
