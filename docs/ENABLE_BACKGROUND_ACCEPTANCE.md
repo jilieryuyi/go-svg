@@ -143,3 +143,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_nested_svg_ancestor_dual_inputs_snapshot_test.go` with `TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage`.
 - A nested SVG establishes a private background scope and optionally filters one of its children using BackgroundAlpha. A later ancestor-scope Filter consumes both BackgroundAlpha and BackgroundImage.
 - The paired control compares nested-filtered and unfiltered output inside the nested viewport, while requiring pixels outside that viewport to retain the same approximately 192-alpha result from the original half-alpha red backdrop. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
+
+
+### Mask / ClipPath allocation-failure Background scope restoration and retry (2026-12-15)
+
+- Added `enable_background_mask_clip_failure_retry_scope_test.go` with `TestRenderNodeMaskAndClipFailuresRestoreBackgroundScopeForRetry`.
+- Table-driven Mask and ClipPath cases render a target that also opens `enable-background="new"`. Temporary-surface capacity is deliberately constrained so effect evaluation must fail after entering the cloned scope.
+- Each case checks the original ancestor Background context and budget baseline after failure, then retries the same target with capacity restored and checks successful rendering plus complete reservation/scope cleanup. This is source-level evidence only; actual Go execution is required to confirm the failure point and expected cleanup behavior.
