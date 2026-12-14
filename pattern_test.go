@@ -994,11 +994,11 @@ func TestPatternViewBoxPreserveAspectRatioAlignmentMatrix(t *testing.T) {
 }
 
 func TestPatternViewBoxPreserveAspectRatioRejectsMalformedValues(t *testing.T) {
-	for _, par := range []string{
+	for i, par := range []string{
 		"defer", "xMiddleYMid meet", "xMidYMid stretch", "none meet",
 		"xMidYMid meet slice", "xMidYMid unknown",
 	} {
-		t.Run(strings.ReplaceAll(par, " ", "_"), func(t *testing.T) {
+		t.Run(fmt.Sprintf("malformed-%d", i), func(t *testing.T) {
 			if _, ok := patternViewBoxTransform("0 0 10 10", par, 20, 10); ok {
 				t.Fatalf("malformed preserveAspectRatio %q was accepted", par)
 			}
