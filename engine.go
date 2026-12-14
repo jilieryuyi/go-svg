@@ -651,7 +651,7 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 	}
 	bang := bangEnd - 1
 
-	depth := 0
+	var stack []byte
 	var quote byte
 	escaped := false
 	for i := 0; i < bang; i++ {
@@ -674,12 +674,22 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 		case '\'', '"':
 			quote = ch
 		case '(', '[':
-			depth++
+			if len(stack) >= maxCSSNestingDepth {
+				return value, false
+			}
+			stack = append(stack, ch)
 		case ')', ']':
-			if depth > 0 { depth-- }
+			if len(stack) == 0 {
+				return value, false
+			}
+			open := stack[len(stack)-1]
+			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) {
+				return value, false
+			}
+			stack = stack[:len(stack)-1]
 		}
 	}
-	if quote != 0 || depth != 0 {
+	if quote != 0 || escaped || len(stack) != 0 {
 		return value, false
 	}
 	return strings.TrimSpace(value[:bang]), true
