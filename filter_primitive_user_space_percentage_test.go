@@ -26,7 +26,7 @@ func TestSVGFilterPrimitiveUserSpacePercentagesUseViewportExtentsWithoutTargetOr
 	viewBoxTransform := matrix{a: 1, d: 1, e: -10, f: -20}
 	got, err := svgFilterPrimitiveRegion(
 		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
-		target, filter, primitive, viewBoxTransform, nil, 100, 80,
+		image.Rect(0, 0, 100, 80), target, filter, primitive, viewBoxTransform, nil, 100, 80,
 	)
 	if err != nil {
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
@@ -55,7 +55,7 @@ func TestSVGFilterPrimitiveObjectBoundingBoxPercentagesRemainTargetRelative(t *t
 
 	got, err := svgFilterPrimitiveRegion(
 		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
-		target, filter, primitive, identity(), nil, 100, 80,
+		image.Rect(0, 0, 100, 80), target, filter, primitive, identity(), nil, 100, 80,
 	)
 	if err != nil {
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
