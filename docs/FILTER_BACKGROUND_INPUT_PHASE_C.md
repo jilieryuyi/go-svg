@@ -387,3 +387,15 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_three_stage_alternating_alpha_image_filters_test.go`. Three distinct sibling Filters alternate BackgroundAlpha composite → BackgroundImage multiply blend → BackgroundAlpha composite under one new background scope.
 - The final alpha must reach at least 253 after the sequence. This checks that the second Filter receives the completed first-stage backdrop as BackgroundImage and that the third Filter observes the composited second-stage result as BackgroundAlpha.
 - Source-level integration coverage only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 combined BackgroundAlpha + BackgroundImage + Mask + ClipPath intersection (2026-12-15)
+
+- Added `background_alpha_image_mask_clip_intersection_test.go`. One Filter first blends SourceGraphic with BackgroundImage, then composites that named intermediate against BackgroundAlpha. The filtered sibling is independently constrained by a user-space alpha Mask and ClipPath; the enable-background capture and Filter output region provide a fourth spatial constraint.
+- The fixture samples the full 8x8 surface. Only the common intersection of the background/filter region, Mask, and ClipPath may receive the filtered contribution; all other pixels must preserve the original half-alpha red sibling. Both Background input channels are consumed in the same Filter graph.
+- Source-level integration coverage only. Focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 next increment — nested SVG Mask background snapshot isolation
+
+- Add a nested SVG integration fixture in which a parent `enable-background="new"` scope paints a backdrop, then a nested SVG subtree applies a Mask whose content includes an element filtered through BackgroundAlpha or BackgroundImage.
+- Verify that the nested Mask's offscreen rendering sees the intended nested/parent background snapshot without leaking its temporary pixels or replacing the parent's snapshot for a later sibling Filter. Sample pixels inside and outside the nested viewport/Mask intersection.
+- Add a failure-and-retry variant if the existing Mask renderer exposes a deterministic unsupported primitive injection point; verify Background context and temporary-surface accounting are restored. Runtime Go tests and independent SVG 1.1 reference-renderer comparison remain acceptance gates.
