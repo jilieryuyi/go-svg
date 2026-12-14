@@ -217,7 +217,6 @@ func TestPatternContentTransformRejectsOverflowingTargetDimensions(t *testing.T)
 	}
 }
 
-
 func TestPatternContextCacheBuildPublishesOnlyCompletedTiles(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	cache := &patternContextCache{}
@@ -294,7 +293,6 @@ func TestPatternContextCacheRejectsFailedBuilderWithoutConsumingEntryLimit(t *te
 	cache.close()
 }
 
-
 func TestTemporarySurfaceBudgetOwnsPatternContextCacheLifecycle(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	first := budget.patternContextCacheForRender()
@@ -315,7 +313,6 @@ func TestTemporarySurfaceBudgetOwnsPatternContextCacheLifecycle(t *testing.T) {
 	// Closing is intentionally idempotent so all render exit paths can defer it.
 	budget.closePatternContextCache()
 }
-
 
 func TestPatternContextRasterBoundsTransformsAndClipsTarget(t *testing.T) {
 	clip := image.Rect(0, 0, 100, 80)
@@ -372,7 +369,6 @@ func TestPatternContextRasterBoundsClampsBeforeIntegerConversion(t *testing.T) {
 	}
 }
 
-
 func TestPatternContextRasterBoundsPreservesNonZeroClipOrigin(t *testing.T) {
 	clip := image.Rect(40, -30, 140, 70)
 	bounds := floatBounds{minX: 1.25, minY: 2.5, maxX: 8.75, maxY: 9.125, valid: true}
@@ -383,7 +379,6 @@ func TestPatternContextRasterBoundsPreservesNonZeroClipOrigin(t *testing.T) {
 		t.Fatalf("raster bounds = %v, %v; want %v", got, ok, want)
 	}
 }
-
 
 func TestContextualPatternTileIsMemoizedForActiveTarget(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
