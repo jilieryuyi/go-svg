@@ -216,3 +216,80 @@ func TestPatternContentTransformRejectsOverflowingTargetDimensions(t *testing.T)
 		})
 	}
 }
+
+
+func TestPatternContextCacheBuildPublishesOnlyCompletedTiles(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "transactional"}
+	bounds := image.Rect(0, 0, 6, 5)
+
+	t.Run("failed builder releases reservation and remains retryable", func(t *testing.T) {
+		calls := 0
+		if tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+			calls++
+			tile.Set(1, 1, color.RGBA{R: 255, A: 255})
+			return ErrDocumentTooComplex
+		}); ok || tile != nil {
+			t.Fatal("failed contextual build was published")
+		}
+		if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+			t.Fatalf("failed build leaked cache state: budget=%d pixels=%d entries=%d releases=%d", budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+		}
+		tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+			calls++
+			tile.Set(2, 2, color.RGBA{G: 255, A: 255})
+			return nil
+		})
+		if !ok || tile == nil || calls != 2 {
+			t.Fatalf("retry after failed build: tile=%v ok=%v calls=%d", tile, ok, calls)
+		}
+		if got := tile.RGBAAt(2, 2); got.G != 255 || got.A != 255 {
+			t.Fatalf("completed tile content missing: %#v", got)
+		}
+	})
+
+	t.Run("cached tile is not rebuilt", func(t *testing.T) {
+		calls := 0
+		first, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+			calls++
+			return nil
+		})
+		if !ok {
+			t.Fatal("initial cache lookup failed")
+		}
+		second, ok := cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+			calls++
+			return nil
+		})
+		if !ok || second != first || calls != 0 {
+			t.Fatalf("cache hit rebuilt tile: same=%v calls=%d", second == first, calls)
+		}
+	})
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close leaked %d temporary pixels", budget.usedPixels)
+	}
+}
+
+func TestPatternContextCacheRejectsFailedBuilderWithoutConsumingEntryLimit(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	for i := 0; i < maxPatternContextCacheEntries; i++ {
+		key := patternContextKey{definitionID: "failed"}
+		key.values[0] = uint64(i + 1)
+		if _, ok := cache.getOrBuild(key, image.Rect(0, 0, 1, 1), budget, func(*image.RGBA) error {
+			return ErrDocumentTooComplex
+		}); ok {
+			t.Fatalf("failed builder %d unexpectedly published", i)
+		}
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed builds consumed bounded resources: entries=%d pixels=%d budget=%d", len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	key := patternContextKey{definitionID: "success"}
+	if _, ok := cache.getOrBuild(key, image.Rect(0, 0, 1, 1), budget, func(*image.RGBA) error { return nil }); !ok {
+		t.Fatal("failed builds consumed cache entry capacity")
+	}
+	cache.close()
+}
