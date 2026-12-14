@@ -2,12 +2,13 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 )
 
 func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
-	render := func(t *testing.T, first, second string) (uint8, uint8, uint8, uint8) {
+	render := func(t *testing.T, first, second string) color.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -29,7 +30,7 @@ func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
 			t.Fatalf("render named BackgroundAlpha result merge %s then %s: %v", first, second, err)
 		}
 		got := dst.RGBAAt(0, 0)
-		return got.R, got.G, got.B, got.A
+		return got
 	}
 
 	// The named result contains the BackgroundAlpha-masked blue source.
@@ -38,16 +39,16 @@ func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
 	namedOverImage := render(t, "BackgroundImage", "alpha-derived")
 	imageOverNamed := render(t, "alpha-derived", "BackgroundImage")
 
-	if namedOverImage.3 < 185 || namedOverImage.3 > 200 {
+	if namedOverImage.A < 185 || namedOverImage.3 > 200 {
 		t.Fatalf("named result over BackgroundImage alpha = %d, want approximately 192", namedOverImage.3)
 	}
-	if imageOverNamed.3 < 185 || imageOverNamed.3 > 200 {
+	if imageOverNamed.A < 185 || imageOverNamed.3 > 200 {
 		t.Fatalf("BackgroundImage over named result alpha = %d, want approximately 192", imageOverNamed.3)
 	}
-	if namedOverImage.2 <= namedOverImage.0 {
-		t.Fatalf("named result should dominate blue when painted last: RGBA=(%d,%d,%d,%d)", namedOverImage.0, namedOverImage.1, namedOverImage.2, namedOverImage.3)
+	if namedOverImage.B <= namedOverImage.R {
+		t.Fatalf("named result should dominate blue when painted last: RGBA=(%d,%d,%d,%d)", namedOverImage.R, namedOverImage.G, namedOverImage.B, namedOverImage.A)
 	}
-	if imageOverNamed.0 <= imageOverNamed.2 {
-		t.Fatalf("BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", imageOverNamed.0, imageOverNamed.1, imageOverNamed.2, imageOverNamed.3)
+	if imageOverNamed.R <= imageOverNamed.B {
+		t.Fatalf("BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", imageOverNamed.R, imageOverNamed.G, imageOverNamed.B, imageOverNamed.A)
 	}
 }
