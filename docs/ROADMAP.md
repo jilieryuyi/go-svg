@@ -752,3 +752,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Added `TestPatternHrefMultiLevelViewBoxOverridesInheritedContentUnits`: the base supplies `patternContentUnits="objectBoundingBox"` and child content, the middle supplies `viewBox`, and the leaf inherits both through the href chain.
 - Rendered-pixel assertions verify the inherited viewBox controls child coordinates: the one-unit-wide child remains narrow rather than being expanded to the full object-bounding-box tile. This checks the SVG rule that `patternContentUnits` has no effect when `viewBox` is specified.
 - Regression-authored and source-reviewed; runtime Go tests and reference-renderer comparison remain pending.
+
+
+### Multi-level patternTransform with inherited viewBox (2026-12-15)
+
+- Added `TestPatternHrefMultiLevelTransformComposesWithInheritedViewBox`: the base template supplies the viewBox and drawable content, the middle template supplies `patternTransform`, and the leaf inherits both independently.
+- Pixel expectations verify that viewBox content mapping remains separate from transformed tile placement: the scaled child appears at the translated repeated-tile positions, while the unshifted positions remain transparent.
+- Regression-authored; runtime Go tests and independent renderer comparison remain pending.
