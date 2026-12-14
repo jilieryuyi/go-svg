@@ -1092,3 +1092,35 @@ func TestPatternFillComposesWithGaussianFilter(t *testing.T) {
 		t.Fatalf("filtered Pattern escaped the element/filter region: %#v", got)
 	}
 }
+
+func TestPatternFillComposesWithAlphaMaskAndClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<mask id="left" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="12" height="8">
+				<rect width="6" height="8" fill="white"/>
+			</mask>
+			<clipPath id="clip"><rect x="2" y="1" width="6" height="6"/></clipPath>
+		</defs>
+		<rect width="12" height="8" fill="url(#p)"
+			mask="url(#left)" clip-path="url(#clip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	visible := img.RGBAAt(3, 3)
+	if visible.R < 240 || visible.G > 20 || visible.B > 20 || visible.A < 240 {
+		t.Fatalf("Pattern should remain opaque red in the mask/clip intersection: %#v", visible)
+	}
+	for _, point := range []image.Point{{1, 3}, {7, 3}, {9, 3}, {3, 0}} {
+		got := img.RGBAAt(point.X, point.Y)
+		if got.A != 0 {
+			t.Fatalf("Pattern should be transparent outside mask/clip intersection at %v: %#v", point, got)
+		}
+	}
+}
