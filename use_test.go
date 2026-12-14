@@ -83,3 +83,51 @@ func TestSymbolIsNotPaintedOutsideUse(t *testing.T) {
 		t.Fatalf("uninstantiated symbol pixel = %#v, want transparent", got)
 	}
 }
+
+
+func TestUsePrefersSVG2HrefAndOnlyFallsBackWhenEmpty(t *testing.T) {
+	tests := []struct {
+		name string
+		href string
+		xlinkHref string
+		want string
+	}{
+		{name: "SVG 2 href wins", href: "#red", xlinkHref: "#blue", want: "red"},
+		{name: "empty SVG 2 href falls back", href: "", xlinkHref: "#blue", want: "blue"},
+		{name: "missing non-empty SVG 2 target does not fall back", href: "#missing", xlinkHref: "#blue", want: "transparent"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10" viewBox="0 0 10 10">
+				<defs>
+					<rect id="red" width="5" height="5" fill="red"/>
+					<rect id="blue" width="5" height="5" fill="blue"/>
+				</defs>
+				<use href="` + tt.href + `" xlink:href="` + tt.xlinkHref + `"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 10, 10
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			switch tt.want {
+			case "red":
+				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+					t.Fatalf("use pixel = %#v, want opaque red (SVG 2 href target)", got)
+				}
+			case "blue":
+				if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+					t.Fatalf("use pixel = %#v, want opaque blue (XLink fallback target)", got)
+				}
+			case "transparent":
+				if got.A != 0 {
+					t.Fatalf("use pixel = %#v, want transparent when non-empty SVG 2 target is missing", got)
+				}
+			}
+		})
+	}
+}
