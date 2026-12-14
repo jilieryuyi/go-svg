@@ -598,6 +598,13 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Exact pixel assertions cover half-alpha marks at their sheared device locations and transparent gaps. This complements the existing sheared BackgroundAlpha fixture.
 - Source-level assertions only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 Pattern BackgroundImage with Mask / ClipPath intersection (2026-12-15)
+
+- Added `background_pattern_background_image_mask_clip_intersection_test.go` with `TestPatternBackgroundImageFilterRespectsMaskClipIntersection`.
+- A translucent Pattern is painted into the enabled backdrop; a following Filter reads BackgroundImage through `feBlend` and is constrained by independently defined alpha Mask and ClipPath regions.
+- The fixture renders a no-Filter baseline and compares the full destination. It requires at least one changed pixel in the shared Mask/ClipPath/filter-region intersection and exact pixel stability everywhere outside it.
+- Source-level assertions only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 ### C3 use / Pattern contribution audit (2026-12-15)
 
 Current explicit renderer-boundary fixtures:
@@ -624,6 +631,7 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | BackgroundAlpha and BackgroundImage lookup, shared region/cache | `background_alpha_repeated_lookup_cache_test.go`, `background_alpha_filter_budget_reuse_test.go`, `background_image_region_mask_intersection_test.go`, `background_alpha_region_mask_intersection_test.go` | Fixtures present; runtime pending |
 | accumulate publication through group opacity, Mask and ClipPath | `background_accumulate_group_mask_clip_snapshot_test.go` | Fixture present; runtime pending |
 | Independent and combined Mask / ClipPath / filter-region intersection | `background_alpha_image_mask_clip_intersection_test.go`, `background_inputs_filter_mask_clip_composition_test.go` | Fixtures present; runtime pending |
+| Pattern BackgroundImage with Mask / ClipPath intersection | `background_pattern_background_image_mask_clip_intersection_test.go` (`TestPatternBackgroundImageFilterRespectsMaskClipIntersection`) | Pattern backdrop consumed by Filter; output changes only inside shared Mask/ClipPath/filter-region intersection; runtime pending |
 | Nested SVG Mask isolation with BackgroundAlpha | `background_nested_svg_mask_background_alpha_filter_test.go`, `background_nested_svg_mask_snapshot_isolation_test.go` | Fixtures present; runtime pending |
 | Nested SVG Mask isolation with BackgroundImage | `background_nested_svg_mask_background_image_filter_test.go` | Fixture present; runtime pending |
 | Nested SVG Mask isolation with both inputs | `background_nested_svg_mask_combined_background_inputs_filter_test.go` | New fixture; runtime pending |
