@@ -55,8 +55,10 @@ func TestConvolveMatrixKernelUnitLengthChangesSampleSpacing(t *testing.T) {
 	)
 	for x, want := range []uint8{30, 40, 50, 0, 0} {
 		got := dst.RGBAAt(x, 0)
-		if got.R != want || got.A != want && want == 0 {
-			t.Errorf("pixel x=%d = %#v, want red=%d", x, got, want)
+		wantAlpha := uint8(255)
+		if want == 0 { wantAlpha = 0 }
+		if got.R != want || got.A != wantAlpha {
+			t.Errorf("pixel x=%d = %#v, want red=%d alpha=%d", x, got, want, wantAlpha)
 		}
 	}
 }
@@ -87,5 +89,28 @@ func TestConvolvePrimitiveUnitMatrixUsesTargetAndPrimitiveUnits(t *testing.T) {
 	want := matrix{a: 8, d: 18, e: 25, f: 67}
 	if transformedObjectBox != want {
 		t.Fatalf("transformed objectBoundingBox matrix = %#v, want %#v", transformedObjectBox, want)
+	}
+}
+
+func TestConvolveSampleRGBAInterpolatesWithEdgeModes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 20, G: 20, B: 20, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{R: 100, G: 100, B: 100, A: 255})
+
+	tests := []struct {
+		mode string
+		want uint8
+	}{
+		{name: "duplicate", mode: "duplicate", want: 20},
+		{name: "wrap", mode: "wrap", want: 60},
+		{name: "none", mode: "none", want: 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			got := convolveSampleRGBA(src, -0.5, 0, tc.mode)
+			if got[0] != float64(tc.want) {
+				t.Fatalf("sample red = %v, want %d", got[0], tc.want)
+			}
+		})
 	}
 }
