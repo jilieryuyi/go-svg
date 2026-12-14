@@ -49,6 +49,10 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 5. Improve text layout and deterministic glyph-outline rendering.
 6. Expand fuzz targets, golden-image fixtures, and benchmarks.
 
+## SVG markers
+
+Local `marker-start`, `marker-mid`, and `marker-end` references are rendered for supported path-based geometry. Marker orientation supports fixed SVG angles (`deg`, `grad`, `rad`, and `turn`), `auto` tangent alignment, and `auto-start-reverse`; automatic orientation uses command-vertex tangents, including curve endpoints, joins, closed subpaths, and zero-length segments. Marker placement supports the default `strokeWidth` units and `userSpaceOnUse`, `markerWidth`/`markerHeight`, `refX`/`refY` including percentage and SVG 2 positional keywords, marker `viewBox` and `preserveAspectRatio`, viewport clipping, opacity, and `context-fill`/`context-stroke` paint. Markers attached to `vector-effect="non-scaling-stroke"` geometry are placed in host coordinates so their size and orientation do not inherit the element's scale or shear.
+
 ## SVG masks
 
 Basic local SVG masks are rendered in isolated intermediate surfaces and support `mask-type="alpha"` and `mask-type="luminance"` (luminance is the default), `maskUnits` and `maskContentUnits` in `userSpaceOnUse` or `objectBoundingBox`, target and mask-content transforms, bounded default/explicit mask regions, opacity, and composition with `clipPath`. Mask reference cycles terminate safely. Mask layers share the renderer temporary-surface pixel budget; unsupported mask coordinate units and invalid mask references return explicit errors.
