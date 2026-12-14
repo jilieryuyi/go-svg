@@ -542,7 +542,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	if cache.buildingDefinitions == nil {
 		cache.buildingDefinitions = make(map[string]bool)
 	}
-	if cache.buildingDefinitions[p.definitionID] {
+	// Cycle detection alone does not bound an acyclic chain in which each
+	// Pattern references a different nested Pattern. Apply the same document
+	// reference-depth limit to the active paint-server build stack.
+	if cache.buildingDefinitions[p.definitionID] || len(cache.buildingDefinitions) >= maxSVGReferenceDepth {
 		return nil
 	}
 	cache.buildingDefinitions[p.definitionID] = true
