@@ -6,8 +6,10 @@ func TestSelfContainedPatternDoesNotRequireHrefResolution(t *testing.T) {
 	tests := []struct {
 		name string
 		href string
+		extra string
 	}{
 		{name: "missing local target", href: "#missing"},
+		{name: "wrong element type", href: "#shape", extra: `<rect id="shape" width="1" height="1"/>`},
 		{name: "external target", href: "https://example.invalid/pattern.svg#base"},
 	}
 
@@ -16,6 +18,7 @@ func TestSelfContainedPatternDoesNotRequireHrefResolution(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg"
 				width="4" height="4" viewBox="0 0 4 4">
 				<defs>
+					` + tt.extra + `
 					<pattern id="self" href="` + tt.href + `"
 						x="0" y="0" width="4" height="4"
 						patternUnits="userSpaceOnUse"
