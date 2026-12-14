@@ -232,3 +232,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_composed_affine_nested_svg_alpha_integration_test.go` as the alpha-channel counterpart to the composed-affine BackgroundImage integration fixture.
 - The test uses the same rotation/shear/translation matrix and explicit 2x2 backdrop region. It checks that the half-alpha prior sibling masks the target only at an interior sample, while samples inside the viewport but outside the explicit region remain transparent to BackgroundAlpha.
 - Both composed-affine integration tests are authored and committed. Runtime execution and reference-renderer comparison are still required.
+
+
+### Sequential filtered-sibling backdrop snapshot regression (2026-12-15)
+
+- Added `background_sequential_filtered_siblings_snapshot_test.go` with two adjacent filtered siblings in one active `enable-background:new` scope.
+- The first filter consumes the original half-alpha backdrop. Its final composited contribution must then be visible to the second sibling's `BackgroundAlpha` lookup. The expected final alpha (~220) distinguishes a refreshed painter-order snapshot from incorrectly reusing the earlier ~128-alpha backdrop.
+- This covers snapshot progression between separate filter invocations. It does not yet exercise recursive Filter evaluation through `feImage`; that remains a separate nested-call case. Runtime execution and reference-renderer comparison remain pending.
