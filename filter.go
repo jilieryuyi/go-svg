@@ -497,11 +497,19 @@ func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py flo
 }
 
 func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY float64)(image.Rectangle,error){
+ if n == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a target node") }
+ if filter == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a filter node") }
+ units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
+ // Validate explicit values before geometry can short-circuit an empty target.
+ for _, key := range []string{"x","y","width","height"} {
+  raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{continue}
+  if strings.HasSuffix(raw,"%") { raw=strings.TrimSpace(strings.TrimSuffix(raw,"%"));if raw=="" { return image.Rectangle{},fmt.Errorf("invalid SVG filter number %q",filter.attrs[key]) } }
+  if _,err:=parseFilterNumber(raw,0);err!=nil{return image.Rectangle{},err}
+ }
  bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return image.Rectangle{},err}
  if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
  target:=identity()
  if n.name != "svg" { target,err=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
- units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
  base,composeErr:=multiplyFiniteMatrices(m,target);if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
  if units=="objectBoundingBox"{base,composeErr=multiplyFiniteMatrices(base,matrix{a:width,d:height,e:bounds.minX,f:bounds.minY});if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}}
