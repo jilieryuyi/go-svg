@@ -625,3 +625,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternOpacityComposesWithMarkerOpacity` in `pattern_marker_opacity_test.go`.
 - A marker child is painted by a Pattern with opacity 0.5, and the containing Marker also has opacity 0.5.
 - The pixel assertion expects red output with alpha near 64, checking multiplicative composition across the completed Pattern sample and Marker layer. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
+
+
+### Pattern paint in marker coordinate systems (2026-12-14)
+
+- Added `TestPatternPaintUsesMarkerUnitsStrokeWidthScale` in `pattern_marker_units_test.go`.
+- The fixture compares the full raster for a `markerUnits="strokeWidth"` marker (host stroke width 2) with an equivalent `markerUnits="userSpaceOnUse"` marker whose marker geometry and user-space Pattern tile dimensions are doubled. The comparison is intended to detect a mismatch where marker geometry scales but Pattern sampling does not.
+- This extends the marker integration inventory alongside marker viewBox mapping, transformed marker placement, context-fill/context-stroke, href-derived Pattern content, and marker opacity composition. The test is committed but not executed; it does not yet establish SVG 2 conformance or independent-renderer parity.
