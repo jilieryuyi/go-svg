@@ -69,6 +69,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | Rotated nested SVG boundary integration | `background_rotated_nested_svg_fractional_region_integration_test.go` | End-to-end nested SVG viewport and quarter-turn transform exercise fractional explicit-region edges through BackgroundAlpha compositing; runtime execution and independent-renderer parity pending. |
 | Sheared nested SVG boundary integration | `background_sheared_nested_svg_fractional_region_integration_test.go` | End-to-end nested SVG viewport and shear transform exercise fractional explicit-region edges through BackgroundAlpha compositing; runtime execution and independent-renderer parity pending. |
 | Composed-affine nested SVG boundary integration | `background_composed_affine_nested_svg_fractional_region_boundary_test.go` | Paired end-to-end fixtures combine rotation, shear, and translation; one checks BackgroundAlpha edge membership and the other checks that BackgroundAlpha and BackgroundImage share identical fractional-region edges; runtime execution and independent-renderer parity pending. |
+| BackgroundAlpha region plus post-filter clip | `background_alpha_filter_clip_region_composition_test.go` | SVG-level fixture separates the explicit backdrop-input region from final clip coverage and checks the earlier sibling backdrop in all excluded areas; runtime execution pending. |
 | Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
 | Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
@@ -89,3 +90,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Extended `background_composed_affine_nested_svg_fractional_region_boundary_test.go` with `TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges`.
 - The same composed affine transform and fractional explicit region now drive one Filter graph that consumes `BackgroundAlpha` and `BackgroundImage` consecutively. Pixel assertions distinguish the translucent-black multiply result inside the region from the unchanged half-alpha red sibling at the exclusive right and bottom edges.
 - This is source-level evidence that both background inputs use the same region membership contract. Runtime execution and independent-renderer parity remain pending.
+
+
+### BackgroundAlpha region and post-filter clip composition (2026-12-15)
+
+- Added `background_alpha_filter_clip_region_composition_test.go` with `TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently`.
+- The filtered sibling reads `BackgroundAlpha` from an explicit 4x4 backdrop region while a separate clip path restricts the final filtered output to a 2x4 strip. Samples cover the intersection, each independently excluded area, and the area outside both.
+- The expected pixels distinguish the combined filtered contribution from the unchanged prior half-alpha red sibling. This is a source-level SVG integration fixture; runtime execution and independent-renderer parity remain pending.
