@@ -529,3 +529,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Refined Pattern inline CSS transform priority parsing to accept whitespace between `!` and `important`, plus case-insensitive priority spelling. Expanded the full-raster regression to cover `!important`, `! IMPORTANT`, and mixed-case/whitespace variants. Runtime execution and independent-renderer comparison remain pending.
+
+
+- Added a full-raster regression for inline `transform:none ! IMPORTANT` overriding a non-identity Pattern `patternTransform` presentation attribute. This covers priority normalization on the `none` keyword path, not only function-list parsing; execution remains pending.
