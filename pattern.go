@@ -24,6 +24,8 @@ const (
 type patternContextKey struct {
 	definitionID string
 	values [16]uint64
+	background *backgroundContext
+	backgroundGeneration uint64
 }
 
 func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
@@ -40,6 +42,10 @@ func newPatternContextKey(definitionID string, bounds floatBounds, target matrix
 		budget.viewportWidth, budget.viewportHeight, scaleX, scaleY,
 	}
 	key := patternContextKey{definitionID: definitionID}
+	if frame := activeBackgroundFrame(budget); frame != nil {
+		key.background = frame
+		key.backgroundGeneration = frame.generation
+	}
 	for i, value := range values {
 		if !finiteMatrixValue(value) {
 			return patternContextKey{}, false
