@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"testing"
 )
@@ -113,6 +114,28 @@ func TestParseCSSPatternTransformSupportsCSSMatrix(t *testing.T) {
 	want := matrix{a: 1, d: 1, e: 4, f: 5}
 	if got != want {
 		t.Fatalf("matrix transform mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformAxisFunctionsAndSkewMatrix(t *testing.T) {
+	got, err := parseCSSPatternTransform("translateX(4px) translateY(5px) skew(10deg, 20deg)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{
+		a: 1,
+		b: math.Tan(20 * math.Pi / 180),
+		c: math.Tan(10 * math.Pi / 180),
+		d: 1,
+		e: 4,
+		f: 5,
+	}
+	if math.Abs(got.a-want.a) > 1e-12 || math.Abs(got.b-want.b) > 1e-12 ||
+		math.Abs(got.c-want.c) > 1e-12 || math.Abs(got.d-want.d) > 1e-12 ||
+		math.Abs(got.e-want.e) > 1e-12 || math.Abs(got.f-want.f) > 1e-12 {
+		t.Fatalf("CSS axis/skew matrix mismatch: got %#v, want %#v", got, want)
 	}
 }
 
