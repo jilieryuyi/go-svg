@@ -1446,6 +1446,13 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
 	raw:=strings.TrimSpace(node.attrs["kernelMatrix"]);if raw==""{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")}
+	// A comma separates non-empty number groups. Do not let Fields hide
+	// leading, trailing, or repeated commas in an otherwise valid kernel.
+	for _, group := range strings.Split(raw, ",") {
+		if strings.TrimSpace(group) == "" {
+			return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
+		}
+	}
 	fields:=strings.Fields(strings.ReplaceAll(raw,","," "));if len(fields)!=columns*rows{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values",columns*rows)}
 	kernel:=make([]float64,len(fields));sum:=0.0
 	for i,field:=range fields{kernel[i],err=parseFilterNumber(field,0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if math.Abs(kernel[i])>16{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")};sum+=kernel[i]}

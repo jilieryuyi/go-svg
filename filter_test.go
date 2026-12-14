@@ -3101,3 +3101,38 @@ func TestParseComponentTransferAcceptsCommaWhitespaceTableValues(t *testing.T) {
 		})
 	}
 }
+
+func TestParseConvolveMatrixRejectsMalformedCommaSeparatedKernelValues(t *testing.T) {
+	for _, raw := range []string{
+		",1 0 0 1",
+		"1 0 0 1,",
+		"1,,0 0 1",
+		"1, ,0 1",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": "2", "kernelMatrix": raw,
+			}}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+				t.Fatalf("kernelMatrix %q should be rejected", raw)
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixAcceptsCommaWhitespaceKernelValues(t *testing.T) {
+	for _, raw := range []string{"1,0,0,1", "1, 0, 0, 1", "1 ,0 , 0,1", "1  0, 0 1"} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": "2", "kernelMatrix": raw,
+			}}
+			kernel, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node)
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if !reflect.DeepEqual(kernel, []float64{1, 0, 0, 1}) {
+				t.Fatalf("kernel = %v, want [1 0 0 1]", kernel)
+			}
+		})
+	}
+}
