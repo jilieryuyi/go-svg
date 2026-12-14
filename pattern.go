@@ -12,8 +12,37 @@ type svgPattern struct {
 	x, y, width, height float64
 	scaleX, scaleY       float64
 	units                string
+	contentUnits         string
 	transform            matrix
 	tile                 *image.RGBA
+}
+
+// contentTransformForTarget maps pattern child coordinates into output space.
+// Tile placement (patternUnits and patternTransform) is deliberately handled
+// by sampleWithBounds and is not folded into this content-coordinate mapping.
+func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix) (matrix, bool) {
+	if p == nil || !target.finite() {
+		return matrix{}, false
+	}
+	switch p.contentUnits {
+	case "userSpaceOnUse":
+		return target, true
+	case "objectBoundingBox":
+		if !bounds.usable() {
+			return matrix{}, false
+		}
+		objectBox := matrix{
+			a: bounds.width(), d: bounds.height(),
+			e: bounds.minX, f: bounds.minY,
+		}
+		mapped, err := multiplyFiniteMatrices(target, objectBox)
+		if err != nil {
+			return matrix{}, false
+		}
+		return mapped, true
+	default:
+		return matrix{}, false
+	}
 }
 
 func parsePatternCoordinate(raw string, fallback float64, units string) float64 {
@@ -355,7 +384,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if err != nil {
 		return nil, nil
 	}
-	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, units: units, transform: identity(), tile: tile}
+	p := &svgPattern{x: x, y: y, width: w, height: h, scaleX: float64(pw) / w, scaleY: float64(ph) / h, units: units, contentUnits: contentUnits, transform: identity(), tile: tile}
 	if raw := node.attrs["patternTransform"]; raw != "" {
 		m, err := parseTransformList(raw)
 		if err != nil {
