@@ -101,9 +101,9 @@ func TestConvolveSampleRGBAInterpolatesWithEdgeModes(t *testing.T) {
 		mode string
 		want uint8
 	}{
-		{name: "duplicate", mode: "duplicate", want: 20},
-		{name: "wrap", mode: "wrap", want: 60},
-		{name: "none", mode: "none", want: 10},
+		{mode: "duplicate", want: 20},
+		{mode: "wrap", want: 60},
+		{mode: "none", want: 10},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
