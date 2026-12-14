@@ -177,16 +177,9 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_active_scope_selection_test.go` with `TestActiveBackgroundFrameUsesNearestNewScope` and `TestUnavailableNearestBackgroundScopeDoesNotFallThrough`. The tests also pin that an intervening `accumulate` frame shares the outer new scope and that an available nested new scope takes precedence.
 - This follows SVG 1.1 §15.6: select the nearest ancestor whose computed `enable-background` value is `new`; incomplete or zero-sized region parameters disable background processing. Source committed; Go execution and independent-renderer comparison remain pending.
 
-### Nested seeding respects a disabled nearest ancestor (2026-12-15)
+### Nested seeding crosses an unavailable intermediate scope (2026-12-15)
 
 - Corrected the distinction between filter-input lookup and paint accumulation. An unavailable nearest `new` scope makes BackgroundImage/BackgroundAlpha resolve to transparent black, but its children are painted as if that scope used `accumulate`; therefore an available outer backdrop remains the destination for their rendered contribution.
 - Updated `seedCurrentBackgroundScope` to inherit from the nearest available outer `new` buffer when an enabled inner `new` scope is nested beneath an unavailable intermediate scope.
 - Updated `background_nested_disabled_ancestor_seed_test.go` to verify that an opaque outer pixel seeds the inner scope across the unavailable intermediate scope, with temporary-pixel reservation released afterward.
 - This behavior follows SVG 1.1 §15.6's separate rules for BackgroundImage/BackgroundAlpha availability and the `accumulate` behavior when a `new` region is incomplete or has zero width/height. Source-level only; Go execution and independent-renderer comparison remain pending.
-
-### Consistent disabled-scope propagation across backdrop lifecycle (2026-12-15)
-
-- Centralized nearest `enable-background="new"` lookup in `nearestBackgroundNewFrame`; the helper returns the nearest frame without silently skipping it based on availability.
-- Applied the same boundary to filter input selection, nested scope seeding, lazy backdrop-surface allocation, child backdrop publication, and transactional child capture. An unavailable nearest `new` frame now blocks all fallback to more distant outer surfaces across the complete capture lifecycle.
-- Added `background_disabled_scope_propagation_test.go`: `TestEnsureBackgroundSurfaceDoesNotAllocateOuterPastDisabledNearest` verifies no outer allocation or pixel reservation, and `TestAccumulateBackgroundSurfaceDoesNotPublishPastDisabledNearest` verifies child pixels do not leak into an outer buffer.
-- Together with `background_nested_disabled_ancestor_seed_test.go`, these tests cover the distinct read, seed, allocate, publish, and capture paths. Source-level only; focused Go execution, full suite, and independent-renderer comparison remain pending.
