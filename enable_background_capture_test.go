@@ -147,6 +147,13 @@ func TestInvalidNewScopeKeepsDirectChildInOwnCanvas(t *testing.T) {
 	if err := renderBackgroundCaptureTestNode(t, dst, budget, child); err != nil {
 		t.Fatalf("render child under invalid new scope: %v", err)
 	}
+	invalidCanvas := budget.background.surface
+	if invalidCanvas == nil {
+		t.Fatal("invalid new scope did not retain its own capture canvas")
+	}
+	if got := invalidCanvas.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("zero-width scope canvas pixel = %#v, want transparent due to empty region", got)
+	}
 	if outer.surface != nil {
 		t.Fatal("direct child under invalid new scope unexpectedly allocated the outer backdrop")
 	}
