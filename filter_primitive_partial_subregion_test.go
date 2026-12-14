@@ -16,7 +16,7 @@ func TestFilterPrimitiveDefaultBoundsMapsRotatedInputCorners(t *testing.T) {
 	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
 	got, err := filterPrimitiveDefaultBounds(image.Rect(70, 10, 90, 30), transform)
 	if err != nil { t.Fatal(err) }
-	want := floatBounds{minX: -30, minY: -30, maxX: -10, maxY: -10, valid: true}
+	want := floatBounds{minX: 10, minY: 10, maxX: 30, maxY: 30, valid: true}
 	if got != want { t.Fatalf("rotated default bounds = %#v, want %#v", got, want) }
 }
 

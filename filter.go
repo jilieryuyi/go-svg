@@ -1050,16 +1050,25 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	// primitive coordinate system. The input rectangle is device-space; map
 	// its four corners through the inverse target/viewport (and optional
 	// objectBoundingBox) transform before applying per-component defaults.
-	defaultBounds, inverseErr := filterPrimitiveDefaultBounds(defaultRegion.Intersect(filterRegion), base)
-	if inverseErr != nil {
-		return image.Rectangle{}, inverseErr
+	var defaultBounds floatBounds
+	needsInputDefaults := false
+	for _, key := range []string{"x", "y", "width", "height"} {
+		if strings.TrimSpace(primitive.attrs[key]) == "" {
+			needsInputDefaults = true
+			break
+		}
 	}
+	if needsInputDefaults {
+		var inverseErr error
+		defaultBounds, inverseErr = filterPrimitiveDefaultBounds(defaultRegion.Intersect(filterRegion), base)
+		if inverseErr != nil {
+			return image.Rectangle{}, inverseErr
+		}
+	}
+	// base includes the target object-box mapping for objectBoundingBox, so
+	// these inverse-mapped defaults are normalized coordinates in that mode.
 	xFallback, yFallback := defaultBounds.minX, defaultBounds.minY
 	wFallback, hFallback := defaultBounds.maxX-defaultBounds.minX, defaultBounds.maxY-defaultBounds.minY
-	if units == "objectBoundingBox" && defaultBounds.valid {
-		// base already includes the target's object-box mapping, so these
-		// values are normalized objectBoundingBox coordinates.
-	}
 	x, e := value("x", xFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
 	y, e := value("y", yFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
 	w, e := value("width", wFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
