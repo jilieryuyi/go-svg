@@ -74,8 +74,15 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				// not the final vertex of every subpath.
 				if pi==len(paths)-1 { indices=append(indices,len(points)-1) }
 			default:
-				for i:=1;i<len(points)-1;i++ { indices=append(indices,i) }
-				if pi<len(closed) && closed[pi] && len(points)>2 { indices=append(indices,0) }
+				// marker-mid applies to every vertex except the first and last
+				// vertices of the complete path data. Subpath boundaries inside
+				// the path are ordinary mid vertices, including both ends of a
+				// closed intermediate subpath.
+				for i:=range points {
+					if pi==0 && i==0 { continue }
+					if pi==len(paths)-1 && i==len(points)-1 { continue }
+					indices=append(indices,i)
+				}
 			}
 			for _,index:=range indices {
 				var in,out []pathPoint;if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]};angle:=markerOrientation(orient,points,in,out,index,pi<len(closed)&&closed[pi],spec.position)
