@@ -117,8 +117,7 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 
 - Evaluate remaining filter primitive semantics and edge cases against specification-derived fixtures.
 - Continue the bounded SVG 1.1 `enable-background` / `BackgroundImage` / `BackgroundAlpha` acceptance track in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; source-level coverage now includes fractional horizontal and vertical region pixel-center boundaries, while independent-renderer parity and local runtime validation remain open.
-- Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.
-- Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.
+- Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.- Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.
 - Keep embedded raster decoding and all intermediate surfaces under explicit byte, pixel, dimension, and reference-depth budgets.
 - Continue to reject external resource loading unless a separately designed, bounded, opt-in resource model is introduced.
 
@@ -238,7 +237,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 - Added `TestPatternHrefThreeNodeCycleFailsClosedAndAllowsIndependentPattern`: exercises a three-definition `a → b → c → a` href cycle, including drawable children on the referencing node, and asserts that the cyclic paint server remains transparent. The same render includes an unrelated valid Pattern and verifies that cycle rejection does not poison subsequent Pattern rendering. The regression is committed directly on `main`; local Go execution remains pending.
 
-
 - Added `TestPatternHrefReferenceDepthAcceptsLimitAndRejectsLimitPlusOne`: directly exercises Pattern href resolution at exactly `maxSVGReferenceDepth` and one node beyond it. The over-depth case also verifies deferred visiting-set cleanup and confirms an unrelated Pattern remains resolvable after rejection. This pins down the accepted boundary and failure recovery without relying on raster output. The regression is committed directly on `main`; local Go execution remains pending.
 
 
@@ -357,8 +355,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Rotated mixed-coordinate Pattern regression: added `TestMixedUnitPatternWithObjectBoundingBoxTilesRespectsRotatedTarget` for `patternUnits="objectBoundingBox"` combined with `patternContentUnits="userSpaceOnUse"`. The test verifies that tile placement and user-space tile content remain aligned to the target-local X axis after a 90-degree target rotation, preserving both painted regions and transparent tile gaps. The regression is committed directly to `main`; execute it with the required Go 1.27 toolchain before treating the scenario as runtime-verified.
 - Contextual Pattern opacity regression: added `TestContextualPatternOpacityComposesWithChildOpacityOnce` for a mixed-coordinate paint server. It verifies that child opacity is applied during tile construction, Pattern-level opacity is applied once to the completed paint server, the resulting alpha is approximately 25%, and transparent tile regions remain transparent. The test is committed to `main`; execute it with the required Go toolchain before marking it runtime-verified.
 - Contextual Pattern group-opacity regression: added `TestContextualPatternOpacityAppliesAfterChildCompositing`. Two opaque overlapping children must first composite into the tile; Pattern opacity is then applied once to that completed result (expected overlap alpha ~50%, not per-child accumulated opacity). Committed to `main`; runtime execution remains pending.
-- Contextual Pattern + nested Group opacity regression: added `TestContextualPatternAndNestedGroupOpacityComposeOnce`. Overlapping opaque children are composited within a 50%-opacity Group, then the completed contextual Pattern receives its own 50% opacity; the overlap should retain the later child's color and end near 25% alpha. Runtime verification is pending.
-- Pattern + Gradient opacity regression: added `TestPatternOpacityComposesWithGradientStopOpacity`. A Gradient with 50% stop opacity is painted inside a 50%-opacity Pattern; the sampled red result should retain approximately 25% alpha. This covers paint-server opacity composition beyond solid Pattern children. Runtime verification remains pending.
+- Contextual Pattern + nested Group opacity regression: added `TestContextualPatternAndNestedGroupOpacityComposeOnce`. Overlapping opaque children are composited within a 50%-opacity Group, then the completed contextual Pattern receives its own 50% opacity; the overlap should retain the later child's color and end near 25% alpha. Runtime verification is pending.- Pattern + Gradient opacity regression: added `TestPatternOpacityComposesWithGradientStopOpacity`. A Gradient with 50% stop opacity is painted inside a 50%-opacity Pattern; the sampled red result should retain approximately 25% alpha. This covers paint-server opacity composition beyond solid Pattern children. Runtime verification remains pending.
 - Nested contextual Pattern opacity regression: added `TestNestedContextualPatternOpacityComposesAtEachLevel`. Both inner and outer paint servers use mixed coordinate modes and 50% opacity; the inner result is composited into the outer tile before outer opacity is applied, targeting approximately 25% final alpha. Runtime verification remains pending.
 
 
@@ -476,7 +473,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternPaintServerCanBeUsedForStroke` to verify Pattern paint-server integration with stroke painting, including transparent repeated tile gaps and stroke bounds. Execution and independent renderer validation remain pending.
 
 - Added `TestPatternStrokeComposesWithDashArrayAndOpacity` to cover Pattern-backed strokes combined with dash segmentation and stroke opacity. Runtime and independent-renderer validation remain pending.
-
 
 - Added `TestPatternStrokePreservesNonScalingStrokeGeometry` in `pattern_stroke_vector_effect_test.go`. This checks Pattern paint on a transformed `non-scaling-stroke` path, including the expected host-space stroke width. Runtime execution and independent-renderer comparison remain pending.
 
@@ -596,3 +592,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - C3 nested viewport dual-Background cache failure/retry: added `background_nested_viewport_dual_background_pattern_cache_budget_failure_retry_test.go`, adapting the established deterministic temporary-pixel pressure fixture to a transformed nested SVG with `enable-background="new"`. Its Filter consumes both `BackgroundImage` and `BackgroundAlpha`; repeated forced allocation failures assert destination atomicity, preservation of the caller backdrop and Background context, retention/identity of completed contextual Pattern tiles, and scope-stack unwind. After pressure release, the same graph must render successfully and cache close must release all reservations. Runtime Go validation remains pending; the synthetic budget baseline accounts for SourceGraphic and both background snapshots.
 - This closes the current source-level implementation slice for nested viewport dual-input failure/retry. Next: inspect the new fixture's exact allocation path against Filter and nested viewport scope implementation, run focused tests plus `go test ./...` and `go vet ./...` when a local Go checkout is available, then continue any gaps exposed by execution. Do not claim acceptance based on source-only coverage.
+
+- Budget-accounting clarification for the nested dual-input retry fixture: `BackgroundImage` borrows the immutable active Background surface and does not allocate a second image; `BackgroundAlpha` materializes one budgeted alpha-only surface. The deterministic three-canvas allowance is for SourceGraphic, the nested `enable-background:new` scope surface, and BackgroundAlpha. The regression comment and roadmap now describe these ownership boundaries explicitly.
