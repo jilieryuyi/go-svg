@@ -60,7 +60,7 @@ Circle, ellipse, round-cap, and round-join outlines choose their polygon segment
 
 ### Exact geometry bounds
 
-The renderer has a `floatBounds` value for finite, unrounded geometry extents, distinct from integer `image.Rectangle` raster regions. It tracks empty geometry explicitly, rejects non-finite transformed corners in checked bound unions, and computes primitive/path bounds for clipping and masking contexts. The Pattern paint pipeline has not yet been migrated to consume these exact bounds: fill and stroke paint sampling still receive integer rectangles. That interface migration is the next step; do not enable mixed `patternContentUnits` until it is complete and fractional-target pixel fixtures pass.
+The renderer has a `floatBounds` value for finite, unrounded geometry extents, distinct from integer `image.Rectangle` raster regions. It tracks empty geometry explicitly, rejects non-finite transformed corners in checked bound unions, and computes primitive/path bounds for clipping and masking contexts. Fill and stroke paint sampling now receive exact local geometry bounds; rectangles and ellipses use analytic extents, polygons use their vertices, and paths use analytic curve/arc extrema from `exactPathBounds`. Gradient and Pattern object-bounding-box sampling consume these floating-point bounds, while compatibility wrappers retain the prior integer-rectangle sampling helpers for internal callers and tests. Mixed Pattern content rendering remains disabled until target-contextual content rasterization is implemented.
 
 
 ## Initial SVG filter pipeline
