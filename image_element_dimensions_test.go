@@ -1,3 +1,10 @@
+package svg2image
+
+import (
+	"image"
+	"strings"
+	"testing"
+)
 
 
 func TestDrawSVGImageZeroDimensionsSkipImageDecoding(t *testing.T) {
