@@ -977,3 +977,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added an end-to-end named-result filter chain regression: a small `feFlood` result is offset into a primitive whose explicit x is combined with inherited y/width/height defaults; the rendered output is checked pixel-by-pixel for exact clipping.
 
 - Fixed default input-subregion union for two-input filter primitives: when `in` is omitted and `in2` is named, the implicit current result is now included alongside the second input. Added focused coverage for `feBlend`, `feComposite`, and `feDisplacementMap`, including clipping to the filter region.
+
+- Added an end-to-end pixel regression for `feBlend` with omitted `in` and named `in2`: the current result and second input occupy disjoint regions, and both must survive the primitive's default subregion union while pixels outside the union remain transparent.
