@@ -436,3 +436,32 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestSharedPatternDefinitionSeparatesSameBoundsAcrossCTMs` in `pattern_shared_definition_same_bounds_different_ctm_test.go`.
 - Two identical 8×4 local target boxes share a `userSpaceOnUse` tile / `objectBoundingBox` content Pattern. One target uses the identity CTM and the other a translated parent CTM. Pixel assertions check that the 25%-width content bands and transparent gaps are preserved at both translated positions, and that the space between targets stays transparent.
 - This complements cache-key tests for affine transforms with visible-output coverage for a shared definition under distinct CTMs. Go test execution and independent renderer comparison remain pending; Pattern acceptance remains open.
+
+
+### SVG 2 source-review correction — inline CSS transform support (2026-12-14)
+
+The earlier first-pass item describing the absence of inline `style` transform handling is superseded by the later implementation recorded under “CSS transform property precedence follow-up” and “Bounded CSS 2D transform parser” above. Current `buildPatternTile` behavior is:
+
+- Read the presentation attribute `patternTransform` by default.
+- If the Pattern's inline `style` contains a `transform` declaration, parse that value with `parseCSSPatternTransform` and let it override the presentation attribute.
+- Treat inline `transform:none` as the identity transform.
+- Keep the CSS transform subset bounded; this is not a full CSS cascade implementation.
+
+The remaining CSS gap is specifically stylesheet selectors, external stylesheets, full computed-style inheritance/cascade, and reference-box-dependent CSS transform behavior such as `transform-origin` / `transform-box`. The previous first-pass statement that inline `style` is not read must not be used as a description of current `main`.
+
+### SVG 2 clause review — clarified implementation boundaries (2026-12-14)
+
+The current source review confirms these distinctions:
+
+| SVG 2 requirement / rule | Current implementation boundary |
+|---|---|
+| `x`, `y`, `width`, `height` are geometry attributes, not presentation attributes | Read from Pattern attributes; they are not taken from inline CSS declarations. |
+| `patternUnits` initial value is `objectBoundingBox`; `patternContentUnits` initial value is `userSpaceOnUse` | Defaults are applied during Pattern construction. |
+| A Pattern `viewBox` supersedes `patternContentUnits` | ViewBox content mapping is selected instead of the content-unit mapping. |
+| `patternTransform` is a presentation attribute mapped to CSS `transform`; the transform is post-multiplied after implicit object-box conversion | SVG transform attribute path and supported inline CSS `transform` declaration are composed in the Pattern sampling path. The CSS parser is intentionally a bounded 2D subset. |
+| `href` template copies only the Pattern geometry and coordinate-system attribute allowlist | Local fragment references and indirect local chains are supported; external resource URLs remain intentionally rejected. |
+| Pattern contents use a new coordinate system; without `viewBox`, the content origin is tied to the tile origin | Contextual content mapping and tile-local pixel mapping are implemented separately; representative cases still require reference-renderer comparison. |
+| Default Pattern overflow is hidden | Tile raster bounds clip content. `overflow:visible` is not claimed as supported. |
+| Pattern template content replaces descriptive-only host content | `hasPatternContentChildren` selects inherited content when the host has no non-descriptive children. |
+
+This is a source-level traceability update, not a claim of complete SVG 2 conformance. In particular, SVG animation of Pattern attributes, external template resources, full CSS cascade, and all legal SVG child-element behavior are not established by this matrix. Runtime execution and independent renderer comparison remain acceptance gates.
