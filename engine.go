@@ -54,6 +54,24 @@ type enableBackground struct {
 // parseEnableBackground parses the SVG 1.1 value grammar. The property is
 // non-inherited; the explicit "inherit" keyword is retained for the caller
 // to resolve against the parent computed value.
+// computedEnableBackground resolves the non-inherited SVG 1.1 property.
+// An absent declaration uses the initial value (accumulate); only an explicit
+// inherit keyword copies the parent's computed value.
+func computedEnableBackground(n *svgNode, parent enableBackground) (enableBackground, error) {
+	raw, declared := styleProperty(n, "enable-background")
+	if !declared {
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}, nil
+	}
+	value, err := parseEnableBackground(raw)
+	if err != nil {
+		return enableBackground{}, err
+	}
+	if value.mode == enableBackgroundInherit {
+		return parent, nil
+	}
+	return value, nil
+}
+
 func parseEnableBackground(raw string) (enableBackground, error) {
 	value := strings.TrimSpace(strings.ToLower(raw))
 	if value == "" || value == "accumulate" {
