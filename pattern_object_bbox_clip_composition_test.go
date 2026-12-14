@@ -23,13 +23,13 @@ func TestObjectBoundingBoxPatternAndClipPathShareTargetCoordinates(t *testing.T)
 	// The target-local Pattern has a four-pixel tile with two pixels of
 	// content. The object-bounding-box clip keeps only the first four
 	// target-local pixels, so the second tile and the clipped half do not leak.
-	for _, point := range [][2]int{{3, 3}, {7, 3}} {
+	for _, point := range [][2]int{{3, 3}} {
 		got := img.RGBAAt(point[0], point[1])
 		if got.R < 240 || got.A < 240 {
 			t.Errorf("expected Pattern content at (%d,%d), got %#v", point[0], point[1], got)
 		}
 	}
-	for _, point := range [][2]int{{5, 3}, {9, 3}, {11, 3}} {
+	for _, point := range [][2]int{{5, 3}, {7, 3}, {9, 3}, {11, 3}} {
 		got := img.RGBAAt(point[0], point[1])
 		if got.A != 0 {
 			t.Errorf("expected transparent Pattern gap or clipped exterior at (%d,%d), got %#v", point[0], point[1], got)
