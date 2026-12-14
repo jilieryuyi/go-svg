@@ -901,6 +901,7 @@ const maxFilterImagePixels = 16 << 20
 func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode) error {
 	visiting := make(map[string]bool)
 	visited := make(map[string]bool)
+	activeUse := make(map[string]bool)
 	var visitID func(string) error
 	var scan func(*svgNode) error
 	visitID = func(id string) error {
@@ -923,11 +924,20 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		case "defs", "metadata", "title", "desc":
 			return nil
 		}
-		if node.name == "feImage" {
+		if node.name == "feImage" || node.name == "use" {
 			href := strings.TrimSpace(node.attrs["href"])
 			if href == "" { href = strings.TrimSpace(node.attrs["xlink:href"]) }
 			if strings.HasPrefix(href, "#") && len(href) > 1 {
-				if err := visitID(strings.TrimPrefix(href, "#")); err != nil { return err }
+				id := strings.TrimPrefix(href, "#")
+				if node.name == "feImage" {
+					if err := visitID(id); err != nil { return err }
+				} else if target := ids[id]; target != nil && !activeUse[id] {
+					if len(activeUse) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+					activeUse[id] = true
+					err := scan(target)
+					delete(activeUse, id)
+					if err != nil { return err }
+				}
 			}
 		}
 		for _, child := range node.children {
