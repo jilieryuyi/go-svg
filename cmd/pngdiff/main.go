@@ -181,9 +181,9 @@ func run(args []string, stdout, stderr *os.File) int {
 			return 2
 		}
 	} else {
-		fmt.Fprintf(stdout, "status: %s\nsize: %dx%d\npixels: %d\nexact matches: %d\nwithin tolerance: %d\ndiffering pixels: %d\nalpha mismatches: %d\nmax channel error (RGBA): %d/%d/%d/%d\n",
+		fmt.Fprintf(stdout, "status: %s\nsize: %dx%d\npixels: %d\nexact matches: %d\nwithin tolerance: %d\ndiffering pixels: %d\nalpha mismatches: %d\ntolerance: %d\nmax channel error (RGBA): %d/%d/%d/%d\n",
 			result.Status, result.Width, result.Height, result.Pixels, result.ExactMatchPixels,
-			result.ToleratedPixels, result.DifferingPixels, result.AlphaMismatchPixels, result.MaxChannelError.Red,
+			result.ToleratedPixels, result.DifferingPixels, result.AlphaMismatchPixels, result.Tolerance, result.MaxChannelError.Red,
 			result.MaxChannelError.Green, result.MaxChannelError.Blue, result.MaxChannelError.Alpha)
 		if result.DimensionMismatch {
 			fmt.Fprintf(stdout, "reference size: %s\ncandidate size: %s\n", result.ReferenceSize, result.CandidateSize)
