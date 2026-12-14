@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"image"
 	"math"
 	"testing"
 )
@@ -75,5 +76,38 @@ func TestPatternContentTransformForTileRejectsInvalidContext(t *testing.T) {
 				t.Fatalf("contentTransformForTile = %#v, true; want false", got)
 			}
 		})
+	}
+}
+
+
+func TestPatternContentTransformForRasterAppliesDeviceOrigin(t *testing.T) {
+	pattern := &svgPattern{
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		x: 2, y: 3, scaleX: 8, scaleY: 4,
+	}
+	bounds := floatBounds{minX: 10, minY: 20, maxX: 14, maxY: 26, valid: true}
+	target := matrix{a: 2, b: .25, c: -.5, d: 3, e: 7, f: -9}
+	raster := image.Rect(37, 19, 90, 80)
+	got, ok := pattern.contentTransformForRaster(bounds, target, raster)
+	if !ok {
+		t.Fatal("valid offset raster transform rejected")
+	}
+	base, _ := pattern.contentTransformForTile(bounds, target)
+	for _, point := range [][2]float64{{0, 0}, {1, 1}, {0.25, 0.75}} {
+		x, y := base.point(point[0], point[1])
+		x += float64(raster.Min.X)
+		y += float64(raster.Min.Y)
+		gotX, gotY := got.point(point[0], point[1])
+		if math.Abs(gotX-x) > 1e-12 || math.Abs(gotY-y) > 1e-12 {
+			t.Errorf("mapped (%v,%v) = (%v,%v), want (%v,%v)", point[0], point[1], gotX, gotY, x, y)
+		}
+	}
+}
+
+func TestPatternContentTransformForRasterRejectsEmptyBounds(t *testing.T) {
+	pattern := &svgPattern{units: "userSpaceOnUse", contentUnits: "userSpaceOnUse", scaleX: 1, scaleY: 1}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 1, valid: true}
+	if got, ok := pattern.contentTransformForRaster(bounds, identity(), image.Rectangle{}); ok {
+		t.Fatalf("empty raster produced transform %#v", got)
 	}
 }
