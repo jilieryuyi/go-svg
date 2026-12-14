@@ -7,8 +7,8 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 	pattern := &svgPattern{
 		width:        4,
 		height:       4,
-		scaleX:       4,
-		scaleY:       4,
+		scaleX:       1,
+		scaleY:       1,
 		units:        "userSpaceOnUse",
 		contentUnits: "objectBoundingBox",
 		transform:    identity(),
