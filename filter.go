@@ -1613,6 +1613,16 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 	case "table", "discrete":
 		raw := strings.TrimSpace(node.attrs["tableValues"])
 		if raw == "" { return fn, fmt.Errorf("%s requires tableValues", fn.kind) }
+		// SVG number lists permit a comma separator, but not empty entries.
+		// Reject malformed comma placement before normalizing comma-wsp.
+		for i, r := range raw {
+			if r != ',' { continue }
+			left := strings.TrimSpace(raw[:i])
+			right := strings.TrimSpace(raw[i+1:])
+			if left == "" || right == "" || strings.Contains(left, ",") && strings.TrimSpace(left[strings.LastIndex(left, ",")+1:]) == "" {
+				return fn, fmt.Errorf("invalid %s tableValues list", fn.kind)
+			}
+		}
 		fields := strings.Fields(strings.ReplaceAll(raw, ",", " "))
 		if len(fields) == 0 || len(fields) > 256 { return fn, fmt.Errorf("invalid tableValues count") }
 		for _, field := range fields {

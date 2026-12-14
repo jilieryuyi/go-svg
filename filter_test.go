@@ -3026,3 +3026,27 @@ func TestSVGFilterImageRasterPreserveAspectRatioSliceAndNone(t *testing.T) {
 		})
 	}
 }
+
+func TestParseComponentTransferRejectsEmptyTableValueEntries(t *testing.T) {
+	for _, raw := range []string{",0 1", "0 1,", "0,,1", "0, ,1"} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feFuncR", attrs: map[string]string{"type": "table", "tableValues": raw}}
+			if _, err := parseComponentTransferFunction(node); err == nil {
+				t.Fatalf("tableValues %q should be rejected", raw)
+			}
+		})
+	}
+}
+
+func TestParseComponentTransferAcceptsCommaWhitespaceTableValues(t *testing.T) {
+	for _, raw := range []string{"0,1", "0, 1", "0 ,1", "0 , 1", "0  1"} {
+		t.Run(raw, func(t *testing.T) {
+			node := &svgNode{name: "feFuncR", attrs: map[string]string{"type": "table", "tableValues": raw}}
+			fn, err := parseComponentTransferFunction(node)
+			if err != nil { t.Fatalf("parseComponentTransferFunction() error = %v", err) }
+			if len(fn.values) != 2 || fn.values[0] != 0 || fn.values[1] != 1 {
+				t.Fatalf("parsed values = %v, want [0 1]", fn.values)
+			}
+		})
+	}
+}
