@@ -60,3 +60,24 @@ func TestParseDisplacementMapDefaultsChannelSelectorsToAlpha(t *testing.T) {
 		t.Fatalf("parsed displacement map = scale %v, channels (%d,%d); want scale 4 and alpha selectors", scale, xChannel, yChannel)
 	}
 }
+
+func TestDisplacementMapTreatsMissingMapPixelsAsTransparentBlack(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{G: 180, A: 255})
+	source.SetRGBA(1, 1, color.RGBA{R: 220, A: 255})
+
+	// The map only covers the top-left pixel. Outside these bounds its input
+	// is transparent black, so the default alpha selectors are both zero.
+	mapImage := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	mapImage.SetRGBA(0, 0, color.RGBA{A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 3)
+
+	// At (1,1), transparent-black map input displaces by (-1,-1), sampling
+	// the green source pixel at (0,0), rather than skipping the operation.
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{G: 180, A: 255}) {
+		t.Fatalf("pixel outside map bounds = %#v, want displaced source pixel from (0,0)", got)
+	}
+}
