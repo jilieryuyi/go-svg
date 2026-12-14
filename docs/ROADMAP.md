@@ -680,3 +680,10 @@ Ordered work:
 5. Fix only concrete defects revealed by code review, local execution, specification review, or reference-renderer comparison. Keep the GitHub Actions runner-allocation waiver unchanged.
 
 Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Layout remains gated until Pattern acceptance evidence is complete.
+
+
+### Pattern href negative-precedence regression expansion (2026-12-15)
+
+- Extended `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` to cover three non-empty unprefixed href failures while a valid `xlink:href` is available: missing local target, target of the wrong element type, and external URI.
+- The test checks the complete output surface remains transparent for each invalid-reference class, proving that an invalid authoritative `href` does not silently fall back to the legacy attribute.
+- This is regression-authored only; local Go execution and independent-renderer validation remain outstanding.
