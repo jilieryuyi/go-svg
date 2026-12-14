@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func markerOrientation(raw string, points []pathPoint, index int, closed bool, position int) float64 {
+func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathPoint,index int, closed bool, position int) float64 {
 	value:=strings.TrimSpace(raw)
 	if strings.EqualFold(value,"auto") || strings.EqualFold(value,"auto-start-reverse") {
 		prev,next:=-1,-1
@@ -19,6 +19,8 @@ func markerOrientation(raw string, points []pathPoint, index int, closed bool, p
 		hasIn,hasOut:=prev>=0,next>=0
 		if hasIn {inX=points[index].x-points[prev].x;inY=points[index].y-points[prev].y}
 		if hasOut {outX=points[next].x-points[index].x;outY=points[next].y-points[index].y}
+		if index<len(incoming) && incoming[index]!=(pathPoint{}) {inX,inY=incoming[index].x,incoming[index].y}
+		if index<len(outgoing) && outgoing[index]!=(pathPoint{}) {outX,outY=outgoing[index].x,outgoing[index].y}
 		if position==0 && hasOut {inX,inY=outX,outY;hasIn=true}
 		if position==2 && hasIn {outX,outY=inX,inY;hasOut=true}
 		if hasIn && hasOut {
@@ -42,7 +44,7 @@ func markerOrientation(raw string, points []pathPoint, index int, closed bool, p
 	return v
 }
 
-func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace(nodeProperty(node,spec.attr))
 		if raw=="" || strings.EqualFold(raw,"none") { continue }
@@ -70,7 +72,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				if pi<len(closed) && closed[pi] && len(points)>2 { indices=append(indices,0) }
 			}
 			for _,index:=range indices {
-				angle:=markerOrientation(orient,points,index,pi<len(closed)&&closed[pi],spec.position)
+				var in,out []pathPoint;if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]};angle:=markerOrientation(orient,points,in,out,index,pi<len(closed)&&closed[pi],spec.position)
 				rad:=angle*math.Pi/180
 				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale}).mul(matrix{a:1,d:1,e:-refX,f:-refY})
 				viewportWorld,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
