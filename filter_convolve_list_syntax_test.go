@@ -55,3 +55,45 @@ func TestParseConvolveMatrixRejectsMalformedCommaLists(t *testing.T) {
 		})
 	}
 }
+
+func TestParseConvolveMatrixAcceptsAdjacentSignedKernelNumbers(t *testing.T) {
+	tests := []struct {
+		name   string
+		kernel string
+		want   []float64
+	}{
+		{name: "adjacent negative", kernel: "1-1", want: []float64{1, -1}},
+		{name: "adjacent positive", kernel: "1+1", want: []float64{1, 1}},
+		{name: "exponent sign then adjacent negative", kernel: "1e-2-3", want: []float64{0.01, -3}},
+		{name: "comma and adjacent sign", kernel: "1,-1", want: []float64{1, -1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": "2 1", "kernelMatrix": tc.kernel,
+			}}
+			got, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node)
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			for i, want := range tc.want {
+				if got[i] != want {
+					t.Errorf("kernel[%d] = %v, want %v", i, got[i], want)
+				}
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixRejectsKernelWithoutValidSeparators(t *testing.T) {
+	for _, kernel := range []string{"1.2.3", "1x2", "1,,2", "1, ,2", "1,2,"} {
+		t.Run(kernel, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": "2 1", "kernelMatrix": kernel,
+			}}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+				t.Fatalf("parseConvolveMatrix(kernelMatrix=%q) accepted malformed list", kernel)
+			}
+		})
+	}
+}
