@@ -781,3 +781,10 @@ Current status: source and regression inventory are available remotely; local Go
 - Added `TestPatternHrefMultiLevelViewBoxOverridesInheritedContentUnits` to cover attributes supplied by different template levels: the base contributes `patternContentUnits="objectBoundingBox"`, the middle contributes `viewBox`, and the leaf inherits both.
 - Pixel expectations distinguish viewBox coordinates from object-bounding-box scaling: the inherited child remains one user unit wide within each tile. SVG 2 specifies that `patternContentUnits` has no effect when `viewBox` is specified.
 - Test authored but not runtime-verified; independent renderer comparison remains outstanding.
+
+
+### Multi-level patternTransform and viewBox composition
+
+- Added `TestPatternHrefMultiLevelTransformComposesWithInheritedViewBox` to exercise a template chain where the base contributes `viewBox` and the middle contributes `patternTransform`.
+- The leaf inherits both values. Rendered pixels verify that the viewBox maps child coordinates inside the tile while patternTransform changes tile placement, rather than being folded into the child-content mapping.
+- Test authored but not runtime-verified; independent renderer comparison remains outstanding.
