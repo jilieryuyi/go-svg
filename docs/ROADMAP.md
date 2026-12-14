@@ -499,3 +499,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokeClosedPathMatchesSolidPaintWithDash` in `pattern_stroke_closed_path_test.go`, comparing Pattern and solid paint across continuous, separated, and near-seam dash runs on a closed path. This extends stroke parity coverage from open paths to closed-path seam behavior; execution remains pending.
+
+
+- Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go` to verify Pattern-backed host stroke paint is propagated into marker `context-stroke` rendering. Execution remains pending.
