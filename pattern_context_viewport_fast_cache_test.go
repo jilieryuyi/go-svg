@@ -37,19 +37,35 @@ func TestContextualPatternFastCacheSeparatesViewportContexts(t *testing.T) {
 		t.Fatal("first viewport failed to build contextual Pattern tile")
 	}
 
-	budget.viewportWidth = 16
+	budget.viewportOriginX = 3
 	second := pattern.contextualTile(bounds, identity())
 	if second == nil {
-		t.Fatal("second viewport failed to build contextual Pattern tile")
+		t.Fatal("changed viewport origin failed to build contextual Pattern tile")
 	}
 	if first == second {
-		t.Fatal("fast contextual cache reused a tile across different viewport dimensions")
-	}
-	cache := budget.patternContextCacheForRender()
-	if len(cache.entries) != 2 {
-		t.Fatalf("contextual cache entries=%d, want 2 for distinct viewport contexts", len(cache.entries))
+		t.Fatal("fast contextual cache reused a tile across different viewport origins")
 	}
 
+	budget.viewportOriginX = 0
+	budget.viewportWidth = 16
+	third := pattern.contextualTile(bounds, identity())
+	if third == nil {
+		t.Fatal("changed viewport dimensions failed to build contextual Pattern tile")
+	}
+	if first == third || second == third {
+		t.Fatal("fast contextual cache reused a tile across distinct viewport contexts")
+	}
+
+	// Returning to the first context must find its original full-cache entry.
+	budget.viewportWidth = 8
+	restored := pattern.contextualTile(bounds, identity())
+	if restored != first {
+		t.Fatal("returning to the original viewport did not reuse its cached tile")
+	}
+	cache := budget.patternContextCacheForRender()
+	if len(cache.entries) != 3 {
+		t.Fatalf("contextual cache entries=%d, want 3 for distinct viewport contexts", len(cache.entries))
+	}
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
 		t.Fatalf("closing contextual cache retained %d reserved pixels, want 0", budget.usedPixels)
