@@ -97,8 +97,7 @@ Acceptance criteria:
 **Status: planned; start after Phase 1 acceptance criteria are met and focused local validation is available.**
 
 - Define a deterministic internal text layout model without CGO or external runtime dependencies.
-- Establish a font abstraction and explicit font lookup/fallback behavior.- Add text positioning, baseline, anchoring, and text-span inheritance in incremental, testable slices.
-- Add bounded text length, glyph, and font-resource handling.
+- Establish a font abstraction and explicit font lookup/fallback behavior.- Add text positioning, baseline, anchoring, and text-span inheritance in incremental, testable slices.- Add bounded text length, glyph, and font-resource handling.
 - Keep unsupported shaping, bidirectional layout, and advanced font features explicit rather than silently rendering incorrect output.
 
 Acceptance criteria include deterministic output, bounded text/font resource usage, documented supported behavior, and regression fixtures.
@@ -197,7 +196,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 - Added `TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes`: verifies normalized `patternTransform` translation on both X and Y for an object-bounding-box Pattern, including horizontal repetition, transparent tile gaps, and the shifted vertical origin. This complements the existing X-only transform regression. Local Go test execution remains pending.
 - Added `TestUserSpacePatternTransformRotatesTileLattice`: a user-space Pattern with a half-width vertical mark is rotated by 90 degrees. Pixel assertions verify the resulting horizontal band, its repetition across adjacent tiles, and preservation of the transparent band. This adds a direct patternTransform rotation fixture alongside the existing translation and mixed-unit target-transform coverage. Local Go test execution remains pending.
-
 - Added `TestObjectBoundingBoxPatternTransformScalesTilePeriod`: an object-bounding-box Pattern applies `scale(2 1)` to its normalized pattern coordinate system. Pixel assertions verify that the tile period and painted content width expand together, leaving the expected transparent half within the target. This adds scale coverage alongside normalized translation and user-space rotation fixtures. Local Go test execution remains pending.
 
 - Added `TestUserSpacePatternTransformAppliesNonUniformScaleToTileLattice`: verifies `patternTransform="scale(2 0.5)"` independently changes horizontal and vertical tile periods and preserves the transformed painted/transparent subregions. The expected pixels are derived from inverse-mapped pixel centers to avoid depending on device-space tile assumptions. Local Go test execution remains pending.
@@ -297,7 +295,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 - Added a dedicated bounded parser for a useful CSS 2D transform subset on Pattern definitions, including CSS `px` translations and explicit angle units (`deg`, `rad`, `grad`, `turn`). Inline CSS still takes precedence over the `patternTransform` presentation attribute, and `none` resets the transform.- Added direct parser tests and Pattern render tests for precedence. Unsupported percentage/font-relative lengths, 3D functions, transform reference-box/origin semantics, external stylesheets, and full computed-style cascade remain explicitly unsupported.
 - The implementation and test commits are on `main`; execution remains pending because the available shell cannot resolve GitHub for checkout. Phase 1 is not accepted until local test/vet and independent renderer comparisons are completed.
-
 - Follow-up hardening: CSS transform function names and unit suffixes are normalized case-insensitively; CSS `matrix()` and axis functions have regression coverage; `skew(ax, ay)` now builds the CSS shear matrix directly to avoid introducing an unintended cross-term. These tests remain unexecuted locally.
 
 - Parser hardening follow-up: reject empty comma arguments (including whitespace between commas) and require CSS comma separators for multi-argument transform functions. Added malformed-input cases and a direct expected-matrix test for `translate(...) scale(...)` composition order. No local Go test/vet result is claimed.
@@ -399,7 +396,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - End-to-end deep-chain follow-up: generate an acyclic contextual Pattern chain longer than `maxSVGReferenceDepth` and verify it fails closed while a separate Pattern in the same document still paints. This checks recovery across independent paint servers, beyond the direct active-stack unit test.
 
 
-
 - Nested contextual Pattern failure propagation: track a render-budget failure generation so an enclosing tile build aborts if any nested contextual Pattern failed while its children were rendered. Verify no outer transparent tile is cached after inner Filter validation failure, then repair the inner definition and retry the same outer context successfully. Keep Phase 1 open until runtime verification.
 
 
@@ -498,7 +494,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go` to verify Pattern-backed host stroke paint is propagated into marker `context-stroke` rendering. Execution remains pending.
-
 
 - Added `TestPatternFillFlowsIntoMarkerContextFill` in `pattern_marker_context_fill_test.go` to complement the Pattern-backed `context-stroke` marker case with Pattern-backed `context-fill` propagation. Execution remains pending.
 
@@ -600,3 +595,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_viewport_pattern_content_filter_test.go`. The fixture renders one mixed-unit contextual Pattern inside a nested SVG viewport with `enable-background="new"`; a child Filter reads `BackgroundImage`, then the same target geometry is repainted after the nested backdrop changes. Paired renders assert that the second Pattern-content Filter result changes and remains visible, covering the active nested Background snapshot in the real contextual Pattern renderer.
 - This is source-level regression coverage only. Local `go test ./...`, `go vet ./...`, and independent SVG 1.1 reference-renderer comparison have not been run in this environment.
 - Next: add the equivalent nested-viewport `BackgroundAlpha` case, then combine nested viewport restoration with deterministic temporary-surface budget failure/retry. Verify that failed attempts leave the caller backdrop and destination unchanged, preserve only completed cache entries, restore the outer Background frame/generation, and release all reservations at render close. Do not treat the Pattern phase as accepted until local execution and reference comparison are completed.
+
+- C3 nested viewport Pattern-content BackgroundAlpha refresh: added `background_nested_viewport_pattern_alpha_refresh_test.go`. The same mixed-unit contextual Pattern is repainted after the nested viewport backdrop changes from translucent to opaque; its child Filter consumes `BackgroundAlpha`, and paired pixel assertions require the refreshed output alpha to increase. This complements the BackgroundImage case above. Runtime Go validation remains pending.
+- Next implementation slice: combine nested viewport entry/exit, Pattern-content dual Background inputs, and temporary-surface budget failure/retry in one integration path. Verify destination atomicity, immutable caller backdrop, cache-entry identity across retries, correct restoration of the outer Background frame and generation, and complete reservation release on close.
