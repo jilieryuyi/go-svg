@@ -1953,3 +1953,37 @@ func TestObjectBoundingBoxPatternMapsNonSquareTargetOnBothAxes(t *testing.T) {
 		}
 	}
 }
+
+
+func TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="16" viewBox="0 0 12 16">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="0.25" height="0.5">
+				<rect width="0.5" height="0.25" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="2" width="8" height="12" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 16})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The 8x12 target maps each tile to 2x6 pixels. Its content is
+	// 4x3 pixels in target space, so the tile clips the 2-pixel-wide
+	// overflow and leaves a 3-pixel vertical gap in every period.
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 12; x++ {
+			wantPainted := x >= 2 && x < 10 && y >= 2 && y < 14 &&
+				math.Mod(float64(y)+0.5-2, 6) < 3
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("tall objectBoundingBox Pattern content missing at (%d,%d): %#v", x, y, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("tall objectBoundingBox Pattern painted outside clipped tile content at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
