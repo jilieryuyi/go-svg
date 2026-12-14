@@ -844,3 +844,63 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndCanRetry(t *testin
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
 	}
 }
+
+
+func TestPatternContextCacheEntryLimitPreservesCompletedTiles(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	bounds := image.Rect(0, 0, 2, 2)
+	keys := make([]patternContextKey, maxPatternContextCacheEntries)
+
+	for i := range keys {
+		keys[i] = patternContextKey{values: [16]uint64{uint64(i + 1)}}
+		want := color.RGBA{R: uint8(i + 1), G: 40, B: 80, A: 255}
+		tile, ok := cache.getOrBuild(keys[i], bounds, budget, func(dst *image.RGBA) error {
+			dst.SetRGBA(0, 0, want)
+			return nil
+		})
+		if !ok || tile == nil {
+			t.Fatalf("entry %d failed before reaching configured limit", i)
+		}
+	}
+
+	if len(cache.entries) != maxPatternContextCacheEntries ||
+		cache.pixels != maxPatternContextCacheEntries*4 ||
+		budget.usedPixels != maxPatternContextCacheEntries*4 {
+		t.Fatalf("full-cache accounting: entries=%d pixels=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	extraKey := patternContextKey{values: [16]uint64{uint64(maxPatternContextCacheEntries + 1)}}
+	if tile, ok := cache.getOrBuild(extraKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, color.RGBA{A: 255})
+		return nil
+	}); ok || tile != nil {
+		t.Fatal("cache admitted an entry beyond its configured limit")
+	}
+
+	for i, key := range keys {
+		tile, ok := cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+			t.Fatal("completed cache entry unexpectedly rebuilt")
+			return nil
+		})
+		want := color.RGBA{R: uint8(i + 1), G: 40, B: 80, A: 255}
+		if !ok || tile == nil || tile.RGBAAt(0, 0) != want {
+			t.Fatalf("completed entry %d was evicted or modified: tile=%v ok=%v", i, tile, ok)
+		}
+	}
+
+	if len(cache.entries) != maxPatternContextCacheEntries ||
+		cache.pixels != maxPatternContextCacheEntries*4 ||
+		budget.usedPixels != maxPatternContextCacheEntries*4 ||
+		len(cache.releases) != maxPatternContextCacheEntries {
+		t.Fatalf("rejected overflow changed cache ownership: entries=%d pixels=%d budget=%d releases=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("closing saturated cache leaked state: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+}
