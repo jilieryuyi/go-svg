@@ -609,6 +609,8 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry, BackgroundAlpha marks/gaps covered; runtime pending |
 | Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry, final-location BackgroundAlpha samples covered; runtime pending |
 
+
+
 ### C3 exit criteria — not yet met
 
 - [x] Source-level integration fixtures exist for the major Filter / Mask / ClipPath / nested SVG / feImage / feMerge boundaries listed above.
