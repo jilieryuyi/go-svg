@@ -84,9 +84,10 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	budget.background = background
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 
-	// Keep the completed Pattern tile reserved, allow SourceGraphic and both
-	// Background snapshots, then reject the Filter primitive output. The
-	// nested enable-background:new scope must unwind on every failed attempt.
+	// Keep the completed Pattern tile reserved, allow SourceGraphic, the
+	// nested enable-background:new backdrop surface, and the materialized
+	// BackgroundAlpha view, then reject the Filter primitive output.
+	// BackgroundImage borrows the immutable scope surface without allocation.
 	patternTilePixels := int64(8 * 8)
 	baseline := maxTemporarySurfacePixels - 3*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
