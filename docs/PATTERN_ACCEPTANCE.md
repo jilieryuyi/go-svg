@@ -725,3 +725,10 @@ Current status: source and regression inventory are available remotely; local Go
 - In `resolvePatternDefinition` (`pattern.go`), reference selection now checks whether the `href` attribute exists instead of treating an empty trimmed value as absence. `xlink:href` is selected only when the unprefixed attribute is absent.
 - `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` now covers empty and whitespace-only `href` values in addition to missing targets, wrong element types, and external URIs, always with a valid `xlink:href` target present.
 - Expected behavior: an explicitly present but empty `href` does not inherit from the legacy reference; the resulting Pattern remains transparent in this fixture. Status: source-reviewed and regression-authored, not runtime-verified.
+
+
+### Pattern XLink fallback compatibility boundary (2026-12-15)
+
+- SVG 2 Linking §16.1.7 states that legacy `xlink:href` is processed only if no corresponding unprefixed `href` attribute exists. This is attribute-presence semantics, not non-empty-string fallback semantics.
+- Updated `pattern_href_whitespace_fallback_test.go`: `TestPatternWhitespaceHrefDoesNotFallBackToXLinkHref` now expects transparency when a whitespace-only `href` is present, and `TestPatternUsesXLinkHrefWhenHrefAttributeIsAbsent` verifies that a legacy-only reference still resolves.
+- Together with `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` and `TestPatternHrefTakesPrecedenceOverXLinkHref`, coverage now distinguishes absent, valid, empty/whitespace, and invalid unprefixed references. Status: source-reviewed and regression-authored; not runtime-verified.
