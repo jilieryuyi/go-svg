@@ -490,3 +490,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `testdata/pattern-reference/xlink-href-template.svg` as an independent-renderer input for a Pattern that uses only the legacy `xlink:href` attribute to inherit drawable children and coordinate mode from a base Pattern, while overriding the tile width.
 - The fixture places the derived Pattern beside a direct base-Pattern control at the same intrinsic canvas size, making inherited content and the changed repeat period visually distinguishable.
 - The comparison harness includes the new 96×48 fixture. This is corpus coverage only: neither project rendering nor librsvg comparison has been executed, and no pass is claimed.
+
+### Pattern `href` / `xlink:href` precedence regression (2026-12-14)
+
+- Added `TestPatternHrefTakesPrecedenceOverXLinkHref`: when both attributes are present and valid, the unqualified SVG 2 `href` selects the template, even when `xlink:href` points to a different Pattern.
+- Added `TestInvalidPatternHrefDoesNotFallBackToXLinkHref`: when the unqualified `href` is present but cannot be resolved as a supported local fragment, the implementation rejects that template rather than silently falling back to a valid `xlink:href`.
+- These tests pin the implementation's precedence/fallback contract and complement the existing xlink-only inheritance test. They are committed but not executed in this environment; runtime and independent-renderer gates remain pending.
