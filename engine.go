@@ -472,7 +472,7 @@ func stripCSSComments(raw string) string {
 			out.WriteByte(ch)
 			if escaped {
 				escaped = false
-			} else if ch == '\\\\' {
+			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
 				quote = 0
