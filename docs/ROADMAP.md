@@ -701,3 +701,11 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Reconciled the pre-existing whitespace-fallback regression with SVG 2 URL-reference processing: legacy `xlink:href` is processed only when the unprefixed `href` attribute does not exist, not when its present value trims to an empty string.
 - Updated `pattern_href_whitespace_fallback_test.go` to assert that a present whitespace-only `href` suppresses XLink fallback, and added `TestPatternUsesXLinkHrefWhenHrefAttributeIsAbsent` to preserve legacy-only compatibility.
 - The new test expectations are specification-traced against SVG 2 Linking §16.1.7. Runtime execution remains outstanding.
+
+
+### Conditional Pattern template URL resolution (2026-12-15)
+
+- SVG 2 §14.1.1 requires template URL processing only when a listed template attribute is absent or the current paint server has no child elements other than descriptive elements. Pattern's copied-attribute list is defined in §14.3.1.
+- Updated `resolvePatternDefinition` to skip optional `href` resolution for a self-contained Pattern with all nine template attributes present and drawable child content. An unresolved, external, wrong-type, or cyclic optional template reference no longer disables that independent local definition; no fallback to `xlink:href` is introduced.
+- Added `TestSelfContainedPatternDoesNotRequireHrefResolution` for missing-local and external href values with all template attributes and local drawable content supplied.
+- Status: source-reviewed and regression-authored; Go execution and independent-renderer comparison remain outstanding.
