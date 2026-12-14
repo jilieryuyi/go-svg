@@ -131,12 +131,110 @@ type backgroundContext struct {
 	surface *image.RGBA
 	release func()
 	available bool
+	regionTransform matrix
+	regionInverse affineInverse
+	regionDeviceBounds image.Rectangle
+	regionMapped bool
+	regionEmpty bool
 }
 
 // pushBackgroundScope records a container's computed SVG 1.1 background
 // policy. It deliberately allocates no pixels; the later accumulation
 // boundary owns surface creation. The returned closure restores the exact
 // previous scope and is safe to defer on every traversal exit path.
+func configureBackgroundRegion(frame *backgroundContext, transform matrix, bounds image.Rectangle) error {
+	if frame == nil || !frame.hasRegion {
+		return nil
+	}
+	if !transform.finite() {
+		return fmt.Errorf("%w: non-finite enable-background region transform", ErrUnsupportedTransform)
+	}
+	region := frame.region
+	maxX, maxY := region.x+region.width, region.y+region.height
+	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return fmt.Errorf("%w: enable-background region bounds overflow", ErrUnsupportedTransform)
+	}
+	inverse, invertible := newAffineInverse(transform)
+	frame.regionTransform = transform
+	frame.regionMapped = true
+	frame.regionDeviceBounds = image.Rectangle{}
+	frame.regionEmpty = true
+	if !invertible {
+		return nil
+	}
+	corners := [][2]float64{{region.x, region.y}, {maxX, region.y}, {maxX, maxY}, {region.x, maxY}}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxDeviceX, maxDeviceY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := transform.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return fmt.Errorf("%w: enable-background region transform overflow", ErrUnsupportedTransform)
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxDeviceX, maxDeviceY = math.Max(maxDeviceX, x), math.Max(maxDeviceY, y)
+	}
+	minX = math.Max(minX, float64(bounds.Min.X))
+	minY = math.Max(minY, float64(bounds.Min.Y))
+	maxDeviceX = math.Min(maxDeviceX, float64(bounds.Max.X))
+	maxDeviceY = math.Min(maxDeviceY, float64(bounds.Max.Y))
+	if maxDeviceX <= minX || maxDeviceY <= minY {
+		return nil
+	}
+	deviceBounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxDeviceX)), int(math.Ceil(maxDeviceY))).Intersect(bounds)
+	if deviceBounds.Empty() {
+		return nil
+	}
+	frame.regionInverse = inverse
+	frame.regionDeviceBounds = deviceBounds
+	frame.regionEmpty = false
+	return nil
+}
+
+func backgroundPixelInRegion(frame *backgroundContext, x, y int) bool {
+	if frame == nil || !frame.hasRegion {
+		return true
+	}
+	if !frame.regionMapped || frame.regionEmpty || !image.Pt(x, y).In(frame.regionDeviceBounds) {
+		return false
+	}
+	ux, uy, ok := frame.regionInverse.point(frame.regionTransform, float64(x)+0.5, float64(y)+0.5)
+	if !ok {
+		return false
+	}
+	maxX, maxY := frame.region.x+frame.region.width, frame.region.y+frame.region.height
+	return ux >= frame.region.x && ux < maxX && uy >= frame.region.y && uy < maxY
+}
+
+func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, frame *backgroundContext) {
+	if dst == nil || layer == nil {
+		return
+	}
+	if frame == nil || !frame.hasRegion {
+		compositeSurfaceOver(dst, layer, opacity)
+		return
+	}
+	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(frame.regionDeviceBounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
+			i := layer.PixOffset(x, y)
+			a := layer.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			c := color.NRGBA{
+				R: uint8(min(255, uint32(layer.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(layer.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(layer.Pix[i+2])*255/uint32(a))),
+				A: uint8(float64(a)*opacity + 0.5),
+			}
+			blend(dst, x, y, c)
+		}
+	}
+}
+
 func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
 	if b == nil || b.background == nil {
 		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
@@ -211,7 +309,7 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 			continue
 		}
 		if frame.surface != nil {
-			compositeSurfaceOver(frame.surface, layer, opacity)
+			compositeSurfaceOverBackground(frame.surface, layer, opacity, frame)
 		}
 		return
 	}
@@ -2231,6 +2329,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one
 	// frame instead of duplicating the target's scope.
+	var backgroundFrame *backgroundContext
 	if n.name == "g" || n.name == "svg" {
 		value, err := computedEnableBackground(n, budget.currentEnableBackground())
 		if err != nil {
@@ -2238,9 +2337,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		restoreBackground := budget.pushBackgroundScope(value)
 		defer restoreBackground()
-		if err := budget.seedCurrentBackgroundScope(dst); err != nil {
-			return err
-		}
+		backgroundFrame = budget.background
 	}
 	viewportWidth, viewportHeight := 0.0, 0.0
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
@@ -2279,6 +2376,14 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight)
 		if err != nil { return err }
 		if !visible { return nil }
+	}
+	if backgroundFrame != nil {
+		if err := configureBackgroundRegion(backgroundFrame, m, dst.Bounds()); err != nil {
+			return err
+		}
+		if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+			return err
+		}
 	}
 	s:=styleFor(n,parent)
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
@@ -2395,10 +2500,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 }
 
 // renderNodeWithBackgroundCapture establishes the child-compositing boundary
-// used by active, regionless enable-background:new scopes. A child is rendered
-// offscreen and published to both the visible destination and the nearest
-// background owner only after successful completion. Region-bearing scopes
-// remain deferred until their user-to-device clipping is implemented.
+// used by active enable-background:new scopes. A child is rendered offscreen
+// and published to the visible destination and the nearest background owner
+// only after successful completion. Region-bearing owners clip only their
+// backdrop contribution; normal visible painting remains unaffected.
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	var owner *backgroundContext
 	if budget != nil {
@@ -2409,7 +2514,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 			}
 		}
 	}
-	if owner == nil || owner.hasRegion || budget.backgroundCaptureOwner == owner {
+	if owner == nil || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
 	if err := budget.ensureBackgroundSurface(dst.Bounds()); err != nil {
@@ -2520,6 +2625,12 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	}
 	restoreRootBackground := budget.pushBackgroundScope(rootBackground)
 	defer restoreRootBackground()
+	if err := configureBackgroundRegion(budget.background, m, dst.Bounds()); err != nil {
+		return 0, 0, err
+	}
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		return 0, 0, err
+	}
 	defer budget.closePatternContextCache()
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
