@@ -435,3 +435,32 @@ func TestCompositorsHandlePartiallyOverlappingImageBounds(t *testing.T) {
 		}
 	})
 }
+
+func TestTemporarySurfaceBudgetNestedViewportContextRestoresParent(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 200, viewportHeight: 100,
+		viewportOriginX: -10, viewportOriginY: 5,
+	}
+	restore := budget.pushViewport(40, 20, 7, -3)
+	if budget.viewportWidth != 40 || budget.viewportHeight != 20 || budget.viewportOriginX != 7 || budget.viewportOriginY != -3 {
+		t.Fatalf("nested viewport context = (%v, %v, %v, %v), want (40, 20, 7, -3)", budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	restore()
+	if budget.viewportWidth != 200 || budget.viewportHeight != 100 || budget.viewportOriginX != -10 || budget.viewportOriginY != 5 {
+		t.Fatalf("restored viewport context = (%v, %v, %v, %v), want (200, 100, -10, 5)", budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
+
+func TestTemporarySurfaceBudgetNestedViewportContextSupportsNestedScopes(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 100, viewportHeight: 80}
+	restoreOuter := budget.pushViewport(50, 40, 3, 4)
+	restoreInner := budget.pushViewport(12, 8, -2, 6)
+	restoreInner()
+	if budget.viewportWidth != 50 || budget.viewportHeight != 40 || budget.viewportOriginX != 3 || budget.viewportOriginY != 4 {
+		t.Fatalf("outer viewport context after inner restore = (%v, %v, %v, %v)", budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	restoreOuter()
+	if budget.viewportWidth != 100 || budget.viewportHeight != 80 {
+		t.Fatalf("root viewport context after outer restore = (%v, %v)", budget.viewportWidth, budget.viewportHeight)
+	}
+}
