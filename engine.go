@@ -441,13 +441,18 @@ func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool
 }
 
 
-func namespaceScopeContainsURI(scope map[string]string, uri string) bool {
-	for _, boundURI := range scope {
-		if boundURI == uri {
-			return true
+func resolveRawXMLName(raw xml.Name, scope map[string]string, useDefault bool) (xml.Name, error) {
+	if raw.Space == "" {
+		if useDefault {
+			return xml.Name{Space: scope[""], Local: raw.Local}, nil
 		}
+		return raw, nil
 	}
-	return false
+	uri, declared := scope[raw.Space]
+	if !declared || uri == "" {
+		return xml.Name{}, fmt.Errorf("undeclared namespace prefix %q", raw.Space)
+	}
+	return xml.Name{Space: uri, Local: raw.Local}, nil
 }
 
 func validateXMLAttributes(attrs []xml.Attr) error {
@@ -487,18 +492,16 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
+	elementNames := make([]xml.Name, 0, 16)
 	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
 	elementCount:=0
 	for {
-		tok,err:=dec.Token()
+		tok,err:=dec.RawToken()
 		if err==io.EOF { break }
 		if err!=nil { return nil,fmt.Errorf("invalid XML: %w",err) }
 		switch t:=tok.(type) {
 		case xml.StartElement:
-			if err := validateXMLAttributes(t.Attr); err != nil {
-				return nil, fmt.Errorf("invalid XML attributes: %w", err)
-			}
 			namespaceScope := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 			if len(namespaceScopes) > 0 {
 				for prefix, uri := range namespaceScopes[len(namespaceScopes)-1] {
@@ -512,14 +515,26 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 					namespaceScope[""] = attr.Value
 				}
 			}
-			if t.Name.Space != "" && !namespaceScopeContainsURI(namespaceScope, t.Name.Space) {
-				return nil, fmt.Errorf("undeclared namespace prefix %q on element", t.Name.Space)
+			resolvedElementName, err := resolveRawXMLName(t.Name, namespaceScope, true)
+			if err != nil {
+				return nil, fmt.Errorf("invalid XML element name: %w", err)
 			}
-			for _, attr := range t.Attr {
-				if attr.Name.Space != "" && attr.Name.Space != "xmlns" && !namespaceScopeContainsURI(namespaceScope, attr.Name.Space) {
-					return nil, fmt.Errorf("undeclared namespace prefix %q on attribute", attr.Name.Space)
+			resolvedAttrs := make([]xml.Attr, len(t.Attr))
+			for i, attr := range t.Attr {
+				resolvedAttrs[i] = attr
+				if attr.Name.Space == "xmlns" || attr.Name.Space == "" && attr.Name.Local == "xmlns" {
+					continue
+				}
+				resolvedAttrs[i].Name, err = resolveRawXMLName(attr.Name, namespaceScope, false)
+				if err != nil {
+					return nil, fmt.Errorf("invalid XML attribute name: %w", err)
 				}
 			}
+			if err := validateXMLAttributes(resolvedAttrs); err != nil {
+				return nil, fmt.Errorf("invalid XML attributes: %w", err)
+			}
+			t.Name = resolvedElementName
+			t.Attr = resolvedAttrs
 			namespaceScopes = append(namespaceScopes, namespaceScope)
 			// Bound tree depth, total nodes, and per-node map allocation. The
 			// byte limit alone does not prevent pathological XML structures.
@@ -553,10 +568,15 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			}
 			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
+			elementNames = append(elementNames, t.Name)
 		case xml.EndElement:
-			if len(stack)==0 { return nil,errors.New("unexpected closing element") }
+			if len(stack)==0 || len(namespaceScopes)==0 { return nil,errors.New("unexpected closing element") }
+			closingName, err := resolveRawXMLName(t.Name, namespaceScopes[len(namespaceScopes)-1], true)
+			if err != nil { return nil, fmt.Errorf("invalid XML closing element: %w", err) }
+			if closingName != elementNames[len(elementNames)-1] { return nil, errors.New("mismatched closing element") }
 			stack=stack[:len(stack)-1]
-			if len(namespaceScopes) > 0 { namespaceScopes = namespaceScopes[:len(namespaceScopes)-1] }
+			elementNames=elementNames[:len(elementNames)-1]
+			namespaceScopes = namespaceScopes[:len(namespaceScopes)-1]
 		case xml.CharData:
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
