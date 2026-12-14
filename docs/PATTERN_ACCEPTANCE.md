@@ -562,3 +562,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternStrokeDoesNotInheritNonScalingVectorEffect` in `pattern_stroke_vector_effect_inheritance_test.go`.
 - A parent group declares `vector-effect="non-scaling-stroke"`, while its child path inherits a Pattern-backed stroke. The pixel assertion checks that the child retains ordinary transformed stroke geometry because `vector-effect` is not inherited.
 - Together with `TestPatternStrokePreservesNonScalingStrokeGeometry`, this covers both an explicitly specified non-scaling Pattern stroke and the non-inheritance boundary. The test is committed but unexecuted; Go tests, vet, and reference-renderer comparison remain pending.
+
+
+### Pattern stroke line-cap and line-join composition (2026-12-14)
+
+- Added `TestPatternStrokeMatchesSolidPaintForLineCapsAndJoins` in `pattern_stroke_cap_join_test.go`.
+- The regression renders identical open two-segment geometry once with a solid red stroke and once with a fully opaque solid-red Pattern paint server. Pixel buffers must match for butt/square/round caps and miter/bevel/round joins, including mixed cap/join combinations.
+- This is a paint-composition parity check: it verifies Pattern sampling does not alter stroke outline geometry. The test is committed but not executed; Go test, vet, and independent-renderer comparison remain pending.
