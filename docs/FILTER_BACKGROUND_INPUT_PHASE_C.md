@@ -549,7 +549,137 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Pixel assertions check the viewBox-scaled instance footprint and transparent exterior, while the half-alpha result distinguishes a single completed publication from duplicate contribution through the nested accumulate boundary.
 - Source-level regression only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 rotated nested-viewBox Pattern backdrop publication (2026-12-15)
+
+- Added `background_rotated_nested_viewport_pattern_snapshot_test.go` with `TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`.
+- A rotated 2x4 target maps onto a 4x2 nested viewport; its percentage-based Pattern paint is then observed by a following BackgroundAlpha Filter.
+- Interior and exterior pixel assertions check that the rotated Pattern mark is captured at its final transformed location and does not leak outside the painted region.
+- Source-level regression only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 ### C3 sheared nested-viewBox Pattern backdrop publication (2026-12-15)
+
+- Added `background_sheared_nested_viewport_pattern_snapshot_test.go` with `TestBackgroundCapturePublishesShearedPatternInNestedViewBox`.
+- The Pattern uses percentage tile geometry in a non-zero-origin nested viewBox; its painted target is sheared while a following Filter consumes BackgroundAlpha.
+- Pixel assertions sample well inside the expected sheared Pattern marks and transparent tile gaps, checking that the transformed paint contribution—not an untransformed intermediate—is published to the backdrop.
+- Source-level regression only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 nested-viewBox percentage Pattern backdrop publication (2026-12-15)
+
+- Added `background_nested_viewport_pattern_percentage_snapshot_test.go` with `TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`.
+- A root-defined user-space Pattern is referenced inside a nested SVG with a non-zero-origin `viewBox`. Its percentage tile width/height resolve against the active nested viewport, and its half-transparent marks are captured by the nested `enable-background="new"` scope.
+- A following Filter consumes BackgroundAlpha; exact pixel assertions distinguish repeated painted columns from transparent Pattern tile gaps after viewBox scaling.
+- This joins Pattern percentage resolution and C3 backdrop publication in one renderer integration fixture. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 use / Pattern contribution audit (2026-12-15)
+
+Current explicit renderer-boundary fixtures:
+- `background_filter_compositor_test.go`: opaque direct `<use>` instance and opaque Pattern paint contributions.
+- `background_use_transformed_instance_snapshot_test.go`: transformed `<use>` with a half-transparent referenced target; exact pixels distinguish single from duplicate backdrop publication.
+- `background_pattern_translucent_contribution_snapshot_test.go`: repeated translucent Pattern marks with transparent tile gaps; the following Filter reads the captured alpha.
+- `background_symbol_use_accumulate_snapshot_test.go`: symbol `viewBox` instantiated through `<use>` inside nested `accumulate` and published once to the outer backdrop.
+- `background_nested_viewport_pattern_percentage_snapshot_test.go`: percentage-based Pattern geometry resolved in a non-zero-origin nested viewBox and consumed through BackgroundAlpha.
+
+Coverage boundaries still open:
+- The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
+- A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; the sheared-target combination is now covered by `background_sheared_nested_viewport_pattern_snapshot_test.go`. Both sheared and rotated Pattern-painted targets inside a nested viewport now have dedicated BackgroundAlpha publication fixtures; runtime and independent-renderer parity remain pending.
+- These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
+
+## C3 integration acceptance matrix (2026-12-15)
+
+This matrix records source-level fixture coverage, not runtime acceptance. A listed fixture is evidence that a regression scenario has been authored; it is not evidence that the test currently passes.
+
+| Boundary / invariant | Current source-level coverage | Acceptance state |
+|---|---|---|
+| Prior-sibling capture and painter order | `background_alpha_filter_graph_test.go`, `background_three_stage_refreshed_alpha_filters_test.go`, `background_three_stage_alternating_alpha_image_filters_test.go` | Fixtures present; runtime pending |
+| BackgroundAlpha and BackgroundImage lookup, shared region/cache | `background_alpha_repeated_lookup_cache_test.go`, `background_alpha_filter_budget_reuse_test.go`, `background_image_region_mask_intersection_test.go`, `background_alpha_region_mask_intersection_test.go` | Fixtures present; runtime pending |
+| accumulate publication through group opacity, Mask and ClipPath | `background_accumulate_group_mask_clip_snapshot_test.go` | Fixture present; runtime pending |
+| Independent and combined Mask / ClipPath / filter-region intersection | `background_alpha_image_mask_clip_intersection_test.go`, `background_inputs_filter_mask_clip_composition_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundAlpha | `background_nested_svg_mask_background_alpha_filter_test.go`, `background_nested_svg_mask_snapshot_isolation_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundImage | `background_nested_svg_mask_background_image_filter_test.go` | Fixture present; runtime pending |
+| Nested SVG Mask isolation with both inputs | `background_nested_svg_mask_combined_background_inputs_filter_test.go` | New fixture; runtime pending |
+| Nested feImage isolation with BackgroundAlpha / BackgroundImage / both | `background_nested_feimage_filter_snapshot_test.go`, `background_nested_feimage_background_image_snapshot_test.go`, `background_nested_feimage_combined_background_inputs_snapshot_test.go` | Fixtures present; runtime pending |
+| Nested feImage multi-level, repeated evaluation and feMerge ordering/subregion | `background_multilevel_feimage_snapshot_isolation_test.go`, `background_nested_feimage_repeated_snapshot_test.go`, `background_feMerge_nested_feimage_order_test.go`, `background_feMerge_nested_feimage_subregion_test.go` | Fixtures present; runtime pending |
+| Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage and multi-level feImage failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
+| Transform, fractional pixel-center and nested viewport region boundaries | `background_composed_affine_nested_svg_fractional_region_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go`, `background_rotated_nested_svg_fractional_region_integration_test.go`, `background_sheared_nested_svg_fractional_region_integration_test.go` | Fixtures present; runtime pending |
+| `<use>` and Pattern paint publication | `background_filter_compositor_test.go` (`TestBackgroundCaptureIncludesUseInstanceContribution`, `TestBackgroundCaptureIncludesPatternPaintContribution`), `background_use_transformed_instance_snapshot_test.go` (`TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce`) | Basic use/Pattern and transformed half-alpha use fixtures present; runtime pending |
+| Symbol `<use>` through nested accumulate | `background_symbol_use_accumulate_snapshot_test.go` (`TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce`) | Non-trivial symbol viewBox and half-alpha single-publication coverage; runtime pending |
+| Translucent Pattern tile publication | `background_pattern_translucent_contribution_snapshot_test.go` (`TestBackgroundCapturePublishesTranslucentPatternTilesOnce`) | Repeated half-alpha marks and transparent tile gaps covered; runtime pending |
+| Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
+| Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry, BackgroundAlpha marks/gaps covered; runtime pending |
+| Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry, final-location BackgroundAlpha samples covered; runtime pending |
+
+### C3 exit criteria — not yet met
+
+- [x] Source-level integration fixtures exist for the major Filter / Mask / ClipPath / nested SVG / feImage / feMerge boundaries listed above.
+- [x] Failure-path fixtures assert destination atomicity and cleanup across several nested effect combinations.
+- [x] Caller-owned backdrop pixel immutability is asserted for Mask-content combined-input failure/retry, nested feImage combined-input failure/retry, and combined Filter + Mask + ClipPath failure/retry.
+- [x] A successful nested SVG Mask-content case now consumes both BackgroundAlpha and BackgroundImage and checks that its offscreen mask surface does not leak outside the nested viewport.
+- [ ] Execute the focused Background/Filter test set in a complete Go checkout; fix any compile or behavioral failures.
+- [ ] Execute the full `go test ./...` suite and `go vet ./...`.
+- [ ] Compare representative output fixtures against an independent SVG 1.1 renderer, documenting intentional implementation differences.
+- [x] Audit and record explicit use/pattern instance contribution coverage and remaining integration gaps.
+- [ ] Re-run failure/retry cases under the real runtime to verify temporary pixel accounting and stack restoration.
+
+C3 remains **implementation/source-coverage in progress** until the runtime and independent-renderer criteria are completed. GitHub Actions runner failures are tracked separately and are not treated as a substitute for local Go test results.
+
+
+- Added `background_nested_viewport_pattern_percentage_snapshot_test.go` with `TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`.
+- A root-defined user-space Pattern is referenced inside a nested SVG with a non-zero-origin `viewBox`. Its percentage tile width/height resolve against the active nested viewport, and its half-transparent marks are captured by the nested `enable-background="new"` scope.
+- A following Filter consumes BackgroundAlpha; exact pixel assertions distinguish repeated painted columns from transparent Pattern tile gaps after viewBox scaling.
+- This joins Pattern percentage resolution and C3 backdrop publication in one renderer integration fixture. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 use / Pattern contribution audit (2026-12-15)
+
+Current explicit renderer-boundary fixtures:
+- `background_filter_compositor_test.go`: opaque direct `<use>` instance and opaque Pattern paint contributions.
+- `background_use_transformed_instance_snapshot_test.go`: transformed `<use>` with a half-transparent referenced target; exact pixels distinguish single from duplicate backdrop publication.
+- `background_pattern_translucent_contribution_snapshot_test.go`: repeated translucent Pattern marks with transparent tile gaps; the following Filter reads the captured alpha.
+- `background_symbol_use_accumulate_snapshot_test.go`: symbol `viewBox` instantiated through `<use>` inside nested `accumulate` and published once to the outer backdrop.
+- `background_nested_viewport_pattern_percentage_snapshot_test.go`: percentage-based Pattern geometry resolved in a non-zero-origin nested viewBox and consumed through BackgroundAlpha.
+
+Coverage boundaries still open:
+- The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
+- A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
+- Nested-viewBox percentage Pattern contribution is now combined with the C3 BackgroundAlpha publication oracle in `background_nested_viewport_pattern_percentage_snapshot_test.go`. A rotated/sheared target using Pattern paint inside a nested viewport remains a separate combined-transform follow-up.
+- These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
+
+## C3 integration acceptance matrix (2026-12-15)
+
+This matrix records source-level fixture coverage, not runtime acceptance. A listed fixture is evidence that a regression scenario has been authored; it is not evidence that the test currently passes.
+
+| Boundary / invariant | Current source-level coverage | Acceptance state |
+|---|---|---|
+| Prior-sibling capture and painter order | `background_alpha_filter_graph_test.go`, `background_three_stage_refreshed_alpha_filters_test.go`, `background_three_stage_alternating_alpha_image_filters_test.go` | Fixtures present; runtime pending |
+| BackgroundAlpha and BackgroundImage lookup, shared region/cache | `background_alpha_repeated_lookup_cache_test.go`, `background_alpha_filter_budget_reuse_test.go`, `background_image_region_mask_intersection_test.go`, `background_alpha_region_mask_intersection_test.go` | Fixtures present; runtime pending |
+| accumulate publication through group opacity, Mask and ClipPath | `background_accumulate_group_mask_clip_snapshot_test.go` | Fixture present; runtime pending |
+| Independent and combined Mask / ClipPath / filter-region intersection | `background_alpha_image_mask_clip_intersection_test.go`, `background_inputs_filter_mask_clip_composition_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundAlpha | `background_nested_svg_mask_background_alpha_filter_test.go`, `background_nested_svg_mask_snapshot_isolation_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundImage | `background_nested_svg_mask_background_image_filter_test.go` | Fixture present; runtime pending |
+| Nested SVG Mask isolation with both inputs | `background_nested_svg_mask_combined_background_inputs_filter_test.go` | New fixture; runtime pending |
+| Nested feImage isolation with BackgroundAlpha / BackgroundImage / both | `background_nested_feimage_filter_snapshot_test.go`, `background_nested_feimage_background_image_snapshot_test.go`, `background_nested_feimage_combined_background_inputs_snapshot_test.go` | Fixtures present; runtime pending |
+| Nested feImage multi-level, repeated evaluation and feMerge ordering/subregion | `background_multilevel_feimage_snapshot_isolation_test.go`, `background_nested_feimage_repeated_snapshot_test.go`, `background_feMerge_nested_feimage_order_test.go`, `background_feMerge_nested_feimage_subregion_test.go` | Fixtures present; runtime pending |
+| Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage and multi-level feImage failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
+| Transform, fractional pixel-center and nested viewport region boundaries | `background_composed_affine_nested_svg_fractional_region_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go`, `background_rotated_nested_svg_fractional_region_integration_test.go`, `background_sheared_nested_svg_fractional_region_integration_test.go` | Fixtures present; runtime pending |
+| `<use>` and Pattern paint publication | `background_filter_compositor_test.go` (`TestBackgroundCaptureIncludesUseInstanceContribution`, `TestBackgroundCaptureIncludesPatternPaintContribution`), `background_use_transformed_instance_snapshot_test.go` (`TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce`) | Basic use/Pattern and transformed half-alpha use fixtures present; runtime pending |
+| Symbol `<use>` through nested accumulate | `background_symbol_use_accumulate_snapshot_test.go` (`TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce`) | Non-trivial symbol viewBox and half-alpha single-publication coverage; runtime pending |
+| Translucent Pattern tile publication | `background_pattern_translucent_contribution_snapshot_test.go` (`TestBackgroundCapturePublishesTranslucentPatternTilesOnce`) | Repeated half-alpha marks and transparent tile gaps covered; runtime pending |
+| Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
+
+### C3 exit criteria — not yet met
+
+- [x] Source-level integration fixtures exist for the major Filter / Mask / ClipPath / nested SVG / feImage / feMerge boundaries listed above.
+- [x] Failure-path fixtures assert destination atomicity and cleanup across several nested effect combinations.
+- [x] Caller-owned backdrop pixel immutability is asserted for Mask-content combined-input failure/retry, nested feImage combined-input failure/retry, and combined Filter + Mask + ClipPath failure/retry.
+- [x] A successful nested SVG Mask-content case now consumes both BackgroundAlpha and BackgroundImage and checks that its offscreen mask surface does not leak outside the nested viewport.
+- [ ] Execute the focused Background/Filter test set in a complete Go checkout; fix any compile or behavioral failures.
+- [ ] Execute the full `go test ./...` suite and `go vet ./...`.
+- [ ] Compare representative output fixtures against an independent SVG 1.1 renderer, documenting intentional implementation differences.
+- [x] Audit and record explicit use/pattern instance contribution coverage and remaining integration gaps.
+- [ ] Re-run failure/retry cases under the real runtime to verify temporary pixel accounting and stack restoration.
+
+C3 remains **implementation/source-coverage in progress** until the runtime and independent-renderer criteria are completed. GitHub Actions runner failures are tracked separately and are not treated as a substitute for local Go test results.
+
 
 - Added `background_sheared_nested_viewport_pattern_snapshot_test.go` with `TestBackgroundCapturePublishesShearedPatternInNestedViewBox`.
 - The Pattern uses percentage tile geometry in a non-zero-origin nested viewBox; its painted target is sheared while a following Filter consumes BackgroundAlpha.
