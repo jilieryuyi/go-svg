@@ -675,3 +675,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - A mismatched closing delimiter resets the declaration-boundary scanner so the next top-level semicolon can recover subsequent declarations; the malformed declaration itself is rejected by the property/value scanner.
 - Unmatched closing delimiters, mismatched delimiter types, unterminated strings, and unclosed nested blocks are rejected rather than accepted as partial values.
 - Added regression coverage for recovery after malformed delimiters and for unterminated quoted values. An unterminated quote consumes the remainder because semicolons within a quoted string cannot safely be treated as declaration boundaries.
+
+
+### `!important` token boundaries (2026-12-14)
+
+- Inline declaration priority detection now recognizes a trailing top-level `!important` token (case-insensitive, with optional whitespace) only when the marker is outside quoted strings and balanced nested functions/blocks.
+- Literal `!important` text in quoted content, URLs, or nested values is preserved. Regression tests cover literal text and valid top-level variants.
+- This remains a bounded declaration parser; full CSS escape/tokenization and standards-complete error recovery are outside this increment.
