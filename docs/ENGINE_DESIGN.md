@@ -117,3 +117,8 @@ Raster `feImage` Data URIs support Base64-encoded PNG, JPEG, and GIF. The decode
 ### Pattern content-coordinate context
 
 Each resolved Pattern definition records `patternContentUnits` independently from `patternUnits`. A target-context mapping helper now maps `objectBoundingBox` content through the exact local target box (`T(min) * S(size)`) and then through the target CTM; `userSpaceOnUse` content uses the target CTM directly. This mapping is intentionally separate from tile placement and `patternTransform`. The helper is covered for fractional bounds, shear/non-uniform target transforms, user-space passthrough, and invalid contexts. It is not yet wired to rasterize mixed-mode content; those modes remain unsupported until bounded target-specific surfaces and cache lifecycle are integrated.
+
+
+### Bounded target-context Pattern tile cache
+
+The Pattern subsystem now has a render-operation-scoped cache primitive for target-specific content tiles. Its key includes the resolved definition identity, exact float64 target bounds, all six target affine coefficients, viewport origin and extent, and output scale; floating-point values are keyed by their IEEE-754 bit patterns to avoid rounded-bound collisions. The cache is capped at 64 entries and 4 million aggregate pixels, allocates through the existing temporary-surface budget, reuses immutable-after-preparation tiles, and releases all reservations at close. This is infrastructure only: it is not yet connected to Pattern paint resolution or mixed-mode rendering.
