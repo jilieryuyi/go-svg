@@ -13,7 +13,7 @@ func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) 
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
 			<defs><filter id="f">
-				<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
 			</filter></defs>
 			<g filter="url(#f)">
 				<rect x="0" width="1" height="1" fill="#101010"/>
