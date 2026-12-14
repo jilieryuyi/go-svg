@@ -258,3 +258,23 @@ func TestNestedGroupFilterPublishesCompletedBackgroundDependentOutput(t *testing
 		t.Fatalf("pixel after nested group filter publication = %#v, want opaque black", got)
 	}
 }
+
+
+func TestNestedGroupFilterCanReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="mask-by-backdrop">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5"/>
+		<g filter="url(#mask-by-backdrop)">
+			<rect x="0" y="0" width="2" height="2" fill="red"/>
+		</g>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 2, 2))
+	if got := dst.RGBAAt(0, 0).A; got != 192 {
+		t.Fatalf("pixel alpha after nested group BackgroundAlpha filter = %d, want 192 (half-alpha backdrop plus half-alpha filtered group)", got)
+	}
+}
