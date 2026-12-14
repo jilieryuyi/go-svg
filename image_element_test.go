@@ -339,9 +339,11 @@ func TestDrawSVGImageAppliesElementOpacityDuringCompositing(t *testing.T) {
 		opacity float64
 		want    color.NRGBA
 	}{
+		{name: "negative opacity clamps to transparent", opacity: -1, want: color.NRGBA{B: 255, A: 255}},
 		{name: "transparent", opacity: 0, want: color.NRGBA{B: 255, A: 255}},
 		{name: "half opacity", opacity: 0.5, want: color.NRGBA{R: 110, G: 15, B: 148, A: 255}},
 		{name: "opaque", opacity: 1, want: color.NRGBA{R: 220, G: 30, B: 40, A: 255}},
+		{name: "opacity above one clamps to opaque", opacity: 2, want: color.NRGBA{R: 220, G: 30, B: 40, A: 255}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
