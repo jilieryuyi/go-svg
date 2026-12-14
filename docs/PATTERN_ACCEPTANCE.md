@@ -576,3 +576,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternStrokeClosedPathMatchesSolidPaintWithDash` in `pattern_stroke_closed_path_test.go`.
 - Compares complete pixel buffers for Pattern-backed and solid-red strokes on a closed rectangular path, with continuous, separated-run, and near-seam dash patterns. Round caps and joins are held constant.
 - The parity assertion checks that Pattern paint does not change closed-path dash splitting, seam handling, caps, or joins. The test is committed but not executed; local Go test and independent renderer comparison remain pending.
+
+
+### Pattern stroke as marker context-stroke (2026-12-14)
+
+- Added `TestPatternStrokeFlowsIntoMarkerContextStroke` in `pattern_marker_context_stroke_test.go`.
+- The host path uses a Pattern paint server for its stroke; its end marker paints geometry with `fill="context-stroke"`.
+- The assertion checks that the marker receives and renders the host's Pattern-backed stroke paint as opaque red. The test is committed but not executed; runtime and cross-renderer verification remain pending.
