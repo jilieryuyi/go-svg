@@ -533,3 +533,30 @@ func TestUserSpacePatternRespectsNestedTargetTransforms(t *testing.T) {
 		}
 	}
 }
+
+func TestObjectBoundingBoxPatternHandlesZeroSizedTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="50%" height="50%">
+				<rect width="50%" height="50%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="0" height="4" fill="url(#p)"/>
+		<rect x="1" y="0" width="4" height="0" fill="url(#p)"/>
+		<rect x="6" y="0" width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("zero-sized pattern targets should be safely ignored: %v", err)
+	}
+	if got := img.RGBAAt(0, 2); got.A != 0 {
+		t.Fatalf("zero-width target unexpectedly painted: %#v", got)
+	}
+	if got := img.RGBAAt(2, 0); got.A != 0 {
+		t.Fatalf("zero-height target unexpectedly painted: %#v", got)
+	}
+	if got := img.RGBAAt(6, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("valid target after degenerate targets did not paint: %#v", got)
+	}
+}
