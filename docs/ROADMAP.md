@@ -1019,3 +1019,17 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Verify objectBoundingBox partial defaults against Filter Effects §9.4 with non-zero target origins and non-uniform target transforms; keep normalized primitive coordinates separate from user-space viewport percentages.
 3. Audit per-primitive clipping and named-result region replacement together for `feMerge`, repeated result names, empty results, and primitives whose output is transparent but whose declared subregion is non-empty.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; compare representative transformed fixtures with an independent SVG renderer. GitHub Actions runner failures remain temporarily waived and must not be represented as passing validation.
+
+
+### Transformed partial primitive subregion coverage (2026-12-15)
+
+- Added direct region-resolution regressions for partial primitive attributes under a 90-degree rotation and a skew transform. Each fixture supplies a device-space input subregion, explicitly overrides only x, and verifies that omitted components are inverse-mapped into primitive coordinates before the region is transformed and clipped.
+- Added an objectBoundingBox case with a non-zero target origin and non-uniform target scale. It verifies that the input union is normalized in the target bounding-box coordinate system before an explicit percentage x is applied.
+- The coverage is source-authored only; local execution and independent SVG renderer comparison remain pending.
+
+#### Next focused increment
+
+1. Add end-to-end rendered fixtures for rotated and skewed targets with partially explicit primitive subregions, verifying actual pixels rather than only computed rectangles.
+2. Exercise empty named-result subregions and transparent-but-non-empty named results; ensure region metadata is not inferred from alpha bounds and that partial defaults remain deterministic.
+3. Verify the same cases through `feMerge` and `feTile`, including non-zero-origin result subregions and repeated result names.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; compare representative fixtures against an independent renderer. Keep CI infrastructure failures separate from code-validation results.
