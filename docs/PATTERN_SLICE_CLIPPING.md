@@ -25,3 +25,9 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Added `TestPatternViewBoxVerticalSliceClipsAtTileEdge` for a portrait 1:2 viewBox using `preserveAspectRatio="xMidYMax slice"`.
 - The fixture aligns the scaled viewBox at the tile bottom and places child geometry beyond the bottom tile boundary. Pixel assertions verify clipping and repetition across vertical tile periods.
 - This complements the horizontal `xMinYMid` and `xMaxYMid` slice cases. The new regression is authored but has not been runtime-verified.
+
+## Transformed group coverage
+
+- Added `TestPatternViewBoxSliceClippingSurvivesTranslatedGroup` for a Pattern using `xMinYMid slice` inside a translated Group.
+- Pixel assertions check that the tile's slice content repeats at the translated device coordinates and that no paint escapes the transformed target's vertical extent.
+- This is a regression-authored case; runtime execution and comparison with an independent renderer remain pending.
