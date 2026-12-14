@@ -384,3 +384,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Contextual nested Pattern href follow-up: added `TestContextualPatternContentCanUseHrefDerivedNestedPattern`. The nested user-space Pattern is derived from a base Pattern, overrides only its tile width, and inherits drawable content. Pixel assertions check inherited blue content at each outer tile origin and transparent pixels across the inherited content gaps. This extends nested paint-server coverage to the interaction between contextual rasterization and Pattern template inheritance. The test is committed on `main`; Go 1.27 execution remains pending.
+
+
+
+- Nested contextual Pattern follow-up: added `TestContextualPatternContentCanUseNestedContextualPattern`. The outer contextual Pattern child is painted by a second Pattern that is itself contextual (mixed user-space tile units and object-bounding-box content units). Pixel assertions cover repeated paint origins plus inner-content and outer-tile transparency. The regression is committed directly to `main`; run it with Go 1.27 and inspect nested cache/resource cleanup before treating this composition as verified.
