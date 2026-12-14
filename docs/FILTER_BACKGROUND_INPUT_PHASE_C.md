@@ -405,3 +405,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_nested_svg_mask_background_alpha_filter_test.go` and `background_nested_svg_mask_background_image_filter_test.go`. Each fixture paints a half-alpha parent backdrop, renders a nested SVG viewport whose content is masked, and optionally applies a Filter to the Mask's own content. The Mask-content Filter consumes BackgroundAlpha in one case and BackgroundImage in the other.
 - Each test compares the nested viewport with and without the Mask-content Filter. Pixels inside the nested viewport must reflect the changed Mask coverage, while pixels outside it must remain identical. A later ancestor sibling Filter consumes BackgroundAlpha, exercising publication of the completed nested SVG contribution without publishing the Mask's temporary content surface.
 - The fixtures provide source-level integration coverage for both background input channels during Mask evaluation. Focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending; expected pixel behavior has not yet been runtime-validated.
+
+### C3 Mask-content BackgroundAlpha Filter failure and retry cleanup (2026-12-15)
+
+- Added `background_mask_content_filter_failure_retry_test.go`. A Mask child Filter first consumes BackgroundAlpha through `feComposite`, then encounters an injected unsupported primitive. The test requires the failure to restore the caller's Background context, temporary-surface pixel budget, Mask recursion stack, Filter recursion stack, and reference stacks.
+- The test removes only the injected failing primitive and retries the same target, Mask, Filter graph, recursion maps, and budget. The retry must succeed, leave all temporary accounting and recursion state clean, and produce visible output.
+- This is source-level failure/retry coverage; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
