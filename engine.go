@@ -124,6 +124,7 @@ func (value enableBackground) enabled() bool {
 
 type backgroundContext struct {
 	parent *backgroundContext
+	generation uint64
 	mode enableBackgroundMode
 	region enableBackgroundRegion
 	hasRegion bool
@@ -299,6 +300,7 @@ func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle)
 	}
 	frame.surface = surface
 	frame.release = release
+	frame.generation++
 	return nil
 }
 
@@ -314,6 +316,7 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 		return
 	}
 	compositeSurfaceOverBackground(frame.surface, layer, opacity, frame)
+	frame.generation++
 }
 
 type svgNode struct {
