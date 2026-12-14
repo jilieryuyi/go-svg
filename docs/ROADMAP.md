@@ -1197,3 +1197,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add explicit zero-area partial-region coverage for a multi-input primitive, ensuring a zero width or height remains empty after input-union defaults are resolved.
 3. Reconcile the input-region helper and actual pixel operators for empty and disjoint inputs, including transparent-but-non-empty map surfaces; change production code only if a concrete mismatch is demonstrated.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` from a complete checkout when available. The current environment has a Go toolchain but no repository checkout, so these checks remain unrun; GitHub Actions runner allocation remains temporarily waived.
+
+
+### Empty second inputs and zero-area multi-input output (2026-12-15)
+
+- Added `filter_multi_input_empty_second_render_test.go` with end-to-end coverage for an explicitly named, fully transparent `in2` result consumed by `feBlend`, `feComposite`, and `feDisplacementMap`.
+- Each case verifies that the current blue input remains visible, while no pixels appear outside its declared region. The displacement case uses zero scale so the test isolates empty-map handling from displacement geometry.
+- Added a partial-region `feBlend` case with explicit `x` and zero `width`; it must produce a fully transparent result even though both input regions are non-empty and disjoint.
+- These are committed regression fixtures, not executed test results. No production change is claimed in this increment.
+
+#### Next focused increment
+
+1. Review the new rendered fixtures against the actual empty-surface behavior in `lookup`, `blendFilterSurfaces`, `compositeFilterSurfaces`, and `displacementMapRGBA`; fix only demonstrated discrepancies.
+2. Check that partial explicit region resolution remains bounded for extreme finite coordinates and non-invertible transforms when some components are omitted.
+3. Reconcile the multi-input Filter Effects §9.4 region rules with the source and acceptance notes, then identify the next independent Filter correctness gap.
+4. Execute focused tests, `go test ./...`, and `go vet ./...` from a full checkout when available. They remain unrun here because only the Go toolchain is present, not the repository working tree.
