@@ -82,3 +82,44 @@ func TestParseSVGMatchesClosingTagsByLexicalQName(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGRejectsMalformedXMLQualifiedNames(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "leading colon in element name", source: `<:svg/>`},
+		{name: "trailing colon in element name", source: `<svg: xmlns:svg="urn:svg"/>`},
+		{name: "multiple colons in element name", source: `<a:b:c xmlns:a="urn:a"/>`},
+		{name: "leading colon in attribute name", source: `<svg :flag="yes"/>`},
+		{name: "multiple colons in attribute name", source: `<svg a:b:c="yes" xmlns:a="urn:a"/>`},
+		{name: "invalid character in element name", source: `<1svg/>`},
+		{name: "invalid character in attribute name", source: `<svg bad@name="yes"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted malformed XML qualified name: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsValidXMLQualifiedNamesAndUnicode(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "single unprefixed name", source: `<svg><g/></svg>`},
+		{name: "single declared prefix", source: `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g/></s:svg>`},
+		{name: "unicode element name", source: `<svg><形状/></svg>`},
+		{name: "unicode attribute name", source: `<svg 属性="值"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
+				t.Fatalf("parseSVG() rejected valid XML qualified name: %v", err)
+			}
+		})
+	}
+}
