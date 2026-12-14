@@ -377,3 +377,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Contextual paint-server reference follow-up: added an end-to-end regression where contextual Pattern content uses a derived linearGradient with stops inherited through Gradient `href`. Assertions cover repeated red paint and transparent tile gaps. The regression is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
+
+
+- Contextual Pattern composition follow-up: added a nested, independent user-space Pattern paint server inside mixed-coordinate contextual Pattern content. This covers nested paint-server sampling and transparency across repeated outer tiles; Go 1.27 execution is still pending.
