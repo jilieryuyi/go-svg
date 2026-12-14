@@ -1,0 +1,39 @@
+# SVG 1.1 Background Image Acceptance
+
+This document tracks the incremental `enable-background`, `BackgroundImage`, and `BackgroundAlpha` work. It is a bounded compatibility track, not a claim of complete SVG 1.1 rendering conformance.
+
+## Current implementation
+
+- Parse the SVG 1.1 `enable-background` values `accumulate`, `new`, and explicit `inherit`.
+- Track nested background scopes and restore the previous scope on every traversal exit.
+- For active regionless `new` scopes, render each child into a temporary foreground surface and publish it to the visible destination and backdrop snapshot only after successful child completion.
+- Nested `new` scopes publish their completed contribution once to the nearest active ancestor scope.
+- Temporary surfaces use the shared pixel budget; nested render failures release capture state and temporary reservations.
+- Region-bearing `new x y width height` scopes are parsed and represented, but capture remains deferred until user-space region mapping and clipping are implemented.
+- Filter lookup for `BackgroundImage` and `BackgroundAlpha` is not yet wired into the filter execution graph.
+
+## Current evidence and limitations
+
+- `enable_background_test.go` covers parsing, style/presentation lookup, invalid regions, and the `enabled` predicate.
+- `enable_background_scope_test.go` covers nested scope restoration and disabled zero-area regions.
+- `enable_background_capture_test.go` covers sibling order, atomic publication on child failure, nested scope publication, and nested error cleanup.
+- `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
+- Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
+- GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
+
+## Next implementation sequence
+
+1. Add `BackgroundImage` and `BackgroundAlpha` to filter input validation and lookup. Require an active, available `enable-background:new` scope; derive `BackgroundAlpha` from the captured backdrop alpha channel with budget-accounted lifetime. Preserve named-result subregion behavior and fail explicitly when the input is unavailable.
+2. Seed a newly opened background accumulation surface from the already-rendered destination at the scope boundary, then verify nested `new` scopes see the correct pre-existing backdrop without double-publishing nested content.
+3. Implement region-bearing `enable-background:new x y width height`: resolve the region in the active user coordinate system, transform and clip it to destination bounds, and accumulate only within that region. Reject non-finite or overflowing derived bounds before allocation.
+4. Add SVG-level integration fixtures for sibling ordering, nested `new`/`accumulate`, filter BackgroundImage/BackgroundAlpha inputs, region clipping under translation/scale/rotation/shear, failure rollback, and shared-budget exhaustion.
+5. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
+
+## Acceptance gates
+
+- Background inputs expose only the completed backdrop before the current filtered element, not its own SourceGraphic or partially rendered output.
+- Nested scopes preserve painter order and publish each completed child contribution exactly once.
+- Region-bearing scopes clip accumulation in transformed user coordinates.
+- All intermediate surfaces and alpha snapshots are charged to the shared budget and released on success and every error path.
+- Unavailable background inputs fail deterministically; no external resources or third-party runtime dependencies are introduced.
+- Source-level tests and documentation do not substitute for executed Go tests or independent renderer comparison.
