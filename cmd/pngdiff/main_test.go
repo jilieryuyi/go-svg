@@ -44,7 +44,7 @@ func TestCompareImagesToleranceAndAlphaMismatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Status != "match" || got.DifferingPixels != 0 || got.ExactMatchPixels != 0 {
+	if got.Status != "match" || got.DifferingPixels != 0 || got.ExactMatchPixels != 0 || got.ToleratedPixels != 2 {
 		t.Fatalf("tolerance result = %+v", got)
 	}
 	if got.AlphaMismatchPixels != 1 || got.MaxChannelError.Red != 2 || got.MaxChannelError.Alpha != 3 {
