@@ -604,3 +604,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternPaintInMarkerRespectsMarkerViewBoxTransform` in `pattern_marker_viewbox_test.go`.
 - A marker establishes a non-uniform viewBox-to-viewport mapping while its child geometry is painted by a user-space Pattern.
 - The test checks an interior marker pixel and verifies that marker viewport clipping still excludes overflow. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
+
+
+### Pattern transform composed with transformed marker placement (2026-12-14)
+
+- Added `TestPatternTransformComposesWithTransformedMarkerPlacement` in `pattern_marker_transform_test.go`.
+- The referenced path is translated before marker placement, while the Pattern used by marker child geometry has its own `patternTransform`.
+- Pixel assertions distinguish the untransformed and translated stripe positions, targeting composition of the target CTM, marker placement, and Pattern transform. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
