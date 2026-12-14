@@ -18,6 +18,8 @@ func TestParseSVGRejectsDuplicateAttributesAndInvalidNamespaceBindings(t *testin
 		{name: "empty prefixed namespace binding", source: `<svg xmlns:p=""/>`},
 		{name: "XML namespace bound to another prefix", source: `<svg xmlns:p="http://www.w3.org/XML/1998/namespace"/>`},
 		{name: "xmlns namespace URI bound to a prefix", source: `<svg xmlns:p="http://www.w3.org/2000/xmlns/"/>`},
+		{name: "XML namespace cannot be the default namespace", source: `<svg xmlns="http://www.w3.org/XML/1998/namespace"/>`},
+		{name: "xmlns namespace URI cannot be the default namespace", source: `<svg xmlns="http://www.w3.org/2000/xmlns/"/>`},
 		{name: "undeclared attribute prefix", source: `<svg p:value="1"/>`},
 		{name: "undeclared element prefix", source: `<svg><p:rect/></svg>`},
 	}
