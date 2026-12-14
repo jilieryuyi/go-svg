@@ -256,9 +256,7 @@ func TestStraightNRGBA64PreservesTransparentRGB(t *testing.T) {
 		t.Fatalf("straightNRGBA() = %#v, want %#v", got, want)
 	}
 
-	reference := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	candidate := image.NewNRGBA(image.Rect(0, 0, 1, 1))
-	reference.SetNRGBA(0, 0, want)
 	candidate.SetNRGBA(0, 0, color.NRGBA{R: 18, G: 86, B: 155, A: 0})
 	result, err := compareImages(img, candidate, 0, 1)
 	if err != nil {
