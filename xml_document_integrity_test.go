@@ -290,3 +290,32 @@ func TestParseSVGRejectsNonXMLWhitespaceOutsideRoot(t *testing.T) {
 	}
 }
 
+func TestParseSVGRejectsCharactersForbiddenByXML10(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "control character in text", source: "<svg>\x01</svg>"},
+		{name: "control character in attribute", source: "<svg id=\"bad\x01value\"/>"},
+		{name: "control character in comment", source: "<svg><!--bad\x01comment--></svg>"},
+		{name: "control character in processing instruction", source: "<?build bad\x01value?><svg/>"},
+		{name: "control character in element content after valid text", source: "<svg>valid\x0btext</svg>"},
+		{name: "delete character in text", source: "<svg>\x7f</svg>"},
+		{name: "Unicode C1 control in attribute", source: "<svg id=\"\u0085\"/>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted XML 1.0-forbidden character in %q", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsXML10WhitespaceCharacters(t *testing.T) {
+	source := "<svg id=\"tab\tvalue\">line1\nline2\rline3</svg>"
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected XML 1.0 whitespace characters: %v", err)
+	}
+}
+
