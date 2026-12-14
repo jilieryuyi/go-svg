@@ -31,12 +31,12 @@ func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
 	// with an 8x6 period. skewX(15) maps (x,y) to
 	// (x + tan(15deg)*y, y), so the four 2x2 marks occupy the
 	// following interior sample pixels after transformation.
-	for _, point := range [][2]int{{14, 5}, {22, 5}, {18, 11}, {26, 11}} {
+	for _, point := range [][2]int{{11, 4}, {19, 4}, {13, 10}, {21, 10}} {
 		if !isRed(point[0], point[1]) {
 			t.Errorf("skewed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	for _, point := range [][2]int{{18, 5}, {26, 5}, {22, 11}, {30, 11}} {
+	for _, point := range [][2]int{{16, 4}, {24, 4}, {17, 10}, {25, 10}} {
 		if !isClear(point[0], point[1]) {
 			t.Errorf("skewed nested viewport Pattern gap unexpectedly painted at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
@@ -44,7 +44,7 @@ func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
 
 	// The skewed viewport is a parallelogram. These samples lie outside
 	// its transformed left/right edges or beyond its top/bottom edges.
-	for _, point := range [][2]int{{8, 3}, {9, 13}, {28, 13}, {10, 1}, {20, 1}, {20, 15}, {30, 15}} {
+	for _, point := range [][2]int{{8, 5}, {27, 5}, {10, 13}, {29, 13}, {10, 1}, {20, 1}, {20, 15}, {30, 15}} {
 		if !isClear(point[0], point[1]) {
 			t.Errorf("Pattern escaped skewed nested viewport at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
