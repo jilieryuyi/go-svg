@@ -1793,3 +1793,44 @@ func TestUserSpacePatternTransformCombinesRotationAndNonUniformScale(t *testing.
 		}
 	}
 }
+
+func TestUserSpacePatternTransformShearsTileLattice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+				patternTransform="matrix(1 0.5 0 1 0 0)">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="12" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The shear maps (x,y) to (x, y+0.5x), so inverse mapping
+	// subtracts half the device-space x coordinate from y.
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			localX := float64(x) + 0.5
+			localY := float64(y) + 0.5 - 0.5*localX
+			u := math.Mod(localX, 4)
+			v := math.Mod(localY, 4)
+			if u < 0 {
+				u += 4
+			}
+			if v < 0 {
+				v += 4
+			}
+			wantPainted := u < 2 && v < 2
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("sheared Pattern content missing at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("sheared Pattern gap painted at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+		}
+	}
+}
