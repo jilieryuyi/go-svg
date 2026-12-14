@@ -1875,6 +1875,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 
 type temporarySurfaceBudget struct {
 	background *backgroundContext
+	backgroundCaptureOwner *backgroundContext
 	usedPixels int64
 	maskStack map[string]bool
 	filterStack map[string]bool
@@ -2411,7 +2412,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 			}
 		}
 	}
-	if owner == nil || owner.hasRegion {
+	if owner == nil || owner.hasRegion || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
 	if err := budget.ensureBackgroundSurface(dst.Bounds()); err != nil {
@@ -2422,6 +2423,9 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		return err
 	}
 	defer release()
+	previousCaptureOwner := budget.backgroundCaptureOwner
+	budget.backgroundCaptureOwner = owner
+	defer func() { budget.backgroundCaptureOwner = previousCaptureOwner }()
 	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 		return err
 	}
