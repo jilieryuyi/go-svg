@@ -17,7 +17,7 @@ func nestedSVG(elementDepth int) string {
 			b.WriteString("<g>")
 		}
 	}
-	for i := 0; i < elementDepth; i++ {
+	for i := elementDepth - 1; i >= 0; i-- {
 		if i == 0 {
 			b.WriteString("</svg>")
 		} else {
