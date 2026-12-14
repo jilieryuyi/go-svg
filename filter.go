@@ -181,9 +181,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if href == "" { href = strings.TrimSpace(primitive.attrs["xlink:href"]) }
 			switch {
 			case strings.HasPrefix(href, "data:"):
-				_, release, err := decodeFilterImageDataURI(href, budget)
-				if err != nil { return err }
-				release()
+				if err := validateFilterImageDataURI(href); err != nil {
+					return err
+				}
 			case strings.HasPrefix(href, "#") && len(href) > 1:
 				if ids[strings.TrimPrefix(href, "#")] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
@@ -208,7 +208,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err}
+	if region.Empty() {
+		// Preserve strict validation for invisible filters: compressed image
+		// payloads must still decode successfully even when no pixels are drawn.
+		for _, primitive := range filter.children {
+			if primitive.name != "feImage" {
+				continue
+			}
+			href := strings.TrimSpace(primitive.attrs["href"])
+			if href == "" {
+				href = strings.TrimSpace(primitive.attrs["xlink:href"])
+			}
+			if strings.HasPrefix(href, "data:") {
+				_, release, decodeErr := decodeFilterImageDataURI(href, budget)
+				if decodeErr != nil {
+					return decodeErr
+				}
+				release()
+			}
+		}
+		return nil
+	}
 	// Avoid reserving a full SourceGraphic surface until validation and region
 	// calculation establish that this filter has pixels to process.
 	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
@@ -955,48 +976,61 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 	return scan(filter)
 }
 
+func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
+	if len(uri) > maxFilterImageDataBytes*2 {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
+	}
+	comma := strings.IndexByte(uri, ',')
+	if comma < 0 {
+		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage data URI")
+	}
+	header := strings.ToLower(uri[:comma])
+	if !strings.HasSuffix(header, ";base64") {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI must use base64 encoding")
+	}
+	mime := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
+	if mime != "image/png" && mime != "image/jpeg" && mime != "image/gif" {
+		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage data MIME type %q", mime)
+	}
+	payload := uri[comma+1:]
+	if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
+	}
+	data, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: %w", err)
+	}
+	if len(data) > maxFilterImageDataBytes {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage image data exceeds size limit")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, image.Config{}, fmt.Errorf("decode SVG feImage image header: %w", err)
+	}
+	if format != "png" && format != "jpeg" && format != "gif" {
+		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage image format %q", format)
+	}
+	if (mime == "image/png" && format != "png") || (mime == "image/jpeg" && format != "jpeg") || (mime == "image/gif" && format != "gif") {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage MIME type %q does not match decoded format %q", mime, format)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > maxFilterImagePixels/int64(cfg.Height) {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage image dimensions exceed pixel limit")
+	}
+	return data, cfg, nil
+}
+
+func validateFilterImageDataURI(uri string) error {
+	_, _, err := inspectFilterImageDataURI(uri)
+	return err
+}
+
 func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, fmt.Errorf("nil temporary surface budget for SVG feImage")
 	}
-	if len(uri) > maxFilterImageDataBytes*2 {
-		return nil, nil, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
-	}
-	comma := strings.IndexByte(uri, ',')
-	if comma < 0 {
-		return nil, nil, fmt.Errorf("invalid SVG feImage data URI")
-	}
-	header := strings.ToLower(uri[:comma])
-	if !strings.HasSuffix(header, ";base64") {
-		return nil, nil, fmt.Errorf("SVG feImage data URI must use base64 encoding")
-	}
-	mime := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
-	if mime != "image/png" && mime != "image/jpeg" && mime != "image/gif" {
-		return nil, nil, fmt.Errorf("unsupported SVG feImage data MIME type %q", mime)
-	}
-	payload := uri[comma+1:]
-	if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
-		return nil, nil, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
-	}
-	data, err := base64.StdEncoding.DecodeString(payload)
+	data, cfg, err := inspectFilterImageDataURI(uri)
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid SVG feImage base64 data: %w", err)
-	}
-	if len(data) > maxFilterImageDataBytes {
-		return nil, nil, fmt.Errorf("SVG feImage image data exceeds size limit")
-	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return nil, nil, fmt.Errorf("decode SVG feImage image header: %w", err)
-	}
-	if format != "png" && format != "jpeg" && format != "gif" {
-		return nil, nil, fmt.Errorf("unsupported SVG feImage image format %q", format)
-	}
-	if (mime == "image/png" && format != "png") || (mime == "image/jpeg" && format != "jpeg") || (mime == "image/gif" && format != "gif") {
-		return nil, nil, fmt.Errorf("SVG feImage MIME type %q does not match decoded format %q", mime, format)
-	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > maxFilterImagePixels/int64(cfg.Height) {
-		return nil, nil, fmt.Errorf("SVG feImage image dimensions exceed pixel limit")
+		return nil, nil, err
 	}
 	release, err := budget.reservePixels(int64(cfg.Width) * int64(cfg.Height))
 	if err != nil {
@@ -1009,7 +1043,6 @@ func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image
 	}
 	return img, release, nil
 }
-
 func tileFilterSurface(dst, src *image.RGBA) {
 	sourceBounds := src.Bounds()
 	// The source subregion is the non-transparent extent of the input. Keep
