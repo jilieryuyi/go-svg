@@ -1852,3 +1852,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested Mask failure unwind/retry: added `background_nested_masks_dual_background_failure_retry_test.go`, covering inner and outer Mask-content Filters that consume both background channels, injected inner Filter failure, complete scope and temporary-surface cleanup, and retry of the same graph. Runtime validation remains pending.
+
+
+- C3 nested Mask surface-budget failure/retry: added `background_nested_mask_surface_budget_failure_retry_test.go`, forcing the inner Mask's second full-canvas surface allocation to fail while the outer Mask's two surfaces and the inner Mask's first surface are reserved. It asserts budget rollback, background preservation, scope unwind, and retry success after capacity recovery. Runtime validation remains pending.
