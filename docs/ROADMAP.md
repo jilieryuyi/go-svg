@@ -301,3 +301,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - The implementation and test commits are on `main`; execution remains pending because the available shell cannot resolve GitHub for checkout. Phase 1 is not accepted until local test/vet and independent renderer comparisons are completed.
 
 - Follow-up hardening: CSS transform function names and unit suffixes are normalized case-insensitively; CSS `matrix()` and axis functions have regression coverage; `skew(ax, ay)` now builds the CSS shear matrix directly to avoid introducing an unintended cross-term. These tests remain unexecuted locally.
+
+- Parser hardening follow-up: reject empty comma arguments (including whitespace between commas) and require CSS comma separators for multi-argument transform functions. Added malformed-input cases and a direct expected-matrix test for `translate(...) scale(...)` composition order. No local Go test/vet result is claimed.
