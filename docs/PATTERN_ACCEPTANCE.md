@@ -100,3 +100,10 @@ Before starting Text Layout, prioritize the missing explicit regression for `vie
 - A Go 1.23.2 toolchain is present in the available shell.
 - Attempted a shallow checkout of `main` to run the suite, but Git could not resolve `github.com` (`Could not resolve host: github.com`). The repository source was therefore unavailable in that shell; `go test ./...` and `go vet ./...` were **not run**.
 - This is a checkout/network limitation, not a test result. The GitHub Actions runner-allocation waiver remains unchanged.
+
+
+### CSS transform property precedence follow-up (2026-12-14)
+
+SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CSS `transform` property on `<pattern>` and specifies that presentation attributes participate in the cascade. The renderer now checks the inline `style` declaration for `transform` before using the `patternTransform` attribute. `transform:none` resets the Pattern transform to identity and overrides an attribute transform; `TestPatternCSSInlineTransformNoneOverridesPatternTransform` pins this behavior.
+
+**Scope remains deliberately partial:** non-`none` inline values are passed through the existing SVG transform-list parser, which does not implement the full CSS Transforms grammar (for example, CSS angle/length units, `transform-origin`, `transform-box`, external stylesheets, and complete cascade/inheritance). Such values may be rejected rather than rendered. Do not claim general CSS transform support until those semantics are implemented and tested. This change addresses cascade precedence for the supported syntax, not complete CSS transform conformance.
