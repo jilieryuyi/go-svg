@@ -934,6 +934,37 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 // svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
+// filterPrimitiveDefaultBounds maps a device-space input subregion back into
+// the primitive coordinate system. Transforming all four corners is required
+// because rotation and skew turn an axis-aligned device rectangle into a
+// non-axis-aligned quadrilateral.
+func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (floatBounds, error) {
+	var bounds floatBounds
+	if region.Empty() {
+		return bounds, nil
+	}
+	inverse, ok := newAffineInverse(transform)
+	if !ok {
+		return bounds, fmt.Errorf("cannot map filter input subregion through a non-invertible primitive transform")
+	}
+	for _, point := range [][2]float64{
+		{float64(region.Min.X), float64(region.Min.Y)},
+		{float64(region.Max.X), float64(region.Min.Y)},
+		{float64(region.Max.X), float64(region.Max.Y)},
+		{float64(region.Min.X), float64(region.Max.Y)},
+	} {
+		x, y, valid := inverse.point(transform, point[0], point[1])
+		if !valid {
+			return floatBounds{}, fmt.Errorf("non-finite filter input subregion inverse transform")
+		}
+		bounds.addPoint(x, y)
+	}
+	if !bounds.valid {
+		return floatBounds{}, fmt.Errorf("invalid filter input subregion bounds")
+	}
+	return bounds, nil
+}
+
 func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (image.Rectangle, error) {
 	if target == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
@@ -1015,8 +1046,20 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 		}
 		return parseFilterNumber(raw, 0)
 	}
-	xFallback, yFallback, wFallback, hFallback := bounds.minX, bounds.minY, width, height
-	if units == "objectBoundingBox" { xFallback, yFallback, wFallback, hFallback = 0, 0, 1, 1 }
+	// Omitted components inherit the input subregion, expressed in the
+	// primitive coordinate system. The input rectangle is device-space; map
+	// its four corners through the inverse target/viewport (and optional
+	// objectBoundingBox) transform before applying per-component defaults.
+	defaultBounds, inverseErr := filterPrimitiveDefaultBounds(defaultRegion.Intersect(filterRegion), base)
+	if inverseErr != nil {
+		return image.Rectangle{}, inverseErr
+	}
+	xFallback, yFallback := defaultBounds.minX, defaultBounds.minY
+	wFallback, hFallback := defaultBounds.maxX-defaultBounds.minX, defaultBounds.maxY-defaultBounds.minY
+	if units == "objectBoundingBox" && defaultBounds.valid {
+		// base already includes the target's object-box mapping, so these
+		// values are normalized objectBoundingBox coordinates.
+	}
 	x, e := value("x", xFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
 	y, e := value("y", yFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
 	w, e := value("width", wFallback, percentWidth); if e != nil { return image.Rectangle{}, e }

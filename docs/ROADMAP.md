@@ -963,3 +963,13 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Confirm no-input primitive categories and the exact feTile/input defaults against the current Filter Effects specification text; expand validation and tests.
 3. Add end-to-end filter chain rendering tests where named-result bounds are smaller than target bounds, then blend/composite unions and tile behavior.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` in a checkout-capable environment; compare fixtures with an independent renderer.
+
+
+
+### Partial filter primitive subregion defaults (2026-12-15)
+
+- Added inverse mapping of the input-subregion device rectangle into primitive coordinate space before resolving omitted x/y/width/height components.
+- The inverse mapping transforms all four rectangle corners, preserving conservative bounds for rotated and skewed targets and for objectBoundingBox primitive units.
+- A non-invertible transform now fails explicitly when partial attributes require input-subregion-derived defaults; fully explicit primitive regions and the all-attributes-omitted fast path do not require this inverse mapping.
+- Added focused helper and integration tests for axis-aligned, rotated, skewed, userSpaceOnUse partial attributes, objectBoundingBox partial attributes, and non-invertible transforms.
+- Runtime tests and independent renderer comparisons remain pending; do not mark this work as validated until executed.
