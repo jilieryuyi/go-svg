@@ -369,3 +369,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestPatternObjectBoundingBoxTransformMovesTileInTargetSpace` for a Pattern whose tile and content both use `objectBoundingBox`, with a fractional tile width and `patternTransform="translate(0.25 0)"`.
 - The pixel assertions check that the implicit target-bounds mapping and explicit Pattern transform compose in target space: tile content shifts by one target-space unit and repeats at the transformed tile interval, without painting at the untransformed origin.
 - This is a regression fixture for the transform/implicit-coordinate-system composition. It has not yet been executed in a Go 1.27 environment or compared against a browser reference renderer.
+
+
+### objectBoundingBox Pattern scale transform (2026-12-14)
+
+- SVG 2 specifies that `patternTransform` is post-multiplied after the implicit objectBoundingBox-to-user-space transform, and that the transform applies to the Pattern coordinate system. See <https://www.w3.org/TR/SVG2/pservers.html#PatternElementPatternTransformAttribute> and <https://www.w3.org/TR/SVG2/coords.html#ObjectBoundingBox>.
+- Added `TestPatternObjectBoundingBoxScaleTransformsTileAndContentTogether`: with both Pattern coordinate modes set to `objectBoundingBox`, `scale(2)` doubles the tile interval and the child-content extent together. Pixel assertions distinguish the scaled tile from the untransformed repeat interval.
+- This supplements the fractional-translation case in `pattern_object_bbox_transform_test.go`. Both tests are regression specifications only; Go 1.27 execution and independent browser pixel comparison remain pending.
