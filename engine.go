@@ -440,6 +440,39 @@ func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool
 	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
 }
 
+func validateXMLAttributes(attrs []xml.Attr) error {
+	seen := make(map[xml.Name]struct{}, len(attrs))
+	for _, attr := range attrs {
+		if _, exists := seen[attr.Name]; exists {
+			return errors.New("duplicate XML attribute")
+		}
+		seen[attr.Name] = struct{}{}
+		isDefaultDeclaration := attr.Name.Space == "" && attr.Name.Local == "xmlns"
+		isPrefixedDeclaration := attr.Name.Space == "xmlns"
+		if !isDefaultDeclaration && !isPrefixedDeclaration {
+			continue
+		}
+		prefix := attr.Name.Local
+		uri := attr.Value
+		if isDefaultDeclaration { prefix = "" }
+		if prefix == "xmlns" {
+			return errors.New("the xmlns prefix cannot be declared")
+		}
+		if prefix == "xml" {
+			if uri != "http://www.w3.org/XML/1998/namespace" {
+				return errors.New("the xml prefix must be bound to its reserved namespace")
+			}
+			continue
+		}
+		if uri == "http://www.w3.org/XML/1998/namespace" || uri == "http://www.w3.org/2000/xmlns/" {
+			return errors.New("reserved XML namespace cannot be bound to this prefix")
+		}
+		if prefix != "" && uri == "" {
+			return errors.New("a prefixed namespace declaration cannot be empty")
+		}
+	}
+	return nil
+}
 func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
@@ -452,6 +485,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		if err!=nil { return nil,fmt.Errorf("invalid XML: %w",err) }
 		switch t:=tok.(type) {
 		case xml.StartElement:
+			if err := validateXMLAttributes(t.Attr); err != nil {
+				return nil, fmt.Errorf("invalid XML attributes: %w", err)
+			}
 			// Bound tree depth, total nodes, and per-node map allocation. The
 			// byte limit alone does not prevent pathological XML structures.
 			if len(stack)>=maxSVGElementDepth || len(t.Attr)>maxSVGAttributesPerElement {
