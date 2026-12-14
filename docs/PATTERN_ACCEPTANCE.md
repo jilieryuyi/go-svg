@@ -653,3 +653,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternCSSInlineTransformNoneImportantOverridesPresentationAttribute` in `pattern_css_transform_none_important_test.go`.
 - The fixture gives the Pattern a non-identity `patternTransform` presentation attribute, then compares the complete raster for inline `transform:none` with `transform:none ! IMPORTANT`. Matching output verifies that the inline declaration wins and the priority annotation does not prevent the `none` keyword from selecting the identity transform.
 - Runtime execution and independent-renderer comparison remain pending.
+
+
+### CSS comments in inline declarations (2026-12-14)
+
+- Updated the shared inline declaration parser to remove CSS comments while preserving quoted strings. Comments are replaced with whitespace so tokens on either side cannot be accidentally concatenated; comment contents containing semicolons or colons no longer fragment declarations.
+- Added `TestCSSDeclarationsIgnoreCommentsWithoutSplittingQuotedContent` in `engine_css_declarations_test.go`, covering comment punctuation, a comment between the `!` delimiter and `important`, and comment-like text inside a quoted value.
+- This is lexical handling for inline declarations only; it does not implement full CSS tokenization, nested stylesheet parsing, or computed styles. Runtime tests remain pending.
