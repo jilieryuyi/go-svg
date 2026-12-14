@@ -223,3 +223,25 @@ func TestParseSVGRejectsNonWhitespaceCharacterDataOutsideRoot(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGEnforcesUTF8InputBoundary(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  []byte
+		wantErr bool
+	}{
+		{name: "UTF-8 declaration uppercase", source: []byte(`<?xml version="1.0" encoding="UTF-8"?><svg/>`)},
+		{name: "UTF-8 declaration lowercase", source: []byte(`<?xml version="1.0" encoding="utf-8"?><svg/>`)},
+		{name: "UTF-8 byte order mark", source: append([]byte{0xEF, 0xBB, 0xBF}, []byte("<svg/>")...)},
+		{name: "invalid UTF-8 byte in document", source: []byte{'<', 's', 'v', 'g', '>', 0xFF, '<', '/', 's', 'v', 'g', '>'}, wantErr: true},
+		{name: "non-UTF-8 declaration", source: []byte(`<?xml version="1.0" encoding="ISO-8859-1"?><svg/>`), wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(bytes.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
