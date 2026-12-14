@@ -1694,10 +1694,11 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return matrix{}, fmt.Errorf("SVG feConvolveMatrix target has empty bounds")
 	}
-	targetTransform, err := nodeTransform(target)
-	if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	base, err := multiplyFiniteMatrices(m, targetTransform)
-	if err != nil { return matrix{}, err }
+	// applySVGFilter receives the target's current transformation matrix from
+	// renderNodeContent, after the target transform has already been composed.
+	// Applying nodeTransform(target) here would therefore double-transform
+	// kernelUnitLength offsets.
+	base := m
 	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
 	if units == "" { units = "userSpaceOnUse" }
 	if units == "objectBoundingBox" {
