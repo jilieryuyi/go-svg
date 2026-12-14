@@ -2420,4 +2420,60 @@ func TestPatternPaintServerCycleTerminatesWithoutBlockingIndependentPatterns(t *
 	}
 }
 
+func TestPatternXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="red"/></pattern>
+			<pattern id="derived" legacy:href="#base"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(0, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("alternate-prefix XLink pattern inheritance missing: %#v", got)
+	}
+	if got := img.RGBAAt(3, 2); got.A != 0 {
+		t.Fatalf("inherited pattern tile gap lost: %#v", got)
+	}
+}
 
+func TestPatternForeignHrefCannotOverrideSVGHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="svg-base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="blue"/></pattern>
+			<pattern id="foreign-base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+			<pattern id="derived" href="#svg-base" foreign:href="#foreign-base"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(0, 2); got.B < 240 || got.A < 240 {
+		t.Fatalf("SVG href target was not inherited: %#v", got)
+	}
+	if got := img.RGBAAt(3, 2); got.A != 0 {
+		t.Fatalf("foreign href target incorrectly replaced SVG template: %#v", got)
+	}
+}
+
+func TestPatternForeignHrefAloneDoesNotResolveTemplate(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+			<pattern id="derived" foreign:href="#base"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(0, 2); got.A != 0 {
+		t.Fatalf("foreign href unexpectedly supplied pattern template: %#v", got)
+	}
+}
