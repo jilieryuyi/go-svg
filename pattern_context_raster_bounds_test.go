@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"testing"
 )
 
@@ -44,7 +45,7 @@ func TestPatternContextRasterBoundsRejectsInvalidOrInvisibleTargets(t *testing.T
 		clip image.Rectangle
 	}{
 		{name: "invalid bounds", bounds: floatBounds{}, target: identity(), clip: clip},
-		{name: "non-finite transform", bounds: valid, target: matrix{a: 1, d: 1, e: 0.0 / 0.0}, clip: clip},
+		{name: "non-finite transform", bounds: valid, target: matrix{a: 1, d: 1, e: math.NaN()}, clip: clip},
 		{name: "empty clip", bounds: valid, target: identity(), clip: image.Rectangle{}},
 		{name: "outside clip", bounds: floatBounds{minX: 20, minY: 20, maxX: 30, maxY: 30, valid: true}, target: identity(), clip: clip},
 	}
