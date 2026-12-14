@@ -429,3 +429,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestSharedNestedContextualPatternRendersForDifferentTargets` in `pattern_shared_nested_context_different_targets_test.go`.
 - A shared outer Pattern uses `objectBoundingBox` content coordinates and references a second Pattern that also uses contextual content coordinates. The same outer definition paints two target rectangles with different widths. The test verifies nested blue paint reaches both target regions and does not leak into the gap between them.
 - This adds end-to-end nested-context coverage to the existing independent nested-Pattern tests. Go test execution and independent renderer comparison remain pending; this does not close Pattern acceptance.
+
+
+### Shared Pattern definition across identical bounds under distinct CTMs (2026-12-14)
+
+- Added `TestSharedPatternDefinitionSeparatesSameBoundsAcrossCTMs` in `pattern_shared_definition_same_bounds_different_ctm_test.go`.
+- Two identical 8×4 local target boxes share a `userSpaceOnUse` tile / `objectBoundingBox` content Pattern. One target uses the identity CTM and the other a translated parent CTM. Pixel assertions check that the 25%-width content bands and transparent gaps are preserved at both translated positions, and that the space between targets stays transparent.
+- This complements cache-key tests for affine transforms with visible-output coverage for a shared definition under distinct CTMs. Go test execution and independent renderer comparison remain pending; Pattern acceptance remains open.
