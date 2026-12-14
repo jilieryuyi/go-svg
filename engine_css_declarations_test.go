@@ -59,3 +59,25 @@ func TestCSSDeclarationsRejectUnterminatedQuotedValue(t *testing.T) {
 		t.Fatalf("text inside unterminated string was parsed as a declaration: %q", got["stroke"])
 	}
 }
+
+func TestCSSDeclarationsDoNotTreatImportantTextInsideValuesAsPriority(t *testing.T) {
+	got := cssDeclarations(`content:"literal !important"; filter:url("data:text/plain,!important"); opacity:calc(1 !important)`)
+	if got["content"] != `"literal !important"` {
+		t.Fatalf("content = %q, want quoted !important preserved", got["content"])
+	}
+	if got["filter"] != `url("data:text/plain,!important")` {
+		t.Fatalf("filter = %q, want nested !important preserved", got["filter"])
+	}
+	if got["opacity"] != "calc(1 !important)" {
+		t.Fatalf("opacity = %q, want nested priority-like text preserved", got["opacity"])
+	}
+}
+
+func TestCSSDeclarationsStripTopLevelImportantVariants(t *testing.T) {
+	for _, suffix := range []string{"!important", "! IMPORTANT", "!ImPoRtAnT"} {
+		got := cssDeclarations("transform:translate(1px, 0px) " + suffix)
+		if got["transform"] != "translate(1px, 0px)" {
+			t.Errorf("suffix %q: transform = %q, want priority flag stripped", suffix, got["transform"])
+		}
+	}
+}
