@@ -1536,3 +1536,12 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Phase C2 foundation: added lazy budgeted ownership of transparent surfaces for valid `new` scopes, release on scope unwind, ancestor sharing for `accumulate`, and a helper for compositing completed contributions into the nearest active owner. Ownership and cleanup tests added. Renderer traversal wiring and region-to-device clipping remain outstanding.
 
 - Phase C2: connected root/container child traversal to a transactional offscreen capture boundary for regionless `enable-background: new` scopes. Completed child layers publish to visible output and the nearest backdrop owner only after success; failed children publish nothing. Nested capture-owner tracking prevents duplicate accumulation and preserves independent nested `new` scopes. Added pixel tests for sibling order, error atomicity, and nested publication. Region mapping and specialized final-compositor integration remain outstanding.
+
+## SVG 1.1 Background filter inputs — implementation slice (2026-12-15)
+
+- Connected `BackgroundImage` and `BackgroundAlpha` to filter input validation and lookup. Both are available only when traversal is inside an enabled `enable-background:new` scope; missing scope/capture fails explicitly.
+- `BackgroundImage` reuses the active backdrop surface. `BackgroundAlpha` materializes an alpha-only surface through the shared temporary pixel budget and releases it with the filter's other intermediate inputs.
+- Added nearest-active-scope selection so intervening `accumulate` frames do not hide their owning `new` frame.
+- Added integration regressions for `feBlend` with `BackgroundImage` and `feComposite` with `BackgroundAlpha`, including pixel-level blend/alpha expectations, plus rejection outside a `new` scope and alpha-surface budget release.
+- These tests are committed but not executed in the current environment. Do not treat authored tests as passing evidence; run Go test/vet and reference-renderer comparisons when the compatible toolchain is available.
+- Remaining correctness priority: seed each new-scope backdrop from the already-painted destination at the scope boundary, then verify nested `new` scopes and accumulation do not double-publish. Region-bearing capture and full SVG 1.1 parity remain outstanding.
