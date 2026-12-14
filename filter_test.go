@@ -3262,3 +3262,39 @@ func TestParseConvolveMatrixAcceptsSVGDecimalNumberForms(t *testing.T) {
 		t.Fatalf("divisor/bias = %v/%v, want 1/0.5", divisor, bias)
 	}
 }
+
+
+func TestConvolveMatrixPreserveAlphaKeepsEachSourceAlpha(t *testing.T) {
+	bounds := image.Rect(-2, 5, 1, 6)
+	src := image.NewRGBA(bounds)
+	alphas := []uint8{32, 96, 192}
+	for x, alpha := range alphas {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{
+			R: alpha / 2, G: alpha / 3, B: alpha / 4, A: alpha,
+		})
+	}
+
+	preserved := image.NewRGBA(bounds)
+	convolveMatrixRGBA(preserved, src, []float64{0}, 1, 1, 1, 0.25, 0, 0, "duplicate", true)
+	convolved := image.NewRGBA(bounds)
+	convolveMatrixRGBA(convolved, src, []float64{0}, 1, 1, 1, 0.25, 0, 0, "duplicate", false)
+
+	for x, wantAlpha := range alphas {
+		point := image.Pt(bounds.Min.X+x, bounds.Min.Y)
+		gotPreserved := preserved.RGBAAt(point.X, point.Y)
+		if gotPreserved.A != wantAlpha {
+			t.Errorf("preserveAlpha pixel %d alpha = %d, want original alpha %d", x, gotPreserved.A, wantAlpha)
+		}
+		if gotPreserved.R > gotPreserved.A || gotPreserved.G > gotPreserved.A || gotPreserved.B > gotPreserved.A {
+			t.Errorf("preserveAlpha pixel %d is not premultiplied: %#v", x, gotPreserved)
+		}
+
+		gotConvolved := convolved.RGBAAt(point.X, point.Y)
+		if gotConvolved.A != 64 {
+			t.Errorf("convolved pixel %d alpha = %d, want 64 after bias", x, gotConvolved.A)
+		}
+		if gotConvolved.R > gotConvolved.A || gotConvolved.G > gotConvolved.A || gotConvolved.B > gotConvolved.A {
+			t.Errorf("convolved pixel %d is not premultiplied: %#v", x, gotConvolved)
+		}
+	}
+}
