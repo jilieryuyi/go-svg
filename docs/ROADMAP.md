@@ -219,3 +219,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefInheritsAndOverridesPatternTransform`: table-driven SVG regression verifies that a derived Pattern inherits its base `patternTransform` when omitted, and that an explicitly supplied derived transform replaces (rather than concatenates with) the inherited value. Pixel assertions distinguish the translated base tile from the derived identity transform at both the original and translated content positions. This closes an attribute-inheritance gap alongside existing href coverage for opacity, viewBox, and preserveAspectRatio. Local Go execution remains pending.
+
+
+- Added `TestPatternHrefOverridesIndividualTileGeometryAttributes`: table-driven SVG regression covers independent derived-pattern overrides for `x`, `y`, `width`, and `height`. Origin overrides must move the tile away from the inherited origin, while period overrides must change the repeat interval without losing paint at the original tile origin. This complements existing href inheritance tests for content, units-related behavior, opacity, viewBox, preserveAspectRatio, and patternTransform. Local Go execution remains pending.
