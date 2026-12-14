@@ -637,3 +637,29 @@ func TestContextualPatternSelfReferenceTerminates(t *testing.T) {
 		t.Fatalf("recursive contextual pattern reference unexpectedly painted: %#v", got)
 	}
 }
+
+
+func TestMixedUnitPatternRespectsTargetTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect width="0.25" height="1" fill="blue"/>
+			</pattern>
+		</defs>
+		<g transform="scale(2 1)">
+			<rect width="8" height="4" fill="url(#p)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:4})
+	if err != nil { t.Fatal(err) }
+	for _, x := range []int{0, 8} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Fatalf("transformed mixed-unit pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{4, 12} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("transformed mixed-unit pattern gap should remain transparent at x=%d: %#v", x, got)
+		}
+	}
+}
