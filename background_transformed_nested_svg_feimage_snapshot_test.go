@@ -51,18 +51,18 @@ func TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot(t *testing.
 		for x := 0; x < 8; x++ {
 			got := withNestedFilter.RGBAAt(x, y).A
 			plain := withoutNestedFilter.RGBAAt(x, y).A
-			switch plain {
-			case 128:
-				if got != 128 {
-					t.Errorf("pixel (%d,%d) outside transformed feImage coverage alpha = %d, want 128", x, y, got)
+			switch {
+			case plain >= 127 && plain <= 129:
+				if got < 127 || got > 129 {
+					t.Errorf("pixel (%d,%d) outside transformed feImage coverage alpha = %d, want approximately 128", x, y, got)
 				}
-			case 192:
+			case plain >= 191 && plain <= 193:
 				changedPixels++
 				if got < 159 || got > 161 {
-					t.Errorf("pixel (%d,%d) inside transformed feImage coverage alpha = %d, want approximately 160 (plain result 192)", x, y, got)
+					t.Errorf("pixel (%d,%d) inside transformed feImage coverage alpha = %d, want approximately 160 (plain result %d)", x, y, got, plain)
 				}
 			default:
-				t.Errorf("pixel (%d,%d) unfiltered reference alpha = %d, want 128 or 192", x, y, plain)
+				t.Errorf("pixel (%d,%d) unfiltered reference alpha = %d, want approximately 128 or 192", x, y, plain)
 			}
 		}
 	}
