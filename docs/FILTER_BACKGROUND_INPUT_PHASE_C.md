@@ -485,3 +485,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The test now checks both the caller destination and the backdrop snapshot byte-for-byte after the injected nested BackgroundAlpha budget failure, then checks the same backdrop pixels again after a successful retry.
 - This closes a gap in the prior scope-pointer assertion: retaining the same `backgroundContext` pointer alone did not prove that its captured surface contents were unchanged.
 - Runtime Go tests and `go vet` remain pending.
+
+
+### C3 nested feImage BackgroundImage read isolation (2026-12-15)
+
+- Added `background_nested_feimage_background_image_snapshot_test.go`. A referenced target now exercises an inner `feBlend` that reads `BackgroundImage`, while the outer filter subsequently reads `BackgroundAlpha` from its caller scope.
+- The integration test compares the nested-read render against a control render without the inner BackgroundImage read and verifies that the caller's final backdrop alpha remains unchanged. This complements the existing nested BackgroundAlpha isolation case and exercises the color-bearing background input path.
+- Runtime Go tests and `go vet` remain pending.
