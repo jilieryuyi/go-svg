@@ -1,0 +1,92 @@
+package svg2image
+
+import (
+	"image"
+	"testing"
+)
+
+func TestPatternContextKeyPreservesExactTargetContext(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportOriginX: 1.25, viewportOriginY: -2.5,
+		viewportWidth: 320, viewportHeight: 240,
+	}
+	bounds := floatBounds{minX: 10.125, minY: 20.25, maxX: 40.5, maxY: 60.75, valid: true}
+	transform := matrix{a: 2, b: .25, c: -.5, d: 3, e: 4, f: 5}
+	key, ok := newPatternContextKey("pattern-a", bounds, transform, budget, 1.5, 1.5)
+	if !ok {
+		t.Fatal("valid target context rejected")
+	}
+	same, ok := newPatternContextKey("pattern-a", bounds, transform, budget, 1.5, 1.5)
+	if !ok || same != key {
+		t.Fatal("identical target context did not produce a stable key")
+	}
+	changed := bounds
+	changed.minX += .0001
+	other, ok := newPatternContextKey("pattern-a", changed, transform, budget, 1.5, 1.5)
+	if !ok || other == key {
+		t.Fatal("fractional target-bound change aliased the cache key")
+	}
+	other, ok = newPatternContextKey("pattern-b", bounds, transform, budget, 1.5, 1.5)
+	if !ok || other == key {
+		t.Fatal("different pattern definition aliased the cache key")
+	}
+}
+
+func TestPatternContextCacheReusesAndReleasesTiles(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "pattern-a"}
+	first, ok := cache.getOrAllocate(key, image.Rect(0, 0, 8, 4), budget)
+	if !ok || first == nil {
+		t.Fatal("failed to allocate contextual tile")
+	}
+	first.Set(2, 1, image.Black)
+	second, ok := cache.getOrAllocate(key, image.Rect(0, 0, 8, 4), budget)
+	if !ok || second != first || second.At(2, 1) != image.Black {
+		t.Fatal("cache did not reuse the original tile")
+	}
+	if budget.usedPixels != 32 || cache.pixels != 32 {
+		t.Fatalf("allocated pixels = budget:%d cache:%d, want 32 each", budget.usedPixels, cache.pixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("cache close did not release resources: budget=%d cache=%d entries=%d", budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+}
+
+func TestPatternContextCacheEnforcesEntryAndPixelBudgets(t *testing.T) {
+	t.Run("aggregate pixels", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{}
+		cache := &patternContextCache{}
+		if _, ok := cache.getOrAllocate(patternContextKey{definitionID: "one"}, image.Rect(0, 0, maxPatternContextCachePixels, 1), budget); !ok {
+			t.Fatal("allocation at exact pixel limit rejected")
+		}
+		if _, ok := cache.getOrAllocate(patternContextKey{definitionID: "two"}, image.Rect(0, 0, 1, 1), budget); ok {
+			t.Fatal("allocation beyond aggregate pixel limit accepted")
+		}
+		cache.close()
+		if budget.usedPixels != 0 {
+			t.Fatalf("budget after close = %d, want 0", budget.usedPixels)
+		}
+	})
+	t.Run("entry count", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{}
+		cache := &patternContextCache{}
+		for i := 0; i < maxPatternContextCacheEntries; i++ {
+			key := patternContextKey{values: [16]uint64{uint64(i + 1)}}
+			if _, ok := cache.getOrAllocate(key, image.Rect(0, 0, 1, 1), budget); !ok {
+				t.Fatalf("entry %d unexpectedly rejected", i)
+			}
+		}
+		if _, ok := cache.getOrAllocate(patternContextKey{values: [16]uint64{999}}, image.Rect(0, 0, 1, 1), budget); ok {
+			t.Fatal("entry beyond cache limit accepted")
+		}
+		cache.close()
+	})
+	t.Run("invalid rectangle", func(t *testing.T) {
+		cache := &patternContextCache{}
+		if _, ok := cache.getOrAllocate(patternContextKey{}, image.Rect(4, 0, 3, 1), &temporarySurfaceBudget{}); ok {
+			t.Fatal("negative-width rectangle accepted")
+		}
+	})
+}
