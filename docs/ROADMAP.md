@@ -946,3 +946,20 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Derive each primitive's omitted x/y/width/height from the union of referenced input subregions; implement the §9.4 special cases for no inputs, standard inputs, and `feTile`.
 3. Add coverage for a named result whose subregion differs from the target bounds, a two-input `feBlend`/`feComposite` union, and `feTile` defaulting to the full filter region.
 4. Run focused filter/Pattern/mask tests, then `go test ./...` and `go vet ./...` in a checkout-capable Go environment.
+
+
+### Track filter primitive input subregions (2026-12-15)
+
+- Added per-filter execution tracking for the current primitive subregion and named `result` subregions alongside the existing image result map.
+- Added input-subregion selection for named results, the standard inputs `SourceGraphic`/`SourceAlpha`, multi-input primitives, and `feMergeNode` inputs (including its implicit current input).
+- `feFlood`, `feImage`, `feTurbulence`, and `feTile` use the filter region as their default primitive subregion, matching the Filter Effects §9.4 special handling.
+- When all four primitive region attributes are omitted, the primitive now clips to the computed input-subregion default rather than unconditionally using the entire filter region.
+- Added `filter_primitive_input_subregion_test.go` for named-result inheritance, two-input union, standard inputs, feTile, input-independent primitives, and feMerge implicit current input.
+- Important limitation: partial explicit x/y/width/height attributes still use the legacy target-bounds fallback for omitted components. Mapping a device-space input union back through transformed/objectBoundingBox primitive coordinate systems is a separate remaining task. Runtime tests have not been run.
+
+#### Next focused increment
+
+1. Implement partial-attribute defaults by transforming the input-subregion union back into primitive coordinate space, including non-axis-aligned transforms and objectBoundingBox.
+2. Confirm no-input primitive categories and the exact feTile/input defaults against the current Filter Effects specification text; expand validation and tests.
+3. Add end-to-end filter chain rendering tests where named-result bounds are smaller than target bounds, then blend/composite unions and tile behavior.
+4. Run focused filter tests, `go test ./...`, and `go vet ./...` in a checkout-capable environment; compare fixtures with an independent renderer.
