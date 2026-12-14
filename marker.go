@@ -109,6 +109,11 @@ func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
 	return number(value, fallback)
 }
 
+func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
+ out:=make([]pathPoint,len(vectors))
+ for i,v:=range vectors { out[i]=pathPoint{x:transform.a*v.x+transform.c*v.y,y:transform.b*v.x+transform.d*v.y} }
+ return out
+}
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace(nodeProperty(node,spec.attr))
@@ -130,6 +135,14 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
 		refX,refY:=markerReferenceCoordinate(marker.attrs["refX"],refWidth,0),markerReferenceCoordinate(marker.attrs["refY"],refHeight,0)
 		orient:=marker.attrs["orient"]
+		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
+markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
+if nonScalingMarker {
+ markerPaths=make([][]pathPoint,len(paths)); markerIncoming=make([][]pathPoint,len(incoming)); markerOutgoing=make([][]pathPoint,len(outgoing))
+ for i,points:=range paths { markerPaths[i]=transformFloatPoints(points,transform) }
+ for i,vectors:=range incoming { markerIncoming[i]=transformMarkerVectors(vectors,transform) }
+ for i,vectors:=range outgoing { markerOutgoing[i]=transformMarkerVectors(vectors,transform) }
+}
 		for pi,points:=range paths {
 			if len(points)==0 {continue}
 			indices:=[]int{}
@@ -154,10 +167,16 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				}
 			}
 			for _,index:=range indices {
-				var in,out []pathPoint;if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]};angle:=markerOrientation(orient,points,in,out,index,pi<len(closed)&&closed[pi],spec.position)
-				rad:=angle*math.Pi/180
-				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale})
-				viewportWorld,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
+                orientationPoints:=points; if nonScalingMarker { orientationPoints=markerPaths[pi] }
+                var in,out []pathPoint
+                if nonScalingMarker { if pi<len(markerIncoming){in=markerIncoming[pi]};if pi<len(markerOutgoing){out=markerOutgoing[pi]} } else { if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]} }
+                angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],spec.position)
+                rad:=angle*math.Pi/180
+                vertex:=points[index];if nonScalingMarker {vertex=markerPaths[pi][index]}
+                placement:=matrix{a:1,d:1,e:vertex.x,f:vertex.y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale})
+                var viewportWorld matrix;var err error
+                if nonScalingMarker {viewportWorld=placement} else {viewportWorld,err=multiplyFiniteMatrices(transform,placement)}
+                if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
 				// A marker establishes its own viewport. Render into an isolated
 				// surface so the viewport can clip overflow before compositing.
 				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{delete(useStack,id);return allocErr}
