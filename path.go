@@ -544,13 +544,11 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
  floatPaths:=make([][]pathPoint,len(paths))
- localPoints:=make([]pathPoint,0)
  for pathIndex,sub:=range paths {
   if len(sub.points)==0{continue}
   fp:=make([]pathPoint,len(sub.points))
   for i,p:=range sub.points{x,y:=m.point(p.x,p.y);fp[i]=pathPoint{x,y}}
   floatPaths[pathIndex]=fp
-  localPoints=append(localPoints,sub.points...)
  }
  paint:=resolveSVGPaint(s,gradients,patterns)
  if paint!=nil {
