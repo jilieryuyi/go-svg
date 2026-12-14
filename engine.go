@@ -668,7 +668,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 					// unqualified SVG attributes with the same local name.
 					key = "{" + a.Name.Space + "}" + a.Name.Local
 				}
-				n.attrs[key] = strings.TrimSpace(a.Value)
+				n.attrs[key] = a.Value
 			}
 			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
