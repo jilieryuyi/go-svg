@@ -279,3 +279,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestContextualPatternContentCanUseHrefDerivedNestedPattern`. A mixed-coordinate contextual outer Pattern paints a child rectangle through a derived user-space Pattern that references a base Pattern by `href`.
 - The derived nested Pattern overrides its tile width while inheriting the base drawable rectangle. Pixel assertions require opaque blue content at the expected repeated origins and transparent pixels across the inherited content/tile gaps.
 - This covers the combined path of contextual tile construction, nested paint-server sampling, and Pattern href child inheritance. It is regression coverage only: the test has not been executed with Go 1.27 and does not close the Phase 1 acceptance gate.
+
+
+
+### Nested contextual Pattern inside contextual Pattern content (2026-12-14)
+
+- Added `TestContextualPatternContentCanUseNestedContextualPattern`. Both the outer and inner Pattern use mixed `userSpaceOnUse` / `objectBoundingBox` coordinate modes, so the inner Pattern must build a target-specific content tile for a child rendered inside the outer contextual tile.
+- Pixel assertions check blue paint at the expected repeated outer origins and transparent pixels in the inner content remainder and outer tile gaps.
+- This exercises nested contextual cache construction and target-local bounds propagation across two Pattern rasterization levels. It is regression coverage only; Go 1.27 execution and resource-accounting verification remain outstanding.
