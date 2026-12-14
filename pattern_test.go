@@ -2235,3 +2235,18 @@ func TestPatternCSSInlineTransformNoneOverridesPatternTransform(t *testing.T) {
 	}
 }
 
+
+
+func TestPatternCSSInlineTransformOverridesPresentationAttribute(t *testing.T) {
+	img := renderPatternFixture(t, `patternTransform="translate(6 0)" style="transform: translate(2px, 0px)"`)
+	if got := img.RGBAAt(0, 2); got.A != 0 {
+		t.Fatalf("CSS transform should override the presentation attribute at the original tile origin: %#v", got)
+	}
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("inline CSS transform translation was not applied: %#v", got)
+	}
+	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("presentation-attribute transform should not win over inline CSS transform: %#v", got)
+	}
+}
+
