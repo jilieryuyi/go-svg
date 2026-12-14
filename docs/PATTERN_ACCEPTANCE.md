@@ -133,3 +133,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added rendered-pixel integration coverage proving that `patternTransform` changes tile placement without being folded into the child-content mapping, both when `viewBox` establishes the content coordinate system and when `patternContentUnits="objectBoundingBox"` maps content against target bounds. The tests are committed but remain unexecuted pending an available Go test environment.
 
 - Added a contextual-cache integration test that reuses one Pattern definition across different object bounds and target CTMs. It verifies target-bound-dependent objectBoundingBox content extents, distinct cache entries for exact CTM contexts, correct reuse when returning to prior contexts, and release of all cached temporary pixels. The test is committed but has not been executed.
+
+
+### Repeated-render determinism follow-up (2026-12-14)
+
+- Added `TestPatternRepeatedRendersRemainDeterministic` in `pattern_repeated_render_test.go`. The end-to-end fixture uses mixed `userSpaceOnUse` / `objectBoundingBox` coordinates, verifies painted tile content and transparent gaps, then renders the same document repeatedly and compares the complete pixel buffers with the first render.
+- This checks that render-scoped contextual Pattern state does not leak across sequential public `Render` calls. The test is committed directly to `main`; local execution remains pending and is not reported as passing.
