@@ -173,3 +173,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `scripts/compare-pattern-reference.sh`. It builds the project renderer and `pngdiff`, renders the three committed Pattern fixtures with `rsvg-convert` and the project renderer at the declared intrinsic dimensions, and compares outputs with exact (zero-tolerance) RGBA comparison.
 - The script preserves reference/candidate PNGs, per-fixture JSON reports, and a manifest containing the librsvg and Go toolchain versions. The output directory can be supplied as the first argument.
 - This makes the comparison procedure reproducible, but does not close the external-renderer acceptance gate. The script has not been executed in this environment; no renderer version, pixel result, or pass is claimed.
+
+
+### Pattern coordinate parser fuzz coverage (2026-12-14)
+
+- Added `FuzzParsePatternCoordinateStrict` for the strict coordinate grammar and `FuzzParsePatternCoordinateInViewportFinite` for viewport-relative percentage resolution. Seed cases cover physical units, object-bounding-box percentages, malformed suffixes/exponents, non-finite spellings, overflow-scale values, and unknown unit modes.
+- Both fuzz targets assert that every accepted result is finite; the strict parser target also verifies that unknown coordinate-unit modes are never accepted. Input lengths are bounded within the test to keep fuzzing focused on parser behavior.
+- This is regression/fuzz coverage only. Run `go test .` for seed execution and `go test . -run=^$ -fuzz=FuzzParsePatternCoordinateStrict` / `FuzzParsePatternCoordinateInViewportFinite` when Go 1.27 is available. No execution result is claimed.
