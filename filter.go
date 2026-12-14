@@ -893,7 +893,11 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		inputs = inputs[:0]
 		for _, child := range primitive.children {
 			if child.name == "feMergeNode" {
-				addInput(child.attrs["in"])
+				if strings.TrimSpace(child.attrs["in"]) == "" {
+					inputs = append(inputs, "CURRENT")
+				} else {
+					addInput(child.attrs["in"])
+				}
 			}
 		}
 	}
@@ -904,6 +908,8 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	for _, name := range inputs {
 		var subregion image.Rectangle
 		switch name {
+		case "CURRENT":
+			subregion = current
 		case "SourceGraphic", "SourceAlpha":
 			subregion = filterRegion
 		default:
