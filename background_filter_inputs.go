@@ -65,10 +65,15 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	}
 	var ancestor *backgroundContext
 	for parent := frame.parent; parent != nil; parent = parent.parent {
-		if parent.mode == enableBackgroundNew && parent.available {
-			ancestor = parent
-			break
+		if parent.mode != enableBackgroundNew {
+			continue
 		}
+		// The nearest new scope defines the only eligible ancestor backdrop.
+		// If it is unavailable, an outer scope must not leak through it.
+		if parent.available {
+			ancestor = parent
+		}
+		break
 	}
 	// Every new buffer starts transparent. A nested new scope composes the
 	// nearest ancestor's accumulated buffer with any earlier content already
