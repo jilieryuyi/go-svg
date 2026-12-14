@@ -477,3 +477,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_multilevel_feimage_alpha_failure_cleanup_test.go` with a pre-populated destination containing distinct RGBA sentinel pixels. When the innermost nested BackgroundAlpha Filter exhausts the temporary-pixel budget, the caller's existing pixels must remain byte-for-byte unchanged (replacing the earlier transparent-destination-only assertion).
 - This distinguishes true transactional failure behavior from the weaker property of leaving a newly allocated transparent destination untouched. The same graph is still retried after removing only the injected failing primitive.
 - Source-level regression committed directly to `main`; runtime Go tests and `go vet` remain pending.
+
+
+### C3 caller backdrop snapshot immutability across nested failure and retry (2026-12-15)
+
+- Extended `background_multilevel_feimage_alpha_failure_cleanup_test.go` to seed the caller's active BackgroundImage surface with four distinct RGBA sentinel pixels.
+- The test now checks both the caller destination and the backdrop snapshot byte-for-byte after the injected nested BackgroundAlpha budget failure, then checks the same backdrop pixels again after a successful retry.
+- This closes a gap in the prior scope-pointer assertion: retaining the same `backgroundContext` pointer alone did not prove that its captured surface contents were unchanged.
+- Runtime Go tests and `go vet` remain pending.
