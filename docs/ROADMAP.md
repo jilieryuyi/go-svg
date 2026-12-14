@@ -292,3 +292,10 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - `buildPatternTile` now resolves inline `style="transform:…"` before the `patternTransform` presentation attribute, and treats `transform:none` as the identity matrix. Added `TestPatternCSSInlineTransformNoneOverridesPatternTransform`.
 - This is a narrow cascade fix only. The existing parser is not a complete CSS Transforms parser; CSS units, transform origin/box, stylesheet cascade, and full inherited/computed-value semantics remain unsupported. Keep these limits visible and do not describe CSS transform support as complete.
 - The code and regression test were committed directly to `main`; local Go test execution remains blocked by the unavailable GitHub checkout path, so the new test is not yet reported as passing.
+
+
+### Pattern CSS 2D transform parser increment (2026-12-14)
+
+- Added a dedicated bounded parser for a useful CSS 2D transform subset on Pattern definitions, including CSS `px` translations and explicit angle units (`deg`, `rad`, `grad`, `turn`). Inline CSS still takes precedence over the `patternTransform` presentation attribute, and `none` resets the transform.
+- Added direct parser tests and Pattern render tests for precedence. Unsupported percentage/font-relative lengths, 3D functions, transform reference-box/origin semantics, external stylesheets, and full computed-style cascade remain explicitly unsupported.
+- The implementation and test commits are on `main`; execution remains pending because the available shell cannot resolve GitHub for checkout. Phase 1 is not accepted until local test/vet and independent renderer comparisons are completed.
