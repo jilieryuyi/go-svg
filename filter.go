@@ -203,6 +203,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		}
 	}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
@@ -895,6 +896,42 @@ type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed 
 
 const maxFilterImageDataBytes = 8 << 20
 const maxFilterImagePixels = 16 << 20
+
+
+func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode) error {
+	visiting := make(map[string]bool)
+	visited := make(map[string]bool)
+	var visitID func(string) error
+	var scan func(*svgNode) error
+	visitID = func(id string) error {
+		if visiting[id] {
+			return fmt.Errorf("cyclic SVG feImage reference %q", "#"+id)
+		}
+		if visited[id] { return nil }
+		target := ids[id]
+		if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", "#"+id) }
+		visiting[id] = true
+		if err := scan(target); err != nil { return err }
+		delete(visiting, id)
+		visited[id] = true
+		return nil
+	}
+	scan = func(node *svgNode) error {
+		if node == nil { return nil }
+		if node.name == "feImage" {
+			href := strings.TrimSpace(node.attrs["href"])
+			if href == "" { href = strings.TrimSpace(node.attrs["xlink:href"]) }
+			if strings.HasPrefix(href, "#") && len(href) > 1 {
+				if err := visitID(strings.TrimPrefix(href, "#")); err != nil { return err }
+			}
+		}
+		for _, child := range node.children {
+			if err := scan(child); err != nil { return err }
+		}
+		return nil
+	}
+	return scan(filter)
+}
 
 func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
 	if budget == nil {

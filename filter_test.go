@@ -130,6 +130,41 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterRejectsCyclicFeImageReferencesForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	cases := []struct {
+		name string
+		ids map[string]*svgNode
+	}{
+		{
+			name: "self reference",
+			ids: map[string]*svgNode{
+				"f": {name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}},
+				"a": {name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}},
+			},
+		},
+		{
+			name: "indirect reference",
+			ids: map[string]*svgNode{
+				"f": {name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}},
+				"a": {name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#b"}}}},
+				"b": {name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			err := applySVGFilter(dst, target, parent, identity(), nil, nil, tc.ids, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
+			if err == nil || !strings.Contains(err.Error(), "cyclic SVG feImage reference") {
+				t.Fatalf("filter error = %v, want cyclic feImage reference error", err)
+			}
+		})
+	}
+}
+
 func TestSVGFilterRejectsInvalidBlurDeviation(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f"><feGaussianBlur stdDeviation="-1"/></filter></defs>
