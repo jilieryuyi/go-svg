@@ -315,3 +315,59 @@ func TestTemporarySurfaceBudgetOwnsPatternContextCacheLifecycle(t *testing.T) {
 	// Closing is intentionally idempotent so all render exit paths can defer it.
 	budget.closePatternContextCache()
 }
+
+
+func TestPatternContextRasterBoundsTransformsAndClipsTarget(t *testing.T) {
+	clip := image.Rect(0, 0, 100, 80)
+	bounds := floatBounds{minX: 10, minY: 20, maxX: 30, maxY: 40, valid: true}
+	tests := []struct {
+		name string
+		transform matrix
+		want image.Rectangle
+	}{
+		{name: "identity", transform: identity(), want: image.Rect(10, 20, 30, 40)},
+		{name: "translation", transform: matrix{a: 1, d: 1, e: 5, f: -3}, want: image.Rect(15, 17, 35, 37)},
+		{name: "rotation", transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(-40, 10, -20, 30).Intersect(clip)},
+		{name: "skew", transform: matrix{a: 1, b: .5, c: .25, d: 1}, want: image.Rect(15, 25, 40, 55)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := patternContextRasterBounds(bounds, tt.transform, clip)
+			if tt.want.Empty() {
+				if ok {
+					t.Fatalf("unexpected visible region %v", got)
+				}
+				return
+			}
+			if !ok || got != tt.want {
+				t.Fatalf("raster bounds = %v, %v; want %v", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestPatternContextRasterBoundsRejectsInvalidAndOffCanvasTargets(t *testing.T) {
+	clip := image.Rect(0, 0, 64, 64)
+	valid := floatBounds{minX: 1, minY: 2, maxX: 8, maxY: 9, valid: true}
+	if got, ok := patternContextRasterBounds(valid, matrix{a: math.NaN(), d: 1}, clip); ok {
+		t.Fatalf("non-finite transform produced bounds %v", got)
+	}
+	if got, ok := patternContextRasterBounds(valid, matrix{a: 1, d: 1, e: 1e300, f: 1e300}, clip); ok {
+		t.Fatalf("off-canvas target produced bounds %v", got)
+	}
+	if got, ok := patternContextRasterBounds(floatBounds{}, identity(), clip); ok {
+		t.Fatalf("invalid geometry produced bounds %v", got)
+	}
+	if got, ok := patternContextRasterBounds(valid, identity(), image.Rectangle{}); ok {
+		t.Fatalf("empty clip produced bounds %v", got)
+	}
+}
+
+func TestPatternContextRasterBoundsClampsBeforeIntegerConversion(t *testing.T) {
+	clip := image.Rect(-20, -10, 30, 40)
+	bounds := floatBounds{minX: -1e300, minY: -1e300, maxX: 1e300, maxY: 1e300, valid: true}
+	got, ok := patternContextRasterBounds(bounds, identity(), clip)
+	if !ok || got != clip {
+		t.Fatalf("clamped raster bounds = %v, %v; want %v", got, ok, clip)
+	}
+}
