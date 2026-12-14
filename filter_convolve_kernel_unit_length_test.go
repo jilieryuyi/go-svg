@@ -24,7 +24,7 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 		{name: "overflow", raw: "1e9999", wantErr: true},
 		{name: "unit suffix", raw: "2px", wantErr: true},
 		{name: "too many values", raw: "1 2 3", wantErr: true},
-		{name: "upper bound", raw: "4097", wantErr: true},
+		{name: "large finite spacing", raw: "4097", wantX: 4097, wantY: 4097, wantPresent: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
