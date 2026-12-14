@@ -88,6 +88,9 @@ func TestBackgroundFilterBudgetFailureUnwindsNestedMaskClipScopesForRetry(t *tes
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested Mask/ClipPath Background Filter error = %v, want ErrTemporaryPixelLimit", err)
 	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("destination after nested Filter budget failure = %#v, want transparent (failed child must not publish partial output)", got)
+	}
 	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixels after nested Filter budget failure = %d, want baseline %d", budget.usedPixels, baseline)
 	}
