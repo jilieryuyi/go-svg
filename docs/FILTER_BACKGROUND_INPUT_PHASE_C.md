@@ -269,3 +269,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Drive the region through `BackgroundAlpha` at the real Filter compositing boundary. Choose device pixel centers that inverse-map exactly to each user-space edge so the fixture distinguishes inclusive left/top edges from exclusive right/bottom edges after the composed transform.
 - Assert both the alpha-masked interior contribution and the unchanged prior-sibling backdrop outside the region. Keep the viewport larger than the explicit region so region clipping is independently observable.
 - This is source-level acceptance coverage only until focused Go tests, the full suite, `go vet`, and an independent SVG renderer comparison are actually run. It does not close C3 or Phase C.
+
+
+### C3 follow-up — shared BackgroundImage / BackgroundAlpha edge parity (2026-12-15)
+
+- Add a paired composed-affine nested-SVG integration case that consumes both `BackgroundAlpha` and `BackgroundImage` in one Filter graph under the same fractional explicit background region.
+- Reuse pixel centers that land on the inclusive and exclusive edges after inverse mapping. Check both alpha gating and backdrop color contribution so the two inputs cannot silently disagree about region membership.
+- Keep this as a regression-only increment unless the test exposes a concrete implementation defect. Runtime execution and independent-renderer comparison remain acceptance gates.
