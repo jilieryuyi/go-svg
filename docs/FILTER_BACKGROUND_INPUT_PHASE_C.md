@@ -210,3 +210,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_composed_rotation_shear_region_test.go` to exercise one composed affine mapping containing rotation, shear, and translation rather than testing each transform in isolation.
 - The test checks inverse-mapped pixel-center membership and explicitly rejects samples that fall within the transformed axis-aligned bounds but outside the actual parallelogram.
 - This is a focused mapping regression, not a full nested-SVG raster integration fixture. Runtime verification remains pending.
+
+
+### BackgroundAlpha failure-path cleanup (2026-12-15)
+
+- Added `background_alpha_failure_cleanup_test.go`. The first primitive materializes the cached BackgroundAlpha surface and completes; a later primitive then fails because the temporary-pixel budget is exhausted.
+- The test asserts that the cached alpha snapshot, completed primitive output, source surface, and filter recursion entry are all cleaned up, restoring the exact pre-filter budget baseline.
+- It then retries the same filter reference with the failing primitive removed, verifying the budget reservation and recursion state remain reusable.
+- This is a committed regression test; runtime verification remains pending.
