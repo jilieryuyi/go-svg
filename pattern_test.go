@@ -1326,3 +1326,35 @@ func TestPatternContentOverflowRemainsClippedAfterNestedGroupTransforms(t *testi
 		}
 	}
 }
+
+func TestPatternContentNegativeOverflowIsClippedAfterNestedTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<g transform="translate(-2 0)">
+					<g transform="rotate(0)">
+						<rect x="1" y="0" width="4" height="4" fill="red"/>
+					</g>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="12" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The transformed child spans tile-local x=[-1,3). Its negative
+	// portion is clipped; the visible three columns repeat at each tile.
+	for _, x := range []int{0, 1, 2, 4, 5, 6, 8, 9, 10} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("in-tile content missing after negative overflow at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{3, 7, 11} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("negative-side overflow leaked into next tile at x=%d: %#v", x, got)
+		}
+	}
+}
