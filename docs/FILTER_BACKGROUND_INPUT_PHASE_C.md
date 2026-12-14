@@ -332,3 +332,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add focused render-node regressions for targets that combine `enable-background="new"` with Mask or ClipPath evaluation.
 - Force temporary-surface allocation failure after the target's cloned background scope is entered. Require the original ancestor Background context and pixel-budget baseline to be restored despite the error.
 - Retry the same target with an available budget and verify rendering succeeds and the ancestor scope remains active. This complements the existing successful-path clone restoration tests and nested Filter/feImage failure cleanup coverage. Runtime execution remains an acceptance gate.
+
+
+### C3 next increment — chained Filter + Mask + ClipPath failure unwinds every render scope for retry (2026-12-15)
+
+- Add a render-node regression whose target combines a Filter, alpha Mask, ClipPath, and `enable-background="new"`. Exercise the actual wrapper order so ClipPath and Mask temporary layers are active before the nested Filter reports an unsupported primitive.
+- After the injected Filter error, assert the original Background context, temporary-pixel baseline, clip recursion map, mask recursion map, and Filter reference stack are all restored. Repair the Filter primitive and retry the same target with the same maps and budget; require visible output and no retained reservations or recursion markers.
+- This complements the isolated Mask/ClipPath allocation-failure checks by covering cross-effect unwinding after several nested surfaces have been acquired. Runtime execution remains an acceptance gate.
