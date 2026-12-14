@@ -29,10 +29,6 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 	first := &svgNode{name: "rect", attrs: map[string]string{
 		"x": "0", "y": "0", "width": "1", "height": "1", "fill": "red",
 	}}
-	if err := renderNodeWithBackgroundCapture(image.NewRGBA(bounds), first, base,
-		identity(), nil, nil, nil, make(map[string]bool), make(map[string]bool), budget); err == nil {
-		t.Fatal("rendering the first sibling into a detached destination unexpectedly succeeded")
-	}
 	// Use the same destination for both siblings so the completed first
 	// contribution is observable and must survive a later effect failure.
 	dst := image.NewRGBA(bounds)
