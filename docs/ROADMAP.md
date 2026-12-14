@@ -541,3 +541,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Hardened inline CSS declaration parsing against malformed delimiters and unterminated strings. Mismatched closer recovery and invalid-declaration rejection now have regression tests; unterminated strings intentionally prevent unsafe semicolon-based recovery. Full test execution remains pending.
+
+
+- Hardened inline-style priority parsing: `!important` is stripped only as a trailing top-level priority token, not when it appears inside strings or nested functions. Added regression coverage for literal text and case/whitespace variants.
