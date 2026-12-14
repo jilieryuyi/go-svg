@@ -318,3 +318,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add an SVG-level three-sibling chain under one `enable-background:new` scope: the first Filter consumes `BackgroundAlpha`, the second distinct Filter consumes `BackgroundImage`, and the third Filter consumes `BackgroundAlpha` again.
 - Each filtered sibling must publish its completed composited result before the next sibling captures its backdrop. Assert the final accumulated alpha so a stale snapshot at either transition produces a distinguishable result.
 - Keep the Filter primitives and source opacities simple and deterministic. This extends existing two-stage sequential coverage to alternating inputs across three updates; runtime execution remains an acceptance gate.
+
+
+### C3 next increment — nested SVG Filter output refreshes both ancestor Background inputs (2026-12-15)
+
+- Add a paired SVG-level fixture with a nested SVG that owns an `enable-background:new` scope and an inner Filter reading BackgroundAlpha. A later Filter in the ancestor scope consumes both BackgroundAlpha and BackgroundImage.
+- Compare the nested-filtered case with a control where the inner Filter is absent. The ancestor result must change only because the nested SVG's completed output is published to the parent; the inner Filter's private backdrop must not replace or contaminate the ancestor snapshot.
+- Assert representative pixels inside and outside the nested viewport and verify the ancestor's two background inputs produce a stable combined result. Runtime execution remains an acceptance gate.
