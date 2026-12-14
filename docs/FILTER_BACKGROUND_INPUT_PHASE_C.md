@@ -612,6 +612,14 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The fixture compares filtered output with a no-Filter baseline over the full destination: pixels outside the common Background/Filter/Mask/ClipPath intersection must remain identical, and at least one pixel inside must change.
 - Source-level assertions only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 Pattern dual-input temporary-budget failure and retry (2026-12-15)
+
+- Added `background_pattern_dual_inputs_budget_retry_test.go` with `TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry`.
+- The fixture seeds an enabled Background scope with a Pattern-like translucent mark / transparent-gap backdrop, then evaluates a Mask-content Filter that consumes BackgroundAlpha and BackgroundImage together.
+- The temporary-pixel budget is positioned so Mask setup succeeds but the nested Filter's first temporary allocation fails. Assertions require destination atomicity, unchanged caller backdrop pixels and Background context, restored Mask/Filter/use/ClipPath stacks, and exact reservation rollback.
+- The same node graph is retried after capacity recovery; the test requires visible output and zero leaked temporary pixels or recursion state.
+- The backdrop is seeded as a Pattern-equivalent surface in this direct renderer-level fixture; it does not independently exercise Pattern tile construction in the same test. Runtime Go execution remains pending.
+
 ### C3 use / Pattern contribution audit (2026-12-15)
 
 Current explicit renderer-boundary fixtures:
@@ -645,7 +653,7 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Nested SVG Mask isolation with both inputs | `background_nested_svg_mask_combined_background_inputs_filter_test.go` | New fixture; runtime pending |
 | Nested feImage isolation with BackgroundAlpha / BackgroundImage / both | `background_nested_feimage_filter_snapshot_test.go`, `background_nested_feimage_background_image_snapshot_test.go`, `background_nested_feimage_combined_background_inputs_snapshot_test.go` | Fixtures present; runtime pending |
 | Nested feImage multi-level, repeated evaluation and feMerge ordering/subregion | `background_multilevel_feimage_snapshot_isolation_test.go`, `background_nested_feimage_repeated_snapshot_test.go`, `background_feMerge_nested_feimage_order_test.go`, `background_feMerge_nested_feimage_subregion_test.go` | Fixtures present; runtime pending |
-| Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage and multi-level feImage failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
+| Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage, multi-level feImage and Pattern dual-background-input budget failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
 | Transform, fractional pixel-center and nested viewport region boundaries | `background_composed_affine_nested_svg_fractional_region_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go`, `background_rotated_nested_svg_fractional_region_integration_test.go`, `background_sheared_nested_svg_fractional_region_integration_test.go` | Fixtures present; runtime pending |
 | `<use>` and Pattern paint publication | `background_filter_compositor_test.go` (`TestBackgroundCaptureIncludesUseInstanceContribution`, `TestBackgroundCaptureIncludesPatternPaintContribution`), `background_use_transformed_instance_snapshot_test.go` (`TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce`) | Basic use/Pattern and transformed half-alpha use fixtures present; runtime pending |
 | Symbol `<use>` through nested accumulate | `background_symbol_use_accumulate_snapshot_test.go` (`TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce`) | Non-trivial symbol viewBox and half-alpha single-publication coverage; runtime pending |
