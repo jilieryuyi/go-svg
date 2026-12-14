@@ -447,3 +447,10 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestSharedNestedContextualPatternRendersForDifferentTargets`, exercising a shared outer contextual Pattern whose content references a second contextual Pattern while painting two targets of different widths. The fixture checks that both targets receive nested paint and that the inter-target gap remains transparent; runtime and independent renderer comparison remain pending.
 
 - Added `TestSharedPatternDefinitionSeparatesSameBoundsAcrossCTMs`: two identical local target boxes use one mixed-coordinate Pattern definition under identity and translated parent CTMs. Pixel assertions verify the target-local painted bands and transparent gaps move consistently with each transform, without paint leaking between targets. Execution and independent renderer comparison remain pending.
+
+
+### Pattern acceptance review update (2026-12-14)
+
+- Continued the SVG 2 Pattern source review and reconciled the CSS transform notes with current `pattern.go`: inline `style="transform:…"` is supported through the bounded CSS 2D parser and overrides `patternTransform`; full stylesheet cascade, external stylesheets, `transform-origin` / `transform-box`, and external Pattern template resources remain outside the current implementation scope.
+- Expanded `docs/PATTERN_ACCEPTANCE.md` with a traceability table for geometry attributes, initial coordinate-unit values, viewBox precedence, transform composition, href template allowlist, tile clipping, and descriptive-only template children.
+- This slice changes documentation only. No additional regression fixture was added because the next priority is execution and reference-renderer evidence, not duplicating existing Pattern pixel tests. Phase 1 remains open pending Go tests/vet, normative review completion, and independent renderer comparison.
