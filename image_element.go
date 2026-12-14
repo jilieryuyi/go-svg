@@ -156,16 +156,23 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 
 func bilinearImageColor(src image.Image, x,y float64) color.Color {
 	b:=src.Bounds()
+	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
+		return color.RGBA{}
+	}
+	// Clamp in floating-point space before converting to int. Transformed SVG
+	// coordinates can be finite but far outside the machine integer range.
+	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
+	if x < 0 { x = 0 } else if x > maxX { x = maxX }
+	if y < 0 { y = 0 } else if y > maxY { y = maxY }
 	x0,y0:=int(math.Floor(x)),int(math.Floor(y))
 	fx,fy:=x-float64(x0),y-float64(y0)
 	sample:=func(px,py int) [4]float64 {
-		if px<b.Min.X {px=b.Min.X}; if py<b.Min.Y {py=b.Min.Y}
-		if px>=b.Max.X {px=b.Max.X-1}; if py>=b.Max.Y {py=b.Max.Y-1}
-		r,g,bl,a:=src.At(px,py).RGBA()
+		if px>b.Dx()-1 {px=b.Dx()-1}; if py>b.Dy()-1 {py=b.Dy()-1}
+		r,g,bl,a:=src.At(px+b.Min.X,py+b.Min.Y).RGBA()
 		return [4]float64{float64(r),float64(g),float64(bl),float64(a)}
 	}
-	c00,c10:=sample(x0+b.Min.X,y0+b.Min.Y),sample(x0+1+b.Min.X,y0+b.Min.Y)
-	c01,c11:=sample(x0+b.Min.X,y0+1+b.Min.Y),sample(x0+1+b.Min.X,y0+1+b.Min.Y)
+	c00,c10:=sample(x0,y0),sample(x0+1,y0)
+	c01,c11:=sample(x0,y0+1),sample(x0+1,y0+1)
 	var out [4]uint8
 	for i:=0;i<4;i++ {
 		top:=c00[i]*(1-fx)+c10[i]*fx
