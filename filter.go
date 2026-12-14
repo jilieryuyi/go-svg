@@ -12,6 +12,32 @@ import (
 	"strings"
 )
 
+func filterNeedsSourceGraphic(filter *svgNode) bool {
+	first := true
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" { continue }
+		if first {
+			first = false
+			switch primitive.name {
+			case "feFlood", "feImage", "feTurbulence":
+			default:
+				return true
+			}
+		}
+		for _, key := range []string{"in", "in2"} {
+			input := strings.TrimSpace(primitive.attrs[key])
+			if input == "SourceGraphic" || input == "SourceAlpha" { return true }
+		}
+		if primitive.name == "feMerge" {
+			for _, child := range primitive.children {
+				input := strings.TrimSpace(child.attrs["in"])
+				if input == "SourceGraphic" || input == "SourceAlpha" { return true }
+			}
+		}
+	}
+	return first
+}
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
@@ -230,9 +256,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		return nil
 	}
-	// Avoid reserving a full SourceGraphic surface until validation and region
-	// calculation establish that this filter has pixels to process.
-	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
+	// Filters that begin with an input-independent primitive can avoid
+	// rendering SourceGraphic unless a later primitive explicitly references it.
+	needsSource := filterNeedsSourceGraphic(filter)
+	var source *image.RGBA
+	if needsSource {
+		var releaseSource func()
+		source, releaseSource, err = budget.allocate(dst.Bounds())
+		if err != nil { return err }
+		defer releaseSource()
+	}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
