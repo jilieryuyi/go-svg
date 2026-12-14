@@ -30,6 +30,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Translated target Group: `xMinYMid`.
 - Rotated target (90 degrees): `xMinYMid`.
 - Skewed target (`skewX(20)`): `xMinYMid`.
+- Non-uniform target scale (`scale(2 1)`): `xMinYMid`.
 
 All newly added cases remain regression-authored rather than runtime-verified until local execution is recorded.
 
