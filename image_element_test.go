@@ -260,3 +260,16 @@ func TestBilinearImageColorRespectsNonZeroSourceBounds(t *testing.T) {
 		})
 	}
 }
+
+
+func TestBilinearImageColorInterpolatesPremultipliedAlpha(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(4, 9, 6, 10))
+	src.SetNRGBA(4, 9, color.NRGBA{R: 255, A: 255})
+	src.SetNRGBA(5, 9, color.NRGBA{B: 255, A: 0})
+
+	got := color.NRGBAModel.Convert(bilinearImageColor(src, 0.5, 0)).(color.NRGBA)
+	want := color.NRGBA{R: 255, A: 128}
+	if got != want {
+		t.Fatalf("midpoint interpolation = %#v, want %#v (transparent RGB must not bleed)", got, want)
+	}
+}
