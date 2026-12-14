@@ -1407,3 +1407,31 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 - The second supplies individually finite explicit x/width values whose sum overflows, while y/height remain omitted; transformed primitive bounds must be rejected before any float-to-integer conversion.
 - These are regression tests only. They do not claim a production fix or runtime pass.
 - Next: run the complete transformed-region and Filter cleanup test set from a full checkout, then run `go test ./...` and `go vet ./...`; compare representative rotated, skewed, and objectBoundingBox fixtures with an independent renderer.
+
+
+### Filter built-in input implementation design (2026-12-15)
+
+The remaining built-in inputs are not interchangeable aliases for the current primitive result. Implement them in separate increments so each input has explicit rendering semantics and temporary-surface ownership.
+
+#### Increment A — FillPaint and StrokePaint
+
+- Add lazy, per-filter materialization of `FillPaint` and `StrokePaint` in the input resolver. Render the target's existing paint server against the target geometry, with the filter itself and element/group opacity excluded from the source paint pass.
+- For `FillPaint`, suppress only the target stroke; for `StrokePaint`, suppress only the target fill. Preserve inherited styles, currentColor, gradients, patterns, stroke width/caps/joins, transforms, and clip/mask behavior.
+- Allocate each requested input through `temporarySurfaceBudget`, cache it for the lifetime of the filter invocation, and register its release exactly once in the existing deferred release stack. Do not allocate either input unless a primitive references it.
+- Extend input validation to recognize these two names only after the resolver is implemented. Keep `filterNeedsSourceGraphic` independent: a paint-only chain must not allocate SourceGraphic unless a later primitive explicitly requests it.
+- Add pixel-level tests for solid fill/stroke, inherited paint, gradient and Pattern paint servers, transformed geometry, `feBlend`/`feComposite`/ `feTile` consumption, repeated references, and budget failure/retry cleanup.
+
+#### Increment B — BackgroundImage and BackgroundAlpha
+
+- Do not implement these by copying SourceGraphic. They represent the accumulated backdrop behind the filtered target and require an explicit background-capture model in the renderer.
+- First define the renderer's background accumulation boundary and the semantics of `enable-background` / isolated groups. Capture the backdrop before painting the filtered element, with nested group/filter behavior and recursion bounded.
+- Store background snapshots under the same temporary pixel budget, make capture lazy where possible, and define ownership/release behavior for nested filters and early errors.
+- Derive BackgroundAlpha from the captured BackgroundImage alpha channel, not from the current element's alpha.
+- Add overlapping-sibling, transparent-backdrop, nested-group, nested-filter, `feMerge`, and allocation-failure tests before enabling either input in validation.
+
+#### Verification gates
+
+1. Obtain a complete source checkout or a genuine Go execution environment; run the existing coordinate-safety, allocation-decision, and Filter cleanup tests before further runtime-sensitive refactoring.
+2. For each increment, run focused pixel tests and `go test ./...`; run `go vet ./...` after the full Filter pass.
+3. Compare supported paint/background fixtures against an independent SVG renderer. Unsupported backdrop semantics must remain explicitly rejected rather than silently approximated.
+4. Leave GitHub Actions runner allocation failures and workflow configuration untouched as requested.
