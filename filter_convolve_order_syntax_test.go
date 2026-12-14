@@ -11,10 +11,12 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "single dimension", order: "3", columns: 3, rows: 3},
+		{name: "explicit positive single dimension", order: "+3", columns: 3, rows: 3},
 		{name: "whitespace separator", order: "3 2", columns: 3, rows: 2},
-			{name: "comma separator", order: "3,2", columns: 3, rows: 2},
+		{name: "comma separator", order: "3,2", columns: 3, rows: 2},
 		{name: "comma whitespace separator", order: "3 , 2", columns: 3, rows: 2},
 		{name: "adjacent positive second dimension", order: "3+2", columns: 3, rows: 2},
+		{name: "adjacent negative second dimension", order: "3-2", wantErr: true},
 		{name: "whitespace and signed second dimension", order: "3 -2", wantErr: true},
 		{name: "zero second dimension", order: "3 0", wantErr: true},
 		{name: "decimal dimension", order: "3.0 2", wantErr: true},
@@ -27,7 +29,7 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			kernel := "1 1 1 1 1 1"
-			if tc.order == "3" {
+			if tc.order == "3" || tc.order == "+3" {
 				kernel = "1 1 1 1 1 1 1 1 1"
 			}
 			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
