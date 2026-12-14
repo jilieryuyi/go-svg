@@ -106,7 +106,7 @@ func TestMakeBackgroundAlphaSurfaceRejectsUnavailableCapture(t *testing.T) {
 		t.Fatal("unavailable background capture unexpectedly produced alpha surface")
 	}
 }
-func TestSeedCurrentBackgroundScopeCopiesDestinationAtEntry(t *testing.T) {
+func TestSeedOutermostBackgroundScopeStartsTransparent(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 1)
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
@@ -116,8 +116,8 @@ func TestSeedCurrentBackgroundScopeCopiesDestinationAtEntry(t *testing.T) {
 	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
 		t.Fatalf("seed new background scope: %v", err)
 	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
-		t.Fatalf("seeded backdrop pixel = %#v, want pre-existing opaque red", got)
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("outermost new backdrop pixel = %#v, want transparent black", got)
 	}
 	if budget.usedPixels != 2 {
 		t.Fatalf("seed reservation = %d, want 2", budget.usedPixels)
@@ -147,24 +147,24 @@ func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *t
 	}
 }
 
-func TestSeedBackgroundScopeUsesOuterSeedForOffscreenGroupLayer(t *testing.T) {
+func TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 1)
 	outer := image.NewRGBA(bounds)
 	outer.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
 	layer := image.NewRGBA(bounds)
 	layer.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
-	budget := &temporarySurfaceBudget{backgroundSeed: outer, background: &backgroundContext{mode: enableBackgroundNew, available: true}}
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundNew, available: true}}
 	if err := budget.seedCurrentBackgroundScope(layer); err != nil {
 		t.Fatalf("seed offscreen group background: %v", err)
 	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{G: 255, A: 255}) {
-		t.Fatalf("outer destination pixel = %#v, want green", got)
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("pre-scope destination pixel = %#v, want transparent black", got)
 	}
-	if got := budget.background.surface.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
-		t.Fatalf("offscreen sibling pixel = %#v, want blue", got)
+	if got := budget.background.surface.RGBAAt(1, 0); got != (color.RGBA{}) {
+		t.Fatalf("current layer pixel at scope entry = %#v, want transparent black", got)
 	}
 }
-func TestBackgroundImageIncludesPixelsPaintedBeforeNewScope(t *testing.T) {
+func TestBackgroundImageExcludesPixelsPaintedBeforeNewScope(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
 	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
 	<rect x="0" y="0" width="4" height="4" fill="red"/>
@@ -174,8 +174,8 @@ func TestBackgroundImageIncludesPixelsPaintedBeforeNewScope(t *testing.T) {
 	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 		t.Fatalf("render filter with pre-scope backdrop: %v", err)
 	}
-	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
-		t.Fatalf("pre-scope backdrop blend = %#v, want opaque black", got)
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("pre-scope backdrop blend = %#v, want source blue over transparent new buffer", got)
 	}
 }
 
@@ -255,8 +255,8 @@ func TestConfigureBackgroundRegionRejectsDerivedOverflow(t *testing.T) {
 func TestBackgroundFilterCapturesOnlyExplicitRegion(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
 	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
-	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
 	</g></svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
@@ -274,8 +274,8 @@ func TestBackgroundFilterCapturesOnlyExplicitRegion(t *testing.T) {
 func TestBackgroundFilterRegionUsesElementTransform(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
 	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
-	<rect x="0" y="0" width="8" height="8" fill="red"/>
 	<g transform="matrix(2 0 0 2 2 0)" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
 	</g></svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
@@ -296,6 +296,7 @@ func TestBackgroundAlphaIsTransparentOutsideExplicitRegion(t *testing.T) {
 	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
 	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
 	</g></svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
@@ -316,6 +317,7 @@ func TestBackgroundRegionUsesNestedSVGViewBoxMapping(t *testing.T) {
 	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
 	<rect x="0" y="0" width="8" height="8" fill="red"/>
 	<svg x="1" y="1" width="6" height="6" viewBox="0 0 3 3" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="3" height="3" fill="red"/>
 	<rect x="0" y="0" width="3" height="3" fill="blue" filter="url(#f)"/>
 	</svg></svg>`
 	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
