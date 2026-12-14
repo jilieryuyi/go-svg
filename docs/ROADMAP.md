@@ -374,3 +374,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Contextual href/style follow-up: added a pixel-level regression for a derived Pattern inheriting mixed coordinate modes and child content from a template. It verifies that inherited content resolves fill from the derived Pattern's host ancestry, that a derived Pattern presentation attribute overrides that inherited fill, and that contextual tile gaps remain transparent. The test is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
+
+
+- Contextual paint-server reference follow-up: added an end-to-end regression where contextual Pattern content uses a derived linearGradient with stops inherited through Gradient `href`. Assertions cover repeated red paint and transparent tile gaps. The regression is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
