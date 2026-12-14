@@ -878,3 +878,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added tests for key isolation across Background frame identities and generation changes, unavailable nearest scopes, and fast-cache invalidation after backdrop accumulation.
 - Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: add end-to-end Pattern-content Filter coverage across sequential backdrop updates, then audit generation behavior through nested viewport/scope restoration and failure/retry paths.
+
+
+### C3 end-to-end Pattern-content BackgroundImage refresh (2026-12-15)
+
+- Added `background_pattern_filter_background_snapshot_refresh_test.go` with a real SVG fixture: a contextual Pattern contains a Filter that reads BackgroundImage; the same target geometry is rendered again after an opaque backdrop mutation.
+- The test compares against a no-mutation control and checks that the refreshed result reflects the changed backdrop, covering actual Pattern-content Filter rendering and cache-key invalidation together.
+- Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: add equivalent BackgroundAlpha coverage and verify nested viewport restoration plus budget-failure retry for this Pattern-content Filter path.
