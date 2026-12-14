@@ -196,3 +196,55 @@ func TestParseGradientOffsetUsesSVGNumberGrammar(t *testing.T) {
 		})
 	}
 }
+
+func TestGradientXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink">
+		<defs>
+			<linearGradient id="base"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="derived" legacy:href="#base"/>
+		</defs></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	g := parseGradients(root)["derived"]
+	if g == nil || len(g.stops) != 2 {
+		t.Fatalf("alternate-prefix XLink inheritance failed: %#v", g)
+	}
+}
+
+func TestGradientForeignHrefCannotOverrideSVGHref(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign">
+		<defs>
+			<linearGradient id="svg-base"><stop offset="0" stop-color="blue"/></linearGradient>
+			<linearGradient id="foreign-base"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="derived" href="#svg-base" foreign:href="#foreign-base"/>
+		</defs></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	g := parseGradients(root)["derived"]
+	if g == nil || len(g.stops) != 1 {
+		t.Fatalf("SVG href inheritance failed: %#v", g)
+	}
+	if got := g.stops[0].col; got.B != 255 || got.R != 0 {
+		t.Fatalf("gradient inherited foreign href target: %#v, want blue SVG target", got)
+	}
+}
+
+func TestGradientForeignHrefAloneDoesNotResolveInheritance(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign">
+		<defs>
+			<linearGradient id="base"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="derived" foreign:href="#base"/>
+		</defs></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	g := parseGradients(root)["derived"]
+	if g == nil && len(parseGradients(root)) == 0 {
+		return
+	}
+	if g != nil && len(g.stops) != 0 {
+		t.Fatalf("foreign href unexpectedly supplied inherited stops: %#v", g.stops)
+	}
+}
