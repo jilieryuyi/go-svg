@@ -481,3 +481,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences` to characterize deterministic recovery from invalid duplicate-ID SVG. The last document-order Pattern must be selected consistently for direct paint and template `href` resolution. This is implementation recovery behavior, not a normative claim about invalid SVG. Execution and independent-renderer validation remain pending.
 
 - Aligned Pattern collection with the global document-order ID index: a Pattern shadowed by a later non-Pattern node is no longer exposed as a paint server. Added regression coverage for direct paint and template `href` lookup under cross-element duplicate IDs. This is deterministic recovery for invalid duplicate-ID documents; runtime validation remains pending.
+
+- Extended duplicate-ID regression coverage to inline CSS `url(#id)` paint, ensuring CSS declarations and presentation attributes observe the same global ID winner.
