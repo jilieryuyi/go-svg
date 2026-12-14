@@ -2485,3 +2485,45 @@ func TestSVGFilterImageDecodeRejectsMalformedDataURIsWithoutReservingPixels(t *t
 		})
 	}
 }
+
+func FuzzDecodeFilterImageDataURI(f *testing.F) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		f.Fatal(err)
+	}
+	validURI := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, seed := range []string{
+		validURI,
+		"",
+		"data:image/png;base64,",
+		"data:image/png;base64,%%%%",
+		"data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes()),
+		"data:image/svg+xml;base64,PHN2Zy8+",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, uri string) {
+		budget := &temporarySurfaceBudget{}
+		img, release, err := decodeFilterImageDataURI(uri, budget)
+		if err != nil {
+			if img != nil || release != nil {
+				t.Fatalf("failed decode returned image %T or release callback %v", img, release != nil)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("failed decode retained %d temporary pixels", budget.usedPixels)
+			}
+			return
+		}
+		if img == nil || release == nil {
+			t.Fatalf("successful decode returned image %T and release callback %v", img, release != nil)
+		}
+		if budget.usedPixels <= 0 {
+			t.Fatalf("successful decode reserved %d temporary pixels", budget.usedPixels)
+		}
+		release()
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
+		}
+	})
+}
