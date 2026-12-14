@@ -95,3 +95,35 @@ func TestMarkerStartClosedPathUsesFirstSegmentTangent(t *testing.T) {
 		t.Fatalf("closed-path auto-start-reverse angle = %v degrees, want 180", reversed)
 	}
 }
+
+
+func TestParseMarkerAngleSupportsSVGAngleUnits(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		want float64
+	}{
+		{name: "unitless degrees", raw: "45", want: 45},
+		{name: "degrees", raw: "90deg", want: 90},
+		{name: "gradians", raw: "100grad", want: 90},
+		{name: "radians", raw: "1.5707963267948966rad", want: 90},
+		{name: "turns", raw: "0.25turn", want: 90},
+		{name: "case insensitive unit", raw: "0.5TURN", want: 180},
+		{name: "negative radians", raw: "-3.141592653589793rad", want: -180},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseMarkerAngle(tt.raw); math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("parseMarkerAngle(%q) = %v, want %v", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseMarkerAngleRejectsInvalidAndNonFiniteValues(t *testing.T) {
+	for _, raw := range []string{"", "auto", "12foo", "NaN", "Inf", "1e999deg"} {
+		if got := parseMarkerAngle(raw); got != 0 {
+			t.Errorf("parseMarkerAngle(%q) = %v, want 0 for invalid angle", raw, got)
+		}
+	}
+}
