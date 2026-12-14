@@ -97,4 +97,4 @@ Instead, use a container-child compositing boundary when a live `new` backdrop s
 
 ### C1 status
 
-C1 source-path audit and compositing-boundary decision are complete. No renderer behavior or filter input support changed in this documentation-only step. C2 implementation is the next task.
+C1 source-path audit and compositing-boundary decision are complete. Added `compositeSurfaceOver` as the shared source-over operation for completed foreground surfaces and routed group-opacity compositing through it without changing its pixel math. Added focused tests for partial opacity, transparent no-op, and offset surface bounds. ClipPath, Mask, nested viewport, and Filter retain their specialized final-compositing paths for C3 integration. No backdrop surface is allocated and no filter input support changed. C2 implementation is the next task.
