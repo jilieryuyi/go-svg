@@ -243,3 +243,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefReferenceDepthAcceptsLimitAndRejectsLimitPlusOne`: directly exercises Pattern href resolution at exactly `maxSVGReferenceDepth` and one node beyond it. The over-depth case also verifies deferred visiting-set cleanup and confirms an unrelated Pattern remains resolvable after rejection. This pins down the accepted boundary and failure recovery without relying on raster output. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndependentPattern`: verifies that a derived Pattern does not fall back to its own drawable children when an intermediate href target is broken, and that the broken chain does not prevent an unrelated valid Pattern from rendering. This covers failure propagation across multiple inheritance edges. The regression is committed directly on `main`; local Go execution remains pending.
