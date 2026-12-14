@@ -123,12 +123,16 @@ func straightNRGBA(img image.Image, x, y int) color.NRGBA {
 	case *image.NRGBA64:
 		c := pixels.NRGBA64At(x, y)
 		return color.NRGBA{
-			R: uint8(c.R >> 8), G: uint8(c.G >> 8),
-			B: uint8(c.B >> 8), A: uint8(c.A >> 8),
+			R: channel16To8(c.R), G: channel16To8(c.G),
+			B: channel16To8(c.B), A: channel16To8(c.A),
 		}
 	default:
 		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 	}
+}
+
+func channel16To8(value uint16) uint8 {
+	return uint8((uint32(value)*255 + 32767) / 65535)
 }
 
 func channelDelta(a, b uint8) uint8 {
