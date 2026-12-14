@@ -44,6 +44,13 @@ func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(10, 20, 14, 24))
+			// A reused destination must not leak old pixels into letterboxed
+			// areas that the raster image does not cover.
+			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+					dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+				}
+			}
 			if err := drawFilterRaster(dst, src, dst.Bounds(), tt.preserve); err != nil {
 				t.Fatal(err)
 			}
