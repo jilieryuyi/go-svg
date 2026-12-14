@@ -48,6 +48,7 @@ type enableBackground struct {
 	mode enableBackgroundMode
 	region enableBackgroundRegion
 	hasRegion bool
+	regionValid bool
 }
 
 // parseEnableBackground parses the SVG 1.1 value grammar. The property is
@@ -56,21 +57,21 @@ type enableBackground struct {
 func parseEnableBackground(raw string) (enableBackground, error) {
 	value := strings.TrimSpace(strings.ToLower(raw))
 	if value == "" || value == "accumulate" {
-		return enableBackground{mode: enableBackgroundAccumulate}, nil
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}, nil
 	}
 	if value == "inherit" {
-		return enableBackground{mode: enableBackgroundInherit}, nil
+		return enableBackground{mode: enableBackgroundInherit, regionValid: true}, nil
 	}
 	fields := strings.Fields(strings.ReplaceAll(value, ",", " "))
 	if len(fields) == 0 || fields[0] != "new" {
 		return enableBackground{}, fmt.Errorf("invalid SVG enable-background value %q", raw)
 	}
-	result := enableBackground{mode: enableBackgroundNew}
+	result := enableBackground{mode: enableBackgroundNew, regionValid: true}
 	if len(fields) == 1 {
 		return result, nil
 	}
-	if len(fields) != 5 {
-		return enableBackground{}, fmt.Errorf("SVG enable-background new region requires four numbers")
+	if len(fields) > 5 {
+		return enableBackground{}, fmt.Errorf("SVG enable-background new region accepts at most four numbers")
 	}
 	values := [4]float64{}
 	for i, field := range fields[1:] {
@@ -80,8 +81,13 @@ func parseEnableBackground(raw string) (enableBackground, error) {
 		}
 		values[i] = parsed
 	}
-	if values[2] < 0 || values[3] < 0 {
+	if len(fields) >= 4 && values[2] < 0 || len(fields) == 5 && values[3] < 0 {
 		return enableBackground{}, fmt.Errorf("SVG enable-background region width and height must not be negative")
+	}
+	if len(fields) != 5 {
+		// SVG 1.1 says an incomplete region disables background-image access.
+		result.regionValid = false
+		return result, nil
 	}
 	result.region = enableBackgroundRegion{x: values[0], y: values[1], width: values[2], height: values[3]}
 	result.hasRegion = true
@@ -95,7 +101,7 @@ func parseEnableBackground(raw string) (enableBackground, error) {
 // enabled reports whether this SVG 1.1 value exposes a background image.
 // A zero-sized explicit region disables background access.
 func (value enableBackground) enabled() bool {
-	return value.mode == enableBackgroundNew &&
+	return value.mode == enableBackgroundNew && value.regionValid &&
 		(!value.hasRegion || value.region.width > 0 && value.region.height > 0)
 }
 
