@@ -1033,3 +1033,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Exercise empty named-result subregions and transparent-but-non-empty named results; ensure region metadata is not inferred from alpha bounds and that partial defaults remain deterministic.
 3. Verify the same cases through `feMerge` and `feTile`, including non-zero-origin result subregions and repeated result names.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available; compare representative fixtures against an independent renderer. Keep CI infrastructure failures separate from code-validation results.
+
+
+### Preserve empty named filter input subregions (2026-12-15)
+
+- Fixed `filterPrimitiveInputRegion` so a successfully resolved named input with an empty subregion remains empty instead of falling back to the previous primitive's current subregion.
+- The input-union calculation now distinguishes “no input was resolved” from “resolved inputs whose union is empty”. This prevents empty named results from unexpectedly expanding downstream primitive bounds.
+- Added focused coverage for an empty named result, unions containing an empty and a non-empty named result, transparent-but-non-empty result metadata, and the implicit-current fallback.
+- No runtime tests were executed in this remote editing pass.
+
+#### Next focused increment
+
+1. Add end-to-end filter-chain fixtures where a primitive declares a non-empty region but produces fully transparent pixels; verify subsequent primitives inherit that declared region rather than alpha-derived bounds.
+2. Add end-to-end coverage for an empty named-result input followed by a partial primitive region, ensuring omitted components do not expand to the preceding current result.
+3. Review empty-region behavior for `feMerge`, `feTile`, and two-input primitives, including one empty input paired with one non-empty input.
+4. Run the focused filter suite, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Keep CI infrastructure failures separate from code-validation results.
