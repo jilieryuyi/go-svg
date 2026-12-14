@@ -484,3 +484,9 @@ Reference: [W3C SVG 2, §14.3 Patterns](https://www.w3.org/TR/2026/CR-SVG2-20261
 | Pattern event processing | Not implemented; Pattern is processed for rendering aspects only |
 
 This boundary should remain visible in future SVG coverage reporting: the project's percentage, if reported, must be scoped to static supported behavior rather than all SVG 2 features or all animatable Pattern attributes.
+
+### Legacy xlink Pattern template comparison fixture (2026-12-14)
+
+- Added `testdata/pattern-reference/xlink-href-template.svg` as an independent-renderer input for a Pattern that uses only the legacy `xlink:href` attribute to inherit drawable children and coordinate mode from a base Pattern, while overriding the tile width.
+- The fixture places the derived Pattern beside a direct base-Pattern control at the same intrinsic canvas size, making inherited content and the changed repeat period visually distinguishable.
+- The comparison harness includes the new 96×48 fixture. This is corpus coverage only: neither project rendering nor librsvg comparison has been executed, and no pass is claimed.
