@@ -128,6 +128,7 @@ type backgroundContext struct {
 	mode enableBackgroundMode
 	region enableBackgroundRegion
 	hasRegion bool
+	value enableBackground
 	surface *image.RGBA
 	release func()
 	available bool
@@ -137,6 +138,13 @@ type backgroundContext struct {
 // policy. It deliberately allocates no pixels; the later accumulation
 // boundary owns surface creation. The returned closure restores the exact
 // previous scope and is safe to defer on every traversal exit path.
+func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
+	if b == nil || b.background == nil {
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	}
+	return b.background.value
+}
+
 func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
 	if b == nil {
 		return func() {}
@@ -147,6 +155,7 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		mode: value.mode,
 		region: value.region,
 		hasRegion: value.hasRegion,
+		value: value,
 	}
 	if value.mode == enableBackgroundNew {
 		frame.available = value.enabled()
@@ -1903,6 +1912,18 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
+	// Only container elements establish SVG 1.1 background scopes. Resolve
+	// the computed value here, before ClipPath/Mask/Filter wrappers recurse,
+	// so those alternate rendering paths observe the same scope as ordinary
+	// child traversal.
+	if n.name == "g" || n.name == "svg" {
+		value, err := computedEnableBackground(n, budget.currentEnableBackground())
+		if err != nil {
+			return err
+		}
+		restoreBackground := budget.pushBackgroundScope(value)
+		defer restoreBackground()
+	}
 	raw,_:=styleProperty(n,"clip-path")
 	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
@@ -2386,7 +2407,13 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
-	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy, background: &backgroundContext{mode: enableBackgroundAccumulate}}
+	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy, background: &backgroundContext{mode: enableBackgroundAccumulate, value: enableBackground{mode: enableBackgroundAccumulate, regionValid: true}}}
+	rootBackground, backgroundErr := computedEnableBackground(root, budget.currentEnableBackground())
+	if backgroundErr != nil {
+		return 0, 0, backgroundErr
+	}
+	restoreRootBackground := budget.pushBackgroundScope(rootBackground)
+	defer restoreRootBackground()
 	defer budget.closePatternContextCache()
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
