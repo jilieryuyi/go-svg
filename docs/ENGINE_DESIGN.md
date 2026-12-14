@@ -112,3 +112,8 @@ This is a deliberate prerequisite rather than a cosmetic refactor: deriving obje
 
 
 Raster `feImage` Data URIs support Base64-encoded PNG, JPEG, and GIF. The decoder checks the declared MIME type, actual decoded format, encoded and decoded byte sizes, and image dimensions before allocating the filter output surface. Decoded images are mapped to the filter surface using bounded nearest-neighbor sampling. SVG Data URIs, non-Base64 payloads, and other formats are rejected; external resources are never fetched.
+
+
+### Pattern content-coordinate context
+
+Each resolved Pattern definition records `patternContentUnits` independently from `patternUnits`. A target-context mapping helper now maps `objectBoundingBox` content through the exact local target box (`T(min) * S(size)`) and then through the target CTM; `userSpaceOnUse` content uses the target CTM directly. This mapping is intentionally separate from tile placement and `patternTransform`. The helper is covered for fractional bounds, shear/non-uniform target transforms, user-space passthrough, and invalid contexts. It is not yet wired to rasterize mixed-mode content; those modes remain unsupported until bounded target-specific surfaces and cache lifecycle are integrated.
