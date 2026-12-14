@@ -889,3 +889,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add a non-zero-origin parent viewBox regression for marker percentage refX/refY if existing marker coverage does not already exercise it.
 3. Run the corrected Pattern and adjacent viewport percentage tests in a checkout-capable Go environment; then run `go test ./...` and `go vet ./...`.
 4. Keep Pattern Phase 1 open until runtime and independent-renderer evidence is recorded.
+
+
+### Correct userSpaceOnUse mask percentage regions (2026-12-15)
+
+- SVG 2 viewport-unit rules and the mask region coordinate model show that userSpaceOnUse mask x/width percentages use the active viewport's viewBox width, while y/height percentages use its viewBox height. They must not be derived from the painted target's object bounds.
+- Corrected the mask region calculation in `engine.go`; its default `-10%/-10%/120%/120%` region is now also based on the active viewport when `maskUnits="userSpaceOnUse"`.
+- Added `mask_user_space_percentage_region_test.go` to cover explicit viewport-relative percentages and default-region sizing against a target smaller than the viewport.
+- The mask change is authored and documented; Go execution and independent renderer comparison remain pending.
+
+#### Next focused increment
+
+1. Add a nested non-zero-viewBox mask percentage fixture to confirm the active viewport's viewBox extents are used without adding its minimum coordinates.
+2. Review filter region percentage handling for the same viewport-versus-target-bounds distinction.
+3. Run focused Pattern, mask, and viewport tests, then `go test ./...` and `go vet ./...` when a checkout-capable runtime is available.
+4. Keep Pattern Phase 1 open until runtime and independent-renderer evidence is recorded.
