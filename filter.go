@@ -100,6 +100,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
 	availableMergeInputs := map[string]bool{"SourceGraphic": true, "SourceAlpha": true, "FillPaint": true, "StrokePaint": true}
+	backgroundFrame := activeBackgroundFrame(budget)
+	if backgroundFrame != nil && backgroundFrame.available {
+		availableMergeInputs["BackgroundImage"] = true
+		availableMergeInputs["BackgroundAlpha"] = true
+	}
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" {
 			continue
@@ -247,8 +252,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if ids[strings.TrimPrefix(href, "#")] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
-			default:
-				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
+			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
 			mergeNodes := 0
@@ -384,6 +388,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return sourceAlpha,nil
 		}
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
+		if name == "BackgroundImage" || name == "BackgroundAlpha" {
+			frame := activeBackgroundFrame(budget)
+			if frame == nil || !frame.available {
+				return nil, fmt.Errorf("SVG filter input %q requires an active enable-background:new scope", name)
+			}
+			if frame.surface == nil {
+				return nil, fmt.Errorf("SVG filter input %q is unavailable before backdrop capture", name)
+			}
+			if name == "BackgroundImage" {
+				return frame.surface, nil
+			}
+			backgroundAlpha, releaseAlpha, allocErr := budget.allocate(dst.Bounds())
+			if allocErr != nil { return nil, allocErr }
+			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+					si, di := frame.surface.PixOffset(x, y), backgroundAlpha.PixOffset(x, y)
+					backgroundAlpha.Pix[di+3] = frame.surface.Pix[si+3]
+				}
+			}
+			releases = append(releases, releaseAlpha)
+			return backgroundAlpha, nil
+		}
 		if img:=results[name];img!=nil{return img,nil}
 		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
 	}
@@ -497,8 +523,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
-				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
-				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 				useStack[stackKey] = true
 				renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 				delete(useStack, stackKey)
@@ -747,8 +772,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			mode := strings.TrimSpace(p.attrs["mode"])
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
-				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
-			}
+				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)			}
 			colorSpace, e := filterColorInterpolation(p, filter)
 			if e != nil { return e }
 			blendA, blendB := in1, in2
@@ -997,8 +1021,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
 // filterPrimitiveDefaultBounds maps a device-space input subregion back into
-// the primitive coordinate system. Transforming all four corners is required
-// because rotation and skew turn an axis-aligned device rectangle into a
+// the primitive coordinate system. Transforming all four corners is required// because rotation and skew turn an axis-aligned device rectangle into a
 // non-axis-aligned quadrilateral.
 func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (floatBounds, error) {
 	var bounds floatBounds
@@ -1247,8 +1270,7 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 	}
 	rowBytes := bounds.Dx() * 4
 	if region.Empty() {
-		// Pix may share a larger backing buffer when surface is a SubImage.
-		// Clear only the rows covered by this image view.
+		// Pix may share a larger backing buffer when surface is a SubImage.		// Clear only the rows covered by this image view.
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			row := surface.PixOffset(bounds.Min.X, y)
 			clear(surface.Pix[row : row+rowBytes])
@@ -1497,8 +1519,7 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 				}
 				weight := 1.0
 				if ox == 0 {
-					weight *= 1 - fx
-				} else {
+					weight *= 1 - fx				} else {
 					weight *= fx
 				}
 				if oy == 0 {
@@ -1747,8 +1768,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 			offset++
 		}
-		hasWhitespace := offset > whitespaceStart
-		if offset < len(raw) && raw[offset] == ',' {
+		hasWhitespace := offset > whitespaceStart		if offset < len(raw) && raw[offset] == ',' {
 			offset++
 			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 				offset++
@@ -1997,8 +2017,7 @@ func morphologyRGBAOneAxis(dst, src *image.RGBA, radius int, horizontal, dilate 
 				destinationRow := dst.PixOffset(bounds.Min.X, y)
 				for x := 0; x < length; x++ {
 					lineIn[x] = src.Pix[sourceRow+x*4+ch]
-				}
-				morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
+				}				morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
 				for x := 0; x < length; x++ {
 					dst.Pix[destinationRow+x*4+ch] = lineOut[x]
 				}
@@ -2247,7 +2266,6 @@ func skipSVGWhitespace(raw string, offset int) int {
 	}
 	return offset
 }
-
 // parseSVGNumberAt parses the SVG decimal-number grammar at offset. Unlike
 // strconv.ParseFloat alone, it deliberately rejects Go-only forms such as
 // hexadecimal floats and non-ASCII whitespace.
@@ -2497,8 +2515,7 @@ func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 				sx < float64(sourceBounds.Min.X)-1 || sx >= float64(sourceBounds.Max.X) ||
 				sy < float64(sourceBounds.Min.Y)-1 || sy >= float64(sourceBounds.Max.Y) ||
 				sx < float64(minInt)+2048 || sx > float64(maxInt)-2048 ||
-				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {
-				di := dst.PixOffset(x, y)
+				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {				di := dst.PixOffset(x, y)
 				clear(dst.Pix[di : di+4])
 				continue
 			}
