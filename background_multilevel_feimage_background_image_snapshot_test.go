@@ -1,0 +1,64 @@
+package svg2image
+
+import (
+	"image"
+	"strings"
+	"testing"
+)
+
+func TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-mask">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			` + innerFilter + `
+			<filter id="middle-filter">
+				<feImage href="#inner-target" x="0" y="0" width="2" height="2"/>
+			</filter>
+			<filter id="outer-filter">
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundImage" operator="in"/>
+			</filter>
+			<rect id="inner-target" x="0" y="0" width="2" height="2" fill="lime" ` + func() string {
+				if nestedFilter {
+					return `filter="url(#inner-mask)"`
+				}
+				return ""
+			}() + `/>
+			<rect id="middle-target" x="0" y="0" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render multi-level feImage BackgroundImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			// The nested filter reduces the referenced image alpha to 128.
+			// The outer filter must use the original half-alpha sibling as
+			// BackgroundImage, not a backdrop modified by isolated feImage
+			// rendering. The named middle-image result remains the foreground.
+			if got := withNestedFilter.RGBAAt(x, y).A; got < 159 || got > 161 {
+				t.Fatalf("pixel (%d,%d) alpha with nested BackgroundAlpha = %d, want approximately 160", x, y, got)
+			}
+			if got := withoutNestedFilter.RGBAAt(x, y).A; got < 191 || got > 193 {
+				t.Fatalf("pixel (%d,%d) alpha without nested BackgroundAlpha = %d, want approximately 192", x, y, got)
+			}
+		}
+	}
+}
