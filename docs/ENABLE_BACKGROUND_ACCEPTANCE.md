@@ -25,6 +25,8 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
 - `enable_background_capture_backdrop_budget_test.go` covers failure of the backdrop snapshot reservation itself; it asserts no surface is published, no capture owner is installed, and pixel accounting and visible output remain unchanged.
 - `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, transparent fallback outside a `new` scope, alpha-only pixel extraction and budget release, transparent outer-scope initialization, nested-scope backdrop composition, exclusion of pre-scope canvas pixels, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, SVG-level BackgroundImage/BackgroundAlpha region behavior, nested `accumulate` sibling painter order, and the distinction between a `new` container's own opacity and opacity on its child groups.
+- `background_region_pixel_center_boundary_test.go` covers fractional horizontal region boundaries at pixel centers.
+- `background_region_vertical_pixel_center_boundary_test.go` covers fractional vertical top-inclusive/bottom-exclusive boundaries and samples outside the region.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
@@ -32,7 +34,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 
 1. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, opacity-layer nesting, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
 2. Expand SVG-level integration fixtures for nested `new`/`accumulate`, region clipping under rotation/shear, failure rollback, and shared-budget exhaustion. Current fixtures cover direct group transforms, nested SVG viewBox mapping, and both background filter inputs; independent-renderer parity remains outstanding.
-3. Compare region-boundary behavior with an independent renderer and verify exact edge coverage before treating this slice as accepted.
+3. Compare horizontal and vertical fractional region-boundary behavior with an independent renderer and verify exact edge coverage before treating this slice as accepted.
 4. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
 
 ## Acceptance gates
@@ -53,9 +55,9 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 | Painter-order accumulation | `background_sequential_filtered_siblings_snapshot_test.go`, `background_filter_inputs_test.go` | Sequential visible sibling updates are covered; runtime execution pending. |
 | Nested Filter isolation | `background_nested_feimage_filter_snapshot_test.go` | Internal-fragment `feImage` rendering must not mutate caller backdrop; runtime execution pending. |
 | `BackgroundImage` / `BackgroundAlpha` lookup | `background_filter_inputs_test.go`, `background_alpha_named_result_subregion_test.go` | Active-scope lookup, transparent fallback, alpha extraction, and named-result subregion propagation have source-level fixtures; runtime execution pending. |
-| Pixel-center boundary semantics | `background_region_pixel_center_boundary_test.go` | Fractional axis-aligned region tests the inclusive left edge and exclusive right edge using pixel centers; runtime execution pending. |
-| Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and Nested SVG integration are represented; exact boundary parity remains unverified. |
+| Pixel-center boundary semantics | `background_region_pixel_center_boundary_test.go`, `background_region_vertical_pixel_center_boundary_test.go` | Fractional horizontal and vertical tests pin inclusive left/top and exclusive right/bottom edges using pixel centers; runtime execution pending. |
+| Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and nested SVG integration are represented; exact boundary parity remains unverified. |
 | Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
-| Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. Compare representative fixtures and exact region-edge coverage against an independent SVG renderer. |
+| Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. |
 
 The matrix is intentionally evidence-oriented: a source file being present is not equivalent to a passing test, and passing this bounded matrix is not equivalent to full SVG 1.1 conformance.
