@@ -555,6 +555,14 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	if primitive == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a primitive node")
 	}
+	// Validate filter-level units even when clipping leaves no pixels to draw.
+	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
+	if units == "" {
+		units = "userSpaceOnUse"
+	}
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
 	// Keep all subsequent floating-point-to-integer conversions bounded by the
 	// actual destination. Callers normally pass an already-clipped filter
 	// region, but intersect here as a defensive invariant for direct callers
@@ -571,11 +579,6 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return image.Rectangle{}, nil }
 	targetTransform, err := nodeTransform(target)
 	if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
-	if units == "" { units = "userSpaceOnUse" }
-	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
-		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
-	}
 	base, composeErr := multiplyFiniteMatrices(m, targetTransform)
 	if composeErr != nil {
 		return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
