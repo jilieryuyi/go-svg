@@ -37,3 +37,49 @@ func TestUseReferenceCycleIsBounded(t *testing.T) {
 	opts:=DefaultOptions();opts.Width=10;opts.Height=10
 	if _,err:=Render(src,opts);err!=nil{t.Fatalf("cyclic use should be safely bounded, got %v",err)}
 }
+
+
+func TestUseInstantiatesSymbolViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs>
+			<symbol id="icon" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="red"/>
+			</symbol>
+		</defs>
+		<use href="#icon" x="3" y="2" width="4" height="4"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{3, 2}, {6, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("symbol viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 2}, {7, 5}, {3, 6}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside symbol viewport", point, got)
+		}
+	}
+}
+
+func TestSymbolIsNotPaintedOutsideUse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<symbol id="icon" viewBox="0 0 2 2"><rect width="2" height="2" fill="red"/></symbol>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if got.A != 0 {
+		t.Fatalf("uninstantiated symbol pixel = %#v, want transparent", got)
+	}
+}
