@@ -249,3 +249,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefDescriptiveChildrenInheritContentButDrawableChildrenReplaceIt`: verifies that a derived Pattern containing only `title`, `desc`, and `metadata` inherits its ancestor's drawable children, while a derived Pattern with its own drawable rectangle replaces the ancestor's drawing rather than combining with it. Pixel assertions cover both the expected color and the transparent area left by replacement. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternFilterMaskAndClipPathCompose`: a single SVG render target combines a repeated Pattern fill, an `feOffset` filter, a user-space ClipPath, and an alpha Mask. Pixel assertions verify visible output only in the intersection after filtering and require transparency outside the clip/mask intersection. This closes the four-way integration gap beyond the existing separate Pattern+Filter and Pattern+Mask+ClipPath fixtures. The regression is committed directly on `main`; local Go execution remains pending.
