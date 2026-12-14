@@ -290,8 +290,10 @@ func TestBilinearImageColorClampsExtremeCoordinatesSafely(t *testing.T) {
 	}{
 		{name: "large negative", x: -1e300, y: -1e300, want: color.NRGBA{R: 10, A: 255}},
 		{name: "large positive", x: 1e300, y: 1e300, want: color.NRGBA{R: 40, A: 255}},
-		{name: "negative infinity", x: math.Inf(-1), y: 0, want: color.NRGBA{R: 10, A: 255}},
-		{name: "positive infinity", x: math.Inf(1), y: 1, want: color.NRGBA{R: 40, A: 255}},
+		{name: "negative infinity x", x: math.Inf(-1), y: 0, want: color.NRGBA{R: 10, A: 255}},
+		{name: "positive infinity x", x: math.Inf(1), y: 1, want: color.NRGBA{R: 40, A: 255}},
+		{name: "negative infinity y", x: 1, y: math.Inf(-1), want: color.NRGBA{R: 20, A: 255}},
+		{name: "positive infinity y", x: 0, y: math.Inf(1), want: color.NRGBA{R: 30, A: 255}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := color.NRGBAModel.Convert(bilinearImageColor(src, tt.x, tt.y)).(color.NRGBA)
@@ -309,8 +311,10 @@ func TestBilinearImageColorHandlesEmptyBoundsAndNaN(t *testing.T) {
 	}
 
 	src := image.NewNRGBA(image.Rect(0, 0, 1, 1))
-	if got := bilinearImageColor(src, math.NaN(), 0); got != (color.RGBA{}) {
-		t.Fatalf("NaN sample = %#v, want transparent", got)
+	for _, point := range [][2]float64{{math.NaN(), 0}, {0, math.NaN()}} {
+		if got := bilinearImageColor(src, point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("NaN sample at (%v,%v) = %#v, want transparent", point[0], point[1], got)
+		}
 	}
 }
 
