@@ -127,6 +127,14 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 			want: true,
 		},
 		{
+			name: "secondary input references source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceGraphic"}},
+			}},
+			want: true,
+		},
+		{
 			name: "merge node references source alpha",
 			filter: &svgNode{children: []*svgNode{
 				{name: "feFlood"},
