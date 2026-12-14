@@ -341,3 +341,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added bounded graph fuzzing for Pattern `href` resolution. The new target exercises self/multi-node cycles, chains, and cross-linked local references, checks deterministic resolution and cleanup of the recursion-visiting set, and reuses the same guard map to catch leaked state. The target is committed directly to main; run seed tests and sustained fuzzing with the required Go 1.27 toolchain. Pattern external-renderer comparison and full-suite validation remain outstanding.
+
+
+- Pattern viewBox parsing now rejects empty comma-separated components (leading/trailing commas, doubled commas, and commas separated only by whitespace) before token normalization. Regression tests preserve valid comma-wsp forms with spaces, tabs, and newlines. Changes are committed on `main`; run the focused Pattern tests and full suite with Go 1.27. No test result is claimed.
