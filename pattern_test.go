@@ -1755,3 +1755,41 @@ func TestUserSpacePatternTransformAppliesNonUniformScaleToTileLattice(t *testing
 		}
 	}
 }
+
+func TestUserSpacePatternTransformCombinesRotationAndNonUniformScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+				patternTransform="matrix(0 0.5 -2 0 8 0)">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="12" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// This matrix combines a quarter-turn with non-uniform scaling:
+	// x'=-2y+8, y'=0.5x. Classify each pixel in the inverse-mapped
+	// pattern coordinate system rather than assuming axis-aligned tiles.
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			localX := (float64(y) + 0.5) * 2
+			localY := (8 - (float64(x) + 0.5)) / 2
+			u := math.Mod(localX, 4)
+			v := math.Mod(localY, 4)
+			if u < 0 { u += 4 }
+			if v < 0 { v += 4 }
+			wantPainted := u < 2 && v < 2
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("rotated/non-uniformly scaled Pattern content missing at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("rotated/non-uniformly scaled Pattern gap painted at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+		}
+	}
+}
