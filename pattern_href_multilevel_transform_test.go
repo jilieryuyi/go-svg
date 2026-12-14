@@ -4,26 +4,26 @@ import "testing"
 
 func TestPatternHrefMultiLevelPatternTransformOverrides(t *testing.T) {
 	tests := []struct {
-		name string
-		baseTransform string
+		name            string
+		baseTransform   string
 		middleTransform string
-		leafTransform string
-		redX []int
-		transparentX []int
+		leafTransform   string
+		redX            []int
+		transparentX    []int
 	}{
 		{
-			name: "middle overrides base and leaf inherits middle",
-			baseTransform: "translate(1 0)",
+			name:            "middle overrides base and leaf inherits middle",
+			baseTransform:   "translate(1 0)",
 			middleTransform: "translate(2 0)",
-			redX: []int{2, 6},
-			transparentX: []int{0, 1, 3, 4, 5, 7},
+			redX:            []int{2, 6},
+			transparentX:    []int{0, 1, 3, 4, 5, 7},
 		},
 		{
-			name: "leaf overrides base through an attribute-free middle",
+			name:          "leaf overrides base through an attribute-free middle",
 			baseTransform: "translate(1 0)",
 			leafTransform: "translate(3 0)",
-			redX: []int{3, 7},
-			transparentX: []int{0, 1, 2, 4, 5, 6},
+			redX:          []int{3, 7},
+			transparentX:  []int{0, 1, 2, 4, 5, 6},
 		},
 	}
 
