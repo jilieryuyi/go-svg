@@ -160,5 +160,5 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 ### Concurrent render isolation follow-up (2026-12-14)
 
-- Added `TestPatternConcurrentRendersRemainIsolatedAndDeterministic`. It renders a mixed-coordinate Pattern document once as a sequential baseline, then runs 12 concurrent workers with four renders each and compares every complete pixel buffer with that baseline. This exercises independent render-scoped Pattern caches and temporary-surface budgets under concurrent public `Render` calls.
+- Added `TestPatternConcurrentRendersRemainIsolatedAndDeterministic`. It renders a mixed-coordinate Pattern document once as a sequential baseline, then runs 12 concurrent workers with four renders each. Each worker uses a distinct output viewport size, and every complete pixel buffer is compared with its matching sequential baseline. This exercises independent render-scoped Pattern caches and temporary-surface budgets under concurrent public `Render` calls.
 - The regression is committed directly to `main`. It has not yet been executed, and `go test -race ./...` remains an acceptance task rather than a claimed result.
