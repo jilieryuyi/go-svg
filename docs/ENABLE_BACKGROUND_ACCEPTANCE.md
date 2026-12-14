@@ -164,3 +164,9 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - This is not the modern Filter Effects Level 1 isolation model. Filter Effects Level 1 explicitly identifies SVG 1.1 `enable-background` as deprecated and notes its incompatibility with the CSS stacking-context / compositing model; that specification requires `isolation` instead. The renderer must therefore describe this feature as bounded SVG 1.1 compatibility, not general modern CSS Filter Effects conformance.
 - The SVG 1.1 model requires the nearest applicable `enable-background="new"` ancestor to establish the backdrop scope. Earlier sibling content is captured after that child's own filtering, clipping, masking, and opacity compositing; effects and opacity on the `new` container itself are not baked into its child backdrop buffer. These distinctions remain explicit acceptance targets for the existing nested-scope and painter-order fixtures.
 - Normative references: [SVG 1.1 Second Edition, §15.6](https://www.w3.org/TR/SVG11/filters.html#AccessingBackgroundImage) and [Filter Effects Level 1, Appendix A](https://www.w3.org/TR/filter-effects-1/#enable-background-property).
+
+### Offset destination-surface region coverage (2026-12-15)
+
+- Added `background_region_offset_surface_test.go` with `TestBackgroundRegionUsesOffsetDestinationPixelCenters`.
+- The low-level region fixture uses an `image.RGBA`-style destination rectangle whose minimum is non-zero and checks absolute device-space pixel centers against inclusive left/top and exclusive right/bottom boundaries.
+- This pins the coordinate-origin contract independently of SVG document viewport setup. It is source-level regression coverage only; focused Go execution and full-suite execution remain pending.
