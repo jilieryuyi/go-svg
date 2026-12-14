@@ -1702,3 +1702,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 sheared nested SVG fractional-region integration: added `background_sheared_nested_svg_fractional_region_integration_test.go`. This complements the quarter-turn fixture with a shear matrix and samples the transformed inclusive top/left and exclusive right/bottom edges through BackgroundAlpha. The expected pixel alpha values remain unverified until execution; independent-renderer parity is still an open gate.
+
+
+- C3 composed-affine fractional-region boundary integration: added `background_composed_affine_nested_svg_fractional_region_boundary_test.go`. One nested SVG fixture combines rotation, shear, and translation, then checks BackgroundAlpha at pixel centers inverse-mapped to the inclusive left/top and exclusive right/bottom explicit-region edges. The Phase C plan and Background acceptance matrix were updated first. Source committed; focused/full Go execution, `go vet`, and independent-renderer comparison remain pending. C3 and Phase C are not accepted.
