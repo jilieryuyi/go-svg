@@ -39,10 +39,19 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 
 		for y := 0; y < height; y++ {
 			for x := 0; x < width; x++ {
-				got := color.NRGBAModel.Convert(bilinearImageColor(src, float64(x), float64(y))).(color.NRGBA)
-				want := src.NRGBAAt(originX+x, originY+y)
-				if got != want {
-					t.Fatalf("sample at (%d,%d) with bounds %v = %#v, want %#v", x, y, src.Bounds(), got, want)
+				got := bilinearImageColor(src, float64(x), float64(y))
+				gr, gg, gb, ga := got.RGBA()
+				wr, wg, wb, wa := src.At(originX+x, originY+y).RGBA()
+				// The sampler returns 8-bit color.RGBA values, so allow one
+				// 8-bit quantization step when comparing 16-bit RGBA channels.
+				for _, channel := range [][2]uint32{{gr, wr}, {gg, wg}, {gb, wb}, {ga, wa}} {
+					diff := int64(channel[0]) - int64(channel[1])
+					if diff < 0 {
+						diff = -diff
+					}
+					if diff > 257 {
+						t.Fatalf("sample at (%d,%d) with bounds %v differs by %d: got %#v, want RGBA(%d,%d,%d,%d)", x, y, src.Bounds(), diff, got, wr, wg, wb, wa)
+					}
 				}
 			}
 		}
