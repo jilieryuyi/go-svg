@@ -246,3 +246,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_nested_feimage_filter_snapshot_test.go`. An outer Filter evaluates an internal-fragment `feImage` whose referenced element has its own Filter; both nested and outer filters read `BackgroundAlpha`.
 - The referenced element is rendered into the `feImage` intermediate surface. Its filtered contribution must remain isolated and must not mutate/publish into the caller's active backdrop snapshot. The outer Filter's later BackgroundAlpha composite therefore still observes only the original half-alpha preceding sibling.
 - Together with the sequential filtered-sibling regression, this distinguishes correct painter-order updates at actual sibling compositing boundaries from accidental mutation by an isolated nested Filter evaluation. Both tests are authored/committed; runtime execution and reference-renderer comparison remain pending.
+
+
+### BackgroundAlpha named-result subregion propagation (2026-12-15)
+
+- Added `background_alpha_named_result_subregion_test.go`. The first primitive consumes `BackgroundAlpha` and stores a named result in an explicit 2x2 primitive subregion; the following primitive consumes that named result.
+- The fixture checks that the named result remains constrained to its producing primitive's subregion: the interior is composited over the half-alpha backdrop, while samples outside the subregion preserve the backdrop unchanged.
+- Added an evidence-oriented SVG 1.1 acceptance matrix to `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; it distinguishes source-level fixtures from executed validation and independent-renderer parity.
+- Runtime execution and reference-renderer comparison remain pending.
