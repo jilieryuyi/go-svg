@@ -225,3 +225,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_composed_affine_nested_svg_integration_test.go` to exercise the real renderer path with a Nested SVG viewport, a composed rotation/shear/translation matrix, an explicit `enable-background:new` region, and a subsequent `BackgroundImage` filter.
 - The fixture probes one pixel inside the transformed parallelogram and two pixels that remain inside the transformed viewport but fall outside the explicit backdrop region. This joins the previously separate matrix-membership and nested-viewport tests at the rendering/compositing boundary.
 - The regression is authored and committed; runtime verification and reference-renderer comparison remain outstanding.
+
+
+### Composed affine Nested SVG BackgroundAlpha integration (2026-12-15)
+
+- Added `background_composed_affine_nested_svg_alpha_integration_test.go` as the alpha-channel counterpart to the composed-affine BackgroundImage integration fixture.
+- The test uses the same rotation/shear/translation matrix and explicit 2x2 backdrop region. It checks that the half-alpha prior sibling masks the target only at an interior sample, while samples inside the viewport but outside the explicit region remain transparent to BackgroundAlpha.
+- Both composed-affine integration tests are authored and committed. Runtime execution and reference-renderer comparison are still required.
