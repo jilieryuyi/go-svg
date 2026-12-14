@@ -125,3 +125,34 @@ func TestNestedNewFailureReleasesInnerSnapshotAndDoesNotPublishToOuter(t *testin
 		t.Fatalf("nested error leaked inner/foreground surfaces: used=%d", budget.usedPixels)
 	}
 }
+
+func TestInvalidNewScopePublishesChildrenToAvailableOuterBackdrop(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	dst := image.NewRGBA(bounds)
+	budget, restore := backgroundCaptureTestBudget()
+	defer restore()
+
+	restoreInvalid := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{width: 0, height: 2},
+		hasRegion: true,
+		regionValid: true,
+	})
+	defer restoreInvalid()
+
+	child := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "1", "height": "1", "fill": "green",
+	}}
+	if err := renderBackgroundCaptureTestNode(t, dst, budget, child); err != nil {
+		t.Fatalf("render child under invalid new scope: %v", err)
+	}
+	if budget.background.surface == nil {
+		t.Fatal("invalid new scope prevented the available outer backdrop from being initialized")
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
+		t.Fatalf("outer backdrop pixel = %#v, want opaque CSS green", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 128, A: 255}) {
+		t.Fatalf("visible destination pixel = %#v, want opaque CSS green", got)
+	}
+}
