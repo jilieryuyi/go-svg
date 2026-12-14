@@ -218,3 +218,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The test asserts that the cached alpha snapshot, completed primitive output, source surface, and filter recursion entry are all cleaned up, restoring the exact pre-filter budget baseline.
 - It then retries the same filter reference with the failing primitive removed, verifying the budget reservation and recursion state remain reusable.
 - This is a committed regression test; runtime verification remains pending.
+
+
+### Composed affine Nested SVG integration (2026-12-15)
+
+- Added `background_composed_affine_nested_svg_integration_test.go` to exercise the real renderer path with a Nested SVG viewport, a composed rotation/shear/translation matrix, an explicit `enable-background:new` region, and a subsequent `BackgroundImage` filter.
+- The fixture probes one pixel inside the transformed parallelogram and two pixels that remain inside the transformed viewport but fall outside the explicit backdrop region. This joins the previously separate matrix-membership and nested-viewport tests at the rendering/compositing boundary.
+- The regression is authored and committed; runtime verification and reference-renderer comparison remain outstanding.
