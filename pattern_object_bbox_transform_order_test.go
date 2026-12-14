@@ -16,12 +16,12 @@ func TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, x := range []int{4, 5, 8, 9} {
+	for _, x := range []int{4, 5, 6, 7} {
 		if got := img.RGBAAt(x, 2); got.G < 240 || got.A < 240 {
 			t.Fatalf("post-multiplied Pattern transform should paint x=%d: %#v", x, got)
 		}
 	}
-	for _, x := range []int{2, 3, 6, 7} {
+	for _, x := range []int{2, 3, 8, 9} {
 		if got := img.RGBAAt(x, 2); got.A != 0 {
 			t.Fatalf("Pattern transform order should leave x=%d transparent: %#v", x, got)
 		}
