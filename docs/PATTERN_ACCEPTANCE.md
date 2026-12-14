@@ -153,3 +153,6 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added three standalone SVG inputs under `testdata/pattern-reference/`: mixed coordinate modes; viewBox with meet/slice alignment; and href inheritance combined with Pattern transforms, transformed targets, and stroke paint.
 - Added `testdata/pattern-reference/README.md` defining the comparison protocol: renderer/version provenance, intrinsic-size renders, alpha and per-channel pixel metrics, tolerance justification, and explicit reporting of unsupported behavior.
 - These are comparison inputs, not golden outputs. No independent renderer has been run and no pixel-equivalence claim is made. The fixture corpus therefore improves reproducibility but does not close the external-renderer acceptance gate.
+
+
+- Added `TestPatternContextCacheBuilderPanicReleasesReservationAndAllowsRetry`: if contextual tile construction panics, the cache's deferred cleanup must release the temporary pixel reservation, publish no partial entry, preserve panic propagation, and allow a subsequent build for the same key. This adds regression coverage for an exceptional render exit path; execution remains pending in the unavailable local checkout.
