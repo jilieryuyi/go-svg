@@ -7,23 +7,38 @@ import (
 	"strings"
 )
 
-func markerOrientation(raw string, points []pathPoint, index int, closed bool) float64 {
-	if strings.EqualFold(strings.TrimSpace(raw), "auto") || strings.EqualFold(strings.TrimSpace(raw), "auto-start-reverse") {
-		prev, next := -1, -1
-		for i:=index-1;i>=0;i-- { if points[i]!=points[index] { prev=i; break } }
-		for i:=index+1;i<len(points);i++ { if points[i]!=points[index] { next=i; break } }
-		if closed && prev<0 && len(points)>1 { for i:=len(points)-1;i>=0;i-- { if points[i]!=points[index] {prev=i;break} } }
-		if closed && next<0 && len(points)>1 { for i:=0;i<len(points);i++ { if points[i]!=points[index] {next=i;break} } }
-		var dx,dy float64
-		if prev>=0 && next>=0 { dx=points[next].x-points[prev].x; dy=points[next].y-points[prev].y
-		} else if next>=0 { dx=points[next].x-points[index].x; dy=points[next].y-points[index].y
-		} else if prev>=0 { dx=points[index].x-points[prev].x; dy=points[index].y-points[prev].y }
+func markerOrientation(raw string, points []pathPoint, index int, closed bool, position int) float64 {
+	value:=strings.TrimSpace(raw)
+	if strings.EqualFold(value,"auto") || strings.EqualFold(value,"auto-start-reverse") {
+		prev,next:=-1,-1
+		for i:=index-1;i>=0;i-- { if points[i]!=points[index] {prev=i;break} }
+		for i:=index+1;i<len(points);i++ { if points[i]!=points[index] {next=i;break} }
+		if closed && prev<0 { for i:=len(points)-1;i>index;i-- {if points[i]!=points[index]{prev=i;break}} }
+		if closed && next<0 { for i:=0;i<index;i++ {if points[i]!=points[index]{next=i;break}} }
+		var inX,inY,outX,outY float64
+		hasIn,hasOut:=prev>=0,next>=0
+		if hasIn {inX=points[index].x-points[prev].x;inY=points[index].y-points[prev].y}
+		if hasOut {outX=points[next].x-points[index].x;outY=points[next].y-points[index].y}
+		if position==0 && hasOut {inX,inY=outX,outY;hasIn=true}
+		if position==2 && hasIn {outX,outY=inX,inY;hasOut=true}
+		if hasIn && hasOut {
+			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
+			if inLen>0 {inX/=inLen;inY/=inLen}
+			if outLen>0 {outX/=outLen;outY/=outLen}
+			dx,dy:=inX+outX,inY+outY
+			if math.Hypot(dx,dy)<1e-12 {dx,dy=outX,outY}
+			angle:=math.Atan2(dy,dx)*180/math.Pi
+			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
+			return angle
+		}
+		dx,dy:=outX,outY
+		if !hasOut {dx,dy=inX,inY}
 		angle:=math.Atan2(dy,dx)*180/math.Pi
-		if index==0 && strings.EqualFold(strings.TrimSpace(raw),"auto-start-reverse") { angle+=180 }
+		if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 		return angle
 	}
-	v,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw,"deg")),64)
-	if err!=nil || !finiteMatrixValue(v) { return 0 }
+	v,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"deg")),64)
+	if err!=nil || !finiteMatrixValue(v) {return 0}
 	return v
 }
 
@@ -55,7 +70,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				if pi<len(closed) && closed[pi] && len(points)>2 { indices=append(indices,0) }
 			}
 			for _,index:=range indices {
-				angle:=markerOrientation(orient,points,index,pi<len(closed)&&closed[pi])
+				angle:=markerOrientation(orient,points,index,pi<len(closed)&&closed[pi],spec.position)
 				rad:=angle*math.Pi/180
 				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale}).mul(matrix{a:1,d:1,e:-refX,f:-refY})
 				viewportWorld,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
