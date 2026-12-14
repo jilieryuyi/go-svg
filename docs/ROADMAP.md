@@ -31,6 +31,7 @@ Implemented in the current source and regression suite:
 - Nested pattern paint servers and cycle termination.
 - Pattern fills and strokes, opacity, and gradient content within tiles.
 - Pattern paint content inherits fill/stroke and `currentColor` from the Pattern definition's ancestor style chain, while excluding styles from the referencing target and non-inherited ancestor group opacity; focused pixel-level regressions cover inherited fill, `currentColor`, and the opacity boundary.
+- Pattern `href` templating copies only the SVG 2-defined geometry/content-coordinate attributes; presentation attributes and `style` are not copied from the template, so cloned content inherits from the referencing Pattern host and its ancestor chain.
 - Added an end-to-end composition regression proving Pattern fills remain clipped by an ancestor `clipPath` and receive group opacity as a single composed layer; the fixture checks both the clipped interior alpha and transparent exterior.
 - Added an end-to-end Pattern plus alpha-mask regression: a repeated Pattern remains visible inside the mask, while Pattern-painted pixels outside the mask region remain fully transparent.
 - Added an end-to-end Pattern plus Gaussian Filter regression: filtered Pattern paint remains visible across repeated tile periods and does not leak beyond the element's filter region.
