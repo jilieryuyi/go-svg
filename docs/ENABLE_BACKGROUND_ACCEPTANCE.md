@@ -182,3 +182,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Fixed `seedCurrentBackgroundScope` to stop ancestor lookup at the nearest `enable-background="new"` frame, regardless of availability. If that nearest ancestor has a disabled/incomplete region, an inner enabled scope starts from transparent black rather than importing pixels from a more distant outer scope.
 - Added `background_nested_disabled_ancestor_seed_test.go` with `TestNestedBackgroundSeedDoesNotFallThroughDisabledAncestor`. It constructs an opaque outer backdrop, an unavailable intermediate `new` scope, and an enabled inner `new` scope, then verifies that the inner seeded surface remains transparent and its temporary-pixel reservation is released.
 - This complements `activeBackgroundFrame` lookup: both filter input selection and nested scope initialization now enforce the same nearest-scope boundary. Source-level only; Go execution and independent-renderer comparison remain pending.
+
+### Consistent disabled-scope propagation across backdrop lifecycle (2026-12-15)
+
+- Centralized nearest `enable-background="new"` lookup in `nearestBackgroundNewFrame`; the helper returns the nearest frame without silently skipping it based on availability.
+- Applied the same boundary to filter input selection, nested scope seeding, lazy backdrop-surface allocation, child backdrop publication, and transactional child capture. An unavailable nearest `new` frame now blocks all fallback to more distant outer surfaces across the complete capture lifecycle.
+- Added `background_disabled_scope_propagation_test.go`: `TestEnsureBackgroundSurfaceDoesNotAllocateOuterPastDisabledNearest` verifies no outer allocation or pixel reservation, and `TestAccumulateBackgroundSurfaceDoesNotPublishPastDisabledNearest` verifies child pixels do not leak into an outer buffer.
+- Together with `background_nested_disabled_ancestor_seed_test.go`, these tests cover the distinct read, seed, allocate, publish, and capture paths. Source-level only; focused Go execution, full suite, and independent-renderer comparison remain pending.
