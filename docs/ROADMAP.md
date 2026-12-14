@@ -277,3 +277,11 @@ The Phase 2 kickoff must include a focused test baseline and a documented compat
 ### Phase 1 follow-up decision (2026-12-14)
 
 The latest Pattern href style-inheritance work is recorded in the source tests and acceptance matrix. The implementation/regression inventory is substantially complete, but Phase 1 is not accepted: local Go execution, specification review, and independent-renderer comparison remain outstanding. The next development slice is therefore evidence collection and defect-driven fixes, not another broad Pattern feature expansion and not production text rendering. See the updated Next execution slice in PATTERN_ACCEPTANCE.md. The GitHub Actions runner-allocation issue remains temporarily waived by the user and must not be treated as a successful validation result.
+
+
+### SVG 2 Pattern review follow-up (2026-12-14)
+
+- Completed a first-pass source review against W3C SVG 2 Paint Servers §§14.1, 14.1.1, 14.3.1 and 14.3.2; findings and implementation/test references are recorded in `docs/PATTERN_ACCEPTANCE.md`.
+- Confirmed existing coverage for `viewBox` overriding `patternContentUnits`; added a regression for Pattern definitions under a `display:none` ancestor remaining referenceable.
+- Recorded two deliberate boundaries: external Pattern template resources remain unsupported and fail closed; CSS `transform` cascade is not implemented as a general renderer feature, so `patternTransform` attribute coverage must not be described as complete CSS transform support.
+- Phase 1 remains open pending local test/vet execution, a named/versioned independent-renderer comparison, and follow-up review of the documented CSS transform boundary.
