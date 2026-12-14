@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -16,14 +17,98 @@ type svgPattern struct {
 }
 
 func parsePatternCoordinate(raw string, fallback float64, units string) float64 {
-	raw = strings.TrimSpace(raw)
-	if units == "objectBoundingBox" {
-		if strings.HasSuffix(raw, "%") {
-			return number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), fallback*100) / 100
-		}
-		return number(raw, fallback)
+	value, ok := parsePatternCoordinateStrict(raw, units)
+	if !ok {
+		return fallback
 	}
-	return number(raw, fallback)
+	return value
+}
+
+// parsePatternCoordinateStrict accepts only the coordinate grammar appropriate
+// to the selected pattern coordinate system. In particular, it never turns a
+// malformed value into the caller's fallback (which could silently shift a
+// tile to the origin).
+func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, false
+	}
+	percent := strings.HasSuffix(raw, "%")
+	numeric := raw
+	if percent {
+		numeric = strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+	}
+	end := 0
+	if end < len(numeric) && (numeric[end] == '+' || numeric[end] == '-') {
+		end++
+	}
+	digits := 0
+	for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+		end++
+		digits++
+	}
+	if end < len(numeric) && numeric[end] == '.' {
+		end++
+		for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+			end++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return 0, false
+	}
+	if end < len(numeric) && (numeric[end] == 'e' || numeric[end] == 'E') {
+		end++
+		if end < len(numeric) && (numeric[end] == '+' || numeric[end] == '-') {
+			end++
+		}
+		exponentStart := end
+		for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+			end++
+		}
+		if end == exponentStart {
+			return 0, false
+		}
+	}
+	value, err := strconv.ParseFloat(numeric[:end], 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, false
+	}
+	unit := strings.ToLower(strings.TrimSpace(numeric[end:]))
+	if percent {
+		if unit != "" || units != "objectBoundingBox" {
+			return 0, false
+		}
+		value /= 100
+	} else if units == "objectBoundingBox" {
+		if unit != "" {
+			return 0, false
+		}
+	} else if units == "userSpaceOnUse" {
+		switch unit {
+		case "", "px":
+		case "in":
+			value *= 96
+		case "cm":
+			value *= 96 / 2.54
+		case "mm":
+			value *= 96 / 25.4
+		case "q":
+			value *= 96 / 101.6
+		case "pt":
+			value *= 96 / 72
+		case "pc":
+			value *= 16
+		default:
+			return 0, false
+		}
+	} else {
+		return 0, false
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, false
+	}
+	return value, true
 }
 
 func hasPatternContentChildren(children []*svgNode) bool {
@@ -219,10 +304,17 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || (!hasViewBox && contentUnits != units) {
 		return nil, nil
 	}
-	x := parsePatternCoordinate(node.attrs["x"], 0, units)
-	y := parsePatternCoordinate(node.attrs["y"], 0, units)
-	w := parsePatternCoordinate(node.attrs["width"], 0, units)
-	h := parsePatternCoordinate(node.attrs["height"], 0, units)
+	x, xOK := parsePatternCoordinateStrict(node.attrs["x"], units)
+	y, yOK := parsePatternCoordinateStrict(node.attrs["y"], units)
+	w, wOK := parsePatternCoordinateStrict(node.attrs["width"], units)
+	h, hOK := parsePatternCoordinateStrict(node.attrs["height"], units)
+	if !xOK && strings.TrimSpace(node.attrs["x"]) == "" { x, xOK = 0, true }
+	if !yOK && strings.TrimSpace(node.attrs["y"]) == "" { y, yOK = 0, true }
+	if !wOK && strings.TrimSpace(node.attrs["width"]) == "" { w, wOK = 0, true }
+	if !hOK && strings.TrimSpace(node.attrs["height"]) == "" { h, hOK = 0, true }
+	if !xOK || !yOK || !wOK || !hOK {
+		return nil, nil
+	}
 	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.Abs(x) > 1e6 || math.Abs(y) > 1e6 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
 		return nil, nil
 	}
@@ -345,8 +437,13 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if units == "" {
 			units = "objectBoundingBox"
 		}
-		w := parsePatternCoordinate(resolved.attrs["width"], 0, units)
-		h := parsePatternCoordinate(resolved.attrs["height"], 0, units)
+		w, wOK := parsePatternCoordinateStrict(resolved.attrs["width"], units)
+		h, hOK := parsePatternCoordinateStrict(resolved.attrs["height"], units)
+		if !wOK && strings.TrimSpace(resolved.attrs["width"]) == "" { w, wOK = 0, true }
+		if !hOK && strings.TrimSpace(resolved.attrs["height"]) == "" { h, hOK = 0, true }
+		if !wOK || !hOK {
+			return nil
+		}
 		if (units != "userSpaceOnUse" && units != "objectBoundingBox") || w <= 0 || h <= 0 || w > 128 || h > 128 {
 			return nil
 		}
