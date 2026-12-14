@@ -189,3 +189,47 @@ func TestBackgroundCaptureFailureRollsBackPixelsAndTemporarySurface(t *testing.T
 		t.Fatalf("capture owner after failed render = %p, want %p", budget.backgroundCaptureOwner, beforeCaptureOwner)
 	}
 }
+
+
+func TestNestedBackgroundCaptureErrorRestoresScopeAndBudget(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{}
+	backdrop, releaseBackdrop, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate outer backdrop: %v", err)
+	}
+	defer releaseBackdrop()
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	budget.background = outer
+	dst := image.NewRGBA(bounds)
+	beforeUsedPixels := budget.usedPixels
+	beforeCaptureOwner := budget.backgroundCaptureOwner
+	badChild := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "-1", "height": "2",
+	}}
+	group := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new", "opacity": "0.5"},
+		children: []*svgNode{badChild},
+	}
+	err = renderNodeWithBackgroundCapture(
+		dst, group, svgStyle{}, identity(),
+		nil, nil, nil, nil, nil, budget,
+	)
+	if err == nil {
+		t.Fatal("nested invalid child unexpectedly rendered successfully")
+	}
+	if budget.background != outer {
+		t.Fatalf("background scope after nested failure = %p, want outer scope %p", budget.background, outer)
+	}
+	if budget.backgroundCaptureOwner != beforeCaptureOwner {
+		t.Fatalf("capture owner after nested failure = %p, want %p", budget.backgroundCaptureOwner, beforeCaptureOwner)
+	}
+	if budget.usedPixels != beforeUsedPixels {
+		t.Fatalf("temporary surface budget after nested failure = %d, want %d", budget.usedPixels, beforeUsedPixels)
+	}
+	if got := backdrop.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("outer backdrop mutated by failed nested render: %#v", got)
+	}
+}
