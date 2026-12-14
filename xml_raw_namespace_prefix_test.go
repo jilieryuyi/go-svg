@@ -32,3 +32,53 @@ func TestParseSVGResolvesRawNamespacePrefixes(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGMatchesClosingTagsByLexicalQName(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{
+			name:   "same prefix and local name",
+			source: `<p:svg xmlns:p="http://www.w3.org/2000/svg"></p:svg>`,
+		},
+		{
+			name:    "different prefix with same namespace URI",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg" xmlns:q="http://www.w3.org/2000/svg"></q:svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "different prefix with same local name and different URI",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg" xmlns:q="urn:other"></q:svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "different local name with same prefix",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg"></p:g>`,
+			wantErr: true,
+		},
+		{
+			name:   "default namespace closing name",
+			source: `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+		},
+		{
+			name:    "prefixed opening and unprefixed closing",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg"></svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "unprefixed opening and prefixed closing",
+			source:  `<svg xmlns:p="http://www.w3.org/2000/svg"></p:svg>`,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
