@@ -341,3 +341,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added geometry assertions for all nine `xMin/xMid/xMax` × `YMin/YMid/YMax` alignment keywords, including horizontal-offset cases, plus explicit `slice` cropping and non-uniform `none` scaling.
 - Added accepted/rejected viewBox comma-separator forms and a non-finite transform-result guard.
 - These tests validate the transform parser/math contract, not browser-equivalent rendered pixels. They are committed coverage only; Go 1.27 execution and independent renderer comparison remain outstanding.
+
+
+### Pattern viewBox and patternTransform integration (2026-12-14)
+
+- Added end-to-end SVG fixtures combining a Pattern `viewBox` with `patternTransform`, verifying the tile placement moves while the viewBox-mapped content and transparent half-tile remain intact across repeats.
+- Added a CSS cascade case proving inline `style="transform: ..."` overrides the presentation attribute and composes with the viewBox content mapping.
+- These are renderer-level regression assertions in source; runtime execution and independent browser pixel comparison remain pending.
