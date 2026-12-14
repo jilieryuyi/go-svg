@@ -41,15 +41,17 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // is bilinear and the element transform is handled by inverse mapping.
 func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
+	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
+	w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
+	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
+	// A zero-sized image paints nothing. Return before parsing or decoding its
+	// href so inert elements cannot consume decode time or temporary pixels.
+	if w == 0 || h == 0 { return nil }
 	href := strings.TrimSpace(n.attrs["href"])
 	if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
 	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget)
 	if err != nil { return err }
 	defer releaseSource()
-	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
-	w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
-	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
-	if w == 0 || h == 0 { return nil }
 	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
 
