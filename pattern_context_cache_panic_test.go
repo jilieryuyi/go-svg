@@ -30,15 +30,16 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndAllowsRetry(t *tes
 			cache.pixels, len(cache.entries), len(cache.releases))
 	}
 
+	want := color.RGBA{R: 17, G: 34, B: 51, A: 255}
 	tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
-		tile.SetRGBA(3, 2, (color.RGBA{R: 17, G: 34, B: 51, A: 255}))
+		tile.SetRGBA(3, 2, want)
 		return nil
 	})
 	if !ok || tile == nil {
 		t.Fatal("same key could not be retried after builder panic")
 	}
-	if got := tile.RGBAAt(3, 2); got != colorRGBAForPatternCacheRetry {
-		t.Fatalf("retry tile pixel = %#v, want %#v", got, colorRGBAForPatternCacheRetry)
+	if got := tile.RGBAAt(3, 2); got != want {
+		t.Fatalf("retry tile pixel = %#v, want %#v", got, want)
 	}
 	if budget.usedPixels != 35 || cache.pixels != 35 || len(cache.entries) != 1 || len(cache.releases) != 1 {
 		t.Fatalf("successful retry accounting = budget:%d cache:%d entries:%d releases:%d",
