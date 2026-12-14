@@ -724,3 +724,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Corrected cycle, invalid-intermediate-reference, and over-depth regressions to distinguish stopping an unsafe template traversal from invalidating the current Pattern. A broken optional template reference must not erase the current Pattern's own drawable children; missing template attributes remain unresolved and use their initial values.
 - Updated the acceptance matrix to state that XLink fallback applies only when unprefixed `href` is absent, and to distinguish empty/whitespace `href` precedence.
 - Source-reviewed against SVG 2 §14.1.1; runtime Go execution and independent renderer checks remain pending.
+
+
+### Pattern initial values after template-chain exhaustion (2026-12-15)
+
+- SVG 2 §14.1.1 requires initial values to be substituted only after all valid template references are exhausted. Pattern §14.3.1 defines initial values: `x/y/width/height = 0`, `patternUnits = objectBoundingBox`, `patternContentUnits = userSpaceOnUse`, and `patternTransform = identity`; `viewBox` is as-if-not-specified and `preserveAspectRatio` defaults to `xMidYMid meet` when applicable.
+- Added `TestPatternHrefInvalidTailUsesPatternInitialValues`: a valid intermediate Pattern contributes width/height, its own missing template target exhausts the chain, and the derived Pattern is expected to use the initial coordinate-unit modes. The pixel assertions distinguish objectBoundingBox tile sizing from userSpaceOnUse content coordinates.
+- Existing parser/render defaults were inspected; no default-value code change was needed. Test is regression-authored, not runtime-verified.
