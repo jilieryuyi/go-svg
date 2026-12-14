@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"image"
 	"math"
 	"testing"
 )
