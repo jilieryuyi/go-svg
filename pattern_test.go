@@ -2032,9 +2032,10 @@ func TestPatternHrefInheritsAndOverridesPatternTransform(t *testing.T) {
 		name string
 		derivedTransform string
 		wantFirstPixelPainted bool
+		wantShiftedPixelPainted bool
 	}{
-		{name: "inherits base transform", wantFirstPixelPainted: false},
-		{name: "derived transform overrides base", derivedTransform: "translate(0 0)", wantFirstPixelPainted: true},
+		{name: "inherits base transform", wantFirstPixelPainted: false, wantShiftedPixelPainted: true},
+		{name: "derived transform overrides base", derivedTransform: "translate(0 0)", wantFirstPixelPainted: true, wantShiftedPixelPainted: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -2064,8 +2065,11 @@ func TestPatternHrefInheritsAndOverridesPatternTransform(t *testing.T) {
 			} else if first.A != 0 {
 				t.Fatalf("base Pattern transform should shift inherited content away from origin: %#v", first)
 			}
-			if shifted.R < 240 || shifted.A < 240 {
-				t.Fatalf("expected Pattern content at x=2: %#v", shifted)
+			if tt.wantShiftedPixelPainted && (shifted.R < 240 || shifted.A < 240) {
+				t.Fatalf("inherited Pattern transform should paint at x=2: %#v", shifted)
+			}
+			if !tt.wantShiftedPixelPainted && shifted.A != 0 {
+				t.Fatalf("overridden Pattern transform should leave x=2 transparent: %#v", shifted)
 			}
 		})
 	}
