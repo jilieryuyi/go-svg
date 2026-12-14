@@ -1358,3 +1358,42 @@ func TestPatternContentNegativeOverflowIsClippedAfterNestedTransforms(t *testing
 		}
 	}
 }
+
+func TestPatternMultipleChildrenOverflowPreservesTileIsolationAndGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<g transform="translate(1 0)" opacity="0.5">
+					<rect x="-1" y="0" width="2" height="4" fill="red"/>
+					<rect x="2" y="0" width="4" height="4" fill="blue"/>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="12" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Each transformed group paints red in tile columns 0-1 and blue in
+	// column 3. The blue child overflows right, but the overflow must not
+	// bleed into columns 0-2 of the next tile. Group opacity is applied once.
+	for _, x := range []int{0, 1, 4, 5, 8, 9} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.B > 10 || got.A < 120 || got.A > 136 {
+			t.Fatalf("red tile region or group opacity incorrect at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{3, 7, 11} {
+		got := img.RGBAAt(x, 2)
+		if got.B < 240 || got.R > 10 || got.A < 120 || got.A > 136 {
+			t.Fatalf("blue tile edge or group opacity incorrect at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 6, 10} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("multiple-child overflow polluted transparent tile column x=%d: %#v", x, got)
+		}
+	}
+}
