@@ -1,6 +1,10 @@
 package svg2image
 
-import "testing"
+import (
+	"errors"
+	"image"
+	"testing"
+)
 
 func TestSVGFilterFillPaintInputRendersOnlyTargetFill(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
@@ -167,4 +171,43 @@ func TestSVGFilterBlendCanConsumeFillPaintAsSecondInput(t *testing.T) {
 	stroke := img.RGBAAt(5, 2)
 	if fill.R < 240 || fill.A < 240 { t.Fatalf("feBlend FillPaint fill sample = %#v, want opaque red", fill) }
 	if stroke.B < 180 || stroke.A < 240 { t.Fatalf("feBlend SourceGraphic stroke sample = %#v, want opaque blue", stroke) }
+}
+
+
+func TestSVGFilterPaintInputAllocationFailureReleasesSurfaceForRetry(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"},
+		children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red"}}
+	ids := map[string]*svgNode{"paint": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	baseline := maxTemporarySurfacePixels - 4
+	budget := &temporarySurfaceBudget{usedPixels: baseline, filterStack: make(map[string]bool)}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("first applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failed paint-input allocation = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.filterStack["paint"] {
+		t.Fatal("filter reference remained on recursion stack after failed paint-input allocation")
+	}
+
+	budget.usedPixels = maxTemporarySurfacePixels - 8
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint"); err != nil {
+		t.Fatalf("retry after paint-input allocation failure = %v", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("temporary pixels after successful retry = %d, want restored baseline %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if budget.filterStack["paint"] {
+		t.Fatal("filter reference remained on recursion stack after successful paint-input retry")
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("retry output pixel = %#v, want opaque red", got)
+	}
 }
