@@ -297,3 +297,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add an SVG-level integration fixture where a Filter uses `BackgroundImage` as a blend input inside an explicit `enable-background:new` region, while an independent user-space alpha Mask restricts the final filtered output.
 - Assert the blended contribution only in the intersection. Check the background-only, mask-only, and outside-both samples retain the prior sibling backdrop, including its color and alpha rather than alpha alone.
 - This complements the BackgroundAlpha/Mask fixture by exercising the full-color backdrop surface. Runtime execution and independent-renderer parity remain acceptance gates.
+
+
+### C3 next increment — combined BackgroundAlpha / BackgroundImage with Mask and ClipPath (2026-12-15)
+
+- Add one SVG-level fixture whose Filter graph consumes both BackgroundAlpha and BackgroundImage, while independent user-space alpha Mask and ClipPath geometries constrain the final output.
+- Arrange the explicit background region, Mask, and ClipPath with distinct boundaries so samples distinguish the four-way intersection and each singly/doubly excluded region. Verify excluded samples retain the preceding sibling's original color and alpha.
+- This closes a composition-coverage gap across the existing pairwise tests, but remains source-level evidence until focused Go execution and independent-renderer comparison are completed.
