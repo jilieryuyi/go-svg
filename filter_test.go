@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"reflect"
 	"strings"
 	"strconv"
 	"testing"
