@@ -2145,3 +2145,51 @@ func TestPatternElementFillInheritsIntoTileContent(t *testing.T) {
 		t.Fatalf("transparent portion of Pattern tile was unexpectedly painted: %#v", gap)
 	}
 }
+
+
+func TestPatternInheritsPaintFromDefinitionAncestorsNotPaintTarget(t *testing.T) {
+	tests := []struct {
+		name, ancestorStyle, childStyle, want string
+	}{
+		{
+			name: "inherited fill",
+			ancestorStyle: `fill="#00cc00"`,
+			childStyle: "",
+			want: "fill",
+		},
+		{
+			name: "inherited currentColor",
+			ancestorStyle: `color="#00cc00"`,
+			childStyle: `fill="currentColor"`,
+			want: "currentColor",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<g ` + tt.ancestorStyle + `>
+					<defs>
+						<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+							<rect x="0" y="0" width="2" height="4" ` + tt.childStyle + `/>
+						</pattern>
+					</defs>
+				</g>
+				<rect width="8" height="4" fill="url(#p)" color="#cc0000"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			painted := img.RGBAAt(0, 2)
+			if painted.G < 180 || painted.R > 80 || painted.A < 240 {
+				t.Fatalf("%s was not inherited from the Pattern definition ancestor (or target style leaked in): %#v", tt.want, painted)
+			}
+			if gap := img.RGBAAt(3, 2); gap.A != 0 {
+				t.Fatalf("transparent tile gap was unexpectedly painted: %#v", gap)
+			}
+		})
+	}
+}
