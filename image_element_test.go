@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"image"
 	"image/color"
+	"math"
 	"image/png"
 	"strings"
 	"testing"
@@ -271,5 +272,44 @@ func TestBilinearImageColorInterpolatesPremultipliedAlpha(t *testing.T) {
 	want := color.NRGBA{R: 255, A: 128}
 	if got != want {
 		t.Fatalf("midpoint interpolation = %#v, want %#v (transparent RGB must not bleed)", got, want)
+	}
+}
+
+
+func TestBilinearImageColorClampsExtremeCoordinatesSafely(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(5, 7, 7, 9))
+	src.SetNRGBA(5, 7, color.NRGBA{R: 10, A: 255})
+	src.SetNRGBA(6, 7, color.NRGBA{R: 20, A: 255})
+	src.SetNRGBA(5, 8, color.NRGBA{R: 30, A: 255})
+	src.SetNRGBA(6, 8, color.NRGBA{R: 40, A: 255})
+
+	for _, tt := range []struct {
+		name string
+		x, y float64
+		want color.NRGBA
+	}{
+		{name: "large negative", x: -1e300, y: -1e300, want: color.NRGBA{R: 10, A: 255}},
+		{name: "large positive", x: 1e300, y: 1e300, want: color.NRGBA{R: 40, A: 255}},
+		{name: "negative infinity", x: math.Inf(-1), y: 0, want: color.NRGBA{R: 10, A: 255}},
+		{name: "positive infinity", x: math.Inf(1), y: 1, want: color.NRGBA{R: 40, A: 255}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(bilinearImageColor(src, tt.x, tt.y)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("bilinearImageColor(%v, %v) = %#v, want %#v", tt.x, tt.y, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBilinearImageColorHandlesEmptyBoundsAndNaN(t *testing.T) {
+	empty := image.NewNRGBA(image.Rectangle{})
+	if got := bilinearImageColor(empty, 0, 0); got != (color.RGBA{}) {
+		t.Fatalf("empty image sample = %#v, want transparent", got)
+	}
+
+	src := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	if got := bilinearImageColor(src, math.NaN(), 0); got != (color.RGBA{}) {
+		t.Fatalf("NaN sample = %#v, want transparent", got)
 	}
 }
