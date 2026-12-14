@@ -381,3 +381,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_three_stage_refreshed_alpha_filters_test.go`. Three distinct sibling Filters each use `feComposite` with `in2="BackgroundAlpha"` under one `enable-background="new"` scope, following an initial half-alpha red sibling.
 - The expected accumulated alpha progresses approximately 128 → 192 → 240 → 255. The final pixel must reach at least 253, detecting stale backdrop snapshots between any of the three filtered siblings.
 - This is source-level SVG integration coverage. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 three-stage alternating BackgroundAlpha / BackgroundImage refresh (2026-12-15)
+
+- Added `background_three_stage_alternating_alpha_image_filters_test.go`. Three distinct sibling Filters alternate BackgroundAlpha composite → BackgroundImage multiply blend → BackgroundAlpha composite under one new background scope.
+- The final alpha must reach at least 253 after the sequence. This checks that the second Filter receives the completed first-stage backdrop as BackgroundImage and that the third Filter observes the composited second-stage result as BackgroundAlpha.
+- Source-level integration coverage only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
