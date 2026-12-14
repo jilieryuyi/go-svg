@@ -14,7 +14,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - Temporary surfaces use the shared pixel budget; nested render failures release capture state and temporary reservations.
 - Region-bearing `new x y width height` scopes are mapped from the active user coordinate system through the element's composed affine transform into device space. The transformed quadrilateral is clipped to destination bounds; inverse mapping tests pixel centers so rotation and shear do not incorrectly fill the quadrilateral's axis-aligned bounding box.
 - Region-limited backdrop seeding, `BackgroundImage`, and `BackgroundAlpha` leave pixels outside the transformed region transparent. Non-finite transformed corners and overflowing region maxima fail before integer conversion or pixel allocation.
-- Filter lookup now exposes `BackgroundImage` from the nearest active enabled `new` scope and materializes `BackgroundAlpha` as a budget-accounted alpha-only surface. Both inputs are rejected outside an available `enable-background:new` scope.
+- Filter lookup now exposes `BackgroundImage` from the nearest active enabled `new` scope and materializes `BackgroundAlpha` as a budget-accounted alpha-only surface. Per SVG 1.1, requests without an available `new`-scope buffer receive transparent black rather than aborting rendering.
 - Filter input validation and primitive subregion selection recognize both background inputs; `feTile` treats them as full filter-region sources.
 
 ## Current evidence and limitations
@@ -24,7 +24,7 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `enable_background_capture_test.go` covers sibling order, atomic publication on child failure, nested scope publication, and nested error cleanup.
 - `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
 - `enable_background_capture_backdrop_budget_test.go` covers failure of the backdrop snapshot reservation itself; it asserts no surface is published, no capture owner is installed, and pixel accounting and visible output remain unchanged.
-- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, transparent outer-scope initialization, nested-scope backdrop composition, exclusion of pre-scope canvas pixels, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, SVG-level BackgroundImage/BackgroundAlpha region behavior, and nested `accumulate` sibling painter order.
+- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, transparent fallback outside a `new` scope, alpha-only pixel extraction and budget release, transparent outer-scope initialization, nested-scope backdrop composition, exclusion of pre-scope canvas pixels, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, SVG-level BackgroundImage/BackgroundAlpha region behavior, and nested `accumulate` sibling painter order.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
@@ -41,5 +41,5 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - Nested scopes preserve painter order and publish each completed child contribution exactly once.
 - Region-bearing scopes clip accumulation in transformed user coordinates.
 - All intermediate surfaces and alpha snapshots are charged to the shared budget and released on success and every error path.
-- Unavailable background inputs fail deterministically; no external resources or third-party runtime dependencies are introduced.
+- Unavailable background inputs resolve to transparent black as specified by SVG 1.1; no external resources or third-party runtime dependencies are introduced.
 - Source-level tests and documentation do not substitute for executed Go tests or independent renderer comparison.
