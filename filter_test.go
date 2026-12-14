@@ -165,6 +165,24 @@ func TestSVGFilterRejectsCyclicFeImageReferencesForEmptyRegion(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterImageReferenceDepthIsBounded(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth+1)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		id := strconv.Itoa(i)
+		if i == maxSVGReferenceDepth {
+			ids[id] = &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}
+			continue
+		}
+		next := strconv.Itoa(i + 1)
+		ids[id] = &svgNode{name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#" + next}}}}
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#0"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("reference validation error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
 func TestSVGFilterRejectsInvalidBlurDeviation(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f"><feGaussianBlur stdDeviation="-1"/></filter></defs>
