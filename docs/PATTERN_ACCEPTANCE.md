@@ -844,3 +844,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `TestPatternViewBoxNonZeroOriginComposesWithPatternTransform` in `pattern_viewbox_nonzero_origin_render_test.go`.
 - The fixture uses `viewBox="10 20 4 2"`, places child geometry relative to that non-zero source origin, and translates the Pattern tile lattice. Exact pixel assertions check that viewBox content mapping and Pattern tile placement remain separate coordinate operations.
 - Regression-authored and source-reviewed; runtime execution and independent renderer comparison remain pending.
+
+
+#### Viewport percentage resolution boundaries (2026-12-15)
+
+- Added `pattern_viewport_percentage_resolution_test.go` with direct tests for positional x/y percentages (viewport origin plus percentage of the corresponding extent) versus width/height percentages (percentage of extent only).
+- Includes negative percentages, distinct horizontal/vertical extents, and rejection of objectBoundingBox percentages in this user-space viewport resolver, zero/negative extents, non-finite context, malformed percent tokens, and unsupported units.
+- Existing integration fixtures cover nested viewport and sibling viewport cache separation. This new unit-level matrix makes the origin-versus-length rule explicit. Runtime execution remains pending.
