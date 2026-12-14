@@ -103,6 +103,16 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "non-finite offset", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dx": "NaN"}}},
 		{name: "offset exceeds viewport limit", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dy": "100"}}},
 		{name: "invalid offset color interpolation", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
+		{name: "invalid flood color", primitive: &svgNode{name: "feFlood", attrs: map[string]string{"flood-color": "not-a-color"}}},
+		{name: "non-finite flood opacity", primitive: &svgNode{name: "feFlood", attrs: map[string]string{"flood-opacity": "Inf"}}},
+		{name: "unsupported blend mode", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in2": "SourceGraphic", "mode": "overlay"}}},
+		{name: "missing blend input", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"mode": "multiply"}}},
+		{name: "unsupported composite operator", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in2": "SourceGraphic", "operator": "plus"}}},
+		{name: "composite coefficient exceeds limit", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in2": "SourceGraphic", "operator": "arithmetic", "k1": "17"}}},
+		{name: "unsupported morphology operator", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "open"}}},
+		{name: "morphology radius exceeds limit", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "dilate", "radius": "33"}}},
+		{name: "drop shadow offset exceeds limit", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"dx": "100"}}},
+		{name: "drop shadow flood opacity out of range", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"flood-opacity": "2"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

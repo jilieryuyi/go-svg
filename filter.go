@@ -108,6 +108,59 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
 			}
+		case "feFlood":
+			floodColor := nodeProperty(primitive, "flood-color")
+			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
+			if parseColor(floodColor) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
+			if _, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1); err != nil { return err }
+		case "feBlend":
+			mode := strings.TrimSpace(primitive.attrs["mode"])
+			if mode == "" { mode = "normal" }
+			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
+				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
+			}
+			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feBlend requires in2") }
+			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+		case "feComposite":
+			operator := strings.TrimSpace(primitive.attrs["operator"])
+			if operator == "" { operator = "over" }
+			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "arithmetic" {
+				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
+			}
+			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feComposite requires in2") }
+			if operator == "arithmetic" {
+				for _, key := range []string{"k1", "k2", "k3", "k4"} {
+					value, err := parseFilterNumber(primitive.attrs[key], 0)
+					if err != nil { return err }
+					if math.Abs(value) > 16 { return fmt.Errorf("SVG feComposite coefficient exceeds limit") }
+				}
+			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+		case "feMorphology":
+			rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
+			if err != nil { return err }
+			if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
+			operator := strings.TrimSpace(primitive.attrs["operator"])
+			if operator == "" { operator = "erode" }
+			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
+			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+		case "feDropShadow":
+			dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
+			if err != nil { return err }
+			dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
+			if err != nil { return err }
+			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
+			}
+			sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+			if err != nil { return err }
+			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
+			floodColor := nodeProperty(primitive, "flood-color")
+			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
+			if parseColor(floodColor) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
+			floodOpacity, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1)
+			if err != nil { return err }
+			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 		case "feOffset":
 			dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
 			if err != nil { return err }
