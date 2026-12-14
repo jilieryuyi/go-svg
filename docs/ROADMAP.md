@@ -1598,3 +1598,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 filter-reference cleanup regression added: repeated invalid-filter attempts must return primitive-validation errors, not stale cycle errors, and leave the reference stack empty. Execution remains pending.
 
 - C3 resource-lifecycle regression added for background scope restoration: child backdrop release must clear its surface, restore the parent scope, return temporary-pixel usage to zero, and tolerate repeated restore calls. Runtime execution remains pending.
+
+
+- C3 nested SVG/filter interaction: added `background_nested_svg_filter_test.go`. A nested SVG viewport owns a nested `enable-background:new` scope, an inner filter reads the captured `BackgroundAlpha`, and a subsequent ancestor filter consumes the completed nested viewport contribution. The fixture checks the resulting alpha and verifies no backdrop/visible contribution leaks outside the nested viewport. Authored and committed; local execution and independent-renderer comparison remain pending.
+- Next C3 increment: add transformed nested-viewport cases (non-zero viewport origin with scale/rotation/shear), region-bearing nested background scopes, and repeated nested-filter snapshot/budget lifecycle checks. Then run focused background/filter/viewport tests, `go test ./...`, and `go vet ./...`; do not treat CI runner-allocation failures as code-validation results.
