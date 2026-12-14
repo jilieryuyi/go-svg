@@ -807,8 +807,17 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		rawWidth: node.attrs["width"], rawHeight: node.attrs["height"],
 		rawViewBox: node.attrs["viewBox"], rawPreserveAspectRatio: node.attrs["preserveAspectRatio"],
 	}
-	if raw := node.attrs["patternTransform"]; raw != "" {
-		m, err := parseTransformList(raw)
+	// patternTransform is the SVG presentation-attribute spelling of
+	// the CSS transform property on <pattern>. An inline style declaration
+	// therefore wins over the presentation attribute in the cascade.
+	transformRaw := node.attrs["patternTransform"]
+	if styled, ok := cssDeclarations(node.attrs["style"])["transform"]; ok {
+		transformRaw = styled
+	}
+	if strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
+		p.transform = identity()
+	} else if transformRaw != "" {
+		m, err := parseTransformList(transformRaw)
 		if err != nil {
 			return nil, nil
 		}
