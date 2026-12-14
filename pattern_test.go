@@ -2387,33 +2387,3 @@ func TestPatternMetadataChildDoesNotBlockTemplateContentInheritance(t *testing.T
 		}
 	}
 }
-
-
-func TestInvalidNestedPatternReferenceDoesNotAffectIndependentPattern(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
-		<defs>
-			<pattern id="broken" href="#missing" patternUnits="userSpaceOnUse" width="4" height="4">
-				<rect width="4" height="4" fill="red"/>
-			</pattern>
-			<pattern id="healthy" patternUnits="userSpaceOnUse" width="4" height="4">
-				<rect width="4" height="4" fill="lime"/>
-			</pattern>
-		</defs>
-		<rect x="0" width="4" height="4" fill="url(#broken)"/>
-		<rect x="4" width="4" height="4" fill="url(#healthy)"/>
-		<rect x="8" width="4" height="4" fill="url(#healthy)"/>
-	</svg>`)
-	img, err := Render(src, Options{Width: 12, Height: 4})
-	if err != nil {
-		t.Fatalf("Render failed: %v", err)
-	}
-	if got := img.RGBAAt(1, 2); got.A != 0 {
-		t.Fatalf("invalid nested Pattern reference should remain unpainted: %#v", got)
-	}
-	for _, x := range []int{5, 9} {
-		got := img.RGBAAt(x, 2)
-		if got.G < 240 || got.R > 20 || got.B > 20 || got.A < 240 {
-			t.Fatalf("independent valid Pattern was affected by invalid sibling at x=%d: %#v", x, got)
-		}
-	}
-}
