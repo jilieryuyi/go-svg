@@ -414,3 +414,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Pattern viewBox parser follow-up: added `TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar`. It checks default/valid `none`, `defer`, alignment and meet/slice forms, and rejects invalid alignment keywords, modes, token counts, and malformed defer forms. Runtime execution remains pending Go 1.27; Phase 1 acceptance remains open.
+
+
+- Pattern viewBox follow-up: extended preserveAspectRatio coverage from token grammar to computed transform geometry. Regression tests now assert all nine alignment keywords, horizontal/vertical letterboxing offsets, `slice` crop translation, `none` independent scaling, malformed comma separators, and non-finite transform rejection. Runtime execution and reference-renderer pixel comparison are still pending; do not close Phase 1 based on source coverage alone.
