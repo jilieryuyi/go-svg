@@ -35,7 +35,7 @@ func TestRenderNodeContentNonContainerDoesNotPushBackgroundScope(t *testing.T) {
 	parent := &backgroundContext{mode: parentValue.mode, value: parentValue}
 	budget := &temporarySurfaceBudget{background: parent}
 	node := &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}
-	base := svgStyle{fill: colorBlackForBackgroundTest(), visibility: "visible", opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	base := svgStyle{fill: color.Black, visibility: "visible", opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	if err := renderNodeContent(image.NewRGBA(image.Rect(0, 0, 2, 2)), node, base, identity(), nil, nil, nil, nil, nil, budget); err != nil {
 		t.Fatalf("renderNodeContent() error = %v", err)
 	}
