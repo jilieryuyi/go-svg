@@ -274,7 +274,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
 	for k,v:=range n.attrs {if k!="filter" && k!="opacity"{clone.attrs[k]=v}}
 	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");delete(decls,"opacity");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
-	if err:=renderNode(source,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	if needsSource {
+		if err := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+			return err
+		}
+	}
 
 	surfaces:=0
 	releases:=make([]func(),0,32)
