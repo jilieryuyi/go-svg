@@ -1588,7 +1588,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon"{fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,localBounds(local))}
 		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		markerPoints:=local
+		if n.name=="polygon" && len(local)>0 {
+			// The equivalent path for a polygon closes back to its first vertex.
+			markerPoints=append(append([]pathPoint(nil),local...),local[0])
+		}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
