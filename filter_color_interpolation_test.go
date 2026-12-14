@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"image"
 	"image/color"
 	"testing"
 )
@@ -96,5 +97,34 @@ func TestSVGFilterCompositePorterDuffHonorsColorInterpolation(t *testing.T) {
 	}
 	if linear.R <= srgb.R || linear.B <= srgb.B {
 		t.Fatalf("linearRGB composite should be brighter than sRGB: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+}
+
+
+func TestSVGFilterDropShadowValidatesColorInterpolationForEmptyRegion(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "0", "height": "0",
+		},
+		children: []*svgNode{{
+			name: "feDropShadow",
+			attrs: map[string]string{
+				"color-interpolation-filters": "display-p3",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool),
+		&temporarySurfaceBudget{}, "filter",
+	)
+	if err == nil {
+		t.Fatal("applySVGFilter() with invalid feDropShadow color interpolation and empty region succeeded")
 	}
 }
