@@ -408,3 +408,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestPatternObjectBoundingBoxRotationAroundCenterMatchesEquivalentMatrix` in `pattern_object_bbox_rotation_center_test.go`.
 - The test compares the full rendered pixel buffers for `patternTransform="rotate(90 0.5 0.5)"` and `matrix(0 1 -1 0 1 0)`, covering the translate-rotate-translate composition implied by a specified rotation center.
 - This remains an unexecuted regression specification; Go 1.27 execution and independent renderer comparison are still pending.
+
+
+### Shared Pattern definition across different target bounds (2026-12-14)
+
+- Added `TestSharedPatternDefinitionRendersContentAgainstEachTargetBounds` in `pattern_shared_definition_different_target_sizes_test.go`.
+- The same `userSpaceOnUse` tile / `objectBoundingBox` content Pattern is applied to two rectangles of different widths. The pixel assertions verify that the 25% child content scales independently with each target's bounding box, while the four-unit tile period remains fixed.
+- Unlike cache-key-only checks, this fixture validates the visible result of painting multiple targets with one shared definition. Go test execution and independent renderer comparison remain pending.
