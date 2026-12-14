@@ -20,7 +20,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if len(budget.filterStack)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
-	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
 	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 	viewportOriginX, viewportOriginY := budget.viewportOriginX, budget.viewportOriginY
@@ -210,6 +209,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,viewportOriginX,viewportOriginY);if err!=nil{return err};if region.Empty(){return nil}
+	// Avoid reserving a full SourceGraphic surface until validation and region
+	// calculation establish that this filter has pixels to process.
+	source,releaseSource,err:=budget.allocate(dst.Bounds());if err!=nil{return err};defer releaseSource()
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
