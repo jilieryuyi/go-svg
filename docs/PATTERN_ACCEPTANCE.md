@@ -760,3 +760,10 @@ Current status: source and regression inventory are available remotely; local Go
 - SVG 2 §14.1.1 says initial values are substituted only after all valid template references are exhausted. Pattern §14.3.1 defines `patternUnits` initial value `objectBoundingBox`, `patternContentUnits` initial value `userSpaceOnUse`, `x/y/width/height` initial value `0`, and `patternTransform` initial value identity. `viewBox` is initially as if not specified; `preserveAspectRatio` uses `xMidYMid meet` when a viewBox is present.
 - Added `TestPatternHrefInvalidTailUsesPatternInitialValues`: a two-node chain where the base supplies width/height but its own missing href exhausts the chain. Rendered pixel expectations distinguish default object-bounding-box tile coordinates from default user-space content coordinates.
 - Source-reviewed against SVG 2 §14.1.1 and §14.3.1. Test has not been executed locally; reference-renderer comparison remains outstanding.
+
+
+### Multi-level Pattern shadow-content source selection
+
+- Added `TestPatternHrefMultiLevelShadowContentUsesNearestNonDescriptiveTemplate` to verify recursive shadow-tree source selection.
+- A middle Pattern containing only `title` and `metadata` must not replace the base drawing; a derived leaf therefore uses the base's source content through the middle Pattern's own template chain. Conversely, a middle Pattern with a drawable rectangle becomes the nearest source, and the leaf must clone that content rather than the base rectangle.
+- The fixture also confirms template definitions remain independently paintable. This covers the two source-selection branches in SVG 2 §14.1.1; test authored but not runtime-verified.
