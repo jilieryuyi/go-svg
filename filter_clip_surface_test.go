@@ -128,3 +128,35 @@ func TestClipFilterSurfaceSubImagePreservesPixelsOutsideView(t *testing.T) {
 		}
 	}
 }
+
+func TestClipFilterSurfaceSubImageWithNonZeroParentBounds(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(-3, 5, 4, 11))
+	for y := 5; y < 11; y++ {
+		for x := -3; x < 4; x++ {
+			parent.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+
+	sub := parent.SubImage(image.Rect(-1, 6, 2, 10)).(*image.RGBA)
+	clipFilterSurface(sub, image.Rect(0, 7, 2, 9))
+
+	for y := 5; y < 11; y++ {
+		for x := -3; x < 4; x++ {
+			got := parent.RGBAAt(x, y)
+			insideClip := x >= 0 && x < 2 && y >= 7 && y < 9
+			insideSubImage := x >= -1 && x < 2 && y >= 6 && y < 10
+			if insideClip {
+				if got != (color.RGBA{R: 255, A: 255}) {
+					t.Fatalf("clipped-in pixel (%d,%d) = %#v, want preserved", x, y, got)
+				}
+				continue
+			}
+			if insideSubImage && got != (color.RGBA{}) {
+				t.Fatalf("subimage pixel (%d,%d) = %#v, want cleared", x, y, got)
+			}
+			if !insideSubImage && got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("backing pixel (%d,%d) = %#v, want preserved", x, y, got)
+			}
+		}
+	}
+}
