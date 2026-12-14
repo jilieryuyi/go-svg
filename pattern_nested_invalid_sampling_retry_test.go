@@ -25,8 +25,9 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 			breakIt: func(p *svgPattern) {
 				p.dynamicViewportCoordinates = true
 				p.rawWidth = "invalid%"
+				p.rawHeight = "50%"
 			},
-			repair: func(p *svgPattern) { p.rawWidth = "50%" },
+			repair: func(p *svgPattern) { p.rawWidth = "50%"; p.rawHeight = "50%" },
 		},
 		{
 			name: "unsupported content units",
