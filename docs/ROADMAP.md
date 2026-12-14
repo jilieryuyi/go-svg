@@ -475,3 +475,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added regression coverage for the Pattern template content boundary: descriptive-only `title` / `desc` children do not suppress inherited drawable children, and presentation style comes from the referencing Pattern host rather than being copied from the referenced template. Execution and independent-renderer validation remain pending.
 
 - Added `TestPatternMetadataChildDoesNotBlockTemplateContentInheritance` to cover the remaining non-rendering child category. Pattern template inheritance now has explicit regression coverage for metadata-only as well as title/description-only derived nodes. Execution and independent-renderer validation remain pending.
+
+- Added `TestInvalidNestedPatternReferenceDoesNotAffectIndependentPattern` to guard failure isolation: an unresolved Pattern template must not prevent unrelated valid Pattern definitions from painting. Runtime and external-renderer validation remain pending.
