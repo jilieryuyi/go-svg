@@ -91,3 +91,23 @@ func TestPatternContextCacheEnforcesEntryAndPixelBudgets(t *testing.T) {
 		}
 	})
 }
+
+func TestPatternContextCacheRejectsMismatchedBoundsForSameKey(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "same-key"}
+	first, ok := cache.getOrAllocate(key, image.Rect(0, 0, 4, 4), budget)
+	if !ok || first == nil {
+		t.Fatal("initial allocation failed")
+	}
+	if tile, ok := cache.getOrAllocate(key, image.Rect(0, 0, 8, 2), budget); ok || tile != nil {
+		t.Fatal("same key with different dimensions reused an incompatible tile")
+	}
+	if budget.usedPixels != 16 || cache.pixels != 16 {
+		t.Fatalf("mismatched lookup changed allocation: budget=%d cache=%d", budget.usedPixels, cache.pixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after close = %d, want 0", budget.usedPixels)
+	}
+}
