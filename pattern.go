@@ -853,7 +853,14 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	transformRaw := node.attrs["patternTransform"]
 	parseTransform := parseTransformList
 	if styled, ok := cssDeclarations(node.attrs["style"])["transform"]; ok {
-		transformRaw = styled
+		// cssDeclarations returns the declaration value, including a possible
+		// CSS priority annotation. Priority affects cascade selection, not the
+		// transform grammar; the inline declaration already outranks the
+		// presentation attribute in this bounded cascade.
+		transformRaw = strings.TrimSpace(styled)
+		if strings.HasSuffix(strings.ToLower(transformRaw), "!important") {
+			transformRaw = strings.TrimSpace(transformRaw[:len(transformRaw)-len("!important")])
+		}
 		parseTransform = parseCSSPatternTransform
 	}
 	if strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
