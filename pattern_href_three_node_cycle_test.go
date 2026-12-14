@@ -22,8 +22,8 @@ func TestPatternHrefThreeNodeCycleFailsClosedAndAllowsIndependentPattern(t *test
 	if err != nil {
 		t.Fatalf("three-node Pattern href cycle should fail safely: %v", err)
 	}
-	if got := img.RGBAAt(1, 2); got.A != 0 {
-		t.Fatalf("three-node cyclic Pattern unexpectedly painted: %#v", got)
+	if got := img.RGBAAt(1, 2); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("cyclic optional href must not discard the current Pattern's own red content: %#v", got)
 	}
 	if got := img.RGBAAt(5, 2); got.B < 240 || got.A < 240 {
 		t.Fatalf("independent Pattern should still paint after cycle resolution: %#v", got)
