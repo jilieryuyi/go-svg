@@ -535,3 +535,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Fixed shared inline CSS declaration preprocessing to ignore comments without splitting quoted content, and added direct parser coverage for semicolons/colons inside comments plus `! /* comment */ important`. Full Go test execution remains pending.
+
+
+- Inline CSS declaration parsing now respects quoted strings, escapes, and nested parentheses/brackets when locating declaration semicolons and property/value colons. Added regression cases for URL-like values, quoted separators, and nested functions. Full Go test execution remains pending.
