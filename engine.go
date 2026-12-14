@@ -489,7 +489,498 @@ func validateXMLAttributes(attrs []xml.Attr) error {
 	}
 	return nil
 }
-var xmlDeclarationPattern = regexp.MustCompile(`^version[ \\t\\r\\n]*=[ \\t\\r\\n]*(?:"1\\.0"|'1\\.0')(?:[ \\t\\r\\n]+encoding[ \\t\\r\\n]*=[ \\t\\r\\n]*(?:"[A-Za-z][A-Za-z0-9._-]*"|'[A-Za-z][A-Za-z0-9._-]*'))?(?:[ \\t\\r\\n]+standalone[ \\t\\r\\n]*=[ \\t\\r\\n]*(?:"(?:yes|no)"|'(?:yes|no)'))?[ \\t\\r\\n]*package svg2image
+var xmlDeclarationPattern = regexp.MustCompile(`^version[ \t\r\n]*=[ \t\r\n]*(?:"1\.0"|'1\.0')(?:[ \t\r\n]+encoding[ \t\r\n]*=[ \t\r\n]*(?:"[A-Za-z][A-Za-z0-9._-]*"|'[A-Za-z][A-Za-z0-9._-]*'))?(?:[ \t\r\n]+standalone[ \t\r\n]*=[ \t\r\n]*(?:"(?:yes|no)"|'(?:yes|no)'))?[ \t\r\n]*package svg2image
+
+import (
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"io"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
+var (
+	ErrUnsupportedElement = errors.New("svg2image: unsupported SVG element")
+	ErrUnsupportedTransform = errors.New("svg2image: invalid or unsupported SVG transform")
+	ErrDocumentTooComplex = errors.New("svg2image: SVG document exceeds structural limits")
+)
+
+// Structural limits keep the in-memory node tree bounded even when callers
+// deliberately provide deeply nested or attribute-heavy XML.
+const (
+	maxSVGElementDepth = 256
+	maxSVGElementCount = 100000
+	maxSVGAttributesPerElement = 256
+	maxSVGReferenceDepth = 256
+	maxCSSNestingDepth = 256
+)
+
+// enableBackgroundMode models the SVG 1.1 enable-background property.
+// The property is deprecated by Filter Effects Level 1, but is parsed here
+// for the renderer's explicit SVG 1.1 BackgroundImage compatibility path.
+type enableBackgroundMode uint8
+
+const (
+	enableBackgroundAccumulate enableBackgroundMode = iota
+	enableBackgroundNew
+	enableBackgroundInherit
+)
+
+type enableBackgroundRegion struct {
+	x, y, width, height float64
+}
+
+type enableBackground struct {
+	mode enableBackgroundMode
+	region enableBackgroundRegion
+	hasRegion bool
+	regionValid bool
+}
+
+// parseEnableBackground parses the SVG 1.1 value grammar. The property is
+// non-inherited; the explicit "inherit" keyword is retained for the caller
+// to resolve against the parent computed value.
+// computedEnableBackground resolves the non-inherited SVG 1.1 property.
+// An absent declaration uses the initial value (accumulate); only an explicit
+// inherit keyword copies the parent's computed value.
+func computedEnableBackground(n *svgNode, parent enableBackground) (enableBackground, error) {
+	raw, declared := styleProperty(n, "enable-background")
+	if !declared {
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}, nil
+	}
+	value, err := parseEnableBackground(raw)
+	if err != nil {
+		return enableBackground{}, err
+	}
+	if value.mode == enableBackgroundInherit {
+		return parent, nil
+	}
+	return value, nil
+}
+
+func parseEnableBackground(raw string) (enableBackground, error) {
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if value == "" || value == "accumulate" {
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}, nil
+	}
+	if value == "inherit" {
+		return enableBackground{mode: enableBackgroundInherit, regionValid: true}, nil
+	}
+	fields := strings.Fields(strings.ReplaceAll(value, ",", " "))
+	if len(fields) == 0 || fields[0] != "new" {
+		return enableBackground{}, fmt.Errorf("invalid SVG enable-background value %q", raw)
+	}
+	result := enableBackground{mode: enableBackgroundNew, regionValid: true}
+	if len(fields) == 1 {
+		return result, nil
+	}
+	if len(fields) > 5 {
+		return enableBackground{}, fmt.Errorf("SVG enable-background new region accepts at most four numbers")
+	}
+	values := [4]float64{}
+	for i, field := range fields[1:] {
+		parsed, err := strconv.ParseFloat(field, 64)
+		if err != nil || !finiteMatrixValue(parsed) {
+			return enableBackground{}, fmt.Errorf("invalid SVG enable-background region coordinate %q", field)
+		}
+		values[i] = parsed
+	}
+	if len(fields) >= 4 && values[2] < 0 || len(fields) == 5 && values[3] < 0 {
+		return enableBackground{}, fmt.Errorf("SVG enable-background region width and height must not be negative")
+	}
+	if len(fields) != 5 {
+		// SVG 1.1 says an incomplete region disables background-image access.
+		result.regionValid = false
+		return result, nil
+	}
+	result.region = enableBackgroundRegion{x: values[0], y: values[1], width: values[2], height: values[3]}
+	result.hasRegion = true
+	return result, nil
+}
+
+// backgroundContext is a renderer-owned scope frame. Its optional surface
+// stores completed child contributions independently from the immediate
+// destination, preventing accidental SourceGraphic/destination aliasing.
+// enabled reports whether this SVG 1.1 value exposes a background image.
+// A zero-sized explicit region disables background access.
+func (value enableBackground) enabled() bool {
+	return value.mode == enableBackgroundNew && value.regionValid &&
+		(!value.hasRegion || value.region.width > 0 && value.region.height > 0)
+}
+
+type backgroundContext struct {
+	parent *backgroundContext
+	generation uint64
+	mode enableBackgroundMode
+	region enableBackgroundRegion
+	hasRegion bool
+	value enableBackground
+	surface *image.RGBA
+	release func()
+	available bool
+	regionTransform matrix
+	regionInverse affineInverse
+	regionDeviceBounds image.Rectangle
+	regionMapped bool
+	regionEmpty bool
+}
+
+// configureBackgroundRegion maps an explicit user-space region through
+// the scope's composed transform and clips its device-space bounds.
+func configureBackgroundRegion(frame *backgroundContext, transform matrix, bounds image.Rectangle) error {
+	if frame == nil || !frame.hasRegion {
+		return nil
+	}
+	if !transform.finite() {
+		return fmt.Errorf("%w: non-finite enable-background region transform", ErrUnsupportedTransform)
+	}
+	region := frame.region
+	maxX, maxY := region.x+region.width, region.y+region.height
+	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return fmt.Errorf("%w: enable-background region bounds overflow", ErrUnsupportedTransform)
+	}
+	inverse, invertible := newAffineInverse(transform)
+	frame.regionTransform = transform
+	frame.regionMapped = true
+	frame.regionDeviceBounds = image.Rectangle{}
+	frame.regionEmpty = true
+	if !invertible {
+		return nil
+	}
+	corners := [][2]float64{{region.x, region.y}, {maxX, region.y}, {maxX, maxY}, {region.x, maxY}}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxDeviceX, maxDeviceY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := transform.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return fmt.Errorf("%w: enable-background region transform overflow", ErrUnsupportedTransform)
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxDeviceX, maxDeviceY = math.Max(maxDeviceX, x), math.Max(maxDeviceY, y)
+	}
+	minX = math.Max(minX, float64(bounds.Min.X))
+	minY = math.Max(minY, float64(bounds.Min.Y))
+	maxDeviceX = math.Min(maxDeviceX, float64(bounds.Max.X))
+	maxDeviceY = math.Min(maxDeviceY, float64(bounds.Max.Y))
+	if maxDeviceX <= minX || maxDeviceY <= minY {
+		return nil
+	}
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	if minX < float64(minInt) || minY < float64(minInt) ||
+		maxDeviceX < float64(minInt) || maxDeviceY < float64(minInt) ||
+		minX >= float64(maxInt) || minY >= float64(maxInt) ||
+		maxDeviceX >= float64(maxInt) || maxDeviceY >= float64(maxInt) {
+		return fmt.Errorf("%w: enable-background device bounds exceed integer coordinates", ErrUnsupportedTransform)
+	}
+	deviceBounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxDeviceX)), int(math.Ceil(maxDeviceY))).Intersect(bounds)
+	if deviceBounds.Empty() {
+		return nil
+	}
+	frame.regionInverse = inverse
+	frame.regionDeviceBounds = deviceBounds
+	frame.regionEmpty = false
+	return nil
+}
+
+func backgroundPixelInRegion(frame *backgroundContext, x, y int) bool {
+	if frame == nil || !frame.hasRegion {
+		return true
+	}
+	if !frame.regionMapped || frame.regionEmpty || !image.Pt(x, y).In(frame.regionDeviceBounds) {
+		return false
+	}
+	ux, uy, ok := frame.regionInverse.point(frame.regionTransform, float64(x)+0.5, float64(y)+0.5)
+	if !ok {
+		return false
+	}
+	maxX, maxY := frame.region.x+frame.region.width, frame.region.y+frame.region.height
+	return ux >= frame.region.x && ux < maxX && uy >= frame.region.y && uy < maxY
+}
+
+func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, frame *backgroundContext) {
+	if dst == nil || layer == nil {
+		return
+	}
+	if frame == nil || !frame.hasRegion {
+		compositeSurfaceOver(dst, layer, opacity)
+		return
+	}
+	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(frame.regionDeviceBounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
+			i := layer.PixOffset(x, y)
+			a := layer.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			c := color.NRGBA{
+				R: uint8(min(255, uint32(layer.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(layer.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(layer.Pix[i+2])*255/uint32(a))),
+				A: uint8(float64(a)*opacity + 0.5),
+			}
+			blend(dst, x, y, c)
+		}
+	}
+}
+
+func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
+	if b == nil || b.background == nil {
+		return enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	}
+	return b.background.value
+}
+
+// pushBackgroundScope records a container's computed SVG 1.1 background
+// policy. It deliberately allocates no pixels; the later accumulation
+// boundary owns surface creation. The returned closure restores the exact
+// previous scope and is safe to defer on every traversal exit path.
+func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
+	if b == nil {
+		return func() {}
+	}
+	previous := b.background
+	frame := &backgroundContext{
+		parent: previous,
+		mode: value.mode,
+		region: value.region,
+		hasRegion: value.hasRegion,
+		value: value,
+	}
+	if value.mode == enableBackgroundNew {
+		frame.available = value.enabled()
+	} else if previous != nil {
+		frame.available = previous.available
+		frame.surface = previous.surface
+	}
+	b.background = frame
+	return func() {
+		if frame.release != nil {
+			frame.release()
+			frame.release = nil
+			frame.surface = nil
+		}
+		b.background = previous
+	}
+}
+
+// ensureBackgroundSurface lazily creates the destination-sized canvas
+// owned by the nearest new scope. Filter-input availability is independent of
+// canvas ownership: an unavailable new scope still owns its child-paint buffer.
+// Explicit regions are applied when seeding and publishing pixels.
+func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle) error {
+	if b == nil {
+		return nil
+	}
+	frame := nearestBackgroundNewFrame(b)
+	if frame == nil || frame.surface != nil {
+		return nil
+	}
+	surface, release, err := b.allocate(bounds)
+	if err != nil {
+		return err
+	}
+	frame.surface = surface
+	frame.release = release
+	frame.generation++
+	return nil
+}
+
+// accumulateBackgroundSurface adds a completed foreground contribution to
+// the nearest active new-scope surface. Accumulate frames share their
+// ancestor's surface and never own or release it.
+func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, opacity float64) {
+	if b == nil || layer == nil {
+		return
+	}
+	frame := nearestBackgroundNewFrame(b)
+	if frame == nil || frame.surface == nil {
+		return
+	}
+	compositeSurfaceOverBackground(frame.surface, layer, opacity, frame)
+	frame.generation++
+}
+
+type svgNode struct {
+	name string
+	attrs map[string]string
+	children []*svgNode
+}
+
+type svgStyle struct {
+	fill color.Color
+	fillRef string
+	strokeRef string
+	contextFill color.Color
+	contextFillRef string
+	contextStroke color.Color
+	contextStrokeRef string
+	currentColor color.Color
+	visibility string
+	stroke color.Color
+	strokeWidth float64
+	opacity float64
+	fillOpacity float64
+	strokeOpacity float64
+	fillRule string
+	clipRule string
+	clipGeometry bool
+	lineCap string
+	lineJoin string
+	miterLimit float64
+	dashArray []float64
+	dashOffset float64
+	nonScalingStroke bool
+}type matrix struct { a,b,c,d,e,f float64 }
+
+func (m matrix) finite() bool {
+	return finiteMatrixValue(m.a) && finiteMatrixValue(m.b) &&
+		finiteMatrixValue(m.c) && finiteMatrixValue(m.d) &&
+		finiteMatrixValue(m.e) && finiteMatrixValue(m.f)
+}
+
+func finiteMatrixValue(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
+func identity() matrix { return matrix{a:1,d:1} }
+func (m matrix) point(x, y float64) (float64, float64) {
+	return math.FMA(m.a, x, math.FMA(m.c, y, m.e)),
+		math.FMA(m.b, x, math.FMA(m.d, y, m.f))
+}
+func matrixMaxScale(m matrix) float64 {
+	// For a 2x2 matrix, the largest singular value can be written as the
+	// average of two hypot terms. This avoids squaring the determinant and
+	// subtracting nearly equal values in the discriminant.
+	scale := math.Max(math.Max(math.Abs(m.a), math.Abs(m.b)),
+		math.Max(math.Abs(m.c), math.Abs(m.d)))
+	if !finiteMatrixValue(scale) {
+		return math.Inf(1)
+	}
+	if scale == 0 {
+		return 0
+	}
+	a, b, c, d := m.a/scale, m.b/scale, m.c/scale, m.d/scale
+	singular := (math.Hypot(a+d, b-c) + math.Hypot(a-d, b+c)) / 2
+	return scale * singular
+}
+func multiplyFiniteMatrices(m, n matrix) (matrix, error) {
+	result := m.mul(n)
+	if !result.finite() {
+		return matrix{}, fmt.Errorf("transform composition produced non-finite matrix")
+	}
+	return result, nil
+}
+
+func (m matrix) mul(n matrix) matrix {
+	return matrix{
+		a: math.FMA(m.a, n.a, m.c*n.b),
+		b: math.FMA(m.b, n.a, m.d*n.b),
+		c: math.FMA(m.a, n.c, m.c*n.d),
+		d: math.FMA(m.b, n.c, m.d*n.d),
+		e: math.FMA(m.a, n.e, math.FMA(m.c, n.f, m.e)),
+		f: math.FMA(m.b, n.e, math.FMA(m.d, n.f, m.f)),
+	}
+}
+
+// affineInverse maps device-space points back into the untransformed user
+// coordinate system. Normalizing the linear coefficients before taking the
+// determinant avoids overflow and underflow for uniformly extreme scales.
+type affineInverse struct {
+	a, b, c, d float64
+	invScaleX, invScaleY float64
+	det float64
+}
+
+func newAffineInverse(m matrix) (affineInverse, bool) {
+	// Scale the two columns independently. A single global scale would
+	// underflow the smaller column for highly anisotropic transforms.
+	scaleX := math.Max(math.Abs(m.a), math.Abs(m.b))
+	scaleY := math.Max(math.Abs(m.c), math.Abs(m.d))
+	if !finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX == 0 || scaleY == 0 {
+		return affineInverse{}, false
+	}
+	invScaleX, invScaleY := 1/scaleX, 1/scaleY
+	if !finiteMatrixValue(invScaleX) || !finiteMatrixValue(invScaleY) {
+		return affineInverse{}, false
+	}
+	a, b, c, d := m.a/scaleX, m.b/scaleX, m.c/scaleY, m.d/scaleY
+	det := math.FMA(a, d, -b*c)
+	if !finiteMatrixValue(det) || det == 0 {
+		return affineInverse{}, false
+	}
+	return affineInverse{a: a, b: b, c: c, d: d, invScaleX: invScaleX, invScaleY: invScaleY, det: det}, true
+}
+
+func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool) {
+	sx, sy := px-m.e, py-m.f
+	if !finiteMatrixValue(sx) || !finiteMatrixValue(sy) {
+		return 0, 0, false
+	}
+	x := (math.FMA(inv.d, sx, -inv.c*sy) / inv.det) * inv.invScaleX
+	y := (math.FMA(-inv.b, sx, inv.a*sy) / inv.det) * inv.invScaleY
+	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
+}
+
+
+func resolveRawXMLName(raw xml.Name, scope map[string]string, useDefault bool) (xml.Name, error) {
+	if raw.Space == "" {
+		if useDefault {
+			return xml.Name{Space: scope[""], Local: raw.Local}, nil
+		}
+		return raw, nil
+	}
+	uri, declared := scope[raw.Space]
+	if !declared || uri == "" {
+		return xml.Name{}, fmt.Errorf("undeclared namespace prefix %q", raw.Space)
+	}
+	return xml.Name{Space: uri, Local: raw.Local}, nil
+}
+
+func validateXMLAttributes(attrs []xml.Attr) error {
+	seen := make(map[xml.Name]struct{}, len(attrs))
+	for _, attr := range attrs {
+		if _, exists := seen[attr.Name]; exists {
+			return errors.New("duplicate XML attribute")
+		}
+		seen[attr.Name] = struct{}{}
+		isDefaultDeclaration := attr.Name.Space == "" && attr.Name.Local == "xmlns"
+		isPrefixedDeclaration := attr.Name.Space == "xmlns"
+		if !isDefaultDeclaration && !isPrefixedDeclaration {
+			continue
+		}
+		prefix := attr.Name.Local
+		uri := attr.Value
+		if isDefaultDeclaration { prefix = "" }
+		if prefix == "xmlns" {
+			return errors.New("the xmlns prefix cannot be declared")
+		}
+		if prefix == "xml" {
+			if uri != "http://www.w3.org/XML/1998/namespace" {
+				return errors.New("the xml prefix must be bound to its reserved namespace")
+			}
+			continue
+		}
+		if uri == "http://www.w3.org/XML/1998/namespace" || uri == "http://www.w3.org/2000/xmlns/" {
+			return errors.New("reserved XML namespace cannot be bound to this prefix")
+		}
+		if prefix != "" && uri == "" {
+			return errors.New("a prefixed namespace declaration cannot be empty")
+		}
+	}
+	return nil
+}
+)
 
 import (
 	"encoding/xml"
