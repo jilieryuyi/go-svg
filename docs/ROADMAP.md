@@ -411,3 +411,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Expanded invalid nested contextual Pattern sampling recovery into a table-driven regression covering unsupported tile units, non-positive tile dimensions, malformed viewport percentages, unsupported content units, and non-invertible Pattern transforms. Each case asserts that neither nested nor outer tiles are cached and that the same outer context succeeds after repairing the inner definition. Runtime execution remains pending.
+
+
+- Pattern viewBox parser follow-up: added `TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar`. It checks default/valid `none`, `defer`, alignment and meet/slice forms, and rejects invalid alignment keywords, modes, token counts, and malformed defer forms. Runtime execution remains pending Go 1.27; Phase 1 acceptance remains open.
