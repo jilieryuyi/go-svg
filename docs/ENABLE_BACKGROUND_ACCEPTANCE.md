@@ -8,10 +8,11 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - Track nested background scopes and restore the previous scope on every traversal exit.
 - Initialize regionless `new` scopes from the already-painted destination; nested `new` scopes seed from the nearest active ancestor snapshot and overlay the current offscreen destination.
 - Preserve the outer destination through opacity-created offscreen group layers; nested opacity layers combine their inherited seed and current parent layer using a budget-accounted temporary surface.
-- For active regionless `new` scopes, render each child into a temporary foreground surface and publish it to the visible destination and backdrop snapshot only after successful child completion.
+- For active `new` scopes, render each child into a temporary foreground surface and publish it to the visible destination and backdrop snapshot only after successful child completion. Explicit regions gate backdrop seeding and accumulation without clipping ordinary visible painting.
 - Nested `new` scopes publish their completed contribution once to the nearest active ancestor scope.
 - Temporary surfaces use the shared pixel budget; nested render failures release capture state and temporary reservations.
-- Region-bearing `new x y width height` scopes are parsed and represented, but capture remains deferred until user-space region mapping and clipping are implemented.
+- Region-bearing `new x y width height` scopes are mapped from the active user coordinate system through the element's composed affine transform into device space. The transformed quadrilateral is clipped to destination bounds; inverse mapping tests pixel centers so rotation and shear do not incorrectly fill the quadrilateral's axis-aligned bounding box.
+- Region-limited backdrop seeding, `BackgroundImage`, and `BackgroundAlpha` leave pixels outside the transformed region transparent. Non-finite transformed corners and overflowing region maxima fail before integer conversion or pixel allocation.
 - Filter lookup now exposes `BackgroundImage` from the nearest active enabled `new` scope and materializes `BackgroundAlpha` as a budget-accounted alpha-only surface. Both inputs are rejected outside an available `enable-background:new` scope.
 - Filter input validation and primitive subregion selection recognize both background inputs; `feTile` treats them as full filter-region sources.
 
@@ -22,15 +23,15 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - `enable_background_capture_test.go` covers sibling order, atomic publication on child failure, nested scope publication, and nested error cleanup.
 - `enable_background_capture_budget_test.go` covers failure when the backdrop surface reservation succeeds but the foreground transaction allocation exceeds the shared budget; it asserts no visible or backdrop mutation, no capture-owner leak, and scope cleanup releases the reservation.
 - `enable_background_capture_backdrop_budget_test.go` covers failure of the backdrop snapshot reservation itself; it asserts no surface is published, no capture owner is installed, and pixel accounting and visible output remain unchanged.
-- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, plus pre-scope and nested-scope backdrop seeding.
+- `background_filter_inputs_test.go` covers nearest-scope selection, active-scope filter input integration for both background inputs, rejection outside a `new` scope, alpha-only pixel extraction and budget release, pre-scope and nested-scope backdrop seeding, transformed region bounds, inverse-mapped rotation/shear clipping, derived-overflow rejection, and SVG-level BackgroundImage/BackgroundAlpha region behavior.
 - Tests are authored on `main`; do not report them as executed unless a compatible local Go toolchain actually runs them.
 - GitHub Actions runner-allocation failures remain temporarily waived by the user. They are not passing test evidence.
 
 ## Next implementation sequence
 
 1. Add independent-renderer fixtures for `BackgroundImage` and `BackgroundAlpha`, including named-result subregion propagation, alpha compositing, opacity-layer nesting, and exact region-boundary behavior. Integration tests now assert the multiply blend result and composed alpha value; independent-renderer parity remains unverified.
-2. Implement region-bearing `enable-background:new x y width height`: resolve the region in the active user coordinate system, transform and clip it to destination bounds, and accumulate only within that region. Reject non-finite or overflowing derived bounds before allocation.
-3. Add SVG-level integration fixtures for sibling ordering, nested `new`/`accumulate`, filter BackgroundImage/BackgroundAlpha inputs, region clipping under translation/scale/rotation/shear, failure rollback, and shared-budget exhaustion.
+2. Expand SVG-level integration fixtures for nested viewport/viewBox transforms, nested `new`/`accumulate`, region clipping under rotation/shear, failure rollback, and shared-budget exhaustion. Current fixtures cover direct group transforms and both background filter inputs; nested viewport and independent-renderer parity remain outstanding.
+3. Compare region-boundary behavior with an independent renderer and verify exact edge coverage before treating this slice as accepted.
 4. Review behavior against SVG 1.1 Rendering Model and Filter Effects normative text, then run focused tests, `go test ./...`, `go vet ./...`, race/fuzz checks, and a named reference renderer when the required toolchain is available.
 
 ## Acceptance gates
