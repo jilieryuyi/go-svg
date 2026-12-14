@@ -463,3 +463,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened the nested feImage failure-cleanup regressions for both BackgroundImage-only and combined BackgroundAlpha + BackgroundImage inputs.
 - When the nested Filter exhausts the temporary-surface budget, every pixel in the caller's destination must remain transparent. Existing assertions continue to verify reservation baselines, Background context restoration, Filter recursion cleanup, and feImage reference-stack cleanup before retrying the same graph.
 - Source-level checks committed directly to `main`; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 multi-level feImage and feMerge nested failure atomicity (2026-12-15)
+
+- Strengthened `background_multilevel_feimage_alpha_failure_cleanup_test.go` to require a fully transparent caller destination when the innermost BackgroundAlpha Filter exhausts the temporary-pixel budget across multiple feImage levels.
+- Strengthened `background_feMerge_nested_feimage_failure_retry_test.go` to require the same destination atomicity when an outer feMerge graph fails after evaluating a nested feImage Filter.
+- Existing retry and cleanup assertions remain in place for temporary-surface accounting, Background context, Filter recursion, and feImage/reference stacks. These are source-level checks until Go tests, `go vet`, and independent SVG 1.1 renderer comparisons are run.
