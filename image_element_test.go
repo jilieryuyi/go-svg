@@ -416,3 +416,19 @@ func TestDrawSVGImageRejectsNaNOpacity(t *testing.T) {
 		t.Fatal("drawSVGImage accepted NaN opacity")
 	}
 }
+
+
+func TestEmbeddedImageDecodeValidatesTrailingBase64WithoutAllocatingPixels(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	uri := embeddedPNG(t) + "!"
+	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if release != nil {
+		release()
+	}
+	if err == nil {
+		t.Fatalf("decodeEmbeddedSVGImage accepted invalid trailing base64 data (image %v)", img)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
+	}
+}
