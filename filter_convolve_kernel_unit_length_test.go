@@ -66,9 +66,26 @@ func TestConvolvePrimitiveUnitMatrixUsesTargetAndPrimitiveUnits(t *testing.T) {
 	ids := map[string]*svgNode{}
 	userSpace, err := convolvePrimitiveUnitMatrix(target, &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}, identity(), ids)
 	if err != nil { t.Fatal(err) }
-	if userSpace.a != 1 || userSpace.d != 1 { t.Fatalf("userSpaceOnUse matrix = %#v", userSpace) }
+	if userSpace != identity() { t.Fatalf("userSpaceOnUse matrix = %#v, want identity", userSpace) }
 
 	objectBox, err := convolvePrimitiveUnitMatrix(target, &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}, identity(), ids)
 	if err != nil { t.Fatal(err) }
-	if objectBox.a != 4 || objectBox.d != 6 { t.Fatalf("objectBoundingBox matrix = %#v, want scale 4x6", objectBox) }
+	if objectBox != (matrix{a: 4, d: 6, e: 10, f: 20}) {
+		t.Fatalf("objectBoundingBox matrix = %#v, want scale 4x6 translated by (10,20)", objectBox)
+	}
+
+	// m already contains the target's transform. It must be composed once,
+	// not multiplied by nodeTransform(target) a second time.
+	parent := matrix{a: 2, d: 3, e: 5, f: 7}
+	transformedUserSpace, err := convolvePrimitiveUnitMatrix(target, &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}, parent, ids)
+	if err != nil { t.Fatal(err) }
+	if transformedUserSpace != parent {
+		t.Fatalf("transformed userSpaceOnUse matrix = %#v, want %#v", transformedUserSpace, parent)
+	}
+	transformedObjectBox, err := convolvePrimitiveUnitMatrix(target, &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}, parent, ids)
+	if err != nil { t.Fatal(err) }
+	want := matrix{a: 8, d: 18, e: 25, f: 67}
+	if transformedObjectBox != want {
+		t.Fatalf("transformed objectBoundingBox matrix = %#v, want %#v", transformedObjectBox, want)
+	}
 }
