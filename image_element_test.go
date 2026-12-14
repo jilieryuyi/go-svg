@@ -332,3 +332,38 @@ func TestBilinearImageColorInterpolatesFourPixelNeighborhood(t *testing.T) {
 		t.Fatalf("center interpolation = %#v, want %#v", got, want)
 	}
 }
+
+func TestDrawSVGImageAppliesElementOpacityDuringCompositing(t *testing.T) {
+	tests := []struct {
+		name    string
+		opacity float64
+		want    color.NRGBA
+	}{
+		{name: "transparent", opacity: 0, want: color.NRGBA{B: 255, A: 255}},
+		{name: "half opacity", opacity: 0.5, want: color.NRGBA{R: 110, G: 15, B: 148, A: 255}},
+		{name: "opaque", opacity: 1, want: color.NRGBA{R: 220, G: 30, B: 40, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 2; x++ {
+					dst.SetNRGBA(x, y, color.NRGBA{B: 255, A: 255})
+				}
+			}
+			n := &svgNode{attrs: map[string]string{
+				"href":   embeddedPNG(t),
+				"width":  "2",
+				"height": "2",
+			}}
+			if err := drawSVGImage(dst, n, identity(), tt.opacity, &temporarySurfaceBudget{}); err != nil {
+				t.Fatalf("drawSVGImage: %v", err)
+			}
+			got := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("composited pixel = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
