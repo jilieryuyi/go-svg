@@ -1573,3 +1573,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Normative SVG 1.1 specifies that BackgroundImage/BackgroundAlpha requests without an ancestor `enable-background:new` continue rendering with a transparent-black input; they must not abort the filter.
 - Filter validation now recognizes both built-in inputs unconditionally, and lazy lookup shares one budget-accounted transparent surface for unavailable BackgroundImage/BackgroundAlpha requests.
 - Added regressions proving BackgroundImage falls back to SourceGraphic over transparent black and BackgroundAlpha yields a transparent result outside any `new` scope. Tests are committed but unexecuted.
+### Background opacity boundary regressions (2026-12-15)
+
+- Added pixel-level alpha fixtures for the SVG 1.1 rule that a `new` container's own group opacity does not affect its child buffer, while opacity on a child group is applied before that child is published into the ancestor background buffer.
+- These tests are authored only; confirm exact alpha values with the compatible Go toolchain and an independent SVG renderer.
