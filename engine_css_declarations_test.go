@@ -406,7 +406,7 @@ func TestStripCSSCommentsDoNotNestOrInterpretCommentContents(t *testing.T) {
 
 func TestStripCSSCommentsStopsAtFirstClosingDelimiter(t *testing.T) {
 	raw := "fill:/* first */red/* second */;stroke:blue"
-	want := "fill: red red ;stroke:blue"
+	want := "fill: red ;stroke:blue"
 	if got := stripCSSComments(raw); got != want {
 		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
 	}
