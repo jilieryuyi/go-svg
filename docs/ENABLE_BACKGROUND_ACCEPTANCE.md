@@ -184,3 +184,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Updated `background_nested_disabled_ancestor_seed_test.go` to assert that the nested canvas copies the nearest ancestor new buffer and releases its temporary-pixel reservation.
 - Added capture coverage distinguishing direct children captured into the invalid scope canvas from the completed invalid group contribution composited into its parent canvas. The explicit zero-width region clips the invalid scope's own background canvas while visible destination rendering remains intact.
 - Go execution and independent-renderer comparison remain pending.
+
+### Invalid nested `new` completion before following backdrop sibling (2026-12-15)
+
+- Added `background_invalid_nested_new_sibling_snapshot_test.go` with `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter`.
+- The outer valid `new` scope first captures a half-alpha red sibling, then renders a nested zero-width-region `new` group containing a half-alpha green child, followed by a blue sibling filtered through BackgroundAlpha.
+- The final alpha distinguishes whether the completed nested group is published to the outer backdrop before the later sibling's filter snapshot (approximately 239) or incorrectly omitted (approximately 224).
+- This is a source-level expectation only; execute the focused test and compare against an independent SVG 1.1 renderer before treating painter-order behavior as accepted.
