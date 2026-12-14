@@ -1,6 +1,6 @@
 # SVG Filter Background Inputs — Phase C Plan
 
-Status: planned; implementation has not started.
+Status: implementation in progress. C1 and C2 implementation are present; C3 compositor-boundary regression coverage has started. Runtime Go execution and independent-renderer comparison remain outstanding.
 
 ## Goal
 
@@ -120,3 +120,17 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 2. Verify allocation-failure and error cleanup through actual renderer traversal.
 3. Integrate and test the final contribution semantics of nested viewport, ClipPath, Mask, Filter, and other isolated render paths.
 4. Run focused and full Go suites in a complete checkout before declaring the phase accepted.
+
+
+### C2 completion review (2026-12-15)
+
+- The child-capture boundary now handles both regionless and region-bearing `enable-background:new` owners. Region-bearing owners use the configured transformed device-space region to clip only the backdrop contribution; visible child painting remains unchanged.
+- Region configuration includes nested SVG viewBox mapping, transformed-corner validation, destination clipping, and inverse-mapped pixel-center membership. Existing tests cover rotation, shear, overflow, clipping, and nested viewBox behavior.
+- Transactional child publication, nested owner isolation, allocation rollback, and painter-order behavior have focused regressions. C2 implementation is considered complete; formal acceptance still requires local Go execution and reference-renderer comparison.
+
+### C3 implementation progress — isolated compositor capture (2026-12-15)
+
+- Added end-to-end regressions proving the parent backdrop receives only the final visible contribution from ClipPath, Mask, and nested SVG viewport clipping.
+- Each fixture paints a clipped/masked blue sibling, then applies `feBlend` with `BackgroundImage` to a lime sibling. Pixels inside the isolated contribution must blend to black; pixels outside must remain lime, proving that intermediate geometry or unclipped source pixels do not leak into the backdrop.
+- The existing child-capture boundary wraps the complete `renderNode` operation, so specialized ClipPath/Mask/viewport compositors publish only after they finish. The new tests lock this behavior at the renderer boundary.
+- Remaining C3 work: add coverage for group opacity and Filter final output boundaries, plus `use` and Pattern-produced contributions; audit error cleanup and avoid duplicate publication through nested isolated containers. Do not expand BackgroundImage/BackgroundAlpha support beyond the current SVG 1.1 compatibility scope.
