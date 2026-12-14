@@ -1843,3 +1843,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 Mask-content ClipPath + dual-background Filter: added `background_nested_svg_mask_content_clip_background_filter_test.go`, placing ClipPath on the Mask content itself rather than the masked target. Pixel assertions constrain the Filter's visible effect to the clipped mask-content area and preserve the ancestor backdrop outside the nested SVG. Source-level only; runtime tests, vet, and independent renderer comparison remain pending.
+
+
+- C3 Mask-content ClipPath + dual-background Filter failure/retry: added `background_mask_content_clip_combined_background_failure_retry_test.go`. It injects an unsupported Filter primitive after Mask-content ClipPath and BackgroundAlpha/BackgroundImage scopes are active, then checks atomic output, backdrop immutability, temporary-pixel release, scope unwind, and retry on the same graph. Source-level only; runtime tests, vet, and independent renderer comparison remain pending.
