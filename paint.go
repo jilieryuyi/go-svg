@@ -10,22 +10,22 @@ import (
 // passed to colorAt are in output pixel space; bounds and transform retain the
 // geometry context required by objectBoundingBox and userSpaceOnUse paints.
 type svgPaint interface {
-	colorAt(x, y float64, bounds image.Rectangle, transform matrix) color.Color
+	colorAt(x, y float64, bounds floatBounds, transform matrix) color.Color
 }
 
 type solidSVGPaint struct{ color color.Color }
 
-func (p solidSVGPaint) colorAt(_, _ float64, _ image.Rectangle, _ matrix) color.Color {
+func (p solidSVGPaint) colorAt(_, _ float64, _ floatBounds, _ matrix) color.Color {
 	return p.color
 }
 
 type gradientSVGPaint struct{ gradient *svgGradient }
 
-func (p gradientSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform matrix) color.Color {
+func (p gradientSVGPaint) colorAt(x, y float64, bounds floatBounds, transform matrix) color.Color {
 	if p.gradient == nil {
 		return nil
 	}
-	return p.gradient.sample(x, y, bounds, transform)
+	return p.gradient.sampleWithBounds(x, y, bounds, transform)
 }
 
 func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
@@ -134,7 +134,9 @@ func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style s
 	if paint == nil || len(points) < 2 {
 		return
 	}
-	affineStrokePaintPolygon(dst, points, closed, paint, localBounds(points), style.opacity*style.strokeOpacity, style.strokeWidth, style, transform)
+	bounds, ok := geometryFloatBounds([][]pathPoint{points})
+	if !ok { return }
+	affineStrokePaintPolygon(dst, points, closed, paint, bounds, style.opacity*style.strokeOpacity, style.strokeWidth, style, transform)
 }
 
 
