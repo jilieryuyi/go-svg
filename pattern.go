@@ -821,7 +821,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		}
 		contentTransform = viewTransform
 	}
-	base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	base := p.contentStyle
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Referenced paint
