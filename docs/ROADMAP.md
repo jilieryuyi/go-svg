@@ -1629,3 +1629,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 composed-affine mapping: added `background_composed_rotation_shear_region_test.go` for a composed rotation + shear + translation transform. It validates inverse-mapped pixel-center membership and rejects false positives inside the axis-aligned bounding box. Runtime verification remains pending.
+
+
+- BackgroundAlpha exceptional cleanup: added `background_alpha_failure_cleanup_test.go` to force a later primitive allocation failure after the cached alpha surface has been created. It checks exact temporary-pixel budget restoration, recursion-stack cleanup, and successful retry. Runtime verification remains pending.
