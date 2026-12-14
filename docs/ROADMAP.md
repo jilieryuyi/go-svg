@@ -30,7 +30,7 @@ Implemented in the current source and regression suite:
 - Local `href` / `xlink:href` inheritance of attributes and children, including descriptive-only child handling and cycle/depth protection. Added a boundary regression that accepts a local Pattern href chain exactly at `maxSVGReferenceDepth` (256), verifies terminal attributes inherit through the full chain, and rejects a chain one reference deeper.
 - Nested pattern paint servers and cycle termination.
 - Pattern fills and strokes, opacity, and gradient content within tiles.
-- Pattern paint content inherits fill/stroke and `currentColor` from the Pattern definition's ancestor style chain, while excluding styles from the referencing target; focused pixel-level regressions cover both inherited fill and `currentColor`.
+- Pattern paint content inherits fill/stroke and `currentColor` from the Pattern definition's ancestor style chain, while excluding styles from the referencing target and non-inherited ancestor group opacity; focused pixel-level regressions cover inherited fill, `currentColor`, and the opacity boundary.
 - Added an end-to-end composition regression proving Pattern fills remain clipped by an ancestor `clipPath` and receive group opacity as a single composed layer; the fixture checks both the clipped interior alpha and transparent exterior.
 - Added an end-to-end Pattern plus alpha-mask regression: a repeated Pattern remains visible inside the mask, while Pattern-painted pixels outside the mask region remain fully transparent.
 - Added an end-to-end Pattern plus Gaussian Filter regression: filtered Pattern paint remains visible across repeated tile periods and does not leak beyond the element's filter region.
