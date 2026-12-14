@@ -303,3 +303,11 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Contextual Pattern construction now applies `maxSVGReferenceDepth` to the active definition-build stack, in addition to rejecting repeated definition IDs. This bounds acyclic chains whose every nested Pattern has a distinct ID.
 - Added `TestContextualPatternBuildDepthIsBounded`: the final permitted nested level must build and release normally; the next level must be rejected without allocation, cache publication, or mutation of ancestor build markers.
 - This is source and regression-test coverage only. Go 1.27 execution and an end-to-end SVG chain comparison remain pending.
+
+
+
+### End-to-end deep acyclic contextual Pattern recovery (2026-12-14)
+
+- Added `TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern`. It generates a distinct-ID nested contextual Pattern chain longer than `maxSVGReferenceDepth`, then paints an independent contextual Pattern elsewhere in the same SVG.
+- The over-depth chain must fail closed (transparent output) without aborting document rendering or poisoning the independent Pattern's cache/build state.
+- This complements the direct boundary/accounting test with an actual SVG traversal. Runtime execution and resource profiling remain pending.
