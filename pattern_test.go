@@ -953,3 +953,55 @@ func TestPatternHrefReferenceDepthLimit(t *testing.T) {
 		t.Fatalf("reference chain beyond maximum depth %d was accepted", maxSVGReferenceDepth)
 	}
 }
+
+
+func TestPatternViewBoxPreserveAspectRatioAlignmentMatrix(t *testing.T) {
+	tests := []struct {
+		name string
+		par string
+		want matrix
+	}{
+		{"meet-min-min", "xMinYMin meet", matrix{a: 1, d: 1, e: -10, f: -20}},
+		{"meet-mid-min", "xMidYMin meet", matrix{a: 1, d: 1, e: 40, f: -20}},
+		{"meet-max-min", "xMaxYMin meet", matrix{a: 1, d: 1, e: 90, f: -20}},
+		{"meet-min-mid", "xMinYMid meet", matrix{a: 1, d: 1, e: -10, f: -20}},
+		{"meet-mid-mid", "xMidYMid meet", matrix{a: 1, d: 1, e: 40, f: -20}},
+		{"meet-max-mid", "xMaxYMid meet", matrix{a: 1, d: 1, e: 90, f: -20}},
+		{"meet-min-max", "xMinYMax meet", matrix{a: 1, d: 1, e: -10, f: -20}},
+		{"meet-mid-max", "xMidYMax meet", matrix{a: 1, d: 1, e: 40, f: -20}},
+		{"meet-max-max", "xMaxYMax meet", matrix{a: 1, d: 1, e: 90, f: -20}},
+		{"slice-min-min", "xMinYMin slice", matrix{a: 2, d: 2, e: -20, f: -40}},
+		{"slice-mid-min", "xMidYMin slice", matrix{a: 2, d: 2, e: -120, f: -40}},
+		{"slice-max-min", "xMaxYMin slice", matrix{a: 2, d: 2, e: -220, f: -40}},
+		{"slice-min-mid", "xMinYMid slice", matrix{a: 2, d: 2, e: -20, f: -40}},
+		{"slice-mid-mid", "xMidYMid slice", matrix{a: 2, d: 2, e: -120, f: -40}},
+		{"slice-max-mid", "xMaxYMid slice", matrix{a: 2, d: 2, e: -220, f: -40}},
+		{"slice-min-max", "xMinYMax slice", matrix{a: 2, d: 2, e: -20, f: -40}},
+		{"slice-mid-max", "xMidYMax slice", matrix{a: 2, d: 2, e: -120, f: -40}},
+		{"slice-max-max", "xMaxYMax slice", matrix{a: 2, d: 2, e: -220, f: -40}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := patternViewBoxTransform("10 20 100 100", tt.par, 200, 100)
+			if !ok {
+				t.Fatalf("patternViewBoxTransform rejected %q", tt.par)
+			}
+			if got != tt.want {
+				t.Fatalf("transform = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxPreserveAspectRatioRejectsMalformedValues(t *testing.T) {
+	for _, par := range []string{
+		"defer", "xMiddleYMid meet", "xMidYMid stretch", "none meet",
+		"xMidYMid meet slice", "xMidYMid unknown",
+	} {
+		t.Run(strings.ReplaceAll(par, " ", "_"), func(t *testing.T) {
+			if _, ok := patternViewBoxTransform("0 0 10 10", par, 20, 10); ok {
+				t.Fatalf("malformed preserveAspectRatio %q was accepted", par)
+			}
+		})
+	}
+}
