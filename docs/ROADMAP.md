@@ -1889,3 +1889,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 end-to-end Pattern-content BackgroundAlpha refresh: added `background_pattern_filter_background_alpha_refresh_test.go`. A Pattern child Filter clips SourceGraphic using BackgroundAlpha; the same Pattern target is painted again after the backdrop changes from translucent to opaque. The test compares the refreshed render with a no-mutation control. Runtime Go validation remains pending. Next: verify nested viewport restoration and budget-failure retry for Pattern-content BackgroundImage/Alpha filters, then audit cache/surface release.
+
+
+- C3 nested Background scope restoration for contextual Pattern cache: added `TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope`. It builds an outer-scope tile, enters a distinct nested Background frame, restores the outer frame and verifies its cached tile is recovered, then mutates the restored outer snapshot and verifies generation-based invalidation. The test also checks all three entries are released when the render cache closes. Runtime Go validation remains pending. Next: exercise Pattern-content BackgroundImage/Alpha through nested viewport rendering and temporary-surface failure/retry.
