@@ -246,3 +246,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndependentPattern`: verifies that a derived Pattern does not fall back to its own drawable children when an intermediate href target is broken, and that the broken chain does not prevent an unrelated valid Pattern from rendering. This covers failure propagation across multiple inheritance edges. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefDescriptiveChildrenInheritContentButDrawableChildrenReplaceIt`: verifies that a derived Pattern containing only `title`, `desc`, and `metadata` inherits its ancestor's drawable children, while a derived Pattern with its own drawable rectangle replaces the ancestor's drawing rather than combining with it. Pixel assertions cover both the expected color and the transparent area left by replacement. The regression is committed directly on `main`; local Go execution remains pending.
