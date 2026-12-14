@@ -324,6 +324,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if err := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
 		}
+		clipFilterSurface(source, region)
 	}
 
 	surfaces:=0
