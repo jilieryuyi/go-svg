@@ -416,12 +416,12 @@ func TestObjectBoundingBoxPatternIsContextualForDifferentTargets(t *testing.T) {
 	}
 
 	// The same definition must be sampled in each target's own bounding box.
-	for _, point := range []image.Point{{1, 1}, {5, 1}, {12, 1}, {13, 5}} {
+	for _, point := range []image.Point{{1, 1}, {5, 1}, {12, 1}, {12, 5}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("target-relative tile content missing at %v: %#v", point, got)
 		}
 	}
-	for _, point := range []image.Point{{3, 1}, {1, 3}, {13, 1}, {12, 3}} {
+	for _, point := range []image.Point{{3, 1}, {1, 3}, {13, 1}, {12, 3}, {13, 5}} {
 		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
 			t.Fatalf("target-relative transparent tile area lost at %v: %#v", point, got)
 		}
