@@ -709,3 +709,11 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Updated `resolvePatternDefinition` to skip optional `href` resolution for a self-contained Pattern with all nine template attributes present and drawable child content. An unresolved, external, wrong-type, or cyclic optional template reference no longer disables that independent local definition; no fallback to `xlink:href` is introduced.
 - Added `TestSelfContainedPatternDoesNotRequireHrefResolution` for missing-local, wrong-element-type, and external href values with all template attributes and local drawable content supplied.
 - Status: source-reviewed and regression-authored; Go execution and independent-renderer comparison remain outstanding.
+
+
+### Multi-level Pattern fallback and local-content boundaries (2026-12-15)
+
+- Rechecked the implementation against SVG 2 §14.1.1: each copied attribute is resolved independently through the template chain; child-content cloning is independent and occurs only when the current Pattern has no non-descriptive child elements.
+- Added `TestPatternHrefMultiLevelAttributeResolutionPreservesLeafContent`: nearest values win per attribute across base → middle → leaf, while a drawable leaf child replaces inherited base content.
+- Added `TestPatternInvalidOptionalHrefKeepsOwnContentWhenAttributesAreMissing`: an unresolved optional href does not invalidate the Pattern's own drawable content; missing attributes remain absent for normal initial-value processing.
+- Regression-authored and source-reviewed. Runtime Go tests and independent reference-renderer comparisons remain pending.
