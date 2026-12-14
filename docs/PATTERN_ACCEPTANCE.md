@@ -180,3 +180,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `FuzzParsePatternCoordinateStrict` for the strict coordinate grammar and `FuzzParsePatternCoordinateInViewportFinite` for viewport-relative percentage resolution. Seed cases cover physical units, object-bounding-box percentages, malformed suffixes/exponents, non-finite spellings, overflow-scale values, and unknown unit modes.
 - Both fuzz targets assert that every accepted result is finite; the strict parser target also verifies that unknown coordinate-unit modes are never accepted. Input lengths are bounded within the test to keep fuzzing focused on parser behavior.
 - This is regression/fuzz coverage only. Run `go test .` for seed execution and `go test . -run=^$ -fuzz=FuzzParsePatternCoordinateStrict` / `FuzzParsePatternCoordinateInViewportFinite` when Go 1.27 is available. No execution result is claimed.
+
+
+### Pattern href graph fuzz coverage (2026-12-14)
+
+- Added `FuzzResolvePatternDefinitionTerminatesAndCleansVisiting`. It constructs bounded local Pattern-reference graphs from fuzz input, including self-cycles, multi-node cycles, chains, and converging/cross-linked graphs.
+- The target verifies that resolution always returns a consistent success/result pair, that the recursion guard's visiting set is empty after both success and failure, and that repeating resolution with the same visiting map produces the same outcome. Input graph size is bounded by twice the configured SVG reference depth.
+- This complements deterministic exact-depth and invalid-intermediate-reference tests. The fuzz target is committed but not executed here; run `go test .` for seed execution and `go test . -run=^$ -fuzz=FuzzResolvePatternDefinitionTerminatesAndCleansVisiting` with Go 1.27. It does not close the Pattern acceptance gate.
