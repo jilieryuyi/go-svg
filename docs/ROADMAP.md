@@ -307,3 +307,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Pattern href transform follow-up: added pixel-level tests confirming that inline CSS `transform` from the referenced template is not copied, while a transform declared on the referencing Pattern takes precedence over its inherited `patternTransform` attribute. This keeps CSS declaration behavior distinct from the SVG 2 Pattern template-attribute list. Tests are not yet executed locally.
 
 - Transform-composition validation: added pixel-level render tests for SVG `patternTransform` and inline CSS `transform` with `translate(2, 0) scale(2)`, checking both the transformed tile placement and repeated tile period. Pending actual Go test execution and external renderer comparison.
+
+- Coordinate-space regression coverage: add pixel tests for Pattern tile placement versus child-content mapping with `viewBox` and mixed `userSpaceOnUse` / `objectBoundingBox` units. Keep Phase 1 acceptance pending actual test execution and renderer comparison.
