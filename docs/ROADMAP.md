@@ -285,3 +285,10 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Confirmed existing coverage for `viewBox` overriding `patternContentUnits`; added a regression for Pattern definitions under a `display:none` ancestor remaining referenceable.
 - Recorded two deliberate boundaries: external Pattern template resources remain unsupported and fail closed; CSS `transform` cascade is not implemented as a general renderer feature, so `patternTransform` attribute coverage must not be described as complete CSS transform support.
 - Phase 1 remains open pending local test/vet execution, a named/versioned independent-renderer comparison, and follow-up review of the documented CSS transform boundary.
+
+
+### Pattern CSS transform precedence increment (2026-12-14)
+
+- `buildPatternTile` now resolves inline `style="transform:…"` before the `patternTransform` presentation attribute, and treats `transform:none` as the identity matrix. Added `TestPatternCSSInlineTransformNoneOverridesPatternTransform`.
+- This is a narrow cascade fix only. The existing parser is not a complete CSS Transforms parser; CSS units, transform origin/box, stylesheet cascade, and full inherited/computed-value semantics remain unsupported. Keep these limits visible and do not describe CSS transform support as complete.
+- The code and regression test were committed directly to `main`; local Go test execution remains blocked by the unavailable GitHub checkout path, so the new test is not yet reported as passing.
