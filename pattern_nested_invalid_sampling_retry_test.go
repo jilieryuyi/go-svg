@@ -77,8 +77,8 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				t.Fatal("outer tile was published after invalid nested Pattern sampling")
 			}
 			cache := budget.patternContextCacheForRender()
-			if len(cache.entries) != 0 || budget.usedPixels != 0 {
-				t.Fatalf("invalid nested sampling published cache state: entries=%d reserved=%d", len(cache.entries), budget.usedPixels)
+			if len(cache.entries) != 0 || budget.usedPixels != 0 || len(cache.buildingDefinitions) != 0 {
+				t.Fatalf("invalid nested sampling leaked cache state: entries=%d reserved=%d building=%d", len(cache.entries), budget.usedPixels, len(cache.buildingDefinitions))
 			}
 
 			// Repair the nested definition and retry the exact same outer context.
@@ -101,6 +101,9 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 			}
 			if len(cache.entries) != 2 {
 				t.Fatalf("successful nested recovery cached %d entries, want 2", len(cache.entries))
+			}
+			if len(cache.buildingDefinitions) != 0 {
+				t.Fatalf("successful nested recovery retained %d active build markers", len(cache.buildingDefinitions))
 			}
 			budget.closePatternContextCache()
 			if budget.usedPixels != 0 {
