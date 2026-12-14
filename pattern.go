@@ -6,6 +6,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 
@@ -656,6 +657,19 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 }
 
 func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
+	// A viewBox number list permits a single comma separator, optionally
+	// surrounded by whitespace. Reject empty comma-separated components
+	// before normalizing separators; strings.Fields alone would otherwise
+	// accept malformed forms such as "0,,0 4 4" and trailing commas.
+	compact := strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, rawViewBox)
+	if strings.HasPrefix(compact, ",") || strings.HasSuffix(compact, ",") || strings.Contains(compact, ",,") {
+		return matrix{}, false
+	}
 	fields := strings.Fields(strings.ReplaceAll(rawViewBox, ",", " "))
 	if len(fields) != 4 {
 		return matrix{}, false
