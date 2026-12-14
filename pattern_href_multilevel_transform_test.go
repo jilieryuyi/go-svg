@@ -29,13 +29,25 @@ func TestPatternHrefMultiLevelPatternTransformOverrides(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			baseAttr := ""
+			if tt.baseTransform != "" {
+				baseAttr = ` patternTransform="` + tt.baseTransform + `"`
+			}
+			middleAttr := ""
+			if tt.middleTransform != "" {
+				middleAttr = ` patternTransform="` + tt.middleTransform + `"`
+			}
+			leafAttr := ""
+			if tt.leafTransform != "" {
+				leafAttr = ` patternTransform="` + tt.leafTransform + `"`
+			}
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 				<defs>
-					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="` + tt.baseTransform + `">
+					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"` + baseAttr + `>
 						<rect width="1" height="4" fill="red"/>
 					</pattern>
-					<pattern id="middle" href="#base" patternTransform="` + tt.middleTransform + `"/>
-					<pattern id="leaf" href="#middle" patternTransform="` + tt.leafTransform + `"/>
+					<pattern id="middle" href="#base"` + middleAttr + `/>
+					<pattern id="leaf" href="#middle"` + leafAttr + `/>
 				</defs>
 				<rect width="8" height="4" fill="url(#leaf)"/>
 			</svg>`
