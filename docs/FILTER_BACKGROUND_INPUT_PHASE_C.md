@@ -304,3 +304,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add one SVG-level fixture whose Filter graph consumes both BackgroundAlpha and BackgroundImage, while independent user-space alpha Mask and ClipPath geometries constrain the final output.
 - Arrange the explicit background region, Mask, and ClipPath with distinct boundaries so samples distinguish the four-way intersection and each singly/doubly excluded region. Verify excluded samples retain the preceding sibling's original color and alpha.
 - This closes a composition-coverage gap across the existing pairwise tests, but remains source-level evidence until focused Go execution and independent-renderer comparison are completed.
+
+
+### C3 next increment — nested SVG Mask evaluation must isolate ancestor Background snapshots (2026-12-15)
+
+- Add an SVG-level regression where a nested SVG establishes its own `enable-background:new` scope, renders a masked child, and is followed by an ancestor-scope Filter that consumes `BackgroundAlpha`.
+- Verify the ancestor observes only the completed nested SVG's masked composited contribution: mask-definition painting and the nested scope's temporary backdrop must not leak into or replace the caller's snapshot.
+- Sample both the visible masked area and the nested viewport area excluded by the Mask, checking the ancestor Filter receives the expected alpha in each. This extends the existing low-level mask-clone scope-restoration test with end-to-end nested-SVG snapshot evidence. Runtime execution remains an acceptance gate.
