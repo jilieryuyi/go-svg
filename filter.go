@@ -146,6 +146,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive); err != nil {
 				return err
 			}
+			if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
 			if _, err := filterColorInterpolation(primitive, filter); err != nil {
 				return err
 			}
@@ -600,7 +601,30 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+			unitX, unitY, hasUnitLength, unitErr := parseConvolveKernelUnitLength(p)
+			if unitErr != nil {
+				release()
+				if releaseInput != nil { releaseInput() }
+				return unitErr
+			}
+			if hasUnitLength {
+				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids)
+				if matrixErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return matrixErr
+				}
+				stepX := matrix{a: unitMatrix.a * unitX, b: unitMatrix.b * unitX}
+				stepY := matrix{a: unitMatrix.c * unitY, b: unitMatrix.d * unitY}
+				if !stepX.finite() || !stepY.finite() {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return fmt.Errorf("non-finite SVG feConvolveMatrix kernelUnitLength transform")
+				}
+				convolveMatrixRGBAWithUnitLength(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, stepX, stepY)
+			} else {
+				convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+			}
 			if releaseInput != nil {
 				releaseInput()
 				convertFilterSurfaceColorSpace(out, out, false)
@@ -1569,6 +1593,117 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	edge:=strings.TrimSpace(node.attrs["edgeMode"]);if edge==""{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
 	preserve:=strings.TrimSpace(node.attrs["preserveAlpha"]);if preserve!=""&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
+}
+
+
+func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error) {
+	raw := strings.TrimSpace(node.attrs["kernelUnitLength"])
+	if raw == "" {
+		return 1, 1, false, nil
+	}
+	x, y, err := parseFilterDeviation(raw)
+	if err != nil || x <= 0 || y <= 0 || x > 4096 || y > 4096 {
+		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
+	}
+	return x, y, true, nil
+}
+
+// convolveSampleRGBA samples one kernel location with the primitive's edge mode.
+// Fractional kernelUnitLength offsets are interpolated in premultiplied RGBA.
+func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string) [4]float64 {
+	var result [4]float64
+	bounds := src.Bounds()
+	if bounds.Empty() || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
+		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) {
+		return result
+	}
+	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
+	fx, fy := x-float64(x0), y-float64(y0)
+	for oy := 0; oy <= 1; oy++ {
+		for ox := 0; ox <= 1; ox++ {
+			sx, sy := x0+ox, y0+oy
+			switch edgeMode {
+			case "wrap":
+				sx = bounds.Min.X + ((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx()
+				sy = bounds.Min.Y + ((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy()
+			case "duplicate":
+				sx = max(bounds.Min.X, min(bounds.Max.X-1, sx))
+				sy = max(bounds.Min.Y, min(bounds.Max.Y-1, sy))
+			default:
+				if !image.Pt(sx, sy).In(bounds) {
+					continue
+				}
+			}
+			weight := (1-fx)*(1-fy)
+			if ox == 1 { weight = fx*(1-fy) }
+			if oy == 1 {
+				if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+			}
+			offset := src.PixOffset(sx, sy)
+			for channel := 0; channel < 4; channel++ {
+				result[channel] += float64(src.Pix[offset+channel]) * weight
+			}
+		}
+	}
+	return result
+}
+
+func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, columns, rows int,
+	divisor, bias float64, targetX, targetY int, edgeMode string, preserveAlpha bool,
+	stepX, stepY matrix) {
+	bounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var sums [4]float64
+			for ky := 0; ky < rows; ky++ {
+				for kx := 0; kx < columns; kx++ {
+					dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.a
+					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.b
+					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode)
+					weight := kernel[ky*columns+kx]
+					for channel := 0; channel < 4; channel++ {
+						sums[channel] += sample[channel] * weight
+					}
+				}
+			}
+			di := dst.PixOffset(x, y)
+			for channel := 0; channel < 4; channel++ {
+				if preserveAlpha && channel == 3 {
+					dst.Pix[di+channel] = src.Pix[src.PixOffset(x, y)+3]
+					continue
+				}
+				dst.Pix[di+channel] = filterByte(sums[channel]/divisor + bias*255)
+			}
+			if dst.Pix[di] > dst.Pix[di+3] { dst.Pix[di] = dst.Pix[di+3] }
+			if dst.Pix[di+1] > dst.Pix[di+3] { dst.Pix[di+1] = dst.Pix[di+3] }
+			if dst.Pix[di+2] > dst.Pix[di+3] { dst.Pix[di+2] = dst.Pix[di+3] }
+		}
+	}
+}
+
+func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode) (matrix, error) {
+	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
+	if err != nil { return matrix{}, err }
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return matrix{}, fmt.Errorf("SVG feConvolveMatrix target has empty bounds")
+	}
+	targetTransform, err := nodeTransform(target)
+	if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	base, err := multiplyFiniteMatrices(m, targetTransform)
+	if err != nil { return matrix{}, err }
+	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
+	if units == "" { units = "userSpaceOnUse" }
+	if units == "objectBoundingBox" {
+		base, err = multiplyFiniteMatrices(base, matrix{
+			a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY,
+			e: bounds.minX, f: bounds.minY,
+		})
+		if err != nil { return matrix{}, err }
+	} else if units != "userSpaceOnUse" {
+		return matrix{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
+	return base, nil
 }
 
 func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
