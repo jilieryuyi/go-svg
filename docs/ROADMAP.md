@@ -874,3 +874,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 1. Inspect the other viewport-relative percentage consumers (notably marker and nested SVG geometry) for the same origin-versus-extent confusion; do not change them without a matching SVG rule and focused regression.
 2. Verify the corrected Pattern fixtures against an independent renderer and run focused tests plus `go test ./...` / `go vet ./...` when a checkout-capable runtime is available.
 3. Keep Pattern Phase 1 open until runtime and reference-renderer evidence is recorded.
+
+
+### Audit of adjacent viewport percentage consumers (2026-12-15)
+
+- Reviewed `nestedSVGLength` and marker `refX`/`refY` percentage handling. Both use an extent-relative percentage result and do not add a non-zero viewBox minimum, so no corresponding origin correction was needed.
+- Added `nested_svg_percentage_nonzero_parent_viewbox_test.go` to preserve nested SVG x/y percentage behavior with a non-zero parent viewBox.
+- Identified the mask `userSpaceOnUse` percentage-region calculation as a separate audit item: it currently derives percentages from target bounds, so its base and coordinate semantics need dedicated SVG-spec review before any change.
+- No Go tests were run in this remote editing pass.
+
+#### Next focused increment
+
+1. Review mask region percentage semantics against SVG 2 maskUnits rules, including whether the current viewport or target bounds provide the percentage base for `maskUnits="userSpaceOnUse"`.
+2. Add a non-zero-origin parent viewBox regression for marker percentage refX/refY if existing marker coverage does not already exercise it.
+3. Run the corrected Pattern and adjacent viewport percentage tests in a checkout-capable Go environment; then run `go test ./...` and `go vet ./...`.
+4. Keep Pattern Phase 1 open until runtime and independent-renderer evidence is recorded.
