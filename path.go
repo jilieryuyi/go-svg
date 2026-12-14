@@ -257,14 +257,14 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y};if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
@@ -275,16 +275,16 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if current==nil { remainingPoints-- }
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
-			if len(arc)>0 {segmentOut=pathPoint{arc[0].x-x,arc[0].y-y};segmentIn=pathPoint{end.x-arc[len(arc)-2].x,end.y-arc[len(arc)-2].y}} else {segmentOut=pathPoint{end.x-x,end.y-y};segmentIn=segmentOut}
+			if len(arc)>0 {segmentOut=pathPoint{arc[0].x-x,arc[0].y-y};previous:=pathPoint{x,y};if len(arc)>1 {previous=arc[len(arc)-2]};segmentIn=pathPoint{end.x-previous.x,end.y-previous.y}} else {segmentOut=pathPoint{end.x-x,end.y-y};segmentIn=segmentOut}
 			x,y=end.x,end.y
 			lastWasC,lastWasQ=false,false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};segmentIn=pathPoint{p2.x-p1.x,p2.y-p1.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p2.x-p0.x,p2.y-p0.y}};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
