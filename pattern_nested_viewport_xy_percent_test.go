@@ -40,8 +40,8 @@ func TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox(t *testing.T) {
 		}
 	}
 
-	// Nested viewBox 10 20 12 12: x=13, y=23, tile size=6x6.
-	// Its non-zero origin maps the first 2x2 mark to device position (23,3).
+	// Nested viewBox 10 20 12 12: x=3, y=3, tile size=6x6.
+	// The viewBox transform maps visible repeated marks to device positions (25,1) and (31,7).
 	for _, point := range [][2]int{{25, 1}, {26, 2}, {31, 7}} {
 		if !red(point[0], point[1]) {
 			t.Errorf("nested viewBox Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
