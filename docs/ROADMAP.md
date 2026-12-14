@@ -638,3 +638,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added coverage that an unterminated comment consumes the remainder of the declaration text, and that comment-like text following an escaped quote remains inside the quoted string.
 - Inspection found the current comment scanner's pairwise backslash consumption already follows the tested odd/even behavior; this increment strengthens regression coverage without changing parser semantics.
 - Full Go tests and vet remain unexecuted in this environment.
+
+
+### CSS quoted-string newline recovery (2026-12-14)
+
+- CSS strings containing an unescaped LF, CR, or form-feed now terminate as invalid string tokens in the comment, declaration-splitting, property/value, and priority-marker scanners.
+- Declaration splitting marks the affected declaration invalid and can resume at the next top-level semicolon, rather than allowing an unterminated invalid string to consume later declarations.
+- Backslash-newline continuations remain supported, including CRLF as one continuation sequence.
+- Added regression tests for LF/CR/FF recovery, escaped newline continuations, and direct priority-marker rejection. Full Go tests and vet remain unexecuted in this environment.
