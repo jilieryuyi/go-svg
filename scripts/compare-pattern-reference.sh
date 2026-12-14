@@ -17,7 +17,8 @@ echo "reference renderer: $renderer_version"
 echo "project toolchain: $go_version"
 echo "output directory: $output_dir"
 
-mkdir -p "$output_dir/reference" "$output_dir/candidate"
+mkdir -p "$output_dir/reference" "$output_dir/candidate" "$output_dir/reports"
+printf "reference renderer: %s\\nproject toolchain: %s\\n" "$renderer_version" "$go_version" > "$output_dir/manifest.txt"
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 
@@ -36,6 +37,7 @@ compare_fixture() {
   name="$(basename "$fixture" .svg)"
   local reference="$output_dir/reference/$name.png"
   local candidate="$output_dir/candidate/$name.png"
+  local report="$output_dir/reports/$name.json"
 
   echo
   echo "== $fixture ($width x $height) =="
@@ -50,7 +52,8 @@ compare_fixture() {
   "$build_dir/pngdiff" \
     -reference "$reference" \
     -candidate "$candidate" \
-    -json || code=$?
+    -json > "$report" || code=$?
+  cat "$report"
 
   case "$code" in
     0)
@@ -73,7 +76,7 @@ compare_fixture testdata/pattern-reference/transformed-target-and-href.svg 128 9
 if [[ "$mismatches" -ne 0 ]]; then
   echo
   echo "Pattern reference comparison found pixel differences."
-  echo "Review the reference/ and candidate/ PNGs under: $output_dir"
+  echo "Review the reference/, candidate/, and reports/ outputs under: $output_dir"
   exit 1
 fi
 
