@@ -731,3 +731,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - SVG 2 §14.1.1 requires initial values to be substituted only after all valid template references are exhausted. Pattern §14.3.1 defines initial values: `x/y/width/height = 0`, `patternUnits = objectBoundingBox`, `patternContentUnits = userSpaceOnUse`, and `patternTransform = identity`; `viewBox` is as-if-not-specified and `preserveAspectRatio` defaults to `xMidYMid meet` when applicable.
 - Added `TestPatternHrefInvalidTailUsesPatternInitialValues`: a valid intermediate Pattern contributes width/height, its own missing template target exhausts the chain, and the derived Pattern is expected to use the initial coordinate-unit modes. The pixel assertions distinguish objectBoundingBox tile sizing from userSpaceOnUse content coordinates.
 - Existing parser/render defaults were inspected; no default-value code change was needed. Test is regression-authored, not runtime-verified.
+
+
+### Multi-level Pattern shadow-content source selection (2026-12-15)
+
+- Added `TestPatternHrefMultiLevelShadowContentUsesNearestNonDescriptiveTemplate`.
+- The fixture checks both branches of SVG 2 §14.1.1: a descriptive-only intermediate Pattern recursively uses the base Pattern's drawing, while an intermediate Pattern with drawable content becomes the nearest source for a further derived Pattern. It also verifies the original base remains independently paintable.
+- Existing shadow-style tests continue to check that template Pattern presentation attributes and inline style do not become derived-host styles, while cloned child declarations remain in effect. Source-reviewed; runtime execution remains pending.
