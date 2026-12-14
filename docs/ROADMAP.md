@@ -12,7 +12,7 @@ Before starting a new feature slice:
 4. Add focused regression tests and bounded-input tests for untrusted SVG data.
 5. Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
 
-The latest observed push run (#1258, commit `db29f142`) completed with failure. Its job record exposes no steps or logs, so the failure has not been established as a Go test failure. The failed job was re-run to distinguish a transient runner/service issue from a reproducible workflow failure. Do not bypass tests, weaken the workflow, or treat a pre-step failure as a passing test result. Inspect the rerun before feature work.
+As of 2026-12-14, the latest observed push run is #1262 (commit `876b4a65`); it completed with failure. Its job record exposes no executed steps or logs. Recent runs #1258–#1262 have the same pre-step failure pattern, so the failure has not been established as a Go test or vet failure. Repeated reruns have not resolved it. Do not bypass tests, weaken the workflow, or treat a pre-step failure as a passing test result. Resolve runner allocation before feature work.
 
 ## Phase 1 — Complete Pattern paint servers
 
