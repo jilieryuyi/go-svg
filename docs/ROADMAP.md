@@ -473,3 +473,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternMultiLevelHrefInheritsAttributesAndContent` to verify base → middle → derived Pattern template chains. The test checks that drawable children and absent attributes propagate through intermediate nodes, while the nearest explicit `width` override wins. Runtime execution remains pending.
 
 - Added regression coverage for the Pattern template content boundary: descriptive-only `title` / `desc` children do not suppress inherited drawable children, and presentation style comes from the referencing Pattern host rather than being copied from the referenced template. Execution and independent-renderer validation remain pending.
+
+- Added `TestPatternMetadataChildDoesNotBlockTemplateContentInheritance` to cover the remaining non-rendering child category. Pattern template inheritance now has explicit regression coverage for metadata-only as well as title/description-only derived nodes. Execution and independent-renderer validation remain pending.
