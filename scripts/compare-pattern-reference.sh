@@ -91,6 +91,7 @@ cd "$repo_root"
 compare_fixture testdata/pattern-reference/mixed-coordinate-modes.svg 96 48
 compare_fixture testdata/pattern-reference/viewbox-preserve-aspect-ratio.svg 120 80
 compare_fixture testdata/pattern-reference/transformed-target-and-href.svg 128 96
+compare_fixture testdata/pattern-reference/object-bbox-pattern-units.svg 120 80
 
 if [[ "$mismatches" -ne 0 ]]; then
   echo
