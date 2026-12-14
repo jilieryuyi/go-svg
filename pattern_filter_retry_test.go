@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"image"
 	"testing"
 )
 
@@ -77,5 +76,4 @@ func TestContextualPatternCacheRetriesAfterNestedFilterValidationError(t *testin
 	if budget.usedPixels != 0 || budget.patternContexts != nil {
 		t.Fatalf("closing recovered cache retained resources: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
 	}
-	_ = image.Rect(0, 0, 1, 1)
 }
