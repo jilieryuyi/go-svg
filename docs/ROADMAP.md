@@ -985,3 +985,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added a pixel-level `feComposite operator="over"` regression with omitted `in` and named `in2`, verifying both disjoint input subregions remain visible and output outside their union is transparent.
 
 - Added an end-to-end `feMerge` regression combining two disjoint named `feFlood` results. Pixel assertions verify both source subregions survive and pixels outside their union are transparent.
+
+- Added an end-to-end `feMerge` regression combining an implicit-current `feMergeNode` with an explicitly named input. Pixel assertions verify both disjoint subregions survive the merge and output outside their union remains transparent.
