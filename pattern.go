@@ -134,7 +134,7 @@ func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix
 	case "userSpaceOnUse":
 		return target, true
 	case "objectBoundingBox":
-		if !bounds.usable() {
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
 			return matrix{}, false
 		}
 		objectBox := matrix{
