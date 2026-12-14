@@ -335,3 +335,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - PNG comparator property-fuzz coverage: added `FuzzCompareImagesInvariants` with seed cases for exact, tolerated, and differing pixels. The fuzz target checks pixel-count accounting, comparison symmetry, alpha mismatch counts, and maximum per-channel errors while using images with different non-zero bounds. This is additional robustness coverage for the Pattern acceptance harness; it is committed directly to `main`. Run the seed corpus with `go test ./cmd/pngdiff` and sustained fuzzing with `go test ./cmd/pngdiff -run=^$ -fuzz=FuzzCompareImagesInvariants` when the required Go 1.27 toolchain is available. No test or fuzz pass is claimed yet.
+
+
+- Pattern coordinate parser hardening coverage: added fuzz targets for strict SVG Pattern coordinate parsing and viewport-relative percentage resolution. Seeds include malformed and extreme numeric syntax, physical units, percentages, non-finite spellings, and invalid unit modes. Accepted parser results are required to remain finite. Execute the root-package seed tests and both fuzz targets with the module-required Go 1.27 toolchain; these tests are committed but not yet run, and do not close the Pattern acceptance gate.
