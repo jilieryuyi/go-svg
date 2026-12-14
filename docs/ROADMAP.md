@@ -404,3 +404,7 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Nested contextual Pattern failure propagation: track a render-budget failure generation so an enclosing tile build aborts if any nested contextual Pattern failed while its children were rendered. Verify no outer transparent tile is cached after inner Filter validation failure, then repair the inner definition and retry the same outer context successfully. Keep Phase 1 open until runtime verification.
+
+
+
+- Also cover pre-build sampling rejection: invalid contextual Pattern dimensions/viewport coordinates, unsupported units, and invalid transforms must mark the nested paint-server attempt as failed so enclosing contextual tiles are not cached as successful transparent results. Add a same-context repair-and-retry regression; runtime validation remains pending.
