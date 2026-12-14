@@ -1639,3 +1639,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 composed-affine Nested SVG alpha integration: added `background_composed_affine_nested_svg_alpha_integration_test.go`, paired with the BackgroundImage integration fixture. It checks that BackgroundAlpha is visible only within the transformed explicit region. Runtime verification remains pending.
+
+
+- C3 sequential Filter snapshot progression: added `background_sequential_filtered_siblings_snapshot_test.go`. Two filtered siblings consume BackgroundAlpha in painter order; the second must observe the first filter's completed composited contribution rather than a stale earlier snapshot. Runtime verification remains pending.
+- Remaining nested-filter work: exercise recursive filter invocation through internal `feImage` references while preserving the caller's backdrop snapshot, then complete focused/full Go validation and SVG 1.1 reference comparison.
