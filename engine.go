@@ -719,7 +719,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			if !isValidXML10String(string(t)) {
 				return nil, errors.New("invalid XML character in directive")
 			}
-			if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(string(t))),"DOCTYPE") { return nil,errors.New("DOCTYPE is not supported") }
+			// DTD processing is intentionally unsupported. encoding/xml RawToken
+			// exposes declarations as Directive tokens, including unknown
+			// declarations that are not valid XML document syntax. Reject every
+			// directive rather than special-casing only DOCTYPE.
+			return nil, errors.New("XML directives are not supported")
 		}
 	}
 	if root==nil || len(stack)!=0 { return nil,errors.New("incomplete SVG document") }
