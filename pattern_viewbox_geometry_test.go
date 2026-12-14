@@ -79,3 +79,25 @@ func TestPatternViewBoxTransformRejectsNonFiniteResults(t *testing.T) {
 		t.Fatalf("non-finite transform returned as valid: %#v", got)
 	}
 }
+
+func TestPatternViewBoxTransformHorizontalAlignmentOffsets(t *testing.T) {
+	tests := []struct {
+		align string
+		wantX float64
+	}{
+		{align: "xMinYMin", wantX: 0},
+		{align: "xMidYMid", wantX: 2},
+		{align: "xMaxYMax", wantX: 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.align, func(t *testing.T) {
+			got, ok := patternViewBoxTransform("0 0 2 4", tt.align+" meet", 8, 8)
+			if !ok {
+				t.Fatal("valid alignment rejected")
+			}
+			if got.a != 2 || got.d != 2 || got.e != tt.wantX || got.f != 0 {
+				t.Fatalf("transform = %#v, want scale (2,2) and offset (%v,0)", got, tt.wantX)
+			}
+		})
+	}
+}
