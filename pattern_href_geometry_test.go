@@ -17,8 +17,8 @@ func TestPatternHrefInheritsTileGeometryAndTransform(t *testing.T) {
 		{
 			name: "derived x and patternTransform override inherited values",
 			derivedAttrs: ` x="0" patternTransform="translate(0 0)"`,
-			paintedX: []int{1, 2, 5, 6, 9, 10},
-			transparentX: []int{0, 3, 4, 7, 8, 11},
+			paintedX: []int{0, 1, 4, 5, 8, 9},
+			transparentX: []int{2, 3, 6, 7, 10, 11},
 		},
 	}
 
