@@ -48,7 +48,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	defer delete(budget.filterStack,ref)
 	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
-	viewportOriginX, viewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	nestedViewportClip := false
 	clipTransform := identity()
 	clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, 0.0, 0.0
@@ -67,12 +66,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if viewBoxErr != nil { return viewBoxErr }
 		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
 		nestedViewportClip = (hasWidth && hasHeight || hasViewBox) && physicalWidth > 0 && physicalHeight > 0 && !strings.EqualFold(overflow, "visible")
-		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
-		viewportOriginX, viewportOriginY = 0, 0
 		if hasViewBox {
 			viewportWidth, viewportHeight = viewBoxWidth, viewBoxHeight
-			viewportOriginX, viewportOriginY = viewBoxX, viewBoxY
 		}
 		if raw := strings.TrimSpace(n.attrs["transform"]); raw != "" {
 			local, transformErr := parseTransformList(raw)
