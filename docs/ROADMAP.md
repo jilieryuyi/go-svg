@@ -1517,3 +1517,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added scope tests for nested restoration, inherited availability, zero-area regions, and the invariant that Phase B does not allocate a background surface.
 - Remaining: integrate the scope lifecycle exactly once per container traversal (including wrapper/clone paths), add nested/sibling renderer-level coverage, and verify no behavior changes to opacity, ClipPath, Mask, nested SVG viewport, and Filter paths. Do not enable BackgroundImage/BackgroundAlpha.
 - Runtime test status: not executed in this environment; no test-pass claim is made.
+
+- Phase B traversal integration advanced: root SVG, `g`, and nested `svg` now resolve computed `enable-background` values and enter scoped frames at the content boundary. Deferred cleanup restores the parent frame even when descendant rendering fails. ClipPath/Mask/Filter target clones enter the scope once at content rendering, avoiding duplicate frames. Added focused traversal cleanup and non-container tests. Runtime Go tests remain unexecuted in this environment.
