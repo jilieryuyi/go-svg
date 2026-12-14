@@ -408,3 +408,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Also cover pre-build sampling rejection: invalid contextual Pattern dimensions/viewport coordinates, unsupported units, and invalid transforms must mark the nested paint-server attempt as failed so enclosing contextual tiles are not cached as successful transparent results. Add a same-context repair-and-retry regression; runtime validation remains pending.
+
+
+- Expanded invalid nested contextual Pattern sampling recovery into a table-driven regression covering unsupported tile units, non-positive tile dimensions, malformed viewport percentages, unsupported content units, and non-invertible Pattern transforms. Each case asserts that neither nested nor outer tiles are cached and that the same outer context succeeds after repairing the inner definition. Runtime execution remains pending.
