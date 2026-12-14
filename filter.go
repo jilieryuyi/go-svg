@@ -352,7 +352,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if surfaces>=32{return ErrDocumentTooComplex}
 		var in1 *image.RGBA
 		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
-		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids)
+		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, n, filter, p, m, ids, viewportWidth, viewportHeight)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
 		var release func()
@@ -866,7 +866,7 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 // svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
-func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode) (image.Rectangle, error) {
+func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (image.Rectangle, error) {
 	if target == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
 	}
@@ -929,25 +929,30 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 		}
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
-	value := func(key string, fallback, axis, origin float64, position bool) (float64, error) {
+	percentWidth, percentHeight := width, height
+	if units == "userSpaceOnUse" {
+		percentWidth, percentHeight = viewportWidth, viewportHeight
+	}
+	value := func(key string, fallback, axis float64) (float64, error) {
 		raw := strings.TrimSpace(primitive.attrs[key])
 		if raw == "" { return fallback, nil }
 		if strings.HasSuffix(raw, "%") {
-			v, e := parseFilterNumber(strings.TrimSuffix(raw, "%"), 0)
+			v, e := parseFilterNumber(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 0)
 			if e != nil { return 0, e }
 			if units == "objectBoundingBox" { return v / 100, nil }
-			result := v * axis / 100
-			if position { result += origin }
-			return result, nil
+			// userSpaceOnUse percentages are resolved from the active
+			// viewport extent. The viewBox transform handles its origin;
+			// do not add the target bounds minimum to x/y.
+			return v * axis / 100, nil
 		}
 		return parseFilterNumber(raw, 0)
 	}
 	xFallback, yFallback, wFallback, hFallback := bounds.minX, bounds.minY, width, height
 	if units == "objectBoundingBox" { xFallback, yFallback, wFallback, hFallback = 0, 0, 1, 1 }
-	x, e := value("x", xFallback, width, bounds.minX, true); if e != nil { return image.Rectangle{}, e }
-	y, e := value("y", yFallback, height, bounds.minY, true); if e != nil { return image.Rectangle{}, e }
-	w, e := value("width", wFallback, width, 0, false); if e != nil { return image.Rectangle{}, e }
-	h, e := value("height", hFallback, height, 0, false); if e != nil { return image.Rectangle{}, e }
+	x, e := value("x", xFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
+	y, e := value("y", yFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
+	w, e := value("width", wFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
+	h, e := value("height", hFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
 	if w <= 0 || h <= 0 { return image.Rectangle{}, nil }
 	b, valid := transformedFilterBounds(base, x, y, w, h)
 	if !valid { return image.Rectangle{}, fmt.Errorf("non-finite SVG filter primitive region") }
