@@ -1005,3 +1005,34 @@ func TestPatternViewBoxPreserveAspectRatioRejectsMalformedValues(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternFillComposesWithClipPathAndGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<clipPath id="left"><rect x="1" y="1" width="4" height="6"/></clipPath>
+		</defs>
+		<g opacity="0.5" clip-path="url(#left)">
+			<rect width="12" height="8" fill="url(#p)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	inside := img.RGBAAt(2, 3)
+	outsideClip := img.RGBAAt(6, 3)
+	outsideGeometry := img.RGBAAt(0, 0)
+	if inside.R < 240 || inside.A < 120 || inside.A > 136 {
+		t.Fatalf("Pattern inside clip should retain group opacity: %#v", inside)
+	}
+	if outsideClip.A != 0 {
+		t.Fatalf("Pattern paint escaped the clip path: %#v", outsideClip)
+	}
+	if outsideGeometry.A != 0 {
+		t.Fatalf("Pattern painted outside the clipped group: %#v", outsideGeometry)
+	}
+}

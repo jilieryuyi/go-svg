@@ -30,6 +30,7 @@ Implemented in the current source and regression suite:
 - Local `href` / `xlink:href` inheritance of attributes and children, including descriptive-only child handling and cycle/depth protection. Added a boundary regression that accepts a local Pattern href chain exactly at `maxSVGReferenceDepth` (256), verifies terminal attributes inherit through the full chain, and rejects a chain one reference deeper.
 - Nested pattern paint servers and cycle termination.
 - Pattern fills and strokes, opacity, and gradient content within tiles.
+- Added an end-to-end composition regression proving Pattern fills remain clipped by an ancestor `clipPath` and receive group opacity as a single composed layer; the fixture checks both the clipped interior alpha and transparent exterior.
 
 Remaining work:
 
