@@ -774,6 +774,18 @@ func patternContentBaseStyle(node *svgNode, inherited svgStyle) svgStyle {
 	return style
 }
 
+// stripCSSImportant removes a trailing CSS declaration priority annotation.
+// CSS permits whitespace between the exclamation delimiter and the important
+// identifier, and the identifier is ASCII case-insensitive.
+func stripCSSImportant(value string) string {
+	value = strings.TrimSpace(value)
+	priority := strings.LastIndex(value, "!")
+	if priority < 0 || !strings.EqualFold(strings.TrimSpace(value[priority+1:]), "important") {
+		return value
+	}
+	return strings.TrimSpace(value[:priority])
+}
+
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget, inheritedStyle svgStyle) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
@@ -858,9 +870,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		// transform grammar; the inline declaration already outranks the
 		// presentation attribute in this bounded cascade.
 		transformRaw = strings.TrimSpace(styled)
-		if strings.HasSuffix(strings.ToLower(transformRaw), "!important") {
-			transformRaw = strings.TrimSpace(transformRaw[:len(transformRaw)-len("!important")])
-		}
+		transformRaw = stripCSSImportant(transformRaw)
 		parseTransform = parseCSSPatternTransform
 	}
 	if strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
