@@ -89,3 +89,30 @@ func TestParseCSSPatternTransformEnforcesFunctionBudget(t *testing.T) {
 	}
 }
 
+
+
+func TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits(t *testing.T) {
+	got, err := parseCSSPatternTransform("TRANSLATE(2PX, 3Px) ROTATE(90DEG) SCALEX(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want, err := parseTransformList("translate(2 3) rotate(90) scaleX(2)")
+	if err != nil {
+		t.Fatalf("parseTransformList() reference error: %v", err)
+	}
+	if got != want {
+		t.Fatalf("case-insensitive CSS transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformSupportsCSSMatrix(t *testing.T) {
+	got, err := parseCSSPatternTransform("matrix(1, 0, 0, 1, 4, 5)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 1, d: 1, e: 4, f: 5}
+	if got != want {
+		t.Fatalf("matrix transform mismatch: got %#v, want %#v", got, want)
+	}
+}
+
