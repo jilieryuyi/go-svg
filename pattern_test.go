@@ -2119,3 +2119,29 @@ func TestPatternHrefOverridesIndividualTileGeometryAttributes(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternElementFillInheritsIntoTileContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" fill="#00ff00">
+				<rect x="0" y="0" width="2" height="4"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	painted := img.RGBAAt(0, 2)
+	if painted.G < 240 || painted.A < 240 {
+		t.Fatalf("Pattern element fill was not inherited by its child: %#v", painted)
+	}
+	gap := img.RGBAAt(3, 2)
+	if gap.A != 0 {
+		t.Fatalf("transparent portion of Pattern tile was unexpectedly painted: %#v", gap)
+	}
+}
