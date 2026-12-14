@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"errors"
 	"image"
 	"image/color"
 	"testing"
@@ -71,8 +70,5 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
 		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d releases=%d",
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
-	}
-	if !errors.Is(ErrDocumentTooComplex, ErrDocumentTooComplex) {
-		t.Fatal("sanity check failed")
 	}
 }
