@@ -155,3 +155,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - A following ancestor-level filter consumes the completed nested SVG contribution through the ancestor `BackgroundAlpha` input. The pixel assertion checks the expected alpha after both compositing boundaries; a second assertion checks that pixels outside the nested viewport remain transparent.
 - This closes a concrete integration gap between nested SVG viewport clipping, nested background-scope ownership, and filter evaluation across both inner and ancestor scopes. The test is committed but has not been executed; its expected alpha must be confirmed with the local Go suite and an independent renderer.
 - Remaining C3 work: extend this interaction to explicit transformed nested viewports (non-zero origin plus scale/rotation or shear), verify region-bearing nested `enable-background:new` scopes, and audit repeated nested filter evaluation for stable snapshot identity and budget release. Then run focused background/filter/viewport tests, `go test ./...`, and `go vet ./...`, followed by normative SVG 1.1 and independent-renderer comparison.
+
+
+### Transformed nested SVG viewport backdrop regression (2026-12-15)
+
+- Added `background_transformed_nested_svg_viewport_test.go` for a nested SVG viewport with a non-zero origin and an explicit translation transform. Its overflowing child paints beyond the viewport, while a following ancestor filter reads `BackgroundImage`.
+- The fixture checks pixels inside the translated viewport (where the blue backdrop must affect the lime observer) and on all four excluded sides (where lime must remain unchanged). This specifically exercises publication of the final transformed viewport contribution, not merely the standalone viewport clip helper.
+- The regression is committed but not runtime-verified. Confirm transform composition and pixel expectations with focused Go tests before relying on it as normative coverage.
+- Next: combine transformed nested viewports with explicit `enable-background:new x y width height` regions and `BackgroundAlpha`, then add repeated nested-filter evaluation checks for stable snapshot contents and temporary-surface budget restoration.
