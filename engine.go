@@ -739,7 +739,19 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	decoded := out.String()
 	if decoded == "" { return "", false }
 	if strings.HasPrefix(decoded, "--") { return decoded, true }
-	return strings.ToLower(decoded), true
+	return lowerASCII(decoded), true
+}
+
+// lowerASCII applies CSS property-name case folding without changing non-ASCII
+// code points; CSS property names are ASCII-case-insensitive, not Unicode-folded.
+func lowerASCII(value string) string {
+	bytes := []byte(value)
+	for i, ch := range bytes {
+		if ch >= 'A' && ch <= 'Z' {
+			bytes[i] = ch + ('a' - 'A')
+		}
+	}
+	return string(bytes)
 }
 
 // cssDeclarations resolves duplicate inline declarations using CSS's
