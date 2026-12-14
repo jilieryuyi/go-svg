@@ -909,7 +909,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	var collect func(*svgNode, svgStyle)
 	collect = func(n *svgNode, inherited svgStyle) {
 		if n.name == "pattern" {
-			if id := n.attrs["id"]; id != "" {
+			if id := n.attrs["id"]; id != "" && ids[id] == n {
 				if definitions[id] == nil {
 					definitionOrder = append(definitionOrder, id)
 				}
