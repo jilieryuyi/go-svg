@@ -328,3 +328,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added table-driven `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` cases for unsupported tile units, non-positive tile dimensions, malformed viewport percentages, unsupported content units, and non-invertible transforms. Every case verifies that failed inner sampling prevents outer cache publication, then repairs the same inner Pattern and retries the identical outer context to confirm both levels render and cache successfully.
 - The viewport-percentage retry fixture explicitly supplies both width and height percentages; otherwise its intentionally omitted height would correctly remain zero and the retry would continue failing.
 - This complements the child-render-error case by covering failures that previously returned transparent paint before `contextualTile` could report a build failure. Go runtime execution remains pending.
+
+
+### Pattern viewBox preserveAspectRatio grammar (2026-12-14)
+
+- Added direct parser coverage for omitted/default alignment, `none`, `defer`, all supported token-shape categories, and invalid alignment/mode/extra-token combinations.
+- Invalid values must be rejected rather than silently mapped to a default transform. This is parser-level regression coverage; SVG rendering and runtime test execution remain pending Go 1.27.
