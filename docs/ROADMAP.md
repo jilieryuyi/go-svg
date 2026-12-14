@@ -1552,3 +1552,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Nested `new` scopes initialize from the nearest active ancestor snapshot and overlay the current transactional destination, while publication still occurs through the outer child transaction exactly once.
 - Opacity-created offscreen group layers preserve their outer destination as a background seed. Nested opacity layers combine the inherited seed and current parent layer using a shared-budget temporary surface.
 - Added regressions for pre-scope backdrop visibility, nested `new` scope inheritance, and offscreen-layer seeding. Tests remain authored but unexecuted; reference-renderer parity and deeper opacity nesting remain acceptance work.
+
+### Explicit SVG 1.1 background region mapping (2026-12-15)
+
+- Implemented mapping of `enable-background: new x y width height` from the active user coordinate system through the composed element transform into device space. Nested SVG viewBox/viewport mapping is included because the scope is configured after the renderer composes that mapping.
+- Added finite/overflow checks for the region's maximum user-space coordinates and all transformed corners. Device-space bounds are clipped against the destination before floor/ceil conversion.
+- Backdrop seeding and child accumulation now apply the transformed region. The backing surface remains destination-sized and shared-budget-accounted, while pixels outside the region remain transparent. A pixel-center inverse-transform test preserves the actual rotated/sheared quadrilateral rather than treating its axis-aligned bounding box as the region.
+- Added unit regressions for rotated and sheared regions, transformed bounds, and derived overflow; added SVG integration fixtures for BackgroundImage and BackgroundAlpha outside/inside an explicit region and for a scaled/translated group.
+- Tests are committed but have not been executed. Nested viewport/viewBox fixtures, exact edge coverage comparison with an independent renderer, broader nested `new`/`accumulate` behavior, and budget/error-path validation remain open.
