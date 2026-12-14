@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -10,7 +11,11 @@ import (
 func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 128})
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode:      enableBackgroundNew,
 		available: true,
@@ -93,6 +98,9 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	if budget.background != background {
 		t.Fatalf("active background after combined-background failure = %p, want original scope %p", budget.background, background)
 	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("nested feImage combined-background failure mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
 
 	innerFilter.children = innerFilter.children[:2]
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
@@ -107,5 +115,8 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	}
 	if budget.background != background {
 		t.Fatalf("active background after combined-background retry = %p, want original scope %p", budget.background, background)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("nested feImage combined-background retry mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
 	}
 }
