@@ -886,3 +886,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The test compares against a no-mutation control and checks that the refreshed result reflects the changed backdrop, covering actual Pattern-content Filter rendering and cache-key invalidation together.
 - Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: add equivalent BackgroundAlpha coverage and verify nested viewport restoration plus budget-failure retry for this Pattern-content Filter path.
+
+
+### C3 end-to-end Pattern-content BackgroundAlpha refresh (2026-12-15)
+
+- Added `background_pattern_filter_background_alpha_refresh_test.go` using a real SVG Pattern child Filter with `feComposite in2="BackgroundAlpha" operator="in"`.
+- The same Pattern target is rendered after the backdrop changes from translucent to opaque; the output is compared with a no-mutation control to exercise BackgroundAlpha snapshot refresh through Pattern-content rendering.
+- Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: verify nested viewport restoration and budget-failure retry for Pattern-content BackgroundImage/Alpha filters, then audit cache and temporary-surface release.
