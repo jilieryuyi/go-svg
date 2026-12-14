@@ -1584,3 +1584,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C2 formal acceptance remains pending local `go test ./...`, `go vet ./...`, and independent SVG renderer comparison. Authored tests are not runtime-pass evidence.
 - C3 isolated-compositor acceptance has begun. Added pixel-level tests proving ClipPath, Mask, and nested SVG viewport contributions enter the backdrop only after their final clipping/masking operation; outside pixels must not leak into BackgroundImage.
 - Next: cover group-opacity and Filter final-output boundaries, then `use`/Pattern composition and duplicate-publication/error cleanup. Keep the existing shared temporary-surface budget and direct-main workflow.
+
+- Expanded C3 regression inventory to include final Filter output, `<use>` instance contributions, and Pattern-painted contributions, in addition to ClipPath, Mask, nested SVG viewport clipping, and group-opacity boundaries. Tests are authored but not executed locally.
