@@ -66,3 +66,36 @@ func TestFilterRejectsBackgroundImageOutsideNewScope(t *testing.T) {
 		t.Fatal("filter using BackgroundImage outside enable-background:new unexpectedly succeeded")
 	}
 }
+func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T) {
+	bounds := image.Rect(2, 3, 4, 5)
+	surface := image.NewRGBA(bounds)
+	surface.SetRGBA(2, 3, color.RGBA{R: 200, G: 10, B: 20, A: 64})
+	surface.SetRGBA(3, 4, color.RGBA{R: 30, G: 40, B: 50, A: 192})
+	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: surface}
+	budget := &temporarySurfaceBudget{}
+	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	if err != nil {
+		t.Fatalf("make background alpha surface: %v", err)
+	}
+	if got := alpha.RGBAAt(2, 3); got != (color.RGBA{A: 64}) {
+		t.Fatalf("first alpha pixel = %#v, want alpha-only 64", got)
+	}
+	if got := alpha.RGBAAt(3, 4); got != (color.RGBA{A: 192}) {
+		t.Fatalf("second alpha pixel = %#v, want alpha-only 192", got)
+	}
+	if budget.usedPixels != 4 {
+		t.Fatalf("reserved pixels = %d, want 4", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestMakeBackgroundAlphaSurfaceRejectsUnavailableCapture(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	frame := &backgroundContext{mode: enableBackgroundNew, available: false, surface: image.NewRGBA(image.Rect(0, 0, 1, 1))}
+	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), frame); err == nil {
+		t.Fatal("unavailable background capture unexpectedly produced alpha surface")
+	}
+}
