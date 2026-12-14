@@ -417,3 +417,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Pattern viewBox follow-up: extended preserveAspectRatio coverage from token grammar to computed transform geometry. Regression tests now assert all nine alignment keywords, horizontal/vertical letterboxing offsets, `slice` crop translation, `none` independent scaling, malformed comma separators, and non-finite transform rejection. Runtime execution and reference-renderer pixel comparison are still pending; do not close Phase 1 based on source coverage alone.
+ 
+
+- Pattern integration follow-up: added end-to-end render fixtures combining `viewBox` content mapping with Pattern placement transforms, including CSS transform precedence over `patternTransform`. Runtime and independent browser pixel verification remain pending; Phase 1 remains open.
