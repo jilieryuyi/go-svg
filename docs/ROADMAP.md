@@ -1632,3 +1632,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - BackgroundAlpha exceptional cleanup: added `background_alpha_failure_cleanup_test.go` to force a later primitive allocation failure after the cached alpha surface has been created. It checks exact temporary-pixel budget restoration, recursion-stack cleanup, and successful retry. Runtime verification remains pending.
+
+
+- C3 composed affine Nested SVG integration: added `background_composed_affine_nested_svg_integration_test.go`. It combines a nested viewport, rotation+shear+translation, explicit background region, and `BackgroundImage` filter; probes an interior point and points outside the region but inside the viewport. Runtime execution and reference-renderer comparison remain pending.
+- Next C3 work: cover equivalent composed-affine `BackgroundAlpha` behavior and nested filter snapshot stability, then execute focused background/filter/viewport tests and the full Go validation suite.
