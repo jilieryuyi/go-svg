@@ -1183,3 +1183,37 @@ func TestPatternOpacityComposesWithAncestorGroupOpacity(t *testing.T) {
 		t.Fatalf("Pattern opacity and ancestor Group opacity should compose to alpha 64, got %#v", got)
 	}
 }
+
+func TestPatternHrefInheritsAndOverridesOpacity(t *testing.T) {
+	tests := []struct {
+		name string
+		derivedOpacity string
+		wantAlpha int
+	}{
+		{name: "inherits base opacity", wantAlpha: 128},
+		{name: "derived opacity overrides base", derivedOpacity: "0.25", wantAlpha: 64},
+		{name: "derived opacity can restore full opacity", derivedOpacity: "1", wantAlpha: 255},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opacity := ""
+			if tt.derivedOpacity != "" { opacity = ` opacity="` + tt.derivedOpacity + `"` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+				<defs>
+					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5"><rect width="4" height="4" fill="red"/></pattern>
+					<pattern id="derived" href="#base"`+opacity+`/>
+				</defs>
+				<rect width="4" height="4" fill="url(#derived)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(2, 2)
+			if got.R < 240 || got.G > 20 || got.B > 20 {
+				t.Fatalf("expected red inherited Pattern content, got %#v", got)
+			}
+			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+				t.Fatalf("derived Pattern alpha=%d, want approximately %d: %#v", got.A, tt.wantAlpha, got)
+			}
+		})
+	}
+}
