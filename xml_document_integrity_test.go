@@ -300,8 +300,6 @@ func TestParseSVGRejectsCharactersForbiddenByXML10(t *testing.T) {
 		{name: "control character in comment", source: "<svg><!--bad\x01comment--></svg>"},
 		{name: "control character in processing instruction", source: "<?build bad\x01value?><svg/>"},
 		{name: "control character in element content after valid text", source: "<svg>valid\x0btext</svg>"},
-		{name: "delete character in text", source: "<svg>\x7f</svg>"},
-		{name: "Unicode C1 control in attribute", source: "<svg id=\"\u0085\"/>"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -316,6 +314,13 @@ func TestParseSVGAcceptsXML10WhitespaceCharacters(t *testing.T) {
 	source := "<svg id=\"tab\tvalue\">line1\nline2\rline3</svg>"
 	if _, err := parseSVG(strings.NewReader(source)); err != nil {
 		t.Fatalf("parseSVG() rejected XML 1.0 whitespace characters: %v", err)
+	}
+}
+
+func TestParseSVGAcceptsXML10LegalNonASCIICharacters(t *testing.T) {
+	source := "<svg id=\"\u0085\">\u007f\u0085\u2028</svg>"
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected characters allowed by XML 1.0: %v", err)
 	}
 }
 
