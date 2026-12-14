@@ -1501,3 +1501,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added a renderer-owned background scope frame and initialized the root render budget with the default `accumulate` context. The frame is currently structural only: no background pixels are captured and Filter inputs remain unsupported.
 - Added parser regression fixtures for defaulting, region parsing, zero-sized regions, invalid tuples, and presentation-attribute/style lookup. Tests are committed but not executed in this environment.
 - Next: resolve explicit `inherit` against the parent computed value, push/pop scope frames for container traversal, and establish the transparent buffer for `new` before implementing the shared foreground/backdrop compositing boundary.
+
+### Background-input Phase B plan (2026-12-15)
+
+- Added `docs/FILTER_BACKGROUND_INPUT_PHASE_B.md` before implementation.
+- Phase B will resolve the SVG 1.1 computed value of `enable-background` (absent means initial `accumulate`; explicit `inherit` resolves the parent's computed value) and introduce renderer scope push/pop for `g` and `svg`.
+- This phase is structural only: it must not allocate or capture backdrop pixels, change compositing boundaries, or enable `BackgroundImage` / `BackgroundAlpha`.
+- Acceptance requires scope restoration on early errors and nested traversal, while preserving existing opacity, ClipPath, Mask, viewport, and Filter behavior.
+- Phase C is reserved for the shared foreground/backdrop compositing boundary and lazy filter-input materialization. Background inputs remain unsupported until that work and its acceptance matrix are complete.
