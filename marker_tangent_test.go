@@ -59,3 +59,20 @@ func TestMarkerMidClosedPathStartUsesClosingAndOutgoingTangents(t *testing.T) {
 		t.Fatalf("closed-path start marker angle = %v degrees, want %v", got, want)
 	}
 }
+
+func TestMarkerEndClosedPathUsesClosingSegmentTangent(t *testing.T) {
+	paths, err := parsePath("M1 1 L5 1 L5 5 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("parsed subpaths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	last := len(sub.vertices) - 1
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, last, true, 2)
+	want := -135.0
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("closed-path end marker angle = %v degrees, want %v", got, want)
+	}
+}
