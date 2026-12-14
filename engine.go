@@ -178,6 +178,14 @@ func configureBackgroundRegion(frame *backgroundContext, transform matrix, bound
 	if maxDeviceX <= minX || maxDeviceY <= minY {
 		return nil
 	}
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	if minX < float64(minInt) || minY < float64(minInt) ||
+		maxDeviceX < float64(minInt) || maxDeviceY < float64(minInt) ||
+		minX >= float64(maxInt) || minY >= float64(maxInt) ||
+		maxDeviceX >= float64(maxInt) || maxDeviceY >= float64(maxInt) {
+		return fmt.Errorf("%w: enable-background device bounds exceed integer coordinates", ErrUnsupportedTransform)
+	}
 	deviceBounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxDeviceX)), int(math.Ceil(maxDeviceY))).Intersect(bounds)
 	if deviceBounds.Empty() {
 		return nil
