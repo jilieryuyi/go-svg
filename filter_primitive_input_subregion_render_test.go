@@ -147,3 +147,26 @@ func TestSVGFilterSourceAlphaIsDerivedFromClippedSourceGraphic(t *testing.T) {
   }
  }
 }
+
+func TestSVGFilterTileUsesExplicitNamedInputSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="named-tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="0" y="0" width="2" height="2" result="first"/>
+    <feFlood flood-color="blue" x="4" y="0" width="2" height="2" result="second"/>
+    <feTile in="first"/>
+   </filter>
+  </defs>
+  <rect width="8" height="4" fill="green" filter="url(#named-tile)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque red from named first result", x, y, got)
+   }
+  }
+ }
+}

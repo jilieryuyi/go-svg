@@ -1001,3 +1001,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added an end-to-end regression where the source graphic lies entirely outside an explicit filter region but a blur could otherwise spread its pixels into that region.
 
 - Added a companion regression proving `SourceAlpha` is derived from the already filter-region-clipped `SourceGraphic`, so the alpha input cannot reintroduce pixels that the filter region excluded.
+
+- Fixed `feTile in="namedResult"` to use the referenced result's recorded primitive subregion, rather than the immediately preceding primitive's region. Added an end-to-end regression with two differently colored results in disjoint regions and an explicit tile reference to the first result.
