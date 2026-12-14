@@ -883,3 +883,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `nested_svg_percentage_nonzero_parent_viewbox_test.go` with `TestNestedSVGPercentageOriginDoesNotAddParentViewBoxMinimum` to lock the nested-SVG x/y percentage behavior under a non-zero parent viewBox.
 - The mask userSpaceOnUse percentage path uses target bounds as its base and was not changed; it needs a separate specification and behavior review rather than being folded into this Pattern correction.
 - Runtime execution remains pending.
+
+
+#### Related userSpaceOnUse mask percentage audit (2026-12-15)
+
+- Corrected an adjacent mask-region issue found during viewport percentage review: explicit x/width and y/height percentages now resolve against the active viewport extents, not the painted target bounds.
+- Corrected the default userSpaceOnUse mask region to use the active viewport's -10%/-10%/120%/120% defaults.
+- Added `mask_user_space_percentage_region_test.go` for explicit and default region behavior. This is adjacent SVG viewport coverage and does not change the Pattern feature matrix.
+- Source and regression files are committed; execution and reference-renderer comparison remain pending.
