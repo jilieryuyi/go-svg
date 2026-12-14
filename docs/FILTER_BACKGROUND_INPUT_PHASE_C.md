@@ -687,3 +687,10 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 - [ ] Re-run failure/retry cases under the real runtime to verify temporary pixel accounting and stack restoration.
 
 C3 remains **implementation/source-coverage in progress** until the runtime and independent-renderer criteria are completed. GitHub Actions runner failures are tracked separately and are not treated as a substitute for local Go test results.
+
+
+### C3 multi-level feImage contextual Pattern backdrop isolation (2026-12-15)
+
+- Updated `background_multilevel_feimage_background_image_snapshot_test.go` and `background_multilevel_feimage_snapshot_isolation_test.go` so the outer sibling backdrop is painted through a mixed-coordinate contextual Pattern (`patternUnits=userSpaceOnUse`, `patternContentUnits=objectBoundingBox`) instead of a directly painted translucent rectangle.
+- The existing multi-level feImage BackgroundImage and BackgroundAlpha snapshot comparisons retain their expected alpha outcomes. This now exercises contextual Pattern tile creation in the same integration graph as nested feImage reads, checking that isolated nested renders do not replace or contaminate the outer backdrop snapshot.
+- Runtime Go tests, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
