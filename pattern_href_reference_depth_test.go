@@ -30,11 +30,14 @@ func TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit(t *
 		root, ids := makePatternHrefChain(maxSVGReferenceDepth + 1)
 		visiting := make(map[string]bool)
 		resolved, ok := resolvePatternDefinition(root, ids, visiting)
-		if ok || resolved != nil {
-			t.Fatalf("Pattern href chain at depth %d should be rejected", maxSVGReferenceDepth+1)
+		if !ok || resolved == nil {
+			t.Fatalf("local Pattern should remain usable when its optional href chain exceeds depth %d", maxSVGReferenceDepth)
+		}
+		if _, exists := resolved.attrs["width"]; exists {
+			t.Fatal("width must remain unresolved after the over-depth template chain is stopped")
 		}
 		if len(visiting) != 0 {
-			t.Fatalf("failed resolution leaked %d entries in the visiting set", len(visiting))
+			t.Fatalf("resolution leaked %d entries in the visiting set", len(visiting))
 		}
 
 		independent := &svgNode{name: "pattern", attrs: map[string]string{"id": "independent"}}
