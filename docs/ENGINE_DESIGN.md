@@ -31,14 +31,21 @@ SVG bytes
 This is an early renderer, not full SVG 1.1 or SVG 2.0 conformance. In particular, the current implementation does not yet provide full CSS cascade, accurate non-uniform stroke scaling, full SVG stroke geometry semantics, including exact non-uniform scaling and dash phase behavior, complete filter-graph semantics, text shaping, embedded image decoding, or external resource resolution.
 
 ## Next implementation order
-1. Improve path grammar edge cases, robust number tokenization, and arc subdivision tolerance.
-2. Improve non-uniform transformed stroke geometry and define stroke width under arbitrary affine transforms.
-3. Improve stroke joins, dash continuity on closed paths, and validate stroke behavior against specification-derived fixtures.
-4. Expand pattern paint servers with objectBoundingBox units, viewBox mapping, and href inheritance.
-5. Add text layout and font abstractions without CGO.
-6. Expand the bounded filter pipeline (named inputs/results, filter regions, flood/blend/composite), masks, and embedded raster images with strict resource budgets.
-7. Build a specification-derived conformance fixture suite, fuzz targets, golden images, and benchmarks.
 
+The authoritative phase plan, status, acceptance criteria, and CI gates are in
+[ROADMAP.md](ROADMAP.md). The next feature phase is completing Pattern paint
+servers: object-bounding-box coordinate systems, pattern viewBox mapping, and
+local href inheritance with bounded cycle detection. This work is blocked
+until GitHub Actions successfully runs the full test and vet workflow.
+
+After Pattern completion, proceed with the deterministic text-layout and
+font-abstraction design, then continue expanding specification-derived
+conformance fixtures, fuzz targets, golden images, and benchmarks. Filter and
+mask work should address the remaining semantic gaps documented in this file
+and the roadmap, rather than reimplementing primitives already listed as
+supported.
+
+Do not weaken CI or bypass tests to advance the roadmap.
 ## Affine stroke geometry
 Solid strokes are expanded into outline geometry in element-local coordinates and the outline vertices are then mapped through the complete affine matrix. This preserves the expected anisotropic behavior under non-uniform scale and shear instead of approximating stroke width with the square root of the matrix determinant. Dashed strokes still use the prior transformed-centerline path and are a known follow-up: dash measurement and phase must be made explicit in SVG user space before applying the affine transform.
 
