@@ -1812,3 +1812,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 contextual Pattern cache-key precision: added `pattern_context_key_test.go` to prove that one-ULP changes to fractional target bounds, target translation, viewport origin/dimensions, and raster scale each produce distinct cache keys. Invalid definitions, bounds, transforms, viewport values, and scales are rejected. Runtime Go execution remains pending.
 
 - C3 contextual Pattern raster-bound geometry: added `pattern_context_raster_bounds_test.go` to cover four-corner affine bounds under shear, outward floor/ceil rounding, viewport clipping, and invalid/off-canvas inputs. Runtime Go execution remains pending.
+
+- C3 contextual Pattern cache bounds-mismatch isolation: added `pattern_context_cache_bounds_test.go`. A reused key with a different raster rectangle must be rejected without invoking a builder, replacing or mutating the completed tile, changing pixel/reservation accounting, or preventing reuse with the original bounds. Runtime Go execution remains pending.
