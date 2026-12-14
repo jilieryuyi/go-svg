@@ -12,8 +12,9 @@ import (
 func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testing.T) {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 		<defs>
-			<pattern id="backdrop-pattern" patternUnits="userSpaceOnUse" width="2" height="2">
-				<rect x="0" y="0" width="1" height="2" fill="red" opacity="0.5"/>
+			<pattern id="backdrop-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
 			</pattern>
 			<filter id="pattern-budget-filter" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="2" height="2">
