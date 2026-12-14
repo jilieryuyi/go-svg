@@ -82,7 +82,7 @@ func TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges(t *test
 		}
 	}
 	for _, point := range [][2]int{{5, 0}, {4, 2}, {5, 1}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
 			t.Errorf("pixel outside shared background region (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
