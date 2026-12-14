@@ -201,3 +201,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added direct resolver regressions proving `viewBox` and `preserveAspectRatio` inherit from a base Pattern through `href` chains, and that the nearest referencing definition overrides each independently.
 - This closes a focused coverage gap in the existing multi-level inheritance tests; no production behavior was changed because the resolver already copies these template attributes.
 - Tests are committed but not executed here. Run the focused test and full suite with the module-required Go 1.27 toolchain; no test-pass claim is made.
+
+
+### Contextual Pattern + Filter + Mask + ClipPath composition coverage (2026-12-14)
+
+- Added an integration regression combining a mixed-coordinate/contextual Pattern, an offset filter, an objectBoundingBox ClipPath, and a userSpaceOnUse alpha Mask on the same target.
+- The test asserts the expected visible intersection and transparent pixels outside it, extending the existing separate composition checks to the combined pipeline.
+- Test execution remains pending the repository-required Go 1.27 toolchain; this is coverage added, not a claim of a passing run.
