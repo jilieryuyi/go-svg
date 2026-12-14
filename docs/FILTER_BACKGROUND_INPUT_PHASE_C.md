@@ -527,3 +527,36 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_nested_svg_mask_combined_background_inputs_filter_test.go`. The Mask's offscreen content Filter first consumes BackgroundAlpha with `feComposite`, then consumes BackgroundImage with `feBlend`; the nested SVG is followed by an ancestor Filter that reads BackgroundAlpha.
 - The test compares the combined-read Mask render with a control lacking the Mask-content Filter. Pixels inside the nested viewport must reflect the Mask Filter, while pixels outside it must remain identical and retain the alpha derived from the original ancestor backdrop.
 - This closes the success-path combination gap between the existing separate BackgroundAlpha and BackgroundImage Mask-content integration tests. Runtime Go execution remains pending.
+
+
+## C3 integration acceptance matrix (2026-12-15)
+
+This matrix records source-level fixture coverage, not runtime acceptance. A listed fixture is evidence that a regression scenario has been authored; it is not evidence that the test currently passes.
+
+| Boundary / invariant | Current source-level coverage | Acceptance state |
+|---|---|---|
+| Prior-sibling capture and painter order | `background_alpha_filter_graph_test.go`, `background_three_stage_refreshed_alpha_filters_test.go`, `background_three_stage_alternating_alpha_image_filters_test.go` | Fixtures present; runtime pending |
+| BackgroundAlpha and BackgroundImage lookup, shared region/cache | `background_alpha_repeated_lookup_cache_test.go`, `background_alpha_filter_budget_reuse_test.go`, `background_image_region_mask_intersection_test.go`, `background_alpha_region_mask_intersection_test.go` | Fixtures present; runtime pending |
+| accumulate publication through group opacity, Mask and ClipPath | `background_accumulate_group_mask_clip_snapshot_test.go` | Fixture present; runtime pending |
+| Independent and combined Mask / ClipPath / filter-region intersection | `background_alpha_image_mask_clip_intersection_test.go`, `background_inputs_filter_mask_clip_composition_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundAlpha | `background_nested_svg_mask_background_alpha_filter_test.go`, `background_nested_svg_mask_snapshot_isolation_test.go` | Fixtures present; runtime pending |
+| Nested SVG Mask isolation with BackgroundImage | `background_nested_svg_mask_background_image_filter_test.go` | Fixture present; runtime pending |
+| Nested SVG Mask isolation with both inputs | `background_nested_svg_mask_combined_background_inputs_filter_test.go` | New fixture; runtime pending |
+| Nested feImage isolation with BackgroundAlpha / BackgroundImage / both | `background_nested_feimage_filter_snapshot_test.go`, `background_nested_feimage_background_image_snapshot_test.go`, `background_nested_feimage_combined_background_inputs_snapshot_test.go` | Fixtures present; runtime pending |
+| Nested feImage multi-level, repeated evaluation and feMerge ordering/subregion | `background_multilevel_feimage_snapshot_isolation_test.go`, `background_nested_feimage_repeated_snapshot_test.go`, `background_feMerge_nested_feimage_order_test.go`, `background_feMerge_nested_feimage_subregion_test.go` | Fixtures present; runtime pending |
+| Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage and multi-level feImage failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
+| Transform, fractional pixel-center and nested viewport region boundaries | `background_composed_affine_nested_svg_fractional_region_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go`, `background_rotated_nested_svg_fractional_region_integration_test.go`, `background_sheared_nested_svg_fractional_region_integration_test.go` | Fixtures present; runtime pending |
+
+### C3 exit criteria — not yet met
+
+- [x] Source-level integration fixtures exist for the major Filter / Mask / ClipPath / nested SVG / feImage / feMerge boundaries listed above.
+- [x] Failure-path fixtures assert destination atomicity and cleanup across several nested effect combinations.
+- [x] Caller-owned backdrop pixel immutability is asserted for Mask-content combined-input failure/retry, nested feImage combined-input failure/retry, and combined Filter + Mask + ClipPath failure/retry.
+- [x] A successful nested SVG Mask-content case now consumes both BackgroundAlpha and BackgroundImage and checks that its offscreen mask surface does not leak outside the nested viewport.
+- [ ] Execute the focused Background/Filter test set in a complete Go checkout; fix any compile or behavioral failures.
+- [ ] Execute the full `go test ./...` suite and `go vet ./...`.
+- [ ] Compare representative output fixtures against an independent SVG 1.1 renderer, documenting intentional implementation differences.
+- [ ] Audit and record explicit use/pattern instance contribution coverage and remaining unsupported combinations.
+- [ ] Re-run failure/retry cases under the real runtime to verify temporary pixel accounting and stack restoration.
+
+C3 remains **implementation/source-coverage in progress** until the runtime and independent-renderer criteria are completed. GitHub Actions runner failures are tracked separately and are not treated as a substitute for local Go test results.
