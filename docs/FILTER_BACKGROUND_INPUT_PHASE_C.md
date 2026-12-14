@@ -276,3 +276,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add a paired composed-affine nested-SVG integration case that consumes both `BackgroundAlpha` and `BackgroundImage` in one Filter graph under the same fractional explicit background region.
 - Reuse pixel centers that land on the inclusive and exclusive edges after inverse mapping. Check both alpha gating and backdrop color contribution so the two inputs cannot silently disagree about region membership.
 - Keep this as a regression-only increment unless the test exposes a concrete implementation defect. Runtime execution and independent-renderer comparison remain acceptance gates.
+
+
+### C3 next increment — BackgroundAlpha with post-filter clip composition (2026-12-15)
+
+- Add an SVG-level integration fixture where a filtered sibling consumes `BackgroundAlpha` inside an explicit `enable-background:new` region and also has a `clipPath` applied to its final filtered output.
+- Sample four distinct classes: inside both the background region and clip; inside the background region but outside the clip; inside the clip but outside the background region; and outside both. This separates backdrop-input region membership from post-filter clip coverage.
+- Assert the earlier sibling backdrop remains visible wherever the filtered contribution is excluded. Keep this as a rendering/compositing regression, not a claim about independent-renderer parity. Runtime execution remains an acceptance gate.
