@@ -615,3 +615,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected five backslash rune literals in the comment/declaration/priority/property scanners. Their source spelling contained duplicated escape slashes and was not a valid single-rune backslash literal; they now consistently compare against one backslash character.
 - Existing XML structural limits bound node depth and attribute count, but no separate arbitrary inline-style byte limit was added in this change.
 - Go test/vet execution remains outstanding; this update is not represented as runtime-verified.
+
+
+### CSS !important delimiter validation (2026-12-14)
+
+- Reworked the trailing !important recognizer to validate a typed delimiter stack instead of a scalar nesting count. Mismatched closers, unmatched closers, unterminated strings, unclosed delimiters, and nesting beyond the shared CSS limit no longer cause the priority marker to be stripped.
+- Added regression coverage for crossed/mismatched parentheses and brackets, unmatched closers, and excessive nesting.
+- Declaration parsing continues to reject malformed property/value structures independently; this change prevents priority detection from silently normalizing malformed values when used directly or in future parser paths.
+- Full Go tests and vet remain unexecuted in this environment.
