@@ -31,3 +31,9 @@ The regression is committed on `main`, but has not been executed in a local Go e
 - Added `TestPatternViewBoxSliceClippingSurvivesTranslatedGroup` for a Pattern using `xMinYMid slice` inside a translated Group.
 - Pixel assertions check that the tile's slice content repeats at the translated device coordinates and that no paint escapes the transformed target's vertical extent.
 - This is a regression-authored case; runtime execution and comparison with an independent renderer remain pending.
+
+## Non-square tile coverage
+
+- Added `TestPatternViewBoxSliceClipsIntoNonSquareTile` for a 6×4 tile using a 2:1 viewBox and `xMinYMid slice`.
+- The expected pixels verify the visible child region repeats at each tile period while cropped content and inter-tile gaps remain transparent.
+- This fixture broadens the slice matrix beyond square tiles; it is authored but not runtime-verified.
