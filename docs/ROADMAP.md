@@ -1,106 +1,90 @@
 # Development Roadmap
 
-This roadmap reflects the implementation recorded in `README.md` and
-`docs/ENGINE_DESIGN.md`. It is an implementation plan, not a claim of full
-SVG 1.1 or SVG 2.0 conformance.
+This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_DESIGN.md`, and the current source tree. It is an implementation plan, not a claim of full SVG 1.1 or SVG 2.0 conformance.
 
 ## Release gates
 
-Before starting or merging any new feature:
+Before starting a new feature slice:
 
 1. GitHub Actions must successfully allocate a runner and execute the workflow.
 2. `go test ./...` must pass.
 3. `go vet ./...` must pass.
-4. A feature must include focused regression tests and bounded-input tests where
-   it processes untrusted SVG data.
-5. Keep runtime dependencies within the Go standard library and preserve the
-   existing public API unless an API change is explicitly justified.
+4. Add focused regression tests and bounded-input tests for untrusted SVG data.
+5. Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
 
-The CI workflow is currently an external blocker: recent runs fail before any
-job step executes. Do not bypass tests, weaken the workflow, or treat a
-pre-runner failure as a passing test result. Resolve runner allocation first.
+The latest observed push run (#1258, commit `db29f142`) completed with failure. Its job record exposes no steps or logs, so the failure has not been established as a Go test failure. The failed job was re-run to distinguish a transient runner/service issue from a reproducible workflow failure. Do not bypass tests, weaken the workflow, or treat a pre-step failure as a passing test result. Inspect the rerun before feature work.
 
 ## Phase 1 — Complete Pattern paint servers
 
-**Status: planned; prerequisite to implementation is a green CI run.**
+**Status: partially implemented; remaining work is blocked on the CI release gate.**
 
-The existing implementation supports explicit
-`patternUnits="userSpaceOnUse"` and
-`patternContentUnits="userSpaceOnUse"`, bounded tile rasterization, and
-periodic sampling. The following gaps remain:
+Implemented in the current source and regression suite:
 
-- `patternUnits="objectBoundingBox"` coordinate resolution against the
-  painted element's object bounds.
-- `patternContentUnits="objectBoundingBox"` mapping for pattern contents.
-- Pattern `viewBox` and `preserveAspectRatio` mapping.
-- Local `href` inheritance, including inherited attributes and content,
-  with cycle detection and bounded reference depth.
-- Specification-derived tests for nested transforms, zero-sized bounds,
-  percentages, opacity, clipping, and invalid/cyclic references.
+- Bounded tile rasterization, periodic sampling, and aggregate pattern-count/pixel budgets.
+- `patternUnits="userSpaceOnUse"` and `patternUnits="objectBoundingBox"` for matching supported content coordinate modes.
+- Object-bounding-box-relative tile coordinates and percentages.
+- Pattern transforms.
+- Pattern `viewBox` and `preserveAspectRatio` mapping, including `none`, `meet`, and `slice` alignment behavior.
+- Local `href` / `xlink:href` inheritance of attributes and children, including descriptive-only child handling and cycle/depth protection.
+- Nested pattern paint servers and cycle termination.
+- Pattern fills and strokes, opacity, and gradient content within tiles.
+
+Remaining work:
+
+- Support `patternContentUnits="objectBoundingBox"` independently of `patternUnits`, including mixed coordinate modes; do not silently approximate unsupported combinations.
+- Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
+- Tighten parsing/validation for malformed pattern coordinate values and `preserveAspectRatio` tokens.
+- Add specification-derived coverage for opacity composition, clipping, percentages, transformed targets, inherited `viewBox` / `preserveAspectRatio`, and invalid or over-budget references.
+- Review reference-resolution error semantics so malformed definitions are distinguishable from unsupported combinations where the public behavior permits it.
 
 Acceptance criteria:
 
-- Coordinate systems and inheritance follow SVG-defined semantics for the
-  supported subset.
-- Invalid, cyclic, or over-budget references return explicit errors.
-- Existing user-space pattern behavior remains unchanged.
+- Coordinate systems and inheritance follow SVG-defined semantics for the supported subset.
+- Invalid, cyclic, or over-budget references terminate safely and never exceed configured surface budgets.
+- Existing user-space and currently supported object-bounding-box behavior remains unchanged.
 - Focused tests, full `go test ./...`, and `go vet ./...` pass in CI.
 
 ## Phase 2 — Text layout and font abstraction
 
-**Status: planned.**
+**Status: planned; start after Phase 1 and the CI release gates are complete.**
 
-- Define a deterministic internal text layout model without CGO or external
-  runtime dependencies.
+- Define a deterministic internal text layout model without CGO or external runtime dependencies.
 - Establish a font abstraction and explicit font lookup/fallback behavior.
-- Add text positioning, baseline, anchoring, and text-span inheritance in
-  incremental, testable slices.
-- Keep unsupported shaping and font features explicit rather than silently
-  rendering incorrect output.
+- Add text positioning, baseline, anchoring, and text-span inheritance in incremental, testable slices.
+- Add bounded text length, glyph, and font-resource handling.
+- Keep unsupported shaping, bidirectional layout, and advanced font features explicit rather than silently rendering incorrect output.
 
-Acceptance criteria include deterministic output, bounded text/font resource
-usage, documented supported behavior, and regression fixtures.
+Acceptance criteria include deterministic output, bounded text/font resource usage, documented supported behavior, and regression fixtures.
 
 ## Phase 3 — SVG conformance and robustness
 
 **Status: ongoing; expand continuously alongside feature work.**
 
-- Build a specification-derived fixture matrix for implemented elements,
-  attributes, coordinate systems, style inheritance, and error handling.
+- Build a specification-derived fixture matrix for implemented elements, attributes, coordinate systems, style inheritance, and error handling.
 - Add golden-image comparisons with stable rasterization tolerances.
-- Expand parser, renderer, image sampling, filter, and reference-resolution
-  fuzz targets; keep fuzz inputs and allocations bounded.
+- Expand parser, renderer, image sampling, filter, and reference-resolution fuzz targets; keep fuzz inputs and allocations bounded.
 - Add benchmarks for path flattening, strokes, patterns, text, and filters.
-- Document unsupported SVG behavior and distinguish unsupported features from
-  malformed input.
+- Document unsupported SVG behavior and distinguish unsupported features from malformed input.
 
 ## Phase 4 — Filter, mask, and resource semantics
 
-**Status: partial; continue by closing documented gaps.**
+**Status: partial; continue by closing documented gaps after the current CI blocker is resolved.**
 
-- Evaluate remaining filter primitive semantics and edge cases against
-  specification-derived fixtures.
-- Review filter color-interpolation behavior, primitive subregions, named
-  inputs/results, and filter-region calculations.
-- Expand mask coordinate systems, content units, region handling, and nested
-  composition where not yet supported.
-- Keep embedded raster decoding and all intermediate surfaces under explicit
-  byte, pixel, dimension, and reference-depth budgets.
-- Continue to reject external resource loading unless a separately designed,
-  bounded, opt-in resource model is introduced.
+- Evaluate remaining filter primitive semantics and edge cases against specification-derived fixtures.
+- Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.
+- Expand mask coordinate systems, content units, region handling, and nested composition where not yet supported.
+- Keep embedded raster decoding and all intermediate surfaces under explicit byte, pixel, dimension, and reference-depth budgets.
+- Continue to reject external resource loading unless a separately designed, bounded, opt-in resource model is introduced.
 
 ## Phase 5 — Compatibility review and performance
 
 **Status: planned.**
 
 - Audit the implementation against selected SVG 1.1 and SVG 2.0 requirements.
-- Publish a feature support matrix that distinguishes complete, partial, and
-  unsupported behavior.
+- Publish a feature support matrix that distinguishes complete, partial, and unsupported behavior.
 - Run the full test, vet, fuzz smoke-test, golden-image, and benchmark suites.
 - Review API compatibility, memory budgets, and error behavior before release.
 
 ## Working sequence
 
-Work directly on `main`, with one commit per independent improvement.
-After each change, inspect the resulting commit and its GitHub Actions run.
-Do not begin the next feature phase until the CI release gates above are green.
+Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit and its GitHub Actions run. Do not begin the next feature phase until the CI release gates above are green.
