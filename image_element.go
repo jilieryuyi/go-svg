@@ -136,6 +136,9 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if maxY < boundsMaxY {
 		y1 = int(math.Ceil(maxY))
 	}
+	if math.IsNaN(opacity) {
+		return errors.New("non-finite opacity on SVG image")
+	}
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
