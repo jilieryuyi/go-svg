@@ -734,3 +734,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Verifies the first close clears entries, pixel accounting, release callbacks, and active-definition state; a second close does not double-release the prior reservation.
 - Reuses the closed cache object for a distinct key and verifies the new tile has independent content and accounting, then confirms final close returns the budget to zero.
 - Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 nested Pattern failure propagation (2026-12-15)
+
+- Added `pattern_context_nested_failure_propagation_test.go` using the actual contextual Pattern renderer rather than a synthetic cache builder.
+- A parent Pattern references a self-recursive child definition. The nested cycle must increment the render failure generation, prevent both incomplete child and parent tiles from being published, and release all temporary pixel reservations.
+- The test then repairs the child definition and retries in the same render-scoped cache, expecting both tiles to publish with exact accounting and clean shutdown.
+- Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
