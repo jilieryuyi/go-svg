@@ -814,3 +814,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_nested_svg_nested_masks_dual_background_isolation_test.go`. An inner Mask is applied to content inside an outer Mask; each Mask-content element has its own Filter that consumes both `BackgroundAlpha` and `BackgroundImage`, using distinct blend modes.
 - The paired-render oracle checks that the nested Filter chain changes the nested SVG contribution while no intermediate Mask/Filter surface is published outside the nested viewport. A following ancestor BackgroundAlpha Filter must continue to observe the original ancestor backdrop outside that viewport.
 - Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 nested Mask failure unwind and retry (2026-12-15)
+
+- Added `background_nested_masks_dual_background_failure_retry_test.go`. An outer Mask contains an element using an inner Mask; both Mask-content elements run Filters that consume `BackgroundAlpha` and `BackgroundImage`.
+- The inner Filter injects an unsupported primitive after consuming both background channels. The regression checks that the failure unwinds both Mask scopes and all Filter/reference recursion state, leaves the destination and caller backdrop unchanged, and releases all temporary pixels.
+- The same nested graph and renderer state are retried after removing only the injected unsupported primitive; the test checks successful output and complete scope/resource cleanup.
+- Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG renderer comparison remain pending.
