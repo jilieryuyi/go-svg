@@ -1,0 +1,68 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"strings"
+	"testing"
+)
+
+func TestActiveBackgroundFrameSkipsAccumulateScopes(t *testing.T) {
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundAccumulate}}
+	outer := &backgroundContext{parent: budget.background, mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundAccumulate, available: true}
+	budget.background = inner
+	if got := activeBackgroundFrame(budget); got != outer {
+		t.Fatalf("active background frame = %p, want nearest enabled new frame %p", got, outer)
+	}
+}
+
+func TestActiveBackgroundFrameRejectsUnavailableNewScope(t *testing.T) {
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundNew, available: false}}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %#v, want nil for unavailable scope", got)
+	}
+	if got := activeBackgroundFrame(nil); got != nil {
+		t.Fatalf("nil budget returned background frame %#v", got)
+	}
+}
+
+func TestFilterAcceptsBackgroundImageInActiveNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter using BackgroundImage: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("preceding sibling pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestFilterAcceptsBackgroundAlphaInActiveNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red" opacity="0.5"/>
+	<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter using BackgroundAlpha: %v", err)
+	}
+}
+
+func TestFilterRejectsBackgroundImageOutsideNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage"/></filter></defs>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err == nil {
+		t.Fatal("filter using BackgroundImage outside enable-background:new unexpectedly succeeded")
+	}
+}
