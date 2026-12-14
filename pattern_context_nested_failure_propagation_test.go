@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"image/color"
 	"testing"
 )
 
@@ -61,5 +60,4 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 	if budget.usedPixels != 0 {
 		t.Fatalf("closing recovered cache retained %d pixels", budget.usedPixels)
 	}
-	_ = color.RGBA{}
 }
