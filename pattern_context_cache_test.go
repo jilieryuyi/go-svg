@@ -3,6 +3,7 @@ package svg2image
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 )
 
@@ -156,6 +157,34 @@ func TestPatternContextKeyIncludesEveryTargetInput(t *testing.T) {
 			}
 			if got == base {
 				t.Fatal("changed target input did not change cache key")
+			}
+		})
+	}
+}
+
+func TestPatternContextKeyRejectsOverflowingTargetDimensions(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 100, viewportHeight: 100}
+	transform := identity()
+	tests := []struct {
+		name string
+		bounds floatBounds
+	}{
+		{
+			name: "width overflow",
+			bounds: floatBounds{minX: -math.MaxFloat64, minY: 0, maxX: math.MaxFloat64, maxY: 1, valid: true},
+		},
+		{
+			name: "height overflow",
+			bounds: floatBounds{minX: 0, minY: -math.MaxFloat64, maxX: 1, maxY: math.MaxFloat64, valid: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !tt.bounds.usable() {
+				t.Fatal("test bounds should have finite endpoints and positive extents")
+			}
+			if _, ok := newPatternContextKey("pattern", tt.bounds, transform, budget, 1, 1); ok {
+				t.Fatal("overflowing target dimension accepted into cache key")
 			}
 		})
 	}
