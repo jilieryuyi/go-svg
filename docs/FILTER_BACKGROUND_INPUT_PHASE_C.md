@@ -352,3 +352,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_feMerge_nested_feimage_failure_retry_test.go`. The outer Filter materializes a named internal-fragment feImage result; the referenced element runs an inner Filter that consumes BackgroundAlpha. The outer Filter then merges the named image with BackgroundImage before an injected unsupported primitive fails.
 - The regression checks that the failure restores the caller's Background context, temporary-pixel accounting, and Filter/feImage/ClipPath recursion maps. It removes only the injected failing primitive and retries with the same node graph, references, maps, and budget, requiring visible output and clean state afterward.
 - This is committed source-level regression coverage. Go execution and independent SVG 1.1 renderer comparison remain pending; it does not close C3 or Phase C.
+
+### C3 next increment — nested feImage feMerge primitive-subregion propagation (2026-12-15)
+
+- Add an SVG-level integration fixture where an outer Filter renders an internal-fragment feImage target whose own Filter consumes BackgroundAlpha, then merges the named nested-image result with BackgroundImage.
+- Give the feMerge primitive an explicit user-space subregion smaller than the filter and viewport. Assert that the merged nested contribution appears inside the subregion while pixels outside it retain the prior sibling backdrop, proving nested-image and background inputs share the same primitive-region clipping semantics.
+- Keep this as a rendering regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain required before acceptance.
