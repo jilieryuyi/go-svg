@@ -2,17 +2,17 @@
 
 This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_DESIGN.md`, and the current source tree. It is an implementation plan, not a claim of full SVG 1.1 or SVG 2.0 conformance.
 
-## Release gates
+## Development validation policy
 
-Before starting a new feature slice:
+GitHub Actions has repeatedly failed before assigning a hosted runner (latest recorded evidence: push run #1263, with runner ID 0, no runner name, and no executed steps). The user has explicitly requested that this infrastructure issue be temporarily ignored so feature development can continue. Do not change or weaken the workflow to hide the problem.
 
-1. GitHub Actions must successfully allocate a runner and execute the workflow.
-2. `go test ./...` must pass.
-3. `go vet ./...` must pass.
-4. Add focused regression tests and bounded-input tests for untrusted SVG data.
-5. Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
-
-As of 2026-12-14, push run #1263 (commit `bcbca361`) also failed before executing any workflow step. Its job record reports `runner_id: 0`, an empty `runner_name`, and `steps: []`; the log endpoint returns no downloadable log. Runs #1258–#1263 show the same pre-step failure pattern, including retries. This is strong evidence that GitHub did not assign a runner to these jobs; it is not evidence of a Go test or vet failure. The repository workflow already uses `ubuntu-latest` and contains normal checkout, Go setup, test, and vet steps. Do not change test commands or weaken the workflow to mask this infrastructure failure. Check repository/owner Actions availability, hosted-runner quota/billing, and GitHub Actions service health; resume feature work only after a runner executes the release gates successfully.
+During this temporary waiver:
+- Continue implementation directly on `main`; do not create branches or pull requests.
+- Add focused regression tests and bounded-input tests for untrusted SVG data.
+- Run local `go test ./...` and `go vet ./...` whenever a working Go environment is available; report precisely which checks actually ran.
+- Treat unavailable GitHub Actions results as an infrastructure limitation, not as evidence that code passed or failed.
+- Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
+- Revisit the CI release gate when the user asks or runner allocation becomes available.
 
 ## Phase 1 — Complete Pattern paint servers
 
