@@ -206,3 +206,5 @@ Work directly on `main`, with one commit per independent improvement. After each
 - Added `TestUserSpacePatternTransformShearsTileLattice`: verifies an affine shear changes the Pattern tile lattice while retaining the expected painted and transparent subregions. Every target pixel is classified using the inverse shear (`localY = deviceY - 0.5*deviceX`), exercising sampling across diagonal tile boundaries. Local Go test execution remains pending.
 
 - Added `TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary`: places the visible target before a positive user-space Pattern origin so sampling exercises negative tile-relative coordinates on both axes. Pixel-center assertions verify negative remainders wrap into the correct tile regions without painting transparent gaps. Local Go test execution remains pending.
+
+- Added `TestUserSpacePatternExactTileBoundariesAreHalfOpen`: aligns output pixel centers exactly with the Pattern origin, content end, and subsequent tile origins. Assertions pin down inclusive starts and exclusive ends on both axes, including repetition at the next tile boundary. Local Go test execution remains pending.
