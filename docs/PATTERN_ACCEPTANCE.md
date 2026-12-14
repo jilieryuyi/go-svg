@@ -415,3 +415,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestSharedPatternDefinitionRendersContentAgainstEachTargetBounds` in `pattern_shared_definition_different_target_sizes_test.go`.
 - The same `userSpaceOnUse` tile / `objectBoundingBox` content Pattern is applied to two rectangles of different widths. The pixel assertions verify that the 25% child content scales independently with each target's bounding box, while the four-unit tile period remains fixed.
 - Unlike cache-key-only checks, this fixture validates the visible result of painting multiple targets with one shared definition. Go test execution and independent renderer comparison remain pending.
+
+
+### Shared Pattern definition across equal-size targets at different origins (2026-12-14)
+
+- Added `TestSharedPatternDefinitionSeparatesSameSizeTargetsAtDifferentOrigins` in `pattern_shared_definition_same_size_different_origins_test.go`.
+- Both target rectangles are 8×4, but their objectBoundingBox origins differ. The shared Pattern uses a four-unit user-space tile and objectBoundingBox content covering 25% of each target width. Assertions check the painted intervals and transparent gaps at both positions.
+- This isolates target-origin handling from target-size handling. The test is committed but has not yet been run; independent renderer comparison also remains pending.
