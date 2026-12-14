@@ -84,3 +84,31 @@ func TestParseSVGRetainsLegacyNoNamespaceDocumentCompatibility(t *testing.T) {
 		t.Fatalf("legacy rect name = %q, want rect", got)
 	}
 }
+
+func TestParseSVGRejectsNonWhitespaceOutsideRoot(t *testing.T) {
+	for _, source := range []string{
+		`before<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"/>after`,
+		`<svg xmlns="http://www.w3.org/2000/svg"/>trailing<svg xmlns="http://www.w3.org/2000/svg"/>`,
+	} {
+		t.Run(source, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(source))
+			if err == nil || !strings.Contains(err.Error(), "character data outside root element") && !strings.Contains(err.Error(), "multiple root elements") {
+				t.Fatalf("parseSVG() error = %v, want rejection of content outside root", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGIgnoresXMLMiscAndCDATAWithinRoot(t *testing.T) {
+	source := `<?xml version="1.0"?>
+<!-- before root -->
+<svg xmlns="http://www.w3.org/2000/svg">
+	<?renderer keep?>
+	<desc><![CDATA[description text]]></desc>
+</svg>
+<!-- after root -->`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected legal XML comments, processing instruction, or CDATA: %v", err)
+	}
+}
