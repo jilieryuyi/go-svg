@@ -948,14 +948,27 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 }
 
 func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
-	if surface == nil { return }
-	region = region.Intersect(surface.Bounds())
+	if surface == nil {
+		return
+	}
 	bounds := surface.Bounds()
+	region = region.Intersect(bounds)
+	if region == bounds {
+		return
+	}
+	leftBytes := (region.Min.X - bounds.Min.X) * 4
+	rightStart := (region.Max.X - bounds.Min.X) * 4
+	rowBytes := bounds.Dx() * 4
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			if image.Pt(x, y).In(region) { continue }
-			i := surface.PixOffset(x, y)
-			surface.Pix[i], surface.Pix[i+1], surface.Pix[i+2], surface.Pix[i+3] = 0, 0, 0, 0
+		row := surface.PixOffset(bounds.Min.X, y)
+		if leftBytes > 0 {
+			clear(surface.Pix[row : row+leftBytes])
+		}
+		if rightStart < rowBytes {
+			clear(surface.Pix[row+rightStart : row+rowBytes])
+		}
+		if y < region.Min.Y || y >= region.Max.Y {
+			clear(surface.Pix[row : row+rowBytes])
 		}
 	}
 }
