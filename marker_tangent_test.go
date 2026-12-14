@@ -76,3 +76,22 @@ func TestMarkerEndClosedPathUsesClosingSegmentTangent(t *testing.T) {
 		t.Fatalf("closed-path end marker angle = %v degrees, want %v", got, want)
 	}
 }
+
+func TestMarkerStartClosedPathUsesFirstSegmentTangent(t *testing.T) {
+	paths, err := parsePath("M1 1 L5 1 L5 5 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("parsed subpaths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 0, true, 0)
+	if math.Abs(got) > 1e-9 {
+		t.Fatalf("closed-path start marker angle = %v degrees, want 0 from first segment", got)
+	}
+	reversed := markerOrientation("auto-start-reverse", sub.vertices, sub.incoming, sub.outgoing, 0, true, 0)
+	if math.Abs(reversed-180) > 1e-9 {
+		t.Fatalf("closed-path auto-start-reverse angle = %v degrees, want 180", reversed)
+	}
+}
