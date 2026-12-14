@@ -20,3 +20,21 @@ These deterministic SVG documents are inputs for the Phase 1 external-renderer c
 ## Current status
 
 The corpus is committed as input material only. No independent renderer has been run against these fixtures yet; no pixel-comparison result is claimed. The local Go test/vet gates also remain unexecuted because the current development shell cannot resolve `github.com` to obtain a checkout.
+
+## Local PNG comparison tool
+
+The repository includes `cmd/pngdiff`, a standard-library-only comparator for two PNG files. Render each fixture with the project and an independent renderer at the same intrinsic dimensions, then compare the resulting files:
+
+```sh
+go run ./cmd/pngdiff -reference reference.png -candidate candidate.png -json
+```
+
+Use `-tolerance N` to allow an absolute difference of at most N in **each** 8-bit RGBA channel (default: 0, exact comparison), and `-max-diffs N` to cap the number of reported differing-pixel samples (default: 20; zero disables samples). The JSON report includes:
+
+- image dimensions and total pixel count; dimension mismatch is a comparison failure;
+- exact-match pixels, non-exact pixels accepted by tolerance, and pixels exceeding tolerance;
+- pixels with any alpha-channel difference;
+- maximum absolute R, G, B, and A channel errors, including differences within tolerance;
+- up to the requested number of zero-based sample coordinates and their RGBA values.
+
+Pixels are compared as straight-alpha 8-bit RGBA values. RGB values are compared even when alpha is zero; transparent-pixel RGB differences are not silently discarded. Tolerance applies independently to all four channels. Exit status is 0 for a match within tolerance, 1 for a pixel or dimension mismatch, and 2 for invalid arguments or file/decode errors. The tool reports differences; it does not create or update golden images.
