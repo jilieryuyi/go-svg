@@ -246,6 +246,20 @@ func TestSVGFilterPrimitiveRegionClipsUserSpaceOutput(t *testing.T) {
 	if got := img.RGBAAt(7, 2); got.A != 0 { t.Fatalf("outside user-space primitive region should be transparent, got %#v", got) }
 }
 
+func TestSVGFilterPrimitiveRegionRejectsInvalidNumbersForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{}}
+	for _, value := range []string{"invalid", "%", "NaN"} {
+		t.Run(value, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: map[string]string{"width": value}}
+			_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 8, 8), image.Rectangle{}, target, filter, primitive, identity(), nil)
+			if err == nil {
+				t.Fatalf("invalid primitive width %q should be rejected for an empty filter region", value)
+			}
+		})
+	}
+}
+
 func TestSVGFilterPrimitiveRegionRejectsUnsupportedUnitsForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{}}
 	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "screenPixels"}}
