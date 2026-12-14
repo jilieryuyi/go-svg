@@ -676,3 +676,41 @@ func TestContextualPatternMutualReferenceTerminates(t *testing.T) {
 		t.Fatalf("mutually recursive contextual patterns unexpectedly painted: %#v", got)
 	}
 }
+
+func TestMixedUnitPatternRespectsRotationAndSkew(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="14" viewBox="0 0 18 14">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="matrix(1 0.5 0.25 1 4 2)">
+			<rect width="8" height="4" fill="url(#p)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:14})
+	if err != nil {
+		t.Fatal(err)
+	}
+	transform := matrix{a: 1, b: 0.5, c: 0.25, d: 1, e: 4, f: 2}
+	inverse, ok := transform.inverse()
+	if !ok {
+		t.Fatal("test transform unexpectedly singular")
+	}
+	for y := 0; y < 14; y++ {
+		for x := 0; x < 18; x++ {
+			localX, localY := inverse.point(float64(x)+0.5, float64(y)+0.5)
+			if localX <= 0.5 || localX >= 7.5 || localY <= 0.5 || localY >= 3.5 {
+				continue // Avoid raster-edge coverage differences.
+			}
+			wantPainted := math.Mod(localX, 4) < 2
+			got := img.RGBAAt(x, y)
+			if wantPainted && (got.R < 240 || got.A < 240) {
+				t.Fatalf("rotated/skewed pattern content missing at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+			if !wantPainted && got.A != 0 {
+				t.Fatalf("rotated/skewed pattern gap painted at (%d,%d), local=(%.2f,%.2f): %#v", x, y, localX, localY, got)
+			}
+		}
+	}
+}
