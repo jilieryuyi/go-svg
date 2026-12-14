@@ -240,3 +240,32 @@ func TestDecodePNGComparisonNormalizesSixteenBitChannels(t *testing.T) {
 		t.Fatalf("decoded 16-bit pixel = %#v, want %#v (decoded type %T)", got, want, decoded)
 	}
 }
+
+func TestStraightNRGBA64PreservesTransparentRGB(t *testing.T) {
+	img := image.NewNRGBA64(image.Rect(0, 0, 1, 1))
+	img.SetNRGBA64(0, 0, color.NRGBA64{
+		R: 0x1234,
+		G: 0x5678,
+		B: 0x9abc,
+		A: 0,
+	})
+
+	got := straightNRGBA(img, 0, 0)
+	want := color.NRGBA{R: 18, G: 86, B: 154, A: 0}
+	if got != want {
+		t.Fatalf("straightNRGBA() = %#v, want %#v", got, want)
+	}
+
+	reference := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	candidate := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	reference.SetNRGBA(0, 0, want)
+	candidate.SetNRGBA(0, 0, color.NRGBA{R: 18, G: 86, B: 155, A: 0})
+	result, err := compareImages(img, candidate, 0, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != "different" || result.DifferingPixels != 1 ||
+		result.AlphaMismatchPixels != 0 || result.MaxChannelError.Blue != 1 {
+		t.Fatalf("transparent 16-bit RGB difference was not preserved: %+v", result)
+	}
+}
