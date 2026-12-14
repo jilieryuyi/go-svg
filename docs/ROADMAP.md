@@ -33,7 +33,7 @@ Remaining work:
 
 - Support `patternContentUnits="objectBoundingBox"` independently of `patternUnits`, including mixed coordinate modes; do not silently approximate unsupported combinations.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
-- Tighten parsing/validation for malformed pattern coordinate values and `preserveAspectRatio` tokens.
+- Tighten `preserveAspectRatio` parsing: reject dangling `defer`, extra tokens, unsupported alignment modes, and a meet/slice token paired with `none`; cover valid and invalid forms with focused regression tests. Remaining coordinate-value parsing/validation is still open.
 - Add specification-derived coverage for opacity composition, clipping, percentages, transformed targets, inherited `viewBox` / `preserveAspectRatio`, and invalid or over-budget references.
 - Review reference-resolution error semantics so malformed definitions are distinguishable from unsupported combinations where the public behavior permits it.
 
