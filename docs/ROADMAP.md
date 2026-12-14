@@ -1651,3 +1651,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 BackgroundAlpha named-result propagation: added `background_alpha_named_result_subregion_test.go` to verify a BackgroundAlpha-derived named result retains its producing primitive's explicit subregion when consumed by a later primitive.
 - Expanded `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` with an evidence-oriented SVG 1.1 feature matrix covering declaration/scope behavior, painter order, nested Filter isolation, background inputs, affine regions, budget cleanup, and the outstanding independent-renderer gate. File presence is explicitly not treated as passing validation.
+
+
+- C3 fractional region boundary semantics: added `background_region_pixel_center_boundary_test.go` to pin down pixel-center inclusion at the inclusive left edge and exclusion at the half-open right edge. Runtime execution and independent-renderer edge parity remain pending.
