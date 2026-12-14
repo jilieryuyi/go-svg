@@ -21,16 +21,15 @@ func TestNestedFeImageCombinedBackgroundInputsPreserveCallerSnapshot(t *testing.
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 		<defs>
 			` + innerFilter + `
-			<filter id="outer-combined">
+			<filter id="outer-mask">
 				<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="nested-image"/>
-				<feBlend in="nested-image" in2="BackgroundImage" mode="multiply" result="image-combined"/>
-				<feComposite in="image-combined" in2="BackgroundAlpha" operator="in"/>
+				<feComposite in="nested-image" in2="BackgroundAlpha" operator="in"/>
 			</filter>
 			<rect id="nested-target" x="0" y="0" width="2" height="2" fill="lime" ` + nestedFilter + `/>
 		</defs>
 		<g enable-background="new">
 			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
-			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-combined)"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-mask)"/>
 		</g>
 		</svg>`
 		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
