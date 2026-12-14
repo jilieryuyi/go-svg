@@ -169,9 +169,9 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 			var value float64
 			var err error
 			switch name {
-			case "translate", "translateX", "translateY":
+			case "translate", "translatex", "translatey":
 				value, err = parseCSSPixelLength(field)
-			case "rotate", "skew", "skewX", "skewY":
+			case "rotate", "skew", "skewx", "skewy":
 				value, err = parseCSSAngleDegrees(field)
 			default:
 				value, err = strconv.ParseFloat(field, 64)
@@ -205,10 +205,13 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		default:
 			if name == "translate" && len(values) > 0 {
 				if len(values) > 2 { return matrix{}, fmt.Errorf("translate expects one or two arguments") }
-			} else if (name == "rotate" || name == "skewX" || name == "skewY") && len(values) != 1 {
+			} else if (name == "rotate" || name == "skewx" || name == "skewy") && len(values) != 1 {
 				return matrix{}, fmt.Errorf("%s expects one argument", name)
 			}
-			local, err = makeTransform(name, values)
+			transformName := name
+			if name == "skewx" { transformName = "skewX" }
+			if name == "skewy" { transformName = "skewY" }
+			local, err = makeTransform(transformName, values)
 		}
 		if err != nil { return matrix{}, err }
 		result = result.mul(local)
