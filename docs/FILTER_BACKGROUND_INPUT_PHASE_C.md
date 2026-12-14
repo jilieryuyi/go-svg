@@ -474,6 +474,6 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 
 ### C3 nested Filter destination preservation (2026-12-15)
 
-- Strengthened `background_multilevel_feimage_alpha_failure_cleanup_test.go` with a pre-populated destination containing distinct RGBA sentinel pixels. When the innermost nested BackgroundAlpha Filter exhausts the temporary-pixel budget, the caller's existing pixels must remain byte-for-byte unchanged.
+- Strengthened `background_multilevel_feimage_alpha_failure_cleanup_test.go` with a pre-populated destination containing distinct RGBA sentinel pixels. When the innermost nested BackgroundAlpha Filter exhausts the temporary-pixel budget, the caller's existing pixels must remain byte-for-byte unchanged (replacing the earlier transparent-destination-only assertion).
 - This distinguishes true transactional failure behavior from the weaker property of leaving a newly allocated transparent destination untouched. The same graph is still retried after removing only the injected failing primitive.
 - Source-level regression committed directly to `main`; runtime Go tests and `go vet` remain pending.
