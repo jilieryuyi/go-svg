@@ -1,6 +1,9 @@
 package svg2image
 
-import "image"
+import (
+	"errors"
+	"image"
+)
 
 // activeBackgroundFrame returns the nearest enabled SVG 1.1 new scope.
 // Accumulate scopes share their ancestor's frame and never shadow it.
@@ -21,7 +24,7 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 // charged to the same temporary-surface budget as every other filter input.
 func makeBackgroundAlphaSurface(budget *temporarySurfaceBudget, bounds image.Rectangle, frame *backgroundContext) (*image.RGBA, func(), error) {
 	if budget == nil || frame == nil || !frame.available || frame.surface == nil {
-		return nil, nil, ErrTemporaryPixelLimit
+		return nil, nil, errors.New("SVG background alpha source is unavailable")
 	}
 	dst, release, err := budget.allocate(bounds)
 	if err != nil {
