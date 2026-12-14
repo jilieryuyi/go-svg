@@ -646,3 +646,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Declaration splitting marks the affected declaration invalid and can resume at the next top-level semicolon, rather than allowing an unterminated invalid string to consume later declarations.
 - Backslash-newline continuations remain supported, including CRLF as one continuation sequence.
 - Added regression tests for LF/CR/FF recovery, escaped newline continuations, and direct priority-marker rejection. Full Go tests and vet remain unexecuted in this environment.
+
+
+### CSS comment termination boundary regressions (2026-12-14)
+
+- Added coverage that comment contents are opaque to quote, backslash, and nested-opener syntax: CSS comments do not nest, and the first closing `*/` terminates the comment.
+- Added declaration-level coverage proving that quote-like and backslash content inside a comment cannot corrupt the following property/value scanner state.
+- The implementation behavior was already consistent with these boundaries; this increment adds focused regression tests without changing comment semantics. Go tests and vet remain unexecuted in this environment.
