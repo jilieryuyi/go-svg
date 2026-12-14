@@ -629,9 +629,10 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if contentUnits == "" {
 		contentUnits = "userSpaceOnUse"
 	}
-	// A shared pre-rasterized tile can represent matching coordinate modes.
-	// A viewBox establishes its own content coordinate system and therefore
-	// overrides patternContentUnits as specified by SVG.
+	// Matching coordinate modes can use one shared pre-rasterized tile. Mixed
+	// modes defer content rasterization until exact target bounds are available.
+	// A viewBox establishes its own content coordinate system and overrides
+	// patternContentUnits as specified by SVG.
 	hasViewBox := strings.TrimSpace(node.attrs["viewBox"]) != ""
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return nil, nil
@@ -695,8 +696,8 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	base := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
-		// A pattern is a paint server, not a visible element. Nested pattern
-		// references are intentionally not resolved in this initial stage.
+		// A pattern is a paint server, not a visible element. Referenced paint
+		// servers are resolved by buildPatterns before this shared tile is drawn.
 		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
 			if release != nil { release() }
 			return nil, nil
@@ -715,8 +716,8 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 }
 
 // buildPatterns indexes pattern definitions once, in document order. Tile
-// construction is bounded per tile; unsupported pattern coordinate systems
-// are intentionally left unresolved rather than approximated.
+// construction is bounded per tile; mixed content coordinate modes retain
+// their definitions for target-specific rasterization at paint time.
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
 	definitions := make(map[string]*svgNode)
