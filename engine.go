@@ -2530,10 +2530,13 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 			return valueErr
 		}
 		style := styleFor(n, parent)
-		isolated := style.opacity < 1 ||
-			strings.TrimSpace(nodeProperty(n, "clip-path")) != "" ||
-			strings.TrimSpace(nodeProperty(n, "mask")) != "" ||
-			strings.TrimSpace(nodeProperty(n, "filter")) != ""
+		hasActiveEffect := func(property string) bool {
+			value := strings.TrimSpace(nodeProperty(n, property))
+			return value != "" && !strings.EqualFold(value, "none") &&
+				!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset")
+		}
+		isolated := style.opacity < 1 || hasActiveEffect("clip-path") ||
+			hasActiveEffect("mask") || hasActiveEffect("filter")
 		// A non-isolated accumulate container does not create a new backdrop
 		// boundary. Let its children publish one by one so later siblings can
 		// observe earlier siblings through BackgroundImage/BackgroundAlpha.
