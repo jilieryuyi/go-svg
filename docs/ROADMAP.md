@@ -237,3 +237,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefMultiLevelAttributeOverridesComposeByNearestDefinition`: a three-level inheritance fixture distributes `x`/`width` overrides across the middle Pattern and `y`/`height` overrides across the leaf. A full output-grid assertion verifies that each attribute comes from the nearest definition that explicitly supplies it, while the base drawable child remains inherited. The regression is committed directly on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefThreeNodeCycleFailsClosedAndAllowsIndependentPattern`: exercises a three-definition `a → b → c → a` href cycle, including drawable children on the referencing node, and asserts that the cyclic paint server remains transparent. The same render includes an unrelated valid Pattern and verifies that cycle rejection does not poison subsequent Pattern rendering. The regression is committed directly on `main`; local Go execution remains pending.
