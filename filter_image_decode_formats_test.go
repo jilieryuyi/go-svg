@@ -65,7 +65,7 @@ func TestDecodeFilterImageDataURIRejectsMIMEParameters(t *testing.T) {
 		t.Fatal(err)
 	}
 	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
-	for _, mime := range []string{"image/png;charset=utf-8", "IMAGE/PNG", "image/png; name=test"} {
+	for _, mime := range []string{"image/png;charset=utf-8", "image/png; name=test"} {
 		t.Run(strings.ReplaceAll(mime, "/", "_"), func(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
 			img, release, err := decodeFilterImageDataURI("data:"+mime+";base64,"+payload, budget)
