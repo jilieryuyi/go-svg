@@ -383,3 +383,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale` to cover a non-commutative transform list on a Pattern whose tile and content coordinates both use `objectBoundingBox`.
 - The fixture uses `patternTransform="translate(0.25 0) scale(2)"`. Its expected pixel interval distinguishes the specified transform-list multiplication order from the reversed order; it also checks that the transformed tile interval spans the target as expected.
 - This is an additional regression contract, not an executed result. Go 1.27 tests and browser/reference-renderer comparison remain pending.
+
+
+### objectBoundingBox Pattern skew transform (2026-12-14)
+
+- Added `TestPatternObjectBoundingBoxSkewTransformsTileAndContentTogether` in `pattern_object_bbox_skew_test.go`. The fixture uses `patternUnits="objectBoundingBox"`, `patternContentUnits="objectBoundingBox"`, and `patternTransform="skewX(45)"`; red and transparent pixel assertions across two rows check that tile placement and child content share the transformed coordinate basis.
+- This is committed regression coverage only. It has not been executed with the required Go toolchain or compared against an independent SVG renderer, so it does not close either acceptance gate.
