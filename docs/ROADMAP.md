@@ -707,5 +707,5 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 
 - SVG 2 §14.1.1 requires template URL processing only when a listed template attribute is absent or the current paint server has no child elements other than descriptive elements. Pattern's copied-attribute list is defined in §14.3.1.
 - Updated `resolvePatternDefinition` to skip optional `href` resolution for a self-contained Pattern with all nine template attributes present and drawable child content. An unresolved, external, wrong-type, or cyclic optional template reference no longer disables that independent local definition; no fallback to `xlink:href` is introduced.
-- Added `TestSelfContainedPatternDoesNotRequireHrefResolution` for missing-local and external href values with all template attributes and local drawable content supplied.
+- Added `TestSelfContainedPatternDoesNotRequireHrefResolution` for missing-local, wrong-element-type, and external href values with all template attributes and local drawable content supplied.
 - Status: source-reviewed and regression-authored; Go execution and independent-renderer comparison remain outstanding.
