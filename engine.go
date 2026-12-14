@@ -474,14 +474,14 @@ func stripCSSComments(raw string) string {
 			out.WriteByte(ch)
 			if escaped {
 				escaped = false
-			} else if ch == '\\\\' {
+			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
 				quote = 0
 			}
 			continue
 		}
-		if ch == '\\\\' {
+		if ch == '\\' {
 			out.WriteByte(ch)
 			if i+1 < len(raw) {
 				i++
@@ -583,7 +583,7 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 	colon := -1
 	for i := 0; i < len(declaration); i++ {
 		ch := declaration[i]
-		if quote == 0 && ch == '\\\\' {
+		if quote == 0 && ch == '\\' {
 			i++
 			continue
 		}
@@ -656,7 +656,7 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 	escaped := false
 	for i := 0; i < bang; i++ {
 		ch := value[i]
-		if quote == 0 && ch == '\\\\' {
+		if quote == 0 && ch == '\\' {
 			i++
 			continue
 		}
@@ -705,7 +705,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	first := true
 	for i := 0; i < len(raw); {
 		ch := raw[i]
-		if ch == '\\\\' {
+		if ch == '\\' {
 			i++
 			if i >= len(raw) || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
 				return "", false
