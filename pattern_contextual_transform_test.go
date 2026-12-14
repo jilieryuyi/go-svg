@@ -145,3 +145,66 @@ func TestPatternContentTransformForRasterRendersIntoZeroBasedSurface(t *testing.
 		}
 	}
 }
+
+
+func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 100, viewportHeight: 100}
+	patternNode := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "offset-context", "patternUnits": "userSpaceOnUse",
+		"patternContentUnits": "objectBoundingBox",
+		"x": "0", "y": "0", "width": "4", "height": "4",
+	}, children: []*svgNode{{
+		name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "0.25", "height": "1", "fill": "red",
+		},
+	}}}
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "defs", children: []*svgNode{patternNode}},
+	}}
+	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	if releasePatterns != nil {
+		defer releasePatterns()
+	}
+	pattern := patterns["offset-context"]
+	if pattern == nil || !pattern.contextual {
+		t.Fatal("mixed-coordinate Pattern was not retained for contextual rendering")
+	}
+
+	// Exercise the real node renderer against a destination whose device-space
+	// origin is neither zero nor positive on both axes.
+	dst := image.NewRGBA(image.Rect(40, -30, 48, -26))
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "40", "y": "-30", "width": "8", "height": "4",
+		"fill": "url(#offset-context)",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	if err := renderNode(dst, target, parent, identity(), nil, patterns, nil,
+		make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("render target with contextual Pattern: %v", err)
+	}
+
+	// The objectBoundingBox content occupies one quarter of the 8-unit
+	// target width, which maps to half of each 4-unit Pattern tile. The
+	// pattern therefore alternates two painted and two transparent pixels.
+	for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+		got := dst.RGBAAt(x, -28)
+		wantPainted := (x-dst.Bounds().Min.X)%4 < 2
+		if wantPainted && (got.R < 240 || got.A < 240) {
+			t.Errorf("expected painted Pattern pixel at (%d,-28), got %#v", x, got)
+		}
+		if !wantPainted && got.A != 0 {
+			t.Errorf("expected transparent Pattern gap at (%d,-28), got %#v", x, got)
+		}
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 1 {
+		t.Fatalf("real render path did not publish exactly one contextual tile: %#v", cache)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("offset destination render leaked %d temporary pixels", budget.usedPixels)
+	}
+}
