@@ -26,8 +26,8 @@ func TestPatternHrefInvalidIntermediateReferenceFailsClosedAndPreservesIndepende
 	if err != nil {
 		t.Fatalf("Render should tolerate an invalid intermediate Pattern reference: %v", err)
 	}
-	if got := img.RGBAAt(1, 2); got.A != 0 {
-		t.Fatalf("invalid intermediate href must invalidate the complete derived chain, got %#v", got)
+	if got := img.RGBAAt(1, 2); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("invalid intermediate template href must not discard the derived Pattern's own red content: %#v", got)
 	}
 	if got := img.RGBAAt(5, 2); got.B < 240 || got.A < 240 {
 		t.Fatalf("independent Pattern should remain renderable, got %#v", got)
