@@ -503,3 +503,41 @@ func TestFailedFilterValidationRestoresFilterReferenceStack(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBackgroundScopeReleaseIsIdempotentAndRestoresParent(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	parent := &backgroundContext{mode: enableBackgroundNew, available: true}
+	budget := &temporarySurfaceBudget{background: parent}
+
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	child := budget.background
+	if child == nil || child.parent != parent {
+		t.Fatalf("pushed background scope = %#v, want child of parent scope", child)
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate child backdrop: %v", err)
+	}
+	if child.surface == nil || child.release == nil {
+		t.Fatal("child backdrop surface was not allocated")
+	}
+	if got, want := budget.usedPixels, int64(bounds.Dx()*bounds.Dy()); got != want {
+		t.Fatalf("temporary pixels while child scope is active = %d, want %d", got, want)
+	}
+
+	restore()
+	if budget.background != parent {
+		t.Fatalf("background after restore = %p, want parent %p", budget.background, parent)
+	}
+	if child.surface != nil || child.release != nil {
+		t.Fatalf("child surface retained after restore: surface=%p release=%v", child.surface, child.release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after restore = %d, want 0", budget.usedPixels)
+	}
+
+	restore()
+	if budget.background != parent || budget.usedPixels != 0 {
+		t.Fatalf("second restore changed state: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+}
