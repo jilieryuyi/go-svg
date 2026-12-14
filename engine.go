@@ -474,9 +474,16 @@ func stripCSSComments(raw string) string {
 			out.WriteByte(ch)
 			if escaped {
 				escaped = false
+				if ch == '\r' && i+1 < len(raw) && raw[i+1] == '\n' {
+					i++
+					out.WriteByte(raw[i])
+				}
 			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
+				quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' {
+				// An unescaped newline ends a CSS string token.
 				quote = 0
 			}
 			continue
@@ -489,7 +496,7 @@ func stripCSSComments(raw string) string {
 			}
 			continue
 		}
-		if ch == '\\'' || ch == '"' {
+		if ch == '\'' || ch == '"' {
 			quote = ch
 			out.WriteByte(ch)
 			continue
@@ -506,7 +513,6 @@ func stripCSSComments(raw string) string {
 	}
 	return out.String()
 }
-
 // splitCSSDeclarations separates declarations only at top-level semicolons.
 func splitCSSDeclarations(raw string) []string {
 	var declarations []string
@@ -525,10 +531,18 @@ func splitCSSDeclarations(raw string) []string {
 		if quote != 0 {
 			if escaped {
 				escaped = false
+				if ch == '\r' && i+1 < len(raw) && raw[i+1] == '\n' {
+					i++
+				}
 			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
 				quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' {
+				// A raw newline makes the current string invalid. Recover at
+				// the next top-level declaration separator.
+				quote = 0
+				invalid = true
 			}
 			continue
 		}
@@ -552,7 +566,6 @@ func splitCSSDeclarations(raw string) []string {
 				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
 					stack = stack[:len(stack)-1]
 				} else {
-					// Recover at the next semicolon after a mismatched closer.
 					stack = nil
 				}
 			}
@@ -573,7 +586,6 @@ func splitCSSDeclarations(raw string) []string {
 	}
 	return append(declarations, raw[start:])
 }
-
 // splitCSSPropertyValue finds the first top-level colon and rejects unbalanced
 // strings or delimiters instead of accepting a partial declaration.
 func splitCSSPropertyValue(declaration string) (string, string, bool) {
@@ -590,10 +602,15 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 		if quote != 0 {
 			if escaped {
 				escaped = false
+				if ch == '\r' && i+1 < len(declaration) && declaration[i+1] == '\n' {
+					i++
+				}
 			} else if ch == '\\' {
 				escaped = true
 			} else if ch == quote {
 				quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' {
+				return "", "", false
 			}
 			continue
 		}
@@ -625,7 +642,6 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 	}
 	return declaration[:colon], declaration[colon+1:], true
 }
-
 // stripCSSImportantDeclaration removes a trailing top-level !important flag.
 // Text inside strings and nested functions is never treated as priority syntax.
 func stripCSSImportantDeclaration(raw string) (string, bool) {
