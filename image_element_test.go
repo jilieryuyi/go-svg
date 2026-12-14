@@ -548,3 +548,28 @@ func TestEmbeddedImageDecodeRejectsNilTemporaryPixelBudget(t *testing.T) {
 		t.Fatal("decodeEmbeddedSVGImage returned a release callback with nil budget")
 	}
 }
+
+func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
+	uri := embeddedPNG(t)
+	for _, tt := range []struct {
+		name string
+		uri  string
+	}{
+		{name: "unsupported MIME", uri: strings.Replace(uri, "data:image/png", "data:text/html", 1)},
+		{name: "mismatched MIME", uri: strings.Replace(uri, "data:image/png", "data:image/jpeg", 1)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGImage(tt.uri, budget)
+			if release != nil {
+				release()
+			}
+			if err == nil {
+				t.Fatalf("accepted MIME mismatch (image %v)", img)
+			}
+			if img != nil || budget.usedPixels != 0 {
+				t.Fatalf("image = %v, reserved pixels = %d after rejection", img, budget.usedPixels)
+			}
+		})
+	}
+}
