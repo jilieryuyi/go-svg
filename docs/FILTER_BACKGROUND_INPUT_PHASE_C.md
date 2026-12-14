@@ -417,3 +417,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_mask_content_combined_background_failure_retry_test.go`. The Mask child Filter consumes BackgroundAlpha through `feComposite`, then BackgroundImage through `feBlend`, before an injected unsupported primitive forces failure.
 - The test checks restoration of the caller's Background context, temporary pixel accounting, Mask and Filter recursion stacks, and reference stacks. It then removes only the injected fault and retries the same Mask/Filter graph and state, requiring successful visible output and clean resource accounting.
 - This extends the earlier single-channel Mask failure/retry test to the combined two-channel Filter graph. Source-level coverage only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 Mask-content combined Background inputs: temporary-pixel exhaustion and retry (2026-12-15)
+
+- Added `background_mask_content_combined_background_budget_retry_test.go`. The fixture uses a 2x2 target and a Mask child Filter that consumes BackgroundAlpha through `feComposite` and BackgroundImage through `feBlend`.
+- The temporary-pixel baseline leaves capacity for exactly the two full-destination surfaces allocated by Mask evaluation. The next temporary allocation, made while entering the Mask child's Filter, must fail with `ErrTemporaryPixelLimit`; the test checks the caller's Background context, pixel accounting, and Mask/Filter/reference stacks.
+- After restoring capacity, the same target, Mask, Filter graph, recursion maps, and budget are retried. The test requires successful visible output and zero outstanding temporary pixels. This is source-level coverage; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
