@@ -408,3 +408,52 @@ func TestContextualPatternTileIsMemoizedForActiveTarget(t *testing.T) {
 		t.Fatalf("budget after cache close = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestContextualPatternRenderFailureReleasesReservation(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "broken",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "-1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+	if tile := pattern.contextualTile(bounds, identity()); tile != nil {
+		t.Fatal("invalid child geometry unexpectedly produced a contextual tile")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed build leaked %d temporary pixels", budget.usedPixels)
+	}
+	if cache := budget.patternContexts; cache != nil && (len(cache.entries) != 0 || cache.pixels != 0) {
+		t.Fatalf("failed build polluted cache: entries=%d pixels=%d", len(cache.entries), cache.pixels)
+	}
+	budget.closePatternContextCache()
+}
+
+func TestContextualPatternBudgetExhaustionDoesNotCachePartialTile(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 8}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "over-budget",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "0.25", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+	if tile := pattern.contextualTile(bounds, identity()); tile != nil {
+		t.Fatal("contextual tile exceeding the temporary pixel budget was accepted")
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("budget after rejected allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if cache := budget.patternContexts; cache != nil && (len(cache.entries) != 0 || cache.pixels != 0) {
+		t.Fatalf("budget failure polluted cache: entries=%d pixels=%d", len(cache.entries), cache.pixels)
+	}
+	budget.usedPixels = 0
+	budget.closePatternContextCache()
+}
