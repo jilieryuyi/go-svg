@@ -96,6 +96,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
 	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" {
+			continue
+		}
+		// SVG filter primitives are empty elements except for the explicitly
+		// structured feMerge and feComponentTransfer containers.
+		if primitive.name != "feMerge" && primitive.name != "feComponentTransfer" && len(primitive.children) != 0 {
+			return fmt.Errorf("%w: filter primitive %s must not contain child elements", ErrUnsupportedElement, primitive.name)
+		}
 		switch primitive.name {
 		case "title", "desc", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
 			"feImage", "feTile", "feDisplacementMap", "feDropShadow", "feTurbulence",
