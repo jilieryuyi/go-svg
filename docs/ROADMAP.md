@@ -359,3 +359,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added regression coverage for a contextual cache containing a completed tile while a second key fails to build. It checks isolation of the existing entry, retry of the failed key, exact pixel/release accounting, and full cleanup on cache close. Execution remains pending Go 1.27.
+
+
+- Added a focused regression for the definition-level recursion guard when nested rendering changes target bounds. It verifies rejection without allocation, preservation of the outer guard marker, and successful retry after unwind. Execution remains pending Go 1.27.
