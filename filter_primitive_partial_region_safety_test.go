@@ -71,3 +71,49 @@ func TestSVGFilterPartialPrimitiveValidRenderAfterInvalidTransform(t *testing.T)
 		t.Fatalf("valid render pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingInverseMappedCorner(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+
+	// The affine inverse is finite, but mapping the right-hand input-region
+	// corners overflows. Reject before deriving omitted y/width/height.
+	extreme := matrix{a: 1e-308, d: 1}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(2, 1, 3, 2),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing inverse-mapped input corner to be rejected")
+	}
+	if err.Error() != "non-finite filter input subregion inverse transform" {
+		t.Fatalf("inverse-mapped corner error = %v, want non-finite inverse-transform error", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformedBounds(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "1e308", "width": "1e308",
+	}}
+
+	// Both explicit values are finite, but x+width overflows. y/height remain
+	// omitted so the partial-default path is exercised as well.
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, identity(), nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing transformed primitive bounds to be rejected")
+	}
+	if err.Error() != "non-finite SVG filter primitive region" {
+		t.Fatalf("transformed primitive bounds error = %v, want non-finite region error", err)
+	}
+}

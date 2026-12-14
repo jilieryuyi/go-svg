@@ -1398,3 +1398,12 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 1. Acquire a complete checkout or another genuine Go execution environment and run the new allocation-decision test plus all Filter cleanup regressions.
 2. Do not add more allocation-only tests until those tests have runtime results.
 3. Once runtime verification is available, continue implementing Filter built-in inputs with explicit coverage for paint servers and source/background semantics; do not silently substitute approximations.
+
+
+### Partial primitive-region overflow boundary coverage (2026-12-15)
+
+- Extended `filter_primitive_partial_region_safety_test.go` with two adversarial partial-default cases.
+- The first uses a finite affine matrix whose inverse is finite, but whose mapping of an input-region corner overflows; the resolver must reject the non-finite inverse-mapped corner before deriving omitted components.
+- The second supplies individually finite explicit x/width values whose sum overflows, while y/height remain omitted; transformed primitive bounds must be rejected before any float-to-integer conversion.
+- These are regression tests only. They do not claim a production fix or runtime pass.
+- Next: run the complete transformed-region and Filter cleanup test set from a full checkout, then run `go test ./...` and `go vet ./...`; compare representative rotated, skewed, and objectBoundingBox fixtures with an independent renderer.
