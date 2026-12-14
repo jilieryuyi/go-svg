@@ -12,7 +12,7 @@ This document is a test-coverage and review checklist for Phase 1 of `docs/ROADM
 | Pattern transforms | translation, both axes, rotation, non-uniform scale, affine matrix, shear, negative coordinates, half-open tile edges | Regression coverage present |
 | ViewBox mapping | viewBox transforms, preserveAspectRatio none/meet/slice, alignment positions, malformed values and overflow | Regression coverage present |
 | Viewport percentages | root and nested viewports, non-zero viewBox origins, transformed nested viewport, boundary and overflow values | Regression coverage present |
-| href inheritance | href/xlink precedence, whitespace fallback, attribute overrides, multilevel chains, descriptive-only children, cycles, invalid references and depth limits | Regression coverage present |
+| href inheritance | href/xlink precedence, whitespace fallback, attribute overrides (including multi-level `patternUnits` / `patternContentUnits` overrides), multilevel chains, descriptive-only children, cycles, invalid references and depth limits | Regression coverage present |
 | Paint composition | fill/stroke, opacity, nested Pattern, gradients in Pattern content | Regression coverage present |
 | Filter / Mask / ClipPath | individual combinations and a single target combining Pattern + Filter + alpha Mask + ClipPath | Regression coverage present |
 | Contextual tile cache | cache key isolation by bounds and affine transform, immutable reuse, render lifetime and close | Regression coverage present |
