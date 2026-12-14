@@ -140,3 +140,57 @@ func TestPatternViewportPercentageBoundaryValues(t *testing.T) {
 		})
 	}
 }
+
+
+func FuzzParsePatternCoordinateStrict(f *testing.F) {
+	for _, seed := range []struct {
+		raw, units string
+	}{
+		{"0", "userSpaceOnUse"},
+		{"-12.5px", "userSpaceOnUse"},
+		{"25%", "objectBoundingBox"},
+		{"1e308", "userSpaceOnUse"},
+		{"1e999", "userSpaceOnUse"},
+		{"1e", "userSpaceOnUse"},
+		{"2junk", "userSpaceOnUse"},
+		{"", "objectBoundingBox"},
+		{"100%", "userSpaceOnUse"},
+		{"NaN", "userSpaceOnUse"},
+	} {
+		f.Add(seed.raw, seed.units)
+	}
+
+	f.Fuzz(func(t *testing.T, raw, units string) {
+		// Keep the fuzz target focused on parser behavior rather than allowing
+		// arbitrarily large strings to dominate the test process.
+		if len(raw) > 4096 || len(units) > 64 {
+			t.Skip()
+		}
+		value, ok := parsePatternCoordinateStrict(raw, units)
+		if ok && (math.IsNaN(value) || math.IsInf(value, 0)) {
+			t.Fatalf("parser accepted non-finite value %v for raw=%q units=%q", value, raw, units)
+		}
+		if ok && units != "userSpaceOnUse" && units != "objectBoundingBox" {
+			t.Fatalf("parser accepted unknown coordinate units %q for raw=%q", units, raw)
+		}
+	})
+}
+
+func FuzzParsePatternCoordinateInViewportFinite(f *testing.F) {
+	f.Add("50%", "userSpaceOnUse", 10.0, 20.0, true)
+	f.Add("-25%", "userSpaceOnUse", -100.0, 400.0, false)
+	f.Add("1e308%", "userSpaceOnUse", 0.0, 20.0, true)
+	f.Add("12px", "userSpaceOnUse", 0.0, 100.0, false)
+	f.Add("NaN%", "userSpaceOnUse", 0.0, 10.0, true)
+
+	f.Fuzz(func(t *testing.T, raw, units string, origin, extent float64, positional bool) {
+		if len(raw) > 4096 || len(units) > 64 {
+			t.Skip()
+		}
+		value, ok := parsePatternCoordinateInViewport(raw, units, origin, extent, positional)
+		if ok && (math.IsNaN(value) || math.IsInf(value, 0)) {
+			t.Fatalf("viewport parser accepted non-finite result %v: raw=%q units=%q origin=%v extent=%v positional=%v",
+				value, raw, units, origin, extent, positional)
+		}
+	})
+}
