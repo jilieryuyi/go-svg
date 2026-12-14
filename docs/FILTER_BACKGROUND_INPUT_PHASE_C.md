@@ -195,3 +195,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Updated the filter input resolver to lazily materialize one `BackgroundAlpha` surface per `applySVGFilter` invocation and reuse it for subsequent primitive lookups. The allocation remains registered in the invocation's release list, so the derived surface is released with the other filter temporaries.
 - Added `background_alpha_filter_graph_test.go` with two sequential `feComposite` primitives that both consume `BackgroundAlpha`, checking that both stages observe the same half-alpha backdrop semantics.
 - The code and regression are committed but not runtime-verified. Focused tests must confirm the expected composited alpha and that no filter error path retains the cached allocation.
+
+
+### BackgroundAlpha cache budget and failure-lifecycle verification (2026-12-15)
+
+- Added `background_alpha_filter_budget_reuse_test.go`. It executes two sequential `feComposite` primitives that both read `BackgroundAlpha` under a deliberately tight temporary-pixel budget sized for two primitive outputs plus only one alpha snapshot. This distinguishes per-filter reuse from rematerializing alpha for every primitive.
+- The test also checks that all temporary reservations return to the pre-filter baseline after successful evaluation and checks the expected twice-masked alpha.
+- Existing generic filter failure/retry coverage verifies cleanup of primitive allocations and the filter recursion stack. BackgroundAlpha-specific budget-exhaustion after cache creation remains a separate follow-up if a deterministic primitive failure point can be introduced without coupling the test to implementation details.
+- The new budget-constrained test is committed but not runtime-verified.
