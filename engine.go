@@ -10,6 +10,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -649,6 +650,72 @@ func isCSSIdentByte(ch byte) bool {
 	return ch == '-' || ch == '_' || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch >= 0x80
 }
 
+// decodeCSSPropertyName decodes CSS escapes in a property identifier.
+// It intentionally handles identifier tokens only, not the full CSS tokenizer.
+func decodeCSSPropertyName(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return "", false }
+	var out strings.Builder
+	for i := 0; i < len(raw); {
+		ch := raw[i]
+		if ch == '\\\\' {
+			i++
+			if i >= len(raw) { return "", false }
+			if raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
+				return "", false
+			}
+			start := i
+			value := uint64(0)
+			digits := 0
+			for i < len(raw) && digits < 6 {
+				d := raw[i]
+				var n byte
+				switch {
+				case d >= '0' && d <= '9': n = d - '0'
+				case d >= 'a' && d <= 'f': n = d - 'a' + 10
+				case d >= 'A' && d <= 'F': n = d - 'A' + 10
+				default: break
+				}
+				if !((d >= '0' && d <= '9') || (d >= 'a' && d <= 'f') || (d >= 'A' && d <= 'F')) { break }
+				value = value*16 + uint64(n)
+				digits++
+				i++
+			}
+			if digits > 0 {
+				if i < len(raw) && isCSSSpace(raw[i]) { i++ }
+				if value == 0 || value > utf8.MaxRune || value >= 0xD800 && value <= 0xDFFF {
+					out.WriteRune(utf8.RuneError)
+				} else {
+					out.WriteRune(rune(value))
+				}
+			} else {
+				out.WriteByte(raw[start])
+				i++
+			}
+			continue
+		}
+		if ch <= 0x20 || ch == 0x7f || ch == ':' || ch == ';' || ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == '"' || ch == '\\'' {
+			return "", false
+		}
+		out.WriteByte(ch)
+		i++
+	}
+	decoded := out.String()
+	if decoded == "" { return "", false }
+	for i := 0; i < len(decoded); i++ {
+		ch := decoded[i]
+		if ch <= 0x20 || ch == 0x7f { return "", false }
+		if i == 0 && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') {
+			return "", false
+		}
+		if i > 0 && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9') {
+			return "", false
+		}
+	}
+	if strings.HasPrefix(decoded, "--") { return decoded, true }
+	return strings.ToLower(decoded), true
+}
+
 // cssDeclarations resolves duplicate inline declarations using CSS's
 // important priority first and source order second.
 func cssDeclarations(raw string) map[string]string {
@@ -658,8 +725,8 @@ func cssDeclarations(raw string) map[string]string {
 	for _, decl := range splitCSSDeclarations(raw) {
 		property, rawValue, ok := splitCSSPropertyValue(decl)
 		if !ok { continue }
-		key := strings.ToLower(strings.TrimSpace(property))
-		if key == "" { continue }
+		key, validProperty := decodeCSSPropertyName(property)
+		if !validProperty { continue }
 		value, isImportant := stripCSSImportantDeclaration(rawValue)
 		if important[key] && !isImportant { continue }
 		values[key] = value
