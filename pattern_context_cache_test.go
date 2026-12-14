@@ -904,3 +904,49 @@ func TestPatternContextCacheEntryLimitPreservesCompletedTiles(t *testing.T) {
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
 	}
 }
+
+
+func TestPatternContextCachePixelLimitPreservesCompletedTile(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "pixel-budget-complete"}
+	bounds := image.Rect(0, 0, maxPatternContextCachePixels, 1)
+	want := color.RGBA{R: 25, G: 100, B: 175, A: 255}
+
+	tile, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, want)
+		dst.SetRGBA(dst.Bounds().Max.X-1, 0, want)
+		return nil
+	})
+	if !ok || tile == nil {
+		t.Fatal("allocation at exact aggregate pixel limit rejected")
+	}
+	if cache.pixels != maxPatternContextCachePixels || budget.usedPixels != maxPatternContextCachePixels {
+		t.Fatalf("exact-limit accounting: cache=%d budget=%d", cache.pixels, budget.usedPixels)
+	}
+
+	extraKey := patternContextKey{definitionID: "pixel-budget-overflow"}
+	if extra, ok := cache.getOrBuild(extraKey, image.Rect(0, 0, 1, 1), budget, nil); ok || extra != nil {
+		t.Fatal("allocation beyond aggregate pixel limit accepted")
+	}
+
+	reused, ok := cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+		t.Fatal("completed tile unexpectedly rebuilt after pixel-budget rejection")
+		return nil
+	})
+	if !ok || reused != tile || reused.RGBAAt(0, 0) != want ||
+		reused.RGBAAt(bounds.Max.X-1, 0) != want {
+		t.Fatalf("pixel-budget rejection disturbed completed tile: tile=%p reused=%p ok=%v", tile, reused, ok)
+	}
+	if len(cache.entries) != 1 || cache.pixels != maxPatternContextCachePixels ||
+		budget.usedPixels != maxPatternContextCachePixels || len(cache.releases) != 1 {
+		t.Fatalf("rejected allocation changed ownership: entries=%d pixels=%d budget=%d releases=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("closing pixel-saturated cache leaked state: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+}
