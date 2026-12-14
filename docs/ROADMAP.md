@@ -40,6 +40,7 @@ Implemented in the current source and regression suite:
 - Added href-based `viewBox` inheritance and override rendering coverage: a derived Pattern without its own `viewBox` uses the base content mapping, while an explicit derived `viewBox` changes that mapping.
 - Added href-based `preserveAspectRatio` inheritance and override rendering coverage: inherited `xMidYMid meet` retains vertical letterboxing, while an explicit derived `none` stretches the content to the full tile viewport.
 - Added pixel-level href inheritance coverage for Pattern tile geometry and transforms: omitted derived `x`/`y`/`width`/`height` and `patternTransform` inherit from the base definition, while explicit derived `x` and `patternTransform` override the inherited values.
+- Hardened Pattern href resolution: a non-empty reference must resolve to a local Pattern definition; missing IDs, wrong element types, and external URIs fail closed instead of silently rendering the derived node as an unrelated Pattern. Added end-to-end transparent-output regressions for each invalid-reference class.
 - Added viewport-percentage boundary tests for negative and over-100% coordinates (which remain valid SVG values), large finite percentages, multiplication/addition overflow, invalid viewport extents, and wrong coordinate-unit modes.
 
 Remaining work:
