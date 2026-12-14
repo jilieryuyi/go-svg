@@ -456,3 +456,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened three Mask-content regressions: single-channel BackgroundAlpha failure, combined BackgroundAlpha + BackgroundImage failure, and temporary-pixel budget exhaustion while entering the Mask child's Filter.
 - Each failure now checks every pixel in the caller's destination remains transparent before the same graph is repaired/retried. This complements existing assertions for caller Background context restoration, temporary-surface accounting, and Mask/Filter/reference-stack cleanup.
 - The changes are committed directly to `main`. They remain source-level assertions until focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison are performed.
+
+
+### C3 nested feImage Background Filter failure atomicity (2026-12-15)
+
+- Strengthened the nested feImage failure-cleanup regressions for both BackgroundImage-only and combined BackgroundAlpha + BackgroundImage inputs.
+- When the nested Filter exhausts the temporary-surface budget, every pixel in the caller's destination must remain transparent. Existing assertions continue to verify reservation baselines, Background context restoration, Filter recursion cleanup, and feImage reference-stack cleanup before retrying the same graph.
+- Source-level checks committed directly to `main`; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
