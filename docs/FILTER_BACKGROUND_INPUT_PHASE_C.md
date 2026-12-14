@@ -325,3 +325,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add a paired SVG-level fixture with a nested SVG that owns an `enable-background:new` scope and an inner Filter reading BackgroundAlpha. A later Filter in the ancestor scope consumes both BackgroundAlpha and BackgroundImage.
 - Compare the nested-filtered case with a control where the inner Filter is absent. The ancestor result must change only because the nested SVG's completed output is published to the parent; the inner Filter's private backdrop must not replace or contaminate the ancestor snapshot.
 - Assert representative pixels inside and outside the nested viewport and verify the ancestor's two background inputs produce a stable combined result. Runtime execution remains an acceptance gate.
+
+
+### C3 next increment — Mask and ClipPath clone failures restore nested Background scopes for retry (2026-12-15)
+
+- Add focused render-node regressions for targets that combine `enable-background="new"` with Mask or ClipPath evaluation.
+- Force temporary-surface allocation failure after the target's cloned background scope is entered. Require the original ancestor Background context and pixel-budget baseline to be restored despite the error.
+- Retry the same target with an available budget and verify rendering succeeds and the ancestor scope remains active. This complements the existing successful-path clone restoration tests and nested Filter/feImage failure cleanup coverage. Runtime execution remains an acceptance gate.
