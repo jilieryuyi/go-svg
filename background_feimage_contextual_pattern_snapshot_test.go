@@ -12,7 +12,7 @@ func TestFeImageNestedSVGUsesContextualPatternContent(t *testing.T) {
 	<defs>
 		<pattern id="feimage-context-pattern" patternUnits="userSpaceOnUse"
 			patternContentUnits="objectBoundingBox" x="0" y="0" width="2" height="2">
-			<rect x="0" y="0" width="0.5" height="1" fill="red"/>
+			<rect x="0" y="0" width="0.25" height="1" fill="red"/>
 		</pattern>
 		<svg id="feimage-context-target" x="0" y="0" width="4" height="4"
 			viewBox="0 0 4 4" overflow="hidden">
