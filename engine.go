@@ -1912,18 +1912,6 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
-	// Only container elements establish SVG 1.1 background scopes. Resolve
-	// the computed value here, before ClipPath/Mask/Filter wrappers recurse,
-	// so those alternate rendering paths observe the same scope as ordinary
-	// child traversal.
-	if n.name == "g" || n.name == "svg" {
-		value, err := computedEnableBackground(n, budget.currentEnableBackground())
-		if err != nil {
-			return err
-		}
-		restoreBackground := budget.pushBackgroundScope(value)
-		defer restoreBackground()
-	}
 	raw,_:=styleProperty(n,"clip-path")
 	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
@@ -2173,6 +2161,18 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	// Enter scopes at the content boundary rather than the outer renderNode
+	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
+	// renderNode; placing the scope here ensures that clone enters exactly one
+	// frame instead of duplicating the target's scope.
+	if n.name == "g" || n.name == "svg" {
+		value, err := computedEnableBackground(n, budget.currentEnableBackground())
+		if err != nil {
+			return err
+		}
+		restoreBackground := budget.pushBackgroundScope(value)
+		defer restoreBackground()
+	}
 	viewportWidth, viewportHeight := 0.0, 0.0
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
 	if n.name == "svg" {
