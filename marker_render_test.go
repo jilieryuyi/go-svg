@@ -103,3 +103,24 @@ func TestMarkerStartOnClosedPathRendersBeforeFirstVertex(t *testing.T) {
 		t.Fatalf("closed-path marker-start pixel = %#v, want visible red marker before first vertex", got)
 	}
 }
+
+func TestMarkerMidOnClosedPathRendersAtClosingJoin(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M5 5 L9 5 L9 9 Z" fill="none" stroke="black" marker-mid="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 4)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("closed-path marker-mid pixel = %#v, want visible red marker at closing join", got)
+	}
+}
