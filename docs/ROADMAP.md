@@ -1834,3 +1834,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 transformed nested viewport / nested Filter follow-up: added `background_transformed_nested_svg_filter_test.go`. It exercises a nested `enable-background:new` scope under a translated SVG viewport, verifies the inner Filter reads the prior sibling's BackgroundAlpha, and verifies the completed nested contribution is visible to the ancestor exactly once. Source-level only; runtime Go tests, vet, and independent renderer comparison remain pending.
+
+
+- C3 transformed nested SVG dual-input publication: added `background_transformed_nested_svg_dual_inputs_test.go`. The nested Filter reads both BackgroundImage and BackgroundAlpha inside a translated new scope; an ancestor Filter then observes the completed nested contribution. Paired full-canvas renders assert no changes outside the transformed viewport. Source-level only; runtime Go tests, vet, and independent renderer comparison remain pending.
