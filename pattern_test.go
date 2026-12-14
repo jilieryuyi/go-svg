@@ -1694,3 +1694,32 @@ func TestUserSpacePatternTransformRotatesTileLattice(t *testing.T) {
 		}
 	}
 }
+
+func TestObjectBoundingBoxPatternTransformScalesTilePeriod(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="0.5" height="1" patternTransform="scale(2 1)">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Scaling the normalized pattern coordinate system doubles both the
+	// tile period and its content width in target-local coordinates.
+	for _, x := range []int{2, 3, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("scaled objectBoundingBox Pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{6, 7, 8, 9} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("scaled objectBoundingBox Pattern transparent half lost at x=%d: %#v", x, got)
+		}
+	}
+}
