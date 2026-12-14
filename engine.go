@@ -702,7 +702,13 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 				i++
 			}
 			if digits > 0 {
-				if i < len(raw) && isCSSSpace(raw[i]) { i++ }
+				if i < len(raw) && isCSSSpace(raw[i]) {
+					if raw[i] == '\r' && i+1 < len(raw) && raw[i+1] == '\n' {
+						i += 2 // CSS treats CRLF as one whitespace terminator.
+					} else {
+						i++
+					}
+				}
 				if value == 0 || value > utf8.MaxRune || value >= 0xD800 && value <= 0xDFFF {
 					out.WriteRune(utf8.RuneError)
 				} else {
