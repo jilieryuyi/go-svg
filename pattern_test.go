@@ -820,3 +820,69 @@ func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.
 		}
 	}
 }
+
+
+
+func TestPatternContextCacheFailedBuildRollsBackReservation(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "rollback"}
+	bounds := image.Rect(0, 0, 3, 2)
+
+	if _, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
+		dst.Set(0, 0, color.White)
+		return ErrTemporaryPixelLimit
+	}); ok {
+		t.Fatal("cache published a tile whose builder failed")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed build retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+	if cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("failed build left cache state: pixels=%d entries=%d releases=%d", cache.pixels, len(cache.entries), len(cache.releases))
+	}
+
+	tile, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
+		dst.Set(1, 1, color.White)
+		return nil
+	})
+	if !ok || tile == nil {
+		t.Fatal("cache could not retry the same key after a failed build")
+	}
+	if budget.usedPixels != 6 || cache.pixels != 6 {
+		t.Fatalf("successful retry accounting: budget=%d cache=%d, want 6", budget.usedPixels, cache.pixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
+
+func TestPatternContextCacheEnforcesEntryLimit(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	bounds := image.Rect(0, 0, 1, 1)
+	for i := 0; i < maxPatternContextCacheEntries; i++ {
+		key := patternContextKey{definitionID: strconv.Itoa(i)}
+		if _, ok := cache.getOrBuild(key, bounds, budget, nil); !ok {
+			t.Fatalf("cache rejected entry %d before reaching its limit", i)
+		}
+	}
+	if len(cache.entries) != maxPatternContextCacheEntries {
+		t.Fatalf("cache entries=%d, want %d", len(cache.entries), maxPatternContextCacheEntries)
+	}
+	overflowKey := patternContextKey{definitionID: "over-limit"}
+	if _, ok := cache.getOrBuild(overflowKey, bounds, budget, nil); ok {
+		t.Fatal("cache accepted an entry beyond its configured limit")
+	}
+	if len(cache.entries) != maxPatternContextCacheEntries {
+		t.Fatalf("overflow attempt changed entry count to %d", len(cache.entries))
+	}
+	if budget.usedPixels != maxPatternContextCacheEntries {
+		t.Fatalf("overflow attempt changed reservation count to %d", budget.usedPixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
