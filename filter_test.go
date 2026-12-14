@@ -2413,3 +2413,44 @@ func TestSVGFilterFailureReleasesNamedResultsAndSourceAlpha(t *testing.T) {
 		t.Fatalf("temporary pixel budget after failed filter = %d, want 0; named results and SourceAlpha must be released", budget.usedPixels)
 	}
 }
+
+func TestSVGFilterImageDataURIAllocationAndDrawFailuresRestoreBudget(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, tc := range []struct {
+		name string
+		initialUsed int64
+		preserveAspectRatio string
+		wantErr error
+	}{
+		{name: "output allocation", initialUsed: maxTemporarySurfacePixels - 11, wantErr: ErrTemporaryPixelLimit},
+		{name: "raster draw", preserveAspectRatio: "invalid"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+				{name: "feImage", attrs: map[string]string{"href": href, "preserveAspectRatio": tc.preserveAspectRatio}},
+			}}
+			node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+			budget := &temporarySurfaceBudget{usedPixels: tc.initialUsed}
+
+			err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+			if err == nil {
+				t.Fatal("expected feImage failure")
+			}
+			if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
+				t.Fatalf("filter error = %v, want %v", err, tc.wantErr)
+			}
+			if tc.wantErr == nil && !strings.Contains(err.Error(), "preserveAspectRatio") {
+				t.Fatalf("filter error = %v, want preserveAspectRatio error", err)
+			}
+			if budget.usedPixels != tc.initialUsed {
+				t.Fatalf("temporary pixel budget after failure = %d, want %d", budget.usedPixels, tc.initialUsed)
+			}
+		})
+	}
+}
