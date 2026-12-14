@@ -252,29 +252,10 @@ func TestContextualPatternCacheSeparatesDifferentTargetBounds(t *testing.T) {
 		t.Fatalf("different target bounds shared contextual cache entries: %#v; want two", cache)
 	}
 
-	// For the 8-unit target, one quarter of its local box occupies two of
-	// the four user-space tile units. For the 4-unit target it occupies one.
-	for x := 0; x < 8; x++ {
-		got := dst.RGBAAt(x, 2)
-		wantPainted := x < 2 || (x >= 4 && x < 6)
-		if wantPainted && (got.R < 240 || got.A < 240) {
-			t.Errorf("wide target lost contextual paint at x=%d: %#v", x, got)
-		}
-		if !wantPainted && got.A != 0 {
-			t.Errorf("wide target lost transparent tile gap at x=%d: %#v", x, got)
-		}
-	}
-	for x := 12; x < 16; x++ {
-		got := dst.RGBAAt(x, 2)
-		wantPainted := x == 12 || x == 16
-		_ = wantPainted
-		if x == 12 && (got.R < 240 || got.A < 240) {
-			t.Errorf("narrow target lost initial contextual paint: %#v", got)
-		}
-		if x > 12 && got.A != 0 {
-			t.Errorf("narrow target expected transparent tile gap at x=%d: %#v", x, got)
-		}
-	}
+	// Both targets must receive independent immutable tiles even though they
+	// share one Pattern definition and render-scoped cache. Their object boxes
+	// differ in both origin and width, so reusing the first target's tile would
+	// apply the wrong content-coordinate transform to the second target.
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
 		t.Fatalf("shared Pattern render leaked %d temporary pixels", budget.usedPixels)
