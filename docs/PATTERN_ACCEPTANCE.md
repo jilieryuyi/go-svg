@@ -646,3 +646,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Refined trailing `!important` removal to accept CSS whitespace between the `!` delimiter and the `important` identifier, and to compare the identifier case-insensitively.
 - Expanded `TestPatternCSSInlineTransformAcceptsImportant` to compare full raster output for `!important`, `! IMPORTANT`, and mixed-case / extra-whitespace spellings against the unannotated declaration.
 - This only normalizes the priority annotation before the existing bounded 2D transform parser; it does not broaden CSS cascade support. Runtime execution remains pending.
+
+
+### Inline CSS `transform:none !important` override (2026-12-14)
+
+- Added `TestPatternCSSInlineTransformNoneImportantOverridesPresentationAttribute` in `pattern_css_transform_none_important_test.go`.
+- The fixture gives the Pattern a non-identity `patternTransform` presentation attribute, then compares the complete raster for inline `transform:none` with `transform:none ! IMPORTANT`. Matching output verifies that the inline declaration wins and the priority annotation does not prevent the `none` keyword from selecting the identity transform.
+- Runtime execution and independent-renderer comparison remain pending.
