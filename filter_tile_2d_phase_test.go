@@ -13,7 +13,7 @@ func TestTileFilterSurfaceRepeatsTwoDimensionalPatternAcrossNegativeOrigin(t *te
 	src.SetRGBA(-1, 6, color.RGBA{G: 80, A: 255})
 
 	dst := image.NewRGBA(image.Rect(-1, 4, 5, 8))
-	tileFilterSurface(dst, src)
+	tileFilterSurface(dst, src, src.Bounds())
 
 	// The non-transparent source extent is 3x2, including its transparent
 	// holes. The destination starts one pixel before the tile's Y origin.
