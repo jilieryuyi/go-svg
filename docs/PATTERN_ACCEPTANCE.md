@@ -639,3 +639,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Updated Pattern inline-style transform handling to strip a trailing case-insensitive `!important` annotation before passing the value to the bounded CSS 2D transform parser. Cascade selection remains intentionally limited: the inline declaration overrides the SVG presentation attribute; this change does not implement stylesheet rules or a general CSS cascade.
 - Added `TestPatternCSSInlineTransformAcceptsImportant` in `pattern_css_transform_important_test.go`. It compares the complete raster from an inline transform with and without `!important`, while a conflicting `patternTransform` attribute verifies that the inline declaration remains the selected value.
 - The production fix and regression are committed directly to `main`. Runtime execution and independent-renderer comparison remain pending.
+
+
+### CSS declaration priority whitespace and casing (2026-12-14)
+
+- Refined trailing `!important` removal to accept CSS whitespace between the `!` delimiter and the `important` identifier, and to compare the identifier case-insensitively.
+- Expanded `TestPatternCSSInlineTransformAcceptsImportant` to compare full raster output for `!important`, `! IMPORTANT`, and mixed-case / extra-whitespace spellings against the unannotated declaration.
+- This only normalizes the priority annotation before the existing bounded 2D transform parser; it does not broaden CSS cascade support. Runtime execution remains pending.
