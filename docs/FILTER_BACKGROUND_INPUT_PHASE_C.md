@@ -748,3 +748,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The backdrop uses mixed `patternUnits="userSpaceOnUse"` and `patternContentUnits="objectBoundingBox"`, forcing target-specific contextual Pattern content rasterization.
 - A foreground Filter samples `BackgroundImage` while Mask and ClipPath constrain the output. The test compares filtered and unfiltered renders pixel-by-pixel, requiring all changes to remain inside the common Mask/ClipPath intersection.
 - Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 contextual Pattern inside nested feImage SVG (2026-12-15)
+
+- Added `background_feimage_contextual_pattern_snapshot_test.go`.
+- The test references a nested SVG through `feImage`; the nested SVG paints a target-specific Pattern with `patternUnits="userSpaceOnUse"` and `patternContentUnits="objectBoundingBox"`.
+- It checks that the contextual Pattern's repeated marks and transparent tile gaps are preserved after the nested SVG is rasterized and scaled into the feImage result.
+- Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
