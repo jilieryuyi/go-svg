@@ -231,3 +231,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternInvalidHrefDoesNotFallBackToXLinkHref`: when a non-empty unprefixed `href` points to a missing Pattern ID, a valid legacy `xlink:href` must not silently take over. The fixture asserts the entire output remains transparent, preserving deterministic unprefixed-reference precedence for invalid references as well as valid ones. The regression is committed on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternHrefMultiLevelInheritanceCombinesNearestAttributesAndBaseChildren`: a leaf Pattern inherits through an intermediate Pattern that overrides only tile width, while drawable children come from the base definition. Pixel assertions verify that the nearest explicit attribute and the deepest inherited content are both retained through a multi-level href chain. The regression is committed directly on `main`; local Go execution remains pending.
