@@ -233,3 +233,28 @@ func TestNestedBackgroundCaptureErrorRestoresScopeAndBudget(t *testing.T) {
 		t.Fatalf("outer backdrop mutated by failed nested render: %#v", got)
 	}
 }
+
+
+func TestNestedGroupFilterPublishesCompletedBackgroundDependentOutput(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="nested">
+			<feFlood flood-color="blue" result="paint"/>
+			<feBlend in="paint" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+		<filter id="observe">
+			<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red"/>
+		<g filter="url(#nested)">
+			<rect x="0" y="0" width="2" height="2" fill="white"/>
+		</g>
+		<rect x="0" y="0" width="2" height="2" fill="lime" filter="url(#observe)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 2, 2))
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pixel after nested group filter publication = %#v, want opaque black", got)
+	}
+}
