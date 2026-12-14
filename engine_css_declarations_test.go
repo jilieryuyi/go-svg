@@ -115,7 +115,7 @@ func TestCSSDeclarationsRespectEscapedSeparators(t *testing.T) {
 	if got["foo;bar"] != "value" {
 		t.Fatalf("escaped-semicolon property = %q, want value", got["foo;bar"])
 	}
-	if got["content"] != "left\;middle" {
+	if got["content"] != `left\;middle` {
 		t.Fatalf("content = %q, want escaped semicolon preserved", got["content"])
 	}
 	if got["f:ill"] != "red" {
