@@ -536,6 +536,25 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Exact premultiplied RGBA assertions check the transformed instance footprint and transparent pixels immediately outside it. The alpha value distinguishes one completed instance publication from accidental duplicate publication.
 - This extends the earlier opaque, untransformed `<use>` contribution fixture. It remains source-level evidence until focused/full Go execution and independent SVG 1.1 renderer comparison are completed.
 
+### C3 translucent Pattern tile backdrop publication (2026-12-15)
+
+- Added `background_pattern_translucent_contribution_snapshot_test.go` with `TestBackgroundCapturePublishesTranslucentPatternTilesOnce`.
+- The Pattern repeats a half-transparent mark in every other tile column. A later Filter consumes BackgroundAlpha and checks the premultiplied result inside each mark and transparent gaps between marks.
+- This complements the existing opaque Pattern backdrop fixture by covering tile transparency, repeated sampling, and alpha publication through the actual child-compositing boundary. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 use / Pattern contribution audit (2026-12-15)
+
+Current explicit renderer-boundary fixtures:
+- `background_filter_compositor_test.go`: opaque direct `<use>` instance and opaque Pattern paint contributions.
+- `background_use_transformed_instance_snapshot_test.go`: transformed `<use>` with a half-transparent referenced target; exact pixels distinguish single from duplicate backdrop publication.
+- `background_pattern_translucent_contribution_snapshot_test.go`: repeated translucent Pattern marks with transparent tile gaps; the following Filter reads the captured alpha.
+
+Coverage boundaries still open:
+- The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
+- A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside nested `new` / `accumulate` scopes is not yet covered by this C3 backdrop matrix.
+- Pattern contribution under a transformed target and a nested viewport that changes percentage tile geometry is covered by Pattern-specific rendering tests, but not yet combined with the C3 backdrop publication oracle.
+- These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
+
 ## C3 integration acceptance matrix (2026-12-15)
 
 This matrix records source-level fixture coverage, not runtime acceptance. A listed fixture is evidence that a regression scenario has been authored; it is not evidence that the test currently passes.
@@ -554,6 +573,7 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Failure/retry cleanup and destination/backdrop atomicity | Mask, Mask+ClipPath, nested feImage and multi-level feImage failure/retry fixtures listed in the C3 entries above | Source assertions present; runtime pending |
 | Transform, fractional pixel-center and nested viewport region boundaries | `background_composed_affine_nested_svg_fractional_region_boundary_test.go`, `background_region_rotated_sheared_pixel_center_boundary_test.go`, `background_rotated_nested_svg_fractional_region_integration_test.go`, `background_sheared_nested_svg_fractional_region_integration_test.go` | Fixtures present; runtime pending |
 | `<use>` and Pattern paint publication | `background_filter_compositor_test.go` (`TestBackgroundCaptureIncludesUseInstanceContribution`, `TestBackgroundCaptureIncludesPatternPaintContribution`), `background_use_transformed_instance_snapshot_test.go` (`TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce`) | Basic use/Pattern and transformed half-alpha use fixtures present; runtime pending |
+| Translucent Pattern tile publication | `background_pattern_translucent_contribution_snapshot_test.go` (`TestBackgroundCapturePublishesTranslucentPatternTilesOnce`) | Repeated half-alpha marks and transparent tile gaps covered; runtime pending |
 
 ### C3 exit criteria — not yet met
 
