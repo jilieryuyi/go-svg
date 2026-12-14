@@ -526,6 +526,9 @@ func splitCSSDeclarations(raw string) []string {
 				open := stack[len(stack)-1]
 				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
 					stack = stack[:len(stack)-1]
+				} else {
+					// Recover at the next semicolon after a mismatched closer.
+					stack = nil
 				}
 			}
 		case ';':
