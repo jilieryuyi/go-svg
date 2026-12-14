@@ -1048,3 +1048,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add end-to-end coverage for an empty named-result input followed by a partial primitive region, ensuring omitted components do not expand to the preceding current result.
 3. Review empty-region behavior for `feMerge`, `feTile`, and two-input primitives, including one empty input paired with one non-empty input.
 4. Run the focused filter suite, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Keep CI infrastructure failures separate from code-validation results.
+
+
+### feMerge input-subregion union validation (2026-12-15)
+
+- Added focused unit coverage for `feMerge` input-region union across multiple named results, including an empty named input paired with a non-empty input.
+- Covered the `feMergeNode` default input behavior: an omitted `in` references the current previous-primitive result and contributes its declared subregion to the union.
+- Added an end-to-end render fixture with two disjoint named `feFlood` results merged without explicit primitive-region attributes. Pixel assertions verify both islands survive and pixels outside the union remain transparent.
+- No source-code change was required in this increment; the existing region resolver already handles the tested `feMerge` semantics. Tests are committed but have not been executed in a local Go runtime.
+
+#### Next focused increment
+
+1. Add end-to-end transparent-but-non-empty result chains: produce a fully transparent result with a declared non-empty primitive region, reference it by name in a later primitive, and verify region metadata is retained independently of alpha bounds.
+2. Cover an empty named result followed by partially explicit primitive attributes, confirming omitted region components remain empty rather than falling back to the prior current result.
+3. Exercise `feTile` with empty and transparent named inputs and verify its special filter-region output defaults remain distinct from the input tile's source subregion.
+4. Review named-result replacement when the same `result` name is declared more than once; ensure subsequent references resolve to the most recent surface and its matching subregion.
+5. Run the focused filter tests, `go test ./...`, and `go vet ./...` when a checkout-capable Go environment is available. Continue to treat GitHub Actions infrastructure failures as non-blocking, without claiming tests passed when not executed.
