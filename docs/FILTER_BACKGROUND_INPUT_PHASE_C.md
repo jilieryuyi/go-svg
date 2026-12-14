@@ -254,3 +254,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The fixture checks that the named result remains constrained to its producing primitive's subregion: the interior is composited over the half-alpha backdrop, while samples outside the subregion preserve the backdrop unchanged.
 - Added an evidence-oriented SVG 1.1 acceptance matrix to `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; it distinguishes source-level fixtures from executed validation and independent-renderer parity.
 - Runtime execution and reference-renderer comparison remain pending.
+
+
+### Fractional region pixel-center edge semantics (2026-12-15)
+
+- Added `background_region_pixel_center_boundary_test.go` for a fractional user-space region whose left and right boundaries pass exactly through pixel centers.
+- The test codifies the current half-open region rule: left/top edges are inclusive and right/bottom edges are exclusive. It also checks a row immediately outside the region.
+- This is source-level boundary evidence only; exact parity with an independent renderer and runtime execution remain open.
