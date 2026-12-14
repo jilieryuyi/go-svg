@@ -369,3 +369,12 @@ func TestDrawSVGImageAppliesElementOpacityDuringCompositing(t *testing.T) {
 	}
 }
 
+func TestDrawSVGImageRejectsNaNOpacity(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	n := &svgNode{attrs: map[string]string{
+		"href": embeddedPNG(t), "width": "2", "height": "2",
+	}}
+	if err := drawSVGImage(dst, n, identity(), math.NaN(), &temporarySurfaceBudget{}); err == nil {
+		t.Fatal("drawSVGImage accepted NaN opacity")
+	}
+}
