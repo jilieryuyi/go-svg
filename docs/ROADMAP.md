@@ -1636,3 +1636,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 composed affine Nested SVG integration: added `background_composed_affine_nested_svg_integration_test.go`. It combines a nested viewport, rotation+shear+translation, explicit background region, and `BackgroundImage` filter; probes an interior point and points outside the region but inside the viewport. Runtime execution and reference-renderer comparison remain pending.
 - Next C3 work: cover equivalent composed-affine `BackgroundAlpha` behavior and nested filter snapshot stability, then execute focused background/filter/viewport tests and the full Go validation suite.
+
+
+- C3 composed-affine Nested SVG alpha integration: added `background_composed_affine_nested_svg_alpha_integration_test.go`, paired with the BackgroundImage integration fixture. It checks that BackgroundAlpha is visible only within the transformed explicit region. Runtime verification remains pending.
