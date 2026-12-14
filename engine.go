@@ -281,9 +281,10 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	}
 }
 
-// ensureBackgroundSurface lazily creates the destination-sized accumulation
-// surface owned by the current valid new scope. Explicit regions are applied
-// when seeding and publishing pixels, using the scope's mapped device bounds.
+// ensureBackgroundSurface lazily creates the destination-sized canvas
+// owned by the nearest new scope. Filter-input availability is independent of
+// canvas ownership: an unavailable new scope still owns its child-paint buffer.
+// Explicit regions are applied when seeding and publishing pixels.
 func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle) error {
 	if b == nil {
 		return nil
