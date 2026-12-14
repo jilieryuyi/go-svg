@@ -694,3 +694,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Corrected Pattern template reference selection to distinguish attribute absence from an empty value. The SVG 2 `href` attribute is now authoritative whenever present; legacy `xlink:href` is consulted only when the unprefixed attribute is absent.
 - Expanded `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` with empty and whitespace-only `href` values, each paired with a valid legacy target. This closes the empty-value fallback hole in addition to missing, wrong-type, and external-reference cases.
 - Regression-authored and source-reviewed; runtime Go tests and independent-renderer validation remain outstanding.
+
+
+### Pattern XLink fallback compatibility boundary (2026-12-15)
+
+- Reconciled the pre-existing whitespace-fallback regression with SVG 2 URL-reference processing: legacy `xlink:href` is processed only when the unprefixed `href` attribute does not exist, not when its present value trims to an empty string.
+- Updated `pattern_href_whitespace_fallback_test.go` to assert that a present whitespace-only `href` suppresses XLink fallback, and added `TestPatternUsesXLinkHrefWhenHrefAttributeIsAbsent` to preserve legacy-only compatibility.
+- The new test expectations are specification-traced against SVG 2 Linking §16.1.7. Runtime execution remains outstanding.
