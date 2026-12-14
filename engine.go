@@ -2382,7 +2382,45 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
 		budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
 	}()
-	for _,child:=range n.children {if err:=renderNode(dst,child,childStyle,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}}
+	for _, child := range n.children {
+		if err := renderNodeWithBackgroundCapture(dst, child, childStyle, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// renderNodeWithBackgroundCapture establishes the child-compositing boundary
+// used by active, regionless enable-background:new scopes. A child is rendered
+// offscreen and published to both the visible destination and the nearest
+// background owner only after successful completion. Region-bearing scopes
+// remain deferred until their user-to-device clipping is implemented.
+func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+	var owner *backgroundContext
+	if budget != nil {
+		for frame := budget.background; frame != nil; frame = frame.parent {
+			if frame.mode == enableBackgroundNew && frame.available {
+				owner = frame
+				break
+			}
+		}
+	}
+	if owner == nil || owner.hasRegion {
+		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+	}
+	if err := budget.ensureBackgroundSurface(dst.Bounds()); err != nil {
+		return err
+	}
+	layer, release, err := budget.allocate(dst.Bounds())
+	if err != nil {
+		return err
+	}
+	defer release()
+	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		return err
+	}
+	compositeSurfaceOver(dst, layer, 1)
+	budget.accumulateBackgroundSurface(layer, 1)
 	return nil
 }
 
@@ -2486,7 +2524,13 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var releaseRoot func()
 	var allocErr error
 	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};defer releaseRoot();target=rootLayer }
-	for _,child:=range root.children {if err:=renderNode(target,child,base,m,gradients,patterns,ids,useStack,make(map[string]bool),budget);err!=nil{return 0,0,err}}
-	if rootLayer!=nil { compositeOpacity(dst,rootLayer,math.Max(0,math.Min(1,rootOpacity))) }
+	for _, child := range root.children {
+		if err := renderNodeWithBackgroundCapture(target, child, base, m, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
+			return 0, 0, err
+		}
+	}
+	if rootLayer != nil {
+		compositeOpacity(dst, rootLayer, math.Max(0, math.Min(1, rootOpacity)))
+	}
 	return vw,vh,nil
 }
