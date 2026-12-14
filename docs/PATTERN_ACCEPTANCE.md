@@ -899,3 +899,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Preserved `objectBoundingBox` region behavior.
 - Added `filter_user_space_region_percentage_test.go` for non-zero viewBox transform, viewport-relative default region, and objectBoundingBox regression coverage.
 - This is adjacent SVG filter correctness work and does not change the Pattern feature matrix. Runtime and independent-renderer verification remain pending.
+
+
+#### Filter primitive percentage coordinate follow-up (2026-12-15)
+
+- Corrected explicit `primitiveUnits="userSpaceOnUse"` percentages to use active viewport width/height extents, without adding target bounds minima to x/y. `objectBoundingBox` behavior remains target-relative.
+- Added `filter_primitive_user_space_percentage_test.go` with non-zero viewBox transform and objectBoundingBox regression cases.
+- Primitive subregion default propagation is not yet implemented: it requires tracking the subregions of referenced inputs and the Filter Effects §9.4 special cases. This work remains open and is not included as completed Pattern coverage.
+- Go runtime tests and independent renderer comparison remain pending.
