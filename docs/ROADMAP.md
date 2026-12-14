@@ -1532,3 +1532,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added docs/FILTER_BACKGROUND_INPUT_PHASE_C.md with the planned compositing-boundary architecture, backdrop ownership invariants, prior-sibling capture, isolated compositing integration, filter input exposure, budget accounting, and pixel-level acceptance matrix. Phase C implementation has not started; Phase B Go regression execution remains an outstanding validation gate.
 
 - Phase C1: audited direct raster writes and isolated compositing paths; added a shared `compositeSurfaceOver` helper for completed foreground surfaces and routed group-opacity compositing through it. Added focused helper tests. Backdrop capture and Background filter inputs remain unimplemented.
+
+- Phase C2 foundation: added lazy budgeted ownership of transparent surfaces for valid `new` scopes, release on scope unwind, ancestor sharing for `accumulate`, and a helper for compositing completed contributions into the nearest active owner. Ownership and cleanup tests added. Renderer traversal wiring and region-to-device clipping remain outstanding.
