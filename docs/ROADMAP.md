@@ -517,3 +517,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestMarkerGeometryUsesMultiLevelHrefDerivedPattern` in `pattern_marker_href_inheritance_test.go` to cover a two-edge Pattern href chain, inherited base children, and a nearer tile-width override when the paint server is used inside marker geometry. Execution remains pending.
+
+
+- Added `TestPatternOpacityComposesWithMarkerOpacity` in `pattern_marker_opacity_test.go` to check multiplicative alpha composition when a Pattern-painted marker child is additionally composited through marker-level opacity. Execution remains pending.
