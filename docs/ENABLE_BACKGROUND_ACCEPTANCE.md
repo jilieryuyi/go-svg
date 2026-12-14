@@ -177,9 +177,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_active_scope_selection_test.go` with `TestActiveBackgroundFrameUsesNearestNewScope` and `TestUnavailableNearestBackgroundScopeDoesNotFallThrough`. The tests also pin that an intervening `accumulate` frame shares the outer new scope and that an available nested new scope takes precedence.
 - This follows SVG 1.1 §15.6: select the nearest ancestor whose computed `enable-background` value is `new`; incomplete or zero-sized region parameters disable background processing. Source committed; Go execution and independent-renderer comparison remain pending.
 
-### Nested seeding crosses an unavailable intermediate scope (2026-12-15)
+### Nested seeding uses the nearest ancestor new canvas (2026-12-15)
 
-- Corrected the distinction between filter-input lookup and paint accumulation. An unavailable nearest `new` scope makes BackgroundImage/BackgroundAlpha resolve to transparent black, but its children are painted as if that scope used `accumulate`; therefore an available outer backdrop remains the destination for their rendered contribution.
-- Updated `seedCurrentBackgroundScope` to inherit from the nearest available outer `new` buffer when an enabled inner `new` scope is nested beneath an unavailable intermediate scope.
-- Updated `background_nested_disabled_ancestor_seed_test.go` to verify that an opaque outer pixel seeds the inner scope across the unavailable intermediate scope, with temporary-pixel reservation released afterward.
-- This behavior follows SVG 1.1 §15.6's separate rules for BackgroundImage/BackgroundAlpha availability and the `accumulate` behavior when a `new` region is incomplete or has zero width/height. Source-level only; Go execution and independent-renderer comparison remain pending.
+- Kept filter input availability separate from canvas ownership: the nearest unavailable `new` scope still disables BackgroundImage/BackgroundAlpha reads, but remains the nearest new canvas for its own child painting.
+- A nested valid `new` scope seeds from the nearest ancestor `new` canvas, even if that ancestor does not expose a filter input. This preserves the nested buffer chain instead of skipping a scope based on filter availability.
+- Updated `background_nested_disabled_ancestor_seed_test.go` to assert that the nested canvas copies the nearest ancestor new buffer and releases its temporary-pixel reservation.
+- Added capture coverage distinguishing direct children captured into the invalid scope canvas from the completed invalid group contribution composited into its parent canvas. The explicit zero-width region clips the invalid scope's own background canvas while visible destination rendering remains intact.
+- Go execution and independent-renderer comparison remain pending.
