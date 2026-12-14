@@ -39,9 +39,36 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 		if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 		return angle
 	}
-	v,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"deg")),64)
-	if err!=nil || !finiteMatrixValue(v) {return 0}
-	return v
+	return parseMarkerAngle(value)
+}
+
+// parseMarkerAngle parses an SVG angle. Unitless values and deg values are
+// degrees; grad, rad, and turn are converted to degrees for marker placement.
+func parseMarkerAngle(raw string) float64 {
+	value := strings.TrimSpace(raw)
+	lower := strings.ToLower(value)
+	unit := ""
+	for _, candidate := range []string{"deg", "grad", "rad", "turn"} {
+		if strings.HasSuffix(lower, candidate) {
+			unit = candidate
+			value = strings.TrimSpace(value[:len(value)-len(candidate)])
+			break
+		}
+	}
+	v, err := strconv.ParseFloat(value, 64)
+	if err != nil || !finiteMatrixValue(v) {
+		return 0
+	}
+	switch unit {
+	case "grad":
+		return v * 0.9
+	case "rad":
+		return v * 180 / math.Pi
+	case "turn":
+		return v * 360
+	default:
+		return v
+	}
 }
 
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
