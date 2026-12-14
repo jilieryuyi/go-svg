@@ -642,7 +642,7 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 }
 
 func isCSSSpace(ch byte) bool {
-	return ch == ' ' || ch == '\\t' || ch == '\\n' || ch == '\\r' || ch == '\\f'
+	return ch == ' ' || ch == 9 || ch == 10 || ch == 12 || ch == 13
 }
 
 func isCSSIdentByte(ch byte) bool {
