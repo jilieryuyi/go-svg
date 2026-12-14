@@ -1606,3 +1606,33 @@ func TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform(t *tes
 		t.Fatalf("nested transformed viewport context leaked into root sampling: %#v", got)
 	}
 }
+
+func TestObjectBoundingBoxPatternTransformMovesTileInTargetCoordinates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="0.5" height="1" patternTransform="translate(0.25 0)">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The target's local bounding box is eight pixels wide. The normalized
+	// translation moves the first half-width tile from x=2 to x=4; its
+	// quarter-width content then occupies two pixels in each four-pixel period.
+	for _, x := range []int{4, 5, 8, 9} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed objectBoundingBox Pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("objectBoundingBox Pattern transform lost expected transparent gap at x=%d: %#v", x, got)
+		}
+	}
+}
