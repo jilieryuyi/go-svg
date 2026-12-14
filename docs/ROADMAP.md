@@ -1678,3 +1678,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested feImage BackgroundImage failure cleanup: added `background_nested_feimage_background_image_failure_cleanup_test.go`. The test exhausts the temporary-surface budget after a nested filter reads the caller's BackgroundImage, then verifies all reservations and reference stacks are restored and the same filter can be retried. Source committed; Go runtime execution remains pending.
+
+
+- C3 nested feImage combined background-input failure recovery: added `background_nested_feimage_combined_background_inputs_failure_cleanup_test.go`. The nested filter consumes BackgroundAlpha and BackgroundImage in consecutive primitives, then hits temporary-surface exhaustion; retry without the deliberate failing primitive verifies budget, active backdrop scope, and both reference stacks are restored. Source committed; runtime execution remains pending.
