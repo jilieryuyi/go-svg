@@ -183,7 +183,13 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			return nil, fmt.Errorf("path data must begin with moveto command")
 		}
 		if op=='Z' {
-			if current!=nil&&len(current.points)>0 {current.closed=true;x,y=startX,startY;current=nil}
+			if current!=nil&&len(current.points)>0 {
+				current.closed=true
+				closePoint:=pathPoint{startX,startY}
+				if len(current.vertices)==0 || current.vertices[len(current.vertices)-1]!=closePoint {current.vertices=append(current.vertices,closePoint)}
+				x,y=startX,startY
+				current=nil
+			}
 			lastWasC,lastWasQ=false,false
 			command=0
 			continue
