@@ -164,3 +164,31 @@ func TestUseReferenceDepthRejectsOneOverLimit(t *testing.T) {
 		t.Fatalf("Render() one over reference-depth limit error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+func TestUseAllowsSiblingInstancesOfSameReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs><rect id="tile" width="3" height="3" fill="red"/></defs>
+		<use href="#tile" x="1"/>
+		<use href="#tile" x="8"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, point := range [][2]int{{2, 1}, {9, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("sibling use pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 1}, {11, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent between/outside instances", point, got)
+		}
+	}
+}
