@@ -753,3 +753,36 @@ func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testin
 		}
 	}
 }
+
+
+func TestPatternContextCacheSeparatesViewportDimensionsAndOrigins(t *testing.T) {
+	bounds := floatBounds{minX: 1, minY: 2, maxX: 11, maxY: 12, valid: true}
+	target := identity()
+	budget := &temporarySurfaceBudget{viewportWidth: 100, viewportHeight: 80}
+	keyRoot, ok := newPatternContextKey("shared-pattern", bounds, target, budget, 4, 4)
+	if !ok { t.Fatal("root pattern context key was rejected") }
+
+	budget.viewportWidth, budget.viewportHeight = 40, 20
+	budget.viewportOriginX, budget.viewportOriginY = 7, -3
+	keyNested, ok := newPatternContextKey("shared-pattern", bounds, target, budget, 4, 4)
+	if !ok { t.Fatal("nested pattern context key was rejected") }
+	if keyRoot == keyNested {
+		t.Fatal("pattern context cache key did not include nested viewport dimensions and origin")
+	}
+
+	cache := &patternContextCache{}
+	rootTile, ok := cache.getOrBuild(keyRoot, image.Rect(0, 0, 4, 4), budget, nil)
+	if !ok { t.Fatal("could not allocate root contextual tile") }
+	nestedTile, ok := cache.getOrBuild(keyNested, image.Rect(0, 0, 4, 4), budget, nil)
+	if !ok { t.Fatal("could not allocate nested contextual tile") }
+	if rootTile == nestedTile {
+		t.Fatal("different viewport contexts unexpectedly reused the same tile")
+	}
+	if len(cache.entries) != 2 {
+		t.Fatalf("cache contains %d entries, want 2", len(cache.entries))
+	}
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("contextual tile reservations after close = %d, want 0", budget.usedPixels)
+	}
+}
