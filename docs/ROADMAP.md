@@ -994,3 +994,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 
 - Corrected `feTile` to repeat the referenced primitive's recorded subregion rather than infer a tile from non-transparent pixel bounds. The source subregion is passed explicitly, clipped to the source surface, and transparent pixels within that rectangle remain part of the repeated tile. Added an end-to-end regression where a small explicitly bounded `feFlood` is tiled across the complete default `feTile` region.
 - Specification basis: Filter Effects §9.4 and §9.20 define `feTile` as repeating the referenced primitive subregion to fill its own primitive subregion; the input tile's subregion, not its non-transparent pixel extent, determines tile dimensions and origin.
+
+- Added a focused `feTile` surface test with a non-zero-origin, non-transparent-pattern source subregion. It verifies tile phase/origin and confirms transparent pixels inside the referenced subregion are preserved rather than trimmed away.
