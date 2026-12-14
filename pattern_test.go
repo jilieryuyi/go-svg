@@ -1555,3 +1555,54 @@ func TestPatternSkewedContentRespectsNestedSVGViewportClip(t *testing.T) {
 		t.Fatalf("nested skewed Pattern did not paint its viewport at (9,2): %#v", got)
 	}
 }
+
+
+func TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="20" viewBox="0 0 56 20">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="12" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(2 1) scale(1.5 1)">
+			<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12" overflow="hidden">
+				<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+			</svg>
+		</g>
+		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 56, Height: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The nested viewBox remains 12x12 for percentage resolution even though
+	// its parent later scales the nested viewport to 18x12 device pixels.
+	// Its local marks at x=23 and x=29 are therefore transformed to x=36.5
+	// and x=45.5, rather than being recomputed from the transformed width.
+	for _, x := range []int{37, 46} {
+		got := img.RGBAAt(x, 6)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("nested transformed viewport Pattern mark missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{41, 44} {
+		if got := img.RGBAAt(x, 6); got.A != 0 {
+			t.Fatalf("nested viewport tile gap unexpectedly painted at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{31, 50} {
+		if got := img.RGBAAt(x, 6); got.A != 0 {
+			t.Fatalf("Pattern escaped transformed nested viewport at x=%d: %#v", x, got)
+		}
+	}
+
+	// Sampling the same root-defined Pattern after leaving the transformed
+	// nested SVG must restore the root viewport's 40x12 percentage basis.
+	if got := img.RGBAAt(10, 5); got.R < 240 || got.A < 240 {
+		t.Fatalf("root viewport Pattern context was not restored: %#v", got)
+	}
+	if got := img.RGBAAt(20, 5); got.A != 0 {
+		t.Fatalf("nested transformed viewport context leaked into root sampling: %#v", got)
+	}
+}
