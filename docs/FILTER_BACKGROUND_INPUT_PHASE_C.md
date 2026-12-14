@@ -180,3 +180,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_alpha_snapshot_lifecycle_test.go` to materialize the same frame's alpha input twice, with the first temporary surface released before the second evaluation. It checks byte-for-byte stable alpha content, source backdrop immutability, and budget returning to zero after each release.
 - Both regressions are committed but not runtime-verified. Their exact pixel expectations and lifecycle assertions require focused Go test execution.
 - Remaining C3 work: verify repeated nested Filter graph evaluation (not only repeated alpha-input materialization), add rotation/shear interactions, then run focused and full validation plus normative SVG 1.1 comparison.
+
+
+### Rotated and sheared background-region filter regressions (2026-12-15)
+
+- Added `background_rotated_sheared_region_test.go` with end-to-end filter fixtures for a 90-degree affine rotation and a shear transform.
+- The rotation fixture checks that `BackgroundImage` is visible only within the transformed explicit region. The shear fixture additionally checks a pixel inside the region's axis-aligned bounding box but outside its actual parallelogram, ensuring inverse mapping—not only bounding-box clipping—controls access.
+- The regressions are committed but not runtime-verified. Confirm exact raster sample expectations with focused Go tests before treating them as passing.
+- Remaining C3 work: exercise repeated BackgroundAlpha references within one filter graph and confirm temporary input reuse/cleanup; then complete broader transform combinations, full validation, and normative comparison.
