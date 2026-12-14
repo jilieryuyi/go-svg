@@ -346,3 +346,49 @@ func TestSVGFilterFillPaintPreservesTargetClipAndMask(t *testing.T) {
 	if inside.R < 200 || inside.A < 200 { t.Fatalf("clipped and masked FillPaint sample = %#v, want visible red", inside) }
 	if outside.A != 0 { t.Fatalf("FillPaint escaped target clip/mask boundary: %#v", outside) }
 }
+
+
+func TestSVGFilterPaintInputRepeatedReferencesReuseCachedSurface(t *testing.T) {
+	cases := []struct {
+		name string
+		paint string
+		target *svgNode
+		want func(color.RGBA) bool
+	}{
+		{
+			name: "FillPaint",
+			paint: "FillPaint",
+			target: &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"2", "height":"2", "fill":"red", "stroke":"none"}},
+			want: func(got color.RGBA) bool { return got.R > 240 && got.A > 240 },
+		},
+		{
+			name: "StrokePaint",
+			paint: "StrokePaint",
+			target: &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"2", "height":"2", "fill":"none", "stroke":"blue", "stroke-width":"2"}},
+			want: func(got color.RGBA) bool { return got.B > 240 && got.A > 240 },
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"filterUnits":"userSpaceOnUse", "x":"0", "y":"0", "width":"2", "height":"2"},
+				children: []*svgNode{{name:"feBlend", attrs:map[string]string{"in":tc.paint, "in2":tc.paint, "mode":"normal"}}},
+			}
+			ids := map[string]*svgNode{"paint":filter}
+			dst := image.NewRGBA(image.Rect(0,0,2,2))
+			baseline := maxTemporarySurfacePixels - 8
+			budget := &temporarySurfaceBudget{usedPixels:baseline, filterStack:make(map[string]bool)}
+			err := applySVGFilter(dst, tc.target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
+			if err != nil {
+				t.Fatalf("repeated %s references should share one paint surface: %v", tc.paint, err)
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("temporary pixel budget after repeated %s references = %d, want restored baseline %d", tc.paint, budget.usedPixels, baseline)
+			}
+			if got := dst.RGBAAt(0,0); !tc.want(got) {
+				t.Fatalf("repeated %s output pixel = %#v, unexpected paint result", tc.paint, got)
+			}
+		})
+	}
+}
