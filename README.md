@@ -42,12 +42,12 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 ## Development direction
 
-1. Validate remaining SVG path grammar and arc-flattening edge cases with bounded deterministic parser fuzzing.
-2. Expand clip-path conformance fixtures, including transformed and boundary cases.
-3. Expand mask conformance, nested composition, and bounded intermediate-surface coverage.
-4. Expand the bounded filter pipeline with `feFlood`, `feBlend`, `feComposite`, filter regions, and named intermediate results.
-5. Improve text layout and deterministic glyph-outline rendering.
-6. Expand fuzz targets, golden-image fixtures, and benchmarks.
+The staged implementation plan, current phase status, CI release gates, and
+acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md).
+The immediate feature phase is completing Pattern paint-server coordinate
+systems, `viewBox` mapping, and local `href` inheritance. New feature work
+must wait until GitHub Actions can execute the full `go test ./...` and
+`go vet ./...` checks successfully.
 
 ## SVG markers
 
