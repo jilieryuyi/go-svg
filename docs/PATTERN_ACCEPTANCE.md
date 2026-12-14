@@ -740,3 +740,10 @@ Current status: source and regression inventory are available remotely; local Go
 - `resolvePatternDefinition` now checks those conditions before attempting to resolve the selected href. If a fully specified Pattern has drawable local content, its optional invalid/external href is not processed and does not disable its own paint content. This does not permit fallback from a present unprefixed `href` to `xlink:href`.
 - Added `TestSelfContainedPatternDoesNotRequireHrefResolution` with missing-local, wrong-element-type, and external references, all nine template attributes, and a local red rectangle.
 - Status: source-reviewed and regression-authored; not runtime-verified. Keep local Go checks and independent-renderer validation pending.
+
+
+### Multi-level template resolution boundary cases (2026-12-15)
+
+- `TestPatternHrefMultiLevelAttributeResolutionPreservesLeafContent` checks independent nearest-definition lookup for `x`, `y`, `width`, `height`, `patternUnits`, and `patternContentUnits` across three levels. The leaf's drawable child remains authoritative instead of cloning base content.
+- `TestPatternInvalidOptionalHrefKeepsOwnContentWhenAttributesAreMissing` checks that a missing local template target does not invalidate local drawable content, and that an unspecified attribute remains absent so the normal initial value applies.
+- These are source-reviewed regression cases, not yet runtime-verified. SVG 2 §14.1.1 defines the independent attribute and shadow-content rules; §14.3.1 defines the Pattern template attribute list.
