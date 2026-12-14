@@ -1474,3 +1474,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added `feTile` coverage consuming StrokePaint, checking a painted stroke sample and a transparent sample outside the stroke.
 - These are regression fixtures only. They are committed but have not been executed in this environment; pixel expectations must be confirmed by running the focused tests from a complete Go checkout.
 - Remaining before BackgroundImage/BackgroundAlpha: cover FillPaint through feTile and StrokePaint through feComposite; add ClipPath/Mask interaction and repeated-reference/cache behavior; inspect and correct any fixture failures before claiming the paint-input acceptance gate is complete.
+
+- Completed the remaining input/consumer cross-checks in fixtures: StrokePaint is consumed as `feComposite in2`, FillPaint is consumed by `feTile`, and target clip-path plus alpha mask constraints are exercised while materializing FillPaint. These tests are committed but remain unexecuted; verify pixel expectations before marking this acceptance item complete.
