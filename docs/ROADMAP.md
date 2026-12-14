@@ -1724,6 +1724,8 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 alternating nested scope publication: added `background_new_accumulate_new_snapshot_test.go`. An inner `new` scope sits inside an opacity-isolated `accumulate` group inside an outer `new` scope; paired renders check that the inner Filter's completed output reaches a later ancestor Filter through both background inputs, while outside-viewport control pixels remain unchanged. Runtime execution and independent-renderer comparison remain pending.
 
+- C3 effected accumulate-group publication: added `background_accumulate_group_mask_clip_snapshot_test.go`. A group with `enable-background="accumulate"` applies intersecting user-space Mask and ClipPath coverage plus group opacity; the following sibling reads BackgroundAlpha and checks both the effected intersection and independently excluded areas. Runtime execution and independent-renderer parity remain pending.
+
 - C3 Mask / ClipPath failure cleanup: added `enable_background_mask_clip_failure_retry_scope_test.go`. Both effects are exercised on a target with a cloned `enable-background:new` scope; forced temporary-surface allocation failure checks ancestor scope and budget restoration, followed by retry with capacity restored. Source committed; Go execution remains pending.
 
 - C3 chained effect failure cleanup: added `filter_mask_clip_failure_unwind_retry_test.go`. A nested Filter error is raised after ClipPath and alpha Mask layers are acquired; the regression checks Background context, temporary pixel reservations, and all three recursion maps, then repairs the Filter and retries. Go execution remains pending.
