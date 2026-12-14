@@ -5,8 +5,8 @@ import (
 	"encoding/base64"
 	"image"
 	"image/color"
-	"math"
 	"image/png"
+	"math"
 	"strings"
 	"testing"
 )
@@ -311,5 +311,20 @@ func TestBilinearImageColorHandlesEmptyBoundsAndNaN(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	if got := bilinearImageColor(src, math.NaN(), 0); got != (color.RGBA{}) {
 		t.Fatalf("NaN sample = %#v, want transparent", got)
+	}
+}
+
+
+func TestBilinearImageColorInterpolatesFourPixelNeighborhood(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(-3, 11, -1, 13))
+	src.SetNRGBA(-3, 11, color.NRGBA{R: 0, G: 40, B: 80, A: 255})
+	src.SetNRGBA(-2, 11, color.NRGBA{R: 80, G: 80, B: 80, A: 255})
+	src.SetNRGBA(-3, 12, color.NRGBA{R: 160, G: 120, B: 80, A: 255})
+	src.SetNRGBA(-2, 12, color.NRGBA{R: 240, G: 160, B: 80, A: 255})
+
+	got := color.NRGBAModel.Convert(bilinearImageColor(src, 0.5, 0.5)).(color.NRGBA)
+	want := color.NRGBA{R: 120, G: 100, B: 80, A: 255}
+	if got != want {
+		t.Fatalf("center interpolation = %#v, want %#v", got, want)
 	}
 }
