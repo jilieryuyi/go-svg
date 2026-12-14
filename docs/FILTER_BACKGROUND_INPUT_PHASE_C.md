@@ -423,3 +423,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_mask_content_combined_background_budget_retry_test.go`. The fixture uses a 2x2 target and a Mask child Filter that consumes BackgroundAlpha through `feComposite` and BackgroundImage through `feBlend`.
 - The temporary-pixel baseline leaves capacity for exactly the two full-destination surfaces allocated by Mask evaluation. The next temporary allocation, made while entering the Mask child's Filter, must fail with `ErrTemporaryPixelLimit`; the test checks the caller's Background context, pixel accounting, and Mask/Filter/reference stacks.
 - After restoring capacity, the same target, Mask, Filter graph, recursion maps, and budget are retried. The test requires successful visible output and zero outstanding temporary pixels. This is source-level coverage; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 combined Filter + Mask + ClipPath failure/retry scope cleanup (2026-12-15)
+
+- Added `background_combined_filter_mask_clip_failure_retry_test.go`. A target is wrapped by both a user-space ClipPath and an alpha Mask; its Filter consumes BackgroundAlpha through `feComposite`, then BackgroundImage through `feBlend`, before an injected unsupported primitive interrupts rendering.
+- The failure assertions cover the original Background context, temporary-surface pixel accounting, Mask and Filter recursion stacks, and use/ClipPath reference stacks. The test removes only the injected failure and retries the same target and effect graph, requiring visible output and complete cleanup.
+- This adds a nested effect-stack failure/retry case complementing the existing successful Mask+ClipPath spatial-intersection test. Source-level coverage only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
