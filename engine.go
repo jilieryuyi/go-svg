@@ -133,6 +133,33 @@ type backgroundContext struct {
 	available bool
 }
 
+// pushBackgroundScope records a container's computed SVG 1.1 background
+// policy. It deliberately allocates no pixels; the later accumulation
+// boundary owns surface creation. The returned closure restores the exact
+// previous scope and is safe to defer on every traversal exit path.
+func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
+	if b == nil {
+		return func() {}
+	}
+	previous := b.background
+	frame := &backgroundContext{
+		parent: previous,
+		mode: value.mode,
+		region: value.region,
+		hasRegion: value.hasRegion,
+	}
+	if value.mode == enableBackgroundNew {
+		frame.available = value.enabled()
+	} else if previous != nil {
+		frame.available = previous.available
+		frame.surface = previous.surface
+	}
+	b.background = frame
+	return func() {
+		b.background = previous
+	}
+}
+
 type svgNode struct {
 	name string
 	attrs map[string]string
