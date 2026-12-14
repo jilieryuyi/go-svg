@@ -858,3 +858,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `pattern_transformed_nested_viewport_percent_render_test.go` with `TestPatternPercentagesResolveBeforeAncestorViewportTransform`.
 - The fixture combines non-zero nested viewBox origin, percentage x/y/width/height, user-space Pattern content, and ancestor translation plus non-uniform-free scale. Exact pixel assertions check the repeated tile origins and content gaps after the viewport transform; full edge scans verify clipping remains in transformed device bounds.
 - Regression authored and source-reviewed; runtime execution and independent-renderer comparison remain pending.
+
+
+#### Skewed nested viewport percentage rendering (2026-12-15)
+
+- Added `pattern_skewed_nested_viewport_percent_render_test.go` with `TestPatternPercentagesRenderInsideSkewedNestedViewport`.
+- The fixture combines non-zero nested viewBox origin, percentage Pattern tile geometry, user-space content, and an ancestor `skewX(15)` transform. It checks repeated mark interiors, tile gaps, and pixels outside the transformed viewport parallelogram.
+- Regression authored and documented; execution and reference-renderer parity remain pending.
