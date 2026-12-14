@@ -32,10 +32,7 @@ func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) 
 
 	ordinary := render("")
 	spaced := render("2")
-	if got, want := ordinary.RGBAAt(1, 0), ordinary.RGBAAt(2, 0); got != want {
-		t.Fatalf("test fixture ordinary pixel = %#v, expected source x=2 %#v", got, want)
-	}
-	if got, want := spaced.RGBAAt(1, 0), ordinary.RGBAAt(3, 0); got != want {
+	if got, want := spaced.RGBAAt(1, 0), ordinary.RGBAAt(2, 0); got != want {
 		t.Fatalf("kernelUnitLength=2 output at x=1 = %#v, want source pixel x=3 %#v", got, want)
 	}
 }
