@@ -520,3 +520,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestInvalidNestedPatternReferenceDoesNotAffectIndependentPattern`.
 - The fixture places a Pattern with a missing local template target beside an independent valid Pattern. It verifies that the invalid reference paints transparently while the valid sibling Pattern remains usable for multiple targets.
 - This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+### Duplicate Pattern ID recovery behavior (2026-12-14)
+
+- Added `TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences`.
+- Duplicate IDs are invalid SVG; this test documents the renderer's deterministic recovery behavior rather than asserting a standards-conforming duplicate-ID interpretation.
+- The last document-order Pattern with a duplicated ID must be selected consistently by both the global ID index (used by `href`) and the Pattern definition registry (used for direct paint-server lookup). Direct and templated references are both checked.
+- The regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
