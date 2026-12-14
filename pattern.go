@@ -440,9 +440,11 @@ func hasPatternContentChildren(children []*svgNode) bool {
 }
 
 // resolvePatternDefinition follows local href references with a strict depth
-// bound. Attributes inherit from the referenced pattern when absent on the
-// referencing node; child content inherits only when the referencing pattern
-// has no children of its own. A cyclic or over-deep chain is rejected.
+// bound. Missing template attributes inherit independently from the nearest
+// valid definition; child content inherits only when the referencing Pattern
+// has no non-descriptive children. An invalid, cyclic, or over-deep optional
+// reference stops inheritance without discarding the current Pattern's own
+// attributes or drawable content.
 var patternTemplateAttributeNames = []string{
 	"x", "y", "width", "height", "viewBox", "preserveAspectRatio",
 	"patternTransform", "patternUnits", "patternContentUnits",
