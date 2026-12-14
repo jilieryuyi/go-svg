@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"errors"
 	"image"
 	"image/color"
 	"strings"
@@ -58,8 +57,5 @@ func TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfac
 	}
 	if got, want := parentSurface.RGBAAt(0, 0), (color.RGBA{B: 90, A: 255}); got != want {
 		t.Fatalf("nested render error mutated parent Background surface: got %#v want %#v", got, want)
-	}
-	if !errors.Is(err, err) {
-		t.Fatal("unreachable error identity guard")
 	}
 }
