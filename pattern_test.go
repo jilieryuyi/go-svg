@@ -1874,3 +1874,45 @@ func TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary(t *testing.T)
 		}
 	}
 }
+
+func TestUserSpacePatternExactTileBoundariesAreHalfOpen(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0.5" y="0.5" width="4" height="4">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Pixel centers at 0.5, 2.5, and 4.5 land exactly on the
+	// Pattern origin, content end, and next tile origin respectively.
+	// The content interval is half-open: [0,2) in each tile axis.
+	cases := []struct {
+		point image.Point
+		paint bool
+	}{
+		{image.Pt(0, 0), true},
+		{image.Pt(1, 1), true},
+		{image.Pt(2, 0), false},
+		{image.Pt(0, 2), false},
+		{image.Pt(4, 0), true},
+		{image.Pt(0, 4), true},
+		{image.Pt(6, 0), false},
+		{image.Pt(4, 2), false},
+	}
+	for _, tc := range cases {
+		got := img.RGBAAt(tc.point.X, tc.point.Y)
+		if tc.paint {
+			if got.R < 240 || got.A < 240 {
+				t.Fatalf("Pattern boundary should be painted at (%d,%d): %#v", tc.point.X, tc.point.Y, got)
+			}
+		} else if got.A != 0 {
+			t.Fatalf("Pattern boundary should be transparent at (%d,%d): %#v", tc.point.X, tc.point.Y, got)
+		}
+	}
+}
