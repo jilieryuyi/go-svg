@@ -289,3 +289,60 @@ func TestSVGFilterTileConsumesStrokePaintInput(t *testing.T) {
 		t.Fatalf("feTile StrokePaint unexpectedly included pixels outside the stroke: %#v", got)
 	}
 }
+
+
+func TestSVGFilterCompositeConsumesStrokePaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feComposite in="SourceGraphic" in2="StrokePaint" operator="in"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="blue" stroke="red" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	stroke := img.RGBAAt(5, 2)
+	fill := img.RGBAAt(5, 5)
+	if stroke.R < 240 || stroke.A < 240 { t.Fatalf("feComposite StrokePaint edge = %#v, want opaque red", stroke) }
+	if fill.A != 0 { t.Fatalf("feComposite with StrokePaint should remove fill-only pixels, got %#v", fill) }
+}
+
+func TestSVGFilterTileConsumesFillPaintInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+			<feTile in="FillPaint"/>
+		</filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="green" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.G < 100 || got.A < 240 {
+		t.Fatalf("feTile FillPaint interior = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(5, 2); got.A != 0 {
+		t.Fatalf("feTile FillPaint unexpectedly included stroke pixels: %#v", got)
+	}
+}
+
+func TestSVGFilterFillPaintPreservesTargetClipAndMask(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<clipPath id="clip"><rect x="3" y="3" width="3" height="4"/></clipPath>
+			<mask id="mask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+				<rect x="3" y="3" width="3" height="4" fill="white"/>
+			</mask>
+			<filter id="paint"><feOffset in="FillPaint" dx="1"/></filter>
+		</defs>
+		<rect x="2" y="3" width="8" height="4" fill="red" filter="url(#paint)"
+			clip-path="url(#clip)" mask="url(#mask)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	inside := img.RGBAAt(4, 4)
+	outside := img.RGBAAt(8, 4)
+	if inside.R < 200 || inside.A < 200 { t.Fatalf("clipped and masked FillPaint sample = %#v, want visible red", inside) }
+	if outside.A != 0 { t.Fatalf("FillPaint escaped target clip/mask boundary: %#v", outside) }
+}
