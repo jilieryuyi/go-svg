@@ -208,3 +208,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added an integration regression combining a mixed-coordinate/contextual Pattern, an offset filter, an objectBoundingBox ClipPath, and a userSpaceOnUse alpha Mask on the same target.
 - The test asserts the expected visible intersection and transparent pixels outside it, extending the existing separate composition checks to the combined pipeline.
 - Test execution remains pending the repository-required Go 1.27 toolchain; this is coverage added, not a claim of a passing run.
+
+
+### Contextual Pattern isolation across target bounds (2026-12-14)
+
+- Added a same-definition/two-target regression: one user-space Pattern with objectBoundingBox content paints two differently sized target rectangles.
+- Pixel assertions verify the content occupies 25% of each target independently, catching accidental reuse of a contextual tile built for another target's bounds.
+- Test execution remains pending Go 1.27; this records coverage, not a passing test run.
