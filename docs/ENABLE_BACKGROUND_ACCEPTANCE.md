@@ -224,3 +224,9 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Pixels within the nested scopes must reflect the deepest Filter after publication through both accumulate boundaries; pixels outside the nested region are unchanged controls.
 - This is source-level coverage only. Execute the focused and full Go test suites and compare with an independent SVG 1.1 renderer before accepting the expected painter-order behavior.
 | Named BackgroundAlpha result through `feMerge` | `background_feMerge_named_alpha_result_order_test.go` | A BackgroundAlpha-masked SourceGraphic is stored as a named result, then merged with BackgroundImage in both node orders. Assertions check approximately equal accumulated coverage while requiring the topmost named result or backdrop image to dominate its corresponding color channel. Runtime execution pending. |
+
+### `feMerge` named BackgroundAlpha result and primitive subregion (2026-12-15)
+
+- Corrected `background_feMerge_named_alpha_result_order_test.go` so `feComposite` uses SourceGraphic as `in` and BackgroundAlpha as `in2`; with operator `in`, this retains the source color while masking it by backdrop alpha. The reverse input order would produce an alpha-only black result and invalidate the intended color-order assertion.
+- Added `background_feMerge_named_alpha_subregion_test.go` with `TestFeMergeNamedBackgroundAlphaResultRespectsPrimitiveSubregion`. The named alpha-masked source is merged over BackgroundImage only within an explicit user-space `feMerge` subregion; sampled pixels outside that region must preserve the red backdrop.
+- These assertions are source-level only; execute focused/full Go tests and compare with an independent SVG 1.1 renderer before accepting pixel expectations.
