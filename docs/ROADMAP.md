@@ -885,9 +885,10 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 
 #### Next focused increment
 
-1. Review mask region percentage semantics against SVG 2 maskUnits rules, including whether the current viewport or target bounds provide the percentage base for `maskUnits="userSpaceOnUse"`.
-2. Add a non-zero-origin parent viewBox regression for marker percentage refX/refY if existing marker coverage does not already exercise it.
-3. Run the corrected Pattern and adjacent viewport percentage tests in a checkout-capable Go environment; then run `go test ./...` and `go vet ./...`.
+1. Add the nested non-zero-viewBox mask percentage fixture and confirm the active viewport's viewBox extents are used without adding its minimum coordinates.
+2. Audit filter region percentage/default handling: current source uses viewport extents for explicit userSpaceOnUse percentages but adds viewport origins and retains target-bounds defaults; verify these against Filter Effects before changing them.
+3. Add a non-zero-origin parent viewBox regression for marker percentage refX/refY if existing marker coverage does not already exercise it.
+4. Run the corrected Pattern and adjacent viewport percentage tests in a checkout-capable Go environment; then run `go test ./...` and `go vet ./...`.
 4. Keep Pattern Phase 1 open until runtime and independent-renderer evidence is recorded.
 
 
@@ -895,7 +896,7 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 
 - SVG 2 viewport-unit rules and the mask region coordinate model show that userSpaceOnUse mask x/width percentages use the active viewport's viewBox width, while y/height percentages use its viewBox height. They must not be derived from the painted target's object bounds.
 - Corrected the mask region calculation in `engine.go`; its default `-10%/-10%/120%/120%` region is now also based on the active viewport when `maskUnits="userSpaceOnUse"`.
-- Added `mask_user_space_percentage_region_test.go` to cover explicit viewport-relative percentages and default-region sizing against a target smaller than the viewport.
+- Added `mask_user_space_percentage_region_test.go` to cover explicit viewport-relative percentages, nested non-zero-viewBox extents, and default-region sizing against a target smaller than the viewport.
 - The mask change is authored and documented; Go execution and independent renderer comparison remain pending.
 
 #### Next focused increment
