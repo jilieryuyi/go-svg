@@ -205,15 +205,17 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 // repeats the pre-rasterized tile. objectBoundingBox patterns use the target
 // geometry bounds supplied by the shared paint pipeline.
 func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
+	return p.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
+}
+
+func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
 	if p == nil || p.tile == nil || p.width <= 0 || p.height <= 0 {
 		return nil
 	}
 	base := m
 	if p.units == "objectBoundingBox" {
-		if bounds.Dx() <= 0 || bounds.Dy() <= 0 {
-			return nil
-		}
-		base = m.mul(matrix{a: float64(bounds.Dx()), d: float64(bounds.Dy()), e: float64(bounds.Min.X), f: float64(bounds.Min.Y)})
+		if !bounds.usable() { return nil }
+		base = m.mul(matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY})
 	} else if p.units != "userSpaceOnUse" {
 		return nil
 	}
@@ -386,11 +388,11 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 
 type patternSVGPaint struct{ pattern *svgPattern }
 
-func (p patternSVGPaint) colorAt(x, y float64, bounds image.Rectangle, transform matrix) color.Color {
+func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform matrix) color.Color {
 	if p.pattern == nil {
 		return nil
 	}
-	return p.pattern.sample(x, y, bounds, transform)
+	return p.pattern.sampleWithBounds(x, y, bounds, transform)
 }
 
 // buildPatterns indexes pattern definitions once, in document order. Tile
