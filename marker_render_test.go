@@ -104,7 +104,7 @@ func TestMarkerStartOnClosedPathRendersBeforeFirstVertex(t *testing.T) {
 	}
 }
 
-func TestMarkerMidOnClosedPathRendersAtClosingJoin(t *testing.T) {
+func TestMarkerMidOnClosedPathSkipsFirstAndLastVertices(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
 		<defs>
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
@@ -120,8 +120,8 @@ func TestMarkerMidOnClosedPathRendersAtClosingJoin(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	got := color.NRGBAModel.Convert(img.At(7, 4)).(color.NRGBA)
-	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
-		t.Fatalf("closed-path marker-mid pixel = %#v, want visible red marker at closing join", got)
+	if got.R > 50 && got.G < 50 && got.B < 50 && got.A > 100 {
+		t.Fatalf("closed-path marker-mid unexpectedly painted at the coincident first/last vertex: %#v", got)
 	}
 }
 
@@ -156,5 +156,26 @@ func TestMarkersStartAndEndOnlyAtPathDataExtremes(t *testing.T) {
 	}
 	if !isRed(20, 3) {
 		t.Fatal("marker-end missing at the final subpath's last vertex")
+	}
+}
+
+func TestPolygonMarkerEndUsesClosingVertex(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<polygon points="5,5 9,5 9,9" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("polygon marker-end pixel = %#v, want visible red marker at the closing first vertex", got)
 	}
 }
