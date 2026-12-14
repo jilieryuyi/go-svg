@@ -710,7 +710,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Referenced paint
-		// servers are resolved by buildPatterns before this shared tile is drawn.
+		// servers are resolved by buildPatterns before this tile is drawn.
 		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
 			if release != nil { release() }
 			return nil, nil
