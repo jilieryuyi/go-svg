@@ -542,3 +542,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternPaintServerCanBeUsedForStroke`.
 - Verifies that a Pattern paint server is sampled for SVG stroke paint, not only fill paint. The fixture checks repeated painted stripes, transparent tile gaps, and pixels outside the stroked path.
 - This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
+
+### Pattern stroke dash and opacity composition (2026-12-14)
+
+- Added `TestPatternStrokeComposesWithDashArrayAndOpacity`.
+- Verifies that a Pattern-backed stroke retains its paint while applying `stroke-dasharray` gaps and `stroke-opacity`. The fixture checks painted dash segments at approximately half alpha and transparent dash gaps.
+- This regression is committed but has not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
