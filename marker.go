@@ -65,8 +65,14 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 			if len(points)==0 {continue}
 			indices:=[]int{}
 			switch spec.position {
-			case 0: indices=append(indices,0)
-			case 2: indices=append(indices,len(points)-1)
+			case 0:
+				// marker-start belongs to the first vertex of the entire shape,
+				// not the first vertex of every subpath.
+				if pi==0 { indices=append(indices,0) }
+			case 2:
+				// marker-end belongs to the final vertex of the entire shape,
+				// not the final vertex of every subpath.
+				if pi==len(paths)-1 { indices=append(indices,len(points)-1) }
 			default:
 				for i:=1;i<len(points)-1;i++ { indices=append(indices,i) }
 				if pi<len(closed) && closed[pi] && len(points)>2 { indices=append(indices,0) }
