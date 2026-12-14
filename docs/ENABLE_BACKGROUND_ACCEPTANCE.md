@@ -176,3 +176,9 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Updated `activeBackgroundFrame` so the nearest `enable-background="new"` scope is authoritative even when its region is incomplete, zero-sized, or otherwise unavailable. In that case BackgroundImage and BackgroundAlpha resolve to transparent black rather than exposing an outer scope's pixels.
 - Added `background_active_scope_selection_test.go` with `TestActiveBackgroundFrameUsesNearestNewScope` and `TestUnavailableNearestBackgroundScopeDoesNotFallThrough`. The tests also pin that an intervening `accumulate` frame shares the outer new scope and that an available nested new scope takes precedence.
 - This follows SVG 1.1 §15.6: select the nearest ancestor whose computed `enable-background` value is `new`; incomplete or zero-sized region parameters disable background processing. Source committed; Go execution and independent-renderer comparison remain pending.
+
+### Nested seeding respects a disabled nearest ancestor (2026-12-15)
+
+- Fixed `seedCurrentBackgroundScope` to stop ancestor lookup at the nearest `enable-background="new"` frame, regardless of availability. If that nearest ancestor has a disabled/incomplete region, an inner enabled scope starts from transparent black rather than importing pixels from a more distant outer scope.
+- Added `background_nested_disabled_ancestor_seed_test.go` with `TestNestedBackgroundSeedDoesNotFallThroughDisabledAncestor`. It constructs an opaque outer backdrop, an unavailable intermediate `new` scope, and an enabled inner `new` scope, then verifies that the inner seeded surface remains transparent and its temporary-pixel reservation is released.
+- This complements `activeBackgroundFrame` lookup: both filter input selection and nested scope initialization now enforce the same nearest-scope boundary. Source-level only; Go execution and independent-renderer comparison remain pending.
