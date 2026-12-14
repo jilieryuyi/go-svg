@@ -75,6 +75,25 @@ Tile construction is constrained to 512 pixels per dimension, 64 supported patte
 The remaining mixed-coordinate implementation cannot be achieved by changing the shared tile's single content transform: `patternContentUnits=objectBoundingBox` depends on each painted target's geometric bounding box, while the current tile is rasterized once before target geometry is known. The next architecture step is a bounded, target-contextual pattern-content rendering path (or an equivalent cached representation keyed by target bounds and transform). It must preserve the existing shared-tile fast path for matching coordinate modes, apply the target-bounds transform only to pattern content (not tile placement), clip content to the tile viewport, and account every contextual surface in the shared temporary-pixel budget. Add tests for two differently sized targets sharing one pattern before enabling the mixed mode.
 
 
+### Target-contextual Pattern rendering contract
+
+The target-contextual path must be prepared per painted geometry, not during the document-wide `buildPatterns` pass. The current paint callback receives an integer `image.Rectangle`; that rectangle is suitable for raster iteration but is not a standards-accurate object bounding box because `localBounds` floors minima and ceils maxima. Before enabling mixed coordinate modes, introduce a finite floating-point geometric-bounds value and carry it separately from raster bounds through fill and stroke paint resolution.
+
+For a target with local geometric bounds \((x_0,y_0,w,h)\), `patternContentUnits="objectBoundingBox"` maps content coordinates through the target-local box transform \(T(x_0,y_0)S(w,h)\). The complete target CTM then maps this content into device space. Tile placement remains governed independently by `patternUnits`, `x/y/width/height`, and `patternTransform`; do not apply the target box transform to tile placement. A pattern `viewBox` takes precedence and bypasses this content-units mapping.
+
+Implementation sequence:
+
+1. Add a finite `floatBounds` representation to the paint sampling contract while retaining integer rectangles only for clipping and raster iteration.
+2. Compute exact local geometry bounds for rect, ellipse, polygon, polyline, and path fills; ensure stroke paint uses the SVG geometry bounds rather than expanded stroke outline bounds.
+3. Preserve a shared immutable pattern definition (resolved href attributes and children) separately from any raster tile.
+4. Add a per-target content preparation path that composes target-local bounds, target CTM, tile-content mapping, and pattern viewBox precedence in a documented order.
+5. Allocate and release contextual tile surfaces through `temporarySurfaceBudget`; reject degenerate, non-finite, oversized, or over-budget targets before rasterization.
+6. Cache only when the cache key includes the resolved definition, exact geometric bounds, relevant transform, viewport basis, and output scale. Otherwise render per target and avoid stale cross-target reuse.
+7. Add pixel tests using fractional non-square bounds, two differently sized targets sharing one definition, nested transforms, rotation/shear, and both mixed coordinate-mode directions. Keep mixed modes disabled until these tests pass.
+
+This is a deliberate prerequisite rather than a cosmetic refactor: deriving objectBoundingBox from integer raster bounds would create scale- and translation-dependent errors for fractional geometry.
+
+
 `feTurbulence` uses deterministic, independently seeded gradient-noise generators for all four RGBA channels, with bounded octave accumulation for the SVG `turbulence` and `fractalNoise` modes. Generated RGB values are premultiplied by the independently generated alpha channel before entering the renderer's RGBA surfaces. The implementation validates frequency, seed, octave count, and stitch mode inputs.
 
 
