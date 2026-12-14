@@ -1,5 +1,7 @@
 package svg2image
 
+import "image"
+
 import (
 	"fmt"
 	"image"
@@ -2191,5 +2193,29 @@ func TestPatternInheritsPaintFromDefinitionAncestorsNotPaintTarget(t *testing.T)
 				t.Fatalf("transparent tile gap was unexpectedly painted: %#v", gap)
 			}
 		})
+	}
+}
+
+
+func TestPatternDefinitionUnderDisplayNoneAncestorRemainsReferenceable(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<g display="none">
+			<defs>
+				<pattern id="hidden" patternUnits="userSpaceOnUse" width="2" height="2">
+					<rect width="2" height="2" fill="green"/>
+				</pattern>
+			</defs>
+		</g>
+		<rect width="4" height="4" fill="url(#hidden)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	for _, point := range []image.Point{{X: 0, Y: 0}, {X: 3, Y: 3}} {
+		got := img.RGBAAt(point.X, point.Y)
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Fatalf("Pattern definition under display:none ancestor must remain referenceable at %v; got %#v", point, got)
+		}
 	}
 }
