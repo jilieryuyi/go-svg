@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 func renderPatternTransformComposition(t *testing.T, transformAttr string) *image.RGBA {
 	t.Helper()
