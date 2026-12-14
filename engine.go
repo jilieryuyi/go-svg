@@ -461,11 +461,14 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			n:=&svgNode{name:t.Name.Local,attrs:make(map[string]string,len(t.Attr))}
 			for _, a := range t.Attr {
 				key := a.Name.Local
-				// encoding/xml resolves a prefixed attribute's Space to its
-				// namespace URI. Preserve XLink href separately from SVG 2 href
-				// so the latter remains authoritative when both are present.
 				if a.Name.Space == "http://www.w3.org/1999/xlink" && a.Name.Local == "href" {
+					// XLink href is the one legacy namespaced attribute that
+					// participates in SVG reference fallback.
 					key = "xlink:href"
+				} else if a.Name.Space != "" {
+					// Do not let attributes from unrelated namespaces alias
+					// unqualified SVG attributes with the same local name.
+					key = "{" + a.Name.Space + "}" + a.Name.Local
 				}
 				n.attrs[key] = strings.TrimSpace(a.Value)
 			}
