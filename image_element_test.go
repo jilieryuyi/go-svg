@@ -7,6 +7,8 @@ import (
 	"hash/crc32"
 	"image"
 	"image/color"
+	"image/gif"
+	"image/jpeg"
 	"image/png"
 	"math"
 	"strings"
@@ -630,6 +632,53 @@ func TestEmbeddedImageDecodeRejectsMIMEFormatMismatchBeforeReservation(t *testin
 			}
 			if budget.usedPixels != 0 {
 				t.Fatalf("temporary pixel budget = %d after MIME mismatch, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+func TestEmbeddedImageDecodeAcceptsJPEGAndGIFFormats(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			src.Set(x, y, color.NRGBA{R: 80, G: 120, B: 160, A: 255})
+		}
+	}
+
+	for _, tt := range []struct {
+		name      string
+		mediaType string
+		encode    func(*bytes.Buffer) error
+	}{
+		{
+			name: "JPEG", mediaType: "image/jpeg",
+			encode: func(buf *bytes.Buffer) error { return jpeg.Encode(buf, src, nil) },
+		},
+		{
+			name: "GIF", mediaType: "image/gif",
+			encode: func(buf *bytes.Buffer) error { return gif.Encode(buf, src, nil) },
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var encoded bytes.Buffer
+			if err := tt.encode(&encoded); err != nil {
+				t.Fatalf("encode %s: %v", tt.name, err)
+			}
+			uri := "data:" + tt.mediaType + ";base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGImage(uri, budget)
+			if err != nil {
+				t.Fatalf("decodeEmbeddedSVGImage rejected valid %s: %v", tt.name, err)
+			}
+			if img == nil {
+				t.Fatalf("decodeEmbeddedSVGImage returned nil image for %s", tt.name)
+			}
+			if budget.usedPixels != 4 {
+				t.Fatalf("temporary pixel budget = %d, want 4", budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
 			}
 		})
 	}
