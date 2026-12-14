@@ -1699,3 +1699,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 rotated nested SVG fractional-region integration: added `background_rotated_nested_svg_fractional_region_integration_test.go`. The SVG-level fixture combines a nested viewport, quarter-turn affine transform, fractional `enable-background="new"` region, and BackgroundAlpha filter input. Pixel samples target transformed inclusive and exclusive boundaries plus an outside point. Expected alpha values are source-level expectations only until the test is executed; independent-renderer parity remains pending.
+
+
+- C3 sheared nested SVG fractional-region integration: added `background_sheared_nested_svg_fractional_region_integration_test.go`. This complements the quarter-turn fixture with a shear matrix and samples the transformed inclusive top/left and exclusive right/bottom edges through BackgroundAlpha. The expected pixel alpha values remain unverified until execution; independent-renderer parity is still an open gate.
