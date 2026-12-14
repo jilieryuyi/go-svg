@@ -13,12 +13,23 @@ This note tracks the additional regression for the SVG Pattern content viewport.
 
 The regression is committed on `main`, but has not been executed in a local Go environment in this development session. Do not treat it as runtime-verified. Pattern acceptance still requires focused tests, `go test ./...`, `go vet ./...`, SVG specification review, and independent-renderer comparison. GitHub Actions runner allocation remains temporarily waived and is not a passing CI result.
 
-## Next acceptance work
+## Remaining acceptance work
 
-1. Extend the slice matrix to vertical cropping and non-square target geometry.
-2. Check slice clipping when Pattern content is nested under transforms and groups.
-3. Compare the fixture outputs with an independent SVG renderer.
-4. Run the full local validation gates before declaring Pattern accepted.
+1. Add rotation, skew, and non-uniform-scale fixtures around Pattern targets and nested content.
+2. Expand alignment coverage across the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
+3. Compare representative fixtures with an independent SVG renderer, recording renderer/version and pixel tolerances.
+4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
+5. Review the complete Pattern conformance matrix and update `PATTERN_ACCEPTANCE.md` before declaring Phase 1 accepted.
+
+## Current regression inventory
+
+- Horizontal square-tile slice: `xMinYMid`.
+- Horizontal square-tile slice: `xMaxYMid`.
+- Vertical square-tile slice: `xMidYMax`.
+- Horizontal non-square tile slice: `xMinYMid`.
+- Translated target Group: `xMinYMid`.
+
+All newly added cases remain regression-authored rather than runtime-verified until local execution is recorded.
 
 ## Vertical slice coverage
 
