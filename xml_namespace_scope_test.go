@@ -63,3 +63,30 @@ func TestParseSVGRestoresDefaultNamespaceAfterNestedUndeclaration(t *testing.T) 
 		t.Fatalf("restored SVG rect name = %q, want rect", got)
 	}
 }
+
+func TestParseSVGRestoresXLinkHrefAfterPrefixShadowing(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:p="http://www.w3.org/1999/xlink">
+		<g xmlns:p="urn:foreign"><rect p:href="#not-xlink"/></g>
+		<rect p:href="#xlink-target"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if len(root.children) != 2 {
+		t.Fatalf("root children = %d, want 2", len(root.children))
+	}
+
+	innerRect := root.children[0].children[0]
+	if got := innerRect.attrs["{urn:foreign}href"]; got != "#not-xlink" {
+		t.Fatalf("shadowed-prefix href = %q, want #not-xlink", got)
+	}
+	if _, ok := innerRect.attrs["xlink:href"]; ok {
+		t.Fatal("foreign namespace href was incorrectly treated as XLink href")
+	}
+
+	outerRect := root.children[1]
+	if got := outerRect.attrs["xlink:href"]; got != "#xlink-target" {
+		t.Fatalf("restored XLink href = %q, want #xlink-target", got)
+	}
+}
