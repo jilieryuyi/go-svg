@@ -10,12 +10,12 @@ func TestRepeatedNestedFeImageFilterEvaluationsPreserveCallerBackdrop(t *testing
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 	<defs>
 		<filter id="inner-mask">
-			<feComposite in="second-image" in2="BackgroundAlpha" operator="in"/>
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
 		</filter>
 		<filter id="outer-mask">
 			<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="first-image"/>
 			<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="second-image"/>
-			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			<feComposite in="second-image" in2="BackgroundAlpha" operator="in"/>
 		</filter>
 		<rect id="nested-target" x="0" y="0" width="2" height="2" fill="lime" filter="url(#inner-mask)"/>
 	</defs>
