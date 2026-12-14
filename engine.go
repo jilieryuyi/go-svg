@@ -660,6 +660,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			}
 			n:=&svgNode{name:name,attrs:make(map[string]string,len(t.Attr))}
 			for _, a := range t.Attr {
+				// Namespace declarations affect name resolution but are not
+				// ordinary SVG attributes and must not enter the render tree.
+				if a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns" {
+					continue
+				}
 				key := a.Name.Local
 				if a.Name.Space == "http://www.w3.org/1999/xlink" && a.Name.Local == "href" {
 					// XLink href is the one legacy namespaced attribute that
