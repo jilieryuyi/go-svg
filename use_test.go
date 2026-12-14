@@ -131,3 +131,36 @@ func TestUsePrefersSVG2HrefAndOnlyFallsBackWhenEmpty(t *testing.T) {
 		})
 	}
 }
+
+
+func buildUseReferenceChainSVG(referenceCount int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><defs>`)
+	for i := 0; i < referenceCount; i++ {
+		fmt.Fprintf(&source, `<g id="node-%d">`, i)
+		if i+1 < referenceCount {
+			fmt.Fprintf(&source, `<use href="#node-%d"/>`, i+1)
+		} else {
+			source.WriteString(`<rect width="2" height="2" fill="red"/>`)
+		}
+		source.WriteString(`</g>`)
+	}
+	source.WriteString(`</defs><use href="#node-0"/></svg>`)
+	return []byte(source.String())
+}
+
+func TestUseReferenceDepthAcceptsExactLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 2, 2
+	if _, err := Render(buildUseReferenceChainSVG(maxSVGReferenceDepth), opts); err != nil {
+		t.Fatalf("Render() at exact reference-depth limit returned error: %v", err)
+	}
+}
+
+func TestUseReferenceDepthRejectsOneOverLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 2, 2
+	if _, err := Render(buildUseReferenceChainSVG(maxSVGReferenceDepth+1), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() one over reference-depth limit error = %v, want ErrDocumentTooComplex", err)
+	}
+}
