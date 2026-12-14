@@ -10,7 +10,7 @@ This document is a test-coverage and review checklist for Phase 1 of `docs/ROADM
 | Tile geometry | x/y/width/height, non-positive dimensions, non-square and tall/wide targets, tile clipping | Regression coverage present |
 | Content mapping | target object bounds, offset raster origins, non-uniform transforms, rotation and skew | Regression coverage present |
 | Pattern transforms | translation, both axes, rotation, non-uniform scale, affine matrix, shear, negative coordinates, half-open tile edges, multi-level `href` inheritance and nearest-definition overrides | Regression coverage present |
-| ViewBox mapping | viewBox transforms, preserveAspectRatio none/meet/slice, alignment positions, malformed values and overflow | Regression coverage present |
+| ViewBox mapping | viewBox transforms, preserveAspectRatio none/meet/slice, horizontal and vertical alignment positions, dedicated left/right/top/bottom Pattern tile-edge clipping (`TestPatternViewBoxSliceClipsAtLeftTileEdge`, `TestPatternViewBoxRightAlignedSliceClipsAtTileEdge`, `TestPatternViewBoxSliceClipsAtTopTileEdge`, `TestPatternViewBoxVerticalSliceClipsAtTileEdge`), malformed values and overflow | Regression coverage present; execution pending |
 | Viewport percentages | root and nested viewports, non-zero viewBox origins, transformed nested viewport, boundary and overflow values | Regression coverage present |
 | href inheritance | href/xlink precedence (XLink fallback only when unprefixed href is absent), empty/whitespace href precedence, SVG 2 template-attribute allowlist (excluding template presentation/style attributes), multi-level shadow-content inheritance from the leaf Pattern host (including currentColor and explicit child overrides), attribute overrides (including multi-level `patternUnits` / `patternContentUnits` overrides), multilevel chains, descriptive-only children, cycles, invalid references and depth limits (invalid optional templates stop inheritance without discarding local drawable content) | Regression coverage present |
 | Paint composition | fill/stroke and currentColor inheritance from Pattern element and definition ancestors into tile children (without inheriting from the referencing target or ancestor group opacity), Pattern opacity, nested Pattern, gradients in Pattern content | Regression coverage present |
@@ -794,3 +794,17 @@ Current status: source and regression inventory are available remotely; local Go
 
 - Added `TestPatternViewBoxSliceCropsContentToTileViewport` to move beyond parser/transform-matrix checks and assert rendered pixels for `preserveAspectRatio="xMinYMid slice"`.
 - A 2:1 viewBox fills a square tile; the expected pixels verify the scaled child appears in the visible slice and does not leak across tile boundaries. Regression-authored, not runtime-verified; reference-renderer comparison remains outstanding.
+
+
+### Pattern slice four-edge clipping inventory (2026-12-15)
+
+The dedicated tile-edge regressions now cover all four boundaries:
+
+| Tile edge | Regression | Oracle |
+|---|---|---|
+| Left | `TestPatternViewBoxSliceClipsAtLeftTileEdge` in `pattern_viewbox_slice_left_top_edges_test.go` | Child crosses the left edge; only the in-tile column is painted in each repeated tile. |
+| Right | `TestPatternViewBoxRightAlignedSliceClipsAtTileEdge` in `pattern_viewbox_slice_alignment_clip_test.go` | Right-aligned content crosses the right edge; visible columns repeat without painting into the next tile's transparent area. |
+| Top | `TestPatternViewBoxSliceClipsAtTopTileEdge` in `pattern_viewbox_slice_left_top_edges_test.go` | Child crosses the top edge; only the in-tile row is painted at each tile origin. |
+| Bottom | `TestPatternViewBoxVerticalSliceClipsAtTileEdge` in `pattern_viewbox_vertical_slice_clip_test.go` | Bottom-aligned content crosses the bottom edge; only the final in-tile row is painted. |
+
+The fixture inventory is complete at source level, not runtime-verified. Next acceptance work is to run these focused tests and the full Go suite when a checkout-capable environment is available, then compare the deterministic slice/Mask/Filter fixtures with a named independent renderer. No renderer parity or Phase 1 acceptance is claimed by this inventory update.
