@@ -36,16 +36,12 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 // unavailable new scope behaves as accumulate for painting, so it does not
 // prevent an available outer scope from receiving its descendants.
 func nearestAvailableBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
-	for frame := nearestBackgroundNewFrame(budget); frame != nil; {
-		if frame.available {
+	if budget == nil {
+		return nil
+	}
+	for frame := budget.background; frame != nil; frame = frame.parent {
+		if frame.mode == enableBackgroundNew && frame.available {
 			return frame
-		}
-		for parent := frame.parent; parent != nil; parent = parent.parent {
-			if parent.mode == enableBackgroundNew {
-				frame = parent
-				break
-			}
-			frame = nil
 		}
 	}
 	return nil
