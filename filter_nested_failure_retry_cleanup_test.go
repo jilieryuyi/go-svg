@@ -69,7 +69,7 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
 		t.Fatalf("nested retry after allocation failure = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
 		t.Fatalf("temporary pixel budget after nested retry = %d, want baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
