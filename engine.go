@@ -459,7 +459,16 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			elementCount++
 			if elementCount>maxSVGElementCount { return nil,ErrDocumentTooComplex }
 			n:=&svgNode{name:t.Name.Local,attrs:make(map[string]string,len(t.Attr))}
-			for _,a:=range t.Attr { n.attrs[a.Name.Local]=strings.TrimSpace(a.Value) }
+			for _, a := range t.Attr {
+				key := a.Name.Local
+				// encoding/xml resolves a prefixed attribute's Space to its
+				// namespace URI. Preserve XLink href separately from SVG 2 href
+				// so the latter remains authoritative when both are present.
+				if a.Name.Space == "http://www.w3.org/1999/xlink" && a.Name.Local == "href" {
+					key = "xlink:href"
+				}
+				n.attrs[key] = strings.TrimSpace(a.Value)
+			}
 			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
 		case xml.EndElement:
