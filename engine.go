@@ -501,6 +501,22 @@ func validateXMLDeclaration(instruction []byte) error {
 // isXMLWhitespace reports whether data contains only the four whitespace
 // characters permitted by the XML grammar (space, tab, carriage return, LF).
 // Unicode whitespace such as NBSP is character data, not document markup.
+// isValidXML10String reports whether every rune belongs to the XML 1.0
+// Fifth Edition Char production. UTF-8 decoding is handled by encoding/xml;
+// this additionally rejects forbidden control characters in token content.
+func isValidXML10String(value string) bool {
+	for _, r := range value {
+		if r == 0x9 || r == 0xA || r == 0xD ||
+			(r >= 0x20 && r <= 0xD7FF) ||
+			(r >= 0xE000 && r <= 0xFFFD) ||
+			(r >= 0x10000 && r <= 0x10FFFF) {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
 func isXMLWhitespace(data []byte) bool {
 	for _, b := range data {
 		if b != ' ' && b != '\t' && b != '\r' && b != '\n' {
@@ -538,6 +554,14 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		seenXMLToken = true
 		switch t:=tok.(type) {
 		case xml.StartElement:
+			if !isValidXML10String(t.Name.Space) || !isValidXML10String(t.Name.Local) {
+				return nil, errors.New("invalid XML character in element name")
+			}
+			for _, attr := range t.Attr {
+				if !isValidXML10String(attr.Name.Space) || !isValidXML10String(attr.Name.Local) || !isValidXML10String(attr.Value) {
+					return nil, errors.New("invalid XML character in attribute")
+				}
+			}
 			namespaceScope := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 			if len(namespaceScopes) > 0 {
 				for prefix, uri := range namespaceScopes[len(namespaceScopes)-1] {
@@ -607,6 +631,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			stack=append(stack,n)
 			elementNames = append(elementNames, rawElementName)
 		case xml.EndElement:
+			if !isValidXML10String(t.Name.Space) || !isValidXML10String(t.Name.Local) {
+				return nil, errors.New("invalid XML character in closing element name")
+			}
 			if len(stack)==0 || len(namespaceScopes)==0 { return nil,errors.New("unexpected closing element") }
 			if _, err := resolveRawXMLName(t.Name, namespaceScopes[len(namespaceScopes)-1], true); err != nil {
 				return nil, fmt.Errorf("invalid XML closing element: %w", err)
@@ -618,13 +645,27 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			elementNames=elementNames[:len(elementNames)-1]
 			namespaceScopes = namespaceScopes[:len(namespaceScopes)-1]
 		case xml.CharData:
+			if !isValidXML10String(string(t)) {
+				return nil, errors.New("invalid XML character in character data")
+			}
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
 			// malformed and must not be silently discarded.
 			if len(stack)==0 && !isXMLWhitespace(t) {
 				return nil,errors.New("character data outside root element")
 			}
+		case xml.Comment:
+			if !isValidXML10String(string(t)) {
+				return nil, errors.New("invalid XML character in comment")
+			}
+		case xml.ProcInst:
+			if !isValidXML10String(t.Target) || !isValidXML10String(string(t.Inst)) {
+				return nil, errors.New("invalid XML character in processing instruction")
+			}
 		case xml.Directive:
+			if !isValidXML10String(string(t)) {
+				return nil, errors.New("invalid XML character in directive")
+			}
 			if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(string(t))),"DOCTYPE") { return nil,errors.New("DOCTYPE is not supported") }
 		}
 	}
