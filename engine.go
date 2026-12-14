@@ -1329,6 +1329,23 @@ type temporarySurfaceBudget struct {
 	patternContexts *patternContextCache
 }
 
+// pushViewport scopes percentage-coordinate resolution to one SVG viewport.
+// The returned function restores the previous context when traversal leaves
+// the nested SVG, including early returns caused by rendering errors.
+func (b *temporarySurfaceBudget) pushViewport(width, height, originX, originY float64) func() {
+	if b == nil {
+		return func() {}
+	}
+	previousWidth, previousHeight := b.viewportWidth, b.viewportHeight
+	previousOriginX, previousOriginY := b.viewportOriginX, b.viewportOriginY
+	b.viewportWidth, b.viewportHeight = width, height
+	b.viewportOriginX, b.viewportOriginY = originX, originY
+	return func() {
+		b.viewportWidth, b.viewportHeight = previousWidth, previousHeight
+		b.viewportOriginX, b.viewportOriginY = previousOriginX, previousOriginY
+	}
+}
+
 // patternContextCacheForRender returns the cache scoped to this render
 // operation. Contextual Pattern tiles share the same temporary-surface budget
 // as masks, filters, and other intermediate images.
@@ -1633,6 +1650,19 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		var viewBoxErr error
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
+	}
+	if n.name == "svg" {
+		// Descendant percentages use the nested SVG's user coordinate viewport.
+		// A viewBox changes both its extent and its origin; without one, the
+		// nested viewport starts at the local origin.
+		contextWidth, contextHeight := viewportWidth, viewportHeight
+		contextOriginX, contextOriginY := 0.0, 0.0
+		if hasViewBox {
+			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
+			contextOriginX, contextOriginY = viewBoxX, viewBoxY
+		}
+		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
+		defer restoreViewport()
 	}
 	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
 		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
