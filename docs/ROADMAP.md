@@ -461,3 +461,9 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Cross-checked the Pattern content model and animatable flags against the 2026-10-06 SVG 2 Candidate Recommendation. Pattern geometry, coordinate attributes, `patternTransform`, and `href` are marked animatable; the renderer currently evaluates static values only.
 - Recorded SMIL/timeline animation, animation child execution, and Pattern event processing as explicit non-goals for the current static-renderer scope. Do not count static regression fixtures as animation coverage or imply full SVG 2 conformance.
 - Updated `docs/PATTERN_ACCEPTANCE.md` with a scope table and normative reference. Pattern acceptance remains open for executed tests, `go vet`, and independent renderer comparisons.
+
+### Legacy xlink Pattern reference fixture (2026-12-14)
+
+- Added `testdata/pattern-reference/xlink-href-template.svg` to exercise an `xlink:href`-only Pattern template reference. The derived Pattern inherits the base definition's drawable children and coordinate mode while overriding the tile width; a direct base reference is rendered beside it as a control.
+- Added the fixture to `scripts/compare-pattern-reference.sh` at its intrinsic 96×48 dimensions and documented the expected visual distinction in the reference corpus guide.
+- This extends the independent-renderer corpus; it does not establish that either renderer passes. The comparison script, Go tests, and vet remain unexecuted in the current environment. Phase 1 acceptance remains open.
