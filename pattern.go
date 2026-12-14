@@ -811,13 +811,15 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// the CSS transform property on <pattern>. An inline style declaration
 	// therefore wins over the presentation attribute in the cascade.
 	transformRaw := node.attrs["patternTransform"]
+	parseTransform := parseTransformList
 	if styled, ok := cssDeclarations(node.attrs["style"])["transform"]; ok {
 		transformRaw = styled
+		parseTransform = parseCSSPatternTransform
 	}
 	if strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
 		p.transform = identity()
 	} else if transformRaw != "" {
-		m, err := parseTransformList(transformRaw)
+		m, err := parseTransform(transformRaw)
 		if err != nil {
 			return nil, nil
 		}
