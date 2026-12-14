@@ -96,3 +96,31 @@ func TestDrawFilterRasterRejectsInvalidPreserveAspectRatioWithoutMutatingDestina
 		})
 	}
 }
+
+func TestDrawFilterRasterOnlyReplacesPrimitiveRegion(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.Set(0, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+		}
+	}
+
+	region := image.Rect(1, 1, 3, 3)
+	if err := drawFilterRaster(dst, src, region, "none"); err != nil {
+		t.Fatal(err)
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			got := dst.RGBAAt(x, y)
+			if image.Pt(x, y).In(region) {
+				if got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+					t.Fatalf("pixel inside primitive region at (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got != (color.RGBA{R: 17, G: 23, B: 31, A: 255}) {
+				t.Fatalf("pixel outside primitive region at (%d,%d) = %#v, want unchanged sentinel", x, y, got)
+			}
+		}
+	}
+}
