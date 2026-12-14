@@ -1690,3 +1690,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 cross-filter backdrop refresh: added `background_distinct_sequential_filters_updated_snapshot_test.go`. Two distinct filters run sequentially in one `enable-background="new"` scope: the first consumes BackgroundAlpha, while the second consumes BackgroundImage. Expected pixel alpha and green-channel values verify that the second evaluation sees the updated sibling backdrop, not a stale snapshot from the first Filter invocation. Source committed; runtime execution and independent-renderer comparison remain pending.
+
+
+- C3 failed-evaluation snapshot lifecycle: added `background_alpha_snapshot_failure_retry_refresh_test.go`. The test exhausts the temporary-surface budget after BackgroundAlpha is materialized, checks that the failed invocation restores the pixel budget and filter stack, changes the same active backdrop, then retries and checks that the new alpha is observed. Runtime execution and independent-renderer comparison remain pending.
