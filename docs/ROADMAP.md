@@ -1728,6 +1728,8 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 four-level alternating scope publication: added `background_new_accumulate_new_accumulate_snapshot_test.go`. Two nested `new` scopes and two opacity-isolated `accumulate` groups exercise deepest Filter output publication through both group boundaries into a later ancestor backdrop snapshot. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+- Next C3 regression increment (planned before implementation): add a paired painter-order reversal fixture for the four-level `new → accumulate → new → accumulate` chain. Verify the later ancestor BackgroundAlpha/BackgroundImage snapshot observes completed contributions in document order, that reversing siblings changes the expected sample, and that pixels outside nested `new` scopes remain unchanged. Source-level evidence only until local Go validation and independent SVG 1.1 renderer comparison are completed.
+
 - C3 Mask / ClipPath failure cleanup: added `enable_background_mask_clip_failure_retry_scope_test.go`. Both effects are exercised on a target with a cloned `enable-background:new` scope; forced temporary-surface allocation failure checks ancestor scope and budget restoration, followed by retry with capacity restored. Source committed; Go execution remains pending.
 
 - C3 chained effect failure cleanup: added `filter_mask_clip_failure_unwind_retry_test.go`. A nested Filter error is raised after ClipPath and alpha Mask layers are acquired; the regression checks Background context, temporary pixel reservations, and all three recursion maps, then repairs the Filter and retries. Go execution remains pending.
