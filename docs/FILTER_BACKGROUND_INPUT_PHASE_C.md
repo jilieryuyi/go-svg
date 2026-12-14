@@ -727,3 +727,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Verifies the completed child remains immutable and accounted for, while the failed parent's reservation is released and no partial parent entry is published.
 - A subsequent parent retry must reuse the existing child without invoking its builder or reserving its pixels again; successful publication accounts for both entries exactly once, and cache close releases all reservations.
 - Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 Pattern cache close/reuse lifecycle (2026-12-15)
+
+- Added `pattern_context_cache_reuse_test.go` to exercise lifecycle transitions on the same `patternContextCache` instance.
+- Verifies the first close clears entries, pixel accounting, release callbacks, and active-definition state; a second close does not double-release the prior reservation.
+- Reuses the closed cache object for a distinct key and verifies the new tile has independent content and accounting, then confirms final close returns the budget to zero.
+- Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
