@@ -82,6 +82,13 @@ func TestMaskContentCombinedBackgroundInputsFailureRestoresScopesForRetry(t *tes
 	if !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("Mask-content combined BackgroundAlpha/BackgroundImage Filter error = %v, want ErrUnsupportedElement", err)
 	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after Mask-content Filter failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
 	if budget.background != background {
 		t.Fatal("failed combined-input Mask Filter changed the caller's Background context")
 	}
