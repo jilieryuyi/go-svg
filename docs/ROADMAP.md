@@ -25,6 +25,7 @@ Implemented in the current source and regression suite:
 - Object-bounding-box-relative tile coordinates and percentages.
 - Pattern transforms.
 - Pattern `viewBox` and `preserveAspectRatio` mapping, including `none`, `meet`, and `slice` alignment behavior.
+- Hardened Pattern `viewBox` matrix construction against finite-but-overflowing numeric inputs: both `preserveAspectRatio="none"` and aligned `meet`/`slice` mappings now reject non-finite derived matrices, with regression coverage for scale and translation overflow.
   - Added direct transform-matrix coverage for all nine SVG alignment positions under both `meet` and `slice`, using a non-zero viewBox origin; malformed `preserveAspectRatio` tokens and combinations are explicitly rejected.
 - Local `href` / `xlink:href` inheritance of attributes and children, including descriptive-only child handling and cycle/depth protection. Added a boundary regression that accepts a local Pattern href chain exactly at `maxSVGReferenceDepth` (256), verifies terminal attributes inherit through the full chain, and rejects a chain one reference deeper.
 - Nested pattern paint servers and cycle termination.

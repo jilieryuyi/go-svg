@@ -667,7 +667,8 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	var tx, ty float64
 	if align == "none" {
 		tx, ty = -vx*sx, -vy*sy
-		return matrix{a:sx, d:sy, e:tx, f:ty}, true
+		result := matrix{a: sx, d: sy, e: tx, f: ty}
+		return result, result.finite()
 	}
 	if mode != "meet" && mode != "slice" {
 		return matrix{}, false
@@ -691,7 +692,8 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	case align == "xMaxYMax": offsetX, offsetY = extraX, extraY
 	default: return matrix{}, false
 	}
-	return matrix{a:scale, d:scale, e:offsetX-vx*scale, f:offsetY-vy*scale}, true
+	result := matrix{a: scale, d: scale, e: offsetX - vx*scale, f: offsetY - vy*scale}
+	return result, result.finite()
 }
 
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget) (*svgPattern, func()) {
