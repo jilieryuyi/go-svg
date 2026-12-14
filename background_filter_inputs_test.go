@@ -459,3 +459,22 @@ func TestFilterChainCanReadBackgroundAlphaThenBackgroundImage(t *testing.T) {
 		t.Fatalf("chained backdrop filter pixel = %#v, want opaque-black RGB with alpha 192", got)
 	}
 }
+
+
+func TestNestedNewScopeBackgroundAlphaIncludesAncestorBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="ancestor-alpha"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#ancestor-alpha)"/>
+		</g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested BackgroundAlpha filter: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 85, G: 0, B: 170, A: 192}) {
+		t.Fatalf("nested ancestor-alpha composite = %#v, want red/blue blend with alpha 192", got)
+	}
+}
