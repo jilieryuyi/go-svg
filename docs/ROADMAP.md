@@ -574,3 +574,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected `decodeCSSPropertyName` so the optional whitespace terminator after a hexadecimal escape consumes CRLF as one newline sequence. Previously it consumed only CR and left LF to be rejected as an illegal raw identifier character.
 - Added direct decoder coverage for CRLF termination, explicit rejection of escaped LF/CR/FF in property identifiers, and declaration-level integration proving subsequent declarations remain available.
 - This is a narrow CSS escape-token correctness fix; it does not expand support to stylesheet parsing or the general CSS cascade. Tests are committed but were not executed in this environment; local Go test/vet evidence remains outstanding.
+
+
+### CSS hexadecimal escape Unicode boundary tests (2026-12-14)
+
+- Added table-driven coverage for escaped code point zero, UTF-16 surrogate values, values above U+10FFFF, and the maximum valid Unicode code point U+10FFFF.
+- Added a boundary test proving a hexadecimal escape consumes only its one optional whitespace terminator; a second raw space remains invalid in an identifier.
+- The existing decoder already maps invalid code points to U+FFFD and caps hexadecimal consumption at six digits; this increment locks those rules down with regression tests rather than duplicating implementation logic.
+- Test execution remains pending in this environment. Do not treat GitHub Actions runner errors as a reason to stop implementation, but retain local test execution as a release gate.
