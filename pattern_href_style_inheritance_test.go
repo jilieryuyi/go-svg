@@ -23,7 +23,7 @@ func TestPatternHrefDoesNotCopyTemplatePresentationAttributes(t *testing.T) {
 						<pattern id="derived" href="#base"` + tt.derivedFill + `/>
 				</defs>
 				</g>
-				<rect width="8" height="4" fill="yellow"/>
+				<rect width="8" height="4" fill="url(#derived)"/>
 			</svg>`)
 			img, err := Render(src, Options{Width: 8, Height: 4})
 			if err != nil {
@@ -60,7 +60,7 @@ func TestPatternHrefMultiLevelShadowContentUsesLeafHostStyles(t *testing.T) {
 				<pattern id="leaf" href="#middle"/>
 			</defs>
 		</g>
-		<rect width="8" height="4" fill="yellow" color="red"/>
+		<rect width="8" height="4" fill="url(#leaf)" color="red"/>
 	</svg>`)
 
 	img, err := Render(src, Options{Width: 8, Height: 4})
