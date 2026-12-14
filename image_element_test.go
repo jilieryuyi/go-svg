@@ -501,10 +501,9 @@ func TestEmbeddedImageDecodeReleasesPixelsWhenImageDataIsTruncated(t *testing.T)
 }
 
 
-func TestEmbeddedImageDecodeAcceptsExactPixelLimitBeforeDecodeFailure(t *testing.T) {
-	// A tiny valid PNG whose IHDR advertises the exact 64-megapixel limit.
-	// The IDAT payload is intentionally omitted so Decode fails after the
-	// dimension check without allocating a large image.
+func TestEmbeddedImageDecodePassesDimensionLimitButExceedsTemporaryBudget(t *testing.T) {
+	// A PNG header advertising exactly 64 megapixels. The dimensions are
+	// within the per-image limit, but exceed the 16-megapixel temporary budget.
 	var pngHeader bytes.Buffer
 	pngHeader.Write([]byte{137, 80, 78, 71, 13, 10, 26, 10})
 	chunk := make([]byte, 4+4+13+4)
@@ -518,7 +517,7 @@ func TestEmbeddedImageDecodeAcceptsExactPixelLimitBeforeDecodeFailure(t *testing
 	pngHeader.Write(chunk)
 
 	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
-	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - (64 << 20)}
+	budget := &temporarySurfaceBudget{}
 	img, release, err := decodeEmbeddedSVGImage(uri, budget)
 	if release != nil {
 		release()
@@ -532,7 +531,7 @@ func TestEmbeddedImageDecodeAcceptsExactPixelLimitBeforeDecodeFailure(t *testing
 	if !strings.Contains(err.Error(), "temporary pixel budget") {
 		t.Fatalf("error = %v, want temporary pixel budget exhaustion", err)
 	}
-	if budget.usedPixels != maxTemporarySurfacePixels-(64<<20) {
-		t.Fatalf("temporary pixel budget after rejected reservation = %d", budget.usedPixels)
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after rejected reservation = %d, want 0", budget.usedPixels)
 	}
 }
