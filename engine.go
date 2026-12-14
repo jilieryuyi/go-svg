@@ -2516,6 +2516,23 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 			}
 		}
 	}
+	if owner != nil && (n.name == "g" || n.name == "svg") {
+		value, valueErr := computedEnableBackground(n, budget.currentEnableBackground())
+		if valueErr != nil {
+			return valueErr
+		}
+		style := styleFor(n, parent)
+		isolated := style.opacity < 1 ||
+			strings.TrimSpace(nodeProperty(n, "clip-path")) != "" ||
+			strings.TrimSpace(nodeProperty(n, "mask")) != "" ||
+			strings.TrimSpace(nodeProperty(n, "filter")) != ""
+		// A non-isolated accumulate container does not create a new backdrop
+		// boundary. Let its children publish one by one so later siblings can
+		// observe earlier siblings through BackgroundImage/BackgroundAlpha.
+		if value.mode == enableBackgroundAccumulate && !isolated {
+			return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+		}
+	}
 	if owner == nil || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
