@@ -39,10 +39,10 @@ func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
 	namedOverImage := render(t, "BackgroundImage", "alpha-derived")
 	imageOverNamed := render(t, "alpha-derived", "BackgroundImage")
 
-	if namedOverImage.A < 185 || namedOverImage.3 > 200 {
+	if namedOverImage.A < 185 || namedOverImage.A > 200 {
 		t.Fatalf("named result over BackgroundImage alpha = %d, want approximately 192", namedOverImage.3)
 	}
-	if imageOverNamed.A < 185 || imageOverNamed.3 > 200 {
+	if imageOverNamed.A < 185 || imageOverNamed.A > 200 {
 		t.Fatalf("BackgroundImage over named result alpha = %d, want approximately 192", imageOverNamed.3)
 	}
 	if namedOverImage.B <= namedOverImage.R {
