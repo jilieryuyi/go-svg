@@ -99,11 +99,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
-	availableMergeInputs := map[string]bool{"SourceGraphic": true, "SourceAlpha": true, "FillPaint": true, "StrokePaint": true}
-	backgroundFrame := activeBackgroundFrame(budget)
-	if backgroundFrame != nil && backgroundFrame.available {
-		availableMergeInputs["BackgroundImage"] = true
-		availableMergeInputs["BackgroundAlpha"] = true
+	availableMergeInputs := map[string]bool{
+		"SourceGraphic": true, "SourceAlpha": true,
+		"FillPaint": true, "StrokePaint": true,
+		// SVG 1.1 specifies transparent black when no enabled new-scope
+		// ancestor makes a background buffer available.
+		"BackgroundImage": true, "BackgroundAlpha": true,
 	}
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" {
@@ -346,6 +347,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	currentRegion:=region
 	var sourceAlpha *image.RGBA
 	paintInputs := make(map[string]*image.RGBA, 2)
+	var emptyBackground *image.RGBA
+	transparentBackground := func() (*image.RGBA, error) {
+		if emptyBackground != nil {
+			return emptyBackground, nil
+		}
+		var release func()
+		var allocErr error
+		emptyBackground, release, allocErr = budget.allocate(dst.Bounds())
+		if allocErr != nil {
+			return nil, allocErr
+		}
+		releases = append(releases, release)
+		return emptyBackground, nil
+	}
 	materializePaint := func(name string) (*image.RGBA, error) {
 		if img := paintInputs[name]; img != nil { return img, nil }
 		paintSurface, releasePaint, allocErr := budget.allocate(dst.Bounds())
@@ -389,11 +404,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
 			frame := activeBackgroundFrame(budget)
-			if frame == nil || !frame.available {
-				return nil, fmt.Errorf("SVG filter input %q requires an active enable-background:new scope", name)
-			}
-			if frame.surface == nil {
-				return nil, fmt.Errorf("SVG filter input %q is unavailable before backdrop capture", name)
+			if frame == nil || !frame.available || frame.surface == nil {
+				return transparentBackground()
 			}
 			if name == "BackgroundImage" {
 				return frame.surface, nil
