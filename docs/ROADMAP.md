@@ -745,3 +745,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Added `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender`: the base supplies `viewBox` and tile geometry, the middle overrides only `preserveAspectRatio`, and the leaf inherits both across two href edges.
 - Pixel assertions distinguish the middle template's `xMidYMid meet` from the base's `none` by checking the vertical letterbox margin. This also exercises the rule that `viewBox` establishes the content coordinate system and overrides `patternContentUnits`.
 - Source-reviewed against SVG 2 §14.3.1; test authored but not runtime-verified.
+
+
+### Multi-level viewBox versus inherited patternContentUnits (2026-12-15)
+
+- Added `TestPatternHrefMultiLevelViewBoxOverridesInheritedContentUnits`: the base supplies `patternContentUnits="objectBoundingBox"` and child content, the middle supplies `viewBox`, and the leaf inherits both through the href chain.
+- Rendered-pixel assertions verify the inherited viewBox controls child coordinates: the one-unit-wide child remains narrow rather than being expanded to the full object-bounding-box tile. This checks the SVG rule that `patternContentUnits` has no effect when `viewBox` is specified.
+- Regression-authored and source-reviewed; runtime Go tests and reference-renderer comparison remain pending.
