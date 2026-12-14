@@ -314,3 +314,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Repeated-render determinism: added an end-to-end mixed-coordinate Pattern test that compares the full pixel buffer across 16 sequential `Render` calls and checks repeated tile content plus transparent gaps. The regression is committed; execute it with the full local suite when a working checkout is available.
+
+
+- Pattern external-renderer corpus: added three standalone fixtures covering mixed coordinate modes, viewBox/preserveAspectRatio meet/slice, and href + transforms + transformed targets/stroke. The corpus README defines reproducible renderer/version and pixel-difference reporting. Fixtures are inputs only; comparison remains pending and must not be reported as passing.
