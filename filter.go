@@ -389,6 +389,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		releases = append(releases, releasePaint)
 		return paintSurface, nil
 	}
+	// BackgroundAlpha is a derived view of the active immutable backdrop.
+	// Reuse one materialization for every primitive in this filter evaluation;
+	// the shared release list keeps its lifetime bounded to this invocation.
+	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
 		if name==""||name=="SourceGraphic"{return source,nil}
@@ -410,10 +414,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if name == "BackgroundImage" {
 				return frame.surface, nil
 			}
+			if backgroundAlphaInput != nil {
+				return backgroundAlphaInput, nil
+			}
 			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), frame)
 			if allocErr != nil { return nil, allocErr }
+			backgroundAlphaInput = backgroundAlpha
 			releases = append(releases, releaseAlpha)
-			return backgroundAlpha, nil
+			return backgroundAlphaInput, nil
 		}
 		if img:=results[name];img!=nil{return img,nil}
 		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
