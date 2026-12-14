@@ -26,7 +26,11 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			kernel := "1 1 1 1 1 1"\n\t\t\tif tc.order == "3" {\n\t\t\t\tkernel = "1 1 1 1 1 1 1 1 1"\n\t\t\t}\n\t\t\tnode := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+			kernel := "1 1 1 1 1 1"
+			if tc.order == "3" {
+				kernel = "1 1 1 1 1 1 1 1 1"
+			}
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 				"order": tc.order,
 				"kernelMatrix": kernel,
 			}}
