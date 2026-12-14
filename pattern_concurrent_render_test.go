@@ -20,34 +20,38 @@ func TestPatternConcurrentRendersRemainIsolatedAndDeterministic(t *testing.T) {
 		<rect x="0" y="0" width="12" height="12" fill="url(#mixed)"/>
 		<rect x="12" y="0" width="12" height="12" fill="url(#mixed)" transform="scale(1 1)"/>
 	</svg>`)
-	opts := Options{Width: 24, Height: 12}
-
-	baseline, err := Render(src, opts)
-	if err != nil {
-		t.Fatalf("baseline render failed: %v", err)
-	}
-	want := append([]byte(nil), baseline.Pix...)
 
 	const workers = 12
 	const iterations = 4
+	options := make([]Options, workers)
+	want := make([][]byte, workers)
+	for worker := 0; worker < workers; worker++ {
+		options[worker] = Options{Width: 24 + worker, Height: 12 + worker%3}
+		baseline, err := Render(src, options[worker])
+		if err != nil {
+			t.Fatalf("baseline render %d failed: %v", worker, err)
+		}
+		want[worker] = append([]byte(nil), baseline.Pix...)
+	}
+
 	errs := make(chan error, workers*iterations)
 	var wg sync.WaitGroup
 	for worker := 0; worker < workers; worker++ {
 		wg.Add(1)
-		go func() {
+		go func(index int) {
 			defer wg.Done()
 			for iteration := 0; iteration < iterations; iteration++ {
-				got, err := Render(src, opts)
+				got, err := Render(src, options[index])
 				if err != nil {
 					errs <- err
 					return
 				}
-				if !bytes.Equal(got.Pix, want) {
+				if !bytes.Equal(got.Pix, want[index]) {
 					errs <- errPatternConcurrentPixelsDiffer
 					return
 				}
 			}
-		}()
+		}(worker)
 	}
 	wg.Wait()
 	close(errs)
