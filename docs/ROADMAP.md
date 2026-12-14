@@ -759,3 +759,9 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Added `TestPatternHrefMultiLevelTransformComposesWithInheritedViewBox`: the base template supplies the viewBox and drawable content, the middle template supplies `patternTransform`, and the leaf inherits both independently.
 - Pixel expectations verify that viewBox content mapping remains separate from transformed tile placement: the scaled child appears at the translated repeated-tile positions, while the unshifted positions remain transparent.
 - Regression-authored; runtime Go tests and independent renderer comparison remain pending.
+
+
+### Rendered viewBox slice clipping (2026-12-15)
+
+- Added `TestPatternViewBoxSliceCropsContentToTileViewport` for a 2:1 viewBox mapped into a square Pattern tile with `preserveAspectRatio="xMinYMid slice"`.
+- Pixel expectations verify the enlarged child content is clipped at each tile viewport and repeats at the expected tile offsets. Runtime execution and independent-renderer comparison remain pending.
