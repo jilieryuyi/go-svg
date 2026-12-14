@@ -799,3 +799,9 @@ The GitHub Actions runner-allocation waiver remains unchanged and is not a valid
 4. When local Go execution is available, run the new geometry test and focused Pattern tests before broadening the fixture corpus. Keep the full suite, Vet, race checks, and independent renderer comparison as explicit acceptance gates.
 
 No Phase 1 exit is declared, and Text rendering remains gated on Pattern acceptance.
+
+### Rendered non-zero Pattern viewBox origin with transformed tile placement (2026-12-15)
+
+- Added `pattern_viewbox_nonzero_origin_render_test.go` with `TestPatternViewBoxNonZeroOriginComposesWithPatternTransform`.
+- The exact pixel oracle combines a non-zero viewBox origin, meet alignment, and translated Pattern tile placement. This complements the affine-only meet/slice/none matrix added in `pattern_viewbox_geometry_test.go`.
+- Test authored but not runtime-verified; no production code changes were made.
