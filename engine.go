@@ -92,6 +92,13 @@ func parseEnableBackground(raw string) (enableBackground, error) {
 // populated only by the later accumulation-boundary implementation; keeping
 // the scope separate from the immediate destination prevents accidental
 // SourceGraphic/destination aliasing.
+// enabled reports whether this SVG 1.1 value exposes a background image.
+// A zero-sized explicit region disables background access.
+func (value enableBackground) enabled() bool {
+	return value.mode == enableBackgroundNew &&
+		(!value.hasRegion || value.region.width > 0 && value.region.height > 0)
+}
+
 type backgroundContext struct {
 	parent *backgroundContext
 	mode enableBackgroundMode
