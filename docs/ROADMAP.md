@@ -213,3 +213,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile`: exercises an 8×12 target (the inverse aspect ratio of the preceding wide-target fixture) with independent normalized tile and content extents. The tile maps to 2×6 pixels while child content maps to 4×3 pixels; the test checks that tile clipping removes horizontal overflow and that the vertical transparent gap repeats at the expected period across the full target. This extends the non-square object-bounding-box matrix to tall targets and explicitly validates content clipping against the tile viewport. The regression is committed on `main`; local execution remains to be verified.
+
+
+- Added `TestPatternNonPositiveTileDimensionsDoNotPaint`: table-driven SVG-level regression for zero and negative `width`/`height` values on `userSpaceOnUse` Pattern tiles. Each case renders a fully covered target and asserts every output pixel remains transparent, while requiring rendering itself to complete without an error. This pins down the invalid-tile fallback and guards against accidental division-by-zero, unbounded repetition, or painting from malformed tile periods. The regression is committed on `main`; local Go execution remains pending.
