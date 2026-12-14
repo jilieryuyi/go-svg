@@ -20,8 +20,15 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			first = false
 			switch primitive.name {
 			case "feFlood", "feImage", "feTurbulence":
+			case "feMerge":
+				for _, child := range primitive.children {
+					if child.name != "feMergeNode" { continue }
+					input := strings.TrimSpace(child.attrs["in"])
+					if input == "" || input == "SourceGraphic" || input == "SourceAlpha" { return true }
+				}
 			default:
-				return true
+				input := strings.TrimSpace(primitive.attrs["in"])
+				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" { return true }
 			}
 		}
 		for _, key := range []string{"in", "in2"} {
@@ -92,7 +99,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
-	availableMergeInputs := map[string]bool{"SourceGraphic": true, "SourceAlpha": true}
+	availableMergeInputs := map[string]bool{"SourceGraphic": true, "SourceAlpha": true, "FillPaint": true, "StrokePaint": true}
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" {
 			continue
@@ -335,6 +342,35 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	current:=source
 	currentRegion:=region
 	var sourceAlpha *image.RGBA
+	paintInputs := make(map[string]*image.RGBA, 2)
+	materializePaint := func(name string) (*image.RGBA, error) {
+		if img := paintInputs[name]; img != nil { return img, nil }
+		paintSurface, releasePaint, allocErr := budget.allocate(dst.Bounds())
+		if allocErr != nil { return nil, allocErr }
+		paintNode := *n
+		paintNode.attrs = make(map[string]string, len(n.attrs))
+		for key, value := range n.attrs {
+			if key != "filter" && key != "opacity" { paintNode.attrs[key] = value }
+		}
+		property := "stroke"
+		if name == "StrokePaint" { property = "fill" }
+		paintNode.attrs[property] = "none"
+		declarations := cssDeclarations(paintNode.attrs["style"])
+		delete(declarations, "filter")
+		delete(declarations, "opacity")
+		declarations[property] = "none"
+		kept := make([]string, 0, len(declarations))
+		for key, value := range declarations { kept = append(kept, key+":"+value) }
+		paintNode.attrs["style"] = strings.Join(kept, ";")
+		if renderErr := renderNode(paintSurface, &paintNode, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			releasePaint()
+			return nil, renderErr
+		}
+		clipFilterSurface(paintSurface, region)
+		paintInputs[name] = paintSurface
+		releases = append(releases, releasePaint)
+		return paintSurface, nil
+	}
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
 		if name==""||name=="SourceGraphic"{return source,nil}
@@ -347,6 +383,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			releases=append(releases,release)
 			return sourceAlpha,nil
 		}
+		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if img:=results[name];img!=nil{return img,nil}
 		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
 	}
