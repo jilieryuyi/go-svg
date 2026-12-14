@@ -181,6 +181,22 @@ func TestSVGFilterIgnoresFeImageCyclesInDisplayNoneTargets(t *testing.T) {
 	}
 }
 
+func TestSVGFilterIgnoresNonRenderedDefinitionSubtrees(t *testing.T) {
+	ids := map[string]*svgNode{
+		"target": {
+			name: "g",
+			children: []*svgNode{
+				{name: "defs", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#missing"}}}},
+				{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}},
+			},
+		},
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#target"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("non-rendered definition subtree should be ignored: %v", err)
+	}
+}
+
 func TestSVGFilterImageReferenceDepthIsBounded(t *testing.T) {
 	ids := make(map[string]*svgNode, maxSVGReferenceDepth+1)
 	for i := 0; i <= maxSVGReferenceDepth; i++ {
