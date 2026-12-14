@@ -236,9 +236,9 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'L':
 			p:=point(v[0],v[1]);if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
 		case 'H':
-			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
+			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
 		case 'V':
-			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
+			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
@@ -249,7 +249,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p1:=pathPoint{x,y};if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
@@ -260,7 +260,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if current==nil { remainingPoints-- }
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
 			x,y=end.x,end.y
 			lastWasC,lastWasQ=false,false
@@ -268,7 +268,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0}});current=&paths[len(paths)-1]}
+			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
