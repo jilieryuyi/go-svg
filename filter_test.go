@@ -3140,17 +3140,17 @@ func TestParseConvolveMatrixAcceptsCommaWhitespaceKernelValues(t *testing.T) {
 
 
 func FuzzParseConvolveMatrix(f *testing.F) {
-	for _, seed := range [][9]string{
-		{"", "0 0 0 0 1 0 0 0 0", "", "", "", "", "", "", ""},
-		{"2", "1,0,0,1", "1", "0", "0", "0", "duplicate", "false", ""},
-		{"3 2", "1 0 0 1 1 0", "0", "0.5", "1", "0", "wrap", "true", ""},
-		{"9 9", strings.Repeat("1 ", 81), "1", "0", "4", "4", "none", "false", ""},
-		{"2", ",1 0 0 1,", "", "", "", "", "", "", ""},
+	for _, seed := range [][8]string{
+		{"", "0 0 0 0 1 0 0 0 0", "", "", "", "", "", ""},
+		{"2", "1,0,0,1", "1", "0", "0", "0", "duplicate", "false"},
+		{"3 2", "1 0 0 1 1 0", "0", "0.5", "1", "0", "wrap", "true"},
+		{"9 9", strings.Repeat("1 ", 81), "1", "0", "4", "4", "none", "false"},
+		{"2", ",1 0 0 1,", "", "", "", "", "", ""},
 	} {
-		f.Add(seed[0], seed[1], seed[2], seed[3], seed[4], seed[5], seed[6], seed[7], seed[8])
+		f.Add(seed[0], seed[1], seed[2], seed[3], seed[4], seed[5], seed[6], seed[7])
 	}
 
-	f.Fuzz(func(t *testing.T, order, kernelMatrix, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, _ string) {
+	f.Fuzz(func(t *testing.T, order, kernelMatrix, divisor, bias, targetX, targetY, edgeMode, preserveAlpha string) {
 		node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 			"order": order,
 			"kernelMatrix": kernelMatrix,
