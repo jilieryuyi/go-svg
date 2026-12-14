@@ -121,3 +121,29 @@ func TestDecodeFilterImageDataURIRejectsOversizedDimensions(t *testing.T) {
 		t.Fatalf("rejected image reserved %d pixels, want 0", budget.usedPixels)
 	}
 }
+
+ 
+func TestDecodeFilterImageDataURIRejectsMismatchedMIMEWithoutReservingPixels(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 3))); err != nil {
+		t.Fatal(err)
+	}
+
+	// A valid PNG payload declared as JPEG must be rejected based on the
+	// decoded format, before the temporary-surface budget is reserved.
+	uri := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted PNG payload with JPEG MIME type (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("rejected URI reserved %d pixels, want 0", budget.usedPixels)
+	}
+}
