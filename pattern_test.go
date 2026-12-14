@@ -51,7 +51,7 @@ func TestPatternFillOpacityAppliesToTile(t *testing.T) {
 
 func TestDefaultObjectBoundingBoxPatternUsesUserSpaceContent(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
-		<defs><pattern id="p" width="1" height="1"><rect width="1" height="1" fill="red"/></pattern></defs>
+		<defs><pattern id="p" width="1" height="1"><rect width="2" height="2" fill="red"/></pattern></defs>
 		<rect width="8" height="8" fill="url(#p)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width:8, Height:8})
