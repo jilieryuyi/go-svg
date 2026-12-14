@@ -43,3 +43,18 @@ This document tracks the incremental `enable-background`, `BackgroundImage`, and
 - All intermediate surfaces and alpha snapshots are charged to the shared budget and released on success and every error path.
 - Unavailable background inputs resolve to transparent black as specified by SVG 1.1; no external resources or third-party runtime dependencies are introduced.
 - Source-level tests and documentation do not substitute for executed Go tests or independent renderer comparison.
+
+## SVG 1.1 feature acceptance matrix
+
+| Area | Current implementation evidence | Status / remaining gate |
+|---|---|---|
+| `enable-background` values | `enable_background_computed_test.go`, `enable_background_scope_test.go` | Source-level coverage for initial `accumulate`, explicit `inherit`, `new`, and invalid regions; runtime execution pending. |
+| Nested scope lifecycle | `enable_background_nested_traversal_test.go`, `enable_background_success_traversal_test.go`, `enable_background_sibling_scope_test.go` | Success/error restoration and sibling isolation are covered at source level; runtime execution pending. |
+| Painter-order accumulation | `background_sequential_filtered_siblings_snapshot_test.go`, `background_filter_inputs_test.go` | Sequential visible sibling updates are covered; runtime execution pending. |
+| Nested Filter isolation | `background_nested_feimage_filter_snapshot_test.go` | Internal-fragment `feImage` rendering must not mutate caller backdrop; runtime execution pending. |
+| `BackgroundImage` / `BackgroundAlpha` lookup | `background_filter_inputs_test.go`, `background_alpha_named_result_subregion_test.go` | Active-scope lookup, transparent fallback, alpha extraction, and named-result subregion propagation have source-level fixtures; runtime execution pending. |
+| Affine region mapping | `background_rotated_sheared_region_test.go`, `background_composed_rotation_shear_region_test.go`, `background_composed_affine_nested_svg*_integration_test.go` | Rotation, shear, composition, and Nested SVG integration are represented; exact boundary parity remains unverified. |
+| Budget / cleanup | `background_alpha_filter_budget_reuse_test.go`, `background_alpha_failure_cleanup_test.go`, `enable_background_capture*_test.go` | Shared-budget accounting and failure cleanup have source-level coverage; runtime execution pending. |
+| Independent renderer parity | No checked-in reference-renderer result yet | Open acceptance gate. Compare representative fixtures and exact region-edge coverage against an independent SVG renderer. |
+
+The matrix is intentionally evidence-oriented: a source file being present is not equivalent to a passing test, and passing this bounded matrix is not equivalent to full SVG 1.1 conformance.
