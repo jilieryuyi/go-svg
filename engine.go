@@ -56,6 +56,7 @@ type svgStyle struct {
 	miterLimit float64
 	dashArray []float64
 	dashOffset float64
+	nonScalingStroke bool
 }
 
 type matrix struct { a,b,c,d,e,f float64 }
@@ -521,6 +522,7 @@ func parseOpacity(raw string, fallback float64) float64 {
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
+	s.nonScalingStroke = false
 	declarations := cssDeclarations(n.attrs["style"])
 	property := func(key string) (string, bool) {
 		if value, ok := declarations[strings.ToLower(key)]; ok { return value, true }
@@ -561,6 +563,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		default:
 			s.strokeRef = parseGradientReference(v)
 			if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
+		}
+	}
+	if v, ok := property("vector-effect"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "non-scaling-stroke": s.nonScalingStroke = true
+		case "inherit": s.nonScalingStroke = parent.nonScalingStroke
+		default: s.nonScalingStroke = false
 		}
 	}
 	if v, ok := property("stroke-width"); ok {
@@ -877,6 +886,22 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
 func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds image.Rectangle, opacity,width float64, style svgStyle, m matrix) {
 	if paint==nil || width<=0 || len(pts)<2 { return }
 	sample:=func(x,y float64) color.Color { return withOpacity(paint.colorAt(x,y,bounds,m),opacity) }
+	if style.nonScalingStroke {
+		hostPoints:=transformFloatPoints(pts,m)
+		hostStyle:=style
+		if len(hostStyle.dashArray)>0 {
+			runs:=splitDashRuns(hostPoints,closed,hostStyle.dashArray,hostStyle.dashOffset)
+			hostStyle.dashArray=nil
+			hostStyle.dashOffset=0
+			for _,run:=range runs {
+				runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
+				affineStrokeSolid(dst,run,runClosed,sample,width,hostStyle,identity())
+			}
+			return
+		}
+		affineStrokeSolid(dst,hostPoints,closed,sample,width,hostStyle,identity())
+		return
+	}
 	if len(style.dashArray)>0 {
 		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
 		solid:=style;solid.dashArray=nil;solid.dashOffset=0
