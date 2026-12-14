@@ -350,3 +350,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added a combined integration regression for contextual/mixed-coordinate Pattern + offset Filter + objectBoundingBox ClipPath + userSpaceOnUse alpha Mask. It checks the expected pixel intersection and surrounding transparency. Run remains pending Go 1.27; acceptance is still open.
+
+
+- Added a same-Pattern/two-target regression with different object bounds. Pixel checks verify objectBoundingBox content scales independently per target and that contextual tiles do not leak between target contexts. Go 1.27 execution remains pending; Pattern acceptance remains open.
