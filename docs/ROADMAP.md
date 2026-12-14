@@ -1595,3 +1595,4 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - C3 combined-compositor coverage added for Filter + Mask + ClipPath on one painted element; the ancestor backdrop consumer checks that only the mask/clip intersection is published. Test execution remains pending.
 - C3 chained-filter coverage added: `feComposite` reads `BackgroundAlpha`, then `feBlend` reads `BackgroundImage` with the named intermediate result. Test execution remains pending.
 - C3 nested-scope alpha coverage added: an inner `enable-background:new` filter reads the half-transparent ancestor backdrop through `BackgroundAlpha`; execution remains pending.
+- C3 filter-reference cleanup regression added: repeated invalid-filter attempts must return primitive-validation errors, not stale cycle errors, and leave the reference stack empty. Execution remains pending.
