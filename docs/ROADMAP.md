@@ -1542,16 +1542,16 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Connected `BackgroundImage` and `BackgroundAlpha` to filter input validation and lookup. Both are available only when traversal is inside an enabled `enable-background:new` scope; missing scope/capture fails explicitly.
 - `BackgroundImage` reuses the active backdrop surface. `BackgroundAlpha` materializes an alpha-only surface through the shared temporary pixel budget and releases it with the filter's other intermediate inputs.
 - Added nearest-active-scope selection so intervening `accumulate` frames do not hide their owning `new` frame.
-- Added integration regressions for `feBlend` with `BackgroundImage` and `feComposite` with `BackgroundAlpha`, including pixel-level blend/alpha expectations, plus rejection outside a `new` scope and alpha-surface budget release.
+- Added integration regressions for `feBlend` with `BackgroundImage` and `feComposite` with `BackgroundAlpha`, including pixel-level blend/alpha expectations, transparent fallback outside a `new` scope, and alpha-surface budget release.
 - These tests are committed but not executed in the current environment. Do not treat authored tests as passing evidence; run Go test/vet and reference-renderer comparisons when the compatible toolchain is available.
-- Remaining correctness priority: seed each new-scope backdrop from the already-painted destination at the scope boundary, then verify nested `new` scopes and accumulation do not double-publish. Region-bearing capture and full SVG 1.1 parity remain outstanding.
+- At the time of this entry, transparent initialization, transformed region clipping, and painter-order behavior were still open. They are implemented in the follow-up entries below; independent-renderer parity remains outstanding.
 
 ### Background scope snapshot initialization follow-up (2026-12-15)
 
 - Newly entered `enable-background:new` scopes now start with transparent buffers, matching SVG 1.1. Pixels painted before the outermost `new` scope are not imported into its background image.
 - Nested `new` scopes initialize from the nearest active ancestor buffer and overlay earlier content in their own transactional destination, while publication still occurs through the outer child transaction exactly once.
 - Opacity-created offscreen group layers remain separate from the background buffer. A `new` container's own group opacity is applied to its completed visible result, not to the children accumulated into its background buffer.
-- Added regressions for pre-scope backdrop visibility, nested `new` scope inheritance, and offscreen-layer seeding. Tests remain authored but unexecuted; reference-renderer parity and deeper opacity nesting remain acceptance work.
+- Added regressions for excluding pre-scope canvas pixels, nested `new` scope composition, and opacity boundaries. Tests remain authored but unexecuted; reference-renderer parity and deeper opacity nesting remain acceptance work.
 
 ### Explicit SVG 1.1 background region mapping (2026-12-15)
 
