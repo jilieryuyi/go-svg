@@ -926,6 +926,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		return current
 	}
 	var union image.Rectangle
+	resolvedInput := false
 	for _, name := range inputs {
 		var subregion image.Rectangle
 		switch name {
@@ -934,19 +935,22 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
 			subregion = filterRegion
 		default:
-			if value, ok := named[name]; ok {
-				subregion = value
-			} else {
+			value, ok := named[name]
+			if !ok {
 				continue
 			}
+			subregion = value
 		}
-		if union.Empty() {
+		if !resolvedInput {
 			union = subregion
+			resolvedInput = true
 		} else {
 			union = union.Union(subregion)
 		}
 	}
-	if union.Empty() {
+	// An explicitly referenced empty named-result subregion is meaningful:
+	// do not silently widen it to the previous primitive's current region.
+	if !resolvedInput {
 		return current
 	}
 	return union.Intersect(filterRegion)
