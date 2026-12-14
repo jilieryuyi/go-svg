@@ -261,3 +261,11 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Added `background_region_pixel_center_boundary_test.go` for a fractional user-space region whose left and right boundaries pass exactly through pixel centers.
 - The test codifies the current half-open region rule: left/top edges are inclusive and right/bottom edges are exclusive. It also checks a row immediately outside the region.
 - This is source-level boundary evidence only; exact parity with an independent renderer and runtime execution remain open.
+
+
+### C3 next increment — composed-affine fractional region boundary integration (2026-12-15)
+
+- Add one end-to-end nested-SVG fixture that combines rotation, shear, and translation in a single affine matrix with a fractional explicit `enable-background:new x y width height` region.
+- Drive the region through `BackgroundAlpha` at the real Filter compositing boundary. Choose device pixel centers that inverse-map exactly to each user-space edge so the fixture distinguishes inclusive left/top edges from exclusive right/bottom edges after the composed transform.
+- Assert both the alpha-masked interior contribution and the unchanged prior-sibling backdrop outside the region. Keep the viewport larger than the explicit region so region clipping is independently observable.
+- This is source-level acceptance coverage only until focused Go tests, the full suite, `go vet`, and an independent SVG renderer comparison are actually run. It does not close C3 or Phase C.
