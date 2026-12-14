@@ -590,3 +590,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Removed the post-decoding raw-control filter: escaped code points are valid CSS identifier content even when the decoded scalar is whitespace or punctuation. Raw unescaped forbidden delimiters and whitespace remain rejected by the scanner.
 - Added regression coverage for invalid UTF-8 and a hexadecimal escape that decodes to a space. This distinguishes raw token delimiters from escaped identifier code points.
 - The implementation remains a deliberately narrow identifier decoder, not a complete CSS tokenizer. Full Go test execution remains outstanding.
+
+
+### CSS property-name ASCII case folding (2026-12-14)
+
+- Corrected ordinary inline CSS property-name normalization to fold only ASCII A–Z. CSS property names are ASCII-case-insensitive; Unicode lowercasing could incorrectly merge distinct non-ASCII identifiers.
+- Custom properties continue to preserve their complete case-sensitive spelling.
+- Added decoder and declaration-map regressions covering mixed ASCII/non-ASCII names and distinct non-ASCII case variants.
+- This remains bounded inline declaration support, not a general CSS tokenizer or stylesheet cascade. Go test/vet execution remains outstanding.
