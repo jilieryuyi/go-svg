@@ -192,3 +192,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - The final alpha distinguishes whether the completed nested group is published to the outer backdrop before the later sibling's filter snapshot (approximately 239) or incorrectly omitted (approximately 224).
 - This is a source-level expectation only; execute the focused test and compare against an independent SVG 1.1 renderer before treating painter-order behavior as accepted.
 - Added `background_invalid_nested_new_filter_no_fallback_test.go` with `TestInvalidNestedNewBackgroundAlphaDoesNotFallThroughToOuterBackdrop`: an inner filter under a zero-width nearest `new` scope must receive transparent BackgroundAlpha even though an outer valid scope has a red backdrop. The visible result must remain the half-alpha red sibling only. This expected result is not runtime-verified yet.
+
+### Isolated `accumulate` group opacity before following backdrop sibling (2026-12-15)
+
+- Added `background_accumulate_group_opacity_snapshot_test.go` with `TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling`.
+- The fixture paints a half-alpha red sibling, then a half-opacity `enable-background="accumulate"` group containing opaque green, followed by a blue sibling filtered through BackgroundAlpha.
+- The expected final alpha is approximately 239: the completed green group must first be composited at its group opacity into the outer backdrop (approximately 192 alpha), and only then may the blue sibling take its BackgroundAlpha snapshot. Publishing uncomposited child pixels would instead saturate the backdrop.
+- Source-level expectation only; runtime execution and independent-renderer parity remain pending.
