@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"bytes"
 	"encoding/base64"
 	"image/png"
