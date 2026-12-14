@@ -203,3 +203,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The test also checks that all temporary reservations return to the pre-filter baseline after successful evaluation and checks the expected twice-masked alpha.
 - Existing generic filter failure/retry coverage verifies cleanup of primitive allocations and the filter recursion stack. BackgroundAlpha-specific budget-exhaustion after cache creation remains a separate follow-up if a deterministic primitive failure point can be introduced without coupling the test to implementation details.
 - The new budget-constrained test is committed but not runtime-verified.
+
+
+### Composed nested-viewport affine region mapping (2026-12-15)
+
+- Added `background_composed_rotation_shear_region_test.go` to exercise one composed affine mapping containing rotation, shear, and translation rather than testing each transform in isolation.
+- The test checks inverse-mapped pixel-center membership and explicitly rejects samples that fall within the transformed axis-aligned bounds but outside the actual parallelogram.
+- This is a focused mapping regression, not a full nested-SVG raster integration fixture. Runtime verification remains pending.
