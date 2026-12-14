@@ -19,3 +19,24 @@ func TestMarkerEndAutoOrientationRendersReferencedGeometry(t *testing.T) {
 	got:=color.NRGBAModel.Convert(img.At(5,2)).(color.NRGBA)
 	if got.R<200 || got.G>30 || got.B>30 || got.A<240 {t.Fatalf("marker tip pixel = %#v, want opaque red",got)}
 }
+
+func TestMarkerStartAutoStartReversePointsAgainstPathDirection(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="black" marker-start="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(0, 2)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("auto-start-reverse marker pixel = %#v, want visible red marker extending before the path start", got)
+	}
+}
