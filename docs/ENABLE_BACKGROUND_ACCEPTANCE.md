@@ -136,3 +136,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added `background_three_stage_alternating_filter_snapshots_test.go` with `TestThreeStageFiltersConsumeRefreshedBackgroundInputs`.
 - Three sequential siblings use BackgroundAlpha, BackgroundImage, then BackgroundAlpha. Their expected backdrop alpha progresses from approximately 128 to 192, 240, and finally 255.
 - The final pixel assertion detects stale backdrop snapshots across either transition. This is source-level evidence only; focused Go execution and independent-renderer parity remain pending.
+
+
+### Nested SVG publishes completed output to ancestor BackgroundAlpha and BackgroundImage (2026-12-15)
+
+- Added `background_nested_svg_ancestor_dual_inputs_snapshot_test.go` with `TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage`.
+- A nested SVG establishes a private background scope and optionally filters one of its children using BackgroundAlpha. A later ancestor-scope Filter consumes both BackgroundAlpha and BackgroundImage.
+- The paired control compares nested-filtered and unfiltered output inside the nested viewport, while requiring pixels outside that viewport to retain the same approximately 192-alpha result from the original half-alpha red backdrop. This is source-level evidence only; runtime execution and independent-renderer parity remain pending.
