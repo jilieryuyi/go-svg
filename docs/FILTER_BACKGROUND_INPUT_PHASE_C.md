@@ -577,6 +577,13 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - A following Filter consumes BackgroundAlpha; exact pixel assertions distinguish repeated painted columns from transparent Pattern tile gaps after viewBox scaling.
 - This joins Pattern percentage resolution and C3 backdrop publication in one renderer integration fixture. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 Pattern with combined BackgroundAlpha and BackgroundImage (2026-12-15)
+
+- Added `background_pattern_dual_background_inputs_snapshot_test.go` with `TestPatternBackdropSupportsCombinedBackgroundAlphaAndImageInputs`.
+- One Filter graph consumes BackgroundAlpha in an `feComposite`, then consumes BackgroundImage in an `feBlend`, over a repeated half-transparent Pattern with transparent tile gaps.
+- Paired single-input control renders ensure the combined result is not equivalent to either control; gap samples ensure no backdrop contribution leaks through transparent Pattern columns.
+- These are source-level assertions; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 ### C3 use / Pattern contribution audit (2026-12-15)
 
 Current explicit renderer-boundary fixtures:
@@ -614,6 +621,7 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 | Symbol `<use>` through nested accumulate | `background_symbol_use_accumulate_snapshot_test.go` (`TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce`) | Non-trivial symbol viewBox and half-alpha single-publication coverage; runtime pending |
 | Translucent Pattern tile publication | `background_pattern_translucent_contribution_snapshot_test.go` (`TestBackgroundCapturePublishesTranslucentPatternTilesOnce`) | Repeated half-alpha marks and transparent tile gaps covered; runtime pending |
 | Translucent Pattern BackgroundImage snapshot | `background_pattern_translucent_background_image_snapshot_test.go` (`TestBackgroundImageReadsTranslucentPatternTilesAndGaps`) | BackgroundImage consumption of half-alpha Pattern marks and transparent gaps; runtime pending |
+| Pattern combined BackgroundAlpha + BackgroundImage | `background_pattern_dual_background_inputs_snapshot_test.go` (`TestPatternBackdropSupportsCombinedBackgroundAlphaAndImageInputs`) | Both backdrop inputs consumed in one Filter graph; single-input controls and transparent gaps covered; runtime pending |
 | Nested-viewBox percentage Pattern backdrop | `background_nested_viewport_pattern_percentage_snapshot_test.go` (`TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox`) | Nested non-zero-origin viewBox, percentage tile periods, translucent marks/gaps covered; runtime pending |
 | Sheared nested-viewBox Pattern backdrop | `background_sheared_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesShearedPatternInNestedViewBox`) | Sheared target, percentage tile geometry and BackgroundAlpha marks/gaps; runtime pending |
 | Rotated nested-viewBox Pattern backdrop | `background_rotated_nested_viewport_pattern_snapshot_test.go` (`TestBackgroundCapturePublishesRotatedPatternInNestedViewBox`) | Rotated target, percentage tile geometry and final-location BackgroundAlpha samples; runtime pending |
