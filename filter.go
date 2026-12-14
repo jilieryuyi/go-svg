@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
 )
@@ -619,15 +620,27 @@ func svgFilterPrimitiveRegion(viewport, filterRegion image.Rectangle, target, fi
 
 // drawFilterRaster places an embedded raster image into the filter primitive
 // subregion. The default preserveAspectRatio behavior is xMidYMid meet.
+func rgbaPixelStorageOverlaps(a, b *image.RGBA) bool {
+	if a == nil || b == nil || len(a.Pix) == 0 || len(b.Pix) == 0 {
+		return false
+	}
+	aStart := reflect.ValueOf(a.Pix).Pointer()
+	bStart := reflect.ValueOf(b.Pix).Pointer()
+	aEnd := aStart + uintptr(len(a.Pix))
+	bEnd := bStart + uintptr(len(b.Pix))
+	return aStart < bEnd && bStart < aEnd
+}
+
 func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, preserveAspectRatio string) error {
 	if dst == nil || src == nil { return fmt.Errorf("SVG feImage requires a raster source and destination") }
 	region = region.Intersect(dst.Bounds())
 	bounds := src.Bounds()
 	if region.Empty() || bounds.Empty() { return nil }
 
-	// The destination is cleared before drawing. Preserve the source when a
-	// caller passes the same RGBA surface as both source and destination.
-	if sourceRGBA, ok := src.(*image.RGBA); ok && sourceRGBA == dst {
+	// The destination is cleared before drawing. Preserve the source when
+	// the two RGBA images share any backing pixels, including distinct
+	// SubImage views of the same allocation.
+	if sourceRGBA, ok := src.(*image.RGBA); ok && rgbaPixelStorageOverlaps(sourceRGBA, dst) {
 		copyOfSource := image.NewRGBA(bounds)
 		draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
 		src = copyOfSource
