@@ -329,3 +329,38 @@ func TestBackgroundRegionUsesNestedSVGViewBoxMapping(t *testing.T) {
 		t.Fatalf("outside nested viewBox region = %#v, want source blue", got)
 	}
 }
+
+
+func TestConfigureBackgroundRegionClipsToDestinationBounds(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: -2, y: -2, width: 4, height: 4},
+	}
+	bounds := image.Rect(0, 0, 2, 2)
+	if err := configureBackgroundRegion(frame, identity(), bounds); err != nil {
+		t.Fatalf("configure partially visible region: %v", err)
+	}
+	if got, want := frame.regionDeviceBounds, bounds; got != want {
+		t.Fatalf("clipped device bounds = %v, want %v", got, want)
+	}
+	if !backgroundPixelInRegion(frame, 0, 0) || backgroundPixelInRegion(frame, 1, 1) {
+		t.Fatal("destination clipping did not preserve the exact region boundary")
+	}
+}
+
+func TestConfigureBackgroundRegionTreatsSingularTransformAsEmpty(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 0, d: 1}, image.Rect(0, 0, 4, 4)); err != nil {
+		t.Fatalf("configure singular region transform: %v", err)
+	}
+	if !frame.regionEmpty || backgroundPixelInRegion(frame, 0, 0) {
+		t.Fatal("singular transformed region should expose no backdrop pixels")
+	}
+}
