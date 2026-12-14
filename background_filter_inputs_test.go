@@ -163,3 +163,33 @@ func TestSeedBackgroundScopeUsesOuterSeedForOffscreenGroupLayer(t *testing.T) {
 		t.Fatalf("offscreen sibling pixel = %#v, want blue", got)
 	}
 }
+func TestBackgroundImageIncludesPixelsPaintedBeforeNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new"><rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/></g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter with pre-scope backdrop: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pre-scope backdrop blend = %#v, want opaque black", got)
+	}
+}
+
+func TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new"><rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/></g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested new scope filter: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("nested backdrop blend = %#v, want opaque black", got)
+	}
+}
