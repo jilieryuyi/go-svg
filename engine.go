@@ -496,10 +496,17 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
 	elementCount:=0
+	seenXMLToken := false
 	for {
 		tok,err:=dec.RawToken()
 		if err==io.EOF { break }
 		if err!=nil { return nil,fmt.Errorf("invalid XML: %w",err) }
+		if instruction, ok := tok.(xml.ProcInst); ok && strings.EqualFold(instruction.Target, "xml") {
+			if instruction.Target != "xml" || seenXMLToken {
+				return nil, errors.New("XML declaration must appear exactly once at the start of the document")
+			}
+		}
+		seenXMLToken = true
 		switch t:=tok.(type) {
 		case xml.StartElement:
 			namespaceScope := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
