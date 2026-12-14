@@ -442,3 +442,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_filter_mask_clip_budget_retry_test.go` so the deterministic SourceGraphic allocation failure is also required to leave the caller's destination pixel fully transparent.
 - This verifies publication atomicity in addition to the existing checks for Background context restoration, temporary-pixel accounting, recursion-stack cleanup, and successful retry. A failed child must not leak a partially rendered target through either isolated wrapper.
 - The regression is committed directly to `main`. Runtime Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending; this source-level assertion is not reported as a passing runtime test.
+
+
+### C3 combined Filter + Mask + ClipPath unsupported-primitive failure atomicity (2026-12-15)
+
+- Strengthened `background_combined_filter_mask_clip_failure_retry_test.go` to inspect every destination pixel after the injected unsupported Filter primitive fails. The destination must remain fully transparent; no partially rendered Filter source or intermediate Mask/ClipPath content may escape.
+- The existing retry then removes only the injected primitive and reruns the same graph, preserving the checks for Background context, temporary-pixel accounting, and recursion-stack cleanup.
+- Source-level regression committed directly to `main`; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
