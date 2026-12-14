@@ -807,3 +807,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_mask_content_clip_combined_background_failure_retry_test.go`. The Mask content element owns both a ClipPath and a Filter that reads `BackgroundAlpha` and `BackgroundImage`; an injected unsupported primitive forces failure after those scopes have been entered.
 - The test asserts that failed rendering publishes no partial destination pixels, mutates neither the caller backdrop nor its context, releases all temporary pixels, and unwinds Mask/Filter/use/ClipPath recursion state. It then removes only the injected failure and retries the same node graph, checking successful clipped output and complete resource/scope cleanup.
 - Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 nested Mask-inside-Mask dual-background snapshot isolation (2026-12-15)
+
+- Added `background_nested_svg_nested_masks_dual_background_isolation_test.go`. An inner Mask is applied to content inside an outer Mask; each Mask-content element has its own Filter that consumes both `BackgroundAlpha` and `BackgroundImage`, using distinct blend modes.
+- The paired-render oracle checks that the nested Filter chain changes the nested SVG contribution while no intermediate Mask/Filter surface is published outside the nested viewport. A following ancestor BackgroundAlpha Filter must continue to observe the original ancestor backdrop outside that viewport.
+- Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
