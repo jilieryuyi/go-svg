@@ -919,3 +919,37 @@ func TestPatternContextCacheEnforcesAggregatePixelLimit(t *testing.T) {
 		t.Fatalf("cache close retained %d reserved pixels, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestPatternHrefReferenceDepthLimit(t *testing.T) {
+	buildChain := func(length int) (map[string]*svgNode, *svgNode) {
+		ids := make(map[string]*svgNode, length)
+		for i := 0; i < length; i++ {
+			attrs := map[string]string{"id": fmt.Sprintf("pattern-%d", i)}
+			if i+1 < length {
+				attrs["href"] = fmt.Sprintf("#pattern-%d", i+1)
+			} else {
+				attrs["patternUnits"] = "userSpaceOnUse"
+				attrs["width"] = "4"
+				attrs["height"] = "4"
+			}
+			ids[attrs["id"]] = &svgNode{name: "pattern", attrs: attrs}
+		}
+		return ids, ids["pattern-0"]
+	}
+
+	withinLimitIDs, withinLimitRoot := buildChain(maxSVGReferenceDepth)
+	resolved, ok := resolvePatternDefinition(withinLimitRoot, withinLimitIDs, make(map[string]bool))
+	if !ok {
+		t.Fatalf("reference chain at maximum supported depth %d was rejected", maxSVGReferenceDepth)
+	}
+	if resolved.attrs["patternUnits"] != "userSpaceOnUse" ||
+		resolved.attrs["width"] != "4" || resolved.attrs["height"] != "4" {
+		t.Fatalf("terminal pattern attributes were not inherited through maximum-depth chain: %#v", resolved.attrs)
+	}
+
+	overLimitIDs, overLimitRoot := buildChain(maxSVGReferenceDepth + 1)
+	if _, ok := resolvePatternDefinition(overLimitRoot, overLimitIDs, make(map[string]bool)); ok {
+		t.Fatalf("reference chain beyond maximum depth %d was accepted", maxSVGReferenceDepth)
+	}
+}
