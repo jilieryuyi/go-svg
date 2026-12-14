@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	_ "image/png"
+	"io"
 	"os"
 )
 
@@ -159,7 +160,7 @@ func decodePNG(path string) (image.Image, error) {
 	return img, nil
 }
 
-func run(args []string, stdout, stderr *os.File) int {
+func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("pngdiff", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	referencePath := flags.String("reference", "", "reference PNG path")
