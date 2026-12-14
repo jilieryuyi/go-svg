@@ -348,3 +348,37 @@ func TestStripCSSCommentsPreservesCommentMarkersInEscapedQuotedStrings(t *testin
 		t.Fatalf("stripCSSComments() = %q; want quoted escaped content unchanged", got)
 	}
 }
+
+func TestCSSDeclarationsRecoverAfterUnescapedStringNewline(t *testing.T) {
+	for _, newline := range []string{"\n", "\r", "\f"} {
+		raw := "content:\"unterminated" + newline + "; fill:red"
+		got := cssDeclarations(raw)
+		if _, ok := got["content"]; ok {
+			t.Errorf("newline %q: malformed content declaration was accepted: %q", newline, got["content"])
+		}
+		if got["fill"] != "red" {
+			t.Errorf("newline %q: fill = %q, want red", newline, got["fill"])
+		}
+	}
+}
+
+func TestCSSDeclarationsKeepEscapedStringNewlineContinuation(t *testing.T) {
+	for _, newline := range []string{"\n", "\r\n", "\f"} {
+		raw := "content:\"left\\" + newline + "right;middle\"; fill:red"
+		got := cssDeclarations(raw)
+		if got["content"] != "\"left\\"+newline+"right;middle\"" {
+			t.Errorf("newline %q: content = %q, want escaped continuation preserved", newline, got["content"])
+		}
+		if got["fill"] != "red" {
+			t.Errorf("newline %q: fill = %q, want red", newline, got["fill"])
+		}
+	}
+}
+
+func TestSplitCSSPropertyValueRejectsUnescapedStringNewline(t *testing.T) {
+	for _, newline := range []string{"\n", "\r", "\f"} {
+		if property, value, ok := splitCSSPropertyValue("content:\"bad" + newline + "value\""); ok {
+			t.Errorf("newline %q: splitCSSPropertyValue = %q, %q, true; want rejection", newline, property, value)
+		}
+	}
+}
