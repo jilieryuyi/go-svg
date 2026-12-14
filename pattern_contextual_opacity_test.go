@@ -11,7 +11,7 @@ func TestContextualPatternOpacityComposesWithChildOpacityOnce(t *testing.T) {
 			<pattern id="context" patternUnits="userSpaceOnUse"
 				patternContentUnits="objectBoundingBox"
 				x="0" y="0" width="4" height="4" opacity="0.5">
-				<rect x="0" y="0" width="50%" height="100%"
+				<rect x="0" y="0" width="25%" height="100%"
 					fill="red" opacity="0.5"/>
 			</pattern>
 		</defs>
