@@ -1146,3 +1146,23 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Audit multi-input default subregion behavior for `feBlend`, `feComposite`, and `feDisplacementMap`, including omitted `in` with explicit `in2`, and ensure input-region unions are clipped consistently.
 3. Add focused rendered tests for those multi-input region defaults and empty named inputs.
 4. Run focused filter tests, `go test ./...`, and `go vet ./...` when a local Go environment is available.
+
+
+### Multi-input primitive subregion unions (2026-12-15)
+
+- Added `filter_primitive_multi_input_region_test.go` to directly verify region resolution for `feBlend`, `feComposite`, and `feDisplacementMap`:
+  - Explicit two-input primitives union both named input regions.
+  - When `in` is omitted but `in2` is present, the implicit current result participates in the union.
+  - A known empty named input remains empty and does not widen the union.
+  - Irrelevant `in2` attributes on single-input primitives do not widen their region.
+  - An unresolved name does not invent a named region in this helper; the full filter validation path rejects unresolved names before rendering.
+- Added `filter_blend_default_input_region_render_test.go` as an end-to-end case: `feBlend` omits `in`, references a disjoint named result via `in2`, and must preserve both the current blue input and the named red input in the computed output union.
+- Source audit confirms `filterPrimitiveInputRegion` already models the omitted-`in` current input for the three two-input primitive types and clips the union to the filter region. This increment adds regression coverage rather than changing production behavior.
+- Go tests have not been executed in a local runtime in this remote-only pass.
+
+#### Next focused increment
+
+1. Add rendered subregion-union cases for `feComposite` and `feDisplacementMap`, including omitted `in` with explicit `in2`.
+2. Check whether the output region defaults and pixel operations agree for disjoint inputs, especially operators whose alpha math can legitimately produce transparent output despite a non-empty region.
+3. Add empty named-result cases as `in2` for all three two-input primitives.
+4. Audit multi-input region semantics against Filter Effects specification and document unsupported inputs consistently; run focused tests and the full Go suite when a local runtime is available.
