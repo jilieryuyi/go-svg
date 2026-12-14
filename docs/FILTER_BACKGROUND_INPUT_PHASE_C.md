@@ -800,3 +800,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_nested_svg_mask_content_clip_background_filter_test.go`. Unlike the existing target-level ClipPath fixture, this places the ClipPath directly on the Mask's content element, which also owns a Filter that consumes both `BackgroundAlpha` and `BackgroundImage`.
 - The paired-render pixel oracle requires the Mask-content Filter to change only the clipped Mask-content pixel. Pixels elsewhere in the nested viewport must remain unchanged, and pixels outside the nested viewport must continue to reflect the original ancestor backdrop.
 - This is source-level coverage only; Go runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 Mask-content ClipPath + dual-background Filter failure/retry (2026-12-15)
+
+- Added `background_mask_content_clip_combined_background_failure_retry_test.go`. The Mask content element owns both a ClipPath and a Filter that reads `BackgroundAlpha` and `BackgroundImage`; an injected unsupported primitive forces failure after those scopes have been entered.
+- The test asserts that failed rendering publishes no partial destination pixels, mutates neither the caller backdrop nor its context, releases all temporary pixels, and unwinds Mask/Filter/use/ClipPath recursion state. It then removes only the injected failure and retries the same node graph, checking successful clipped output and complete resource/scope cleanup.
+- Source-level only; Go runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
