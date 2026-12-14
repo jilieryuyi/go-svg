@@ -542,6 +542,13 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The Pattern repeats a half-transparent mark in every other tile column. A later Filter consumes BackgroundAlpha and checks the premultiplied result inside each mark and transparent gaps between marks.
 - This complements the existing opaque Pattern backdrop fixture by covering tile transparency, repeated sampling, and alpha publication through the actual child-compositing boundary. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+### C3 symbol-backed <use> through nested accumulate publication (2026-12-15)
+
+- Added `background_symbol_use_accumulate_snapshot_test.go` with `TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce`.
+- The fixture instantiates a `symbol` with a non-trivial `viewBox` through `<use>` inside an `enable-background="accumulate"` group nested under a `new` owner. A later Filter reads BackgroundAlpha.
+- Pixel assertions check the viewBox-scaled instance footprint and transparent exterior, while the half-alpha result distinguishes a single completed publication from duplicate contribution through the nested accumulate boundary.
+- Source-level regression only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 ### C3 use / Pattern contribution audit (2026-12-15)
 
 Current explicit renderer-boundary fixtures:
@@ -551,8 +558,8 @@ Current explicit renderer-boundary fixtures:
 
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
-- A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside nested `new` / `accumulate` scopes is not yet covered by this C3 backdrop matrix.
-- Pattern contribution under a transformed target and a nested viewport that changes percentage tile geometry is covered by Pattern-specific rendering tests, but not yet combined with the C3 backdrop publication oracle.
+- A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
+- Pattern contribution under a transformed target and a nested viewport that changes percentage tile geometry is covered by Pattern-specific rendering tests, but not yet combined with the C3 backdrop publication oracle. This is the next focused integration gap.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
