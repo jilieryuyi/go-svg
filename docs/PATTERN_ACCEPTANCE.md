@@ -846,11 +846,14 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Regression-authored and source-reviewed; runtime execution and independent renderer comparison remain pending.
 
 
-#### Viewport percentage resolution boundaries (2026-12-15)
+#### Viewport percentage resolution boundaries (2026-12-15; corrected after SVG 2 coordinate review)
 
-- Added `pattern_viewport_percentage_resolution_test.go` with direct tests for positional x/y percentages (viewport origin plus percentage of the corresponding extent) versus width/height percentages (percentage of extent only).
-- Includes negative percentages, distinct horizontal/vertical extents, and rejection of objectBoundingBox percentages in this user-space viewport resolver, zero/negative extents, non-finite context, malformed percent tokens, and unsupported units.
-- Existing integration fixtures cover nested viewport and sibling viewport cache separation. This new unit-level matrix makes the origin-versus-length rule explicit. Runtime execution remains pending.
+- `parsePatternCoordinateInViewport` now resolves userSpaceOnUse x/width percentages from the active viewport's viewBox width and y/height percentages from its viewBox height. The resulting percentage is already a user-coordinate value; the viewBox minimum is applied by the viewport transform and must not be added again.
+- Removed the previous positional-coordinate origin addition, which incorrectly shifted Pattern x/y percentages for non-zero viewBox origins.
+- Updated `pattern_viewport_percentage_resolution_test.go` to assert extent-only resolution for both positional coordinates and lengths, including negative and fractional percentages, independent horizontal/vertical extents, and invalid-context/syntax rejection.
+- Updated nested viewport, transformed, skewed, and meet/slice rendered fixtures to use the corrected non-zero-origin coordinate mapping.
+- Basis: SVG 2 Coordinates §8.9 states that x/width percentages use the viewport's viewBox width in user units and y/height percentages use its viewBox height; it does not add the viewBox minimum to the resulting coordinate. See https://www.w3.org/TR/SVG/coords.html#Units.
+- Code and expected pixels are updated, but Go execution and independent renderer comparison remain pending.
 
 
 #### Percentages under transformed nested SVG viewports (2026-12-15)
