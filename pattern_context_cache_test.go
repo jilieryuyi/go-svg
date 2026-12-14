@@ -647,8 +647,8 @@ func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
 	if tile == nil {
 		t.Fatal("same affine target could not be retried after budget became available")
 	}
-	if got := tile.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
-		t.Fatalf("retried affine tile has unexpected content at origin: %#v", got)
+	if got := tile.RGBAAt(8, 12); got.R < 240 || got.A < 240 {
+		t.Fatalf("retried affine tile has unexpected content at mapped content origin: %#v", got)
 	}
 	cache := budget.patternContexts
 	if cache == nil || len(cache.entries) != 1 || cache.pixels != 16 || len(cache.releases) != 1 {
