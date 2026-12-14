@@ -117,3 +117,5 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - These source/test additions have not been run locally; they must pass `go test ./...` and `go vet ./...` before acceptance.
 
 - Additional parser regressions cover mixed-case function/unit spelling and CSS `matrix()` arguments. These tests are committed but remain unexecuted pending a working local checkout.
+
+- CSS `skew(ax, ay)` is converted directly to its 2D shear matrix (rather than multiplying independent X/Y shear matrices); a regression test checks the off-diagonal coefficients and axis translations.
