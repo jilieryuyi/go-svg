@@ -16,7 +16,7 @@ During this temporary waiver:
 
 ## Phase 1 — Complete Pattern paint servers
 
-**Status: partially implemented; remaining work is blocked on the CI release gate.**
+**Status: partially implemented; feature work is active under the temporary CI waiver.**
 
 Implemented in the current source and regression suite:
 
@@ -46,7 +46,7 @@ Acceptance criteria:
 
 ## Phase 2 — Text layout and font abstraction
 
-**Status: planned; start after Phase 1 and the CI release gates are complete.**
+**Status: planned; start after Phase 1 acceptance criteria are met and focused local validation is available.**
 
 - Define a deterministic internal text layout model without CGO or external runtime dependencies.
 - Establish a font abstraction and explicit font lookup/fallback behavior.
@@ -68,7 +68,7 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 
 ## Phase 4 — Filter, mask, and resource semantics
 
-**Status: partial; continue by closing documented gaps after the current CI blocker is resolved.**
+**Status: partial; continue closing documented gaps after the active Pattern work.**
 
 - Evaluate remaining filter primitive semantics and edge cases against specification-derived fixtures.
 - Review filter color-interpolation behavior, primitive subregions, named inputs/results, and filter-region calculations.
@@ -87,4 +87,4 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 
 ## Working sequence
 
-Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit and its GitHub Actions run. Do not begin the next feature phase until the CI release gates above are green.
+Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit. During the temporary CI waiver, continue feature work with focused regression coverage and run local test/vet checks whenever possible; do not describe unavailable CI runs as passing. Reassess the CI release gate separately from feature progress.
