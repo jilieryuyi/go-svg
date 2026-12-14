@@ -123,3 +123,5 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - The CSS transform tokenizer also accepts form-feed as CSS whitespace, alongside spaces, tabs, line feeds, and carriage returns; a parser regression covers whitespace both within function arguments and between functions.
 
 - CSS transform argument tokenization now rejects empty comma-separated arguments even when whitespace appears between commas; regression cases cover leading, trailing, doubled, and whitespace-separated empty arguments. A direct matrix assertion also pins transform-list multiplication order (`translate(...) scale(...)`).
+
+- CSS transform function arguments now follow the comma-separated grammar: empty arguments and whitespace-only multi-argument lists are rejected rather than silently normalized. Tests cover `translate`, `matrix`, and `skew` malformed separators, plus an explicit transform-list matrix-order assertion.
