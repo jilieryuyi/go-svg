@@ -437,3 +437,25 @@ func TestChildGroupOpacityIsIncludedInAncestorBackgroundBuffer(t *testing.T) {
 		t.Fatalf("result alpha = %d, want 192 after a half-alpha prior sibling masks the blue source", got)
 	}
 }
+
+
+func TestFilterChainCanReadBackgroundAlphaThenBackgroundImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="backdrop-chain">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="backdrop-masked"/>
+			<feBlend in="backdrop-masked" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#backdrop-chain)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render chained BackgroundAlpha/BackgroundImage filter: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 192}) {
+		t.Fatalf("chained backdrop filter pixel = %#v, want opaque-black RGB with alpha 192", got)
+	}
+}
