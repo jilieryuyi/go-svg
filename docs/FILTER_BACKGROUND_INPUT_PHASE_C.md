@@ -346,3 +346,9 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Trigger a later unsupported primitive after the nested image and merge temporaries have been created. Assert that the failure releases every temporary-pixel reservation and restores the caller's Background context plus Filter, Mask, ClipPath, and feImage recursion state that is active in the fixture.
 - Repair the failing primitive and retry the same render with the same node graph, references, recursion maps, and budget. Require visible merged output and zero retained reservations or recursion markers.
 - Keep the fixture focused on lifecycle semantics; do not infer independent-renderer parity from source-level assertions. Focused/full Go execution, `go vet`, and SVG 1.1 reference-renderer comparison remain acceptance gates.
+
+### C3 nested feImage + feMerge failure cleanup and retry (2026-12-15)
+
+- Added `background_feMerge_nested_feimage_failure_retry_test.go`. The outer Filter materializes a named internal-fragment feImage result; the referenced element runs an inner Filter that consumes BackgroundAlpha. The outer Filter then merges the named image with BackgroundImage before an injected unsupported primitive fails.
+- The regression checks that the failure restores the caller's Background context, temporary-pixel accounting, and Filter/feImage/ClipPath recursion maps. It removes only the injected failing primitive and retries with the same node graph, references, maps, and budget, requiring visible output and clean state afterward.
+- This is committed source-level regression coverage. Go execution and independent SVG 1.1 renderer comparison remain pending; it does not close C3 or Phase C.
