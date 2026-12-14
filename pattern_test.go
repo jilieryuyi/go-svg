@@ -1987,3 +1987,41 @@ func TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile(t *testing.
 		}
 	}
 }
+
+
+func TestPatternNonPositiveTileDimensionsDoNotPaint(t *testing.T) {
+	cases := []struct {
+		name  string
+		width string
+		height string
+	}{
+		{name: "zero width", width: "0", height: "4"},
+		{name: "zero height", width: "4", height: "0"},
+		{name: "negative width", width: "-1", height: "4"},
+		{name: "negative height", width: "4", height: "-1"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" width="` + tc.width + `" height="` + tc.height + `">
+						<rect width="4" height="4" fill="red"/>
+					</pattern>
+				</defs>
+				<rect width="6" height="6" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 6, Height: 6})
+			if err != nil {
+				t.Fatalf("render invalid Pattern dimensions: %v", err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 6; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("non-positive Pattern tile dimensions must not paint; pixel (%d,%d) = %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
