@@ -805,3 +805,18 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Added `pattern_viewbox_nonzero_origin_render_test.go` with `TestPatternViewBoxNonZeroOriginComposesWithPatternTransform`.
 - The exact pixel oracle combines a non-zero viewBox origin, meet alignment, and translated Pattern tile placement. This complements the affine-only meet/slice/none matrix added in `pattern_viewbox_geometry_test.go`.
 - Test authored but not runtime-verified; no production code changes were made.
+
+
+### Pattern viewport percentage resolution matrix (2026-12-15)
+
+- Added `pattern_viewport_percentage_resolution_test.go` to isolate positional versus length percentage semantics: x/y include the active viewport origin; width/height use the extent only.
+- Covered negative percentages, axis-specific extents, invalid/non-finite viewport contexts, malformed percent syntax, and unsupported units.
+- Source review found the contextual cache key already records target bounds, all six CTM values, viewport origin/dimensions, and raster scales; the fast per-Pattern shortcut additionally checks render-cache identity and viewport context. Existing tests already exercise matrix-field changes, viewport changes, transformed bounds, sibling nested viewports, retry, and release behavior. No duplicate cache test or production modification is warranted by this pass.
+- Test authored and documented; runtime Go execution remains pending.
+
+#### Next focused increment
+
+1. Add rendered integration coverage for percentage x/y/width/height under a rotated or skewed nested SVG viewport, asserting both placement and clipping.
+2. Review Pattern percentage behavior when viewport dimensions are established through nested viewBox plus preserveAspectRatio meet/slice; record any unsupported corner cases.
+3. Once a local Go runtime is available, run the viewport percentage unit tests and the nested viewport/cache integration subset before any implementation changes.
+4. Keep full-suite, Vet, race, resource lifecycle, and independent-renderer parity as separate acceptance gates.
