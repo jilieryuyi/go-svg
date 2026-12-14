@@ -34,7 +34,7 @@ func TestParseSVGDefaultNamespaceDoesNotApplyToUnprefixedAttributes(t *testing.T
 	if got := root.attrs["id"]; got != "plain" {
 		t.Fatalf("unprefixed id attribute = %q, want plain", got)
 	}
-	if _, exists := root.attrs["{urn:default}id"]; exists {
+	if _, exists := root.attrs["{http://www.w3.org/2000/svg}id"]; exists {
 		t.Fatal("default namespace was incorrectly applied to an unprefixed attribute")
 	}
 }
