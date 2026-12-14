@@ -662,11 +662,6 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 		tile = p.contextualTile(bounds, m)
 	}
 	if tile == nil {
-		if p.contextual && p.budget != nil {
-			// contextualTile records its own failure; avoid losing failures
-			// from any future contextual paint implementation.
-			return nil
-		}
 		return nil
 	}
 	lx, ly := inv.point(x, y)
