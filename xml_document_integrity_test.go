@@ -324,3 +324,38 @@ func TestParseSVGAcceptsXML10LegalNonASCIICharacters(t *testing.T) {
 	}
 }
 
+func TestParseSVGDecodesPredefinedAndNumericAttributeReferences(t *testing.T) {
+	source := `<svg id="A&amp;B &lt;C&gt; &quot;D&quot; &apos;E&apos; &#65; &#x42;"/>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected predefined or numeric character references: %v", err)
+	}
+	if got, want := root.attrs["id"], "A&B <C> \"D\" 'E' A B"; got != want {
+		t.Fatalf("decoded id = %q, want %q", got, want)
+	}
+}
+
+func TestParseSVGRejectsInvalidEntityAndCharacterReferences(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "unknown named entity", source: `<svg id="&unknown;"/>`},
+		{name: "unterminated named entity", source: `<svg id="&amp"/>`},
+		{name: "empty numeric reference", source: `<svg id="&#;"/>`},
+		{name: "invalid decimal reference", source: `<svg id="&#xZZ;"/>`},
+		{name: "invalid hexadecimal reference", source: `<svg id="&#xGG;"/>`},
+		{name: "zero character reference", source: `<svg id="&#0;"/>`},
+		{name: "forbidden control character reference", source: `<svg id="&#1;"/>`},
+		{name: "surrogate character reference", source: `<svg id="&#xD800;"/>`},
+		{name: "out of Unicode range reference", source: `<svg id="&#x110000;"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted invalid entity/character reference: %s", tt.source)
+			}
+		})
+	}
+}
+
