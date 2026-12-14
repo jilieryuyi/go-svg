@@ -444,6 +444,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
+	rootUsesSVGNamespace := false
 	elementCount:=0
 	for {
 		tok,err:=dec.Token()
@@ -459,7 +460,10 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			elementCount++
 			if elementCount>maxSVGElementCount { return nil,ErrDocumentTooComplex }
 			name := t.Name.Local
-			if t.Name.Space != "" && t.Name.Space != "http://www.w3.org/2000/svg" {
+			if root == nil {
+				rootUsesSVGNamespace = t.Name.Space == "http://www.w3.org/2000/svg"
+			}
+			if t.Name.Space != "" && t.Name.Space != "http://www.w3.org/2000/svg" || t.Name.Space == "" && root != nil && rootUsesSVGNamespace {
 				// Foreign-namespace elements must not masquerade as supported
 				// SVG elements merely because their local names happen to match.
 				name = "{" + t.Name.Space + "}" + t.Name.Local
