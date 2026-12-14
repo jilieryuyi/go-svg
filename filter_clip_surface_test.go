@@ -71,3 +71,28 @@ func TestClipFilterSurfaceIntersectsPartiallyOutsideBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestClipFilterSurfaceEmptyRegionPreservesSubImageBackingPixels(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(0, 0, 6, 6))
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			parent.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+		}
+	}
+
+	sub := parent.SubImage(image.Rect(2, 2, 4, 4)).(*image.RGBA)
+	clipFilterSurface(sub, image.Rect(10, 10, 12, 12))
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			got := parent.RGBAAt(x, y)
+			insideSubImage := x >= 2 && x < 4 && y >= 2 && y < 4
+			if insideSubImage && got != (color.RGBA{}) {
+				t.Fatalf("subimage pixel (%d,%d) = %#v, want cleared", x, y, got)
+			}
+			if !insideSubImage && got != (color.RGBA{B: 255, A: 255}) {
+				t.Fatalf("backing pixel (%d,%d) = %#v, want preserved", x, y, got)
+			}
+		}
+	}
+}
