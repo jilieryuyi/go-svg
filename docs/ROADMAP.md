@@ -319,3 +319,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Pattern external-renderer corpus: added three standalone fixtures covering mixed coordinate modes, viewBox/preserveAspectRatio meet/slice, and href + transforms + transformed targets/stroke. The corpus README defines reproducible renderer/version and pixel-difference reporting. Fixtures are inputs only; comparison remains pending and must not be reported as passing.
 
 - Pattern cache exceptional-exit coverage: a new regression verifies that a panic in the contextual tile builder propagates without leaking the temporary-surface reservation or publishing a partial cache entry, and that the same key can be retried afterward. Test execution remains pending.
+
+- Concurrent Pattern render coverage: a new test compares 48 concurrent mixed-coordinate Pattern renders against a sequential baseline to detect render-scope cache/budget leakage. Run the test and `go test -race ./...` when a working Go checkout is available; no execution result is claimed yet.
