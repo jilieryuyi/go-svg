@@ -502,3 +502,9 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternMultiLevelHrefInheritsAttributesAndContent` for a three-node template chain (base → middle → derived).
 - The base supplies the drawable child and `patternUnits`; the middle overrides the tile width; the final node overrides it again. Pixel assertions verify inherited drawable content, final-node attribute precedence, and transparent gaps across repeated tiles.
 - This is a committed regression test only. It has not been executed in the current environment; Go and independent-renderer gates remain pending.
+
+### Pattern content and presentation-style inheritance boundaries (2026-12-14)
+
+- Added `TestPatternDescriptiveChildrenDoNotBlockTemplateContentInheritance`: a derived Pattern containing only `title` and `desc` still inherits the referenced Pattern's drawable children.
+- Added `TestPatternTemplateDoesNotInheritReferencedPresentationStyle`: the derived Pattern's presentation style applies to inherited content; presentation style from the referenced Pattern is not copied as a template attribute.
+- These tests are committed but have not been executed in this environment. Go test, race, vet, and independent renderer comparison remain pending.
