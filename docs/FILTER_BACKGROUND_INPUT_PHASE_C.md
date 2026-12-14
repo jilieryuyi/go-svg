@@ -694,3 +694,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Updated `background_multilevel_feimage_background_image_snapshot_test.go` and `background_multilevel_feimage_snapshot_isolation_test.go` so the outer sibling backdrop is painted through a mixed-coordinate contextual Pattern (`patternUnits=userSpaceOnUse`, `patternContentUnits=objectBoundingBox`) instead of a directly painted translucent rectangle.
 - The existing multi-level feImage BackgroundImage and BackgroundAlpha snapshot comparisons retain their expected alpha outcomes. This now exercises contextual Pattern tile creation in the same integration graph as nested feImage reads, checking that isolated nested renders do not replace or contaminate the outer backdrop snapshot.
 - Runtime Go tests, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 contextual Pattern cache-key precision (2026-12-15)
+
+- Added `pattern_context_key_test.go` with one-ULP perturbations for fractional object bounds, target transform, viewport origin/dimensions, and raster scale. Every changed input must produce a distinct key rather than aliasing the base context.
+- Added invalid-input cases for missing definition IDs, nil budgets, unusable/non-finite bounds, non-finite transforms or viewport values, and zero/negative/non-finite raster scales.
+- This is source-level regression coverage for the exact-bit cache-key contract; runtime Go execution, the full suite, `go vet`, and independent SVG 1.1 renderer parity remain pending under the C3 exit criteria.
