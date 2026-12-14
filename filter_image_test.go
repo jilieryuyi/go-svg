@@ -78,7 +78,7 @@ func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
 func TestDrawFilterRasterRejectsInvalidPreserveAspectRatioWithoutMutatingDestination(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 
-	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "none meet"} {
+	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "none meet", "defer"} {
 		t.Run(value, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
