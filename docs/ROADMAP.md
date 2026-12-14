@@ -1484,3 +1484,11 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - The fixtures constrain the temporary pixel budget to exactly one paint-input surface plus one primitive output. This makes a duplicate paint materialization fail with a budget error, while a cached reuse path can complete.
 - Each case also checks that deferred cleanup restores the temporary pixel reservation to its starting baseline and that the resulting pixel retains the expected paint color.
 - These tests are committed but not executed in this environment. Run the focused test and the full Go suite from a complete checkout before treating cache reuse as runtime-verified.
+
+
+### BackgroundImage / BackgroundAlpha renderer design (2026-12-15)
+
+- Added `docs/FILTER_BACKGROUND_INPUT_DESIGN.md` before implementation. It records why the current destination surface is not a reliable backdrop abstraction: ClipPath, Mask, group opacity, nested SVG viewport clipping, and nested Filter paths introduce isolated offscreen layers.
+- The design requires a separate background accumulation context and a single compositing boundary that keeps foreground layers distinct from the accumulated backdrop. Copying the current destination opportunistically or aliasing SourceGraphic is explicitly rejected.
+- The implementation is split into semantics/context plumbing, accumulation-boundary refactoring, lazy Filter input materialization, and acceptance/enablement. BackgroundImage and BackgroundAlpha remain unsupported until the complete acceptance matrix is met.
+- Next implementation work: inspect SVG enable-background semantics, introduce the background context through renderer traversal, and add sibling-order tests before connecting Filter input resolution.
