@@ -861,3 +861,16 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Add a rotation + nested viewport percentage fixture only if the existing rotation coverage does not already exercise this exact combination.
 3. When a Go checkout/runtime is available, run the new meet/slice test and the transformed/skewed viewport tests, then `go test ./...` and `go vet ./...`.
 4. Compare representative meet/slice fixtures against an independent SVG renderer and record pixel-level parity or intentional differences before closing Pattern Phase 1.
+
+
+### Correct Pattern viewport percentage origin handling (2026-12-15)
+
+- Source review against SVG 2 Coordinates §8.9 found that the previous resolver added the non-zero viewBox minimum to percentage-based Pattern x/y values. The specification defines these as percentage values of the active viewport's viewBox width/height in user units; the viewBox transform already accounts for the source origin.
+- Corrected `parsePatternCoordinateInViewport` to resolve percentages from the active width/height only, and updated direct and rendered regression expectations for non-zero-origin nested viewports, ancestor transforms, skew, and meet/slice.
+- This is a behavioral correction, not merely additional test coverage. The updated fixtures and source are committed, but no Go tests have yet been executed in this remote-only workflow.
+
+#### Next focused increment
+
+1. Inspect the other viewport-relative percentage consumers (notably marker and nested SVG geometry) for the same origin-versus-extent confusion; do not change them without a matching SVG rule and focused regression.
+2. Verify the corrected Pattern fixtures against an independent renderer and run focused tests plus `go test ./...` / `go vet ./...` when a checkout-capable runtime is available.
+3. Keep Pattern Phase 1 open until runtime and reference-renderer evidence is recorded.
