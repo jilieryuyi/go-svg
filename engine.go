@@ -1587,7 +1587,28 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			useStack[id]=true
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
-			err:=renderNode(dst,target,s,useMatrix,gradients,patterns,ids,useStack,clipStack,budget)
+			instance := target
+			if target.name == "symbol" {
+				// A symbol is a reusable template, not a directly painted
+				// graphics element. When instantiated by use, it establishes
+				// an SVG viewport whose dimensions come from the use element.
+					clone := *target
+					clone.name = "svg"
+					clone.attrs = make(map[string]string, len(target.attrs)+2)
+					for key, value := range target.attrs {
+						clone.attrs[key] = value
+					}
+					delete(clone.attrs, "x")
+					delete(clone.attrs, "y")
+					if width, ok := n.attrs["width"]; ok {
+						clone.attrs["width"] = width
+					}
+					if height, ok := n.attrs["height"]; ok {
+						clone.attrs["height"] = height
+					}
+					instance = &clone
+			}
+			err:=renderNode(dst,instance,s,useMatrix,gradients,patterns,ids,useStack,clipStack,budget)
 			delete(useStack,id)
 			if err!=nil{return err}
 		}
