@@ -228,3 +228,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternWhitespaceHrefFallsBackToXLinkHref`: a derived Pattern whose unprefixed `href` contains only whitespace must use its valid `xlink:href` fallback. Pixel assertions verify inherited paint and the transparent portion of the tile. This covers the normalized-empty reference boundary in addition to unprefixed-reference precedence and xlink-only inheritance. The regression is committed on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternInvalidHrefDoesNotFallBackToXLinkHref`: when a non-empty unprefixed `href` points to a missing Pattern ID, a valid legacy `xlink:href` must not silently take over. The fixture asserts the entire output remains transparent, preserving deterministic unprefixed-reference precedence for invalid references as well as valid ones. The regression is committed on `main`; local Go execution remains pending.
