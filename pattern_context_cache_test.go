@@ -246,6 +246,12 @@ func TestPatternContextCacheBuildPublishesOnlyCompletedTiles(t *testing.T) {
 		if got := tile.RGBAAt(2, 2); got.G != 255 || got.A != 255 {
 			t.Fatalf("completed tile content missing: %#v", got)
 		}
+		// The failed builder wrote an opaque red pixel before returning an
+		// error. That unpublished partial content must not survive into the
+		// successful retry, even if the allocator reuses the same storage.
+		if got := tile.RGBAAt(1, 1); got != (color.RGBA{}) {
+			t.Fatalf("failed builder's partial pixel leaked into retried tile: %#v", got)
+		}
 	})
 
 	t.Run("cached tile is not rebuilt", func(t *testing.T) {
