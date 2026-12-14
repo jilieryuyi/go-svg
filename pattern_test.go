@@ -501,3 +501,35 @@ func TestPatternContentIsClippedToTileBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestUserSpacePatternRespectsNestedTargetTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="6" viewBox="0 0 20 6">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(2 0)">
+			<g transform="scale(2 1)">
+				<rect width="8" height="4" fill="url(#p)"/>
+			</g>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The nested transforms map the target's user-space tile from 4x4
+	// to an 8x4 device-space repeat, with the red half scaled to 4 pixels.
+	for _, x := range []int{2, 5, 10, 13} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{6, 9, 14, 17} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("transformed pattern transparent region lost at x=%d: %#v", x, got)
+		}
+	}
+}
