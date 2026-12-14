@@ -70,10 +70,16 @@ func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.
 	if len(c.entries) >= maxPatternContextCacheEntries {
 		return nil, false
 	}
-	if bounds.Dx() <= 0 || bounds.Dy() <= 0 || bounds.Dx() > maxPatternContextCachePixels/bounds.Dy() {
+	if bounds.Max.X <= bounds.Min.X || bounds.Max.Y <= bounds.Min.Y {
 		return nil, false
 	}
-	pixels := bounds.Dx() * bounds.Dy()
+	width := uint64(int64(bounds.Max.X)) - uint64(int64(bounds.Min.X))
+	height := uint64(int64(bounds.Max.Y)) - uint64(int64(bounds.Min.Y))
+	if width == 0 || height == 0 || width > uint64(maxPatternContextCachePixels) ||
+		height > uint64(maxPatternContextCachePixels) || width > uint64(maxPatternContextCachePixels)/height {
+		return nil, false
+	}
+	pixels := int(width * height)
 	if pixels > maxPatternContextCachePixels-c.pixels {
 		return nil, false
 	}
