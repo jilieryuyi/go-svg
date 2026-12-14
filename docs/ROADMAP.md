@@ -33,6 +33,7 @@ Remaining work:
 
 - Continue validating mixed `patternUnits` / `patternContentUnits` rendering across non-square and transformed targets, nested groups/viewports, cache reuse, and failure/budget paths.
 - Added end-to-end rendering regressions for both mixed combinations: `objectBoundingBox` tile with `userSpaceOnUse` content, and `userSpaceOnUse` tile with `objectBoundingBox` content. Both verify repeated tile content and transparent tile gaps.
+- Added a target-reuse fixture proving one mixed-unit definition builds distinct cached tiles for different non-square target bounds, plus a non-uniform group-scale fixture verifying tile periods and content remain aligned in the transformed target's local coordinate system.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
 - `userSpaceOnUse` x/y/width/height percentage coordinates now resolve against the active root viewport basis, including the viewBox origin for positional coordinates; continue validating nested viewport and transformed-context behavior.
 - Keep the shared-tile fast path for matching coordinate modes; mixed modes now build target-specific tiles lazily through the render-scoped transactional cache. Each tile uses exact target bounds and CTM in its cache key, and its allocation is charged to the temporary-surface budget.
