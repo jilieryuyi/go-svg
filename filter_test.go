@@ -2221,3 +2221,31 @@ func TestSVGFilterPrimitiveLimitReleasesAllTemporarySurfaces(t *testing.T) {
 		t.Fatalf("temporary pixel budget after primitive limit = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestSVGFilterDropShadowRestoresBudgetWhenIntermediateAllocationFails(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		initialUsed int64
+	}{
+		{name: "alpha surface", initialUsed: maxTemporarySurfacePixels - 8},
+		{name: "blur scratch surface", initialUsed: maxTemporarySurfacePixels - 15},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+				{name: "feDropShadow", attrs: map[string]string{"stdDeviation": "1"}},
+			}}
+			node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+			budget := &temporarySurfaceBudget{usedPixels: tc.initialUsed}
+
+			err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.usedPixels != tc.initialUsed {
+				t.Fatalf("temporary pixel budget after failed allocation = %d, want restored value %d", budget.usedPixels, tc.initialUsed)
+			}
+		})
+	}
+}
