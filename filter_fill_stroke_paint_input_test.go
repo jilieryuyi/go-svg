@@ -112,3 +112,26 @@ func TestSVGFilterStrokePaintResolvesInheritedCurrentColor(t *testing.T) {
 		t.Fatalf("inherited currentColor StrokePaint pixel = %#v, want opaque #20a060", got)
 	}
 }
+
+
+func TestSVGFilterFillPaintSamplesPatternPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<pattern id="paintPattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<filter id="paint"><feOffset in="FillPaint" dx="2"/></filter>
+		</defs>
+		<rect x="1" y="3" width="8" height="4" fill="url(#paintPattern)" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	red := img.RGBAAt(3, 4)
+	gap := img.RGBAAt(5, 4)
+	next := img.RGBAAt(7, 4)
+	if red.R < 240 || red.A < 240 { t.Fatalf("pattern FillPaint first tile sample = %#v, want opaque red", red) }
+	if gap.A != 0 { t.Fatalf("pattern FillPaint transparent tile sample = %#v, want transparent", gap) }
+	if next.R < 240 || next.A < 240 { t.Fatalf("pattern FillPaint repeated tile sample = %#v, want opaque red", next) }
+}
