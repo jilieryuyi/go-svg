@@ -167,6 +167,20 @@ func TestSVGFilterRejectsCyclicFeImageReferencesForEmptyRegion(t *testing.T) {
 }
 
 
+func TestSVGFilterIgnoresFeImageCyclesInDisplayNoneTargets(t *testing.T) {
+	ids := map[string]*svgNode{
+		"hidden": {
+			name: "g",
+			attrs: map[string]string{"display": "none"},
+			children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#hidden"}}},
+		},
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#hidden"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("hidden feImage cycle should not be traversed: %v", err)
+	}
+}
+
 func TestSVGFilterImageReferenceDepthIsBounded(t *testing.T) {
 	ids := make(map[string]*svgNode, maxSVGReferenceDepth+1)
 	for i := 0; i <= maxSVGReferenceDepth; i++ {

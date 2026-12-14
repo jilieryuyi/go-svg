@@ -918,7 +918,7 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		return nil
 	}
 	scan = func(node *svgNode) error {
-		if node == nil { return nil }
+		if node == nil || strings.EqualFold(strings.TrimSpace(nodeProperty(node, "display")), "none") { return nil }
 		if node.name == "feImage" {
 			href := strings.TrimSpace(node.attrs["href"])
 			if href == "" { href = strings.TrimSpace(node.attrs["xlink:href"]) }
