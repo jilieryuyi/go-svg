@@ -124,6 +124,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feDisplacementMap":
+			if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+				return fmt.Errorf("SVG feDisplacementMap requires in2")
+			}
 			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
 				return err
 			}
