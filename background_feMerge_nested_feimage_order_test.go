@@ -2,12 +2,13 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 )
 
 func TestFeMergePreservesNestedFeImageAndBackgroundImageOrder(t *testing.T) {
-	render := func(t *testing.T, first, second string) (uint8, uint8, uint8, uint8) {
+	render := func(t *testing.T, first, second string) color.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -33,7 +34,7 @@ func TestFeMergePreservesNestedFeImageAndBackgroundImageOrder(t *testing.T) {
 			t.Fatalf("render nested feImage feMerge inputs %s then %s: %v", first, second, err)
 		}
 		got := dst.RGBAAt(0, 0)
-		return got.R, got.G, got.B, got.A
+		return got
 	}
 
 	// The referenced lime element is rendered in an isolated feImage surface.
@@ -42,16 +43,16 @@ func TestFeMergePreservesNestedFeImageAndBackgroundImageOrder(t *testing.T) {
 	nestedOverBackdrop := render(t, "BackgroundImage", "nested-image")
 	backdropOverNested := render(t, "nested-image", "BackgroundImage")
 
-	if nestedOverBackdrop.3 < 185 || nestedOverBackdrop.3 > 200 {
+	if nestedOverBackdrop.A < 185 || nestedOverBackdrop.3 > 200 {
 		t.Fatalf("nested feImage over BackgroundImage alpha = %d, want approximately 192", nestedOverBackdrop.3)
 	}
-	if backdropOverNested.3 < 185 || backdropOverNested.3 > 200 {
+	if backdropOverNested.A < 185 || backdropOverNested.3 > 200 {
 		t.Fatalf("BackgroundImage over nested feImage alpha = %d, want approximately 192", backdropOverNested.3)
 	}
-	if nestedOverBackdrop.1 <= nestedOverBackdrop.0 {
-		t.Fatalf("nested lime feImage should dominate green when painted last: RGBA=(%d,%d,%d,%d)", nestedOverBackdrop.0, nestedOverBackdrop.1, nestedOverBackdrop.2, nestedOverBackdrop.3)
+	if nestedOverBackdrop.G <= nestedOverBackdrop.R {
+		t.Fatalf("nested lime feImage should dominate green when painted last: RGBA=(%d,%d,%d,%d)", nestedOverBackdrop.R, nestedOverBackdrop.G, nestedOverBackdrop.B, nestedOverBackdrop.A)
 	}
-	if backdropOverNested.0 <= backdropOverNested.1 {
-		t.Fatalf("red BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", backdropOverNested.0, backdropOverNested.1, backdropOverNested.2, backdropOverNested.3)
+	if backdropOverNested.R <= backdropOverNested.G {
+		t.Fatalf("red BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", backdropOverNested.R, backdropOverNested.G, backdropOverNested.B, backdropOverNested.A)
 	}
 }
