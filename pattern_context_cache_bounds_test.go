@@ -56,3 +56,43 @@ func TestPatternContextCacheRejectsBoundsMismatchWithoutDisturbingEntry(t *testi
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
 	}
 }
+
+
+func TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	tests := []struct {
+		name   string
+		bounds image.Rectangle
+	}{
+		{name: "zero width", bounds: image.Rect(2, 1, 2, 4)},
+		{name: "zero height", bounds: image.Rect(1, 3, 4, 3)},
+		{name: "negative width", bounds: image.Rect(4, 0, 3, 1)},
+		{name: "negative height", bounds: image.Rect(0, 4, 1, 3)},
+		{name: "full signed x span", bounds: image.Rect(minInt, 0, maxInt, 1)},
+		{name: "full signed y span", bounds: image.Rect(0, minInt, 1, maxInt)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			cache := &patternContextCache{}
+			tile, ok := cache.getOrBuild(
+				patternContextKey{definitionID: tt.name},
+				tt.bounds,
+				budget,
+				func(*image.RGBA) error {
+					t.Fatal("invalid bounds unexpectedly reached tile builder")
+					return nil
+				},
+			)
+			if ok || tile != nil {
+				t.Fatalf("invalid bounds %v produced tile=%p ok=%t", tt.bounds, tile, ok)
+			}
+			if len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0 || budget.usedPixels != 0 {
+				t.Fatalf("invalid bounds changed cache ownership: entries=%d pixels=%d releases=%d reserved=%d",
+					len(cache.entries), cache.pixels, len(cache.releases), budget.usedPixels)
+			}
+		})
+	}
+}
