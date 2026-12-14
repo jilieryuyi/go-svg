@@ -226,3 +226,27 @@ func TestCSSDeclarationsMatchASCIIPropertyCaseWithoutUnicodeFolding(t *testing.T
 		t.Fatalf("non-ASCII property names were Unicode-folded or conflated: %#v", got)
 	}
 }
+
+func TestDecodeCSSPropertyNameValidatesIdentifierStart(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+		ok   bool
+	}{
+		{name: "single hyphen", raw: "-", ok: false},
+		{name: "hyphen followed by digit", raw: "-9fill", ok: false},
+		{name: "hyphen followed by name start", raw: "-webkit-fill", want: "-webkit-fill", ok: true},
+		{name: "double hyphen", raw: "--Theme", want: "--Theme", ok: true},
+		{name: "escaped digit after hyphen", raw: `-\31 foo`, want: "-1foo", ok: true},
+		{name: "escaped initial digit", raw: `\31 foo`, want: "1foo", ok: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := decodeCSSPropertyName(tt.raw)
+			if got != tt.want || ok != tt.ok {
+				t.Fatalf("decodeCSSPropertyName(%q) = %q, %v; want %q, %v", tt.raw, got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
