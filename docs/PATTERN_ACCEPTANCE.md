@@ -16,7 +16,7 @@ This document is a test-coverage and review checklist for Phase 1 of `docs/ROADM
 | Paint composition | fill/stroke and currentColor inheritance from Pattern element and definition ancestors into tile children (without inheriting from the referencing target or ancestor group opacity), Pattern opacity, nested Pattern, gradients in Pattern content | Regression coverage present |
 | Filter / Mask / ClipPath | individual combinations and a single target combining Pattern + Filter + alpha Mask + ClipPath | Regression coverage present |
 | Contextual tile cache | cache key isolation by bounds and affine transform, immutable reuse, render lifetime and close | Regression coverage present |
-| Failure and budget recovery | contextual cache-builder panic unwinding (regression tested), deferred cleanup for shared tile rendering and previously built tiles if a later build panics, nested Mask/ClipPath failures, temporary pixel budget exhaustion, retry and release | Regression coverage present |
+| Failure and budget recovery | contextual cache-builder panic unwinding (regression tested), deferred cleanup for shared tile rendering and previously built tiles if a later build panics, nested Mask/ClipPath failures, temporary pixel budget exhaustion, retry and release; nested contextual sampling rejection for unsupported tile/content units, non-positive dimensions, malformed viewport percentages, and non-invertible transforms with same-context repair/retry | Regression coverage present |
 | Adversarial numeric input | malformed coordinates, non-finite and overflowing matrices/bounds, empty raster bounds | Regression coverage present |
 
 ## Acceptance gates still required
