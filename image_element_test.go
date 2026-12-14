@@ -683,3 +683,40 @@ func TestEmbeddedImageDecodeAcceptsJPEGAndGIFFormats(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGImageXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
+	uri := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="2" height="2" viewBox="0 0 2 2"><image legacy:href="` + uri + `" width="2" height="2"/></svg>`)
+	img, err := Render(svg, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+	if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+		t.Fatalf("alternate-prefix XLink image pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGImageForeignHrefCannotOverrideSVGHref(t *testing.T) {
+	redURI := embeddedPNG(t)
+	blue := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			blue.Set(x, y, color.RGBA{B: 255, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, blue); err != nil {
+		t.Fatalf("encode blue PNG: %v", err)
+	}
+	blueURI := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="2" height="2" viewBox="0 0 2 2"><image href="` + blueURI + `" foreign:href="` + redURI + `" width="2" height="2"/></svg>`)
+	img, err := Render(svg, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+	if got.B < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("foreign href replaced SVG image source: %#v, want opaque blue", got)
+	}
+}
