@@ -1,0 +1,66 @@
+package svg2image
+
+import "testing"
+
+func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width:        4,
+		height:       4,
+		scaleX:       4,
+		scaleY:       4,
+		units:        "userSpaceOnUse",
+		contentUnits: "objectBoundingBox",
+		transform:    identity(),
+		opacity:      1,
+		contextual:   true,
+		definitionID: "render-lifetime",
+		content: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width":  "0.25",
+				"height": "1",
+				"fill":   "red",
+			},
+		}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+
+	first := pattern.contextualTile(bounds, identity())
+	if first == nil {
+		t.Fatal("initial contextual tile build failed")
+	}
+	firstCache := budget.patternContexts
+	if firstCache == nil || len(firstCache.entries) != 1 {
+		t.Fatal("initial render cache was not populated")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("initial reserved pixels=%d, want 16", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 || budget.patternContexts != nil {
+		t.Fatalf("render cache close did not release resources: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
+	}
+
+	second := pattern.contextualTile(bounds, identity())
+	if second == nil {
+		t.Fatal("contextual tile was not rebuilt after render cache close")
+	}
+	if second == first {
+		t.Fatal("fast cache reused a tile from the closed render cache")
+	}
+	secondCache := budget.patternContexts
+	if secondCache == nil || secondCache == firstCache || len(secondCache.entries) != 1 {
+		t.Fatal("subsequent render did not create an independent cache entry")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("rebuilt tile reserved pixels=%d, want 16", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("second render cache close retained %d reserved pixels", budget.usedPixels)
+	}
+}
