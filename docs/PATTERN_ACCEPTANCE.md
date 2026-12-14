@@ -139,3 +139,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Added `TestPatternRepeatedRendersRemainDeterministic` in `pattern_repeated_render_test.go`. The end-to-end fixture uses mixed `userSpaceOnUse` / `objectBoundingBox` coordinates, verifies painted tile content and transparent gaps, then renders the same document repeatedly and compares the complete pixel buffers with the first render.
 - This checks that render-scoped contextual Pattern state does not leak across sequential public `Render` calls. The test is committed directly to `main`; local execution remains pending and is not reported as passing.
+
+
+### Local validation retry (2026-12-14)
+
+- Confirmed the available toolchain is Go 1.23.2.
+- Retried `git clone --depth 1 https://github.com/jilieryuyi/svg2image.git` to obtain the current `main` source. The attempt again failed before checkout with DNS resolution error `Could not resolve host: github.com`.
+- Consequently, `go test ./...` and `go vet ./...` could not be started. This is an environment/network limitation; neither command has a passing or failing result for the current commits.
