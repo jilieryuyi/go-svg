@@ -625,14 +625,6 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	bounds := src.Bounds()
 	if region.Empty() || bounds.Empty() { return nil }
 
-	// feImage replaces its primitive subregion. Clear it first so meet-mode
-	// letterboxing and any uncovered pixels remain transparent even when the
-	// destination surface is reused or pre-populated.
-	for y := region.Min.Y; y < region.Max.Y; y++ {
-		offset := dst.PixOffset(region.Min.X, y)
-		clear(dst.Pix[offset : offset+region.Dx()*4])
-	}
-
 	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
 	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
 	align, mode := "xMidYMid", "meet"
@@ -644,6 +636,14 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align) }
 	if mode != "meet" && mode != "slice" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode) }
 	if align == "none" && len(fields) > 1 { return fmt.Errorf("SVG feImage preserveAspectRatio none cannot specify a meet or slice mode") }
+
+	// Validate all arguments before mutating a caller-owned destination.
+	// feImage replaces its primitive subregion, leaving uncovered pixels
+	// transparent even when the destination surface is reused.
+	for y := region.Min.Y; y < region.Max.Y; y++ {
+		offset := dst.PixOffset(region.Min.X, y)
+		clear(dst.Pix[offset : offset+region.Dx()*4])
+	}
 
 	regionW, regionH := float64(region.Dx()), float64(region.Dy())
 	sourceW, sourceH := float64(bounds.Dx()), float64(bounds.Dy())
