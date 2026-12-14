@@ -33,3 +33,45 @@ func TestPatternHrefMultiLevelAttributeOverridesComposeByNearestDefinition(t *te
 		}
 	}
 }
+
+
+func TestPatternHrefMultiLevelViewBoxAndAspectRatioInheritByNearestDefinition(t *testing.T) {
+	base := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "base", "viewBox": "10 20 30 40", "preserveAspectRatio": "xMinYMin meet",
+	}}
+	middle := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "middle", "href": "#base", "preserveAspectRatio": "xMaxYMax slice",
+	}}
+	leaf := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "leaf", "href": "#middle", "viewBox": "1 2 3 4",
+	}}
+	ids := map[string]*svgNode{"base": base, "middle": middle, "leaf": leaf}
+
+	resolved, ok := resolvePatternDefinition(leaf, ids, make(map[string]bool))
+	if !ok || resolved == nil {
+		t.Fatal("multi-level Pattern viewBox/aspect-ratio inheritance failed")
+	}
+	if got, want := resolved.attrs["viewBox"], "1 2 3 4"; got != want {
+		t.Fatalf("nearest viewBox = %q, want %q", got, want)
+	}
+	if got, want := resolved.attrs["preserveAspectRatio"], "xMaxYMax slice"; got != want {
+		t.Fatalf("nearest preserveAspectRatio = %q, want %q", got, want)
+	}
+}
+
+func TestPatternHrefInheritsViewBoxAndAspectRatioFromBase(t *testing.T) {
+	base := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "base", "viewBox": "10 20 30 40", "preserveAspectRatio": "xMidYMid meet",
+	}}
+	leaf := &svgNode{name: "pattern", attrs: map[string]string{"id": "leaf", "href": "#base"}}
+	resolved, ok := resolvePatternDefinition(leaf, map[string]*svgNode{"base": base}, make(map[string]bool))
+	if !ok || resolved == nil {
+		t.Fatal("Pattern failed to inherit base definition")
+	}
+	if got := resolved.attrs["viewBox"]; got != "10 20 30 40" {
+		t.Fatalf("inherited viewBox = %q, want %q", got, "10 20 30 40")
+	}
+	if got := resolved.attrs["preserveAspectRatio"]; got != "xMidYMid meet" {
+		t.Fatalf("inherited preserveAspectRatio = %q, want %q", got, "xMidYMid meet")
+	}
+}
