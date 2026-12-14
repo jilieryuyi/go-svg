@@ -1306,3 +1306,20 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 2. Add a repeated-call case with distinct outer filter IDs sharing one budget, ensuring no stale recursion entries survive between calls.
 3. Obtain a complete checkout and execute the new single- and nested-filter retry tests, then all existing Filter cleanup and transformed-region tests. This environment has Go installed but cannot resolve GitHub for a clone, so runtime validation remains blocked by checkout availability rather than by CI.
 4. Only after runtime validation, continue the built-in filter input audit and independent-renderer comparisons. Keep the requested GitHub Actions runner waiver and do not modify CI configuration.
+
+
+### Distinct Filter references sharing one temporary-surface budget (2026-12-15)
+
+- Added `filter_distinct_reference_budget_reuse_test.go`.
+- The regression executes two different one-primitive Filter references sequentially with the same `temporarySurfaceBudget`, `useStack`, and `clipStack`.
+- It checks each filter's rendered pixel independently, confirms temporary pixel usage returns to zero after each invocation, and verifies all reference stacks remain empty.
+- This complements the failure/retry fixtures: successful calls using distinct IDs must not inherit stale recursion state or surface reservations from earlier calls.
+- Runtime execution is still pending; this is committed coverage, not a passing test report.
+
+#### Next focused increment
+
+1. Execute all three Filter cleanup regressions (single failure/retry, nested failure/retry, and distinct-reference budget reuse) from a complete checkout before making any production change.
+2. Run the full Filter test subset and inspect any failing assertions against the actual renderer semantics; correct fixtures rather than weakening meaningful resource guarantees.
+3. Audit primitive branches that allocate more than one temporary surface, especially `feDisplacementMap`, `feComponentTransfer`, `feImage`, and `feDropShadow`, for release on every error path.
+4. After resource lifecycle tests are runtime-verified, return to SVG Filter built-in inputs and implement the next supportable subset with pixel-level tests.
+5. Continue to leave GitHub Actions runner allocation failures alone as requested; do not alter CI workflows.
