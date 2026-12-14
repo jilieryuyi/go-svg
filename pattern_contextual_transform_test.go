@@ -174,7 +174,7 @@ func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
 	// origin is neither zero nor positive on both axes.
 	dst := image.NewRGBA(image.Rect(40, -30, 48, -26))
 	target := &svgNode{name: "rect", attrs: map[string]string{
-		"x": "40", "y": "-30", "width": "8", "height": "4",
+		"x": "0", "y": "0", "width": "8", "height": "4",
 		"fill": "url(#offset-context)",
 	}}
 	parent := svgStyle{
@@ -182,7 +182,7 @@ func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
 		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
 	}
-	if err := renderNode(dst, target, parent, identity(), nil, patterns, nil,
+	if err := renderNode(dst, target, parent, matrix{a: 1, d: 1, e: 40, f: -30}, nil, patterns, nil,
 		make(map[string]bool), make(map[string]bool), budget); err != nil {
 		t.Fatalf("render target with contextual Pattern: %v", err)
 	}
