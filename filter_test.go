@@ -94,6 +94,32 @@ func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) 
 	}
 }
 
+func TestSVGFilterMergeNodeInputMustReferenceEarlierResultForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	cases := []struct {
+		name string
+		primitives []*svgNode
+	}{
+		{name: "unknown input", primitives: []*svgNode{{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "missing"}}}}}},
+		{name: "forward result reference", primitives: []*svgNode{{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "later"}}}}, {name: "feFlood", attrs: map[string]string{"result": "later"}}}},
+		{name: "earlier result reference", primitives: []*svgNode{{name: "feFlood", attrs: map[string]string{"result": "earlier"}}, {name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "earlier"}}}}}},
+		{name: "source alpha reference", primitives: []*svgNode{{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}}}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: tc.primitives}
+			err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
+			if tc.name == "earlier result reference" || tc.name == "source alpha reference" {
+				if err != nil { t.Fatalf("valid merge input rejected: %v", err) }
+			} else if err == nil {
+				t.Fatal("invalid merge input should be rejected for empty target geometry")
+			}
+		})
+	}
+}
+
 func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}

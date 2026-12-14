@@ -95,6 +95,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
+	availableMergeInputs := map[string]bool{"SourceGraphic": true, "SourceAlpha": true}
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" {
 			continue
@@ -253,6 +254,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if len(child.children) != 0 {
 					return fmt.Errorf("%w: feMergeNode must not contain child elements", ErrUnsupportedElement)
 				}
+				input := strings.TrimSpace(child.attrs["in"])
+				if input != "" && !availableMergeInputs[input] {
+					return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
+				}
 				mergeNodes++
 				if mergeNodes > 32 {
 					return ErrDocumentTooComplex
@@ -261,6 +266,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mergeNodes == 0 {
 				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
 			}
+		}
+		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
+			availableMergeInputs[result] = true
 		}
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
