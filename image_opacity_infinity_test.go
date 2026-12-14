@@ -32,13 +32,14 @@ func TestDrawSVGImageClampsInfiniteOpacity(t *testing.T) {
 		{
 			name:    "negative infinity clamps to transparent",
 			opacity: math.Inf(-1),
-			want:    color.NRGBA{},
+			want:    color.NRGBA{B: 180, A: 255},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst.SetNRGBA(0, 0, color.NRGBA{B: 180, A: 255})
 			node := &svgNode{attrs: map[string]string{
 				"href": uri, "width": "1", "height": "1",
 			}}
