@@ -2025,3 +2025,48 @@ func TestPatternNonPositiveTileDimensionsDoNotPaint(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternHrefInheritsAndOverridesPatternTransform(t *testing.T) {
+	tests := []struct {
+		name string
+		derivedTransform string
+		wantFirstPixelPainted bool
+	}{
+		{name: "inherits base transform", wantFirstPixelPainted: false},
+		{name: "derived transform overrides base", derivedTransform: "translate(0 0)", wantFirstPixelPainted: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			transform := ""
+			if tt.derivedTransform != "" {
+				transform = ` patternTransform="` + tt.derivedTransform + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(2 0)">
+						<rect width="2" height="4" fill="red"/>
+					</pattern>
+					<pattern id="derived" href="#base"` + transform + `/>
+				</defs>
+				<rect width="8" height="4" fill="url(#derived)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatal(err)
+			}
+			first := img.RGBAAt(0, 2)
+			shifted := img.RGBAAt(2, 2)
+			if tt.wantFirstPixelPainted {
+				if first.R < 240 || first.A < 240 {
+					t.Fatalf("derived Pattern transform should replace inherited translation: %#v", first)
+				}
+			} else if first.A != 0 {
+				t.Fatalf("base Pattern transform should shift inherited content away from origin: %#v", first)
+			}
+			if shifted.R < 240 || shifted.A < 240 {
+				t.Fatalf("expected Pattern content at x=2: %#v", shifted)
+			}
+		})
+	}
+}
