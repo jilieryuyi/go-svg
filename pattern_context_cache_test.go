@@ -383,3 +383,33 @@ func TestPatternContextRasterBoundsPreservesNonZeroClipOrigin(t *testing.T) {
 		t.Fatalf("raster bounds = %v, %v; want %v", got, ok, want)
 	}
 }
+
+
+func TestContextualPatternTileIsMemoizedForActiveTarget(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "contextual",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "0.25", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+	first := pattern.contextualTile(bounds, identity())
+	if first == nil {
+		t.Fatal("contextual tile build failed")
+	}
+	second := pattern.contextualTile(bounds, identity())
+	if second != first {
+		t.Fatal("identical active target did not reuse the memoized tile")
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 1 {
+		t.Fatalf("context cache entries = %v, want exactly one", cache)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after cache close = %d, want 0", budget.usedPixels)
+	}
+}
