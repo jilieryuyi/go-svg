@@ -2286,3 +2286,33 @@ func TestInvalidPatternHrefDoesNotFallBackToXLinkHref(t *testing.T) {
 		t.Fatalf("invalid modern href must not fall back to xlink:href; got %#v", got)
 	}
 }
+
+
+func TestPatternMultiLevelHrefInheritsAttributesAndContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="4" viewBox="0 0 24 4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<pattern id="middle" href="#base" width="8"/>
+			<pattern id="derived" href="#middle" width="12"/>
+		</defs>
+		<rect width="24" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	for _, x := range []int{0, 1, 12, 13} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("multi-level Pattern href should inherit base content and derived width at x=%d; got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 7, 8, 11, 14, 23} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Fatalf("multi-level Pattern href produced unexpected paint at x=%d; got %#v", x, got)
+		}
+	}
+}
