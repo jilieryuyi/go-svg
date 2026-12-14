@@ -117,3 +117,77 @@ func TestPatternContextKeyRejectsInvalidInputs(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternContextKeyTracksNestedBackgroundFrameRestorationAndGeneration(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	target := identity()
+	outer := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 7,
+		surface: image.NewRGBA(image.Rect(0, 0, 4, 4)),
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4, background: outer,
+	}
+
+	outerKey, ok := newPatternContextKey("nested-scope-pattern", bounds, target, budget, 1, 1)
+	if !ok {
+		t.Fatal("outer Background frame did not produce a Pattern cache key")
+	}
+
+	inner := &backgroundContext{
+		parent: outer, mode: enableBackgroundNew, available: true,
+		generation: outer.generation,
+		surface: image.NewRGBA(image.Rect(0, 0, 4, 4)),
+	}
+	budget.background = inner
+	innerKey, ok := newPatternContextKey("nested-scope-pattern", bounds, target, budget, 1, 1)
+	if !ok {
+		t.Fatal("nested Background frame did not produce a Pattern cache key")
+	}
+	if innerKey == outerKey {
+		t.Fatal("nested Background frame aliased its ancestor Pattern cache key")
+	}
+
+	// Leaving the nested SVG must restore the exact outer frame. Its key is
+	// reusable until the outer backdrop itself receives another contribution.
+	budget.background = outer
+	restoredKey, ok := newPatternContextKey("nested-scope-pattern", bounds, target, budget, 1, 1)
+	if !ok {
+		t.Fatal("restored outer Background frame did not produce a Pattern cache key")
+	}
+	if restoredKey != outerKey {
+		t.Fatal("restoring the outer Background frame did not restore its cache identity")
+	}
+
+	outer.generation++
+	updatedOuterKey, ok := newPatternContextKey("nested-scope-pattern", bounds, target, budget, 1, 1)
+	if !ok {
+		t.Fatal("updated outer Background generation did not produce a Pattern cache key")
+	}
+	if updatedOuterKey == outerKey {
+		t.Fatal("outer Background mutation reused a stale Pattern cache key")
+	}
+}
+
+func TestPatternContextKeyDoesNotFallThroughUnavailableNestedBackgroundFrame(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	outer := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 3,
+		surface: image.NewRGBA(image.Rect(0, 0, 4, 4)),
+	}
+	inner := &backgroundContext{
+		parent: outer, mode: enableBackgroundNew, available: false,
+		generation: 9,
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4, background: inner,
+	}
+	key, ok := newPatternContextKey("unavailable-inner-background", bounds, identity(), budget, 1, 1)
+	if !ok {
+		t.Fatal("valid geometry with unavailable nested Background frame was rejected")
+	}
+	if key.background != nil || key.backgroundGeneration != 0 {
+		t.Fatalf("unavailable nearest Background frame fell through to ancestor: frame=%p generation=%d", key.background, key.backgroundGeneration)
+	}
+}
