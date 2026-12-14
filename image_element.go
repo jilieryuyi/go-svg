@@ -17,6 +17,9 @@ import (
 // decodeEmbeddedSVGImage deliberately accepts only base64 data URIs. The
 // renderer never performs network or filesystem access while processing SVG.
 func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
+	if budget == nil {
+		return nil, nil, errors.New("nil temporary surface budget for embedded SVG image")
+	}
 	if !strings.HasPrefix(strings.ToLower(uri), "data:") {
 		return nil, nil, errors.New("external SVG image references are not supported")
 	}
