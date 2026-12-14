@@ -17,3 +17,16 @@ func TestCSSDeclarationsIgnoreCommentsWithoutSplittingQuotedContent(t *testing.T
 		t.Fatalf("content = %q, want quoted comment text preserved", got["content"])
 	}
 }
+
+func TestCSSDeclarationsRespectNestedAndQuotedSeparators(t *testing.T) {
+	got := cssDeclarations(`filter:url("data:image/svg+xml;a:b"); content:"left;middle:right"; transform:translate(calc(1px + 2px), 0px)`)
+	if got["filter"] != `url("data:image/svg+xml;a:b")` {
+		t.Fatalf("filter = %q, want URL value preserved", got["filter"])
+	}
+	if got["content"] != `"left;middle:right"` {
+		t.Fatalf("content = %q, want quoted separators preserved", got["content"])
+	}
+	if got["transform"] != "translate(calc(1px + 2px), 0px)" {
+		t.Fatalf("transform = %q, want nested function value preserved", got["transform"])
+	}
+}
