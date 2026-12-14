@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 func TestSVGDisplacementMapUsesSelectedChannelsForIndependentAxes(t *testing.T) {
 	const artwork = `<g>
