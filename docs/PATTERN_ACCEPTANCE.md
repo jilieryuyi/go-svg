@@ -837,3 +837,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `TestPatternViewBoxTransformAccountsForNonZeroViewBoxOrigin` to `pattern_viewbox_geometry_test.go`.
 - The test checks exact affine matrices for non-zero viewBox minX/minY under meet alignment, slice alignment, and `preserveAspectRatio="none"`. This isolates source-origin subtraction from alignment offsets and independent axis scaling.
 - Regression authored and source-reviewed; execution remains pending.
+
+
+#### Rendered non-zero viewBox origin with Pattern transform
+
+- Added `TestPatternViewBoxNonZeroOriginComposesWithPatternTransform` in `pattern_viewbox_nonzero_origin_render_test.go`.
+- The fixture uses `viewBox="10 20 4 2"`, places child geometry relative to that non-zero source origin, and translates the Pattern tile lattice. Exact pixel assertions check that viewBox content mapping and Pattern tile placement remain separate coordinate operations.
+- Regression-authored and source-reviewed; runtime execution and independent renderer comparison remain pending.
