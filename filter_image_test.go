@@ -146,3 +146,30 @@ func TestDrawFilterRasterPreservesAliasedSource(t *testing.T) {
 		}
 	}
 }
+
+func TestDrawFilterRasterPreservesOverlappingSubImageSource(t *testing.T) {
+	surface := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	source := surface.SubImage(image.Rect(0, 0, 2, 2)).(*image.RGBA)
+	want := []color.RGBA{
+		{R: 255, A: 255}, {G: 255, A: 255},
+		{B: 255, A: 255}, {R: 255, G: 255, B: 255, A: 255},
+	}
+	for i, c := range want {
+		source.SetRGBA(i%2, i/2, c)
+	}
+
+	if source == surface {
+		t.Fatal("fixture must use distinct RGBA views")
+	}
+	if err := drawFilterRaster(surface, source, surface.Bounds(), "none"); err != nil {
+		t.Fatal(err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			expected := want[y*2+x/2]
+			if got := surface.RGBAAt(x, y); got != expected {
+				t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, expected)
+			}
+		}
+	}
+}
