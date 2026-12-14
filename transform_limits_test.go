@@ -180,3 +180,17 @@ func TestParseCSSPatternTransformPreservesFunctionListMatrixOrder(t *testing.T) 
 	}
 }
 
+
+
+func TestParseCSSPatternTransformRequiresCommaSeparatedArguments(t *testing.T) {
+	for _, input := range []string{
+		"translate(1px 2px)",
+		"matrix(1 0 0 1 2 3)",
+		"skew(10deg 20deg)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly accepted whitespace-only argument separators", input)
+		}
+	}
+}
+
