@@ -767,3 +767,10 @@ Current status: source and regression inventory are available remotely; local Go
 - Added `TestPatternHrefMultiLevelShadowContentUsesNearestNonDescriptiveTemplate` to verify recursive shadow-tree source selection.
 - A middle Pattern containing only `title` and `metadata` must not replace the base drawing; a derived leaf therefore uses the base's source content through the middle Pattern's own template chain. Conversely, a middle Pattern with a drawable rectangle becomes the nearest source, and the leaf must clone that content rather than the base rectangle.
 - The fixture also confirms template definitions remain independently paintable. This covers the two source-selection branches in SVG 2 §14.1.1; test authored but not runtime-verified.
+
+
+### Multi-level viewBox and preserveAspectRatio rendering
+
+- Added `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender` as a rendered-pixel regression, complementing the resolver-only multi-level attribute tests.
+- The base template provides tile geometry and `viewBox` with `preserveAspectRatio="none"`; the middle template overrides only `preserveAspectRatio="xMidYMid meet"`; the leaf inherits both values through the chain. The expected vertical transparent margins verify that the nearest template's aspect-ratio value is applied with the inherited viewBox.
+- SVG 2 specifies that `patternContentUnits` has no effect when `viewBox` is specified. This case exercises the resulting viewBox coordinate-system path. Runtime execution remains pending.
