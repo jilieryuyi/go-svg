@@ -2947,3 +2947,37 @@ func FuzzDecodeFilterImageDataURI(f *testing.F) {
 		}
 	})
 }
+
+
+// Internal SVG feImage fragment references must be clipped to the
+// primitive subregion just like raster-backed feImage inputs.
+func TestSVGFilterImageFragmentUsesPrimitiveRegion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<rect id="source" x="2" y="2" width="7" height="6" fill="blue"/>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10" primitiveUnits="userSpaceOnUse">
+				<feImage href="#source" x="4" y="3" width="3" height="4"/>
+			</filter>
+		</defs>
+		<rect width="12" height="10" fill="none" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(5, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("pixel inside feImage primitive region = %#v, want opaque blue", got)
+	}
+	for _, point := range []struct{x, y int}{
+		{3, 4}, // source content left of the primitive region
+		{7, 4}, // source content right of the primitive region
+		{5, 2}, // source content above the primitive region
+		{5, 7}, // source content below the primitive region
+	} {
+		if got := img.RGBAAt(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside feImage primitive region at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
