@@ -291,3 +291,25 @@ func TestStripCSSImportantDeclarationRejectsExcessiveNesting(t *testing.T) {
 		t.Fatalf("stripCSSImportantDeclaration(excessive nesting) = %q, %v; want unchanged value", got, important)
 	}
 }
+
+func TestStripCSSImportantDeclarationRespectsBackslashParity(t *testing.T) {
+	tests := []struct {
+		name      string
+		raw       string
+		want      string
+		important bool
+	}{
+		{name: "one backslash escapes bang", raw: "value\\!important", want: "value\\!important", important: false},
+		{name: "two backslashes leave bang active", raw: "value\\\\!important", want: "value\\\\", important: true},
+		{name: "three backslashes escape bang", raw: "value\\\\\\!important", want: "value\\\\\\!important", important: false},
+		{name: "four backslashes leave bang active", raw: "value\\\\\\\\!important", want: "value\\\\\\\\", important: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, important := stripCSSImportantDeclaration(tt.raw)
+			if got != tt.want || important != tt.important {
+				t.Fatalf("stripCSSImportantDeclaration(%q) = %q, %v; want %q, %v", tt.raw, got, important, tt.want, tt.important)
+			}
+		})
+	}
+}
