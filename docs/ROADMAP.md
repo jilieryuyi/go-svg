@@ -371,3 +371,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Contextual Pattern + Gradient opacity follow-up: added `TestContextualPatternOpacityComposesWithGradientStopOpacity`. Unlike the existing non-contextual Pattern/Gradient case, this fixture uses mixed `userSpaceOnUse` / `objectBoundingBox` coordinates so the Gradient is painted into a target-specific tile. It checks that 50% stop opacity and 50% Pattern opacity produce approximately 25% final alpha while unused contextual tile space remains transparent. The test is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
+
+
+- Contextual href/style follow-up: added a pixel-level regression for a derived Pattern inheriting mixed coordinate modes and child content from a template. It verifies that inherited content resolves fill from the derived Pattern's host ancestry, that a derived Pattern presentation attribute overrides that inherited fill, and that contextual tile gaps remain transparent. The test is committed directly to `main`; execution remains pending the required Go 1.27 toolchain.
