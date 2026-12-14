@@ -865,3 +865,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `pattern_skewed_nested_viewport_percent_render_test.go` with `TestPatternPercentagesRenderInsideSkewedNestedViewport`.
 - The fixture combines non-zero nested viewBox origin, percentage Pattern tile geometry, user-space content, and an ancestor `skewX(15)` transform. It checks repeated mark interiors, tile gaps, and pixels outside the transformed viewport parallelogram.
 - Regression authored and documented; execution and reference-renderer parity remain pending.
+
+
+#### Nested viewBox meet/slice percentage rendering (2026-12-15)
+
+- Added `pattern_nested_viewport_percent_meet_slice_render_test.go` with `TestPatternPercentagesWithNestedViewBoxMeetAndSlice`.
+- The paired render fixtures use a non-zero-origin 16x8 viewBox in a 16x12 nested viewport and percentage-based Pattern tile geometry. `xMidYMid meet` checks the vertical letterbox mapping; `xMidYMid slice` checks the centered horizontal crop and scaled tile period.
+- Both cases assert mark interiors, tile gaps, and that Pattern paint remains inside the nested SVG viewport. Tests are authored but have not been executed; independent renderer comparison remains pending.
