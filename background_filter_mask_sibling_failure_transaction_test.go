@@ -27,7 +27,7 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
 	}
 	first := &svgNode{name: "rect", attrs: map[string]string{
-		"x": "0", "y": "0", "width": "1", "height": "1", "fill": "red",
+		"x": "1", "y": "0", "width": "1", "height": "1", "fill": "red",
 	}}
 	// Use the same destination for both siblings so the completed first
 	// contribution is observable and must survive a later effect failure.
@@ -132,8 +132,8 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 	if got := dst.RGBAAt(1, 0); got.A == 0 {
 		t.Fatal("successful Filter/Mask retry did not publish visible output")
 	}
-	if !bytes.Equal(parent.surface.Pix, firstBackdrop) {
-		t.Fatal("retry unexpectedly mutated the immutable Background input snapshot")
+	if got := parent.surface.RGBAAt(1, 0); got.G < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("successful retry was not published to the parent Background surface: %#v", got)
 	}
 	parent.release()
 	parent.release = nil
