@@ -209,6 +209,17 @@ func TestSVGFilterDetectsFeImageCyclesThroughUseReferences(t *testing.T) {
 	}
 }
 
+func TestSVGFilterRejectsCyclesAcrossUseAndFeImageReferences(t *testing.T) {
+	ids := map[string]*svgNode{
+		"a": {name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#b"}}}},
+		"b": {name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}},
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#a"}}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err == nil || !strings.Contains(err.Error(), "cyclic SVG feImage reference") {
+		t.Fatalf("reference validation error = %v, want cyclic feImage reference", err)
+	}
+}
+
 func TestSVGFilterAllowsUseOnlyReferenceCycles(t *testing.T) {
 	ids := map[string]*svgNode{
 		"a": {name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#b"}}}},
