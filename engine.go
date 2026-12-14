@@ -458,7 +458,13 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			}
 			elementCount++
 			if elementCount>maxSVGElementCount { return nil,ErrDocumentTooComplex }
-			n:=&svgNode{name:t.Name.Local,attrs:make(map[string]string,len(t.Attr))}
+			name := t.Name.Local
+			if t.Name.Space != "" && t.Name.Space != "http://www.w3.org/2000/svg" {
+				// Foreign-namespace elements must not masquerade as supported
+				// SVG elements merely because their local names happen to match.
+				name = "{" + t.Name.Space + "}" + t.Name.Local
+			}
+			n:=&svgNode{name:name,attrs:make(map[string]string,len(t.Attr))}
 			for _, a := range t.Attr {
 				key := a.Name.Local
 				if a.Name.Space == "http://www.w3.org/1999/xlink" && a.Name.Local == "href" {
