@@ -637,7 +637,13 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	bounds := src.Bounds()
 
 	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
-	if len(fields) > 0 && fields[0] == "defer" { fields = fields[1:] }
+	deferred := len(fields) > 0 && fields[0] == "defer"
+	if deferred {
+		fields = fields[1:]
+		if len(fields) == 0 {
+			return fmt.Errorf("SVG feImage preserveAspectRatio defer requires an alignment value")
+		}
+	}
 	align, mode := "xMidYMid", "meet"
 	if len(fields) > 0 { align = fields[0] }
 	if len(fields) > 1 { mode = fields[1] }
