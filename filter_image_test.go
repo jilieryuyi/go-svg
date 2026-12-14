@@ -124,3 +124,25 @@ func TestDrawFilterRasterOnlyReplacesPrimitiveRegion(t *testing.T) {
 		}
 	}
 }
+
+func TestDrawFilterRasterPreservesAliasedSource(t *testing.T) {
+	surface := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	want := []color.RGBA{
+		{R: 255, A: 255}, {G: 255, A: 255},
+		{B: 255, A: 255}, {R: 255, G: 255, A: 255},
+	}
+	for i, c := range want {
+		x, y := i%2, i/2
+		surface.SetRGBA(x, y, c)
+	}
+
+	if err := drawFilterRaster(surface, surface, surface.Bounds(), "none"); err != nil {
+		t.Fatal(err)
+	}
+	for i, expected := range want {
+		x, y := i%2, i/2
+		if got := surface.RGBAAt(x, y); got != expected {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, expected)
+		}
+	}
+}
