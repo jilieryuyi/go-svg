@@ -526,3 +526,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Fixed inline Pattern CSS transform parsing to ignore a trailing case-insensitive `!important` priority annotation before parsing the transform value. Added `TestPatternCSSInlineTransformAcceptsImportant`, comparing full raster output with and without the annotation while a conflicting `patternTransform` attribute is present. This is a bounded inline-style cascade correction, not general stylesheet or computed-style support. Execution and independent-renderer comparison remain pending.
+
+
+- Refined Pattern inline CSS transform priority parsing to accept whitespace between `!` and `important`, plus case-insensitive priority spelling. Expanded the full-raster regression to cover `!important`, `! IMPORTANT`, and mixed-case/whitespace variants. Runtime execution and independent-renderer comparison remain pending.
