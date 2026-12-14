@@ -5,27 +5,30 @@ import (
 	"image"
 )
 
-// activeBackgroundFrame resolves BackgroundImage/BackgroundAlpha against the
-// nearest SVG 1.1 new scope. An unavailable nearest scope disables access;
-// accumulate scopes share their ancestor's frame and never shadow it.
-func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
+// nearestBackgroundNewFrame finds the nearest new scope without applying
+// its availability flag. Callers must not skip an unavailable frame and fall
+// through to a more distant ancestor.
+func nearestBackgroundNewFrame(budget *temporarySurfaceBudget) *backgroundContext {
 	if budget == nil {
 		return nil
 	}
 	for frame := budget.background; frame != nil; frame = frame.parent {
-		if frame.mode != enableBackgroundNew {
-			continue
+		if frame.mode == enableBackgroundNew {
+			return frame
 		}
-		// The nearest new scope is authoritative even when its region is
-		// invalid or empty. In that case BackgroundImage/BackgroundAlpha
-		// resolve to transparent black; they must not fall through to an
-		// outer new scope and expose pixels that this scope disabled.
-		if !frame.available {
-			return nil
-		}
-		return frame
 	}
 	return nil
+}
+
+// activeBackgroundFrame resolves BackgroundImage/BackgroundAlpha against the
+// nearest SVG 1.1 new scope. An unavailable nearest scope disables access;
+// accumulate scopes share their ancestor's frame and never shadow it.
+func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
+	frame := nearestBackgroundNewFrame(budget)
+	if frame == nil || !frame.available {
+		return nil
+	}
+	return frame
 }
 
 // makeBackgroundAlphaSurface materializes only the backdrop alpha channel.
