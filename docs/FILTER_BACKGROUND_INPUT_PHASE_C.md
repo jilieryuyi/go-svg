@@ -720,3 +720,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Rejects non-finite/non-positive inputs, overflowed products, dimensions beyond the integer range, and per-tile pixel counts above `maxPatternContextCachePixels`; valid fractional extents are rounded outward with `ceil`.
 - Added `pattern_context_tile_bounds_test.go` for fractional rounding, the exact pixel ceiling, aggregate overflow, NaN/Inf, invalid scales, and ensuring rejected raster geometry does not allocate or publish cache entries.
 - Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 nested contextual Pattern cache failure recovery (2026-12-15)
+
+- Added `pattern_context_cache_nested_failure_test.go` to model a parent contextual Pattern tile that builds and uses a nested child tile, then fails before publishing its own tile.
+- Verifies the completed child remains immutable and accounted for, while the failed parent's reservation is released and no partial parent entry is published.
+- A subsequent parent retry must reuse the existing child without invoking its builder or reserving its pixels again; successful publication accounts for both entries exactly once, and cache close releases all reservations.
+- Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
