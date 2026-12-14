@@ -1837,3 +1837,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 transformed nested SVG dual-input publication: added `background_transformed_nested_svg_dual_inputs_test.go`. The nested Filter reads both BackgroundImage and BackgroundAlpha inside a translated new scope; an ancestor Filter then observes the completed nested contribution. Paired full-canvas renders assert no changes outside the transformed viewport. Source-level only; runtime Go tests, vet, and independent renderer comparison remain pending.
+
+
+- C3 nested SVG Mask + ClipPath + dual-background Filter: added `background_nested_svg_mask_clip_background_filter_test.go`. It checks that Mask-content BackgroundAlpha/BackgroundImage reads affect only the ClipPath-covered portion of a nested SVG, while the remaining nested viewport and ancestor backdrop remain unchanged. Source-level only; runtime Go tests, vet, and independent renderer comparison remain pending.
