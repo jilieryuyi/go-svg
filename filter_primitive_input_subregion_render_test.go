@@ -85,3 +85,25 @@ func TestSVGFilterDisplacementMapKeepsBothInputSubregions(t *testing.T) {
   }
  }
 }
+
+func TestSVGFilterTileRepeatsExplicitInputPrimitiveSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+  <defs>
+   <filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2"/>
+    <feTile/>
+   </filter>
+  </defs>
+  <rect width="8" height="6" fill="green" filter="url(#tile)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 6; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque red", x, y, got)
+   }
+  }
+ }
+}
