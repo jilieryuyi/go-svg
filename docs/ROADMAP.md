@@ -1166,3 +1166,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 2. Check whether the output region defaults and pixel operations agree for disjoint inputs, especially operators whose alpha math can legitimately produce transparent output despite a non-empty region.
 3. Add empty named-result cases as `in2` for all three two-input primitives.
 4. Audit multi-input region semantics against Filter Effects specification and document unsupported inputs consistently; run focused tests and the full Go suite when a local runtime is available.
+
+
+### Multi-input primitive rendered-region follow-up (2026-12-15)
+
+- Added `filter_composite_input_region_render_test.go`: an arithmetic `feComposite` with omitted `in` and a disjoint named `in2` verifies both input regions survive in the output. The chosen arithmetic coefficients add the two premultiplied inputs, making both disjoint color regions observable.
+- Added `filter_displacement_map_input_region_render_test.go`: a `feDisplacementMap` with omitted `in`, a disjoint named map input, and zero scale verifies the source image remains intact and no pixels leak outside its source region. The map contributes to the primitive's calculated input-region union, but with zero displacement it must not create color where the source is transparent.
+- Added `filter_primitive_empty_in2_region_test.go`: all three two-input primitives (`feBlend`, `feComposite`, `feDisplacementMap`) preserve the current input region when `in2` names a known empty result.
+- Production audit: the renderer resolves the default first input to the current surface, resolves `in2` independently, and computes the default primitive region from the union of both input regions. The pixel operations are consistent with their respective input semantics; notably displacement-map pixels are sampled as a map and do not themselves become output color.
+- No production change was necessary in this increment. Tests remain unexecuted because no local Go runtime is available in this remote-only environment.
+
+#### Next focused increment
+
+1. Inspect SVG Filter Effects normative language for primitive subregion defaults and the interaction between the computed input union and explicit `x`/`y`/`width`/`height`.
+2. Add tests proving explicit primitive subregions clip multi-input unions, including partially intersecting and zero-area output regions.
+3. Audit whether an empty `in2` result is consistently handled by all three pixel operations, not just by the region resolver.
+4. Continue the built-in input audit: decide whether unsupported `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint` should receive implementations or clearer deterministic errors; remove unreachable special-case code if it remains misleading.
