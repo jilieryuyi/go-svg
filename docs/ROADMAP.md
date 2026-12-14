@@ -1684,3 +1684,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 transformed nested SVG feImage backdrop isolation: added `background_transformed_nested_svg_feimage_snapshot_test.go`. An internal-fragment `feImage` references an SVG with a bounded viewport, viewBox scaling, and rotation transform; an inner filter reads BackgroundAlpha while the outer filter consumes the named image and its own BackgroundAlpha. Paired renders verify that the nested filter changes only transformed image coverage and never mutates the caller's sibling backdrop. Source committed; runtime execution and independent-renderer parity remain pending.
+
+
+- C3 shared Filter cache isolation across sibling scopes: added `background_shared_filter_sibling_scope_cache_isolation_test.go`. The same filter definition is evaluated independently in two sibling `enable-background="new"` scopes with different backdrop alpha values. The test checks both scope-specific output alpha values and reverses paint order to detect stale BackgroundAlpha snapshots leaking between filter evaluations. Source committed; runtime execution remains pending.
