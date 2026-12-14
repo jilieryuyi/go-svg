@@ -738,5 +738,5 @@ Current status: source and regression inventory are available remotely; local Go
 
 - SVG 2 §14.1.1 (Using paint servers as templates) says the URL is processed only if a specified template attribute is missing or the current element has no child elements other than descriptive elements. Pattern §14.3.1 lists the copied attributes: `x`, `y`, `width`, `height`, `viewBox`, `preserveAspectRatio`, `patternTransform`, `patternUnits`, and `patternContentUnits`.
 - `resolvePatternDefinition` now checks those conditions before attempting to resolve the selected href. If a fully specified Pattern has drawable local content, its optional invalid/external href is not processed and does not disable its own paint content. This does not permit fallback from a present unprefixed `href` to `xlink:href`.
-- Added `TestSelfContainedPatternDoesNotRequireHrefResolution` with missing-local and external references, all nine template attributes, and a local red rectangle.
+- Added `TestSelfContainedPatternDoesNotRequireHrefResolution` with missing-local, wrong-element-type, and external references, all nine template attributes, and a local red rectangle.
 - Status: source-reviewed and regression-authored; not runtime-verified. Keep local Go checks and independent-renderer validation pending.
