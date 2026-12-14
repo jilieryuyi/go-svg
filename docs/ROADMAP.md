@@ -1323,3 +1323,19 @@ No production Text Layout work is authorized by this stage. Pattern Phase 1 rema
 3. Audit primitive branches that allocate more than one temporary surface, especially `feDisplacementMap`, `feComponentTransfer`, `feImage`, and `feDropShadow`, for release on every error path.
 4. After resource lifecycle tests are runtime-verified, return to SVG Filter built-in inputs and implement the next supportable subset with pixel-level tests.
 5. Continue to leave GitHub Actions runner allocation failures alone as requested; do not alter CI workflows.
+
+
+### Partial allocation cleanup in linearRGB feBlend (2026-12-15)
+
+- Audited the multi-surface allocation branches in `filter.go`, including `feComponentTransfer`, `feImage`, `feDisplacementMap`, `feDropShadow`, `feConvolveMatrix`, `feBlend`, and `feComposite`.
+- The inspected branches explicitly release already-acquired surfaces when a later allocation fails; no production-code leak was established by this static review.
+- Added `filter_blend_partial_allocation_cleanup_test.go` to exercise a concrete partial-allocation path: SourceGraphic and the first linearRGB conversion surface fit, while the second conversion surface fails with `ErrTemporaryPixelLimit`.
+- The test checks that the first conversion surface and SourceGraphic reservation are both returned, the Filter recursion entry is removed, and a subsequent sRGB invocation succeeds using the same budget and produces the expected red pixel.
+- This regression is committed but remains runtime-unverified. Do not treat the static audit as proof that every primitive path is correct.
+
+#### Next focused increment
+
+1. Runtime-verify the partial-allocation regression alongside the single-filter, nested-filter, and distinct-reference budget tests.
+2. Add equivalent staged-allocation coverage for another multi-surface primitive (prefer `feDropShadow` or `feDisplacementMap`) where allocation ordering can be forced deterministically.
+3. Continue reviewing temporary surface ownership, especially branches that replace an output surface with an intermediate surface, and ensure every early return releases exactly the surfaces already acquired.
+4. Once cleanup tests execute successfully, resume built-in Filter input support and independent-renderer pixel comparisons. CI runner allocation failures remain waived; do not change CI configuration.
