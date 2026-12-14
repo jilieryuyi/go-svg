@@ -89,7 +89,10 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				viewWorld,visible,mapErr:=nestedSVGViewportMatrix(&markerSVG,viewportWorld,width,height,width,height)
 				if mapErr!=nil { release();delete(useStack,id);return mapErr }
 				if visible {
-					markerStyle:=styleFor(marker,style)
+					markerContext:=style
+					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
+					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
+					markerStyle:=styleFor(marker,markerContext)
 					for _,child:=range marker.children {
 						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
 					}
