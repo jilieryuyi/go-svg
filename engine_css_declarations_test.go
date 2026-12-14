@@ -132,3 +132,13 @@ func TestStripCSSCommentsPreservesEscapedCommentOpener(t *testing.T) {
 		t.Fatalf("escaped comment opener was altered: %q", got)
 	}
 }
+
+func TestCSSDeclarationsDoNotStripEscapedImportantMarker(t *testing.T) {
+	got := cssDeclarations(`content:literal\\!important; fill:red`)
+	if got["content"] != `literal\\!important` {
+		t.Fatalf("content = %q, want escaped exclamation preserved", got["content"])
+	}
+	if got["fill"] != "red" {
+		t.Fatalf("fill = %q, want red", got["fill"])
+	}
+}
