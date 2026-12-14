@@ -713,3 +713,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `pattern_context_cache_bounds_test.go` to verify that a cache hit whose key matches but raster bounds differ is rejected safely.
 - The regression test asserts the replacement builder is never called, the original immutable tile and its pixels remain intact, entry/pixel/release accounting does not change, and the original bounds still reuse the original tile.
 - Cache close must release the retained reservation after the rejected mismatch. Runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+### C3 contextual Pattern raster-dimension validation (2026-12-15)
+
+- Added `patternContextTileBounds` so contextual Pattern raster extents are checked before float-to-int conversion and cache allocation.
+- Rejects non-finite/non-positive inputs, overflowed products, dimensions beyond the integer range, and per-tile pixel counts above `maxPatternContextCachePixels`; valid fractional extents are rounded outward with `ceil`.
+- Added `pattern_context_tile_bounds_test.go` for fractional rounding, the exact pixel ceiling, aggregate overflow, NaN/Inf, invalid scales, and ensuring rejected raster geometry does not allocate or publish cache entries.
+- Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
