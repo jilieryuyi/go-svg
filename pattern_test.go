@@ -1129,6 +1129,7 @@ func TestPatternOpacityIsAppliedAtEachCompositionLevel(t *testing.T) {
 	tests := []struct {
 		name string
 		svg string
+		patternID string
 		wantAlpha int
 	}{
 		{
