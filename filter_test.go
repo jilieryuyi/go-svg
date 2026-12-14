@@ -454,6 +454,30 @@ func TestSVGFilterRejectsMixedUseAndFeImageCycleDuringRender(t *testing.T) {
 	}
 }
 
+func TestSVGFilterRejectsOverDepthMixedReferencesDuringRender(t *testing.T) {
+	useDepth := maxSVGReferenceDepth / 2
+	feDepth := maxSVGReferenceDepth - useDepth + 1
+
+	var src strings.Builder
+	src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
+	for i := 0; i < useDepth; i++ {
+		fmt.Fprintf(&src, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1)
+	}
+	fmt.Fprintf(&src, `<g id="u%d"><feImage href="#f0"/></g>`, useDepth)
+	for i := 0; i < feDepth; i++ {
+		fmt.Fprintf(&src, `<g id="f%d"><feImage href="#f%d"/></g>`, i, i+1)
+	}
+	fmt.Fprintf(&src, `<g id="f%d"><rect width="1" height="1"/></g>`, feDepth)
+	src.WriteString(`<filter id="f"><feImage href="#u0"/></filter></defs>`)
+	src.WriteString(`<rect width="4" height="4" fill="blue" filter="url(#f)"/></svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	if _, err := Render([]byte(src.String()), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
 func TestSVGFilterNamedResultsSurviveLaterPrimitivesAndImplicitInput(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
 		<defs><filter id="f">
