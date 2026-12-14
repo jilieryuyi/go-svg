@@ -59,3 +59,23 @@ func TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer(t *testing.T) {
 		}
 	}
 }
+
+
+func TestDuplicateIDShadowedPatternDoesNotResolveThroughCSSURL(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<pattern id="shared" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<g id="shared"/>
+		</defs>
+		<rect width="4" height="4" style="fill:url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("CSS url() must not resolve a Pattern shadowed in the global ID index: %#v", got)
+	}
+}
