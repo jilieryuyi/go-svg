@@ -111,10 +111,19 @@ All newly added cases remain regression-authored rather than runtime-verified un
 
 - Added `TestPatternViewBoxSliceHorizontalAlignmentPositions` for `xMinYMid`, `xMidYMid`, and `xMaxYMid` with a landscape viewBox sliced into a square tile.
 - Each alignment uses child geometry chosen to distinguish its horizontal offset; the pixel oracle checks the exact visible columns and transparency elsewhere.
-- Vertical alignment variants and the remaining four-edge clipping matrix are still outstanding. Runtime execution remains pending.
+- Added `TestPatternViewBoxSliceClipsAtLeftTileEdge` and `TestPatternViewBoxSliceClipsAtTopTileEdge` in `pattern_viewbox_slice_left_top_edges_test.go`; together with the existing right-edge and bottom-edge fixtures, the four tile boundaries now each have a dedicated overflow/clipping regression. Runtime execution remains pending.
 
 ## Vertical preserveAspectRatio alignment matrix
 
 - Added `TestPatternViewBoxSliceVerticalAlignmentPositions` for `xMidYMin`, `xMidYMid`, and `xMidYMax` using a portrait viewBox sliced into square tiles.
 - Each Pattern child is placed at a different source-space y coordinate so the three vertical alignment offsets produce the same known visible rows.
 - The pixel oracle checks both repeated tile rows and transparency everywhere else. Runtime execution remains pending.
+
+
+## Four-edge tile-boundary matrix (2026-12-15)
+
+- Left edge: `TestPatternViewBoxSliceClipsAtLeftTileEdge` places child geometry across the left tile boundary and asserts only the in-tile column is painted in each repeated tile.
+- Right edge: `TestPatternViewBoxRightAlignedSliceClipsAtTileEdge` asserts right-aligned slice content remains clipped to each tile.
+- Top edge: `TestPatternViewBoxSliceClipsAtTopTileEdge` places child geometry across the top boundary and asserts only the first in-tile row repeats.
+- Bottom edge: `TestPatternViewBoxVerticalSliceClipsAtTileEdge` asserts bottom-aligned slice content does not escape the tile.
+- This closes the authored four-edge fixture inventory. It does not close runtime validation or independent-renderer parity. The new left/top tests and the existing right/bottom tests have not been executed in a local Go environment.
