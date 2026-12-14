@@ -26,7 +26,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 		<svg id="nested-target" x="0" y="0" width="4" height="4"
 			transform="translate(1 0) rotate(90 2 2)" overflow="hidden"
 			filter="url(#nested-filter)">
-			<rect x="0" y="0" width="4" height="4" fill="lime"/>
+			<rect x="0" y="0" width="4" height="4" fill="url(#context-pattern)"/>
 		</svg>
 	</svg>`
 
@@ -85,7 +85,10 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 
 	// Keep the completed Pattern tile reserved, allow SourceGraphic and the
 	// BackgroundAlpha snapshot, then reject the Filter primitive output.
-	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	// The nested target creates one additional 8x8 contextual Pattern tile
+	// while rendering SourceGraphic, before BackgroundAlpha is captured.
+	patternTilePixels := int64(8 * 8)
+	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
@@ -109,7 +112,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 		if budget.usedPixels != baseline {
 			t.Fatalf("failed attempt %d budget = %d, want %d", attempt, budget.usedPixels, baseline)
 		}
-		if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		if budget.patternContexts != cache || len(cache.entries) != 2 ||
 			cache.entries[cacheKey].tile != cacheTile {
 			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tile", attempt)
 		}
@@ -130,7 +133,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 	if err := render(); err != nil {
 		t.Fatalf("transformed nested Filter retry after budget recovery: %v", err)
 	}
-	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+	if budget.patternContexts != cache || len(cache.entries) != 2 ||
 		cache.entries[cacheKey].tile != cacheTile {
 		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tile")
 	}
