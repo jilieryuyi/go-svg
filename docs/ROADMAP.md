@@ -523,3 +523,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternPaintUsesMarkerUnitsStrokeWidthScale` in `pattern_marker_units_test.go`. It compares the complete rendered pixel buffer for a Pattern-painted marker using `markerUnits="strokeWidth"` against an equivalent `userSpaceOnUse` marker with explicitly doubled marker, Pattern-tile, and child geometry. This checks that marker-unit scaling reaches Pattern sampling consistently rather than only scaling the marker outline. The regression is committed directly to `main`; execution and independent-renderer comparison remain pending.
+
+
+- Fixed inline Pattern CSS transform parsing to ignore a trailing case-insensitive `!important` priority annotation before parsing the transform value. Added `TestPatternCSSInlineTransformAcceptsImportant`, comparing full raster output with and without the annotation while a conflicting `patternTransform` attribute is present. This is a bounded inline-style cascade correction, not general stylesheet or computed-style support. Execution and independent-renderer comparison remain pending.
