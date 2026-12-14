@@ -167,3 +167,31 @@ func TestCSSDeclarationsDecodePropertyWithCRLFTerminator(t *testing.T) {
 		t.Fatalf("declarations = %#v, want fill:red and stroke:blue", got)
 	}
 }
+
+func TestDecodeCSSPropertyNameReplacesInvalidHexEscapeCodePoints(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "zero", raw: `f\\0oo`, want: "f\uFFFDoo"},
+		{name: "surrogate", raw: `f\\D800oo`, want: "f\uFFFDoo"},
+		{name: "above unicode maximum", raw: `f\\110000oo`, want: "f\uFFFDoo"},
+		{name: "maximum valid code point", raw: `f\\10FFFFoo`, want: "f\U0010FFFFoo"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := decodeCSSPropertyName(tt.raw)
+			if !ok || got != tt.want {
+				t.Fatalf("decodeCSSPropertyName(%q) = %q, %v; want %q, true", tt.raw, got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestDecodeCSSPropertyNameConsumesOnlyOneHexEscapeTerminator(t *testing.T) {
+	got, ok := decodeCSSPropertyName(`f\\69  ll`)
+	if ok || got != "" {
+		t.Fatalf("decodeCSSPropertyName with a second raw space = %q, %v; want rejection", got, ok)
+	}
+}
