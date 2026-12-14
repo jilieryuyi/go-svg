@@ -718,7 +718,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; the sheared-target combination is now covered by `background_sheared_nested_viewport_pattern_snapshot_test.go`. A rotated Pattern-painted target inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. Both remain source-level fixtures pending runtime and independent-renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
@@ -776,7 +776,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is now combined with the C3 BackgroundAlpha publication oracle in `background_nested_viewport_pattern_percentage_snapshot_test.go`. A rotated/sheared target using Pattern paint inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. Both remain source-level fixtures pending runtime and independent-renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
@@ -901,7 +901,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is now combined with the C3 BackgroundAlpha publication oracle in `background_nested_viewport_pattern_percentage_snapshot_test.go`. A rotated/sheared target using Pattern paint inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. Both remain source-level fixtures pending runtime and independent-renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
@@ -965,7 +965,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; the sheared-target combination is now covered by `background_sheared_nested_viewport_pattern_snapshot_test.go`. A rotated Pattern-painted target inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. Both remain source-level fixtures pending runtime and independent-renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
@@ -1023,7 +1023,7 @@ Current explicit renderer-boundary fixtures:
 Coverage boundaries still open:
 - The C3 contribution fixtures use local in-document references. External document/resource fetching is not part of the current implementation contract.
 - A `<use>` that instantiates a `symbol` with a non-trivial `viewBox` inside a nested `accumulate` group is now covered by `background_symbol_use_accumulate_snapshot_test.go`; runtime and renderer parity remain pending.
-- Nested-viewBox percentage Pattern contribution is now combined with the C3 BackgroundAlpha publication oracle in `background_nested_viewport_pattern_percentage_snapshot_test.go`. A rotated/sheared target using Pattern paint inside a nested viewport remains a separate combined-transform follow-up.
+- Nested-viewBox percentage Pattern contribution is covered by `background_nested_viewport_pattern_percentage_snapshot_test.go`; sheared and rotated targets are covered by `background_sheared_nested_viewport_pattern_snapshot_test.go` and `background_rotated_nested_viewport_pattern_snapshot_test.go`. Both remain source-level fixtures pending runtime and independent-renderer parity.
 - These are explicit integration-coverage gaps, not claims that the renderer supports or rejects every corresponding SVG combination.
 
 ## C3 integration acceptance matrix (2026-12-15)
