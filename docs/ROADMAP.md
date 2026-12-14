@@ -1647,3 +1647,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 nested Filter snapshot isolation: added `background_nested_feimage_filter_snapshot_test.go`. An outer filter evaluates an internal-fragment feImage whose referenced element has its own BackgroundAlpha filter; the isolated feImage result must not mutate the caller's backdrop. Runtime verification remains pending.
 - The sequential sibling and nested feImage cases now cover two complementary contracts: backdrop updates after visible sibling composition, and no backdrop updates from isolated intermediate rendering. Next add normative acceptance inventory and execute focused/full validation.
+
+
+- C3 BackgroundAlpha named-result propagation: added `background_alpha_named_result_subregion_test.go` to verify a BackgroundAlpha-derived named result retains its producing primitive's explicit subregion when consumed by a later primitive.
+- Expanded `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` with an evidence-oriented SVG 1.1 feature matrix covering declaration/scope behavior, painter order, nested Filter isolation, background inputs, affine regions, budget cleanup, and the outstanding independent-renderer gate. File presence is explicitly not treated as passing validation.
