@@ -1732,6 +1732,8 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 immutable BackgroundAlpha materialization: extended `background_filter_inputs_test.go` with `TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation`. The test materializes the alpha-only view, mutates the source backdrop afterward, and verifies cached alpha values remain unchanged and the temporary reservation remains accounted until release. Source committed; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
 
+- C3 repeated BackgroundAlpha primitive lookup: added `background_alpha_repeated_lookup_cache_test.go`. Two sequential filter primitives consume BackgroundAlpha under a budget that allows one alpha materialization only; the test checks the final composited alpha, invocation-scoped budget release, and filter-stack restoration. Source committed; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
 - C3 Mask / ClipPath failure cleanup: added `enable_background_mask_clip_failure_retry_scope_test.go`. Both effects are exercised on a target with a cloned `enable-background:new` scope; forced temporary-surface allocation failure checks ancestor scope and budget restoration, followed by retry with capacity restored. Source committed; Go execution remains pending.
 
 - C3 chained effect failure cleanup: added `filter_mask_clip_failure_unwind_retry_test.go`. A nested Filter error is raised after ClipPath and alpha Mask layers are acquired; the regression checks Background context, temporary pixel reservations, and all three recursion maps, then repairs the Filter and retries. Go execution remains pending.
