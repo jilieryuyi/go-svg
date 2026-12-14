@@ -271,9 +271,9 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	}
 }
 
-// ensureBackgroundSurface lazily creates the transparent accumulation surface
-// owned by the current valid new scope. Region mapping is deliberately kept
-// out of this primitive; callers must pass the correctly clipped device bounds.
+// ensureBackgroundSurface lazily creates the destination-sized accumulation
+// surface owned by the current valid new scope. Explicit regions are applied
+// when seeding and publishing pixels, using the scope's mapped device bounds.
 func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle) error {
 	if b == nil {
 		return nil
