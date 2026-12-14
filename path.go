@@ -554,10 +554,13 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  }
  paint:=resolveSVGPaint(s,gradients,patterns)
  if paint!=nil {
-  bounds:=localBounds(localPoints)
-  rasterizeFloatPaint(dst,floatPaths,s.fillRule,func(x,y float64) color.Color {
-   return withOpacity(paint.colorAt(x,y,bounds,m),s.opacity*s.fillOpacity)
-  })
+  bounds, boundsErr := exactPathBounds(n.attrs["d"])
+  if boundsErr != nil { return fmt.Errorf("invalid path bounds: %w", boundsErr) }
+  if bounds.usable() {
+   rasterizeFloatPaint(dst,floatPaths,s.fillRule,func(x,y float64) color.Color {
+    return withOpacity(paint.colorAt(x,y,bounds,m),s.opacity*s.fillOpacity)
+   })
+  }
  }
  for _,sub:=range paths {
   if len(sub.points)==0 {continue}
