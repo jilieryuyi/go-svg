@@ -186,10 +186,12 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if current!=nil&&len(current.points)>0 {
 				current.closed=true
 				closePoint:=pathPoint{startX,startY}
-				if len(current.vertices)==0 || current.vertices[len(current.vertices)-1]!=closePoint {current.vertices=append(current.vertices,closePoint)
-					current.incoming=append(current.incoming,pathPoint{closePoint.x-x,closePoint.y-y})
-					current.outgoing=append(current.outgoing,pathPoint{})
-					if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y}}}
+				// Z contributes a vertex even when the current point already
+				// equals the subpath start (a zero-length closing segment).
+				current.vertices=append(current.vertices,closePoint)
+				current.incoming=append(current.incoming,pathPoint{closePoint.x-x,closePoint.y-y})
+				current.outgoing=append(current.outgoing,pathPoint{})
+				if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y}}
 				x,y=startX,startY
 				current=nil
 			}
@@ -287,11 +289,11 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		}
 		if op != 'M' && op != 'Z' && current != nil {
 			endpoint := pathPoint{x, y}
-			if len(current.vertices) == 0 || current.vertices[len(current.vertices)-1] != endpoint {
-				current.vertices = append(current.vertices, endpoint)
-				current.incoming = append(current.incoming, segmentIn)
-				current.outgoing = append(current.outgoing, pathPoint{})
-			}
+			// Preserve coincident endpoints: SVG requires markers at vertices
+			// created by zero-length path segments as well as ordinary segments.
+			current.vertices = append(current.vertices, endpoint)
+			current.incoming = append(current.incoming, segmentIn)
+			current.outgoing = append(current.outgoing, pathPoint{})
 			if len(current.outgoing) > 1 {
 				current.outgoing[len(current.outgoing)-2] = segmentOut
 			}
