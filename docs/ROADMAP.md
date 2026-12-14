@@ -544,3 +544,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Hardened inline-style priority parsing: `!important` is stripped only as a trailing top-level priority token, not when it appears inside strings or nested functions. Added regression coverage for literal text and case/whitespace variants.
+
+
+- Added bounded CSS escape decoding and validation for inline declaration property identifiers. Ordinary names normalize case-insensitively; custom property names retain case. Custom-property substitution and full CSS tokenization remain out of scope.
