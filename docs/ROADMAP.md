@@ -532,3 +532,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added a full-raster regression for inline `transform:none ! IMPORTANT` overriding a non-identity Pattern `patternTransform` presentation attribute. This covers priority normalization on the `none` keyword path, not only function-list parsing; execution remains pending.
+
+
+- Fixed shared inline CSS declaration preprocessing to ignore comments without splitting quoted content, and added direct parser coverage for semicolons/colons inside comments plus `! /* comment */ important`. Full Go test execution remains pending.
