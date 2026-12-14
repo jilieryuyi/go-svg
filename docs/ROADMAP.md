@@ -225,3 +225,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 
 - Added `TestPatternHrefTakesPrecedenceOverXLinkHref`: an SVG Pattern declares both the unprefixed `href` and legacy `xlink:href`, each pointing to a different drawable Pattern. Pixel assertions require the unprefixed reference to win and preserve the inherited transparent tile gap. This pins down reference selection precedence while retaining the existing xlink-only fallback coverage. The regression is committed on `main`; local Go execution remains pending.
+
+
+- Added `TestPatternWhitespaceHrefFallsBackToXLinkHref`: a derived Pattern whose unprefixed `href` contains only whitespace must use its valid `xlink:href` fallback. Pixel assertions verify inherited paint and the transparent portion of the tile. This covers the normalized-empty reference boundary in addition to unprefixed-reference precedence and xlink-only inheritance. The regression is committed on `main`; local Go execution remains pending.
