@@ -122,7 +122,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		units:=strings.TrimSpace(marker.attrs["markerUnits"])
 		unitScale:=1.0
 		if units=="" || units=="strokeWidth" { unitScale=style.strokeWidth } else if units!="userSpaceOnUse" { delete(useStack,id);return ErrUnsupportedElement }
-		width,height:=number(marker.attrs["markerWidth"],3),number(marker.attrs["markerHeight"],3)
+		width,height:=nestedSVGLength(marker.attrs["markerWidth"],3,budget.viewportWidth),nestedSVGLength(marker.attrs["markerHeight"],3,budget.viewportHeight)
 		if width<=0 || height<=0 { delete(useStack,id);continue }
 		refWidth,refHeight:=width,height
 		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
