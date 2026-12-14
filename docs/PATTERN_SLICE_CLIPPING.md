@@ -15,7 +15,7 @@ The regression is committed on `main`, but has not been executed in a local Go e
 
 ## Remaining acceptance work
 
-1. Add non-uniform-scale fixtures around Pattern targets and nested content.
+1. Add non-uniform-scale fixtures around nested Pattern content and combined transforms.
 2. Expand alignment coverage across the remaining `preserveAspectRatio` positions and verify clipping at all four tile edges.
 3. Compare representative fixtures with an independent SVG renderer, recording renderer/version and pixel tolerances.
 4. Run focused Pattern tests, `go test ./...`, and `go vet ./...` in a working local Go environment.
@@ -62,3 +62,9 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Added `TestPatternViewBoxSliceClippingSurvivesSkewedTarget` using `skewX(20)` on a Pattern-filled square.
 - The regression checks that painted pixels remain inside a conservative device-space bounding box for the transformed target.
 - Like the rotation case, this checks transformed bounds rather than exact pixel equivalence. Runtime execution remains pending.
+
+## Non-uniform target scale coverage
+
+- Added `TestPatternViewBoxSliceClippingSurvivesNonUniformTargetScale` with a 2× horizontal and 1× vertical target scale.
+- The regression checks that Pattern paint remains inside the transformed target's device-space bounds.
+- This is a boundary check rather than a full pixel-equivalence oracle; runtime execution remains pending.
