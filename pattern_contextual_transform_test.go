@@ -80,7 +80,6 @@ func TestPatternContentTransformForTileRejectsInvalidContext(t *testing.T) {
 	}
 }
 
-
 func TestPatternContentTransformForRasterOffsetsDeviceOriginToLocal(t *testing.T) {
 	pattern := &svgPattern{
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
@@ -112,7 +111,6 @@ func TestPatternContentTransformForRasterRejectsEmptyBounds(t *testing.T) {
 		t.Fatalf("empty raster produced transform %#v", got)
 	}
 }
-
 
 func TestPatternContentTransformForRasterRendersIntoZeroBasedSurface(t *testing.T) {
 	pattern := &svgPattern{
