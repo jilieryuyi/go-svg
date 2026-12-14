@@ -51,6 +51,9 @@ runner allocation is temporarily waived as a development prerequisite; this
 is not a passing CI result. The next planned phase is Text layout and font
 abstraction, gated on Pattern acceptance and specified in
 [docs/TEXT_LAYOUT_PLAN.md](docs/TEXT_LAYOUT_PLAN.md).
+The incremental SVG 1.1 `enable-background` / `BackgroundImage` follow-up,
+including its current limitations and acceptance sequence, is tracked in
+[docs/ENABLE_BACKGROUND_ACCEPTANCE.md](docs/ENABLE_BACKGROUND_ACCEPTANCE.md).
 
 ## SVG markers
 
