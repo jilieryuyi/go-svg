@@ -8,6 +8,7 @@ These deterministic SVG documents are inputs for the Phase 1 external-renderer c
 | `viewbox-preserve-aspect-ratio.svg` | Pattern `viewBox`; `preserveAspectRatio` meet/slice and alignment; href-derived Pattern override | Meet and slice differ as expected; viewBox takes precedence over patternContentUnits; inherited tile content and overridden alignment are visible. |
 | `transformed-target-and-href.svg` | href inheritance; SVG `patternTransform`; inline CSS 2D `transform`; transformed target; Pattern paint on stroke | Pattern transform changes tile placement; href geometry overrides are applied; transformed target and stroke remain clipped/composited consistently. |
 | `object-bbox-pattern-units.svg` | `patternUnits="objectBoundingBox"` with `patternContentUnits="userSpaceOnUse"`; one Pattern reused by targets with different aspect ratios | Tile geometry follows each target's object bounds while tile content remains in the referencing user coordinate system; both targets remain clipped to their own bounds. |
+| `xlink-href-template.svg` | Legacy `xlink:href`-only Pattern template reference; inherited children and coordinate attributes with a derived tile-width override | The derived Pattern inherits drawable content and base coordinate mode through `xlink:href`, while its explicit width changes the repeat period; a direct base reference provides a side-by-side control. |
 
 ## Comparison protocol
 
@@ -52,3 +53,4 @@ Use `-tolerance N` to allow an absolute difference of at most N in **each** 8-bi
 - up to the requested number of zero-based sample coordinates and their RGBA values.
 
 Pixels are compared as straight-alpha 8-bit RGBA values. RGB values are compared even when alpha is zero; transparent-pixel RGB differences are not silently discarded. The comparator reads `NRGBA` pixels without premultiplication so hidden RGB channels survive PNG decoding and comparison. Sixteen-bit `NRGBA64` channels are rounded to 8-bit values using full-range scaling before comparison. Tolerance applies independently to all four channels. Exit status is 0 for a match within tolerance, 1 for a pixel or dimension mismatch, and 2 for invalid arguments or file/decode errors. The tool reports differences; it does not create or update golden images.
+```
