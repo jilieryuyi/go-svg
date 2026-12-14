@@ -1,0 +1,131 @@
+package main
+
+import (
+	"image"
+	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCompareImagesExactAndTransparentPixels(t *testing.T) {
+	reference := image.NewNRGBA(image.Rect(4, 7, 6, 8))
+	candidate := image.NewNRGBA(image.Rect(0, 0, 2, 1))
+	reference.SetNRGBA(4, 7, color.NRGBA{R: 255, A: 255})
+	reference.SetNRGBA(5, 7, color.NRGBA{R: 10, G: 20, B: 30, A: 0})
+	candidate.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+	candidate.SetNRGBA(1, 0, color.NRGBA{R: 10, G: 20, B: 31, A: 0})
+
+	got, err := compareImages(reference, candidate, 0, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "different" || got.Pixels != 2 || got.ExactMatchPixels != 1 || got.DifferingPixels != 1 {
+		t.Fatalf("unexpected comparison summary: %+v", got)
+	}
+	if got.AlphaMismatchPixels != 0 || got.MaxChannelError.Blue != 1 {
+		t.Fatalf("unexpected channel metrics: %+v", got)
+	}
+	if len(got.DiffSamples) != 1 || got.DiffSamples[0].X != 1 || got.DiffSamples[0].Y != 0 {
+		t.Fatalf("unexpected diff samples: %+v", got.DiffSamples)
+	}
+}
+
+func TestCompareImagesToleranceAndAlphaMismatch(t *testing.T) {
+	reference := image.NewNRGBA(image.Rect(0, 0, 2, 1))
+	candidate := image.NewNRGBA(image.Rect(0, 0, 2, 1))
+	reference.SetNRGBA(0, 0, color.NRGBA{R: 100, A: 255})
+	candidate.SetNRGBA(0, 0, color.NRGBA{R: 102, A: 255})
+	reference.SetNRGBA(1, 0, color.NRGBA{G: 80, A: 200})
+	candidate.SetNRGBA(1, 0, color.NRGBA{G: 80, A: 197})
+
+	got, err := compareImages(reference, candidate, 3, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "match" || got.DifferingPixels != 0 || got.ExactMatchPixels != 0 {
+		t.Fatalf("tolerance result = %+v", got)
+	}
+	if got.AlphaMismatchPixels != 1 || got.MaxChannelError.Red != 2 || got.MaxChannelError.Alpha != 3 {
+		t.Fatalf("channel metrics = %+v", got)
+	}
+	if len(got.DiffSamples) != 0 {
+		t.Fatalf("max-diffs=0 retained samples: %+v", got.DiffSamples)
+	}
+}
+
+func TestCompareImagesDimensionMismatch(t *testing.T) {
+	reference := image.NewRGBA(image.Rect(0, 0, 2, 3))
+	candidate := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	got, err := compareImages(reference, candidate, 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "dimension_mismatch" || !got.DimensionMismatch ||
+		got.ReferenceSize != "2x3" || got.CandidateSize != "3x2" {
+		t.Fatalf("dimension mismatch result = %+v", got)
+	}
+}
+
+func TestCompareImagesRejectsInvalidArguments(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	if _, err := compareImages(nil, img, 0, 1); err == nil {
+		t.Fatal("nil reference image was accepted")
+	}
+	if _, err := compareImages(img, img, 0, -1); err == nil {
+		t.Fatal("negative sample limit was accepted")
+	}
+}
+
+func writeTestPNG(t *testing.T, path string, img image.Image) {
+	t.Helper()
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(file, img); err != nil {
+		file.Close()
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRunExitCodesAndPNGDecoding(t *testing.T) {
+	dir := t.TempDir()
+	referencePath := filepath.Join(dir, "reference.png")
+	candidatePath := filepath.Join(dir, "candidate.png")
+	reference := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	candidate := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	reference.SetNRGBA(0, 0, color.NRGBA{R: 1, A: 255})
+	candidate.SetNRGBA(0, 0, color.NRGBA{R: 2, A: 255})
+	writeTestPNG(t, referencePath, reference)
+	writeTestPNG(t, candidatePath, candidate)
+
+	stdout, err := os.Create(filepath.Join(dir, "stdout.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stdout.Close()
+	stderr, err := os.Create(filepath.Join(dir, "stderr.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stderr.Close()
+
+	args := []string{"-reference", referencePath, "-candidate", candidatePath, "-json"}
+	if code := run(args, stdout, stderr); code != 1 {
+		t.Fatalf("mismatch exit code = %d, want 1", code)
+	}
+	if code := run([]string{"-reference", referencePath, "-candidate", referencePath}, stdout, stderr); code != 0 {
+		t.Fatalf("identical exit code = %d, want 0", code)
+	}
+	if code := run([]string{"-reference", filepath.Join(dir, "missing.png"), "-candidate", candidatePath}, stdout, stderr); code != 2 {
+		t.Fatalf("input error exit code = %d, want 2", code)
+	}
+	if code := run([]string{"-reference", referencePath, "-candidate", candidatePath, "-tolerance", "256"}, stdout, stderr); code != 2 {
+		t.Fatalf("invalid tolerance exit code = %d, want 2", code)
+	}
+}
