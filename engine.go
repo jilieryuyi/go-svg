@@ -883,7 +883,7 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
  affineStrokeSolid(dst,pts,closed,func(_, _ float64) color.Color { return col },width,style,m)
 }
 
-func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds image.Rectangle, opacity,width float64, style svgStyle, m matrix) {
+func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds floatBounds, opacity,width float64, style svgStyle, m matrix) {
 	if paint==nil || width<=0 || len(pts)<2 { return }
 	sample:=func(x,y float64) color.Color { return withOpacity(paint.colorAt(x,y,bounds,m),opacity) }
 	if style.nonScalingStroke {
@@ -1166,7 +1166,9 @@ func localBounds(pts []pathPoint) image.Rectangle {
 	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
 }
 
-func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,bounds image.Rectangle) {
+func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,_ image.Rectangle) {
+	bounds, ok := geometryFloatBounds(paths)
+	if !ok { return }
 	mapped:=make([][]pathPoint,len(paths))
 	for i,p:=range paths { mapped[i]=transformFloatPoints(p,m) }
 	paint:=resolveSVGPaint(s,gradients,patterns)
