@@ -620,3 +620,20 @@ func TestMixedUnitPatternBuildsDistinctTilesForDifferentTargets(t *testing.T) {
 		}
 	}
 }
+
+
+func TestContextualPatternSelfReferenceTerminates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="recursive" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect width="1" height="1" fill="url(#recursive)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#recursive)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:4})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("recursive contextual pattern reference unexpectedly painted: %#v", got)
+	}
+}
