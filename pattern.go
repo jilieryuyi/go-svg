@@ -495,10 +495,7 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		// pattern[href]. Presentation attributes and style are not template
 		// attributes: cloned content inherits from the referencing Pattern
 		// host and its ancestors instead.
-		for _, key := range []string{
-			"x", "y", "width", "height", "viewBox", "preserveAspectRatio",
-			"patternTransform", "patternUnits", "patternContentUnits",
-		} {
+		for _, key := range patternTemplateAttributeNames {
 			if value, exists := inherited.attrs[key]; exists {
 				resolved.attrs[key] = value
 			}
