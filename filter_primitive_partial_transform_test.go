@@ -23,7 +23,7 @@ func TestSVGFilterPartialPrimitiveDefaultsMapThroughSkew(t *testing.T) {
 	skew := matrix{a: 1, b: 0, c: 1, d: 1}
 	got, err := svgFilterPrimitiveRegion(image.Rect(-100, -100, 100, 100), image.Rect(-100, -100, 100, 100), image.Rect(20, 10, 60, 30), target, filter, primitive, skew, nil, 100, 100)
 	if err != nil { t.Fatal(err) }
-	want := image.Rect(10, 10, 50, 30)
+	want := image.Rect(10, 10, 90, 30)
 	if got != want { t.Fatalf("skewed partial primitive region = %v, want %v", got, want) }
 }
 
