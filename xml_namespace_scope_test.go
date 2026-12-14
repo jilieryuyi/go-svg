@@ -6,7 +6,7 @@ import (
 )
 
 func TestParseSVGRestoresInheritedNamespaceAfterPrefixShadowing(t *testing.T) {
-	source := `<s:svg xmlns:s="http://www.w3.org/2000/svg" xmlns:p="urn:outer">
+	source := `<s:svg xmlns:s="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" xmlns:p="urn:outer">
 		<g xmlns:p="urn:inner"><p:rect p:kind="inner"/></g>
 		<p:rect p:kind="outer"/>
 	</s:svg>`
