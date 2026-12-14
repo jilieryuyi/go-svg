@@ -128,3 +128,40 @@ func TestSVGFilterDropShadowValidatesColorInterpolationForEmptyRegion(t *testing
 		t.Fatal("applySVGFilter() with invalid feDropShadow color interpolation and empty region succeeded")
 	}
 }
+
+
+func TestSVGFilterColorInterpolationValidatedForEmptyRegion(t *testing.T) {
+	primitives := []struct {
+		name string
+		node *svgNode
+	}{
+		{"feGaussianBlur", &svgNode{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "0", "color-interpolation-filters": "display-p3"}}},
+		{"feColorMatrix", &svgNode{name: "feColorMatrix", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
+		{"feComponentTransfer", &svgNode{name: "feComponentTransfer", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
+		{"feDisplacementMap", &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "0", "color-interpolation-filters": "display-p3"}}},
+		{"feConvolveMatrix", &svgNode{name: "feConvolveMatrix", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "color-interpolation-filters": "display-p3"}}},
+	}
+	for _, tc := range primitives {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "0", "height": "0",
+				},
+				children: []*svgNode{tc.node},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"filter": filter},
+				make(map[string]bool), make(map[string]bool),
+				&temporarySurfaceBudget{}, "filter",
+			)
+			if err == nil {
+				t.Fatal("applySVGFilter() accepted invalid color interpolation in an empty region")
+			}
+		})
+	}
+}
