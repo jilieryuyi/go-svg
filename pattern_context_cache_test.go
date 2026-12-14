@@ -950,3 +950,48 @@ func TestPatternContextCachePixelLimitPreservesCompletedTile(t *testing.T) {
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
 	}
 }
+
+
+func TestPatternContextKeyIsolatesBackgroundSnapshotIdentityAndGeneration(t *testing.T) {
+	bounds := floatBounds{minX: 1, minY: 2, maxX: 5, maxY: 6, valid: true}
+	transform := identity()
+	firstFrame := &backgroundContext{
+		mode: enableBackgroundNew, available: true,
+		surface: image.NewRGBA(image.Rect(0, 0, 8, 8)),
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 8, viewportHeight: 8,
+		background: firstFrame,
+	}
+	base, ok := newPatternContextKey("background-sensitive", bounds, transform, budget, 1, 1)
+	if !ok {
+		t.Fatal("valid background snapshot context rejected")
+	}
+
+	otherFrame := &backgroundContext{
+		mode: enableBackgroundNew, available: true,
+		surface: image.NewRGBA(image.Rect(0, 0, 8, 8)),
+	}
+	budget.background = otherFrame
+	other, ok := newPatternContextKey("background-sensitive", bounds, transform, budget, 1, 1)
+	if !ok || other == base {
+		t.Fatal("distinct Background snapshot frame reused a contextual Pattern key")
+	}
+
+	budget.background = firstFrame
+	firstFrame.generation++
+	updated, ok := newPatternContextKey("background-sensitive", bounds, transform, budget, 1, 1)
+	if !ok || updated == base {
+		t.Fatal("updated pixels in the same Background frame reused a stale contextual Pattern key")
+	}
+
+	// A disabled or unavailable nearest new scope must not inherit a more
+	// distant ancestor's snapshot identity.
+	ancestor := &backgroundContext{mode: enableBackgroundNew, available: true}
+	unavailable := &backgroundContext{parent: ancestor, mode: enableBackgroundNew, available: false}
+	budget.background = unavailable
+	withoutBackground, ok := newPatternContextKey("background-sensitive", bounds, transform, budget, 1, 1)
+	if !ok || withoutBackground.background != nil {
+		t.Fatal("unavailable nearest Background scope exposed an ancestor snapshot in the cache key")
+	}
+}
