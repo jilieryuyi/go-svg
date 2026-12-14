@@ -222,3 +222,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added a render regression where one percentage-based user-space Pattern is referenced from two sibling nested SVG viewports with identical dimensions but different viewport origins.
 - Pixel assertions check each viewport's independently resolved percentage x/width, ensure no cross-sibling paint leakage, and verify root viewport percentage coordinates are restored after both nested scopes exit.
 - The test is committed but not executed here; validate with the required Go 1.27 toolchain before treating this scenario as passing.
+
+
+### Mixed-success contextual cache failure isolation (2026-12-14)
+
+- Added a cache lifecycle regression with one completed Pattern tile followed by an independent contextual tile build failure.
+- The test verifies the failed build releases only its own temporary pixel reservation, does not evict or mutate the already-published tile, remains retryable under the same key, and that final cache close releases both successful allocations.
+- The test is committed but has not been executed in this environment.
