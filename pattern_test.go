@@ -1439,3 +1439,65 @@ func TestPatternRotatedContentOverflowIsClippedBeforeTileSampling(t *testing.T) 
 		}
 	}
 }
+
+func TestPatternSkewedContentOverflowIsClippedBeforeTileSampling(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform string
+		rect      string
+		inside    [][2]int
+		outside   [][2]int
+	}{
+		{
+			name: "skewX",
+			transform: "skewX(45)",
+			rect: `<rect width="2" height="6" fill="red"/>`,
+			inside: [][2]int{{0, 0}, {1, 1}, {2, 2}, {3, 3}},
+			outside: [][2]int{{0, 3}, {1, 2}, {2, 1}, {3, 0}},
+		},
+		{
+			name: "skewY",
+			transform: "skewY(45)",
+			rect: `<rect width="6" height="2" fill="red"/>`,
+			inside: [][2]int{{0, 0}, {1, 1}, {2, 2}, {3, 3}},
+			outside: [][2]int{{3, 0}, {2, 1}, {1, 2}, {0, 3}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+						<g transform="` + tt.transform + `">` + tt.rect + `</g>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// The skew pushes content beyond a tile edge. Interior diagonal
+			// samples must repeat, while samples outside the clipped tile
+			// geometry remain transparent in both adjacent repetitions.
+			for _, point := range tt.inside {
+				for _, offset := range []int{0, 4} {
+					x, y := point[0]+offset, point[1]
+					if got := img.RGBAAt(x, y); got.R < 240 || got.A < 240 {
+						t.Fatalf("skewed in-tile content missing at (%d,%d): %#v", x, y, got)
+					}
+				}
+			}
+			for _, point := range tt.outside {
+				for _, offset := range []int{0, 4} {
+					x, y := point[0]+offset, point[1]
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("skewed content leaked into transparent tile area at (%d,%d): %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
