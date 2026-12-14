@@ -14,7 +14,7 @@ func TestPatternCoordinateStrictGrammar(t *testing.T) {
 		{"bbox number", ".5", "objectBoundingBox", .5, true},
 		{"malformed suffix", "2junk", "userSpaceOnUse", 0, false},
 		{"trailing number", "2 3", "userSpaceOnUse", 0, false},
-		{"user space percentage without viewport", "25%", "userSpaceOnUse", 0, false},
+		{"user space percentage requires viewport context", "25%", "userSpaceOnUse", 0, false},
 		{"bbox physical unit", "1in", "objectBoundingBox", 0, false},
 		{"incomplete exponent", "1e", "userSpaceOnUse", 0, false},
 		{"non-finite", "1e999", "userSpaceOnUse", 0, false},
@@ -58,4 +58,49 @@ func TestMalformedPatternCoordinateDoesNotFallBackToOrigin(t *testing.T) {
 			}
 		})
 	}
+}
+
+
+func TestPatternUserSpacePercentagesUseViewportOriginAndSize(t *testing.T) {
+ tests := []struct {
+  name, raw string
+  origin, extent float64
+  positional bool
+  want float64
+ }{
+  {"x percentage includes viewport origin", "10%", 10, 20, true, 12},
+  {"y percentage includes viewport origin", "20%", 20, 10, true, 22},
+  {"width percentage uses viewport width", "50%", 0, 20, false, 10},
+  {"height percentage uses viewport height", "50%", 0, 10, false, 5},
+ }
+ for _, tt := range tests {
+  t.Run(tt.name, func(t *testing.T) {
+   got, ok := parsePatternCoordinateInViewport(tt.raw, "userSpaceOnUse", tt.origin, tt.extent, tt.positional)
+   if !ok || got != tt.want {
+    t.Fatalf("parsePatternCoordinateInViewport(%q) = %v, %v; want %v, true", tt.raw, got, ok, tt.want)
+   }
+  })
+ }
+}
+
+func TestUserSpacePatternPercentagesRenderAgainstRootViewBox(t *testing.T) {
+ src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="10 20 20 10">
+  <defs>
+   <pattern id="p" patternUnits="userSpaceOnUse" x="10%" y="20%" width="50%" height="50%">
+    <rect width="10" height="5" fill="red"/>
+   </pattern>
+  </defs>
+  <rect x="10" y="20" width="20" height="10" fill="url(#p)"/>
+ </svg>`)
+ img, err := Render(src, Options{Width:20, Height:10})
+ if err != nil { t.Fatal(err) }
+ if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 {
+  t.Fatalf("percentage-positioned pattern did not start at viewport-relative (12,22): %#v", got)
+ }
+ if got := img.RGBAAt(11, 2); got.A != 0 {
+  t.Fatalf("pattern width percentage should end at x=22: %#v", got)
+ }
+ if got := img.RGBAAt(2, 7); got.A != 0 {
+  t.Fatalf("pattern height percentage should end at y=27: %#v", got)
+ }
 }

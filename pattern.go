@@ -111,6 +111,26 @@ func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
 	return value, true
 }
 
+
+ // parsePatternCoordinateInViewport resolves user-space percentages against
+ // the active SVG viewport. Positional coordinates are measured from the
+ // viewport origin; lengths are measured from zero.
+func parsePatternCoordinateInViewport(raw, units string, origin, extent float64, positional bool) (float64, bool) {
+ raw = strings.TrimSpace(raw)
+ if strings.HasSuffix(raw, "%") {
+  if units != "userSpaceOnUse" || extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) || math.IsNaN(origin) || math.IsInf(origin, 0) {
+   return 0, false
+  }
+  fraction, ok := parsePatternCoordinateStrict(raw, "objectBoundingBox")
+  if !ok { return 0, false }
+  value := fraction * extent
+  if positional { value += origin }
+  if math.IsNaN(value) || math.IsInf(value, 0) { return 0, false }
+  return value, true
+ }
+ return parsePatternCoordinateStrict(raw, units)
+}
+
 func hasPatternContentChildren(children []*svgNode) bool {
 	for _, child := range children {
 		switch child.name {
@@ -304,10 +324,10 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if (units != "userSpaceOnUse" && units != "objectBoundingBox") || (!hasViewBox && contentUnits != units) {
 		return nil, nil
 	}
-	x, xOK := parsePatternCoordinateStrict(node.attrs["x"], units)
-	y, yOK := parsePatternCoordinateStrict(node.attrs["y"], units)
-	w, wOK := parsePatternCoordinateStrict(node.attrs["width"], units)
-	h, hOK := parsePatternCoordinateStrict(node.attrs["height"], units)
+	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportOriginX, budget.viewportWidth, true)
+	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportOriginY, budget.viewportHeight, true)
+	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, 0, budget.viewportWidth, false)
+	h, hOK := parsePatternCoordinateInViewport(node.attrs["height"], units, 0, budget.viewportHeight, false)
 	if !xOK && strings.TrimSpace(node.attrs["x"]) == "" { x, xOK = 0, true }
 	if !yOK && strings.TrimSpace(node.attrs["y"]) == "" { y, yOK = 0, true }
 	if !wOK && strings.TrimSpace(node.attrs["width"]) == "" { w, wOK = 0, true }
@@ -437,8 +457,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if units == "" {
 			units = "objectBoundingBox"
 		}
-		w, wOK := parsePatternCoordinateStrict(resolved.attrs["width"], units)
-		h, hOK := parsePatternCoordinateStrict(resolved.attrs["height"], units)
+		w, wOK := parsePatternCoordinateInViewport(resolved.attrs["width"], units, 0, budget.viewportWidth, false)
+		h, hOK := parsePatternCoordinateInViewport(resolved.attrs["height"], units, 0, budget.viewportHeight, false)
 		if !wOK && strings.TrimSpace(resolved.attrs["width"]) == "" { w, wOK = 0, true }
 		if !hOK && strings.TrimSpace(resolved.attrs["height"]) == "" { h, hOK = 0, true }
 		if !wOK || !hOK {
