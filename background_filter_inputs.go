@@ -97,5 +97,6 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	}
 	frame.surface = surface
 	frame.release = release
+	frame.generation++
 	return nil
 }
