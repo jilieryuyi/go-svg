@@ -474,7 +474,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			tileFilterSurface(out, in1, currentRegion)
+			tileInputRegion := currentRegion
+			if inputName := strings.TrimSpace(p.attrs["in"]); inputName != "" {
+				switch inputName {
+				case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
+					tileInputRegion = region
+				default:
+					if namedRegion, ok := resultRegions[inputName]; ok {
+						tileInputRegion = namedRegion
+					}
+				}
+			}
+			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
