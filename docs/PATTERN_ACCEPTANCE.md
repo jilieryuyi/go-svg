@@ -597,3 +597,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestMarkerGeometryUsesReferencedPatternFill` in `pattern_marker_paint_server_test.go`.
 - The marker's own path directly references a user-space Pattern paint server, independently of host `context-fill` / `context-stroke` propagation.
 - The marker tip pixel is checked for the expected opaque red output. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
+
+
+### Pattern paint under marker viewBox mapping (2026-12-14)
+
+- Added `TestPatternPaintInMarkerRespectsMarkerViewBoxTransform` in `pattern_marker_viewbox_test.go`.
+- A marker establishes a non-uniform viewBox-to-viewport mapping while its child geometry is painted by a user-space Pattern.
+- The test checks an interior marker pixel and verifies that marker viewport clipping still excludes overflow. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
