@@ -41,7 +41,7 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 	budget := &temporarySurfaceBudget{
-		usedPixels: maxTemporarySurfacePixels - 12,
+		usedPixels: maxTemporarySurfacePixels - 8,
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
@@ -51,7 +51,7 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
 		t.Fatalf("temporary pixel budget after nested failure = %d, want baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
