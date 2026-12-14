@@ -2074,3 +2074,48 @@ func TestPatternHrefInheritsAndOverridesPatternTransform(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternHrefOverridesIndividualTileGeometryAttributes(t *testing.T) {
+	tests := []struct {
+		name string
+		attribute string
+		value string
+		inheritedOrigin image.Point
+		derivedOrigin image.Point
+	}{
+		{name: "x", attribute: "x", value: "3", inheritedOrigin: image.Pt(1, 1), derivedOrigin: image.Pt(3, 1)},
+		{name: "y", attribute: "y", value: "3", inheritedOrigin: image.Pt(1, 1), derivedOrigin: image.Pt(1, 3)},
+		{name: "width", attribute: "width", value: "2", inheritedOrigin: image.Pt(1, 1), derivedOrigin: image.Pt(3, 1)},
+		{name: "height", attribute: "height", value: "2", inheritedOrigin: image.Pt(1, 1), derivedOrigin: image.Pt(1, 3)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+				<defs>
+					<pattern id="base" patternUnits="userSpaceOnUse" x="1" y="1" width="4" height="4">
+						<rect width="1" height="1" fill="red"/>
+					</pattern>
+					<pattern id="derived" href="#base" ` + tt.attribute + `="` + tt.value + `"/>
+				</defs>
+				<rect width="10" height="10" fill="url(#derived)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 10, Height: 10})
+			if err != nil {
+				t.Fatal(err)
+			}
+			inherited := img.RGBAAt(tt.inheritedOrigin.X, tt.inheritedOrigin.Y)
+			derived := img.RGBAAt(tt.derivedOrigin.X, tt.derivedOrigin.Y)
+			if tt.attribute == "x" || tt.attribute == "y" {
+				if inherited.A != 0 {
+					t.Fatalf("derived %s should replace inherited tile origin; old origin pixel = %#v", tt.attribute, inherited)
+				}
+			} else if inherited.R < 240 || inherited.A < 240 {
+				t.Fatalf("inherited tile origin should remain painted after %s override: %#v", tt.attribute, inherited)
+			}
+			if derived.R < 240 || derived.A < 240 {
+				t.Fatalf("derived %s should control tile repetition at (%d,%d): %#v", tt.attribute, tt.derivedOrigin.X, tt.derivedOrigin.Y, derived)
+			}
+		})
+	}
+}
