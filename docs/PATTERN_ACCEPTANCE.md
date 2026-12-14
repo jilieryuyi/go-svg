@@ -167,3 +167,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 
 - Comparator correctness follow-up: `cmd/pngdiff` reads `image.NRGBA` and `image.NRGBA64` directly before generic color conversion, preserving RGB values under fully transparent pixels. A PNG encode/decode regression test covers this behavior.
 - Sixteen-bit image handling: `cmd/pngdiff` scales `NRGBA64` channels to 8-bit using rounded full-range conversion instead of truncating the high byte. Unit coverage checks the conversion and a PNG encode/decode integration test checks the decoded pixel. The comparator test suite has not yet been executed in this environment.
+
+### Independent renderer comparison harness (2026-12-14)
+
+- Added `scripts/compare-pattern-reference.sh`. It builds the project renderer and `pngdiff`, renders the three committed Pattern fixtures with `rsvg-convert` and the project renderer at the declared intrinsic dimensions, and compares outputs with exact (zero-tolerance) RGBA comparison.
+- The script preserves reference/candidate PNGs, per-fixture JSON reports, and a manifest containing the librsvg and Go toolchain versions. The output directory can be supplied as the first argument.
+- This makes the comparison procedure reproducible, but does not close the external-renderer acceptance gate. The script has not been executed in this environment; no renderer version, pixel result, or pass is claimed.
