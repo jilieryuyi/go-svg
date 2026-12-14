@@ -105,3 +105,61 @@ func TestMakeBackgroundAlphaSurfaceRejectsUnavailableCapture(t *testing.T) {
 		t.Fatal("unavailable background capture unexpectedly produced alpha surface")
 	}
 }
+func TestSeedCurrentBackgroundScopeCopiesDestinationAtEntry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundAccumulate}}
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	defer restore()
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed new background scope: %v", err)
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("seeded backdrop pixel = %#v, want pre-existing opaque red", got)
+	}
+	if budget.usedPixels != 2 {
+		t.Fatalf("seed reservation = %d, want 2", budget.usedPixels)
+	}
+}
+
+func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	ancestorSurface := image.NewRGBA(bounds)
+	ancestorSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	ancestor := &backgroundContext{mode: enableBackgroundNew, available: true, surface: ancestorSurface}
+	inner := &backgroundContext{parent: ancestor, mode: enableBackgroundNew, available: true}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	budget := &temporarySurfaceBudget{background: inner}
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed nested background scope: %v", err)
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("inherited backdrop pixel = %#v, want ancestor red", got)
+	}
+	if got := inner.surface.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("nested layer pixel = %#v, want overlaid blue", got)
+	}
+	if got := ancestor.surface.RGBAAt(1, 0); got != (color.RGBA{}) {
+		t.Fatalf("nested scope mutated ancestor backdrop: %#v", got)
+	}
+}
+
+func TestSeedBackgroundScopeUsesOuterSeedForOffscreenGroupLayer(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	outer := image.NewRGBA(bounds)
+	outer.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
+	layer := image.NewRGBA(bounds)
+	layer.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	budget := &temporarySurfaceBudget{backgroundSeed: outer, background: &backgroundContext{mode: enableBackgroundNew, available: true}}
+	if err := budget.seedCurrentBackgroundScope(layer); err != nil {
+		t.Fatalf("seed offscreen group background: %v", err)
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("outer destination pixel = %#v, want green", got)
+	}
+	if got := budget.background.surface.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("offscreen sibling pixel = %#v, want blue", got)
+	}
+}
