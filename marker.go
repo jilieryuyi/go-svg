@@ -148,16 +148,19 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				if mapErr!=nil { release();delete(useStack,id);return mapErr }
 				if visible {
 					markerContext:=style
+					markerContext.opacity=1
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerStyle:=styleFor(marker,markerContext)
+					markerOpacity:=markerStyle.opacity
+					markerStyle.opacity=1
 					for _,child:=range marker.children {
 						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
 					}
 					overflow:=strings.ToLower(strings.TrimSpace(nodeProperty(marker,"overflow")))
 					if overflow=="visible" {
-						compositeOpacity(dst,layer,1)
-					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,1);err!=nil {
+						compositeOpacity(dst,layer,markerOpacity)
+					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();delete(useStack,id);return err
 					}
 				}
