@@ -1180,6 +1180,26 @@ func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients
 
 type floatBounds struct { minX,minY,maxX,maxY float64; valid bool }
 
+func (b floatBounds) finite() bool {
+	return b.valid && finiteMatrixValue(b.minX) && finiteMatrixValue(b.minY) &&
+		finiteMatrixValue(b.maxX) && finiteMatrixValue(b.maxY) &&
+		b.maxX >= b.minX && b.maxY >= b.minY
+}
+
+func (b floatBounds) usable() bool {
+	return b.finite() && b.maxX > b.minX && b.maxY > b.minY
+}
+
+func (b floatBounds) width() float64 {
+	if !b.finite() { return math.NaN() }
+	return b.maxX - b.minX
+}
+
+func (b floatBounds) height() float64 {
+	if !b.finite() { return math.NaN() }
+	return b.maxY - b.minY
+}
+
 func (b *floatBounds) addPoint(x,y float64) {
 	if math.IsNaN(x)||math.IsNaN(y)||math.IsInf(x,0)||math.IsInf(y,0){return}
 	if !b.valid { b.minX,b.maxX,b.minY,b.maxY=x,x,y,y;b.valid=true;return }
