@@ -178,11 +178,17 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 // owned by the current valid new scope. Region mapping is deliberately kept
 // out of this primitive; callers must pass the correctly clipped device bounds.
 func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle) error {
-	if b == nil || b.background == nil || b.background.mode != enableBackgroundNew || !b.background.available {
+	if b == nil {
 		return nil
 	}
-	frame := b.background
-	if frame.surface != nil {
+	var frame *backgroundContext
+	for candidate := b.background; candidate != nil; candidate = candidate.parent {
+		if candidate.mode == enableBackgroundNew && candidate.available {
+			frame = candidate
+			break
+		}
+	}
+	if frame == nil || frame.surface != nil {
 		return nil
 	}
 	surface, release, err := b.allocate(bounds)
