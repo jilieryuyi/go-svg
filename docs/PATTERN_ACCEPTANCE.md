@@ -251,3 +251,9 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - Added `TestContextualPatternOpacityComposesWithGradientStopOpacity` for a mixed-coordinate Pattern whose child rectangle is painted by a Gradient with 50% stop opacity, while the Pattern itself has 50% opacity.
 - The pixel assertion checks approximately 25% final alpha and verifies that unused contextual tile space remains transparent. This specifically extends the existing non-contextual Pattern/Gradient opacity test to the target-specific contextual tile path.
 - The regression is committed directly to `main`; it has not been executed with the module-required Go 1.27 toolchain and is coverage evidence only.
+
+
+### Contextual Pattern href style inheritance (2026-12-14)
+
+- Added `TestContextualPatternHrefContentUsesDerivedHostStyles`. The referenced template defines mixed `userSpaceOnUse` / `objectBoundingBox` coordinates and an unstyled child; derived Patterns verify that cloned content inherits the referencing Pattern host's ancestor fill, while a fill declared on the derived Pattern overrides that inherited value.
+- Pixel assertions also check independently repeated target-local content and transparent gaps. This extends href style-inheritance coverage into the contextual tile path; it is committed but not executed with Go 1.27, so it is not runtime-verified.
