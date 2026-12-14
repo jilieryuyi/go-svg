@@ -135,3 +135,36 @@ func TestSVGFilterFillPaintSamplesPatternPaintServer(t *testing.T) {
 	if gap.A != 0 { t.Fatalf("pattern FillPaint transparent tile sample = %#v, want transparent", gap) }
 	if next.R < 240 || next.A < 240 { t.Fatalf("pattern FillPaint repeated tile sample = %#v, want opaque red", next) }
 }
+
+
+func TestSVGFilterFillPaintPreservesTargetTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs><filter id="paint"><feOffset in="FillPaint" dx="2"/></filter></defs>
+		<rect x="1" y="3" width="4" height="4" transform="translate(2 1)" fill="green" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 16
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.G < 100 || got.A < 240 {
+		t.Fatalf("transformed FillPaint output pixel = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(3, 4); got.A != 0 {
+		t.Fatalf("transformed FillPaint appeared at unfiltered source position: %#v", got)
+	}
+}
+
+func TestSVGFilterBlendCanConsumeFillPaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feBlend in="SourceGraphic" in2="FillPaint" mode="normal"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	fill := img.RGBAAt(5, 5)
+	stroke := img.RGBAAt(5, 2)
+	if fill.R < 240 || fill.A < 240 { t.Fatalf("feBlend FillPaint fill sample = %#v, want opaque red", fill) }
+	if stroke.B < 180 || stroke.A < 240 { t.Fatalf("feBlend SourceGraphic stroke sample = %#v, want opaque blue", stroke) }
+}
