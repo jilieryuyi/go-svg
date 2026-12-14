@@ -2981,3 +2981,42 @@ func TestSVGFilterImageFragmentUsesPrimitiveRegion(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterImageRasterPreserveAspectRatioSliceAndNone(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	fixture.Set(0, 0, color.RGBA{R: 255, A: 255})
+	fixture.Set(1, 0, color.RGBA{G: 255, A: 255})
+	if err := png.Encode(&encoded, fixture); err != nil {
+		t.Fatal(err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	for _, tc := range []struct {
+		name, preserve string
+	}{
+		{name: "slice", preserve: "xMidYMid slice"},
+		{name: "none", preserve: "none"},
+		{name: "top-left meet", preserve: "xMinYMin meet"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+					<feImage href="` + href + `" x="2" y="2" width="4" height="4" preserveAspectRatio="` + tc.preserve + `"/>
+				</filter></defs><rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := img.RGBAAt(2, 2); got.A < 240 {
+				t.Fatalf("top-left pixel for preserveAspectRatio=%q = %#v, want opaque", tc.preserve, got)
+			}
+			if got := img.RGBAAt(1, 2); got.A != 0 {
+				t.Fatalf("pixel outside feImage region = %#v, want transparent", got)
+			}
+		})
+	}
+}
