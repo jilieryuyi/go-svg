@@ -717,3 +717,10 @@ Exit criteria remain the Phase 1 gates in `docs/PATTERN_ACCEPTANCE.md`. Text Lay
 - Added `TestPatternHrefMultiLevelAttributeResolutionPreservesLeafContent`: nearest values win per attribute across base → middle → leaf, while a drawable leaf child replaces inherited base content.
 - Added `TestPatternInvalidOptionalHrefKeepsOwnContentWhenAttributesAreMissing`: an unresolved optional href does not invalidate the Pattern's own drawable content; missing attributes remain absent for normal initial-value processing.
 - Regression-authored and source-reviewed. Runtime Go tests and independent reference-renderer comparisons remain pending.
+
+
+### Invalid-template and depth-limit semantics (2026-12-15)
+
+- Corrected cycle, invalid-intermediate-reference, and over-depth regressions to distinguish stopping an unsafe template traversal from invalidating the current Pattern. A broken optional template reference must not erase the current Pattern's own drawable children; missing template attributes remain unresolved and use their initial values.
+- Updated the acceptance matrix to state that XLink fallback applies only when unprefixed `href` is absent, and to distinguish empty/whitespace `href` precedence.
+- Source-reviewed against SVG 2 §14.1.1; runtime Go execution and independent renderer checks remain pending.
