@@ -45,3 +45,6 @@ Implement a shared compositing boundary that records only previously painted bac
 - Added renderer-level cleanup coverage for a container whose child rendering returns an error, and a check that non-container graphics nodes do not push scopes.
 - Remaining acceptance: add deeper nested-container and sibling-order traversal coverage; verify the existing opacity, ClipPath, Mask, nested viewport, and Filter regression suites in a Go checkout; then finish Phase B and prepare Phase C implementation details.
 - Background pixel surfaces are still not allocated and BackgroundImage/BackgroundAlpha remain unavailable.
+
+- Added nested `g` → `svg` traversal coverage: an explicit inherited value is exercised through nested content, and both frames must unwind when a descendant fails. The non-container test confirms a painted geometry node does not alter the scope stack.
+- Phase B is still not complete: renderer-level sibling-order observation and regression execution remain outstanding. No Background input has been enabled.
