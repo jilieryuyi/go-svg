@@ -1602,7 +1602,7 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 		return 1, 1, false, nil
 	}
 	x, y, err := parseFilterDeviation(raw)
-	if err != nil || x <= 0 || y <= 0 || x > 4096 || y > 4096 {
+	if err != nil || x <= 0 || y <= 0 {
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
 	return x, y, true, nil
