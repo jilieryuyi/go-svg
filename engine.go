@@ -288,8 +288,8 @@ func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle)
 	if b == nil {
 		return nil
 	}
-	frame := nearestBackgroundNewFrame(b)
-	if frame == nil || !frame.available || frame.surface != nil {
+	frame := nearestAvailableBackgroundFrame(b)
+	if frame == nil || frame.surface != nil {
 		return nil
 	}
 	surface, release, err := b.allocate(bounds)
@@ -308,8 +308,8 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 	if b == nil || layer == nil {
 		return
 	}
-	frame := nearestBackgroundNewFrame(b)
-	if frame == nil || !frame.available || frame.surface == nil {
+	frame := nearestAvailableBackgroundFrame(b)
+	if frame == nil || frame.surface == nil {
 		return
 	}
 	compositeSurfaceOverBackground(frame.surface, layer, opacity, frame)
@@ -2493,10 +2493,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 // only after successful completion. Region-bearing owners clip only their
 // backdrop contribution; normal visible painting remains unaffected.
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
-	owner := nearestBackgroundNewFrame(budget)
-	if owner != nil && !owner.available {
-		owner = nil
-	}
+	owner := nearestAvailableBackgroundFrame(budget)
 	if owner != nil && (n.name == "g" || n.name == "svg") {
 		value, valueErr := computedEnableBackground(n, budget.currentEnableBackground())
 		if valueErr != nil {
