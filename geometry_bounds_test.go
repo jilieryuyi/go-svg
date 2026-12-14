@@ -11,7 +11,7 @@ func TestGeometryFloatBoundsPreserveFractionalCoordinates(t *testing.T) {
 	}
 	got, ok := geometryFloatBounds(paths)
 	if !ok { t.Fatal("geometryFloatBounds rejected finite geometry") }
-	want := floatBounds{minX: 10.25, minY: 20.5, maxX: 40.5, maxY: 36.25}
+	want := floatBounds{minX: 10.25, minY: 20.5, maxX: 40.5, maxY: 36.25, valid: true}
 	if got != want { t.Fatalf("bounds = %#v, want %#v", got, want) }
 	if got.width() != 30.25 || got.height() != 15.75 {
 		t.Fatalf("size = %v x %v, want 30.25 x 15.75", got.width(), got.height())
@@ -25,7 +25,7 @@ func TestGeometryFloatBoundsCombinesSubpaths(t *testing.T) {
 	}
 	got, ok := geometryFloatBounds(paths)
 	if !ok { t.Fatal("geometryFloatBounds rejected finite subpaths") }
-	want := floatBounds{minX: -2.75, minY: -6.5, maxX: 8.875, maxY: 9.75}
+	want := floatBounds{minX: -2.75, minY: -6.5, maxX: 8.875, maxY: 9.75, valid: true}
 	if got != want { t.Fatalf("bounds = %#v, want %#v", got, want) }
 }
 
@@ -55,11 +55,11 @@ func TestFloatBoundsDistinguishesDegenerateFromUsable(t *testing.T) {
 		bounds floatBounds
 		usable bool
 	}{
-		{name: "area", bounds: floatBounds{0, 0, 1, 2}, usable: true},
-		{name: "zero width", bounds: floatBounds{1, 0, 1, 2}},
-		{name: "zero height", bounds: floatBounds{0, 1, 2, 1}},
-		{name: "reversed", bounds: floatBounds{2, 0, 1, 1}},
-		{name: "nan", bounds: floatBounds{0, 0, math.NaN(), 1}},
+		{name: "area", bounds: floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 2, valid: true}, usable: true},
+		{name: "zero width", bounds: floatBounds{minX: 1, minY: 0, maxX: 1, maxY: 2, valid: true}},
+		{name: "zero height", bounds: floatBounds{minX: 0, minY: 1, maxX: 2, maxY: 1, valid: true}},
+		{name: "reversed", bounds: floatBounds{minX: 2, minY: 0, maxX: 1, maxY: 1, valid: true}},
+		{name: "nan", bounds: floatBounds{minX: 0, minY: 0, maxX: math.NaN(), maxY: 1, valid: true}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
