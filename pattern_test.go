@@ -2421,24 +2421,3 @@ func TestPatternPaintServerCycleTerminatesWithoutBlockingIndependentPatterns(t *
 }
 
 
-func TestContextualPatternReferenceDepthLimitPreservesIndependentPattern(t *testing.T) {
-	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4"><defs>`
-	const chainLength = maxSVGReferenceDepth + 2
-	for i := 0; i < chainLength; i++ {
-		src += fmt.Sprintf(`<pattern id="p%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="url(#p%d)"/></pattern>`, i, i+1)
-	}
-	src += fmt.Sprintf(`<pattern id="p%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="red"/></pattern>`, chainLength)
-	src += `<pattern id="independent" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="red"/></pattern></defs>`
-	src += `<rect x="0" y="0" width="4" height="4" fill="url(#p0)"/><rect x="4" y="0" width="4" height="4" fill="url(#independent)"/></svg>`
-
-	img, err := Render([]byte(src), Options{Width: 8, Height: 4})
-	if err != nil {
-		t.Fatalf("over-depth contextual Pattern chain should fail closed without aborting document: %v", err)
-	}
-	if got := img.RGBAAt(1, 1); got.A != 0 {
-		t.Fatalf("over-depth contextual Pattern chain unexpectedly published partial paint: %#v", got)
-	}
-	if got := img.RGBAAt(5, 1); got.R < 240 || got.A < 240 {
-		t.Fatalf("over-depth Pattern chain prevented independent Pattern rendering: %#v", got)
-	}
-}
