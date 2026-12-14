@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bufio"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -498,7 +499,11 @@ func validateXMLDeclaration(instruction []byte) error {
 	return nil
 }
 func parseSVG(r io.Reader) (*svgNode,error) {
-	dec:=xml.NewDecoder(r)
+	input := bufio.NewReader(r)
+	if prefix, _ := input.Peek(3); len(prefix) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF {
+		_, _ = input.Discard(3)
+	}
+	dec:=xml.NewDecoder(input)
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
 	elementNames := make([]xml.Name, 0, 16)
