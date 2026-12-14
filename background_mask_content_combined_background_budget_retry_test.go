@@ -122,6 +122,9 @@ func TestMaskContentCombinedBackgroundFilterPixelBudgetFailureRestoresScopesForR
 	if budget.background != background {
 		t.Fatal("successful Mask-content Filter retry changed the caller's Background context")
 	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful Mask-content Filter retry mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
 		len(useStack) != 0 || len(clipStack) != 0 {
 		t.Fatalf("recursion state after budget recovery retry: mask=%v filter=%v use=%v clip=%v",
