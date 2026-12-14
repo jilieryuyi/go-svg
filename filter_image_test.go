@@ -1,0 +1,81 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"testing"
+)
+
+func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(5, 7, 7, 8))
+	src.Set(5, 7, color.RGBA{R: 255, A: 255})
+	src.Set(6, 7, color.RGBA{B: 255, A: 255})
+
+	tests := []struct {
+		name       string
+		preserve   string
+		redPoint   image.Point
+		bluePoint  image.Point
+		emptyPoint image.Point
+	}{
+		{
+			name:       "none stretches independently",
+			preserve:   "none",
+			redPoint:   image.Pt(10, 20),
+			bluePoint:  image.Pt(13, 23),
+			emptyPoint: image.Pt(-1, -1),
+		},
+		{
+			name:       "default meet centers content",
+			preserve:   "",
+			redPoint:   image.Pt(10, 21),
+			bluePoint:  image.Pt(13, 22),
+			emptyPoint: image.Pt(10, 20),
+		},
+		{
+			name:       "slice crops centered content",
+			preserve:   "xMidYMid slice",
+			redPoint:   image.Pt(10, 21),
+			bluePoint:  image.Pt(13, 22),
+			emptyPoint: image.Pt(-1, -1),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(10, 20, 14, 24))
+			if err := drawFilterRaster(dst, src, dst.Bounds(), tt.preserve); err != nil {
+				t.Fatal(err)
+			}
+
+			if tt.redPoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.redPoint.X, tt.redPoint.Y); got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+					t.Fatalf("red sample at %v = %#v", tt.redPoint, got)
+				}
+			}
+			if tt.bluePoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.bluePoint.X, tt.bluePoint.Y); got.R != 0 || got.G != 0 || got.B != 255 || got.A != 255 {
+					t.Fatalf("blue sample at %v = %#v", tt.bluePoint, got)
+				}
+			}
+			if tt.emptyPoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.emptyPoint.X, tt.emptyPoint.Y); got.A != 0 {
+					t.Fatalf("letterbox sample at %v = %#v, want transparent", tt.emptyPoint, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDrawFilterRasterRejectsInvalidPreserveAspectRatio(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+
+	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "none meet"} {
+		t.Run(value, func(t *testing.T) {
+			if err := drawFilterRaster(dst, src, dst.Bounds(), value); err == nil {
+				t.Fatalf("drawFilterRaster(%q) succeeded, want validation error", value)
+			}
+		})
+	}
+}
