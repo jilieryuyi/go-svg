@@ -514,3 +514,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestPatternTransformComposesWithTransformedMarkerPlacement` in `pattern_marker_transform_test.go` to exercise Pattern `patternTransform` together with a transformed referencing path and its resulting marker placement. Execution remains pending.
+
+
+- Added `TestMarkerGeometryUsesMultiLevelHrefDerivedPattern` in `pattern_marker_href_inheritance_test.go` to cover a two-edge Pattern href chain, inherited base children, and a nearer tile-width override when the paint server is used inside marker geometry. Execution remains pending.
