@@ -199,3 +199,10 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - The fixture paints a half-alpha red sibling, then a half-opacity `enable-background="accumulate"` group containing opaque green, followed by a blue sibling filtered through BackgroundAlpha.
 - The expected final alpha is approximately 239: the completed green group must first be composited at its group opacity into the outer backdrop (approximately 192 alpha), and only then may the blue sibling take its BackgroundAlpha snapshot. Publishing uncomposited child pixels would instead saturate the backdrop.
 - Source-level expectation only; runtime execution and independent-renderer parity remain pending.
+
+### Alternating nested `new → accumulate → new` publication (2026-12-15)
+
+- Added `background_new_accumulate_new_snapshot_test.go` with `TestNewAccumulateNewNestedScopesPublishCompletedBackdropInOrder`.
+- The fixture compares paired renders with and without an inner BackgroundAlpha Filter. An innermost `new` scope is nested inside an opacity-isolated `accumulate` group, itself inside an outer `new` scope. A later outer Filter consumes both BackgroundAlpha and BackgroundImage.
+- Pixels inside the nested scope must reflect the inner Filter's completed result in the later ancestor snapshot; pixels outside its viewport are control samples and must remain identical. This exercises nested seeding, inner-scope publication, and the intermediate group's opacity boundary as one traversal.
+- Source-level expected behavior only; Go execution and independent-renderer comparison remain pending.
