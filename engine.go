@@ -1969,7 +1969,6 @@ func nodeTransform(n *svgNode) (matrix,error) {
 type temporarySurfaceBudget struct {
 	background *backgroundContext
 	backgroundCaptureOwner *backgroundContext
-	backgroundSeed *image.RGBA
 	usedPixels int64
 	maskStack map[string]bool
 	filterStack map[string]bool
@@ -2179,18 +2178,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
-			previousBackgroundSeed := budget.backgroundSeed
-			if previousBackgroundSeed == nil {
-				budget.backgroundSeed = dst
-			} else if previousBackgroundSeed != dst {
-				combinedSeed, releaseSeed, seedErr := budget.allocate(dst.Bounds())
-				if seedErr != nil { return seedErr }
-				copyFilterSurface(combinedSeed, previousBackgroundSeed)
-				compositeSurfaceOver(combinedSeed, dst, 1)
-				budget.backgroundSeed = combinedSeed
-				defer releaseSeed()
-			}
-			defer func() { budget.backgroundSeed = previousBackgroundSeed }()
+
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 			if clipViewport {
 				clipTransform:=m
