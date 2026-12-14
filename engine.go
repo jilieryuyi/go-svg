@@ -497,18 +497,84 @@ func stripCSSComments(raw string) string {
 	return out.String()
 }
 
+// splitCSSDeclarations separates declarations only at top-level semicolons.
+func splitCSSDeclarations(raw string) []string {
+	var declarations []string
+	start, depth := 0, 0
+	var quote byte
+	escaped := false
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			if escaped {
+				escaped = false
+			} else if ch == '\\' {
+				escaped = true
+			} else if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch ch {
+		case '\'', '"':
+			quote = ch
+		case '(', '[':
+			depth++
+		case ')', ']':
+			if depth > 0 { depth-- }
+		case ';':
+			if depth == 0 {
+				declarations = append(declarations, raw[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(declarations, raw[start:])
+}
+
+// splitCSSPropertyValue finds the first colon outside strings and nested blocks.
+func splitCSSPropertyValue(declaration string) (string, string, bool) {
+	depth := 0
+	var quote byte
+	escaped := false
+	for i := 0; i < len(declaration); i++ {
+		ch := declaration[i]
+		if quote != 0 {
+			if escaped {
+				escaped = false
+			} else if ch == '\\' {
+				escaped = true
+			} else if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch ch {
+		case '\'', '"':
+			quote = ch
+		case '(', '[':
+			depth++
+		case ')', ']':
+			if depth > 0 { depth-- }
+		case ':':
+			if depth == 0 { return declaration[:i], declaration[i+1:], true }
+		}
+	}
+	return "", "", false
+}
+
 // cssDeclarations resolves duplicate inline declarations using CSS's
 // important priority first and source order second.
 func cssDeclarations(raw string) map[string]string {
 	raw = stripCSSComments(raw)
 	values := make(map[string]string)
 	important := make(map[string]bool)
-	for _, decl := range strings.Split(raw, ";") {
-		p := strings.SplitN(decl, ":", 2)
-		if len(p) != 2 { continue }
-		key := strings.ToLower(strings.TrimSpace(p[0]))
+	for _, decl := range splitCSSDeclarations(raw) {
+		property, rawValue, ok := splitCSSPropertyValue(decl)
+		if !ok { continue }
+		key := strings.ToLower(strings.TrimSpace(property))
 		if key == "" { continue }
-		value := strings.TrimSpace(p[1])
+		value := strings.TrimSpace(rawValue)
 		lower := strings.ToLower(value)
 		isImportant := strings.HasSuffix(lower, "!important")
 		if isImportant {
