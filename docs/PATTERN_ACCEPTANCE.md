@@ -376,3 +376,10 @@ SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CS
 - SVG 2 specifies that `patternTransform` is post-multiplied after the implicit objectBoundingBox-to-user-space transform, and that the transform applies to the Pattern coordinate system. See <https://www.w3.org/TR/SVG2/pservers.html#PatternElementPatternTransformAttribute> and <https://www.w3.org/TR/SVG2/coords.html#ObjectBoundingBox>.
 - Added `TestPatternObjectBoundingBoxScaleTransformsTileAndContentTogether`: with both Pattern coordinate modes set to `objectBoundingBox`, `scale(2)` doubles the tile interval and the child-content extent together. Pixel assertions distinguish the scaled tile from the untransformed repeat interval.
 - This supplements the fractional-translation case in `pattern_object_bbox_transform_test.go`. Both tests are regression specifications only; Go 1.27 execution and independent browser pixel comparison remain pending.
+
+
+### objectBoundingBox transform-list order (2026-12-14)
+
+- Added `TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale` to cover a non-commutative transform list on a Pattern whose tile and content coordinates both use `objectBoundingBox`.
+- The fixture uses `patternTransform="translate(0.25 0) scale(2)"`. Its expected pixel interval distinguishes the specified transform-list multiplication order from the reversed order; it also checks that the transformed tile interval spans the target as expected.
+- This is an additional regression contract, not an executed result. Go 1.27 tests and browser/reference-renderer comparison remain pending.
