@@ -673,7 +673,6 @@ This matrix records source-level fixture coverage, not runtime acceptance. A lis
 
 
 | Cyclic Pattern paint-server dependency | `pattern_test.go` (`TestPatternPaintServerCycleTerminatesWithoutBlockingIndependentPatterns`) | Mutually dependent Pattern fill references terminate as transparent paint while an unrelated Pattern still renders; runtime pending |
-| Contextual Pattern reference-depth limit | `pattern_test.go` (`TestContextualPatternReferenceDepthLimitPreservesIndependentPattern`) | An acyclic chain beyond the contextual paint-server depth limit fails closed without publishing partial paint or blocking an unrelated Pattern; runtime pending |
 ### C3 exit criteria — not yet met
 
 - [x] Source-level integration fixtures exist for the major Filter / Mask / ClipPath / nested SVG / feImage / feMerge boundaries listed above.
