@@ -439,3 +439,5 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added `TestPatternObjectBoundingBoxRotationScaleListMatchesEquivalentMatrix`, comparing rendered pixels for `rotate(90) scale(2)` and its equivalent `matrix(0 2 -2 0 0 0)` on an objectBoundingBox Pattern. This adds a composition-equivalence regression without hard-coding raster edge expectations; execution and independent renderer comparison remain pending.
 
 - Added `TestPatternObjectBoundingBoxRotationAroundCenterMatchesEquivalentMatrix`, checking that `rotate(90 0.5 0.5)` produces the same complete pixel buffer as its equivalent affine matrix. This extends Pattern transform coverage to an explicit non-origin rotation center; execution and independent renderer comparison remain pending.
+
+- Added `TestSharedPatternDefinitionRendersContentAgainstEachTargetBounds`, an end-to-end SVG fixture that paints one user-space-tiled Pattern onto two differently sized targets while its content uses objectBoundingBox. Pixel assertions distinguish the per-target content widths while preserving the shared tile period; execution and independent renderer comparison remain pending.
