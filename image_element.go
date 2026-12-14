@@ -42,6 +42,27 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	return img, release, nil
 }
 
+// validatePreserveAspectRatio checks image viewport metadata before decoding the
+// embedded payload, so malformed attributes cannot trigger expensive decoding.
+func validatePreserveAspectRatio(n *svgNode) error {
+	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
+	if !hasPreserve { return nil }
+	preserve = strings.TrimSpace(preserve)
+	if preserve == "" { return errors.New("empty preserveAspectRatio value") }
+	parts := strings.Fields(preserve)
+	if len(parts) > 0 && parts[0] == "defer" { parts = parts[1:] }
+	if len(parts) < 1 || len(parts) > 2 { return fmt.Errorf("invalid preserveAspectRatio value %q", preserve) }
+	align, mode := parts[0], "meet"
+	if len(parts) == 2 { mode = parts[1] }
+	switch align {
+	case "none", "xMinYMin", "xMidYMin", "xMaxYMin", "xMinYMid", "xMidYMid", "xMaxYMid", "xMinYMax", "xMidYMax", "xMaxYMax":
+	default: return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
+	}
+	if align == "none" && len(parts) == 2 { return errors.New("preserveAspectRatio none must not specify meet or slice") }
+	if mode != "meet" && mode != "slice" { return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode) }
+	return nil
+}
+
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // is bilinear and the element transform is handled by inverse mapping.
 func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
@@ -57,12 +78,12 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	}
 	href := strings.TrimSpace(n.attrs["href"])
 	if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
+	if err := validatePreserveAspectRatio(n); err != nil { return err }
+	inv, ok := newAffineInverse(m)
+	if !ok { return errors.New("singular transform on SVG image") }
 	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget)
 	if err != nil { return err }
 	defer releaseSource()
-	inv, ok := newAffineInverse(m)
-	if !ok { return errors.New("singular transform on SVG image") }
-
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.
