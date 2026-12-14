@@ -771,3 +771,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Interior pixels must blend to black while pixels outside the rotated viewport remain lime, checking that the parent snapshot receives the transformed viewport contribution rather than the unclipped child surface.
 - This is source-level regression coverage only. Local Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next C3 gap: combine a transformed nested viewport with a nested Filter that consumes its own prior-sibling backdrop, then verify the completed nested contribution is published exactly once to the ancestor scope.
+
+
+### C3 transformed nested viewport with nested BackgroundAlpha Filter (2026-12-15)
+
+- Added `background_transformed_nested_svg_filter_test.go` to combine a transformed nested SVG viewport with a Filter running inside that viewport.
+- A half-transparent prior sibling is captured by the nested `enable-background:new` scope; the nested Filter consumes that scope's `BackgroundAlpha`, and a following ancestor Filter consumes the completed nested contribution through the ancestor scope.
+- Pixel assertions cover both transformed viewport interior samples and transparent exterior samples, guarding nested-scope isolation and single publication to the ancestor.
+- This fixture is source-level only. Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
