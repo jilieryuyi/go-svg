@@ -508,3 +508,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Added `TestMarkerGeometryUsesReferencedPatternFill` in `pattern_marker_paint_server_test.go` to exercise a direct Pattern paint-server reference from geometry inside a marker, separate from contextual paint inheritance. Execution remains pending.
+
+
+- Added `TestPatternPaintInMarkerRespectsMarkerViewBoxTransform` in `pattern_marker_viewbox_test.go` to cover Pattern sampling inside marker geometry after non-uniform marker viewBox mapping, including viewport clipping. Execution remains pending.
