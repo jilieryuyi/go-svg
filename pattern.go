@@ -563,14 +563,14 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 			return nil
 		}
 		viewport := p.budget
-		x, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportOriginX, viewport.viewportWidth, true)
-		y, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewport.viewportOriginY, viewport.viewportHeight, true)
+		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportOriginX, viewport.viewportWidth, true)
+		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewport.viewportOriginY, viewport.viewportHeight, true)
 		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, 0, viewport.viewportWidth, false)
 		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, 0, viewport.viewportHeight, false)
-		if !xOK && strings.TrimSpace(p.rawX) == "" { x, xOK = 0, true }
-		if !yOK && strings.TrimSpace(p.rawY) == "" { y, yOK = 0, true }
+		if !xOK && strings.TrimSpace(p.rawX) == "" { patternX, xOK = 0, true }
+		if !yOK && strings.TrimSpace(p.rawY) == "" { patternY, yOK = 0, true }
 		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
-			math.Abs(x) > 1e6 || math.Abs(y) > 1e6 {
+			math.Abs(patternX) > 1e6 || math.Abs(patternY) > 1e6 {
 			return nil
 		}
 		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
@@ -578,7 +578,7 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 			return nil
 		}
 		resolved := *p
-		resolved.x, resolved.y, resolved.width, resolved.height = x, y, w, h
+		resolved.x, resolved.y, resolved.width, resolved.height = patternX, patternY, w, h
 		resolved.scaleX, resolved.scaleY = float64(pw)/w, float64(ph)/h
 		active = &resolved
 	}
