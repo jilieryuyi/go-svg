@@ -440,6 +440,16 @@ func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool
 	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
 }
 
+
+func namespaceScopeContainsURI(scope map[string]string, uri string) bool {
+	for _, boundURI := range scope {
+		if boundURI == uri {
+			return true
+		}
+	}
+	return false
+}
+
 func validateXMLAttributes(attrs []xml.Attr) error {
 	seen := make(map[xml.Name]struct{}, len(attrs))
 	for _, attr := range attrs {
@@ -477,6 +487,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	dec:=xml.NewDecoder(r)
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
+	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
 	elementCount:=0
 	for {
@@ -488,6 +499,28 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			if err := validateXMLAttributes(t.Attr); err != nil {
 				return nil, fmt.Errorf("invalid XML attributes: %w", err)
 			}
+			namespaceScope := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
+			if len(namespaceScopes) > 0 {
+				for prefix, uri := range namespaceScopes[len(namespaceScopes)-1] {
+					namespaceScope[prefix] = uri
+				}
+			}
+			for _, attr := range t.Attr {
+				if attr.Name.Space == "xmlns" {
+					namespaceScope[attr.Name.Local] = attr.Value
+				} else if attr.Name.Space == "" && attr.Name.Local == "xmlns" {
+					namespaceScope[""] = attr.Value
+				}
+			}
+			if t.Name.Space != "" && !namespaceScopeContainsURI(namespaceScope, t.Name.Space) {
+				return nil, fmt.Errorf("undeclared namespace prefix %q on element", t.Name.Space)
+			}
+			for _, attr := range t.Attr {
+				if attr.Name.Space != "" && attr.Name.Space != "xmlns" && !namespaceScopeContainsURI(namespaceScope, attr.Name.Space) {
+					return nil, fmt.Errorf("undeclared namespace prefix %q on attribute", attr.Name.Space)
+				}
+			}
+			namespaceScopes = append(namespaceScopes, namespaceScope)
 			// Bound tree depth, total nodes, and per-node map allocation. The
 			// byte limit alone does not prevent pathological XML structures.
 			if len(stack)>=maxSVGElementDepth || len(t.Attr)>maxSVGAttributesPerElement {
@@ -523,6 +556,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		case xml.EndElement:
 			if len(stack)==0 { return nil,errors.New("unexpected closing element") }
 			stack=stack[:len(stack)-1]
+			if len(namespaceScopes) > 0 { namespaceScopes = namespaceScopes[:len(namespaceScopes)-1] }
 		case xml.CharData:
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
