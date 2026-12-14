@@ -27,10 +27,10 @@ func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
 	}
 	isClear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
 
-	// The nested viewBox maps the first tile origin to viewport-local (4,3)
-	// with an 8x6 period. skewX(15) maps (x,y) to
-	// (x + tan(15deg)*y, y), so the four 2x2 marks occupy the
-	// following interior sample pixels after transformation.
+	// The percentage-derived tile lattice starts at (4,3) with an 8x6
+	// period. Within the target, repeated marks begin at (12,21),
+	// (20,21), (12,27), and (20,27). The nested viewBox maps these
+	// to (10,3), (18,3), (10,9), and (18,9) before ancestor skewX(15).
 	for _, point := range [][2]int{{11, 4}, {19, 4}, {13, 10}, {21, 10}} {
 		if !isRed(point[0], point[1]) {
 			t.Errorf("skewed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
