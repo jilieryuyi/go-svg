@@ -33,7 +33,7 @@ func assertRedAndTransparentX(t *testing.T, img *image.RGBA, redX, clearX []int)
 func TestPatternTransformKeepsViewBoxContentMappingSeparateFromTilePlacement(t *testing.T) {
 	img := renderPatternCoordinateSystemFixture(t,
 		`patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" viewBox="0 0 2 2" patternTransform="translate(2 0)"`,
-		`<rect width="0.5" height="2" fill="red"/>`, 16, 4)
+		`<rect width="1" height="2" fill="red"/>`, 16, 4)
 	assertRedAndTransparentX(t, img,
 		[]int{2, 3, 6, 7, 10, 11, 14, 15},
 		[]int{0, 1, 4, 5, 8, 9, 12, 13})
@@ -42,7 +42,7 @@ func TestPatternTransformKeepsViewBoxContentMappingSeparateFromTilePlacement(t *
 func TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement(t *testing.T) {
 	img := renderPatternCoordinateSystemFixture(t,
 		`patternUnits="userSpaceOnUse" contentUnits="objectBoundingBox" x="0" y="0" width="4" height="4" patternTransform="translate(2 0)"`,
-		`<rect width="0.25" height="1" fill="red"/>`, 16, 4)
+		`<rect width="0.125" height="1" fill="red"/>`, 16, 4)
 	assertRedAndTransparentX(t, img,
 		[]int{2, 3, 6, 7, 10, 11, 14, 15},
 		[]int{0, 1, 4, 5, 8, 9, 12, 13})
