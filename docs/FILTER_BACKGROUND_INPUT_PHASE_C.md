@@ -779,3 +779,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - A half-transparent prior sibling is captured by the nested `enable-background:new` scope; the nested Filter consumes that scope's `BackgroundAlpha`, and a following ancestor Filter consumes the completed nested contribution through the ancestor scope.
 - Pixel assertions cover both transformed viewport interior samples and transparent exterior samples, guarding nested-scope isolation and single publication to the ancestor.
 - This fixture is source-level only. Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 transformed nested SVG dual-background Filter publication (2026-12-15)
+
+- Added `background_transformed_nested_svg_dual_inputs_test.go` to exercise a nested Filter that consumes both `BackgroundImage` and `BackgroundAlpha` inside a translated nested SVG `enable-background:new` scope.
+- The completed nested viewport is then consumed by an ancestor-level `BackgroundImage` Filter. Paired renders with and without the nested background reads compare every destination pixel: changes must occur inside the transformed viewport and remain absent outside it.
+- This is source-level regression coverage only. Runtime Go tests, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
