@@ -247,8 +247,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			case strings.HasPrefix(href, "data:"):
 				if err := validateFilterImageDataURI(href); err != nil {
 					return err
-				}
-			case strings.HasPrefix(href, "#") && len(href) > 1:
+				}			case strings.HasPrefix(href, "#") && len(href) > 1:
 				if ids[strings.TrimPrefix(href, "#")] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
@@ -399,14 +398,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if name == "BackgroundImage" {
 				return frame.surface, nil
 			}
-			backgroundAlpha, releaseAlpha, allocErr := budget.allocate(dst.Bounds())
+			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), frame)
 			if allocErr != nil { return nil, allocErr }
-			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
-				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
-					si, di := frame.surface.PixOffset(x, y), backgroundAlpha.PixOffset(x, y)
-					backgroundAlpha.Pix[di+3] = frame.surface.Pix[si+3]
-				}
-			}
 			releases = append(releases, releaseAlpha)
 			return backgroundAlpha, nil
 		}
@@ -497,8 +490,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			out, release, err = budget.allocate(dst.Bounds())
 			if err != nil { if releaseInput != nil { releaseInput() }; return err }
 			applyComponentTransfer(out, transferInput, functions)
-			if releaseInput != nil {
-				releaseInput()
+			if releaseInput != nil {				releaseInput()
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feImage":
@@ -747,8 +739,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
 			if math.Abs(dx)>float64(dst.Bounds().Dx())*4||math.Abs(dy)>float64(dst.Bounds().Dy())*4{return fmt.Errorf("SVG filter offset exceeds viewport limit")}
-			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
-			offsetInput:=in1
+			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}			offsetInput:=in1
 			var releaseInput func()
 			if colorSpace=="linearRGB" && (dx!=math.Trunc(dx)||dy!=math.Trunc(dy)) {
 				offsetInput,releaseInput,e=budget.allocate(dst.Bounds());if e!=nil{return e}
@@ -997,8 +988,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 			subregion = filterRegion
 		default:
 			value, ok := named[name]
-			if !ok {
-				continue
+			if !ok {				continue
 			}
 			subregion = value
 		}
@@ -1247,8 +1237,7 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		cy := float64(y) + 0.5
 		if cy < top || cy >= contentBottom { continue }
 		sy := bounds.Min.Y + int((cy-top)/scaleY)
-		if sy < bounds.Min.Y { sy = bounds.Min.Y }; if sy >= bounds.Max.Y { sy = bounds.Max.Y-1 }
-		for x := region.Min.X; x < region.Max.X; x++ {
+		if sy < bounds.Min.Y { sy = bounds.Min.Y }; if sy >= bounds.Max.Y { sy = bounds.Max.Y-1 }		for x := region.Min.X; x < region.Max.X; x++ {
 			cx := float64(x) + 0.5
 			if cx < left || cx >= contentRight { continue }
 			sx := bounds.Min.X + int((cx-left)/scaleX)
@@ -1497,8 +1486,7 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 	// Reject non-finite and far-outside coordinates before converting to int.
 	// Keep a one-pixel fringe because bilinear interpolation can still sample
 	// the edge pixel when the sample point lies just outside the image.
-	maxInt := int(^uint(0) >> 1)
-	minInt := -maxInt - 1
+	maxInt := int(^uint(0) >> 1)	minInt := -maxInt - 1
 	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
 		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
 		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) ||
@@ -1747,8 +1735,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	// SVG number lists may omit comma-wsp when the next number starts with
 	// a sign. Parse each number lexically instead of using Fields, so values
 	// such as "1-1" and "1e-2+3" are split without confusing exponent signs.
-	kernel := make([]float64, 0, columns*rows)
-	for offset := 0; offset < len(raw); {
+	kernel := make([]float64, 0, columns*rows)	for offset := 0; offset < len(raw); {
 		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 			offset++
 		}
@@ -1997,8 +1984,7 @@ func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []
 		} else if head == tail {
 			dst[i] = 0
 		} else {
-			dst[i] = src[deque[head]]
-		}
+			dst[i] = src[deque[head]]		}
 	}
 }
 
@@ -2247,8 +2233,7 @@ func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
 			alpha := out[3]
 			for ch := 0; ch < 3; ch++ { dst.Pix[di+ch] = filterByte(out[ch]*alpha*255) }
 			dst.Pix[di+3] = filterByte(alpha*255)
-		}
-	}
+		}	}
 }
 
 func parseFilterNumber(raw string,fallback float64)(float64,error){
@@ -2497,8 +2482,7 @@ func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
 }
  
 // offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
-// outside the source bounds are transparent, and interpolation is performed
-// on premultiplied channels to preserve image.RGBA's representation.
+// outside the source bounds are transparent, and interpolation is performed// on premultiplied channels to preserve image.RGBA's representation.
 func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 	bounds := dst.Bounds()
 	sourceBounds := src.Bounds()
