@@ -48,11 +48,12 @@ Pattern slice clipping follow-up coverage is tracked in [docs/PATTERN_SLICE_CLIP
 but formal acceptance remains pending the local and reference-renderer gates
 in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions
 runner allocation is temporarily waived as a development prerequisite; this
-is not a passing CI result. The next planned phase is Text layout and font
-abstraction, gated on Pattern acceptance and specified in
-[docs/TEXT_LAYOUT_PLAN.md](docs/TEXT_LAYOUT_PLAN.md).
-The incremental SVG 1.1 `enable-background` / `BackgroundImage` follow-up,
-including its current limitations and acceptance sequence, is tracked in
+is not a passing CI result. The next major phase after Pattern acceptance
+remains Text layout and font abstraction, specified in
+[docs/TEXT_LAYOUT_PLAN.md](docs/TEXT_LAYOUT_PLAN.md). The current incremental
+SVG 1.1 `enable-background` / `BackgroundImage` compatibility track is being
+advanced separately and is documented, including its limitations and
+acceptance sequence, in
 [docs/ENABLE_BACKGROUND_ACCEPTANCE.md](docs/ENABLE_BACKGROUND_ACCEPTANCE.md).
 
 ## SVG markers
