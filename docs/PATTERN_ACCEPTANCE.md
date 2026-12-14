@@ -611,3 +611,10 @@ This boundary should remain visible in future SVG coverage reporting: the projec
 - Added `TestPatternTransformComposesWithTransformedMarkerPlacement` in `pattern_marker_transform_test.go`.
 - The referenced path is translated before marker placement, while the Pattern used by marker child geometry has its own `patternTransform`.
 - Pixel assertions distinguish the untransformed and translated stripe positions, targeting composition of the target CTM, marker placement, and Pattern transform. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
+
+
+### Multi-level href-derived Pattern inside marker geometry (2026-12-14)
+
+- Added `TestMarkerGeometryUsesMultiLevelHrefDerivedPattern` in `pattern_marker_href_inheritance_test.go`.
+- Marker child geometry references a leaf Pattern whose attributes and content are inherited through a middle Pattern from a base Pattern.
+- The middle Pattern overrides tile width; pixel checks distinguish inherited base content from the nearest-definition width override. The test is committed but not executed; local runtime and reference-renderer verification remain pending.
