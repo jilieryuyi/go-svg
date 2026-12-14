@@ -209,3 +209,20 @@ func TestDecodeCSSPropertyNameAllowsEscapedWhitespaceCodePoint(t *testing.T) {
 		t.Fatalf("decodeCSSPropertyName with escaped space = %q, %v; want escaped space preserved", got, ok)
 	}
 }
+
+func TestDecodeCSSPropertyNameFoldsASCIIOnly(t *testing.T) {
+	got, ok := decodeCSSPropertyName("ÄBC")
+	if !ok || got != "Äbc" {
+		t.Fatalf("decodeCSSPropertyName(ÄBC) = %q, %v; want Äbc, true", got, ok)
+	}
+}
+
+func TestCSSDeclarationsMatchASCIIPropertyCaseWithoutUnicodeFolding(t *testing.T) {
+	got := cssDeclarations("FILL:red; ÄBC:blue; äbc:green")
+	if got["fill"] != "red" {
+		t.Fatalf("ASCII property name was not folded: %#v", got)
+	}
+	if got["Äbc"] != "blue" || got["äbc"] != "green" {
+		t.Fatalf("non-ASCII property names were Unicode-folded or conflated: %#v", got)
+	}
+}
