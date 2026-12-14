@@ -104,6 +104,14 @@ Before starting Text Layout, prioritize the missing explicit regression for `vie
 
 ### CSS transform property precedence follow-up (2026-12-14)
 
-SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CSS `transform` property on `<pattern>` and specifies that presentation attributes participate in the cascade. The renderer now checks the inline `style` declaration for `transform` before using the `patternTransform` attribute. `transform:none` resets the Pattern transform to identity and overrides an attribute transform; `TestPatternCSSInlineTransformNoneOverridesPatternTransform` pins this behavior.
+SVG 2 styling §6.6 maps the `patternTransform` presentation attribute to the CSS `transform` property on `<pattern>` and specifies that presentation attributes participate in the cascade. The renderer now checks the inline `style` declaration for `transform` before using the `patternTransform` attribute. `transform:none` resets the Pattern transform to identity; supported inline 2D CSS transforms are parsed with CSS `px` translations and `deg`/`rad`/`grad`/`turn` angles. `TestPatternCSSInlineTransformNoneOverridesPatternTransform`, `TestPatternCSSInlineTransformOverridesPresentationAttribute`, and `TestParseCSSPatternTransformSupports2DUnits` pin precedence and unit handling.
 
-**Scope remains deliberately partial:** non-`none` inline values are passed through the existing SVG transform-list parser, which does not implement the full CSS Transforms grammar (for example, CSS angle/length units, `transform-origin`, `transform-box`, external stylesheets, and complete cascade/inheritance). Such values may be rejected rather than rendered. Do not claim general CSS transform support until those semantics are implemented and tested. This change addresses cascade precedence for the supported syntax, not complete CSS transform conformance.
+**Scope remains deliberately partial:** the Pattern-specific CSS parser currently supports a bounded 2D subset: `matrix`, `translate`/`translateX`/`translateY` with `px` (or unitless zero), `scale`/`scaleX`/`scaleY`, `rotate`, and `skew`/`skewX`/`skewY` with explicit `deg`/`rad`/`grad`/`turn` angles (or zero). It rejects percentages, font-relative lengths, 3D functions, `transform-origin`, `transform-box`, external stylesheets, and full computed-style cascade/inheritance. Parser complexity is bounded by the shared transform-function limit. This is not complete CSS Transforms conformance.
+
+
+### Bounded CSS 2D transform parser (2026-12-14)
+
+- Inline Pattern `style="transform:…"` now uses a dedicated CSS 2D parser rather than passing CSS values to the SVG attribute parser. Supported functions are `matrix`, `translate`/`translateX`/`translateY`, `scale`/`scaleX`/`scaleY`, `rotate`, and `skew`/`skewX`/`skewY`.
+- Translation lengths accept `px` and unitless zero only. Angles accept `deg`, `rad`, `grad`, `turn`, and unitless zero only. Percentages, `em`/`rem`, 3D transforms, and reference-box-dependent behavior are rejected explicitly.
+- Added parser coverage for CSS units, transform-list composition, unsupported units, and malformed/over-budget inputs; Pattern pixel coverage checks inline CSS precedence over the presentation attribute.
+- These source/test additions have not been run locally; they must pass `go test ./...` and `go vet ./...` before acceptance.
