@@ -127,3 +127,23 @@ func TestSVGFilterSourceGraphicIsClippedToFilterRegionBeforeFiltering(t *testing
   }
  }
 }
+
+func TestSVGFilterSourceAlphaIsDerivedFromClippedSourceGraphic(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="alpha-clip" filterUnits="userSpaceOnUse" x="2" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+    <feColorMatrix in="SourceAlpha" type="saturate" values="0"/>
+   </filter>
+  </defs>
+  <rect x="0" y="1" width="2" height="2" fill="red" filter="url(#alpha-clip)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 2; x < 6; x++ {
+   if got := img.RGBAAt(x, y); got.A != 0 {
+    t.Errorf("pixel inside filter region (%d,%d) = %#v, want transparent SourceAlpha", x, y, got)
+   }
+  }
+ }
+}

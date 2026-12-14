@@ -999,3 +999,5 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 
 - Fixed the initial `SourceGraphic` surface to be clipped to the filter region before any primitive samples it. This enforces the filter region's input-image hard clipping boundary, not merely output clipping after each primitive.
 - Added an end-to-end regression where the source graphic lies entirely outside an explicit filter region but a blur could otherwise spread its pixels into that region.
+
+- Added a companion regression proving `SourceAlpha` is derived from the already filter-region-clipped `SourceGraphic`, so the alpha input cannot reintroduce pixels that the filter region excluded.
