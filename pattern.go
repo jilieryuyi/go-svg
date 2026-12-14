@@ -512,7 +512,6 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.lastContextTransform = target
 		p.lastContextTile = nil
 		p.lastContextValid = true
-	p.lastContextViewport = viewportContext
 		p.lastContextViewport = viewportContext
 		return nil
 	}
@@ -557,7 +556,6 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.lastContextTransform = target
 		p.lastContextTile = nil
 		p.lastContextValid = true
-	p.lastContextViewport = viewportContext
 		p.lastContextViewport = viewportContext
 		return nil
 	}
