@@ -164,6 +164,9 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		}
 		fields := strings.Fields(strings.ReplaceAll(argText, ",", " "))
 		if len(fields) == 0 { return matrix{}, fmt.Errorf("CSS transform %s requires arguments", name) }
+		if strings.Count(argText, ",") != len(fields)-1 {
+			return matrix{}, fmt.Errorf("CSS transform %s requires comma-separated arguments", name)
+		}
 		values := make([]float64, len(fields))
 		for j, field := range fields {
 			var value float64
