@@ -112,10 +112,9 @@ func parseEnableBackground(raw string) (enableBackground, error) {
 	return result, nil
 }
 
-// backgroundContext is a renderer-owned scope frame. Its surfaces are
-// populated only by the later accumulation-boundary implementation; keeping
-// the scope separate from the immediate destination prevents accidental
-// SourceGraphic/destination aliasing.
+// backgroundContext is a renderer-owned scope frame. Its optional surface
+// stores completed child contributions independently from the immediate
+// destination, preventing accidental SourceGraphic/destination aliasing.
 // enabled reports whether this SVG 1.1 value exposes a background image.
 // A zero-sized explicit region disables background access.
 func (value enableBackground) enabled() bool {
