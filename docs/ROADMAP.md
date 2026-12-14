@@ -1861,3 +1861,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested Mask + contextual Pattern cache retry: added `background_nested_mask_pattern_cache_failure_retry_test.go`. A contextual Pattern supplies the real backdrop; a nested two-level Mask Filter reads BackgroundAlpha and BackgroundImage, fails after cache population, and retries using the same cached tile after removing the injected failure. The test asserts backdrop isolation, scope unwind, cache retention across retry, and complete cache release at render close. Go runtime validation remains pending.
+
+
+
+- C3 repeated nested Mask + contextual Pattern cache failure/retry cycles: expanded `background_nested_mask_pattern_cache_failure_retry_test.go` to repeat three additional late Filter failure/recovery cycles after the initial successful retry. Each cycle verifies atomic transparent output on failure, preservation and identity of the completed contextual Pattern tile, unchanged caller backdrop, full scope unwind, and byte-identical successful output. Runtime Go validation remains pending; next C3 work continues with transformed/nested viewport backdrop interactions and allocation-failure boundaries before phase acceptance.
