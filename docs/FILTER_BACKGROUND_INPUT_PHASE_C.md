@@ -506,3 +506,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Strengthened `background_mask_content_combined_background_failure_retry_test.go` and `background_mask_content_combined_background_budget_retry_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
 - Both tests now compare the complete backdrop pixel buffer after the injected unsupported-primitive failure / temporary-pixel-budget failure and again after a successful retry. This supplements the existing Background context pointer, destination atomicity, temporary-pixel accounting, and recursion-stack checks.
 - The assertions verify that nested Mask-content Filter evaluation cannot mutate the caller's captured backdrop even when both BackgroundAlpha and BackgroundImage are consumed. Go runtime execution remains pending.
+
+
+### C3 nested feImage combined-background failure/retry caller snapshot pixel immutability (2026-12-15)
+
+- Strengthened `background_nested_feimage_combined_background_inputs_failure_cleanup_test.go` with four distinct RGBA sentinel pixels in the caller-owned BackgroundImage surface.
+- The nested feImage target Filter consumes both BackgroundAlpha and BackgroundImage before a later primitive hits the injected temporary-pixel-budget failure. The test now compares the complete caller backdrop buffer after failure and again after the same graph is retried successfully.
+- This supplements the existing destination atomicity, temporary-pixel baseline, Filter stack, feImage reference stack, and Background-context pointer assertions. Runtime Go execution remains pending.
