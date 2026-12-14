@@ -26,6 +26,7 @@ const (
 	maxSVGElementCount = 100000
 	maxSVGAttributesPerElement = 256
 	maxSVGReferenceDepth = 256
+	maxCSSNestingDepth = 256
 )
 
 type svgNode struct {
@@ -511,11 +512,13 @@ func splitCSSDeclarations(raw string) []string {
 	var declarations []string
 	start := 0
 	var stack []byte
+	var overflowDepth int
+	invalid := false
 	var quote byte
 	escaped := false
 	for i := 0; i < len(raw); i++ {
 		ch := raw[i]
-		if quote == 0 && ch == '\\\\' {
+		if quote == 0 && ch == '\\' {
 			i++
 			continue
 		}
@@ -533,9 +536,18 @@ func splitCSSDeclarations(raw string) []string {
 		case '\'', '"':
 			quote = ch
 		case '(', '[':
-			stack = append(stack, ch)
+			if overflowDepth > 0 {
+				overflowDepth++
+			} else if len(stack) >= maxCSSNestingDepth {
+				overflowDepth = 1
+				invalid = true
+			} else {
+				stack = append(stack, ch)
+			}
 		case ')', ']':
-			if len(stack) > 0 {
+			if overflowDepth > 0 {
+				overflowDepth--
+			} else if len(stack) > 0 {
 				open := stack[len(stack)-1]
 				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
 					stack = stack[:len(stack)-1]
@@ -545,11 +557,19 @@ func splitCSSDeclarations(raw string) []string {
 				}
 			}
 		case ';':
-			if len(stack) == 0 {
-				declarations = append(declarations, raw[start:i])
+			if len(stack) == 0 && overflowDepth == 0 {
+				if invalid {
+					declarations = append(declarations, "")
+				} else {
+					declarations = append(declarations, raw[start:i])
+				}
 				start = i + 1
+				invalid = false
 			}
 		}
+	}
+	if invalid {
+		return append(declarations, "")
 	}
 	return append(declarations, raw[start:])
 }
@@ -581,6 +601,9 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 		case '\'', '"':
 			quote = ch
 		case '(', '[':
+			if len(stack) >= maxCSSNestingDepth {
+				return "", "", false
+			}
 			stack = append(stack, ch)
 		case ')', ']':
 			if len(stack) == 0 {
