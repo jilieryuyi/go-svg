@@ -54,12 +54,9 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 			{float64(width) - 0.5, float64(height) - 0.5},
 			{float64(width) + 2.5, float64(height) + 1.5},
 		} {
-			got := bilinearImageColor(src, point[0], point[1])
-			if got == nil {
+			if got := bilinearImageColor(src, point[0], point[1]); got == nil {
 				t.Fatalf("sampler returned nil at (%v,%v)", point[0], point[1])
 			}
-			// Calling RGBA also exercises conversion of the interpolated color.
-			_ = got
 		}
 	})
 }
