@@ -90,8 +90,8 @@ func TestNestedNewScopePublishesOnlyFinalContributionToAncestor(t *testing.T) {
 	if err := renderBackgroundCaptureTestNode(t, dst, budget, nested); err != nil {
 		t.Fatalf("render nested new scope: %v", err)
 	}
-	if got := budget.background.surface.RGBAAt(1, 1); got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
-		t.Fatalf("ancestor backdrop pixel = %#v, want opaque green contribution", got)
+	if got := budget.background.surface.RGBAAt(1, 1); got != (color.RGBA{G: 128, A: 255}) {
+		t.Fatalf("ancestor backdrop pixel = %#v, want opaque CSS green contribution", got)
 	}
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("background capture owner leaked after nested render")
