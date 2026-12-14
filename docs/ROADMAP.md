@@ -1675,3 +1675,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 
 - C3 nested feImage BackgroundImage isolation: added `background_multilevel_feimage_background_image_snapshot_test.go`. The fixture consumes the named output of a multi-level internal-fragment `feImage` chain with the caller's `BackgroundImage`, and compares nested-filter and unfiltered output alpha to detect mutation of the caller backdrop. This complements the existing multi-level BackgroundAlpha snapshot test. Source committed; local runtime execution and independent-renderer comparison remain pending.
+
+
+- C3 nested feImage BackgroundImage failure cleanup: added `background_nested_feimage_background_image_failure_cleanup_test.go`. The test exhausts the temporary-surface budget after a nested filter reads the caller's BackgroundImage, then verifies all reservations and reference stacks are restored and the same filter can be retried. Source committed; Go runtime execution remains pending.
