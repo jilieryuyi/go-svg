@@ -338,3 +338,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 
 - Pattern coordinate parser hardening coverage: added fuzz targets for strict SVG Pattern coordinate parsing and viewport-relative percentage resolution. Seeds include malformed and extreme numeric syntax, physical units, percentages, non-finite spellings, and invalid unit modes. Accepted parser results are required to remain finite. Execute the root-package seed tests and both fuzz targets with the module-required Go 1.27 toolchain; these tests are committed but not yet run, and do not close the Pattern acceptance gate.
+
+
+- Added bounded graph fuzzing for Pattern `href` resolution. The new target exercises self/multi-node cycles, chains, and cross-linked local references, checks deterministic resolution and cleanup of the recursion-visiting set, and reuses the same guard map to catch leaked state. The target is committed directly to main; run seed tests and sustained fuzzing with the required Go 1.27 toolchain. Pattern external-renderer comparison and full-suite validation remain outstanding.
