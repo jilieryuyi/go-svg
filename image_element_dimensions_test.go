@@ -77,3 +77,22 @@ func TestDrawSVGImageRejectsNaNOpacityBeforeImageDecoding(t *testing.T) {
 		t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestDrawSVGImageRejectsInfiniteOpacityBeforeImageDecoding(t *testing.T) {
+	for _, opacity := range []float64{math.Inf(1), math.Inf(-1)} {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		budget := &temporarySurfaceBudget{}
+		n := &svgNode{attrs: map[string]string{
+			"href": "not-a-valid-data-uri",
+			"width": "2",
+			"height": "2",
+		}}
+		err := drawSVGImage(dst, n, identity(), opacity, budget)
+		if err == nil || !strings.Contains(err.Error(), "non-finite opacity") {
+			t.Errorf("opacity %v: error = %v, want non-finite opacity error", opacity, err)
+		}
+		if budget.usedPixels != 0 {
+			t.Errorf("opacity %v: temporary pixel budget = %d, want 0", opacity, budget.usedPixels)
+		}
+	}
+}
