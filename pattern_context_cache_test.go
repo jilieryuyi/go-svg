@@ -662,3 +662,68 @@ func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
 		t.Fatalf("closing affine retry cache leaked %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+func TestContextualPatternCacheSeparatesTargetBoundsAndCTM(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 64, viewportHeight: 64}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "same-definition-different-targets",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "0.25", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	boundsA := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+	boundsB := floatBounds{minX: 0, minY: 0, maxX: 12, maxY: 4, valid: true}
+
+	first := pattern.contextualTile(boundsA, identity())
+	if first == nil {
+		t.Fatal("initial target context failed to build")
+	}
+	if got := first.RGBAAt(7, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("first target content missing at expected pixel: %#v", got)
+	}
+	if got := first.RGBAAt(9, 2); got.A != 0 {
+		t.Fatalf("first target content unexpectedly exceeded its mapped width: %#v", got)
+	}
+
+	// Same Pattern definition and CTM, but different object bounds must
+	// rasterize the objectBoundingBox content at a different tile extent.
+	second := pattern.contextualTile(boundsB, identity())
+	if second == nil || second == first {
+		t.Fatal("different target bounds reused the first contextual tile")
+	}
+	if got := second.RGBAAt(9, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("second target content did not reflect its wider object bounds: %#v", got)
+	}
+
+	// Keep the geometry bounds fixed while changing the target CTM. Even
+	// though this fixture's tile-local content is unchanged, its exact render
+	// context must not alias the prior cache entry.
+	third := pattern.contextualTile(boundsB, matrix{a: 1, d: 1, e: 3, f: -2})
+	if third == nil || third == second {
+		t.Fatal("different target CTM reused an incompatible contextual cache entry")
+	}
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 3 {
+		t.Fatalf("context cache entries = %v, want three distinct target contexts", cache)
+	}
+
+	// Repeating each exact context must hit its own entry, not the most recent
+	// tile merely because the Pattern object has a single-entry fast path.
+	if got := pattern.contextualTile(boundsA, identity()); got != first {
+		t.Fatal("returning to first target context did not reuse its own cached tile")
+	}
+	if got := pattern.contextualTile(boundsB, identity()); got != second {
+		t.Fatal("returning to second target context did not reuse its own cached tile")
+	}
+	if got := pattern.contextualTile(boundsB, matrix{a: 1, d: 1, e: 3, f: -2}); got != third {
+		t.Fatal("returning to transformed target context did not reuse its own cached tile")
+	}
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("closing target-context cache leaked %d temporary pixels", budget.usedPixels)
+	}
+}
