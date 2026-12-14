@@ -81,3 +81,33 @@ func TestFilterPrimitiveInputRegionFeMergeIncludesImplicitCurrentInput(t *testin
 		t.Fatalf("feMerge input union = %v, want %v", got, want)
 	}
 }
+
+func TestFilterPrimitiveInputRegionUnionsImplicitCurrentAndNamedSecondInput(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	current := image.Rect(8, 12, 28, 32)
+	named := map[string]image.Rectangle{
+		"second": image.Rect(42, 18, 62, 48),
+	}
+	for _, name := range []string{"feBlend", "feComposite", "feDisplacementMap"} {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{name: name, attrs: map[string]string{"in2": "second"}}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+			want := image.Rect(8, 12, 62, 48)
+			if got != want {
+				t.Fatalf("input subregion = %v, want union %v", got, want)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionClipsImplicitAndNamedUnionToFilter(t *testing.T) {
+	filterRegion := image.Rect(20, 10, 70, 60)
+	current := image.Rect(5, 15, 35, 40)
+	named := map[string]image.Rectangle{"second": image.Rect(60, 45, 90, 75)}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in2": "second"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(20, 15, 70, 60)
+	if got != want {
+		t.Fatalf("clipped input subregion = %v, want %v", got, want)
+	}
+}
