@@ -339,3 +339,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add a render-node regression whose target combines a Filter, alpha Mask, ClipPath, and `enable-background="new"`. Exercise the actual wrapper order so ClipPath and Mask temporary layers are active before the nested Filter reports an unsupported primitive.
 - After the injected Filter error, assert the original Background context, temporary-pixel baseline, clip recursion map, mask recursion map, and Filter reference stack are all restored. Repair the Filter primitive and retry the same target with the same maps and budget; require visible output and no retained reservations or recursion markers.
 - This complements the isolated Mask/ClipPath allocation-failure checks by covering cross-effect unwinding after several nested surfaces have been acquired. Runtime execution remains an acceptance gate.
+
+### C3 next increment — nested feImage + feMerge failure cleanup and retry (2026-12-15)
+
+- Extend the current nested-fragment `feImage` / `feMerge` coverage with an error-path fixture. The outer Filter must first materialize a named nested-image result whose referenced element evaluates an inner Filter that consumes `BackgroundAlpha`; the outer merge must then combine that named result with `BackgroundImage` in a deterministic order.
+- Trigger a later unsupported primitive after the nested image and merge temporaries have been created. Assert that the failure releases every temporary-pixel reservation and restores the caller's Background context plus Filter, Mask, ClipPath, and feImage recursion state that is active in the fixture.
+- Repair the failing primitive and retry the same render with the same node graph, references, recursion maps, and budget. Require visible merged output and zero retained reservations or recursion markers.
+- Keep the fixture focused on lifecycle semantics; do not infer independent-renderer parity from source-level assertions. Focused/full Go execution, `go vet`, and SVG 1.1 reference-renderer comparison remain acceptance gates.
