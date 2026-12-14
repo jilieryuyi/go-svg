@@ -169,6 +169,7 @@ type svgPattern struct {
 	units                string
 	contentUnits         string
 	transform            matrix
+	opacity              float64
 	tile                 *image.RGBA
 
 	// Mixed patternUnits / patternContentUnits require a tile whose content
@@ -622,7 +623,7 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	if !image.Pt(px, py).In(tile.Bounds()) {
 		return nil
 	}
-	return tile.At(px, py)
+	return withOpacity(tile.At(px, py), p.opacity)
 }
 
 func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
@@ -753,7 +754,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	p := &svgPattern{
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
-		units: units, contentUnits: contentUnits, transform: identity(), tile: tile,
+		units: units, contentUnits: contentUnits, transform: identity(), opacity: parseOpacity(node.attrs["opacity"], 1), tile: tile,
 		contextual: contextual, content: node.children,
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
 		dynamicViewportCoordinates: dynamicViewportCoordinates,
