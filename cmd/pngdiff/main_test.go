@@ -159,3 +159,25 @@ func TestDecodePNGComparisonPreservesTransparentRGB(t *testing.T) {
 		t.Fatalf("transparent RGB difference was not preserved: %+v", got)
 	}
 }
+
+
+func TestStraightNRGBAConverts16BitChannelsWithRounding(t *testing.T) {
+	img := image.NewNRGBA64(image.Rect(0, 0, 1, 1))
+	img.SetNRGBA64(0, 0, color.NRGBA64{
+		R: 0x8080,
+		G: 0x0100,
+		B: 0x7fff,
+		A: 0xffff,
+	})
+
+	got := straightNRGBA(img, 0, 0)
+	want := color.NRGBA{
+		R: 128,
+		G: 1,
+		B: 127,
+		A: 255,
+	}
+	if got != want {
+		t.Fatalf("straightNRGBA() = %#v, want %#v", got, want)
+	}
+}
