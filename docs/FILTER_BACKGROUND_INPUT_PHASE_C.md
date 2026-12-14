@@ -283,3 +283,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - Add an SVG-level integration fixture where a filtered sibling consumes `BackgroundAlpha` inside an explicit `enable-background:new` region and also has a `clipPath` applied to its final filtered output.
 - Sample four distinct classes: inside both the background region and clip; inside the background region but outside the clip; inside the clip but outside the background region; and outside both. This separates backdrop-input region membership from post-filter clip coverage.
 - Assert the earlier sibling backdrop remains visible wherever the filtered contribution is excluded. Keep this as a rendering/compositing regression, not a claim about independent-renderer parity. Runtime execution remains an acceptance gate.
+
+
+### C3 next increment — BackgroundAlpha region with post-filter alpha Mask (2026-12-15)
+
+- Add an SVG-level fixture in which a filtered sibling reads `BackgroundAlpha` from an explicit `enable-background:new` region and the same filtered output is restricted by an alpha Mask using `maskUnits="userSpaceOnUse"`.
+- Sample the intersection, the background-only area excluded by the mask, the mask-only area outside the background region, and the area outside both. The three excluded classes must retain the preceding sibling backdrop.
+- Keep the mask geometry independent of the background region so the fixture detects accidental coupling or incorrect ordering. This is source-level integration coverage until focused Go tests and reference-renderer parity are run.
