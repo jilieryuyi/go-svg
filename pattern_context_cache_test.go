@@ -111,3 +111,52 @@ func TestPatternContextCacheRejectsMismatchedBoundsForSameKey(t *testing.T) {
 		t.Fatalf("budget after close = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestPatternContextKeyIncludesEveryTargetInput(t *testing.T) {
+	baseBudget := &temporarySurfaceBudget{
+		viewportOriginX: 2.5, viewportOriginY: -3.25,
+		viewportWidth: 320, viewportHeight: 240,
+	}
+	baseBounds := floatBounds{minX: 1.25, minY: 2.5, maxX: 30.75, maxY: 40.125, valid: true}
+	baseTransform := matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 7, f: -9}
+	base, ok := newPatternContextKey("pattern", baseBounds, baseTransform, baseBudget, 1.25, 2.5)
+	if !ok {
+		t.Fatal("base target context rejected")
+	}
+
+	tests := []struct {
+		name string
+		bounds floatBounds
+		transform matrix
+		budget *temporarySurfaceBudget
+		scaleX, scaleY float64
+	}{
+		{name: "min x", bounds: floatBounds{minX: 1.5, minY: 2.5, maxX: 30.75, maxY: 40.125, valid: true}, transform: baseTransform, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "min y", bounds: floatBounds{minX: 1.25, minY: 2.75, maxX: 30.75, maxY: 40.125, valid: true}, transform: baseTransform, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "max x", bounds: floatBounds{minX: 1.25, minY: 2.5, maxX: 31, maxY: 40.125, valid: true}, transform: baseTransform, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "max y", bounds: floatBounds{minX: 1.25, minY: 2.5, maxX: 30.75, maxY: 40.5, valid: true}, transform: baseTransform, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix a", bounds: baseBounds, transform: matrix{a: 1.75, b: 0.25, c: -0.5, d: 2, e: 7, f: -9}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix b", bounds: baseBounds, transform: matrix{a: 1.5, b: 0.5, c: -0.5, d: 2, e: 7, f: -9}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix c", bounds: baseBounds, transform: matrix{a: 1.5, b: 0.25, c: -0.75, d: 2, e: 7, f: -9}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix d", bounds: baseBounds, transform: matrix{a: 1.5, b: 0.25, c: -0.5, d: 2.25, e: 7, f: -9}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix e", bounds: baseBounds, transform: matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 7.5, f: -9}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "matrix f", bounds: baseBounds, transform: matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 7, f: -9.5}, budget: baseBudget, scaleX: 1.25, scaleY: 2.5},
+		{name: "viewport origin x", bounds: baseBounds, transform: baseTransform, budget: &temporarySurfaceBudget{viewportOriginX: 2.75, viewportOriginY: -3.25, viewportWidth: 320, viewportHeight: 240}, scaleX: 1.25, scaleY: 2.5},
+		{name: "viewport origin y", bounds: baseBounds, transform: baseTransform, budget: &temporarySurfaceBudget{viewportOriginX: 2.5, viewportOriginY: -3.5, viewportWidth: 320, viewportHeight: 240}, scaleX: 1.25, scaleY: 2.5},
+		{name: "viewport width", bounds: baseBounds, transform: baseTransform, budget: &temporarySurfaceBudget{viewportOriginX: 2.5, viewportOriginY: -3.25, viewportWidth: 321, viewportHeight: 240}, scaleX: 1.25, scaleY: 2.5},
+		{name: "viewport height", bounds: baseBounds, transform: baseTransform, budget: &temporarySurfaceBudget{viewportOriginX: 2.5, viewportOriginY: -3.25, viewportWidth: 320, viewportHeight: 241}, scaleX: 1.25, scaleY: 2.5},
+		{name: "scale x", bounds: baseBounds, transform: baseTransform, budget: baseBudget, scaleX: 1.5, scaleY: 2.5},
+		{name: "scale y", bounds: baseBounds, transform: baseTransform, budget: baseBudget, scaleX: 1.25, scaleY: 2.75},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := newPatternContextKey("pattern", tt.bounds, tt.transform, tt.budget, tt.scaleX, tt.scaleY)
+			if !ok {
+				t.Fatal("modified target context rejected")
+			}
+			if got == base {
+				t.Fatal("changed target input did not change cache key")
+			}
+		})
+	}
+}
