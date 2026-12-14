@@ -89,6 +89,30 @@ func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) 
 	}
 }
 
+func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	cases := []struct {
+		name string
+		primitive *svgNode
+	}{
+		{name: "color matrix wrong value count", primitive: &svgNode{name: "feColorMatrix", attrs: map[string]string{"type": "matrix", "values": "1 0"}}},
+		{name: "negative blur deviation", primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "-1"}}},
+		{name: "invalid turbulence type", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"type": "noise"}}},
+		{name: "missing convolution kernel", primitive: &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{tc.primitive}}
+			err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
+			if err == nil {
+				t.Fatal("invalid primitive parameters should be rejected for empty target geometry")
+			}
+		})
+	}
+}
+
 func TestSVGFilterRejectsInvalidBlurDeviation(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f"><feGaussianBlur stdDeviation="-1"/></filter></defs>
