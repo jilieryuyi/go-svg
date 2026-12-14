@@ -996,3 +996,6 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - Specification basis: Filter Effects §9.4 and §9.20 define `feTile` as repeating the referenced primitive subregion to fill its own primitive subregion; the input tile's subregion, not its non-transparent pixel extent, determines tile dimensions and origin.
 
 - Added a focused `feTile` surface test with a non-zero-origin, non-transparent-pattern source subregion. It verifies tile phase/origin and confirms transparent pixels inside the referenced subregion are preserved rather than trimmed away.
+
+- Fixed the initial `SourceGraphic` surface to be clipped to the filter region before any primitive samples it. This enforces the filter region's input-image hard clipping boundary, not merely output clipping after each primitive.
+- Added an end-to-end regression where the source graphic lies entirely outside an explicit filter region but a blur could otherwise spread its pixels into that region.
