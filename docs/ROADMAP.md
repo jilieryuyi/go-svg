@@ -1527,3 +1527,6 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added Background scope restoration regression coverage around isolated group opacity and nested SVG viewport clipping. Renderer-level sibling traversal identity remains a Phase B acceptance item; current sibling coverage checks stack topology only.
 
 - Added a renderer-level sibling traversal regression for sequential child groups with distinct `enable-background: new` regions. It verifies both siblings paint normally and the original root scope is restored after traversal; pixel backdrop ordering remains deferred to Phase C.
+
+- Added a renderer-level sibling traversal regression for sequential child groups with distinct enable-background: new regions. It verifies both siblings paint normally and the parent/root scope is restored after the actual child loop; pixel backdrop ordering remains Phase C work.
+- Added docs/FILTER_BACKGROUND_INPUT_PHASE_C.md with the planned compositing-boundary architecture, backdrop ownership invariants, prior-sibling capture, isolated compositing integration, filter input exposure, budget accounting, and pixel-level acceptance matrix. Phase C implementation has not started; Phase B Go regression execution remains an outstanding validation gate.
