@@ -120,6 +120,30 @@ func TestSVGFilterMergeNodeInputMustReferenceEarlierResultForEmptyRegion(t *test
 	}
 }
 
+func TestSVGFilterPrimitiveInputsMustReferenceEarlierResultsForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	cases := []struct {
+		name string
+		primitives []*svgNode
+		wantErr bool
+	}{
+		{name: "unknown primary input", primitives: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "missing"}}}, wantErr: true},
+		{name: "unknown secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "missing"}}}, wantErr: true},
+		{name: "forward secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "later"}}, {name: "feFlood", attrs: map[string]string{"result": "later"}}}, wantErr: true},
+		{name: "earlier result input", primitives: []*svgNode{{name: "feFlood", attrs: map[string]string{"result": "earlier"}}, {name: "feOffset", attrs: map[string]string{"in": "earlier"}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: tc.primitives}
+			err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
+			if tc.wantErr && err == nil { t.Fatal("invalid filter input should be rejected for empty target geometry") }
+			if !tc.wantErr && err != nil { t.Fatalf("valid earlier result reference rejected: %v", err) }
+		})
+	}
+}
+
 func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}

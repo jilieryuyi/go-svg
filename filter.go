@@ -254,10 +254,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if len(child.children) != 0 {
 					return fmt.Errorf("%w: feMergeNode must not contain child elements", ErrUnsupportedElement)
 				}
-				input := strings.TrimSpace(child.attrs["in"])
-				if input != "" && !availableMergeInputs[input] {
-					return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
-				}
 				mergeNodes++
 				if mergeNodes > 32 {
 					return ErrDocumentTooComplex
@@ -265,6 +261,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if mergeNodes == 0 {
 				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
+			}
+		}
+		for _, key := range []string{"in", "in2"} {
+			input := strings.TrimSpace(primitive.attrs[key])
+			if input != "" && !availableMergeInputs[input] {
+				return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
+			}
+		}
+		if primitive.name == "feMerge" {
+			for _, child := range primitive.children {
+				input := strings.TrimSpace(child.attrs["in"])
+				if input != "" && !availableMergeInputs[input] {
+					return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
+				}
 			}
 		}
 		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
