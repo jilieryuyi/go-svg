@@ -181,3 +181,27 @@ func TestStraightNRGBAConverts16BitChannelsWithRounding(t *testing.T) {
 		t.Fatalf("straightNRGBA() = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestDecodePNGComparisonNormalizesSixteenBitChannels(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sixteen-bit.png")
+	source := image.NewNRGBA64(image.Rect(0, 0, 1, 1))
+	source.SetNRGBA64(0, 0, color.NRGBA64{
+		R: 0x8080,
+		G: 0x0100,
+		B: 0x7fff,
+		A: 0xffff,
+	})
+	writeTestPNG(t, path, source)
+
+	decoded, err := decodePNG(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := straightNRGBA(decoded, 0, 0)
+	want := color.NRGBA{R: 128, G: 1, B: 127, A: 255}
+	if got != want {
+		t.Fatalf("decoded 16-bit pixel = %#v, want %#v (decoded type %T)", got, want, decoded)
+	}
+}
