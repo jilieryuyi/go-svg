@@ -263,12 +263,10 @@ Work directly on `main`, with one commit per independent improvement. After each
 
 ### Next planned phase — Text layout and font abstraction
 
-Phase 2 remains the next feature phase, but implementation should begin only after the Phase 1 acceptance gates are satisfied. Prepare it in the following order:
+Phase 2 is planned and documented in [`docs/TEXT_LAYOUT_PLAN.md`](TEXT_LAYOUT_PLAN.md). Its implementation entry gate is the complete Phase 1 acceptance checklist in [`docs/PATTERN_ACCEPTANCE.md`](PATTERN_ACCEPTANCE.md). Until those gates are satisfied, do not start production text rendering; continue only with Pattern acceptance evidence and plan/specification refinement.
 
-1. Inventory current text-related parser, layout, and renderer behavior; document exact supported and unsupported SVG text features.
-2. Define a deterministic internal text-run/layout model and font-resolution interface without CGO or external runtime dependencies.
-3. Specify bounded font lookup, glyph-count, text-length, and temporary-resource limits before adding new rendering behavior.
-4. Implement baseline positioning and text anchoring first, then inherited text spans and positioning lists in separate, independently tested increments.
-5. Keep complex shaping, bidirectional layout, and advanced font features explicitly unsupported until their behavior can be implemented and verified correctly.
+The Phase 2 sequence is: (1) inventory parser/style/renderer behavior and pin a compatibility baseline; (2) define deterministic text-run, font-face, and font-resolver interfaces; (3) establish bounded text, run, glyph, outline, cache, and temporary-mask budgets; (4) implement horizontal metrics, baseline positioning, text-anchor, inherited spans, and positioning lists in isolated increments; (5) integrate glyph rasterization with existing transforms, paint, clipping, opacity, and resource accounting; and (6) run unit, integration, fuzz, race, and reference-renderer validation.
+
+The initial scope explicitly excludes full shaping, bidirectional reordering, ligatures, text-on-path, vertical writing, external/system font discovery, and third-party runtime dependencies. Unsupported behavior must remain explicit; do not silently approximate browser text layout.
 
 The Phase 2 kickoff must include a focused test baseline and a documented compatibility boundary; it must not silently substitute approximate glyph placement for unsupported shaping behavior.
