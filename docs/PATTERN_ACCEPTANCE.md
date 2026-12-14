@@ -711,3 +711,10 @@ Acceptance evidence must continue to distinguish three categories:
 - **Runtime/reference-verified:** local Go checks or an independent renderer comparison actually ran, with toolchain/renderer versions and results recorded.
 
 Current status: source and regression inventory are available remotely; local Go tests and vet have not been executed in the remote-only editing environment; no independent renderer/version comparison is recorded. Do not mark these as passed. Keep production Text Layout gated until all Phase 1 acceptance gates are met.
+
+
+### Pattern href negative-precedence regression expansion (2026-12-15)
+
+- Expanded `TestPatternInvalidHrefDoesNotFallBackToXLinkHref` in `pattern_href_invalid_precedence_test.go` from the missing-ID case to a table covering missing local targets, wrong element types, and external URIs, each paired with a valid `xlink:href` target.
+- The full output surface is asserted transparent for every invalid unprefixed reference. This complements `TestPatternHrefTakesPrecedenceOverXLinkHref`, which checks that a valid unprefixed href wins over a different valid legacy href.
+- Status: regression-authored; not runtime-verified. Continue with specification traceability and independent-renderer fixture evidence; do not infer acceptance from the new tests alone.
