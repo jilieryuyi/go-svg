@@ -61,6 +61,13 @@ type patternContextCache struct {
 }
 
 func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget) (*image.RGBA, bool) {
+	return c.getOrBuild(key, bounds, budget, nil)
+}
+
+// getOrBuild publishes a tile only after its content builder succeeds. Failed
+// contextual rasterization releases its temporary-surface reservation and
+// leaves no partially rendered cache entry visible to later paint samples.
+func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget, build func(*image.RGBA) error) (*image.RGBA, bool) {
 	if c == nil || budget == nil {
 		return nil, false
 	}
@@ -68,18 +75,13 @@ func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.
 		c.entries = make(map[patternContextKey]patternContextEntry)
 	}
 	if entry, ok := c.entries[key]; ok {
-		// A caller bug must not turn a key collision into an incorrectly
-		// sized tile. The full context belongs in the key, but retain this
-		// structural check as a fail-closed invariant.
 		if entry.bounds != bounds {
 			return nil, false
 		}
 		return entry.tile, true
 	}
-	if len(c.entries) >= maxPatternContextCacheEntries {
-		return nil, false
-	}
-	if bounds.Max.X <= bounds.Min.X || bounds.Max.Y <= bounds.Min.Y {
+	if len(c.entries) >= maxPatternContextCacheEntries ||
+		bounds.Max.X <= bounds.Min.X || bounds.Max.Y <= bounds.Min.Y {
 		return nil, false
 	}
 	width := uint64(int64(bounds.Max.X)) - uint64(int64(bounds.Min.X))
@@ -95,6 +97,12 @@ func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.
 	tile, release, err := budget.allocate(bounds)
 	if err != nil {
 		return nil, false
+	}
+	if build != nil {
+		if err := build(tile); err != nil {
+			release()
+			return nil, false
+		}
 	}
 	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
 	c.pixels += pixels
