@@ -1606,3 +1606,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 transformed Nested SVG backdrop integration: added `background_transformed_nested_svg_viewport_test.go`. A nested SVG with non-zero origin and translation has overflowing child paint; an ancestor `BackgroundImage` filter checks that only the transformed viewport contribution enters the backdrop. Test is authored/committed, execution and transform/pixel expectation confirmation remain pending.
 - Next C3 increment: combine transformed nested viewports with explicit `enable-background:new x y width height` regions and `BackgroundAlpha`, then verify repeated nested-filter snapshot stability and temporary-surface budget restoration. Complete focused and full Go validation before C3 sign-off.
+
+
+- C3 transformed explicit-region interaction: added `background_transformed_nested_svg_region_test.go`. A nested SVG has non-zero origin, translation, and `enable-background:new 0 0 1 2`; a filter checks that only the transformed region can read the preceding blue backdrop. Authored/committed; runtime and reference-renderer verification remain pending.
+- Follow-up: add `BackgroundAlpha` assertions for transformed explicit regions and verify repeated nested-filter snapshot identity plus temporary-surface budget restoration. Then complete focused and full Go validation before C3 sign-off.
