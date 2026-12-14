@@ -1463,3 +1463,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added a Pattern-backed FillPaint pixel regression using a repeating userSpaceOnUse tile; this extends paint-server coverage beyond linear gradients. The fixture is committed but not runtime-executed here.
 
 - Added transformed-target FillPaint coverage and an `feBlend` regression consuming FillPaint as `in2`, verifying that the independent fill input composes with the original SourceGraphic (including its stroke). These fixtures are committed but have not been executed in this environment.
+
+- Added a Filter paint-input budget-failure/retry regression: it exhausts the remaining pixel budget after the lazy paint surface is allocated, checks deferred release and recursion-stack cleanup, then retries successfully with sufficient capacity. Committed, not runtime-executed here.
