@@ -124,7 +124,11 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if units=="" || units=="strokeWidth" { unitScale=style.strokeWidth } else if units!="userSpaceOnUse" { delete(useStack,id);return ErrUnsupportedElement }
 		width,height:=number(marker.attrs["markerWidth"],3),number(marker.attrs["markerHeight"],3)
 		if width<=0 || height<=0 { delete(useStack,id);continue }
-		refX,refY:=markerReferenceCoordinate(marker.attrs["refX"],width,0),markerReferenceCoordinate(marker.attrs["refY"],height,0)
+		refWidth,refHeight:=width,height
+		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
+		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
+		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
+		refX,refY:=markerReferenceCoordinate(marker.attrs["refX"],refWidth,0),markerReferenceCoordinate(marker.attrs["refY"],refHeight,0)
 		orient:=marker.attrs["orient"]
 		for pi,points:=range paths {
 			if len(points)==0 {continue}
@@ -152,7 +156,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 			for _,index:=range indices {
 				var in,out []pathPoint;if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]};angle:=markerOrientation(orient,points,in,out,index,pi<len(closed)&&closed[pi],spec.position)
 				rad:=angle*math.Pi/180
-				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale}).mul(matrix{a:1,d:1,e:-refX,f:-refY})
+				placement:=matrix{a:1,d:1,e:points[index].x,f:points[index].y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale})
 				viewportWorld,err:=multiplyFiniteMatrices(transform,placement);if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
 				// A marker establishes its own viewport. Render into an isolated
 				// surface so the viewport can clip overflow before compositing.
@@ -167,6 +171,9 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 				viewWorld,visible,mapErr:=nestedSVGViewportMatrix(&markerSVG,viewportWorld,width,height,width,height)
 				if mapErr!=nil { release();delete(useStack,id);return mapErr }
 				if visible {
+					// refX/refY are in marker content coordinates, after viewBox mapping.
+					viewWorld,mapErr=multiplyFiniteMatrices(viewWorld,matrix{a:1,d:1,e:-refX,f:-refY})
+					if mapErr!=nil { release();delete(useStack,id);return ErrUnsupportedTransform }
 					markerContext:=style
 					markerContext.opacity=1
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
