@@ -188,3 +188,10 @@ C1 source-path audit and compositing-boundary decision are complete. Added `comp
 - The rotation fixture checks that `BackgroundImage` is visible only within the transformed explicit region. The shear fixture additionally checks a pixel inside the region's axis-aligned bounding box but outside its actual parallelogram, ensuring inverse mapping—not only bounding-box clipping—controls access.
 - The regressions are committed but not runtime-verified. Confirm exact raster sample expectations with focused Go tests before treating them as passing.
 - Remaining C3 work: exercise repeated BackgroundAlpha references within one filter graph and confirm temporary input reuse/cleanup; then complete broader transform combinations, full validation, and normative comparison.
+
+
+### Repeated BackgroundAlpha filter-graph input reuse (2026-12-15)
+
+- Updated the filter input resolver to lazily materialize one `BackgroundAlpha` surface per `applySVGFilter` invocation and reuse it for subsequent primitive lookups. The allocation remains registered in the invocation's release list, so the derived surface is released with the other filter temporaries.
+- Added `background_alpha_filter_graph_test.go` with two sequential `feComposite` primitives that both consume `BackgroundAlpha`, checking that both stages observe the same half-alpha backdrop semantics.
+- The code and regression are committed but not runtime-verified. Focused tests must confirm the expected composited alpha and that no filter error path retains the cached allocation.
