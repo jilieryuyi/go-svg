@@ -32,6 +32,7 @@ Implemented in the current source and regression suite:
 Remaining work:
 
 - Support `patternContentUnits="objectBoundingBox"` independently of `patternUnits`, including mixed coordinate modes; do not silently approximate unsupported combinations.
+- Added a two-direction regression matrix confirming that both mixed combinations (`userSpaceOnUse` tile with `objectBoundingBox` content, and the reverse) remain transparent rather than being incorrectly rasterized as a shared tile. The implementation remains intentionally unsupported until target-contextual content rendering is available.
 - Verify content coordinate transforms for target bounds, nested transforms, non-square geometry, and zero-sized bounds.
 - `userSpaceOnUse` x/y/width/height percentage coordinates now resolve against the active root viewport basis, including the viewBox origin for positional coordinates; continue validating nested viewport and transformed-context behavior.
 - Implement mixed `patternUnits` / `patternContentUnits` with target-contextual content rendering. Preserve the shared-tile path for matching coordinate modes and budget any target-specific intermediate surfaces.
