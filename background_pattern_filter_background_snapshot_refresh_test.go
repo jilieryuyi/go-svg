@@ -44,7 +44,7 @@ func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.
 	if before == after {
 		t.Fatalf("Pattern content Filter reused an identical result after backdrop changed: %#v", after)
 	}
-	if after.R < 240 || after.G < 240 || after.B < 240 || after.A < 240 {
-		t.Fatalf("Pattern content Filter after opaque white backdrop = %#v, want near-white multiply result", after)
+	if after.R > 15 || after.G > 15 || after.B < 240 || after.A < 240 {
+		t.Fatalf("Pattern content Filter after opaque white backdrop = %#v, want opaque blue multiply result", after)
 	}
 }
