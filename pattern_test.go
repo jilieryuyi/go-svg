@@ -595,3 +595,28 @@ func TestObjectBoundingBoxPatternHandlesZeroSizedTargets(t *testing.T) {
 		t.Fatalf("valid target after degenerate targets did not paint: %#v", got)
 	}
 }
+
+
+func TestMixedUnitPatternBuildsDistinctTilesForDifferentTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect width="0.25" height="1" fill="green"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#p)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:12, Height:4})
+	if err != nil { t.Fatal(err) }
+	for _, x := range []int{0, 4, 8} {
+		if got := img.RGBAAt(x, 2); got.G < 100 || got.A < 200 {
+			t.Fatalf("target-specific pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 6, 9, 10, 11} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("target-specific pattern gap should remain transparent at x=%d: %#v", x, got)
+		}
+	}
+}
