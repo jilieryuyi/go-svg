@@ -11,10 +11,44 @@ import (
 func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
-	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
-	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
-	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	patternNode := &svgNode{
+		name: "pattern",
+		attrs: map[string]string{
+			"id": "nested-backdrop-pattern",
+			"patternUnits": "userSpaceOnUse",
+			"patternContentUnits": "objectBoundingBox",
+			"width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "0.5", "height": "1",
+				"fill": "red", "opacity": "0.5",
+			},
+		}},
+	}
+	patternRoot := &svgNode{name: "svg", children: []*svgNode{patternNode}}
+	patternIDs := map[string]*svgNode{"nested-backdrop-pattern": patternNode}
+	patternBudget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	patterns, releasePatterns := buildPatterns(patternRoot, nil, patternIDs, patternBudget)
+	backdropNode := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "url(#nested-backdrop-pattern)",
+	}}
+	baseStyle := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	if err := renderNode(backdrop, backdropNode, baseStyle, identity(), nil, patterns,
+		patternIDs, make(map[string]bool), make(map[string]bool), patternBudget); err != nil {
+		releasePatterns()
+		t.Fatalf("render actual contextual Pattern backdrop for nested feImage: %v", err)
+	}
+	releasePatterns()
+	patternBudget.closePatternContextCache()
+	if patternBudget.usedPixels != 0 {
+		t.Fatalf("Pattern backdrop construction retained %d temporary pixels", patternBudget.usedPixels)
+	}
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode:      enableBackgroundNew,
