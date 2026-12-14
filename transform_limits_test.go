@@ -37,3 +37,32 @@ func TestTransformNumbersAcceptsMaximumValidArgumentCount(t *testing.T) {
 		t.Fatalf("parseTransformList() rejected a six-argument matrix: %v", err)
 	}
 }
+
+
+func TestParseCSSPatternTransformSupports2DUnits(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(2px, 3px) rotate(0.25turn) scale(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want, err := parseTransformList("translate(2 3) rotate(90) scale(2)")
+	if err != nil {
+		t.Fatalf("parseTransformList() reference error: %v", err)
+	}
+	if got != want {
+		t.Fatalf("CSS transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformRejectsUnsupportedUnits(t *testing.T) {
+	for _, input := range []string{
+		"translate(10%, 0px)",
+		"translate(1em, 0px)",
+		"rotate(10)",
+		"rotate(1rad) translateZ(2px)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
