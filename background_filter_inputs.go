@@ -12,9 +12,17 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 		return nil
 	}
 	for frame := budget.background; frame != nil; frame = frame.parent {
-		if frame.mode == enableBackgroundNew && frame.available {
-			return frame
+		if frame.mode != enableBackgroundNew {
+			continue
 		}
+		// The nearest new scope is authoritative even when its region is
+		// invalid or empty. In that case BackgroundImage/BackgroundAlpha
+		// resolve to transparent black; they must not fall through to an
+		// outer new scope and expose pixels that this scope disabled.
+		if !frame.available {
+			return nil
+		}
+		return frame
 	}
 	return nil
 }
