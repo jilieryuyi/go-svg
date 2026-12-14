@@ -132,3 +132,30 @@ func TestParseSVGEnforcesXMLDeclarationPositionAndReservedTarget(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSVGValidatesXMLDeclarationGrammar(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "version only", source: `<?xml version="1.0"?><svg/>`},
+		{name: "encoding and standalone yes", source: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><svg/>`},
+		{name: "standalone no", source: `<?xml version="1.0" standalone='no'?><svg/>`},
+		{name: "missing version", source: `<?xml encoding="UTF-8"?><svg/>`, wantErr: true},
+		{name: "missing version value", source: `<?xml version?><svg/>`, wantErr: true},
+		{name: "unsupported version", source: `<?xml version="1.1"?><svg/>`, wantErr: true},
+		{name: "invalid standalone value", source: `<?xml version="1.0" standalone="maybe"?><svg/>`, wantErr: true},
+		{name: "encoding before version", source: `<?xml encoding="UTF-8" version="1.0"?><svg/>`, wantErr: true},
+		{name: "duplicate standalone", source: `<?xml version="1.0" standalone="yes" standalone="no"?><svg/>`, wantErr: true},
+		{name: "invalid encoding name", source: `<?xml version="1.0" encoding="8BIT"?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
