@@ -101,3 +101,53 @@ func TestPatternViewBoxTransformHorizontalAlignmentOffsets(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternViewBoxTransformAccountsForNonZeroViewBoxOrigin(t *testing.T) {
+	tests := []struct {
+		name string
+		viewBox string
+		preserve string
+		width, height int
+		want matrix
+	}{
+		{
+			name: "meet with vertical alignment",
+			viewBox: "10 20 4 2",
+			preserve: "xMinYMid meet",
+			width: 8, height: 8,
+			want: matrix{a: 2, d: 2, e: -20, f: -38},
+		},
+		{
+			name: "slice with right bottom alignment",
+			viewBox: "10 20 4 2",
+			preserve: "xMaxYMax slice",
+			width: 8, height: 8,
+			want: matrix{a: 4, d: 4, e: -48, f: -80},
+		},
+		{
+			name: "none with independent scales",
+			viewBox: "10 20 4 2",
+			preserve: "none",
+			width: 8, height: 8,
+			want: matrix{a: 2, d: 4, e: -20, f: -80},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := patternViewBoxTransform(tt.viewBox, tt.preserve, tt.width, tt.height)
+			if !ok {
+				t.Fatal("valid non-zero-origin viewBox rejected")
+			}
+			if got != tt.want {
+				t.Fatalf("transform = %#v, want %#v", got, tt.want)
+			}
+			// The source viewBox origin must map to the alignment offset,
+			// independently of the source-space origin values.
+			x, y := got.point(10, 20)
+			if x != tt.want.e+10*tt.want.a || y != tt.want.f+20*tt.want.d {
+				t.Fatalf("mapped viewBox origin = (%v,%v), unexpected transform", x, y)
+			}
+		})
+	}
+}
