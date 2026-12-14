@@ -792,3 +792,55 @@ func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) 
 			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
 	}
 }
+
+
+func TestPatternContextCacheBuilderPanicReleasesReservationAndCanRetry(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "panic-then-retry"}
+	bounds := image.Rect(0, 0, 5, 4)
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "pattern builder panic" {
+				t.Fatalf("builder panic = %v, want %q", recovered, "pattern builder panic")
+			}
+		}()
+		cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+			tile.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+			panic("pattern builder panic")
+		})
+	}()
+
+	if budget.usedPixels != 0 || cache.pixels != 0 ||
+		len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("panic leaked cache reservation or publication: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+
+	retried, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(2, 2, color.RGBA{G: 255, A: 255})
+		return nil
+	})
+	if !ok || retried == nil {
+		t.Fatal("cache could not retry same key after builder panic")
+	}
+	if got := retried.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Fatalf("panicking builder's partial pixel leaked into retry: %#v", got)
+	}
+	if got := retried.RGBAAt(2, 2); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("retried tile content = %#v, want opaque green", got)
+	}
+	if budget.usedPixels != 20 || cache.pixels != 20 ||
+		len(cache.entries) != 1 || len(cache.releases) != 1 {
+		t.Fatalf("successful retry accounting: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 ||
+		len(cache.entries) != 0 || len(cache.releases) != 0 {
+		t.Fatalf("cache close after panic/retry leaked state: budget=%d pixels=%d entries=%d releases=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	}
+}
