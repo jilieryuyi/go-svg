@@ -1525,3 +1525,5 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Added Background scope cleanup coverage through ClipPath, Mask, and Filter source clone paths. A code review found that filter primitive evaluation occurs after the temporary source-clone scope is restored; Phase C must carry the target's computed background context across the full filter evaluation and avoid duplicate scope entry.
 
 - Added Background scope restoration regression coverage around isolated group opacity and nested SVG viewport clipping. Renderer-level sibling traversal identity remains a Phase B acceptance item; current sibling coverage checks stack topology only.
+
+- Added a renderer-level sibling traversal regression for sequential child groups with distinct `enable-background: new` regions. It verifies both siblings paint normally and the original root scope is restored after traversal; pixel backdrop ordering remains deferred to Phase C.
