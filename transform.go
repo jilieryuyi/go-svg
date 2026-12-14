@@ -144,7 +144,7 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 	result := identity()
 	functionCount := 0
 	for i := 0; i < len(src); {
-		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t' || src[i] == '\f') { i++ }
 		if i == len(src) { break }
 		start := i
 		for i < len(src) && isTransformName(src[i]) { i++ }
@@ -152,7 +152,7 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		functionCount++
 		if functionCount > maxSVGTransformFunctions { return matrix{}, ErrDocumentTooComplex }
 		name := strings.ToLower(src[start:i])
-		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') { i++ }
+		for i < len(src) && (src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t' || src[i] == '\f') { i++ }
 		if i >= len(src) || src[i] != '(' { return matrix{}, fmt.Errorf("CSS transform %s requires parentheses", name) }
 		i++
 		argStart := i
@@ -220,7 +220,7 @@ func parseCSSPatternTransform(src string) (matrix, error) {
 		result = result.mul(local)
 		if !result.finite() { return matrix{}, fmt.Errorf("CSS transform list produced non-finite matrix") }
 		i++
-		if i < len(src) && !(src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t') {
+		if i < len(src) && !(src[i] == ' ' || src[i] == '\n' || src[i] == '\r' || src[i] == '\t' || src[i] == '\f') {
 			return matrix{}, fmt.Errorf("invalid CSS transform separator near %q", src[i:])
 		}
 	}
