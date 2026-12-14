@@ -1568,3 +1568,8 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 - Updated regression expectations so pre-scope canvas pixels are excluded, while earlier siblings inside the `new` scope remain visible. Region-limited `BackgroundImage` and `BackgroundAlpha` fixtures now paint their backdrop siblings inside the scope.
 - Normative reference: [SVG 1.1 Second Edition, Filter Effects, accessing the background image](https://www.w3.org/TR/SVG11/filters.html#EnableBackgroundProperty). The W3C algorithm initializes each ancestor buffer to transparent black and composites nested buffers in order.
 - Tests remain committed but unexecuted. The normative correction must be checked with the full Go suite and an independent renderer before acceptance.
+### SVG 1.1 unavailable background input fallback (2026-12-15)
+
+- Normative SVG 1.1 specifies that BackgroundImage/BackgroundAlpha requests without an ancestor `enable-background:new` continue rendering with a transparent-black input; they must not abort the filter.
+- Filter validation now recognizes both built-in inputs unconditionally, and lazy lookup shares one budget-accounted transparent surface for unavailable BackgroundImage/BackgroundAlpha requests.
+- Added regressions proving BackgroundImage falls back to SourceGraphic over transparent black and BackgroundAlpha yields a transparent result outside any `new` scope. Tests are committed but unexecuted.
