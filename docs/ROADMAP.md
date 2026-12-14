@@ -930,3 +930,19 @@ No Phase 1 exit is declared, and Text rendering remains gated on Pattern accepta
 - The current implementation's fallback to target geometry bounds is therefore not a generally valid default model. This requires input-graph-aware resolution, not a simple viewport percentage substitution.
 - Explicit userSpaceOnUse primitive percentages also need review against the active referencing user coordinate system. Current code derives their axes from target bounds and adds target minima to positional values; do not change until a focused test matrix covers standard inputs, named results, and objectBoundingBox behavior.
 - Source changes for this follow-up are intentionally deferred; only the specification-backed task has been recorded.
+
+
+### Correct explicit userSpaceOnUse filter primitive percentages (2026-12-15)
+
+- Filter Effects Level 1 §9.4 defines primitive subregion coordinates in the coordinate system selected by `primitiveUnits`. For `userSpaceOnUse`, percentage lengths use the active viewport's width/height extents; x/y percentages are not offset by the referencing target's geometry bounds.
+- Updated `svgFilterPrimitiveRegion` to receive the active viewport extents, resolve userSpaceOnUse percentages per axis, and avoid adding target bounds minima. `objectBoundingBox` percentages remain fractions of the target bounds.
+- Added `filter_primitive_user_space_percentage_test.go` for non-zero viewBox transform behavior and objectBoundingBox regression coverage.
+- This increment corrects explicit percentage coordinate resolution only. Primitive subregion defaults remain a separate open issue: §9.4 requires the union of referenced input subregions in the general case, and filter-region-relative 0%/0%/100%/100% for no-input, standard-input, and `feTile` special cases. Current code does not yet track per-result subregions.
+- No Go tests have been executed in this remote editing pass.
+
+#### Next focused increment
+
+1. Introduce per-result primitive subregion tracking alongside the existing `results` image map, including standard inputs and named results.
+2. Derive each primitive's omitted x/y/width/height from the union of referenced input subregions; implement the §9.4 special cases for no inputs, standard inputs, and `feTile`.
+3. Add coverage for a named result whose subregion differs from the target bounds, a two-input `feBlend`/`feComposite` union, and `feTile` defaulting to the full filter region.
+4. Run focused filter/Pattern/mask tests, then `go test ./...` and `go vet ./...` in a checkout-capable Go environment.
