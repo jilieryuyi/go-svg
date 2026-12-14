@@ -700,3 +700,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `pattern_context_key_test.go` with one-ULP perturbations for fractional object bounds, target transform, viewport origin/dimensions, and raster scale. Every changed input must produce a distinct key rather than aliasing the base context.
 - Added invalid-input cases for missing definition IDs, nil budgets, unusable/non-finite bounds, non-finite transforms or viewport values, and zero/negative/non-finite raster scales.
 - This is source-level regression coverage for the exact-bit cache-key contract; runtime Go execution, the full suite, `go vet`, and independent SVG 1.1 renderer parity remain pending under the C3 exit criteria.
+
+### C3 contextual Pattern raster-bound geometry (2026-12-15)
+
+- Added `pattern_context_raster_bounds_test.go` for affine sheared targets where transformed extrema must be computed from all four object-bound corners.
+- Added outward integer rounding and clipping coverage, including partially off-canvas geometry.
+- Added rejection cases for invalid bounds, non-finite transforms, empty clips, and targets fully outside the active clip.
+- These tests exercise source-level geometry contracts only; runtime Go execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
