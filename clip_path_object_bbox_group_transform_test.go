@@ -9,8 +9,8 @@ func TestObjectBoundingBoxClipPathAppliesNestedGroupTransformInNormalizedSpace(t
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
 		<defs>
 			<clipPath id="shifted" clipPathUnits="objectBoundingBox">
-				<g transform="translate(0.25 0)">
-					<rect width="0.25" height="1"/>
+				<g transform="translate(0.25 0) scale(0.5 1)">
+					<rect width="0.5" height="1"/>
 				</g>
 			</clipPath>
 		</defs>
@@ -23,8 +23,8 @@ func TestObjectBoundingBoxClipPathAppliesNestedGroupTransformInNormalizedSpace(t
 		t.Fatal(err)
 	}
 
-	// The normalized clip rectangle is shifted into the middle quarter of the
-	// target's bounding box by its enclosing group transform.
+	// The normalized child [0, 0.5] is scaled to [0, 0.25], then
+	// translated to [0.25, 0.5] within the target bounding box.
 	left := color.NRGBAModel.Convert(img.At(12, 10)).(color.NRGBA)
 	middle := color.NRGBAModel.Convert(img.At(17, 10)).(color.NRGBA)
 	right := color.NRGBAModel.Convert(img.At(25, 10)).(color.NRGBA)
