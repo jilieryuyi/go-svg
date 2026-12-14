@@ -788,3 +788,9 @@ Current status: source and regression inventory are available remotely; local Go
 - Added `TestPatternHrefMultiLevelTransformComposesWithInheritedViewBox` to exercise a template chain where the base contributes `viewBox` and the middle contributes `patternTransform`.
 - The leaf inherits both values. Rendered pixels verify that the viewBox maps child coordinates inside the tile while patternTransform changes tile placement, rather than being folded into the child-content mapping.
 - Test authored but not runtime-verified; independent renderer comparison remains outstanding.
+
+
+### Rendered viewBox slice clipping
+
+- Added `TestPatternViewBoxSliceCropsContentToTileViewport` to move beyond parser/transform-matrix checks and assert rendered pixels for `preserveAspectRatio="xMinYMid slice"`.
+- A 2:1 viewBox fills a square tile; the expected pixels verify the scaled child appears in the visible slice and does not leak across tile boundaries. Regression-authored, not runtime-verified; reference-renderer comparison remains outstanding.
