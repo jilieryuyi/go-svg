@@ -73,3 +73,54 @@ func TestBackgroundCaptureUsesFinalNestedSVGViewportContribution(t *testing.T) {
 		t.Fatalf("pixel outside nested viewport backdrop = %#v, want unmodified lime", got)
 	}
 }
+
+
+func TestBackgroundCaptureUsesFinalFilterOutput(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<filter id="flood"><feFlood flood-color="blue"/></filter>
+		<filter id="blend"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#flood)"/>
+		<rect x="0" y="0" width="4" height="2" fill="lime" filter="url(#blend)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 4, 2))
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pixel inside filtered backdrop = %#v, want opaque black", got)
+	}
+}
+
+func TestBackgroundCaptureIncludesUseInstanceContribution(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<rect id="paint" x="0" y="0" width="4" height="2" fill="blue"/>
+		<filter id="blend"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
+	</defs>
+	<g enable-background="new">
+		<use href="#paint"/>
+		<rect x="0" y="0" width="4" height="2" fill="lime" filter="url(#blend)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 4, 2))
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pixel inside use backdrop = %#v, want opaque black", got)
+	}
+}
+
+func TestBackgroundCaptureIncludesPatternPaintContribution(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" width="4" height="2">
+			<rect x="0" y="0" width="4" height="2" fill="blue"/>
+		</pattern>
+		<filter id="blend"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="4" height="2" fill="url(#paint)"/>
+		<rect x="0" y="0" width="4" height="2" fill="lime" filter="url(#blend)"/>
+	</g></svg>`
+	dst := renderBackgroundCompositorFixture(t, svg, image.Rect(0, 0, 4, 2))
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("pixel inside Pattern backdrop = %#v, want opaque black", got)
+	}
+}
