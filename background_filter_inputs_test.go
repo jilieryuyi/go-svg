@@ -29,7 +29,7 @@ func TestActiveBackgroundFrameRejectsUnavailableNewScope(t *testing.T) {
 
 func TestFilterAcceptsBackgroundImageInActiveNewScope(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
-	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage"/></filter></defs>
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
 	<g enable-background="new">
 	<rect x="0" y="0" width="4" height="4" fill="red"/>
 	<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
@@ -40,6 +40,9 @@ func TestFilterAcceptsBackgroundImageInActiveNewScope(t *testing.T) {
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
 		t.Fatalf("preceding sibling pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("multiply result pixel = %#v, want opaque black from red backdrop and blue source", got)
 	}
 }
 
@@ -53,6 +56,9 @@ func TestFilterAcceptsBackgroundAlphaInActiveNewScope(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 		t.Fatalf("render filter using BackgroundAlpha: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1).A; got != 192 {
+		t.Fatalf("composited alpha = %d, want 192 after 50%% backdrop alpha masks opaque source", got)
 	}
 }
 
