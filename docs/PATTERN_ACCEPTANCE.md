@@ -93,3 +93,10 @@ Before starting Text Layout, prioritize the missing explicit regression for `vie
 - Confirmed that the existing `TestPatternViewBoxOverridesPatternContentUnits` already covers the viewBox/content-unit precedence rule; the review matrix now points to that concrete fixture rather than leaving it as a speculative test request.
 - Added `TestPatternDefinitionUnderDisplayNoneAncestorRemainsReferenceable` to pin the SVG paint-server rule that a definition remains available for reference when an ancestor is `display:none`. The regression is committed; local execution is still pending.
 - No production behavior was changed in this slice. The CSS transform cascade gap and external-template resource limitation remain explicit and are not papered over with a Pattern-only approximation.
+
+
+### Execution environment check (2026-12-14)
+
+- A Go 1.23.2 toolchain is present in the available shell.
+- Attempted a shallow checkout of `main` to run the suite, but Git could not resolve `github.com` (`Could not resolve host: github.com`). The repository source was therefore unavailable in that shell; `go test ./...` and `go vet ./...` were **not run**.
+- This is a checkout/network limitation, not a test result. The GitHub Actions runner-allocation waiver remains unchanged.
