@@ -147,7 +147,6 @@ Work directly on `main`, with one commit per independent improvement. After each
 - Fixed a contextual Pattern fast-path cache gap: the last-tile shortcut previously compared target bounds and CTM but omitted the active viewport, even though the full cache key includes viewport origin and dimensions. The shortcut now also compares all four viewport values. Added `TestContextualPatternFastCacheSeparatesViewportContexts` to assert that identical target geometry sampled under different viewport dimensions receives separate tiles and cache entries. Local Go test execution remains pending.
 
 - Expanded `TestContextualPatternFastCacheSeparatesViewportContexts` to cover viewport-origin changes as well as dimension changes, and to verify returning to a prior viewport reuses its original full-cache entry. This checks both separation and stable reuse across context transitions. Local Go test execution remains pending.
-
 - Corrected contextual Pattern failure memoization: unsuccessful key validation or tile construction no longer marks a `nil` last-context result as a valid fast-cache hit. This preserves same-context retries after transient child-render/resource failures; the existing `TestContextualPatternCacheCanRetryAfterContentRenderError` exercises the retry path. Local Go test execution remains pending.
 
 - Added `TestContextualPatternCycleDoesNotBlockIndependentPattern`: two contextual Pattern definitions reference each other and must remain transparent without preventing a third, independent contextual Pattern from rendering its expected blue mark and transparent gap in the same document. This checks that definition-level recursion protection is scoped to the active cycle and does not poison unrelated paint servers. Local Go test execution remains pending.
@@ -298,7 +297,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 
 - Repeated-render determinism: added an end-to-end mixed-coordinate Pattern test that compares the full pixel buffer across 16 sequential `Render` calls and checks repeated tile content plus transparent gaps. The regression is committed; execute it with the full local suite when a working checkout is available.
 
-
 - Pattern external-renderer corpus: added three standalone fixtures covering mixed coordinate modes, viewBox/preserveAspectRatio meet/slice, and href + transforms + transformed targets/stroke. The corpus README defines reproducible renderer/version and pixel-difference reporting. Fixtures are inputs only; comparison remains pending and must not be reported as passing.
 
 - Pattern cache exceptional-exit coverage: a new regression verifies that a panic in the contextual tile builder propagates without leaking the temporary-surface reservation or publishing a partial cache entry, and that the same key can be retried afterward. Test execution remains pending.
@@ -448,7 +446,6 @@ The latest Pattern href style-inheritance work is recorded in the source tests a
 - Added regression coverage for the Pattern template content boundary: descriptive-only `title` / `desc` children do not suppress inherited drawable children, and presentation style comes from the referencing Pattern host rather than being copied from the referenced template. Execution and independent-renderer validation remain pending.
 
 - Added `TestPatternMetadataChildDoesNotBlockTemplateContentInheritance` to cover the remaining non-rendering child category. Pattern template inheritance now has explicit regression coverage for metadata-only as well as title/description-only derived nodes. Execution and independent-renderer validation remain pending.
-
 - Added `TestInvalidNestedPatternReferenceDoesNotAffectIndependentPattern` to guard failure isolation: an unresolved Pattern template must not prevent unrelated valid Pattern definitions from painting. Runtime and external-renderer validation remain pending.
 
 - Added `TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences` to characterize deterministic recovery from invalid duplicate-ID SVG. The last document-order Pattern must be selected consistently for direct paint and template `href` resolution. This is implementation recovery behavior, not a normative claim about invalid SVG. Execution and independent-renderer validation remain pending.
@@ -599,7 +596,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - C3 direct Pattern cache failed-build ownership/retry coverage: added `pattern_context_cache_build_retry_test.go`. An injected builder writes a partial pixel then fails; the test requires no published entry, no release callback retained, and zero temporary-pixel reservation. Retrying the same key must receive a clean tile, publish exactly one entry/reservation, and serve subsequent hits without rebuilding. Closing the cache must release all resources. This complements the existing nested Pattern and dual-Background Filter failure/retry integration tests with direct cache ownership assertions. Runtime Go validation remains pending.
 - Next: inspect cache limit and integer-boundary behavior (entry count, aggregate pixel budget, invalid rectangles, and mismatched bounds on an existing key), add focused edge-case coverage where gaps remain, then perform focused and full Go tests when local execution is available.
 
-
 - C3 Pattern cache raster-boundary coverage: extended `pattern_context_cache_bounds_test.go` with zero-width, zero-height, inverted-axis, and full signed-int coordinate-span cases. Each invalid rectangle must be rejected before the builder runs and must leave no cache entry, release callback, or temporary-pixel reservation. Existing focused tests already cover exact and exceeded aggregate pixel budgets, exact and exceeded entry counts, and same-key/different-bounds rejection while preserving the original tile. Runtime Go validation remains pending.
 - Next: local validation is still blocked by the unavailable repository checkout/network path. Continue with a source-level audit of render-scoped Pattern cache lifecycle and Background generation transitions; add an integration regression only if a concrete uncovered transition is found, rather than duplicating the direct cache boundary suite.
 
@@ -685,3 +681,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Implicit XML namespace binding regression: extended `xml_namespace_reserved_scope_test.go` to verify that the predefined `xml` prefix is available without an explicit `xmlns:xml` declaration, including on nested elements. Runtime validation remains pending Go 1.27.0.
 
 - XML lexical end-tag matching matrix: extended `xml_raw_namespace_prefix_test.go` to distinguish lexical QName matching from expanded-name equivalence. Cases cover exact prefix/local-name match, alias prefixes mapped to the same namespace URI, different namespace URI, different local name, default namespace names, and prefixed/unprefixed mismatches. The parser must accept only the exact lexical QName used by the corresponding start tag. Source-level regression coverage; execution remains pending Go 1.27.0.
+
+- XML QName validation matrix: added regressions for malformed element and attribute qualified names (leading/trailing/multiple colons and invalid name characters), plus positive cases for valid unprefixed, prefixed, and Unicode XML names. These tests exercise the XML tokenizer/parser boundary; runtime execution is still pending a Go 1.27.0 environment.
