@@ -724,10 +724,10 @@ func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testin
 				<rect width="2" height="12" fill="red"/>
 			</pattern>
 		</defs>
-		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
 		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
 			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
 		</svg>
+		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width:40, Height:12})
 	if err != nil { t.Fatal(err) }
