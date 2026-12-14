@@ -58,3 +58,27 @@ func TestParseSVGPreservesXMLBasePerElement(t *testing.T) {
 		t.Fatal("parser synthesized inherited xml:base onto a sibling")
 	}
 }
+
+func TestParseSVGResolvesXMLAttributesThroughAlternatePrefix(t *testing.T) {
+	source := `<svg xmlns:meta="http://www.w3.org/XML/1998/namespace" meta:base="assets/" meta:lang="en" meta:space="preserve"/>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected XML namespace attributes with an alternate prefix: %v", err)
+	}
+
+	const xmlNS = "{http://www.w3.org/XML/1998/namespace}"
+	for name, want := range map[string]string{
+		xmlNS + "base":  "assets/",
+		xmlNS + "lang":  "en",
+		xmlNS + "space": "preserve",
+	} {
+		if got := root.attrs[name]; got != want {
+			t.Errorf("attribute %q = %q, want %q", name, got, want)
+		}
+	}
+	for _, lexical := range []string{"meta:base", "meta:lang", "meta:space"} {
+		if _, exists := root.attrs[lexical]; exists {
+			t.Errorf("attribute map retained lexical prefixed key %q instead of expanded name", lexical)
+		}
+	}
+}
