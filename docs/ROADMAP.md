@@ -1643,3 +1643,7 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 sequential Filter snapshot progression: added `background_sequential_filtered_siblings_snapshot_test.go`. Two filtered siblings consume BackgroundAlpha in painter order; the second must observe the first filter's completed composited contribution rather than a stale earlier snapshot. Runtime verification remains pending.
 - Remaining nested-filter work: exercise recursive filter invocation through internal `feImage` references while preserving the caller's backdrop snapshot, then complete focused/full Go validation and SVG 1.1 reference comparison.
+
+
+- C3 nested Filter snapshot isolation: added `background_nested_feimage_filter_snapshot_test.go`. An outer filter evaluates an internal-fragment feImage whose referenced element has its own BackgroundAlpha filter; the isolated feImage result must not mutate the caller's backdrop. Runtime verification remains pending.
+- The sequential sibling and nested feImage cases now cover two complementary contracts: backdrop updates after visible sibling composition, and no backdrop updates from isolated intermediate rendering. Next add normative acceptance inventory and execute focused/full validation.
