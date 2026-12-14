@@ -1610,3 +1610,8 @@ The remaining built-in inputs are not interchangeable aliases for the current pr
 
 - C3 transformed explicit-region interaction: added `background_transformed_nested_svg_region_test.go`. A nested SVG has non-zero origin, translation, and `enable-background:new 0 0 1 2`; a filter checks that only the transformed region can read the preceding blue backdrop. Authored/committed; runtime and reference-renderer verification remain pending.
 - Follow-up: add `BackgroundAlpha` assertions for transformed explicit regions and verify repeated nested-filter snapshot identity plus temporary-surface budget restoration. Then complete focused and full Go validation before C3 sign-off.
+
+
+- C3 transformed-region BackgroundAlpha: added `background_transformed_nested_svg_alpha_test.go`, covering a translated nested SVG with an explicit one-unit `enable-background:new` region and a `BackgroundAlpha` composite. The test checks the half-alpha sibling contribution only inside the transformed region.
+- C3 snapshot lifecycle: added `background_alpha_snapshot_lifecycle_test.go`, checking repeated alpha-input materialization against one backdrop, source immutability, and temporary-surface budget release/reacquisition. Both tests are authored/committed; runtime verification remains pending.
+- Remaining before C3 sign-off: repeated nested Filter graph evaluation, rotation/shear interactions, focused/full Go tests, `go vet`, and normative SVG 1.1 comparison.
