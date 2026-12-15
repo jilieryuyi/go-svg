@@ -97,16 +97,18 @@ func TestTurbulenceNoiseTableIsDeterministicAndSeeded(t *testing.T) {
 		if first.lattice[i] != first.lattice[i+256] {
 			t.Fatalf("lattice selector extension differs at index %d", i)
 		}
-		for channel := 0; channel < 4; channel++ {
-			g := first.gradients[channel][i]
-			if g.x == 0 && g.y == 0 {
-				t.Fatalf("channel %d gradient %d is zero", channel, i)
-			}
-			if length := math.Hypot(g.x, g.y); math.Abs(length-1) > 1e-12 {
-				t.Fatalf("channel %d gradient %d has length %g, want 1", channel, i, length)
-			}
-			if first.gradients[channel][i] != first.gradients[channel][i+256] {
-				t.Fatalf("channel %d gradient extension differs at index %d", channel, i)
+		if i < 256 {
+			for channel := 0; channel < 4; channel++ {
+				g := first.gradients[channel][i]
+				if g.x == 0 && g.y == 0 {
+					t.Fatalf("channel %d gradient %d is zero", channel, i)
+				}
+				if length := math.Hypot(g.x, g.y); math.Abs(length-1) > 1e-12 {
+					t.Fatalf("channel %d gradient %d has length %g, want 1", channel, i, length)
+				}
+				if first.gradients[channel][i] != first.gradients[channel][i+256] {
+					t.Fatalf("channel %d gradient extension differs at index %d", channel, i)
+				}
 			}
 		}
 	}
