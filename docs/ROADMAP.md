@@ -5207,3 +5207,12 @@ This expands coverage from CSS color conversion into SVG's actual paint-server a
 Status: tests and docs committed directly to `main`; not run locally. A previous commit's GitHub Actions run was failed, but CI remains non-blocking per project instruction and the failure was not diagnosed. No passing-test claim is made.
 
 Next L240: audit opacity/compositing order across groups, fills, gradients, masks, and filters; add reference pixel tests and correct any color-mapping stage inconsistencies. Continue broad CSS Color 4 grammar and numeric-boundary coverage.
+
+
+## SVG protocol increment — opacity inheritance and compositing distinction (L240, 2026-12-16)
+
+Added `opacity_inheritance_compositing_render_test.go`. Public Render tests verify group-level inherited `fill-opacity` matches per-child application, overlapping half-opacity paint operations accumulate to about 75% alpha, and container `opacity` applies once to the completed group (about 50% alpha). This complements existing group-opacity and nested-opacity tests by asserting the inherited paint-property distinction directly.
+
+Status: tests committed directly to `main`; not executed locally. No production code change was indicated by source inspection. GitHub Actions remains non-blocking under the current development waiver.
+
+Next L241: add stroke-opacity inheritance and override vectors, then exercise opacity with mask/filter/clip and mask luminance alpha edge cases. Continue normative SVG/CSS Color coverage rather than treating parser acceptance as conformance.
