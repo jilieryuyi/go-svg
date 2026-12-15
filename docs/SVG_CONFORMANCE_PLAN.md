@@ -3084,3 +3084,19 @@ Added `color_css4_local_minde_boundary_test.go`:
 The Display-P3 yellow reference regression from L236 remains the end-to-end example. Go execution and cross-browser/WPT comparisons have not yet been performed, so the algorithm is implemented from the published pseudocode but not yet runtime-validated in this repository. Numerical behavior near the JND/epsilon boundary remains a priority for L238.
 
 Next L238: validate the Local-MINDE implementation against the full CSS Color 4 example vectors and WPT coverage, probe just-below/at/above JND and epsilon boundaries, and audit numerical stability for near-neutral colors, extreme valid channel values, and alpha compositing.
+
+
+### L238 — Local-MINDE numerical robustness and reference validation (2026-12-16)
+
+Re-audited the implementation against the current CSS Color 4 §14.2.1–14.2.2 pseudocode. The current implementation includes the initial clip-vs-origin ΔEOK test, the JND/epsilon early return, the `min_inGamut` transition, and the final clipped-candidate return. CSS Color 4 permits an implementation to choose among Binary Search with Local MINDE, EdgeSeeker, and Ray Trace for individual SDR colors; this work continues with the Local-MINDE choice.
+
+Expanded `color_css4_gamut_mapping_render_test.go`:
+- Guarded short pixel buffers before slicing them in failure messages.
+- Added a 729-point encoded RGB cube sweep extending beyond the sRGB cube; every mapped channel must be bounded and a second mapping pass must be exactly idempotent.
+- Added near-neutral and extreme finite-input cases to detect NaN/Inf or out-of-range output.
+
+The normative algorithm's key details are the initial clipped-origin comparison and the per-iteration comparison against a clipped candidate, both using ΔEOK and JND 0.02; epsilon is 0.0001. See [CSS Color 4 §14.2](https://www.w3.org/TR/2026/CRD-css-color-4-20261020/#binary-search-gamut-mapping).
+
+Validation limitation: these tests have been added but have not been executed in this environment. The Display-P3 yellow numeric reference and its actual renderer pixel result therefore remain unverified. The spec itself notes that rendered CSS color values are not exposed to script in a straightforward way, so browser pixel comparisons need a dedicated harness.
+
+Next L239: perform executable validation in a Go-capable environment, compare published CSS Color 4 sample colors with independent color.js/Coloraide outputs, add SVG-level alpha-compositing references, and fix any discrepancies revealed by those runs. Continue broadening the SVG color feature coverage after this output-policy slice.
