@@ -2352,3 +2352,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_close_fast_path_lifecycle_test.go` with `TestPatternContextCacheCloseReleasesEntriesAndFastPathsOnce`.
 - Seeds a cache entry and a Pattern's last-context fast-path references, then verifies close releases the entry once, clears every cache-owned map/counter and Pattern reference, and remains idempotent when called again.
 - This isolates render-shutdown ownership from Background-scope invalidation and guards against retaining a contextual tile through a long-lived Pattern after cache teardown. Runtime Go execution remains pending; Phase C remains OPEN.
+
+### Phase C — Background Scope invalidation preserves parent Pattern cache state (2026-12-15)
+
+- Added `pattern_context_cache_background_scope_invalidation_test.go` with `TestPatternContextCacheInvalidatesOnlyExitedBackgroundScope`.
+- Covers entries keyed by an exited Background frame and entries keyed only by the exited new-scope identity (including unavailable Background input). Both must release exactly once, and Pattern fast-path references to either identity must be cleared.
+- A parent-scope entry and its fast path must remain live with their pixel reservation intact; repeating invalidation must not double-release or disturb the surviving parent cache. Runtime Go execution remains pending; Phase C remains OPEN.
