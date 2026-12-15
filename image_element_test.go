@@ -97,7 +97,7 @@ func TestDrawSVGImageRejectsNonFiniteTransformedBounds(t *testing.T) {
 
 func TestDrawSVGImageRejectsInvalidPreserveAspectRatio(t *testing.T) {
 	for _, value := range []string{
-		"", "   ", "middle", "xMidYCenter", "none meet", "xMidYMid stretch",
+		"", "   ", "middle", "xMidYCenter", "xMidYMid stretch",
 		"xMidYMid meet slice", "defer", "defer none meet",
 	} {
 		t.Run(value, func(t *testing.T) {
@@ -718,5 +718,30 @@ func TestSVGImageForeignHrefCannotOverrideSVGHref(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
 	if got.B < 240 || got.R > 15 || got.A < 240 {
 		t.Fatalf("foreign href replaced SVG image source: %#v, want opaque blue", got)
+	}
+}
+
+
+func TestDrawSVGImageNoneIgnoresMeetOrSlice(t *testing.T) {
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		n := &svgNode{attrs: map[string]string{
+			"href": embeddedPNG(t),
+			"width": "4",
+			"height": "2",
+			"preserveAspectRatio": value,
+		}}
+		if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+			t.Fatalf("drawSVGImage(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("none")
+	for _, value := range []string{"none meet", "none slice"} {
+		got := render(value)
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("preserveAspectRatio=%q differs from none", value)
+		}
 	}
 }
