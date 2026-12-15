@@ -75,3 +75,9 @@ L191 update (2026-12-16): added `filter_blend_public_render_pixel_matrix_test.go
 
 
 L192 update (2026-12-16): added `filter_composite_public_render_pixel_matrix_test.go` for over, in, out, atop, xor, lighter, and arithmetic. The public-Render fixture uses two half-transparent named flood inputs and checks fixed RGBA output, including a nontrivial four-coefficient arithmetic equation. Existing tests remain responsible for disjoint regions, transparent/opaque boundaries, and arithmetic clamping. New test authored but not executed; independent renderer comparison pending.
+
+
+
+L193 update (2026-12-16): added `filter_color_matrix_public_render_pixel_matrix_test.go`. The public-Render pixel matrix covers all four feColorMatrix types (matrix, saturate, hueRotate, luminanceToAlpha), and a separate public-Render regression verifies alpha transformation and RGB re-premultiplication. The matrix case exercises comma/whitespace value-list parsing. Existing parser tests cover malformed lists and type-specific cardinality. These tests are authored but not executed; independent renderer comparison remains pending. The feColorMatrix row remains open until execution, full values/type boundary review, and reference comparison are complete.
+
+Next: L194 public-Render expected-pixel matrix for feComponentTransfer function types and alpha/channel behavior.
