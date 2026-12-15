@@ -1285,6 +1285,15 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### Filter primitive auxiliary-surface unwind protection (2026-12-15)
+
+- Extended primitive-scoped cleanup to auxiliary temporary surfaces used by color-space conversion, Gaussian blur/morphology passes, displacement maps, blend/composite inputs, and drop-shadow processing.
+- Every auxiliary allocation is registered immediately in a reverse-order cleanup list. The list is drained on both returned errors and panics; existing explicit early releases remain safe because budget release closures are idempotent.
+- Primitive output ownership remains separate: successful outputs transfer to the Filter invocation's shared release list, while uncommitted output surfaces retain their own unwind guard.
+- Added focused tests for auxiliary-surface cleanup on error, panic, and explicit early release followed by scope cleanup.
+- Go tests have not been executed in this environment. Phase C remains OPEN.
+
+
 ### Filter primitive output-surface unwind protection (2026-12-15)
 
 - Each Filter primitive now runs inside a scoped error boundary with a deferred release guard for its output surface. If primitive execution returns an error or panics after allocating the output but before committing it to the filter's shared release list, the pending output reservation is released.
