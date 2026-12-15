@@ -636,3 +636,6 @@ Next implementation/verification slice:
 
 - Follow-up coverage: `filter_lighting_paint_fallback_current_color_render_test.go` compares FillPaint/StrokePaint `currentColor` fallbacks against SourceGraphic for both Lighting primitives.
 - Follow-up coverage: parser tests verify resolved gradient/pattern servers override fallback colors, while unresolved `none` fallback remains transparent.
+
+
+- External and relative paint IRIs are retained as unresolved references instead of being discarded, allowing their explicit fallback paint to be selected when external resource loading is unavailable. Added parser regression cases for relative and absolute external IRIs.
