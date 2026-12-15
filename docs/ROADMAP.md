@@ -1730,3 +1730,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_feMerge_unavailable_subregion_named_result_redefinition_test.go` to combine three behaviors not previously asserted in one fixture: unavailable backdrop fallback for both background keywords, a non-empty primitive subregion, and replacement of an earlier non-empty named result.
 - A subsequent merge consumes the redefined name and must see only the transparent fallback within the replacement subregion, not stale pixels from the earlier flood result.
 - This is source-level coverage only; runtime Go validation and independent renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
+
+
+### Three-level feImage innermost dual backdrop input interaction (2026-12-15)
+
+- Added a three-level nested feImage regression where the innermost filter consumes both `BackgroundImage` and `BackgroundAlpha` (with a named intermediate), the middle filter separately consumes `BackgroundImage`, and the outer filter consumes `BackgroundAlpha`.
+- Compared with a control that removes only the innermost filter, checking that its dual backdrop reads measurably affect the final result. This closes a depth/channel cross-product gap not covered by the previous three-level alternating-input fixture, which read only BackgroundAlpha at the innermost level.
+- Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
