@@ -1571,3 +1571,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_snapshot_restore_accumulate_scope_test.go` to cover deferred cleanup when `enable-background:accumulate` shares the private snapshot's surface.
 - An out-of-order snapshot restore must leave the accumulate frame active, preserve its aliased surface, and keep the original owner isolated. Once the child frame exits, retrying the restore closure releases the snapshot allocation and restores the original owner.
 - This complements the nested `enable-background:new` mixed-frame regression. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Snapshot restore across mixed accumulate/new descendants (2026-12-15)
+
+- Added `background_snapshot_restore_mixed_descendants_test.go` to exercise a private snapshot with two different descendant frame types: a sharing `accumulate` frame and an independently allocated `new` frame.
+- The regression retries the snapshot restore at each stack depth, proving it remains deferred until all descendants have unwound and that the shared snapshot surface is not released prematurely.
+- It verifies private versus aliased surfaces, reservation counts after each unwind, and complete cleanup. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
