@@ -2647,3 +2647,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added `filter_lighting_affine_kernel_regression_test.go` to exercise fractional anisotropic `kernelUnitLength` under rotation, non-uniform scale, shear, and reflection in one focused matrix.
 - The fixture uses a planar alpha height field with an analytic normal and verifies that transformed kernel sampling plus inverse-transpose conversion recovers the expected device-space normal.
 - This is source-level regression coverage only. No local Go test or independent-renderer result is claimed; Filter Lighting L5 acceptance remains open.
+
+
+### Lighting surface-normal sign correction (2026-12-15)
+
+- Corrected the shared Sobel and singleton-dimension gradient paths so the surface normal points opposite the direction of increasing alpha-derived height, as required by the height-field normal `(-dH/dx, -dH/dy, 1)`.
+- The prior implementation negated the sampled gradient and then negated it again when constructing the normal. This made the lighting response invert on rising ramps. Existing analytical tests that had inconsistent positive-slope expectations were corrected; the affine fractional-kernel regression now checks the same normative orientation.
+- This is an implementation correction with source-level regression coverage. Runtime Go tests and independent-renderer comparison have not been executed; lighting acceptance remains open.
