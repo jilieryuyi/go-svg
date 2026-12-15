@@ -28,19 +28,36 @@ func (p gradientSVGPaint) colorAt(x, y float64, bounds floatBounds, transform ma
 	return p.gradient.sampleWithBounds(x, y, bounds, transform)
 }
 
+// contextualSVGPaint pins a context-fill/context-stroke paint server to the
+// referencing use element's geometry frame. The painted descendant still uses
+// its own geometry for coverage; only paint-server coordinate resolution is
+// redirected to this frame.
+type contextualSVGPaint struct {
+	paint svgPaint
+	bounds floatBounds
+	transform matrix
+}
+
+func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color.Color {
+	return p.paint.colorAt(x, y, p.bounds, p.transform)
+}
+
 func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
+	var paint svgPaint
 	if style.fillRef != "" {
 		if gradient := gradients[style.fillRef]; gradient != nil {
-			return gradientSVGPaint{gradient: gradient}
-		}
-		if pattern := patterns[style.fillRef]; pattern != nil {
-			return patternSVGPaint{pattern: pattern}
+			paint = gradientSVGPaint{gradient: gradient}
+		} else if pattern := patterns[style.fillRef]; pattern != nil {
+			paint = patternSVGPaint{pattern: pattern}
 		}
 	}
-	if style.fill == nil {
-		return nil
+	if paint == nil && style.fill != nil {
+		paint = solidSVGPaint{color: style.fill}
 	}
-	return solidSVGPaint{color: style.fill}
+	if paint != nil && style.fillPaintContext && style.fillPaintBounds.usable() && style.fillPaintTransform.finite() {
+		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform}
+	}
+	return paint
 }
 
 // rasterizeFloatPaint shares one coverage calculation between solid colors,
