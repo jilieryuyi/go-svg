@@ -185,11 +185,44 @@ func TestSVGFilterPrimitiveObjectBoundingBoxUsesNonUniformScaleAndSkew(t *testin
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
 	}
 	// Object-relative region: (17.5,23) through (32.5,29).
-	// Transforming its corners yields device bounds [56.25,69.25] x
-	// [75.75,107.75], which must be rounded outward.
-	want := image.Rect(56, 75, 70, 108)
+	// Transforming all four corners yields device bounds [56.25,90.75] x
+	// [75.75,101.25], which must be rounded outward.
+	want := image.Rect(56, 75, 91, 102)
 	if got != want {
 		t.Fatalf("transformed objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesRotation(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// A quarter-turn rotation around the device origin, followed by x translation.
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The object-relative rectangle is (17.5,23)-(32.5,29).
+	// After rotation, its bounds are x=[71,77], y=[17.5,32.5].
+	want := image.Rect(71, 17, 77, 33)
+	if got != want {
+		t.Fatalf("rotated objectBoundingBox primitive region = %v, want %v", got, want)
 	}
 }
 
