@@ -1613,3 +1613,6 @@ L144 transform observability follow-up (2026-12-15): added four negative-control
 
 
 L144 userSpaceOnUse transformed-host follow-up (2026-12-15): added paired context-fill/context-stroke regressions using href-derived userSpaceOnUse Pattern definitions across two differently sized hosts nested under a non-identity group transform. The base Pattern has non-zero x/y, non-square tile dimensions, and a transform overridden by the derived Pattern. Each derived output is compared with an equivalent explicit definition and checks for visible expected-color pixels. Regression-authored — unverified; this remains an equivalence/non-vacuity check, not an absolute spatial oracle.
+
+
+L144 userSpaceOnUse transform observability (2026-12-15): added negative-control tests for both marker context-fill and context-stroke. Under the existing transformed ancestor group and multi-host fixture, a derived `patternTransform="translate(1 0)"` must produce different pixels from inheriting the base `translate(.5 0)`. This guards against silently ignored href overrides in the userSpaceOnUse coordinate frame. It still does not prove exact transform multiplication order or absolute tile placement; tests remain unexecuted and reference-renderer comparison is pending.
