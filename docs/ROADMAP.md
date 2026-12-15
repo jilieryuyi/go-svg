@@ -4819,3 +4819,12 @@ Added `filter_blend_public_render_pixel_matrix_test.go`. It renders each of the 
 Status: authored and committed; not executed; independent renderer comparison pending. No feBlend conformance claim is promoted to verified.
 
 Next L192: add public-Render expected-pixel coverage for every feComposite operator (over, in, out, atop, xor, lighter, arithmetic), including translucent overlap, disjoint regions, and arithmetic coefficients. Continue directly on main and leave unrelated CI failures deferred.
+
+
+### L192 — feComposite all-operator public-Render pixel matrix (2026-12-16)
+
+Added `filter_composite_public_render_pixel_matrix_test.go`. It renders all six Porter-Duff operators (over, in, out, atop, xor, lighter) plus arithmetic through the public API using two half-transparent named flood inputs. Fixed RGBA expectations cover Porter-Duff factors and a nontrivial arithmetic combination of k1–k4. Existing focused tests cover transparent/opaque boundaries, disjoint inputs, channel clamping, and arithmetic constants.
+
+Status: authored and committed; not executed; independent renderer comparison pending.
+
+Next L193: add public-Render pixel cases for feColorMatrix values, saturate, hueRotate, and luminanceToAlpha, including alpha behavior and matrix value-list grammar. Keep the existing SVG 1.1/SVG 2 distinction explicit where features differ.
