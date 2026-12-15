@@ -1676,3 +1676,8 @@ The existing render-scoped temporary-surface budget now also has groundwork for 
 - a separate maximum embedded-SVG nesting depth of 16, with idempotent stack unwind.
 
 Unit tests cover aggregate byte exhaustion/release, repeated-resource cycles, depth exhaustion, and cleanup. These guards are not yet called by the image decoder because embedded SVG parsing/rendering remains disabled. Next: introduce an internal render entry point accepting the existing resource budget, then wire byte reservation and reference-stack entry around secure child-document parsing. Keep external network and filesystem resolution disabled.
+
+
+### L105 implementation slice — isolated document rendering with shared budgets (2026-12-16)
+
+Refactored the root document renderer into `renderTreeWithBudget`. The public internal wrapper preserves the existing standalone behavior, while a caller may now provide an existing render-scoped `temporarySurfaceBudget`. Each document rebuilds its own ID map, gradients, patterns, use/clip stacks, viewport, and background scope; aggregate temporary pixels and embedded-resource accounting remain shared. Parent viewport/background/pattern-cache state is restored on every return path. A regression test checks rendered output, shared counters, and restoration of parent document state. This is an internal rendering seam only: `image/svg+xml` decoding remains disabled until secure child-document parsing, reference-stack/byte-budget integration, and SVG image sizing are completed.
