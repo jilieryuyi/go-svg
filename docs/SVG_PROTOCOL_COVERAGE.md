@@ -1539,3 +1539,15 @@ Added `use_context_paint_pattern_opacity_instances_render_test.go`:
 - `TestUseContextStrokePatternInstancesKeepIndependentBounds`: sends one Pattern through two differently transformed Use instances and checks each instance receives paint without leakage into the gap.
 
 Status: **Regression-authored — unverified**. Alpha thresholds and transformed instance bounds require focused Go test execution; no pass is claimed.
+
+
+
+## L141 — Gradient-backed Pattern content through Use Context Paint (2026-12-15)
+
+Added `use_context_paint_pattern_gradient_content_render_test.go`:
+- `TestUseContextFillPatternContentResolvesHrefGradient`: outer Use passes a Pattern as context-fill; Pattern content references an href-derived linearGradient.
+- `TestUseContextStrokePatternContentResolvesHrefGradient`: same paint-server composition through context-stroke.
+
+Both tests assert repeated opaque stripes and transparent tile gaps, covering the interaction between Use context paint, Pattern tile rendering, and Gradient href inheritance.
+
+Status: **Regression-authored — unverified**. Do not treat as conformance-accepted until focused Go tests run and pixel expectations are checked against an independent SVG renderer.
