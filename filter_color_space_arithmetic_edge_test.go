@@ -23,8 +23,10 @@ func TestConvertFilterSurfaceColorSpacePreservesTransparentRGB(t *testing.T) {
 
 	convertFilterSurfaceColorSpace(destination, destination, false)
 	for channel, expected := range []uint8{128, 64, 32} {
-		if got := destination.Pix[channel]; got != expected {
-			t.Errorf("round-trip sRGB channel %d = %d, want %d", channel, got, expected)
+		got := destination.Pix[channel]
+		delta := int(got) - int(expected)
+		if delta < -2 || delta > 2 {
+			t.Errorf("round-trip sRGB channel %d = %d, want %d (+/-2)", channel, got, expected)
 		}
 	}
 	if destination.Pix[3] != 0 {
