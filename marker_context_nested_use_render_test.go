@@ -297,3 +297,37 @@ func TestUseContextStrokeObjectBoundingBoxGradientUsesWholeInstanceBounds(t *tes
 		t.Fatalf("right context-stroke pixel = %#v, want blue-dominant stroke", right)
 	}
 }
+
+
+func TestNestedUseContextFillEstablishesItsOwnInstanceFrame(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="3">
+		<defs>
+			<linearGradient id="nested-instance-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="nested-shapes">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+			<g id="nested-wrapper">
+				<use href="#nested-shapes" fill="url(#nested-instance-gradient)"/>
+			</g>
+		</defs>
+		<use href="#nested-wrapper" x="1" y="0" fill="green"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(2, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left nested context pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right nested context pixel = %#v, want opaque blue-dominant", right)
+	}
+}
