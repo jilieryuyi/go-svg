@@ -2634,3 +2634,36 @@ func TestUserSpacePatternTransformScalesFractionalTilePeriod(t *testing.T) {
 		}
 	}
 }
+
+
+// A quarter-turn Pattern transform rotates the repeated tile lattice, not
+// merely the painted child. The viewport intersects tiles whose transformed
+// origins lie outside its left edge, so the expected horizontal bands also
+// exercise clipping of transformed, partially intersecting tiles.
+func TestUserSpacePatternQuarterTurnClipsTransformedTileLattice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" patternTransform="rotate(90)">
+				<rect width="2" height="4" fill="purple"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, point := range [][2]int{{1, 0}, {6, 0}, {1, 1}, {6, 1}, {1, 4}, {6, 4}, {1, 5}, {6, 5}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 100 || got.B < 100 || got.A < 240 {
+			t.Errorf("rotated-lattice painted sample at %v = %#v, want opaque purple", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 2}, {6, 2}, {1, 3}, {6, 3}, {1, 6}, {6, 6}, {1, 7}, {6, 7}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 {
+			t.Errorf("rotated-lattice gap sample at %v = %#v, want transparent", point, got)
+		}
+	}
+}
