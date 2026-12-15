@@ -1163,3 +1163,15 @@ L144 mixed-unit marker Pattern matrix (2026-12-15): added four tests across both
 
 
 L144 validation matrix update (2026-12-15): mixed-unit Pattern coverage now includes derived-transform observability (override versus inherited base) for context-fill/context-stroke and host-order isolation (forward versus reversed disjoint host declarations) for both channels. Full-buffer equality checks detect order-dependent leakage but do not prove exact per-host placement. No claim of runtime pass: tests were added but not executed in this environment.
+
+### L144 next execution plan — absolute marker-region oracle and non-commuting matrices (2026-12-15)
+
+Current evidence includes derived-versus-explicit full-buffer equality, visible-color guards, transform override/reset negative controls, mixed-unit combinations, and host-order invariance. These are not absolute conformance oracles: two equally misplaced outputs can still compare equal, and a visible color anywhere in the image does not establish correct marker placement.
+
+Next:
+- Identify marker-only sample coordinates separately for each disjoint host instance; assert expected opaque paint and expected transparent tile-gap/control pixels in each host's marker region.
+- Calculate expected positions from the marker context element's paint layer. For objectBoundingBox, use the context element's geometric (stroke-excluded) bbox transform; for userSpaceOnUse, use the context element's user coordinate system. Do not substitute marker-child bounds or referenced-root transforms.
+- Exercise a genuinely non-commuting composition (e.g. non-uniform scale followed by translation, compared with the reverse order); include a shear/rotation case after the basic oracle is stable. Verify patternTransform's post-multiplication relative to the implicit objectBoundingBox-to-user-space transform as specified by SVG 2 §14.3.1.
+- Run the focused L144 tests, full go test ./..., and go vet ./... locally when available; compare the same exact sample coordinates with a named independent renderer and record its version.
+
+Keep L144 **OPEN** until every oracle is executed and the independent renderer agrees. This plan does not claim that current regression-authored tests have passed.
