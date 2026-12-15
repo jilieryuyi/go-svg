@@ -3467,3 +3467,6 @@ L144 fractional tile-period increment (2026-12-15): added explicit pixel-center 
 
 
 L144 fractional tile-period regression (2026-12-15): added a non-integer 2.5-unit userSpaceOnUse tile period with explicit interior painted/gap samples to detect accumulated integer-rounding drift. Edge samples are intentionally excluded. Next: cover fractional periods under patternTransform and transformed clipping, then execute focused/full Go tests and compare with an independent SVG renderer. No test pass is claimed; L144 remains OPEN.
+
+
+L144 transformed fractional-period increment (2026-12-15): added a scale(2 1) Pattern transform regression over a fractional 2.5-unit source period, with absolute painted/gap samples across multiple repeats. Next: rotation/shear clipping and per-host Marker absolute coordinates, followed by focused/full Go tests, vet, and named independent-renderer comparison. No runtime pass claimed; L144 remains OPEN.
