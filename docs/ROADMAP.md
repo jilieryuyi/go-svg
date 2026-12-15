@@ -3364,3 +3364,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L87 nested-use update (2026-12-15): added a nested-use context-fill regression and preserved the originating paint frame when the nested use's computed fill/stroke is itself context-derived. This prevents blindly rebasing an inherited context paint server to a new nested instance frame. Status remains unverified pending execution and additional nested-inheritance/Pattern coverage.
 
 - L87 follow-up: added a discriminating nested inherited-context Gradient regression. It distinguishes preservation of the outer instance frame from incorrectly rebasing the paint to the nested use geometry. Test remains unexecuted/unverified; Pattern and userSpaceOnUse semantics remain open.
+
+- L87 Pattern follow-up: added an objectBoundingBox Pattern-backed `context-fill` regression with separated shapes and partial tile content to expose incorrect per-child bounds. Test is unexecuted/unverified; userSpaceOnUse CTM semantics and context-stroke Pattern cases remain open.
