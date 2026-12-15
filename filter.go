@@ -1715,36 +1715,98 @@ func nextTurbulenceRandom(seed int64) int64 {
 	return result
 }
 
-func turbulencePermutation(seed int64) [512]uint8 {
-	var permutation [512]uint8
-	var base [256]uint8
-	for i := range base {
-		base[i] = uint8(i)
-	}
+const turbulencePerlinN = 0x1000
+
+type turbulenceGradient struct {
+	x float64
+	y float64
+}
+
+type turbulenceNoiseTable struct {
+	lattice   [258]int
+	gradients [4][258]turbulenceGradient
+}
+
+// newTurbulenceNoiseTable follows the SVG Filter Effects initialization
+// sequence: four channel gradient tables consume one continuous Park-Miller
+// stream, followed by a single shuffled lattice selector.
+func newTurbulenceNoiseTable(seed int64) turbulenceNoiseTable {
+	var table turbulenceNoiseTable
 	state := setupTurbulenceSeed(seed)
+	for channel := 0; channel < 4; channel++ {
+		for i := 0; i < 256; i++ {
+			table.lattice[i] = i
+			for {
+				state = nextTurbulenceRandom(state)
+				gx := float64(state%512-256) / 256
+				state = nextTurbulenceRandom(state)
+				gy := float64(state%512-256) / 256
+				if gx == 0 && gy == 0 {
+					continue
+				}
+				length := math.Hypot(gx, gy)
+				if length > 1 {
+					continue
+				}
+				table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
+				break
+			}
+		}
+	}
 	for i := 255; i > 0; i-- {
 		state = nextTurbulenceRandom(state)
 		j := int(state % 256)
-		base[i], base[j] = base[j], base[i]
+		table.lattice[i], table.lattice[j] = table.lattice[j], table.lattice[i]
 	}
-	for i := range permutation {
-		permutation[i] = base[i&255]
+	// Duplicate the first two entries and gradient vectors at the end.
+	for i := 0; i < 2; i++ {
+		table.lattice[256+i] = table.lattice[i]
+		for channel := 0; channel < 4; channel++ {
+			table.gradients[channel][256+i] = table.gradients[channel][i]
+		}
 	}
-	return permutation
+	return table
 }
-func turbulenceNoise(x,y float64,p *[512]uint8, periodX, periodY int)float64{
-	floorX,floorY:=math.Floor(x),math.Floor(y)
-	wrap:=func(v,period int)int{if period<=0{return v&255};v%=period;if v<0{v+=period};return v}
-	xi,yi:=wrap(int(floorX),periodX),wrap(int(floorY),periodY)
-	xi1,yi1:=wrap(xi+1,periodX),wrap(yi+1,periodY)
-	xf,yf:=x-floorX,y-floorY
-	fade:=func(t float64)float64{return t*t*t*(t*(t*6-15)+10)}
-	grad:=func(hash int,x,y float64)float64{switch hash&7{case 0:return x+y;case 1:return -x+y;case 2:return x-y;case 3:return -x-y;case 4:return x;case 5:return -x;case 6:return y;default:return -y}}
-	u,v:=fade(xf),fade(yf)
-	hash:=func(ix,iy int)int{return int(p[(int(p[ix&255])+(iy&255))&255])}
-	aa,ab,ba,bb:=hash(xi,yi),hash(xi,yi1),hash(xi1,yi),hash(xi1,yi1)
-	lerp:=func(a,b,t float64)float64{return a+(b-a)*t}
-	return lerp(lerp(grad(aa,xf,yf),grad(ba,xf-1,yf),u),lerp(grad(ab,xf,yf-1),grad(bb,xf-1,yf-1),u),v)*0.5+0.5
+
+func turbulenceNoise(x, y float64, table *turbulenceNoiseTable, channel, periodX, periodY int) float64 {
+	floorX, floorY := math.Floor(x), math.Floor(y)
+	wrap := func(v, period int) int {
+		if period <= 0 {
+			return v & 255
+		}
+		v %= period
+		if v < 0 {
+			v += period
+		}
+		return v
+	}
+	xi := wrap(int(floorX), periodX)
+	yi := wrap(int(floorY), periodY)
+	xi1 := wrap(xi+1, periodX)
+	yi1 := wrap(yi+1, periodY)
+	xf, yf := x-floorX, y-floorY
+	fade := func(t float64) float64 { return t * t * (3 - 2*t) }
+	lerp := func(t, a, b float64) float64 { return a + t*(b-a) }
+	bx0, bx1 := xi&255, xi1&255
+	by0, by1 := yi&255, yi1&255
+	i := table.lattice[bx0]
+	j := table.lattice[bx1]
+	b00 := table.lattice[i+by0]
+	b10 := table.lattice[j+by0]
+	b01 := table.lattice[i+by1]
+	b11 := table.lattice[j+by1]
+	gradientDot := func(index int, dx, dy float64) float64 {
+		g := table.gradients[channel][index]
+		return dx*g.x + dy*g.y
+	}
+	rx1, ry1 := xf-1, yf-1
+	u := gradientDot(b00, xf, yf)
+	v := gradientDot(b10, rx1, yf)
+	a := lerp(fade(xf), u, v)
+	u = gradientDot(b01, xf, ry1)
+	v = gradientDot(b11, rx1, ry1)
+	b := lerp(fade(xf), u, v)
+	return lerp(fade(yf), a, b)
 }
 func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	if frequency <= 0 || extent <= 0 {
@@ -1772,10 +1834,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		tile = bounds
 	}
 
-	permutations := [4][512]uint8{}
-	for channel := range permutations {
-		permutations[channel] = turbulencePermutation(cfg.seed + int64(channel)*1013)
-	}
+	table := newTurbulenceNoiseTable(cfg.seed)
 
 	// Frequencies, lattice periods, and octave amplitudes are constant for
 	// every pixel. Calculate them once instead of repeating math.Round and
@@ -1825,7 +1884,8 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 					noise := turbulenceNoise(
 						sampleX*o.frequencyX,
 						sampleY*o.frequencyY,
-						&permutations[channel],
+						&table,
+						channel,
 						o.periodX,
 						o.periodY,
 					)
