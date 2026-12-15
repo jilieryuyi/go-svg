@@ -114,7 +114,7 @@ func TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone(t *testing.T) {
 		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
 			"x": 2.5, "y": 2.5, "z": 10,
 			"pointsAtX": 2.5, "pointsAtY": 2.5, "pointsAtZ": 0,
-			"specularExponent": 1, "limitingConeAngle": 0,
+			"specularExponent": 1, "limitingConeAngle": 2,
 		}},
 	}
 	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
