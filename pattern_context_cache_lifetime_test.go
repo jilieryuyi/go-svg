@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
@@ -38,12 +41,17 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 	if budget.usedPixels != 16 {
 		t.Fatalf("initial reserved pixels=%d, want 16", budget.usedPixels)
 	}
+	firstPixels := append([]byte(nil), first.Pix...)
 
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 || budget.patternContexts != nil {
 		t.Fatalf("render cache close did not release resources: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
 	}
 
+	// Reuse the same Pattern definition identity with changed content in the
+	// next render. A stale fast-cache entry or aliased tile would either return
+	// the old pixels or mutate the completed tile retained by the prior render.
+	pattern.content[0].attrs["fill"] = "blue"
 	second := pattern.contextualTile(bounds, identity())
 	if second == nil {
 		t.Fatal("contextual tile was not rebuilt after render cache close")
@@ -51,12 +59,21 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 	if second == first {
 		t.Fatal("fast cache reused a tile from the closed render cache")
 	}
+	if bytes.Equal(second.Pix, firstPixels) {
+		t.Fatal("new render reused stale pixels after the Pattern content changed")
+	}
+	if !bytes.Equal(first.Pix, firstPixels) {
+		t.Fatal("new render mutated the completed tile from the closed render")
+	}
 	secondCache := budget.patternContexts
 	if secondCache == nil || secondCache == firstCache || len(secondCache.entries) != 1 {
 		t.Fatal("subsequent render did not create an independent cache entry")
 	}
 	if budget.usedPixels != 16 {
 		t.Fatalf("rebuilt tile reserved pixels=%d, want 16", budget.usedPixels)
+	}
+	if !bytes.Equal(first.Pix, firstPixels) {
+		t.Fatal("second render changed the prior render's tile before cache cleanup")
 	}
 
 	budget.closePatternContextCache()
