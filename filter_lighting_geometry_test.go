@@ -860,14 +860,10 @@ func TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges(t *tes
 	// collapsing the edge/corner support onto a different image boundary.
 	transform := matrix{a: 1, b: 0, c: 0.2, d: 1}
 	gradientX, gradientY := alphaX/255, alphaY/255
-	du := 2 * (gradientX*transform.a + gradientY*transform.b)
-	dv := 2 * (gradientX*transform.c + gradientY*transform.d)
 	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected device-space normal")
 	}
-	_ = du
-	_ = dv
 	positions := []struct {
 		name string
 		x, y int
