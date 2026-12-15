@@ -2169,3 +2169,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_nested_feimage_pins_caller_background_pair_alpha_first_test.go` to cover the inverse lookup order: the caller resolves `BackgroundAlpha`, renders a nested `feImage` whose own Filter reads `BackgroundImage`, then resolves caller `BackgroundImage`.
 - The caller's two inputs must remain paired to its original frame in either lookup order. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — nested feImage Mask content Filter preserves caller Background pair (2026-12-15)
+
+- Added `background_nested_feimage_mask_filter_preserves_caller_pair_test.go` to cover a cross-component path: the outer Filter pins its `BackgroundAlpha`, nested `feImage` renders an SVG with its own Background scope, and a Mask-content Filter reads both Background inputs before the caller resolves `BackgroundImage`.
+- The caller's paired inputs must remain bound to its original frame while the nested Mask Filter still affects the feImage result. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
