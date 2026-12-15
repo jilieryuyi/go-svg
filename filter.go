@@ -1845,6 +1845,17 @@ func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	}
 	return cycles / float64(extent)
 }
+// turbulenceColorValue applies the SVG feTurbulence output mapping after
+// octave accumulation. The octave sum is intentionally not normalized by the
+// sum of amplitudes; SVG maps fractal noise from its signed sum and clamps only
+// when converting the final channel to an 8-bit value.
+func turbulenceColorValue(sum float64, fractal bool) float64 {
+	if fractal {
+		return sum*0.5 + 0.5
+	}
+	return sum
+}
+
 func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	bounds := dst.Bounds()
 	tile := cfg.tile.Intersect(bounds)
@@ -1872,7 +1883,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		amplitude   float64
 	}
 	var octaveConfigs [8]octaveConfig
-	amplitude, totalAmplitude := 1.0, 0.0
+	amplitude := 1.0
 	stitch := turbulenceStitchInfo{}
 	if cfg.stitch {
 		stitch.width = int(frequencyX*float64(tile.Dx()) + 0.5)
@@ -1891,7 +1902,6 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 			stitch:     stitch,
 			amplitude:  amplitude,
 		}
-		totalAmplitude += amplitude
 		amplitude *= 0.5
 		frequencyX *= 2
 		frequencyY *= 2
@@ -1928,10 +1938,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 					}
 					sum += noise * o.amplitude
 				}
-				value := sum / totalAmplitude
-				if cfg.fractal {
-					value = value*0.5 + 0.5
-				}
+				value := turbulenceColorValue(sum, cfg.fractal)
 				channels[channel] = filterByte(value * 255)
 			}
 
