@@ -199,3 +199,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added regression coverage for `kernelUnitLength` as a single fractional value and as a two-axis anisotropic pair; parser results must preserve the specified axis values.
 - Added planar-alpha-height tests comparing surface normals across fractional and non-integer kernel spacings, including non-uniform affine scale. Bilinear sampling should preserve the analytic planar gradient; under affine scale, the expected user-space gradient must scale with the transform and the inverse-transpose mapping must produce the corresponding normal.
 - This is source-level coverage only until the Go test suite and an independent SVG renderer comparison can be run. Continue auditing the normative Sobel edge kernels and sampling semantics.
+
+
+### L8 composed-affine fractional kernel regression (2026-12-15)
+
+- Added a focused regression matrix combining fractional anisotropic `kernelUnitLength` with rotation, non-uniform scale, shear, and reflection.
+- The planar alpha-ramp fixture checks the analytically expected normal after transformed kernel sampling and inverse-transpose conversion, extending the existing isolated shear and scale cases.
+- This closes a source-level test-matrix gap only. Run the focused test and compare equivalent SVG fixtures with an independent renderer before accepting the behavior; L5 remains open.
