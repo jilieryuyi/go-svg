@@ -159,3 +159,7 @@ L206 update (2026-12-16): added `filter_turbulence_subregion_composite_render_te
 
 
 L207 update (2026-12-16): added `filter_turbulence_filter_region_intersection_render_test.go`. Public Render checks partial overlap between a non-origin filter region and a separately positioned primitive subregion against the independent turbulence pixel oracle; pixels outside the intersection must be transparent. A disjoint filter/primitive pair must produce fully transparent output. Tests authored but not executed; independent renderer comparison pending.
+
+
+
+L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render_test.go`. Public Render compares forward and unresolved result references with the current-input fallback using an identity arithmetic composite. A zero-width feFlood named result is then passed to feGaussianBlur to verify that an explicitly empty input subregion remains empty. Tests authored and committed, not executed; independent renderer parity pending.
