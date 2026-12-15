@@ -94,3 +94,75 @@ func TestParseSVGFilterLightingAcceptsWideSpotCone(t *testing.T) {
 		t.Fatalf("limitingConeAngle = %v, want 120", angle)
 	}
 }
+
+
+func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		wantKind string
+		wantValues map[string]float64
+	}{
+		{
+			name: "diffuse distant light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", nil)),
+			wantKind: "feDistantLight",
+			wantValues: map[string]float64{"azimuth": 0, "elevation": 0},
+		},
+		{
+			name: "diffuse point light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil)),
+			wantKind: "fePointLight",
+			wantValues: map[string]float64{"x": 0, "y": 0, "z": 0},
+		},
+		{
+			name: "specular spot light",
+			primitive: lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", nil)),
+			wantKind: "feSpotLight",
+			wantValues: map[string]float64{
+				"x": 0, "y": 0, "z": 0,
+				"pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+				"specularExponent": 1,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(tc.primitive)
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.surfaceScale != 1 {
+				t.Errorf("surfaceScale = %v, want default 1", got.surfaceScale)
+			}
+			if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+				t.Errorf("kernelUnitLength defaults = (%v,%v), want (1,1)", got.kernelUnitX, got.kernelUnitY)
+			}
+			if got.lightingColor != "white" {
+				t.Errorf("lighting-color default = %q, want white", got.lightingColor)
+			}
+			if got.light.kind != tc.wantKind {
+				t.Fatalf("light kind = %q, want %q", got.light.kind, tc.wantKind)
+			}
+			for key, want := range tc.wantValues {
+				if value, ok := got.light.values[key]; !ok || value != want {
+					t.Errorf("light %s = %v (present %v), want %v", key, value, ok, want)
+				}
+			}
+			if _, exists := got.light.values["limitingConeAngle"]; exists {
+				t.Error("omitted limitingConeAngle must remain absent, not become an explicit zero-degree cone")
+			}
+			if tc.wantKind == "feDiffuseLighting" {
+				if got.diffuseConstant != 1 {
+					t.Errorf("diffuseConstant default = %v, want 1", got.diffuseConstant)
+				}
+			}
+			if tc.wantKind == "feSpecularLighting" {
+				if got.specularConstant != 1 || got.specularExponent != 1 {
+					t.Errorf("specular defaults = constant %v, exponent %v; want (1,1)", got.specularConstant, got.specularExponent)
+				}
+			}
+		})
+	}
+}
