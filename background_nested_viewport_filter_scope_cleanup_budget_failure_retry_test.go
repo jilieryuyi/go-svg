@@ -145,9 +145,9 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		t.Fatalf("nested viewport warm-up retained child Pattern owners: entries=%d owners=%d",
 			len(cache.entries), len(cache.fastPatterns))
 	}
-	if budget.usedPixels != cache.pixels+int64(bounds.Dx()*bounds.Dy()) {
-		t.Fatalf("budget after nested viewport warm-up = %d, want ancestor reservations %d",
-			budget.usedPixels, cache.pixels+int64(bounds.Dx()*bounds.Dy()))
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after nested viewport warm-up = %d, want pressure baseline %d",
+			budget.usedPixels, baseline)
 	}
 
 	for attempt := 1; attempt <= 3; attempt++ {
