@@ -1169,3 +1169,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added an end-to-end SVG regression where the first `feDisplacementMap` omits `in` but explicitly uses `BackgroundImage` as `in2`.
 - The output is compared byte-for-byte with an otherwise identical render that explicitly sets `in="SourceGraphic"`. This verifies that the first primitive's omitted primary input retains the SVG default while the secondary input resolves to the active backdrop.
 - This is source-level coverage only; Go runtime tests remain unexecuted in this environment. Phase C remains OPEN.
+
+
+### C3 BackgroundImage named-result subregion preservation (2026-12-15)
+
+- Added a render-level counterpart to the existing BackgroundAlpha named-result subregion regression. The first `feComposite` consumes `BackgroundImage`, writes a named result, and explicitly restricts its primitive region; a second primitive consumes that named result.
+- Pixel assertions verify that the backdrop image contributes only inside the declared primitive subregion and that pixels outside it retain the original half-alpha backdrop. This covers both BackgroundImage materialization and named-result region propagation through a subsequent primitive.
+- Source-level regression added; runtime execution remains pending in this environment. Phase C remains OPEN.
