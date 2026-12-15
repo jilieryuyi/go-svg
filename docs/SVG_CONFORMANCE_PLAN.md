@@ -1598,3 +1598,10 @@ Added `nested_svg_preserve_aspect_ratio_render_test.go` with public `Render` pix
 Extended `nested_svg_preserve_aspect_ratio_render_test.go` with public-render equivalence checks for the default `xMidYMid meet` behavior, the rule that `meetOrSlice` is ignored when alignment is `none`, and the rule that `preserveAspectRatio` has no effect when the same element has no `viewBox`. Added zero-width and zero-height nested viewport cases requiring no painted output.
 
 **Status: tests committed, unverified.** These cases are based on SVG 2 Coordinate Systems §§8.6–8.8. Local Go execution and independent-renderer comparison remain outstanding; if a zero-size case fails, inspect the viewport establishment/clip path before changing the shared viewBox transform helper.
+
+
+### L105 follow-up — nested SVG viewBox invalid and zero dimensions (2026-12-16)
+
+Added public-render regressions for negative and zero `viewBox` width/height. Per SVG 2 Coordinate Systems §8.6, a negative extent makes the `viewBox` invalid and it is treated as absent (so the nested SVG viewport still renders without viewBox mapping); a zero extent disables rendering of the element. The cases exercise both width and height independently.
+
+**Status: tests committed, unverified.** Local Go execution and independent-renderer comparison remain outstanding. Normative reference: https://www.w3.org/TR/SVG/coords.html#ViewBoxAttribute.
