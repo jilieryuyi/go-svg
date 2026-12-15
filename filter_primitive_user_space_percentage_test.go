@@ -158,3 +158,38 @@ func TestSVGFilterPrimitiveUserSpaceFractionalPercentagesRoundOutward(t *testing
 	}
 }
 
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesNonUniformScaleAndSkew(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// Apply a non-uniform scale combined with x/y skew and translation.
+	// The objectBoundingBox mapping is composed before this device transform.
+	transform := matrix{a: 2, b: 0.5, c: 0.75, d: 3, e: 4, f: -2}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Object-relative region: (17.5,23) through (32.5,29).
+	// Transforming its corners yields device bounds [56.25,69.25] x
+	// [75.75,107.75], which must be rounded outward.
+	want := image.Rect(56, 75, 70, 108)
+	if got != want {
+		t.Fatalf("transformed objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
