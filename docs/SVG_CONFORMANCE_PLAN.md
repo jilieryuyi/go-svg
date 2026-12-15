@@ -1209,3 +1209,6 @@ L144 incremental update (2026-12-15): added a 90-degree Pattern transform regres
 
 
 L144 incremental update (2026-12-15): Pattern transform coverage now includes a `skewX(45)` lattice regression with explicit painted and transparent samples derived from inverse-mapped tile coordinates. This guards against shearing content while leaving repetition axis-aligned. The case is authored but unexecuted; combined affine transforms, independent renderer evidence, and Go test/vet execution remain required. L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): added combined affine-shear/fractional-period Pattern coverage (`skewX(45)`, period 2.5, painted span 1.5), with inverse-mapped row samples for painted and transparent regions. This avoids edge pixels but remains authored/unexecuted. Combined rotate+shear clipping, runtime verification, and independent renderer evidence remain required; L144 stays OPEN.
