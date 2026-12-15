@@ -1176,3 +1176,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a render-level counterpart to the existing BackgroundAlpha named-result subregion regression. The first `feComposite` consumes `BackgroundImage`, writes a named result, and explicitly restricts its primitive region; a second primitive consumes that named result.
 - Pixel assertions verify that the backdrop image contributes only inside the declared primitive subregion and that pixels outside it retain the original half-alpha backdrop. This covers both BackgroundImage materialization and named-result region propagation through a subsequent primitive.
 - Source-level regression added; runtime execution remains pending in this environment. Phase C remains OPEN.
+
+
+### C3 combined BackgroundImage/BackgroundAlpha primitive subregion (2026-12-15)
+
+- Added an end-to-end SVG regression that consumes `BackgroundImage` and `BackgroundAlpha` together in one `feComposite` (`operator="in"`) while explicitly constraining the primitive subregion.
+- The expected pixels check the combined backdrop color/alpha contribution inside the primitive region and verify that pixels outside the region retain the original half-alpha backdrop. This covers dual backdrop input resolution and primitive-region clipping in the same render path.
+- Source-level regression added; runtime execution remains pending in this environment. Phase C remains OPEN.
