@@ -947,3 +947,36 @@ func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *tes
 		})
 	}
 }
+
+
+func TestSVGFilterDistantLightAzimuthWrapAndElevationEndpoints(t *testing.T) {
+	base, err := svgFilterDistantLightDirection(45, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, azimuth := range []float64{405, -315, 1125} {
+		got, err := svgFilterDistantLightDirection(azimuth, 30)
+		if err != nil {
+			t.Fatalf("azimuth %v: %v", azimuth, err)
+		}
+		if math.Abs(got.x-base.x) > 1e-12 || math.Abs(got.y-base.y) > 1e-12 || math.Abs(got.z-base.z) > 1e-12 {
+			t.Fatalf("azimuth %v direction = %+v, want equivalent to %+v", azimuth, got, base)
+		}
+	}
+
+	for _, tc := range []struct {
+		elevation float64
+		wantZ     float64
+	}{
+		{elevation: -90, wantZ: -1},
+		{elevation: 90, wantZ: 1},
+	} {
+		got, err := svgFilterDistantLightDirection(137, tc.elevation)
+		if err != nil {
+			t.Fatalf("elevation %v: %v", tc.elevation, err)
+		}
+		if math.Abs(got.x) > 1e-12 || math.Abs(got.y) > 1e-12 || math.Abs(got.z-tc.wantZ) > 1e-12 {
+			t.Fatalf("elevation %v direction = %+v, want (0,0,%v)", tc.elevation, got, tc.wantZ)
+		}
+	}
+}
