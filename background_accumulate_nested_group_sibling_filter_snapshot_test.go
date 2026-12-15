@@ -7,34 +7,55 @@ import (
 )
 
 func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T) {
-	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
-		<defs>
-			<filter id="read-prior-alpha">
-				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
-			</filter>
-		</defs>
-		<g enable-background="new">
-			<g enable-background="accumulate" opacity="0.5">
-				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
-				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#read-prior-alpha)"/>
-			</g>
-		</g>
-	</svg>`
-
-	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
-		t.Fatalf("render nested accumulate child-filter backdrop fixture: %v", err)
+	fixtures := []struct {
+		name string
+		svg string
+	}{
+		{
+			name: "background alpha filter",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs>
+					<filter id="read-prior-alpha">
+						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+					</filter>
+				</defs>
+				<g enable-background="new">
+					<g enable-background="accumulate" opacity="0.5">
+						<rect width="2" height="2" fill="red" opacity="0.5"/>
+						<rect width="2" height="2" fill="blue" filter="url(#read-prior-alpha)"/>
+					</g>
+				</g>
+			</svg>`,
+		},
+		{
+			name: "equivalent explicit child opacity",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<g>
+					<g opacity="0.5">
+						<rect width="2" height="2" fill="red" opacity="0.5"/>
+						<rect width="2" height="2" fill="blue" opacity="0.5"/>
+					</g>
+				</g>
+			</svg>`,
+		},
 	}
-
-	// The blue child filter must see the preceding half-alpha red sibling in
-	// the nearest new ancestor's snapshot. The nested group's own opacity is a
-	// post-render effect and must not be applied to that child-level snapshot.
-	got := dst.RGBAAt(0, 0)
-	if got.R == 0 {
-		t.Fatalf("prior red sibling was not retained in final group output: %+v", got)
+	var rendered [][]
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			if _, _, err := renderDocument(strings.NewReader(fixture.svg), dst); err != nil {
+				t.Fatalf("render fixture: %v", err)
+			}
+			rendered = append(rendered, append([]byte(nil), dst.Pix...))
+		})
 	}
-	if got.B < 20 {
-		t.Fatalf("child filter did not see preceding sibling BackgroundAlpha: %+v", got)
+	if len(rendered) != 2 {
+		t.Fatalf("rendered %d fixtures, want 2", len(rendered))
+	}
+	for i := range rendered[0] {
+		if rendered[0][i] != rendered[1][i] {
+			t.Fatalf("BackgroundAlpha nested accumulate output differs from explicit-opacity reference at byte %d: got %d, want %d", i, rendered[0][i], rendered[1][i])
+		}
 	}
 }
 
