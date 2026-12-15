@@ -631,3 +631,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_three_level_feimage_combined_failure_cleanup_test.go`. An outer Filter references a middle target through `feImage`; the middle Filter references an inner target; the innermost Filter consumes `BackgroundAlpha` and `BackgroundImage` in consecutive primitives before a later primitive exhausts the shared temporary-surface budget.
 - The failure assertions preserve the caller destination and backdrop pixels, restore the original active background, release all temporary pixel reservations, and clear both Filter and feImage recursion stacks. Removing the deliberate failing primitive must then allow a successful retry with the same budget and scopes.
 - This is source-level regression coverage only. Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Three-level feImage outer-stage failure after nested completion (2026-12-15)
+
+- Added `background_three_level_feimage_outer_stage_failure_cleanup_test.go` as a complementary failure boundary to the innermost-stage exhaustion case. The innermost Filter successfully consumes both `BackgroundAlpha` and `BackgroundImage`; the middle and outer feImage references then complete before a final outer `feFlood` allocation exhausts the shared temporary-surface budget.
+- The test checks caller destination/backdrop immutability, restoration of the original active background, complete temporary-pixel accounting and recursion-stack cleanup, then removes the outer failing primitive and retries successfully. This specifically exercises unwinding after the nested reference chain has completed rather than failing during its innermost Filter.
+- Source-level regression only; Go execution and independent renderer comparison remain pending. Phase C remains OPEN.
