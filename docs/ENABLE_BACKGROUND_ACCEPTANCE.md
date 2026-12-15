@@ -596,3 +596,5 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope` verifies that an inner accumulate frame does not hide an unavailable middle new scope or permit fallback to an available outer scope. `TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs` records that both background filter input kinds share the same nearest-scope resolver. Runtime execution remains pending.
+
+- `background_alpha_first_mixed_lookup_cache_test.go` verifies the reverse lookup order: BackgroundAlpha is materialized first, BackgroundImage is read in the middle, and BackgroundAlpha is read again. The filter must reuse the same alpha materialization, borrow the active image backdrop without copying it, preserve backdrop pixels, and restore temporary pixel accounting.
