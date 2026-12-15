@@ -1142,3 +1142,6 @@ L144 multi-instance follow-up (2026-12-15): `pattern_marker_context_instance_bou
 
 
 L144 pixel-oracle hardening (2026-12-15): added direct expected-color presence checks for the multi-host objectBoundingBox marker fixtures (red context-fill, blue context-stroke) before derived-versus-explicit full-buffer comparison. This is a non-vacuity check, not a complete coordinate oracle; keep L144 open until tests run and a reference renderer confirms exact spatial behavior.
+
+
+L144 transform override matrix (2026-12-15): expanded the objectBoundingBox multi-host fixtures to cover href-derived `patternTransform` override (`base: translate(.1 .1)`, derived override: `translate(.2 0)`) for both marker context-fill and context-stroke. The explicit comparison fixture carries only the effective derived transform. Tests remain unexecuted and unverified; exact pixel placement and independent renderer agreement are still acceptance requirements.
