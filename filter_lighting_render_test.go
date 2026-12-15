@@ -273,3 +273,33 @@ func TestSVGFilterDiffuseLightingRejectsNonFiniteValuesBeforeMutatingOutput(t *t
 		})
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingSnapshotsAliasedSource(t *testing.T) {
+	inPlace := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			i := inPlace.PixOffset(x, y)
+			inPlace.Pix[i], inPlace.Pix[i+1], inPlace.Pix[i+2] = byte(x*31), byte(y*29), 90
+			inPlace.Pix[i+3] = byte(40 + x*25 + y*15)
+		}
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "#d08040",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(inPlace)
+	want := image.NewRGBA(inPlace.Bounds())
+	if err := renderSVGFilterDiffuseLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterDiffuseLighting(inPlace, inPlace, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for i, value := range want.Pix {
+		if inPlace.Pix[i] != value {
+			t.Fatalf("in-place output byte %d = %d, want independent-source result %d", i, inPlace.Pix[i], value)
+		}
+	}
+}
