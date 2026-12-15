@@ -1014,3 +1014,12 @@ Extended `filter_lighting_point_spot_alpha_input_render_test.go`:
 - Compares SourceAlpha with a named identity-alpha intermediate for both light-source types.
 
 Status: **Implemented — unverified**. Execution and independent renderer comparison are pending.
+
+
+## L101 — Diffuse Point/Spot Lighting alpha input matrix (2026-12-15)
+
+Added `filter_lighting_point_spot_diffuse_alpha_input_render_test.go`:
+- Covers diffuse point and spot light sources with SourceGraphic and SourceAlpha.
+- Checks RGB independence, full-buffer input equivalence, and non-empty output.
+
+Status: **Implemented — unverified**. Execution and independent renderer comparison remain pending.
