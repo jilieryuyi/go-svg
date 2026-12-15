@@ -3624,3 +3624,8 @@ Next: add end-to-end rendered Marker absolute band/gap samples for both context 
 - Checks source-only, overlap, and backdrop-only samples; verifies no-composite output alpha follows the source, backdrop-only pixels remain absent, premultiplied channel bounds hold for ordinary inputs, and the two color spaces produce distinct overlap colors.
 - Status: regression-authored — unverified. Local Go tests and independent renderer comparison remain outstanding. This does not complete feBlend acceptance or the broader Filter Effects workstream.
 - Next: cover transparent/opaque unequal-alpha boundaries in both color spaces, then run focused and full Go validation plus named browser-renderer comparisons. GitHub Actions runner allocation remains temporarily waived; workflow files remain unchanged.
+
+
+### feBlend no-composite transparent/opaque boundary follow-up (2026-12-16)
+
+Added `filter_blend_no_composite_transparent_opaque_boundary_test.go`. The render matrix exercises transparent-source/opaque-backdrop and opaque-source/transparent-backdrop cases in both sRGB and linearRGB, with source-only, overlap, and backdrop-only samples. This complements the unequal-alpha fixture but does not complete feBlend acceptance. Status: regression-authored — unverified; focused/full Go tests, vet, and named independent-renderer comparison remain pending.
