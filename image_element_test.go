@@ -43,7 +43,7 @@ func TestRejectExternalImageReference(t *testing.T) {
 func TestEmbeddedImagesShareTemporaryPixelBudget(t *testing.T) {
 	uri := embeddedPNG(t)
 	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 3}
-	_, release, err := decodeEmbeddedSVGImage(uri, budget)
+	_, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if err == nil {
 		release()
 		t.Fatal("expected aggregate temporary pixel budget to reject embedded image")
@@ -55,7 +55,7 @@ func TestEmbeddedImagesShareTemporaryPixelBudget(t *testing.T) {
 
 func TestEmbeddedImageDecodeReleasesTemporaryPixelBudget(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), budget)
+	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), budget, 1, 1)
 	if err != nil { t.Fatal(err) }
 	if img == nil { t.Fatal("decoded image is nil") }
 	if budget.usedPixels != 4 { t.Fatalf("reserved pixels = %d, want 4", budget.usedPixels) }
@@ -434,7 +434,7 @@ func TestDrawSVGImageRejectsNaNOpacity(t *testing.T) {
 func TestEmbeddedImageDecodeValidatesTrailingBase64WithoutAllocatingPixels(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	uri := embeddedPNG(t) + "!"
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if release != nil {
 		release()
 	}
@@ -467,7 +467,7 @@ func TestEmbeddedImageDecodeRejectsOversizedHeaderBeforePixelReservation(t *test
 
 	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if release != nil {
 		release()
 	}
@@ -499,7 +499,7 @@ func TestEmbeddedImageDecodeReleasesPixelsWhenImageDataIsTruncated(t *testing.T)
 	// DecodeConfig can inspect IHDR, but Decode must reject the missing IDAT.
 	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if release != nil {
 		release()
 	}
@@ -529,7 +529,7 @@ func TestEmbeddedImageDecodePassesDimensionLimitButExceedsTemporaryBudget(t *tes
 
 	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHeader.Bytes())
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if release != nil {
 		release()
 	}
@@ -548,7 +548,7 @@ func TestEmbeddedImageDecodePassesDimensionLimitButExceedsTemporaryBudget(t *tes
 }
 
 func TestEmbeddedImageDecodeRejectsNilTemporaryPixelBudget(t *testing.T) {
-	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), nil)
+	img, release, err := decodeEmbeddedSVGImage(embeddedPNG(t), nil, 1, 1)
 	if err == nil || !strings.Contains(err.Error(), "nil temporary surface budget") {
 		t.Fatalf("decodeEmbeddedSVGImage error = %v, want nil budget error", err)
 	}
@@ -571,7 +571,7 @@ func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
-			img, release, err := decodeEmbeddedSVGImage(tt.uri, budget)
+			img, release, err := decodeEmbeddedSVGImage(tt.uri, budget, 1, 1)
 			if release != nil {
 				release()
 			}
@@ -586,16 +586,17 @@ func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
 }
 
 
-func TestEmbeddedImageDecodeRejectsEmbeddedSVGExplicitly(t *testing.T) {
-	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"))
+func TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG(t *testing.T) {
+	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#ff0000\"/></svg>"
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
-	if err == nil || !strings.Contains(err.Error(), "embedded SVG image references are not supported") {
-		t.Fatalf("decodeEmbeddedSVGImage error = %v, want explicit embedded SVG support boundary", err)
-	}
-	if img != nil || release != nil || budget.usedPixels != 0 {
-		t.Fatalf("image=%v release=%v reservedPixels=%d after SVG rejection", img, release != nil, budget.usedPixels)
-	}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 20, 10)
+	if err != nil { t.Fatalf("decodeEmbeddedSVGImage rejected secure SVG data URI: %v", err) }
+	if img == nil || release == nil { t.Fatalf("decodeEmbeddedSVGImage returned image %v and release %v", img, release) }
+	if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 1024 { t.Fatalf("embedded SVG raster bounds = %v, want square 1024px working raster", img.Bounds()) }
+	if got := color.RGBAModel.Convert(img.At(512, 512)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG pixel = %#v, want opaque red", got) }
+	release()
+	if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 { t.Fatalf("resource budget leaked: bytes=%d pixels=%d", budget.usedEmbeddedSVGBytes, budget.usedPixels) }
 }
 
 
@@ -632,7 +633,7 @@ func TestSVGIntrinsicAspectRatioRejectsNilRoot(t *testing.T) {
 func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
 	uri := strings.Replace(embeddedPNG(t), "data:image/png;", "data:image/png;name=sample.png;", 1)
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if err != nil {
 		t.Fatalf("decodeEmbeddedSVGImage rejected a valid MIME parameter: %v", err)
 	}
@@ -648,7 +649,7 @@ func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
 func TestEmbeddedImageDecodeAcceptsCaseInsensitiveDataURIComponents(t *testing.T) {
 	uri := strings.Replace(embeddedPNG(t), "data:image/png;base64,", "DATA:IMAGE/PNG;name=sample.png;BASE64,", 1)
 	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 	if err != nil {
 		t.Fatalf("decodeEmbeddedSVGImage rejected case-insensitive metadata: %v", err)
 	}
@@ -673,7 +674,7 @@ func TestEmbeddedImageDecodeRejectsMIMEFormatMismatchBeforeReservation(t *testin
 		t.Run(tt.name, func(t *testing.T) {
 			mismatchedURI := strings.Replace(uri, "image/png", tt.mime, 1)
 			budget := &temporarySurfaceBudget{}
-			img, release, err := decodeEmbeddedSVGImage(mismatchedURI, budget)
+			img, release, err := decodeEmbeddedSVGImage(mismatchedURI, budget, 1, 1)
 			if release != nil {
 				release()
 			}
@@ -719,7 +720,7 @@ func TestEmbeddedImageDecodeAcceptsJPEGAndGIFFormats(t *testing.T) {
 			}
 			uri := "data:" + tt.mediaType + ";base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
 			budget := &temporarySurfaceBudget{}
-			img, release, err := decodeEmbeddedSVGImage(uri, budget)
+			img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
 			if err != nil {
 				t.Fatalf("decodeEmbeddedSVGImage rejected valid %s: %v", tt.name, err)
 			}
@@ -796,5 +797,29 @@ func TestDrawSVGImageNoneIgnoresMeetOrSlice(t *testing.T) {
 		if !bytes.Equal(got.Pix, want.Pix) {
 			t.Fatalf("preserveAspectRatio=%q differs from none", value)
 		}
+	}
+}
+
+
+func TestDecodeEmbeddedSVGDocumentRejectsNestedImages(t *testing.T) {
+	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"data:image/png;base64,AA==\" width=\"1\" height=\"1\"/></svg>"
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 10, 10)
+	if err == nil || !strings.Contains(err.Error(), "nested image references are disabled") { t.Fatalf("error = %v, want nested image rejection", err) }
+	if img != nil || release != nil { t.Fatalf("image/release = %v/%v, want nil", img, release) }
+}
+
+func TestDecodeEmbeddedSVGDocumentRejectsInvalidXMLAndBudgetOverflow(t *testing.T) {
+	for _, tc := range []struct{name, markup string; budget int64; want string}{
+		{name:"invalid XML", markup:"<svg><rect></svg>", budget:maxEmbeddedSVGResourceBytes, want:"parse embedded SVG"},
+		{name:"byte budget", markup:"<svg/>", budget:0, want:"resource budget"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(tc.markup))
+			budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes-tc.budget}
+			img, release, err := decodeEmbeddedSVGImage(uri, budget, 10, 10)
+			if err == nil || !strings.Contains(err.Error(), tc.want) { t.Fatalf("error = %v, want %q", err, tc.want) }
+			if img != nil || release != nil { t.Fatalf("image/release = %v/%v, want nil", img, release) }
+		})
 	}
 }
