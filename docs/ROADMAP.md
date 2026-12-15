@@ -4900,3 +4900,13 @@ Added `filter_turbulence_numeric_domain_test.go` and `filter_turbulence_numeric_
 Status: source and tests committed; not executed; independent renderer comparison pending.
 
 Next L200: verify feTurbulence omitted-attribute defaults and parsed stitchTiles behavior through public Render, including a non-square primitive subregion with a non-zero origin. Then proceed to SVG 1.1 compatibility and remaining Filter Effects coverage. Keep GitHub CI runner failures deferred.
+
+
+
+### L200 — feTurbulence defaults and parsed stitchTiles integration
+
+Added `filter_turbulence_defaults_stitch_render_test.go`. Public-Render tests compare omitted attributes with the SVG initial values (baseFrequency 0, numOctaves 1, seed 0, type turbulence, stitchTiles noStitch), and exercise stitchTiles through the actual filter parser using a non-square, non-origin primitive region. The stitched result must be deterministic, differ from noStitch for non-integral frequencies, and remain transparent outside the primitive region.
+
+Status: authored and committed; not executed; independent renderer comparison pending.
+
+Next L201: independently audit the turbulence random generator initialization and shuffle, four channel gradient tables, Perlin interpolation, octave sum, alpha premultiplication, and color-interpolation-filters against the SVG 1.1 / Filter Effects reference algorithm. Prioritize independent reference vectors rather than expected values copied from current implementation output.
