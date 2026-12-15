@@ -252,3 +252,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Removed the fixed `1e-12` zero-length cutoff from direction normalization. Only an exact zero vector is directionless; very small but nonzero point/spot-light vectors retain their mathematically defined direction.
 - Added point-light direction regressions at approximately `1e-15` and `1e200` distance scales.
 - Source changes and tests are committed but not executed. Verify with focused lighting tests and the full suite before closing the item.
+
+
+### L14 overflow-safe light-direction differences (2026-12-15)
+
+- Point-light and spotlight direction vectors are now computed after scaling finite coordinates before subtraction, avoiding overflow from opposite-sign coordinates near the float64 limit.
+- Direction validity is separated from representability of the scalar distance: a finite-coordinate pair can have a valid normalized direction even when its true distance exceeds float64 and is represented as +Inf. Lighting equations consume the direction, not a fabricated distance attenuation.
+- Added PointLight and Spotlight regressions with coordinates near ±1e308. The tests are committed but not executed; run focused and full Go tests before accepting the change.
