@@ -17,8 +17,8 @@ func renderLightingCurrentColorFixture(t *testing.T, primitive, colorMarkup stri
 		t.Fatalf("unsupported lighting primitive %q", primitive)
 	}
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
-		<defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
-		<g color="#12a0e0"><rect width="9" height="9" fill="black" filter="url(#f)"/></g>
+		<g color="#12a0e0"><defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/></g>
 	</svg>`)
 	img, err := Render(source, Options{Width: 9, Height: 9})
 	if err != nil {
@@ -40,8 +40,8 @@ func renderLightingLiteralColorFixture(t *testing.T, primitive, lightingColor st
 		t.Fatalf("unsupported lighting primitive %q", primitive)
 	}
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
-		<defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
-		<g color="#12a0e0"><rect width="9" height="9" fill="black" filter="url(#f)"/></g>
+		<g color="#12a0e0"><defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/></g>
 	</svg>`)
 	img, err := Render(source, Options{Width: 9, Height: 9})
 	if err != nil {
