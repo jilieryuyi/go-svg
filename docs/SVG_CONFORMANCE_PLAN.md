@@ -2751,3 +2751,20 @@ Scope limitations: the renderer still reduces parsed colors to 8-bit sRGB and cl
 Status: production code and tests committed directly to `main`; Go tests, vet, and independent browser/reference-renderer comparison have not been executed in this environment.
 
 Next L220: audit the CSS Color 4 `none` component semantics and system-color handling separately from concrete-color conversion. Add tests that distinguish powerless hue from missing rectangular components, and do not silently claim interpolation/missing-component behavior while the renderer stores only concrete 8-bit colors.
+
+
+### L220 — CSS Color 4 missing components in concrete rendering (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4 §4.4 and §10.1](https://www.w3.org/TR/2026/CRD-css-color-4-20261207/). The specification permits `none` for modern color-function components, including the slash alpha component. For direct rendering and color conversion (outside interpolation), a missing component behaves as zero in its component's unit. Legacy comma-separated syntax does not permit `none`.
+
+Implementation:
+- Extended the shared `color()` component parser so RGB/XYZ `none` components resolve to zero for concrete rendering.
+- Extended modern slash-alpha parsing so `/ none` resolves to zero opacity.
+- Kept legacy comma-separated alpha parsing unchanged; `rgba(..., none)` remains invalid.
+- Added regression cases for missing Display-P3 components, missing XYZ alpha, and rejection of legacy missing alpha.
+
+Scope boundary: the concrete 8-bit color representation discards missing-component metadata after parsing. That is sufficient for direct rendering, but not for CSS Color 4 color interpolation, powerless-component propagation, or serialization that must preserve `none`. System colors also remain unresolved because the renderer has no color-scheme/system-color environment. These are explicit follow-up items, not claimed support.
+
+Status: implementation, regression tests, and plan committed directly to `main`; test execution and browser/WPT comparison remain pending.
+
+Next L221: audit SVG/CSS system color keywords and their environment-dependent resolution. Define a deterministic rendering policy rather than hard-coding platform colors; if no color-scheme context exists, document unsupported values and add fail-closed tests. Then audit the remaining SVG 1.1/SVG 2 color and paint integration gaps.
