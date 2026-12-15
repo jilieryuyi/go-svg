@@ -393,3 +393,24 @@ func TestSVGFilterDiffuseLightingClampsAfterMultiplyingLightColor(t *testing.T) 
 		t.Fatalf("diffuse output with diffuseConstant > 1 = %v, want saturated opaque white", got[:4])
 	}
 }
+
+
+func TestSVGFilterDiffusePointLightHasNoDistanceAttenuation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(z float64) []byte {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: 1,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": z}},
+		}
+		if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		i := dst.PixOffset(1, 1)
+		return append([]byte(nil), dst.Pix[i:i+4]...)
+	}
+	near, far := render(10), render(20)
+	if string(near) != string(far) {
+		t.Fatalf("point-light output changed with distance along the same ray: near=%v far=%v", near, far)
+	}
+}
