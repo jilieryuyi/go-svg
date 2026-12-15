@@ -17,7 +17,7 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 
 	// The requested filter surface begins before the backdrop and extends
 	// beyond its right edge. Only the intersection may receive alpha values.
-	requestedBounds := image.Rect(-1, 1, 3, 4)
+	requestedBounds := image.Rect(-1, 1, 5, 5)
 	frame := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
 	}
@@ -28,7 +28,11 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 		t.Fatalf("make offset BackgroundAlpha surface: %v", err)
 	}
 	released := false
-	defer func() { if !released { release() } }()
+	defer func() {
+		if !released {
+			release()
+		}
+	}()
 
 	if alpha.Bounds() != requestedBounds {
 		t.Fatalf("alpha bounds = %v, want %v", alpha.Bounds(), requestedBounds)
