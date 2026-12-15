@@ -1474,3 +1474,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added end-to-end rendered-pixel cases for `color-interpolation-filters` supplied through the SVG `style` attribute on the root, an intermediate group, the filter, and the primitive.
 - Added a precedence case where primitive-level CSS `linearRGB` overrides inherited group-level CSS `sRGB`.
 - The cases compare CSS style declarations against an equivalent presentation-attribute rendering, and remain pending runtime Go test execution. Phase C remains OPEN.
+
+
+### Filter color-interpolation-filters definition-tree inheritance (2026-12-15)
+
+- Added parent links to parsed SVG nodes and resolve inherited filter interpolation from the filter definition's own ancestor chain, rather than from the filtered target element.
+- Carry the computed inherited `color-interpolation-filters` value through the filter pipeline while preserving primitive-level and filter-level overrides, including CSS `style` declarations.
+- Added rendered-pixel regression coverage proving target-element styles do not leak into filter definitions and `defs` ancestor styles are inherited. Runtime Go test execution and independent renderer comparisons remain outstanding. Phase C remains OPEN.
