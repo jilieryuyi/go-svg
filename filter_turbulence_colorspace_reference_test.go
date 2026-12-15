@@ -39,10 +39,12 @@ func TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference(t 
 			surface := image.NewRGBA(bounds)
 			renderTurbulence(surface, cfg)
 			reference := newTurbulenceReferenceTable(cfg.seed)
+			partialAlphaPixels := 0
 			for y := 0; y < bounds.Max.Y; y++ {
 				for x := 0; x < bounds.Max.X; x++ {
 					wantLinear := renderTurbulenceReferencePixel(x, y, cfg, &reference)
 					wantSRGB := turbulenceReferenceConvertPixel(wantLinear, false)
+					if wantLinear[3] > 0 && wantLinear[3] < 255 { partialAlphaPixels++ }
 					got := surface.RGBAAt(x, y)
 					actual := [4]uint8{got.R, got.G, got.B, got.A}
 					if actual != wantLinear { t.Fatalf("linear primitive pixel (%d,%d) = %v, reference %v", x, y, actual, wantLinear) }
@@ -56,6 +58,7 @@ func TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference(t 
 					if gotSRGB != wantSRGB { t.Fatalf("sRGB pixel (%d,%d) = %v, independent reference %v", x, y, gotSRGB, wantSRGB) }
 				}
 			}
+			if partialAlphaPixels == 0 { t.Fatal("fixture did not exercise any partial-alpha pixels") }
 		})
 	}
 }
