@@ -84,6 +84,12 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 	return first
 }
 
+func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
+	for i := len(releases) - 1; i >= 0; i-- {
+		releases[i]()
+	}
+}
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
@@ -463,11 +469,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
 			var auxiliaryReleases []func()
-			defer func() {
-				for i := len(auxiliaryReleases)-1; i >= 0; i-- {
-					auxiliaryReleases[i]()
-				}
-			}()
+			defer func() { releaseFilterPrimitiveAuxiliarySurfaces(auxiliaryReleases) }()
 			allocateAuxiliarySurface := func() (*image.RGBA, func(), error) {
 				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
 				if allocErr == nil { auxiliaryReleases = append(auxiliaryReleases, releaseSurface) }
