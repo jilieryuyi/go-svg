@@ -3954,3 +3954,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Existing `use` rendering already contains symbol-to-svg viewport instancing; this change brings feImage fragment references onto the same viewport model without changing ordinary use behavior.
 - Status: code, regression, and docs committed to main. Go tests/vet and independent renderer comparison have not been run.
 - Next: compare feImage symbol sizing and preserveAspectRatio behavior against SVG 1.1/Filter Effects text; audit inherited style and x/y coordinate mapping. Also test nested use inside a referenced symbol and ensure reference-cycle depth accounting covers the combined feImage/use chain.
+
+
+### L103 — symbol nested use and reference-cycle audit (2026-12-16)
+
+- Audited the shared render path: feImage's symbol instance is converted to an SVG viewport, so its descendants use the ordinary `renderNode` traversal and existing `use` instancing path. This preserves the symbol viewport while allowing nested use references to resolve through the document ID map.
+- Added public Render coverage for a symbol containing a use reference to a sibling shape.
+- Added a bounded-cycle regression for a symbol whose subtree uses itself. The current static renderer suppresses the recursive use edge rather than recursing indefinitely; the resulting feImage pixels remain transparent.
+- The combined active-reference depth accounting already includes the feImage stack entry and use stack entries. Per-kind keys are retained for diagnostics/cycle handling; runtime recursion is bounded by the existing use-stack guard.
+- Status: regression and documentation committed to main. Go tests/vet and independent renderer comparison have not been run.
+- Next: audit exact feImage symbol viewport sizing and preserveAspectRatio semantics against SVG 1.1; then test inherited context paints, nested SVG transforms, and combined feImage/use/filter depth limits.
