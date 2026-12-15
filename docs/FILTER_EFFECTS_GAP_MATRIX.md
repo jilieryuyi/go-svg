@@ -151,3 +151,7 @@ Next: independent public-Render pixel checks including primitive subregion clipp
 L205 update (2026-12-16): added `filter_turbulence_public_render_reference_test.go`. The public `Render` API is checked pixel by pixel against the independent W3C reference for both turbulence types, four octaves, fixed seed, non-integral two-axis frequencies, and sRGB/linearRGB. The linearRGB reference independently converts to sRGB with premultiplied alpha. Test authored but not executed; browser/reference-renderer comparison pending.
 
 Next: public-Render reference fixtures for non-origin primitive subregions, transparent clipping and downstream filter compositing.
+
+
+
+L206 update (2026-12-16): added `filter_turbulence_subregion_composite_render_test.go`. Public Render is checked against the independent oracle for a non-origin/non-square fractalNoise primitive subregion, with transparent pixels required outside it. A second end-to-end fixture verifies that a named turbulence result survives an identity arithmetic feComposite unchanged. Tests authored but not executed; reference-renderer comparison pending.
