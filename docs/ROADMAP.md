@@ -1432,3 +1432,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Replaced whitespace/comma splitting with SVG number-list parsing for `baseFrequency`.
 - Supports a single value, comma-wsp pairs, and adjacent signed-number pairs (including exponent notation); rejects duplicate commas, missing values, extra values, and invalid separators.
 - Added table-driven parser tests. Phase C remains OPEN pending runtime Go tests and independent renderer comparisons.
+
+
+### feTurbulence deterministic reference vectors (2026-12-15)
+
+- Added fixed-seed (`seed=17`) reference checks for the shuffled lattice selector, representative gradient vectors across all four channels, and `noise2` samples.
+- These vectors protect the RNG consumption order, gradient generation, selector shuffle, and channel-specific Perlin sampling against accidental drift.
+- They are deterministic implementation regression vectors, not a substitute for comparison against an independent SVG renderer. Phase C remains OPEN.
