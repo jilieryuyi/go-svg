@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"testing"
@@ -65,6 +66,16 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 		t.Fatal("build static Pattern definition")
 	}
 	staticTile := pattern.tile
+	staticTilePixels := append([]byte(nil), staticTile.Pix...)
+	staticTileRect := staticTile.Rect
+	staticTileStride := staticTile.Stride
+	assertStaticTileUnchanged := func(stage string) {
+		t.Helper()
+		if pattern.tile != staticTile || !bytes.Equal(staticTile.Pix, staticTilePixels) ||
+			staticTile.Rect != staticTileRect || staticTile.Stride != staticTileStride {
+			t.Fatalf("%s mutated or replaced the pre-rasterized Pattern tile", stage)
+		}
+	}
 	staticPixels := int64(staticTile.Bounds().Dx() * staticTile.Bounds().Dy())
 	if budget.usedPixels != staticPixels {
 		t.Fatalf("static Pattern reservation = %d, want %d", budget.usedPixels, staticPixels)
@@ -82,9 +93,9 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 	if err := render(); !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("nested feImage Filter failure = %v, want ErrUnsupportedElement", err)
 	}
-	if pattern.tile != staticTile || budget.usedPixels != staticPixels {
-		t.Fatalf("nested failure released static Pattern prematurely: tilePreserved=%v reserved=%d want=%d",
-			pattern.tile == staticTile, budget.usedPixels, staticPixels)
+	assertStaticTileUnchanged("nested feImage failure")
+	if budget.usedPixels != staticPixels {
+		t.Fatalf("nested failure changed static Pattern reservation: got %d want %d", budget.usedPixels, staticPixels)
 	}
 	if len(budget.filterStack) != 0 || len(useStack) != 0 {
 		t.Fatalf("nested failure leaked recursion state: filters=%v feImage=%v", budget.filterStack, useStack)
@@ -94,9 +105,9 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 	if err := render(); err != nil {
 		t.Fatalf("nested feImage retry after removing injected failure: %v", err)
 	}
-	if pattern.tile != staticTile || budget.usedPixels != staticPixels {
-		t.Fatalf("successful retry changed static Pattern ownership: tilePreserved=%v reserved=%d want=%d",
-			pattern.tile == staticTile, budget.usedPixels, staticPixels)
+	assertStaticTileUnchanged("successful nested feImage retry")
+	if budget.usedPixels != staticPixels {
+		t.Fatalf("successful retry changed static Pattern reservation: got %d want %d", budget.usedPixels, staticPixels)
 	}
 	painted := false
 	for y := 0; y < dst.Bounds().Dy(); y++ {
