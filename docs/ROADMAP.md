@@ -4960,3 +4960,13 @@ Added `filter_turbulence_public_render_reference_test.go`. Both turbulence and f
 Status: test committed; not executed; independent browser/reference-renderer comparison pending.
 
 Next L206: cover non-origin primitive subregions, transparent clipping and downstream filter compositing using independently derived pixel expectations.
+
+
+
+### L206 — feTurbulence subregion clipping and downstream result
+
+Added `filter_turbulence_subregion_composite_render_test.go`: a public-Render fixture checks a non-origin, non-square primitive subregion against the independent fractalNoise pixel oracle and checks transparent pixels outside it. A second fixture checks that a named turbulence result remains byte-identical after an identity arithmetic feComposite.
+
+Status: committed, not executed; independent browser/reference-renderer comparison pending.
+
+Next L207: test filter-region × primitive-subregion intersection (including partial and empty intersections) and turbulence named-result resolution/fallback behavior.
