@@ -5396,3 +5396,12 @@ Added a conservative backward-bound helper for feOffset, feGaussianBlur, and feM
 This is analysis groundwork only: it is not connected to Mask allocation. Unsupported primitives return `ok=false`, and the destination-sized Filter fallback from L258 remains the correctness baseline until named-result graphs, multi-input dependencies, primitive subregions, and filter-region clipping are modeled.
 
 Status: source and tests committed directly to `main`; Go test execution remains pending. L261 will extend analysis to convolution/displacement and dependency graph traversal.
+
+
+## SVG protocol increment — L261 convolution and displacement bounds
+
+Added conservative input-bound analysis for feConvolveMatrix and feDisplacementMap. Convolution handles kernel order, target point, kernelUnitLength, and affine transforms; fractional sampling gets an additional pixel fringe. Its wrap/duplicate edge modes intentionally return unsupported because they may depend on the full source surface. Displacement separately reports its expanded SourceGraphic input and exact output-sized displacement-map input.
+
+Tests cover kernel geometry, transformed fractional kernel steps, non-local edge modes, signed/fractional displacement, invalid scale, and the second input. This is not connected to Mask allocation; the destination-sized fallback remains in place pending complete filter graph/subregion analysis.
+
+Status: committed to `main`; Go test execution is pending. L262 will analyze feDropShadow and begin reverse dependency traversal for primitive inputs and named results.
