@@ -126,6 +126,35 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 }
 
  
+// svgFilterSpotLightPixelFactor estimates per-pixel spotlight coverage by
+// evaluating the angular falloff at a regular subpixel grid. This smooths the
+// limiting-cone boundary instead of making a single center-sample decision.
+func svgFilterSpotLightPixelFactor(src *image.RGBA, x, y int, surfaceScale float64, light, target svgFilterVector3, focusExponent float64, limitingConeAngle *float64) (float64, error) {
+	if src == nil {
+		return 0, fmt.Errorf("nil SVG spot-light height map")
+	}
+	const samplesPerAxis = 4
+	total := 0.0
+	for sy := 0; sy < samplesPerAxis; sy++ {
+		for sx := 0; sx < samplesPerAxis; sx++ {
+			sampleX := float64(x) + (float64(sx)+0.5)/samplesPerAxis
+			sampleY := float64(y) + (float64(sy)+0.5)/samplesPerAxis
+			surface := svgFilterVector3{
+				x: sampleX,
+				y: sampleY,
+				z: svgFilterAlphaHeightAt(src, sampleX, sampleY, surfaceScale),
+			}
+			factor, err := svgFilterSpotLightFactor(light, target, surface, focusExponent, limitingConeAngle)
+			if err != nil {
+				return 0, err
+			}
+			total += factor
+		}
+	}
+	return total / (samplesPerAxis * samplesPerAxis), nil
+}
+
+ 
 // svgFilterAlphaHeightAt bilinearly samples the alpha height field. Samples
 // beyond the source rectangle contribute transparent black, as required for
 // filter inputs; coordinates are expressed in pixel-edge space.
