@@ -104,3 +104,6 @@ Lighting overlap regression update (2026-12-15): added diffuse and specular cove
 
 
 Lighting snapshot bounds update (2026-12-15): added a direct regression for cloning a non-zero-origin RGBA subimage with inherited parent stride. It checks exact bounds and pixel preservation, alongside existing shared-backing overlap tests. Resource accounting remains open: the current lighting renderer API does not receive the filter pipeline's temporary-surface budget, so a bounded snapshot must be integrated through that existing accounting path rather than adding a separate hard-coded limit. Runtime tests remain pending.
+
+
+Lighting temporary-surface accounting update (2026-12-15): DiffuseLighting and SpecularLighting now reserve their source snapshot from the existing filter `temporarySurfaceBudget`; the snapshot's lifetime is scoped to the primitive and released during normal or error unwinding. Standalone renderer calls retain their defensive snapshot path. Added tests requiring snapshot allocation to fail atomically when only SourceGraphic and output fit. Runtime tests remain pending.
