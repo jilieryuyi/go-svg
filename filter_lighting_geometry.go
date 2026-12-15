@@ -137,6 +137,13 @@ func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64
 	// Pixel centers are at n+0.5. Convert edge-space coordinates to the
 	// integer-index coordinate system used by PixOffset.
 	px, py := x-0.5, y-0.5
+	bounds := src.Bounds()
+	// Avoid converting enormous finite coordinates to int; all four
+	// bilinear taps are transparent once the footprint is beyond this range.
+	if px < float64(bounds.Min.X)-1 || px > float64(bounds.Max.X) ||
+		py < float64(bounds.Min.Y)-1 || py > float64(bounds.Max.Y) {
+		return 0
+	}
 	x0, y0 := int(math.Floor(px)), int(math.Floor(py))
 	fx, fy := px-float64(x0), py-float64(y0)
 	sample := func(ix, iy int) float64 {
