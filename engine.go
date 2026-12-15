@@ -424,6 +424,7 @@ type svgStyle struct {
 	contextStrokeRef string
 	currentColor color.Color
 	visibility string
+	colorInterpolationFilters string
 	stroke color.Color
 	strokeWidth float64
 	opacity float64
@@ -1589,6 +1590,16 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v, ok := property("stroke-dasharray"); ok { s.dashArray = parseDashArray(v) }
 	if v, ok := property("stroke-dashoffset"); ok { s.dashOffset = number(v, 0) }
 	if v, ok := property("visibility"); ok { s.visibility = v }
+	if v, ok := property("color-interpolation-filters"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial":
+			s.colorInterpolationFilters = "linearRGB"
+		case "inherit", "unset":
+			s.colorInterpolationFilters = parent.colorInterpolationFilters
+		default:
+			s.colorInterpolationFilters = strings.TrimSpace(v)
+		}
+	}
 	return s
 }
 func nodeProperty(n *svgNode,key string) string {
