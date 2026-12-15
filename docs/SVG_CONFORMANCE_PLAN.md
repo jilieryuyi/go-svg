@@ -2686,3 +2686,24 @@ Important scope limitation: CSS `revert` and `revert-layer` require cascade-orig
 Status: production fix, two public-`Render` test functions (with both primitive subcases), and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparison remain unexecuted.
 
 Next L217: audit and implement the remaining CSS-wide color keywords with source-aware cascade behavior where possible; inspect CSS Color 4 forms supported by `parseColor` (modern `rgb()`, `hsl()`, `hwb()`, Lab/LCH and color spaces) and compare flood/lighting parser coverage. Then inspect `image-rendering` and `transform` only against properties that the Filter Effects and SVG specifications actually define for filter primitives.
+
+### L217 — CSS Color 4 color() parsing and filter property applicability audit (2026-12-16)
+
+Normative review: [CSS Color Module Level 4](https://www.w3.org/TR/css-color-4/) defines `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, and `color()` as color-function forms. The current renderer's color parser supports legacy/modern RGB and HSL forms, HWB, and a subset of `color()` spaces (sRGB, linear sRGB, Display-P3, A98 RGB, Rec.2020). It does not yet implement Lab/LCH/OKLab/OKLCH, XYZ, ProPhoto RGB, or all color spaces defined by the specification. CSS Color 4 also defines system colors; those are not currently resolved against a system color scheme.
+
+Audit finding and production fix:
+
+- The `parseColor` implementation in `engine.go` tokenized `color()` as a color-space name plus three channels (four fields), but an earlier generic three-field guard rejected it before reaching its dedicated branch. This made every `color()` declaration invalid despite the subsequent conversion code already being present.
+- Corrected the field-count guard so `color()` requires exactly four tokens while the other color functions retain their three-component requirement.
+- Existing `TestParseCSSColorFunctionSRGB` already covers sRGB, linear sRGB, Display-P3, A98 RGB, and Rec.2020 conversions. Added public-render regression coverage for `color(srgb 1 0 0)` on `feFlood`, `feDiffuseLighting`, and `feSpecularLighting`.
+
+Applicability audit:
+
+- `image-rendering` is an image/vector resampling quality hint, not a filter-primitive parameter. The Filter Effects primitive definitions expose their own sampling/geometry controls (for example `kernelUnitLength` on lighting/convolution); no blanket `image-rendering` behavior is assigned to filter primitive elements. Do not wire it into all primitive pixel operators merely because it is a presentation property elsewhere in SVG.
+- `transform` is not a common filter-primitive attribute. Transform belongs to SVG graphics/container coordinate systems; filter primitive `x/y/width/height` and light-source coordinates are evaluated in their applicable user coordinate system. Do not add a primitive-local transform interpretation absent a normative definition. Existing target/group transforms remain a separate geometry pipeline and should be audited against transformed filter regions and light coordinates.
+
+Scope note: this is not a claim of full CSS Color 4 support. Lab-family functions, additional `color()` spaces, system colors, stylesheet cascade, `revert`, and `revert-layer` remain open items.
+
+Status: parser fix, flood/lighting public-render regression tests, and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparison have not been run in this environment.
+
+Next L218: implement the next CSS Color 4 family using explicit conversion tests (start with Lab/LCH and OKLab/OKLCH, including alpha and hue edge cases); then extend `color()` to the remaining defined color spaces with reference vectors. Keep color conversion centralized in `parseColor` so fill/stroke, flood, lighting, and paint fallbacks share identical parsing semantics.
