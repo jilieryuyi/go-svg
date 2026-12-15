@@ -130,15 +130,18 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		t.Fatalf("warm nested viewport Pattern scope: %v", err)
 	}
 	ids["nested-target"].attrs["filter"] = filterValue
-	warmPainted := false
-	for i := 3; i < len(warm.Pix); i += 4 {
-		if warm.Pix[i] != 0 {
-			warmPainted = true
-			break
+	warmPainted, warmRed, warmBlue := false, false, false
+	for i := 0; i < len(warm.Pix); i += 4 {
+		if warm.Pix[i+3] == 0 {
+			continue
 		}
+		warmPainted = true
+		warmRed = warmRed || warm.Pix[i] > warm.Pix[i+2]
+		warmBlue = warmBlue || warm.Pix[i+2] > warm.Pix[i]
 	}
-	if !warmPainted {
-		t.Fatal("nested viewport Pattern warm-up produced no visible pixels")
+	if !warmPainted || !warmRed || !warmBlue {
+		t.Fatalf("nested viewport Pattern warm-up did not paint both child definitions: painted=%t red=%t blue=%t",
+			warmPainted, warmRed, warmBlue)
 	}
 	if budget.patternContexts != cache || len(cache.entries) != 1 ||
 		len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
