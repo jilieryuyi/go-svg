@@ -84,6 +84,15 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 	return first
 }
 
+func allocateFilterPrimitiveAuxiliarySurface(budget *temporarySurfaceBudget, bounds image.Rectangle, releases *[]func()) (*image.RGBA, func(), error) {
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		return nil, nil, err
+	}
+	*releases = append(*releases, release)
+	return surface, release, nil
+}
+
 func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
 	for i := len(releases) - 1; i >= 0; i-- {
 		releases[i]()
@@ -471,9 +480,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			var auxiliaryReleases []func()
 			defer func() { releaseFilterPrimitiveAuxiliarySurfaces(auxiliaryReleases) }()
 			allocateAuxiliarySurface := func() (*image.RGBA, func(), error) {
-				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
-				if allocErr == nil { auxiliaryReleases = append(auxiliaryReleases, releaseSurface) }
-				return surface, releaseSurface, allocErr
+				return allocateFilterPrimitiveAuxiliarySurface(budget, dst.Bounds(), &auxiliaryReleases)
 			}
 			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
 				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
