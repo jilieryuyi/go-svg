@@ -1838,3 +1838,12 @@ Next: L124 will exercise `feDisplacementMap`'s two input regions and verify that
 Added `filter_displacement_map_input_union_subregion_test.go`. The tests directly exercise the default-subregion resolver with two disjoint named input rectangles, then with an explicitly empty first named input. They require the non-empty input bounds to be retained and the union to include both inputs. This isolates the geometry rule from displacement pixel sampling; a public-render displacement fixture remains a follow-up.
 
 Next: L125 will cover mixed empty/non-empty inputs across `feBlend`, `feComposite`, and `feMerge`, with public-render checks where observable pixels distinguish region propagation from transparent sampling.
+
+
+### L125 — mixed empty/non-empty multi-input region coverage (2026-12-16)
+
+Added `filter_multi_input_empty_peer_subregion_test.go`. A table-driven resolver test covers `feBlend`, `feComposite`, `feDisplacementMap`, and `feMerge` with one explicitly empty named input and one non-empty named input. Each must retain the non-empty peer's bounds. A separate case confirms unresolved result names still fall back to `CURRENT`, preserving the distinction established in L123.
+
+### L126 — displacement-map end-to-end sampling
+
+Next, add a public `Render` fixture for `feDisplacementMap` with named source and map inputs, checking deterministic pixel output for zero displacement and a non-zero displacement case. Ensure expected coordinates account for channel normalization and sampling outside the source surface; do not infer region coverage from transparent pixels alone.
