@@ -598,6 +598,37 @@ func TestEmbeddedImageDecodeRejectsEmbeddedSVGExplicitly(t *testing.T) {
 	}
 }
 
+
+func TestSVGIntrinsicAspectRatio(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		attrs map[string]string
+		want float64
+		ok bool
+	}{
+		{name: "absolute dimensions take precedence", attrs: map[string]string{"width":"10cm", "height":"36pt", "viewBox":"0 0 100 100"}, want: (10*96/2.54)/(36*96/72), ok:true},
+		{name: "viewBox supplies ratio when dimensions are percentages", attrs: map[string]string{"width":"100%", "height":"50%", "viewBox":"0 0 200 100"}, want:2, ok:true},
+		{name: "viewBox supplies ratio when one dimension is missing", attrs: map[string]string{"width":"320", "viewBox":"0 0 4 3"}, want:4.0/3.0, ok:true},
+		{name: "viewBox supplies ratio when dimension is auto", attrs: map[string]string{"width":"auto", "height":"80", "viewBox":"0 0 3 2"}, want:1.5, ok:true},
+		{name: "no intrinsic ratio without dimensions or viewBox", attrs: map[string]string{"width":"100%", "height":"50%"}, ok:false},
+		{name: "zero viewBox extent has no ratio", attrs: map[string]string{"viewBox":"0 0 0 10"}, ok:false},
+		{name: "negative viewBox extent has no ratio", attrs: map[string]string{"viewBox":"0 0 10 -1"}, ok:false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name:"svg", attrs:tt.attrs}
+			got, ok := svgIntrinsicAspectRatio(root)
+			if ok != tt.ok { t.Fatalf("svgIntrinsicAspectRatio ok = %v, want %v (ratio %v)", ok, tt.ok, got) }
+			if tt.ok && math.Abs(got-tt.want) > 1e-12 { t.Fatalf("intrinsic aspect ratio = %.15g, want %.15g", got, tt.want) }
+		})
+	}
+}
+
+func TestSVGIntrinsicAspectRatioRejectsNilRoot(t *testing.T) {
+	if ratio, ok := svgIntrinsicAspectRatio(nil); ok || ratio != 0 {
+		t.Fatalf("svgIntrinsicAspectRatio(nil) = (%v, %v), want (0, false)", ratio, ok)
+	}
+}
+
 func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
 	uri := strings.Replace(embeddedPNG(t), "data:image/png;", "data:image/png;name=sample.png;", 1)
 	budget := &temporarySurfaceBudget{}
