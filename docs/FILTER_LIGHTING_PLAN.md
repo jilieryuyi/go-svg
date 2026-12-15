@@ -156,3 +156,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added shared finite-value validation for transformed point/spot light positions and primitive coefficients. Diffuse constants must be finite and non-negative; specular constants must be finite and non-negative; specular exponents must be finite and within the SVG range [1, 128].
 - Both renderers reject invalid direct-call parameters before touching destination pixels, rather than relying solely on XML parsing to have sanitized them.
 - Added sentinel-buffer regressions for NaN diffuse/specular constants and NaN/Inf point-light coordinates and coefficients. Runtime Go tests and reference-renderer validation remain pending.
+
+
+### L5 aliased source/output safety (2026-12-15)
+
+- Both diffuse and specular lighting renderers now snapshot the source RGBA surface before writing output. This preserves the original alpha height field when callers pass the same image as source and destination, or use overlapping subimages backed by shared pixels.
+- Added in-place point-light regressions for both primitives. Each compares aliased rendering byte-for-byte against rendering from an independent source snapshot.
+- The snapshot currently uses a straightforward row copy for correctness. Allocation/resource-limit policy and runtime Go test execution remain open; this change does not close L5.
