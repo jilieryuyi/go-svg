@@ -3407,3 +3407,6 @@ Added `pattern_marker_context_transform_render_test.go`. The two tests compare c
 
 
 L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern comparisons for marker context-fill and context-stroke, and changed the shared fixture host to a non-degenerate closed rectangle so object-bounding-box evaluation has a real geometry extent. Multiple distinct host instances, Go execution/vet, and independent renderer comparison remain outstanding; L144 stays OPEN.
+
+
+L144 multi-instance follow-up (2026-12-15): added paired context-fill/context-stroke tests with two differently sized host rectangles sharing one href-derived objectBoundingBox Pattern. Complete output buffers are compared with the explicit-definition equivalent. These are equivalence regressions, not independent normative pixel oracles; add direct expected-pixel assertions and perform Go/renderer validation before closing L144.
