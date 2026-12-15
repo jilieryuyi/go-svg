@@ -5059,3 +5059,12 @@ Added `use_nested_svg_current_color_render_test.go`. It compares public-Render o
 Status: committed to `main`; Go execution and independent renderer comparison remain pending.
 
 Next L226: test currentColor and computed `color` through gradient/pattern href template inheritance with paint hosts using different colors, establishing definition-tree versus paint-host resolution and stable multi-host behavior.
+
+
+## SVG protocol increment — currentColor in gradient/pattern href templates (L226, 2026-12-16)
+
+Added `paint_server_current_color_href_hosts_render_test.go` to pin the distinct template rules: inherited gradient stops retain the source definition tree's computed currentColor, while inherited pattern content uses the referencing pattern's computed color. Both are checked against explicit-color public-Render baselines across multiple paint hosts with different colors.
+
+Status: tests and documentation committed to `main`; Go execution and independent renderer comparison remain pending.
+
+Next L227: audit CSS-wide keywords, declaration precedence, and `!important` for gradient stop and pattern content color properties after the currentColor implementation change; protect stop-opacity and existing cascade behavior.
