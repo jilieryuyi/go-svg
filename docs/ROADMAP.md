@@ -4224,3 +4224,7 @@ Expanded regression coverage for offset primitive subregions, viewport clipping 
 ### L106 progress — objectBoundingBox feImage percentages (2026-12-16)
 
 Added an end-to-end regression test for embedded SVG `feImage` using percentage primitive bounds in objectBoundingBox units. It checks the subregion's expected colored pixels and transparent exterior. No production code changed; test execution is pending.
+
+### L107 progress — negative feImage subregions (2026-12-16)
+
+Added `svgFilterPrimitiveRegion` regression cases for negative integer offsets, negative fractional edges, filter-region intersection, and negative viewport coordinates. This increment adds tests only; no implementation behavior is claimed to have changed. Execution is pending.
