@@ -418,3 +418,12 @@ Next implementation/verification slice:
 - Geometry tests check azimuth periodicity and the expected vertical direction at both elevation endpoints.
 - These are source-level tests only. Execute them with the complete Lighting suite before treating angle semantics as accepted.
 - Next: close the combined SourceGraphic/SourceAlpha/named-result × sRGB/linearRGB × diffuse/specular × distant/point/spot test matrix without duplicating existing cases.
+
+
+### Lighting color-space matrix — protocol inventory L63 (2026-12-15)
+
+- `filter_lighting_render_test.go`: DiffuseLighting now checks sRGB versus linearRGB output for DistantLight, PointLight, and SpotLight.
+- `filter_lighting_specular_test.go`: SpecularLighting checks the same light-source/color-space cross-product, visible output, and premultiplied channel bounds.
+- Existing L52–L56 tests cover alpha-derived height semantics and SourceGraphic/SourceAlpha/named identity-alpha inputs. L63 is intentionally a renderer-level color-space matrix, not a claim that every input combination is already tested end-to-end.
+- Status: **Implemented — unverified**. Execute the focused tests and compare with a pinned independent renderer.
+- Next: end-to-end named-result and SourceAlpha cases for PointLight/DistantLight across sRGB and linearRGB; then capture versioned renderer evidence and close remaining matrix gaps.
