@@ -1805,3 +1805,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The nested target opens a new backdrop scope. A first sibling Filter publishes a blue contribution through `feMerge`; the following sibling tiles `BackgroundAlpha` and uses that named tile result as the alpha mask for its green SourceGraphic.
 - A paired render omits the publisher. The captured pixel must gain both alpha and green contribution when the publisher is present, covering the alpha-only feTile path against the refreshed nested backdrop.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Nested SVG Mask dual background-input isolation (2026-12-15)
+
+- Added `background_nested_svg_mask_dual_background_inputs_isolation_test.go` with `TestNestedSVGMaskFilterConsumesBothBackgroundInputsWithoutPublishingMaskSurface`.
+- The nested SVG Mask content Filter consumes `BackgroundImage` and then `BackgroundAlpha` in a two-stage `feComposite` graph while rendering into the Mask's offscreen surface.
+- A paired render without the Mask-content Filter must differ inside the nested viewport, while pixels outside that viewport remain identical. A following ancestor Filter also reads `BackgroundAlpha`, checking that Mask intermediates do not leak into the ancestor backdrop.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
