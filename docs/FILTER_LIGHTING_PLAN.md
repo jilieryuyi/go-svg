@@ -480,3 +480,11 @@ Next implementation/verification slice:
 - Checks visible pixels within the conservative rasterized intersection and transparency outside it.
 - Status: **Implemented — unverified**; execution and independent renderer validation remain pending.
 - Next: audit duplicate, missing, and forward named-result behavior, then cover result reuse after intervening filter primitives.
+
+
+### Lighting named-result redefinition — protocol inventory L70 (2026-12-15)
+
+- Added an end-to-end result-name reuse case for both Lighting primitives.
+- A named height field is redefined after an intervening primitive; the Lighting output must follow the latest definition's spatial region.
+- Status: **Implemented — unverified**; no test execution or independent renderer result is claimed.
+- Next: audit forward and unresolved input references against normative semantics and a pinned independent renderer.
