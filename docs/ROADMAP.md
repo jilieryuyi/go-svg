@@ -2316,3 +2316,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_feimage_static_pattern_definition_lifecycle_test.go` to exercise a static pre-rasterized Pattern used by an internal-fragment feImage target with a nested Filter.
 - The nested Filter is forced to fail, then repaired and retried with the same Pattern map. Assertions cover static tile ownership and pixel reservations across failure/retry, recursion-stack unwind, contextual-cache close isolation, and final definition release.
 - Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Phase C — static Pattern tile immutability across nested feImage retry (2026-12-15)
+
+- Strengthened `background_feimage_static_pattern_definition_lifecycle_test.go` to snapshot the pre-rasterized tile's pixel buffer, bounds, and stride before nested `feImage` evaluation.
+- Both the forced nested Filter failure and the repaired retry must preserve the exact static tile allocation and its pixel contents; the existing assertions continue to verify independent budget ownership and final release.
+- This distinguishes resource lifetime from content integrity: retaining the same tile pointer and reservation is insufficient if nested rendering mutates shared static paint data. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
