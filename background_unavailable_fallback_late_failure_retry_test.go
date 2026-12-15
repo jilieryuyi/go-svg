@@ -39,9 +39,10 @@ func TestUnavailableBackdropFallbackReleasedAfterLateFilterFailure(t *testing.T)
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
 	before := append([]byte(nil), dst.Pix...)
-	// SourceGraphic, the first primitive output, and the shared transparent
-	// fallback each require four pixels. The later unresolved input then fails.
-	baseline := maxTemporarySurfacePixels - 12
+	// SourceGraphic, both primitive outputs, and the shared transparent
+	// fallback require sixteen pixels on retry. The first attempt fails before
+	// allocating its second primitive output.
+	baseline := maxTemporarySurfacePixels - 16
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	ids := map[string]*svgNode{"f": filter}
 
