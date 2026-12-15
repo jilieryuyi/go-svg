@@ -6,12 +6,13 @@ func TestSVGCompositeOmittedInputsAcrossPorterDuffOperators(t *testing.T) {
 	tests := []struct {
 		operator string
 		inside   bool
+		outside  bool
 	}{
-		{operator: "over", inside: true},
-		{operator: "in", inside: true},
-		{operator: "out", inside: false},
-		{operator: "atop", inside: true},
-		{operator: "xor", inside: false},
+		{operator: "over", inside: true, outside: true},
+		{operator: "in", inside: true, outside: false},
+		{operator: "out", inside: false, outside: true},
+		{operator: "atop", inside: true, outside: false},
+		{operator: "xor", inside: false, outside: true},
 	}
 
 	for _, tc := range tests {
@@ -31,7 +32,7 @@ func TestSVGCompositeOmittedInputsAcrossPorterDuffOperators(t *testing.T) {
 				for x := 0; x < 4; x++ {
 					got := img.RGBAAt(x, y)
 					inside := y == 1 && x >= 1 && x < 3
-					wantVisible := inside == tc.inside
+					wantVisible := (inside && tc.inside) || (!inside && tc.outside)
 					if wantVisible {
 						if got.A < 240 {
 							t.Errorf("pixel (%d,%d) = %#v, want visible output", x, y, got)
