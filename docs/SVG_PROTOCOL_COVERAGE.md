@@ -435,3 +435,18 @@ Next:
 - Expand arithmetic coverage across k1–k4, negative values, and channel clamping.
 - Cover alpha-zero inputs and named-result chaining.
 - Resume the remaining feBlend end-to-end alpha/color-space matrix after this initial feComposite audit slice.
+
+
+## L61 — feComposite arithmetic coefficient matrix (2026-12-15)
+
+Added `filter_composite_arithmetic_matrix_test.go`. The matrix isolates each coefficient (`k1` product, `k2` source, `k3` backdrop, `k4` constant), combines all four coefficients including a negative coefficient, and checks lower/upper result clamping. Inputs use partially transparent premultiplied RGBA samples so alpha is tested by the same component-wise formula.
+
+Normative basis: Filter Effects Module Level 1 §9.8 defines `result = k1*i1*i2 + k2*i1 + k3*i2 + k4`, with each channel result clamped to [0,1], and defines the initial value of each coefficient as 0. See https://www.w3.org/TR/filter-effects-1/#feCompositeElement.
+
+Status: **Implemented — unverified**. The new matrix has not been run with Go tests or compared against an independent browser renderer.
+
+Next:
+- Add SVG-level tests for omitted/default `operator="over"`, explicit operators, and invalid operator rejection.
+- Verify omitted arithmetic coefficients behave as zero, and reject malformed/non-finite coefficient values.
+- Test Porter-Duff output extents with disjoint inputs and arithmetic behavior with transparent inputs.
+- Continue feComposite named-result chaining and primitive-region coverage.
