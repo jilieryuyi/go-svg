@@ -2693,3 +2693,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added scale-before-subtract direction calculation for PointLight and Spotlight, preserving valid directions for large finite coordinates whose direct subtraction would overflow.
 - Added extreme-coordinate regressions for both light types. Runtime test execution remains pending.
+
+
+### Affine lighting-source coordinate coverage (2026-12-15)
+
+- Added pixel-equivalence tests for PointLight and SpotLight under combined non-uniform scale, shear, and translation, covering both diffuse and specular renderers.
+- The reference render uses equivalent device-space light and spotlight target coordinates. Runtime verification remains pending.
