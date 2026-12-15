@@ -2176,3 +2176,12 @@ Open issue from source audit: transformed region corners are reduced to an axis-
 Added `mask_region_user_space_rotation_quadrilateral_render_test.go` and corrected `engine.go`: transformed mask-region inclusion now uses the inverse composed region matrix at pixel centers instead of treating the axis-aligned transformed-corner bounds as the actual region. The AABB is retained only for early rejection. This prevents coverage from leaking into corners outside a rotated/skewed region.
 
 Evidence status: production change and public-render regression committed. Test execution and independent SVG renderer parity are pending; fractional-edge antialiasing remains open.
+
+
+
+
+### Fractional userSpaceOnUse mask-region edge coverage (L250, 2026-12-16)
+
+Added `mask_region_user_space_fractional_edge_coverage_render_test.go`. Pixel checks cover fully included/excluded locations and fractional boundary pixels at approximately 3/4 alpha. Updated `engine.go` to use a 4×4 subpixel grid, inverse-transforming sample points into the normalized mask region and multiplying mask alpha by estimated pixel coverage.
+
+Scope limitation: fixed-grid supersampling is approximate; analytical coverage, reference-renderer parity, nested transforms, and performance measurement remain outstanding. Tests are committed but not executed.
