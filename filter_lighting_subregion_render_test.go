@@ -243,3 +243,84 @@ func TestSVGFilterLightingObjectBoundingBoxPrimitiveRegionUnderTargetTransforms(
 		}
 	}
 }
+
+
+func TestSVGFilterLightingOmittedPrimitiveRegionInheritsNamedInputUnderTransform(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+					<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height"/>
+					<PRIMITIVE in="height" ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with omitted region inheriting named input: %v", primitiveTag, err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 6 && x < 10 && y >= 5 && y < 9
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside inherited named-input region (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside inherited named-input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingOmittedPrimitiveRegionInheritsCurrentInputUnderTransform(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+					<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5"/>
+					<PRIMITIVE ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with omitted region inheriting current input: %v", primitiveTag, err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 6 && x < 10 && y >= 5 && y < 9
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside inherited current-input region (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside inherited current-input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
