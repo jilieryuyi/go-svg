@@ -382,3 +382,15 @@ Next:
 - Add end-to-end SVG render coverage for no-composite with named-result chaining and disjoint/overlapping input regions.
 - Verify keyword parsing behavior for case and surrounding whitespace against the normative attribute grammar.
 - Then close the remaining feBlend contract gaps and continue the primitive-by-primitive Filter Effects audit.
+
+
+## L57 — feBlend no-composite named-result chaining (2026-12-15)
+
+Added `filter_blend_no_composite_chain_render_test.go`. The end-to-end SVG fixture names the output of one no-composite blend and consumes it in a second blend. It checks source-only and overlapping pixels, retained source alpha through the chain, and that backdrop-only/out-of-region pixels do not expand the final result.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
+
+Next:
+- Add explicit end-to-end cases for disjoint and partially overlapping primitive input regions, including zero-alpha source pixels.
+- Confirm parsing behavior for `no-composite` keyword casing and whitespace against the normative grammar; do not assume trimming/case folding without spec support.
+- Once the feBlend contract is sufficiently closed, move to feComposite and continue the Filter Effects primitive audit.
