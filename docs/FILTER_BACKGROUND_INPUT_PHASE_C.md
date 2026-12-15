@@ -1147,3 +1147,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added explicit input-slot coverage for `feDisplacementMap`: its primary `in` and displacement-map `in2` are both consumed inputs, and a BackgroundAlpha value in `in2` must be detected as a descendant backdrop consumer.
 - This guards the shared input-slot contract used by filter validation/execution and backdrop snapshot discovery. It does not claim end-to-end displacement rendering correctness.
 - Runtime execution remains pending in a complete Go 1.23 checkout; Phase C remains OPEN.
+
+
+### C4 end-to-end BackgroundAlpha displacement input (2026-12-15)
+
+- Added an SVG render regression that feeds `BackgroundAlpha` into `feDisplacementMap in2` and selects the alpha channel with `xChannelSelector="A"`.
+- The output is compared against a `SourceAlpha` control render. The fixture paints spatially varying backdrop alpha (half-transparent and opaque regions), so the two map inputs should drive different displacement vectors and produce different output pixels.
+- This exercises input resolution through the real Filter graph, not just the shared input-slot scanner. Runtime execution remains pending under Go 1.23; Phase C remains OPEN.

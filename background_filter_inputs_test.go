@@ -575,3 +575,44 @@ func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) 
 		t.Fatalf("snapshot reservation after source mutation = %d, want %d", got, want)
 	}
 }
+
+
+func TestFilterDisplacementMapConsumesBackgroundAlphaAsAlphaChannel(t *testing.T) {
+	render := func(t *testing.T, mapInput string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs>
+				<filter id="backdrop-displacement">
+					<feDisplacementMap in="SourceGraphic" in2="` + mapInput + `"
+						scale="2" xChannelSelector="A" yChannelSelector="G"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red" opacity="0.5"/>
+				<rect x="2" y="0" width="2" height="3" fill="red"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with %s: %v", mapInput, err)
+		}
+		return dst
+	}
+
+	backgroundAlpha := render(t, "BackgroundAlpha")
+	sourceAlpha := render(t, "SourceAlpha")
+	if bytes.Equal(backgroundAlpha.Pix, sourceAlpha.Pix) {
+		t.Fatal("BackgroundAlpha displacement map produced the same pixels as SourceAlpha control; backdrop alpha did not affect displacement")
+	}
+	changed := 0
+	for i := 0; i < len(backgroundAlpha.Pix); i += 4 {
+		if !bytes.Equal(backgroundAlpha.Pix[i:i+4], sourceAlpha.Pix[i:i+4]) {
+			changed++
+		}
+	}
+	if changed == 0 {
+		t.Fatal("no output pixel changed when displacement map input switched to BackgroundAlpha")
+	}
+}
