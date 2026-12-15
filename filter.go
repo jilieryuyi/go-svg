@@ -251,7 +251,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "lighter" && operator != "arithmetic" {
 				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
 			}
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feComposite requires in2") }
 			if operator == "arithmetic" {
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
 					value, err := parseCompositeCoefficient(primitive.attrs[key])
@@ -900,7 +899,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
+			in2 := current
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
+				in2, err = lookup(p.attrs["in2"])
+				if err != nil { return err }
+			}
 			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
@@ -1120,7 +1123,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	if twoInput {
 		addInput(primitive.attrs["in2"])
 		// An omitted in defaults to the current previous-primitive result.
-		if strings.TrimSpace(primitive.attrs["in"]) == "" && strings.TrimSpace(primitive.attrs["in2"]) != "" {
+		if strings.TrimSpace(primitive.attrs["in"]) == "" || strings.TrimSpace(primitive.attrs["in2"]) == "" {
 			inputs = append(inputs, "CURRENT")
 		}
 	}
