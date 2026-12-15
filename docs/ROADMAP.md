@@ -1401,3 +1401,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added regression coverage for the published 10,000th-value vector (1043618065), zero/negative/extreme seed normalization, deterministic seed behavior, and the duplicated permutation-table tail.
 - This is an incremental conformance foundation, not full feTurbulence conformance. The renderer still uses its simplified hash-gradient noise function and initializes channels from separate derived seeds; SVG's normalized per-channel gradient tables, one continuous random stream, exact lattice selector, and noise interpolation remain follow-up work.
 - Source and tests were committed directly to main. Local Go test execution and independent SVG reference-renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feTurbulence normalized gradient tables and continuous channel RNG (2026-12-15)
+
+- Replaced the interim per-channel derived-seed permutation tables with one SVG-style initialization table. A single Park–Miller stream now generates all four channel gradient tables in R, G, B, A order, followed by one shared lattice-selector shuffle.
+- Gradient vectors are generated from two successive random values, reject the zero vector and vectors outside the unit circle, then normalize accepted vectors to unit length. This follows the Filter Effects reference initialization sequence.
+- Added the 514-entry lookup storage and mirrored extension required by the two-dimensional lattice selector, and switched the noise lookup from hash-derived axis gradients to channel-specific normalized gradient dot products.
+- Added deterministic table, seed separation, unit-vector, nonzero-vector, lattice-range, and mirrored-table regression coverage.
+- Remaining conformance work includes exact stitch wrap-boundary handling, Perlin coordinate offset/selector semantics, and cross-checking pixel output against independent SVG implementations. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
