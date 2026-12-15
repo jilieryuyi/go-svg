@@ -236,3 +236,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The caller Filter resolves `BackgroundAlpha` before rendering a nested SVG through `feImage`. The nested SVG creates its own `enable-background:new` scope and renders Mask content whose Filter reads both `BackgroundAlpha` and `BackgroundImage`; the caller then reads `BackgroundImage`.
 - The baseline comparison requires caller output alpha to remain unchanged while the nested Mask Filter changes the nested feImage result. This adds an integration case across feImage, nested SVG, Mask, and dual Background inputs.
 - Committed directly to `main` as `fb034b5425477d8b72338310639566c308ab36d2`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Nested feImage inside Mask-content Filter preserves caller Background pair
+
+- Added `background_nested_feimage_inside_mask_filter_preserves_caller_pair_test.go` with `TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned`.
+- The caller Filter pins `BackgroundAlpha`, renders an outer nested SVG through `feImage`, and that SVG's Mask-content Filter performs another `feImage` reference. The referenced target optionally runs a Filter reading both `BackgroundAlpha` and `BackgroundImage`; afterward the caller resolves `BackgroundImage`.
+- The regression compares nested dual-backdrop reads against a baseline: caller output alpha must remain unchanged, while the nested target Filter must affect the inner Mask-content feImage result. This extends coverage from Mask-content dual-input Filters to feImage recursion originating inside Mask content.
+- Committed directly to `main` as `7a29fd93e0479c74481e748c9e91a431b09b5cd2`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
