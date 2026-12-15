@@ -1992,3 +1992,7 @@ Added an integration test for embedded SVG `feImage` with `primitiveUnits="objec
 ### feImage userSpaceOnUse negative-coordinate coverage (2026-12-16)
 
 Added two primitive-region unit tests for negative `x/y`, fractional `x/y/width/height`, outward integer-bound conversion, and filter-region clipping. One case retains negative coordinates inside a negative-origin viewport; another clips the negative edge at the filter region boundary. This does not establish full `feImage` coordinate conformance. Tests are pending execution.
+
+### feImage percentage precision coverage
+
+Added a unit case for fractional percentage primitive bounds on a 101×83 viewport, covering separate horizontal/vertical percentage bases and outward rounding of the transformed region. This supplements integer-percentage cases; it does not cover every transform/unit combination. Execution is pending.
