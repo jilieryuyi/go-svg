@@ -565,3 +565,17 @@ Next:
 - Audit `operator` invalid values and `k1`–`k4` parsing/ignored-value behavior against Filter Effects Level 1.
 - Verify the SVG 2 `lighter` extension's exact normative status and maintain a clearly documented compatibility policy.
 - Run focused filter tests and the full Go suite in a provisioned environment; compare default, Porter-Duff, and arithmetic fixtures with an independent renderer before accepting feComposite.
+
+
+## L70 — feComposite omitted input defaults in SVG rendering (2026-12-15)
+
+Added `filter_composite_default_inputs_render_test.go`. The fixture supplies a red SourceGraphic and a named blue result from the preceding `feFlood`, then invokes `feComposite operator="in"` with both `in` and `in2` omitted. The expected output is the intersection of SourceGraphic and the previous primitive result: only the blue flood's bounded region remains visible. Pixels outside that intersection must be transparent.
+
+This adds pixel-level coverage for the default `in` = SourceGraphic and `in2` = previous primitive result behavior, complementing the explicit-input and named-result cases.
+
+Status: **Implemented — unverified**. The test is committed on `main`; local Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add a first-primitive case where omitted `in2` also defaults to SourceGraphic because no previous primitive result exists.
+- Add omitted-input cases for other Porter-Duff operators and check default primitive subregion calculations.
+- Complete the operator/coefficient normative audit, then run focused and full Go suites and independent renderer comparisons before marking feComposite accepted.
