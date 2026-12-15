@@ -876,3 +876,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 - Follow-up: the descendant scan also excludes uninstantiated SVG resource subtrees (symbol, filters, gradients, patterns, masks, clip paths, and markers). Local use references still traverse their referenced symbol/resource content. Added paired regressions for unused symbols and symbols instantiated through use.
+
+
+- Additional detection coverage: added table-driven regression cases for BackgroundImage in a primitive `in`, BackgroundAlpha in `in2`, BackgroundImage in `feMergeNode in`, whitespace-trimmed inputs, and ordinary named intermediate results that must not trigger backdrop snapshots.
