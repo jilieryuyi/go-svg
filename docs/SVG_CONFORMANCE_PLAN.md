@@ -1868,3 +1868,10 @@ Next: extend the matrix to G/B channel selection, partially transparent map pixe
 W3C Filter Effects Level 1 specifies that `color-interpolation-filters` applies to the `in2` displacement-map input; the displaced `in` source image remains in its current color space. Corrected the `feDisplacementMap` execution path to convert only the map surface to linearRGB when requested, leaving the source surface and output samples untouched. Added `filter_displacement_map_source_color_space_render_test.go`, which checks an sRGB black/white midpoint remains near 128 under `color-interpolation-filters="linearRGB"` (rather than being incorrectly interpolated in linear light and converted back near 188).
 
 Go execution and independent-renderer comparison remain pending. Next: L128 covers all channel selectors, partially transparent map pixels, and public-render sampling behavior.
+
+
+### L128 — channel-selector and partial-alpha matrix (2026-12-16)
+
+Added `filter_displacement_map_channel_matrix_test.go` covering R/G/B/A as the selected displacement channel and a partially transparent map pixel whose stored premultiplied red channel must be unpremultiplied before calculating displacement. Fixtures keep source rows identical and choose a neutral orthogonal map channel to isolate the selected axis. Go execution and independent-renderer comparison remain pending.
+
+Next: L129 adds public-`Render` fixtures for non-zero displacement with named source/map results, including a partially transparent map and a channel selector other than R. Then validate displacement sampling with the renderer's full filter primitive subregion and color-space pipeline.
