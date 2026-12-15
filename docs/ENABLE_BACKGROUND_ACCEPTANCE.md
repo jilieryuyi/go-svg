@@ -681,4 +681,5 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_unavailable_inputs_reuse_fallback_budget_test.go` with `TestUnavailableBackgroundInputsReuseOneTransparentSurface`.
 - Two consecutive Filter primitives read `BackgroundImage` and `BackgroundAlpha` in opposite input orders without an active `enable-background="new"` scope. The test leaves room for exactly two 2×2 primitive outputs and one 2×2 transparent-black fallback surface.
 - Successful rendering therefore verifies that all unavailable backdrop lookups in one Filter invocation reuse the same fallback allocation; the pixel assertions preserve the SVG 1.1 transparent-black behavior, and the budget must return to its pre-invocation baseline.
+- The Filter explicitly selects `color-interpolation-filters="sRGB"` so the pixel allowance isolates the three intended surfaces and does not include optional linearRGB conversion work.
 - Source-level regression only. Focused Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
