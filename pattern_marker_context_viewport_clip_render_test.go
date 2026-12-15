@@ -47,7 +47,7 @@ func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
 	if !foundRed {
 		t.Fatal("context-fill Pattern produced no red pixels inside the Marker viewBox")
 	}
-	for _, p := range [][2]int{{7, 3}, {6, 2}, {6, 7}} {
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 0}, {6, 5}} {
 		o := (p[1]*12 + p[0]) * 4
 		if defaultOverflow[o+3] != 0 {
 			t.Fatalf("context-fill Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
@@ -78,5 +78,31 @@ func TestMarkerContextStrokePatternIsClippedToMarkerViewBox(t *testing.T) {
 		if defaultOverflow[o+3] != 0 {
 			t.Fatalf("context-stroke Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
 		}
+	}
+}
+
+func TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox(t *testing.T) {
+	hidden := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	visible := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="visible"`)
+	// Pixel (2,3) lies outside the marker viewport but inside the oversized
+	// child. The Pattern's 2-unit period makes this sample part of its red band.
+	o := (3*12 + 2) * 4
+	if hidden[o+3] != 0 {
+		t.Fatalf("overflow=hidden exterior control at (2,3) alpha=%d, want 0", hidden[o+3])
+	}
+	if visible[o] < 240 || visible[o+1] > 20 || visible[o+2] > 20 || visible[o+3] < 240 {
+		t.Fatalf("overflow=visible exterior sample at (2,3) = RGBA%v, want opaque red", visible[o:o+4])
+	}
+}
+
+func TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox(t *testing.T) {
+	hidden := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	visible := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="visible"`)
+	o := (3*12 + 2) * 4
+	if hidden[o+3] != 0 {
+		t.Fatalf("overflow=hidden exterior control at (2,3) alpha=%d, want 0", hidden[o+3])
+	}
+	if visible[o] < 240 || visible[o+1] > 20 || visible[o+2] > 20 || visible[o+3] < 240 {
+		t.Fatalf("overflow=visible exterior sample at (2,3) = RGBA%v, want opaque red", visible[o:o+4])
 	}
 }
