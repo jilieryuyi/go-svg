@@ -448,8 +448,8 @@ func TestFilterSurfaceColorSpaceConversion(t *testing.T) {
 		convertFilterSurfaceColorSpace(src, src, false)
 		roundTrip := src.RGBAAt(0, 0)
 		want := color.RGBA{R: 64, G: 32, B: 94, A: 128}
-		if roundTrip.A != want.A || absInt(int(roundTrip.R)-int(want.R)) > 1 ||
-			absInt(int(roundTrip.G)-int(want.G)) > 1 || absInt(int(roundTrip.B)-int(want.B)) > 1 {
+		if roundTrip.A != want.A || math.Abs(float64(int(roundTrip.R)-int(want.R))) > 1 ||
+			math.Abs(float64(int(roundTrip.G)-int(want.G))) > 1 || math.Abs(float64(int(roundTrip.B)-int(want.B))) > 1 {
 			t.Fatalf("sRGB round trip = %#v, want approximately %#v", roundTrip, want)
 		}
 	})
