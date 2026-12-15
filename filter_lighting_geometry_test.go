@@ -663,3 +663,50 @@ func TestSVGFilterDistantLightDirectionIgnoresTranslation(t *testing.T) {
 		t.Fatalf("translation changed distant-light direction: %+v vs %+v", first, second)
 	}
 }
+
+
+func TestSVGFilterDistantLightDirectionIsStableAcrossExtremeAffineScales(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1, d: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			got, err := svgFilterTransformDistantLightDirection(direction, matrix{a: scale, d: scale})
+			if err != nil {
+				t.Fatalf("finite invertible scale %g rejected: %v", scale, err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("direction at scale %g = %+v, want %+v", scale, got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDistantLightDirectionPreservesZAtExtremeXYScale(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		got, err := svgFilterTransformDistantLightDirection(direction, matrix{a: scale, d: scale})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+			t.Fatalf("non-finite transformed direction at scale %g: %+v", scale, got)
+		}
+		if scale < 1 && got.z < 0.99 {
+			t.Fatalf("tiny XY transform should leave Z dominant, got %+v", got)
+		}
+		if scale > 1 && math.Abs(got.z) > 1e-299 {
+			t.Fatalf("huge XY transform should make Z negligible, got %+v", got)
+		}
+	}
+}
