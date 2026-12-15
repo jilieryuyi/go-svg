@@ -2217,3 +2217,14 @@ The current implementation is explicitly finite-surface based; infinite-extent c
 Status: Implemented — unverified; Go execution and browser comparison pending.
 
 Next L175: verify feDisplacementMap samples outside the source surface as transparent and defines behavior when the displacement map is outside its own surface; then cover fractional offsets and low-alpha unpremultiplication.
+
+
+### L175 — feDisplacementMap source and map boundary sampling (2026-12-16)
+
+Added `filter_displacement_map_boundary_test.go`. Cases verify that displaced source coordinates outside the source surface yield transparent output and that pixels outside the displacement-map surface use transparent-black channel values before computing the displacement.
+
+Source audit confirms map bounds checks, zero-initialized missing map channels, and bilinear source sampling that clears output for out-of-range coordinates. No production change was made.
+
+Status: Implemented — unverified; Go execution and independent browser comparison pending.
+
+Next L176: cover fractional displacement interpolation and low-alpha map channel unpremultiplication, followed by combined filter-region/primitive-subregion tests.
