@@ -320,3 +320,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - After the nested Filter fails late, the test now clears the pixels of the original caller Background surface in place while retaining the same context and surface pointers, then retries the same outer Filter graph.
 - The retry must now produce fully transparent output, proving it did not retain the failed invocation's old BackgroundAlpha snapshot. It also verifies the updated caller surface remains unchanged by rendering and all nested scope stacks are restored.
 - Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Pattern cache retry after a real accumulate publication during failed build
+
+- Added `pattern_context_cache_accumulate_failure_retry_test.go` (`TestPatternCacheRefreshesAccumulatedBackdropAfterFailedBuildRetry`).
+- The test first publishes a contextual Pattern tile for a Background generation, then simulates a nested accumulate contribution from inside a subsequent tile builder and injects a later build failure.
+- It verifies that the actual backdrop pixels and generation advance together, stale cache entries and fast-path owners are reclaimed despite the failure, the old immutable tile is unchanged, and a retry keyed to the new generation captures the newly accumulated pixels.
+- Cache close must return all temporary pixel reservations. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
