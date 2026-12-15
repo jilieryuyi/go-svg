@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"image/color"
 	"testing"
 )
@@ -349,6 +350,37 @@ func TestSampleFilterBilinearUsesTransparentPixelsOutsideNonZeroSourceBounds(t *
 	}{
 		{name: "half pixel beyond left edge", x: 4.5, y: 7, want: 128},
 		{name: "quarter pixel at top left corner", x: 4.5, y: 6.5, want: 64},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			sampleFilterBilinear(dst, 0, 0, source, tt.x, tt.y)
+			got := dst.RGBAAt(0, 0)
+			if got.R != tt.want || got.G != 0 || got.B != 0 || got.A != tt.want {
+				t.Fatalf("sample at (%v,%v) = %#v, want premultiplied red with alpha %d", tt.x, tt.y, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearHandlesFarAndNonFiniteCoordinates(t *testing.T) {
+	source := image.NewRGBA(image.Rect(5, 7, 7, 9))
+	source.SetRGBA(6, 8, color.RGBA{R: 255, A: 255})
+
+	tests := []struct {
+		name string
+		x, y float64
+		want uint8
+	}{
+		{name: "half pixel beyond right edge", x: 6.5, y: 8, want: 128},
+		{name: "half pixel beyond bottom edge", x: 6, y: 8.5, want: 128},
+		{name: "quarter contribution beyond bottom right corner", x: 6.5, y: 8.5, want: 64},
+		{name: "fully beyond right edge", x: 7, y: 8, want: 0},
+		{name: "fully beyond bottom edge", x: 6, y: 9, want: 0},
+		{name: "not a number", x: math.NaN(), y: 8, want: 0},
+		{name: "positive infinity", x: math.Inf(1), y: 8, want: 0},
+		{name: "negative infinity", x: 6, y: math.Inf(-1), want: 0},
 	}
 
 	for _, tt := range tests {
