@@ -243,7 +243,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
-				mode != "difference" && mode != "exclusion" {
+				mode != "difference" && mode != "exclusion" &&
+				mode != "hue" && mode != "saturation" && mode != "color" && mode != "luminosity" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
@@ -874,7 +875,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			mode := strings.TrimSpace(p.attrs["mode"])
 			if mode == "" { mode = "normal" }
-			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
+			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
+				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
+				mode != "difference" && mode != "exclusion" && mode != "hue" && mode != "saturation" &&
+				mode != "color" && mode != "luminosity" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -3063,6 +3067,93 @@ func blendSeparableChannel(backdrop, source float64, mode string) float64 {
 	return math.Max(0, math.Min(1, result))
 }
 
+// blendNonSeparableColor implements the hue, saturation, color, and
+// luminosity blend modes using the W3C ClipColor/SetLum/SetSat definitions.
+// All colors are unpremultiplied RGB triples normalized to [0,1].
+func blendNonSeparableColor(backdrop, source [3]float64, mode string) [3]float64 {
+	var result [3]float64
+	switch mode {
+	case "hue":
+		result = setLumBlendColor(setSatBlendColor(source, satBlendColor(backdrop)), lumBlendColor(backdrop))
+	case "saturation":
+		result = setLumBlendColor(setSatBlendColor(backdrop, satBlendColor(source)), lumBlendColor(backdrop))
+	case "color":
+		result = setLumBlendColor(source, lumBlendColor(backdrop))
+	case "luminosity":
+		result = setLumBlendColor(backdrop, lumBlendColor(source))
+	default:
+		return source
+	}
+	for i := range result {
+		result[i] = math.Max(0, math.Min(1, result[i]))
+	}
+	return result
+}
+
+func lumBlendColor(c [3]float64) float64 {
+	return 0.3*c[0] + 0.59*c[1] + 0.11*c[2]
+}
+
+func satBlendColor(c [3]float64) float64 {
+	minimum, maximum := c[0], c[0]
+	for i := 1; i < 3; i++ {
+		minimum = math.Min(minimum, c[i])
+		maximum = math.Max(maximum, c[i])
+	}
+	return maximum - minimum
+}
+
+func clipBlendColor(c [3]float64) [3]float64 {
+	l := lumBlendColor(c)
+	minimum, maximum := c[0], c[0]
+	for i := 1; i < 3; i++ {
+		minimum = math.Min(minimum, c[i])
+		maximum = math.Max(maximum, c[i])
+	}
+	if minimum < 0 && l != minimum {
+		for i := range c {
+			c[i] = l + (c[i]-l)*l/(l-minimum)
+		}
+	}
+	if maximum > 1 && maximum != l {
+		for i := range c {
+			c[i] = l + (c[i]-l)*(1-l)/(maximum-l)
+		}
+	}
+	return c
+}
+
+func setLumBlendColor(c [3]float64, luminosity float64) [3]float64 {
+	delta := luminosity - lumBlendColor(c)
+	for i := range c {
+		c[i] += delta
+	}
+	return clipBlendColor(c)
+}
+
+func setSatBlendColor(c [3]float64, saturation float64) [3]float64 {
+	// Sort channel indices by value while retaining their original positions.
+	indices := [3]int{0, 1, 2}
+	for i := 0; i < 2; i++ {
+		for j := i + 1; j < 3; j++ {
+			if c[indices[i]] > c[indices[j]] {
+				indices[i], indices[j] = indices[j], indices[i]
+			}
+		}
+	}
+	minimum, middle, maximum := indices[0], indices[1], indices[2]
+	var result [3]float64
+	if c[maximum] > c[minimum] {
+		result[middle] = (c[middle]-c[minimum])*saturation/(c[maximum]-c[minimum])
+		result[maximum] = saturation
+	}
+	return result
+}
+
+func isNonSeparableBlendMode(mode string) bool {
+	return mode == "hue" || mode == "saturation" || mode == "color" || mode == "luminosity"
+}
+
 func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 	bounds := dst.Bounds()
 	aBounds, bBounds := a.Bounds(), b.Bounds()
@@ -3086,6 +3177,14 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 					if aa > 0 { cs = as / aa }
 					if ba > 0 { cb = bd / ba }
 					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*blendSeparableChannel(cb, cs, mode)
+				case "hue", "saturation", "color", "luminosity":
+					var sourceColor, backdropColor [3]float64
+					for i := 0; i < 3; i++ {
+						if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
+						if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+					}
+					mixedColor := blendNonSeparableColor(backdropColor, sourceColor, mode)
+					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*mixedColor[ch]
 				default: mixed = as + bd*(1-aa)
 				}
 				dst.Pix[di+ch] = filterByte(mixed*255)
@@ -3147,6 +3246,13 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 						blended = math.Max(cs, cb)
 					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
 						blended = blendSeparableChannel(cb, cs, mode)
+					case "hue", "saturation", "color", "luminosity":
+						var sourceColor, backdropColor [3]float64
+						for i := 0; i < 3; i++ {
+							if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
+							if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+						}
+						blended = blendNonSeparableColor(backdropColor, sourceColor, mode)[ch]
 					default:
 						blended = cs
 					}
