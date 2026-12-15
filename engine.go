@@ -429,16 +429,20 @@ type svgStyle struct {
 	contextFillRef string
 	contextFillBounds floatBounds
 	contextFillTransform matrix
+	contextFillUserTransform matrix
 	contextStroke color.Color
 	contextStrokeRef string
 	contextStrokeBounds floatBounds
 	contextStrokeTransform matrix
+	contextStrokeUserTransform matrix
 	fillPaintContext bool
 	fillPaintBounds floatBounds
 	fillPaintTransform matrix
+	fillPaintUserTransform matrix
 	strokePaintContext bool
 	strokePaintBounds floatBounds
 	strokePaintTransform matrix
+	strokePaintUserTransform matrix
 	currentColor color.Color
 	visibility string
 	colorInterpolationFilters string
@@ -1607,13 +1611,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.fill, s.fillRef = parent.contextFill, parent.contextFillRef
-			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = true, parent.contextFillBounds, parent.contextFillTransform
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform = true, parent.contextFillBounds, parent.contextFillTransform, parent.contextFillUserTransform
 		case strings.EqualFold(v, "context-stroke"):
 			s.fill, s.fillRef = parent.contextStroke, parent.contextStrokeRef
-			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform, parent.contextStrokeUserTransform
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.fill, s.fillRef = parent.fill, parent.fillRef
-			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = parent.fillPaintContext, parent.fillPaintBounds, parent.fillPaintTransform
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform = parent.fillPaintContext, parent.fillPaintBounds, parent.fillPaintTransform, parent.fillPaintUserTransform
 		case strings.EqualFold(v, "initial"):
 			s.fill, s.fillRef = color.Black, ""
 			s.fillPaintContext = false
@@ -1632,13 +1636,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.stroke, s.strokeRef = parent.contextFill, parent.contextFillRef
-			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = true, parent.contextFillBounds, parent.contextFillTransform
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = true, parent.contextFillBounds, parent.contextFillTransform, parent.contextFillUserTransform
 		case strings.EqualFold(v, "context-stroke"):
 			s.stroke, s.strokeRef = parent.contextStroke, parent.contextStrokeRef
-			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = true, parent.contextStrokeBounds, parent.contextStrokeUserTransform
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
-			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform, parent.strokePaintUserTransform
 		case strings.EqualFold(v, "initial"):
 			s.stroke, s.strokeRef = nil, ""
 			s.strokePaintContext = false
@@ -2017,6 +2021,7 @@ func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, pa
 	fillStyle.fillPaintContext=style.strokePaintContext
 	fillStyle.fillPaintBounds=style.strokePaintBounds
 	fillStyle.fillPaintTransform=style.strokePaintTransform
+	fillStyle.fillPaintUserTransform=style.strokePaintUserTransform
 	return resolveSVGPaint(fillStyle,gradients,patterns)
 }
 
@@ -2954,14 +2959,14 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// The computed paint may itself be context-fill/context-stroke
 				// inherited from an enclosing use. Preserve that originating
 				// paint-server frame instead of rebasing it to this nested use.
-				useContext.contextFillBounds, useContext.contextFillTransform = s.fillPaintBounds, s.fillPaintTransform
+				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform
 			} else {
-				useContext.contextFillBounds, useContext.contextFillTransform = contextBounds, contextFrameTransform
+				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = contextBounds, contextFrameTransform, useMatrix
 			}
 			if s.strokePaintContext {
-				useContext.contextStrokeBounds, useContext.contextStrokeTransform = s.strokePaintBounds, s.strokePaintTransform
+				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform
 			} else {
-				useContext.contextStrokeBounds, useContext.contextStrokeTransform = contextBounds, contextFrameTransform
+				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = contextBounds, contextFrameTransform, useMatrix
 			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
