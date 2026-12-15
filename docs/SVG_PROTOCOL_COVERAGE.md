@@ -1980,3 +1980,7 @@ The `feImage` SVG data-URI decoder now derives fallback sizing from the computed
 ### feImage preserveAspectRatio regression matrix (2026-12-16)
 
 Added tests for default centered `meet`, centered `slice`, `none` stretching, top-left aligned `meet`, and invalid alignment/mode/token values. Tests validate both visible samples and transparent areas in the primitive output. Execution is pending; these cases improve coverage but do not establish complete Filter Effects conformance.
+
+### feImage primitive region offset/clipping matrix (2026-12-16)
+
+Added tests for non-zero `x/y` placement, partial clipping where the primitive extends beyond the destination, preservation of pixels outside the clipped area, and empty/zero-area primitive rectangles. These cases cover raster placement boundaries, not all SVG filter region semantics. Execution is pending.
