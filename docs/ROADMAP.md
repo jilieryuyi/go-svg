@@ -2993,3 +2993,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; run focused tests and browser comparison.
 - Next: fractional target transforms and edge-sample comparisons for non-axis-aligned source bounds.
 
+### SVG protocol coverage — L47 follow-up: fractional and scaled lighting input transforms (2026-12-15)
+
+- Added diffuse/specular inherited-input region cases under fractional target translation and non-uniform scaling.
+- Verifies transformed output bounds when primitive x/y/width/height are omitted.
+- Status: **Implemented — unverified**; focused Go and browser-reference checks remain outstanding.
+- Next: sheared bounds and transformed height-field edge sampling.
+
