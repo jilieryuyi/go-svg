@@ -1647,3 +1647,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
 - The multiply-blend fixture distinguishes transparent-black fallback from an incorrect ancestor-alpha lookup: unavailable BackgroundAlpha preserves the blue source, while an opaque alpha-only ancestor input would produce black.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+### Unavailable nested BackgroundAlpha in feComposite (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeCompositeDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- Covers the SVG-level `feComposite operator="in"` path: an unavailable nearest nested background scope must supply transparent black rather than alpha from a more distant ancestor.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
