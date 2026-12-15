@@ -1,6 +1,10 @@
 package svg2image
 
-import (\n\t"bytes"\n\t"image"\n\t"testing"\n)
+import (
+	"bytes"
+	"image"
+	"testing"
+)
 
 func TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
