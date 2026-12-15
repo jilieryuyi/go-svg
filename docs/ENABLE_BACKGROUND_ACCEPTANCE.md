@@ -321,3 +321,7 @@ The next development action is validation-environment setup and evidence collect
 - The available local container toolchain is Go 1.23.2, which is below the repository's declared toolchain and is not a valid environment for claiming the requested project validation.
 - A shallow clone of the main branch was attempted but could not resolve github.com from this execution environment. No repository checkout was obtained, so no project Go command was run.
 - Result: focused tests, go test ./..., go vet ./..., and race validation remain **not executed**. This is an environment/toolchain blocker, distinct from the GitHub Actions runner-allocation issue that remains waived by request. Retry validation only when a Go 1.27.0-compatible toolchain and repository checkout are available.
+### Pattern cache migration diagnostic follow-up (2026-12-15)
+
+- A deeper multiline review found additional duplicate cache-entry predicates in the Pattern cache tests and stale expected-value suffixes in failure diagnostics after the earlier deduplication. Removed the repeated predicates and aligned the diagnostic expectations with the remaining three accounting values.
+- This remains a source review only. The local container has Go 1.23.2 while the module requires Go 1.27.0, and no repository checkout is mounted there. Do not infer test success from the cleanup; Phase C remains OPEN.
