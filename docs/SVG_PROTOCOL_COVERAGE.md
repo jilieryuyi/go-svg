@@ -86,3 +86,6 @@ Lighting regression follow-up (2026-12-15): added 1×N and N×1 fixtures with no
 
 
 Lighting regression follow-up (2026-12-15): the specular point-light path now has a focused analytical regression for alpha-derived surface height and premultiplied highlight output. This closes a test-inventory gap between diffuse and specular point-light height handling, but does not establish runtime or independent-renderer acceptance.
+
+
+Lighting resource-safety follow-up (2026-12-15): both diffuse and specular lighting now preflight affine invertibility before raster writes. Added destination-atomicity regressions proving a singular transform returns an error without modifying any output byte. This improves invalid-geometry handling but remains source-level evidence; lighting conformance acceptance is still pending runtime and reference-renderer validation.
