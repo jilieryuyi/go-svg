@@ -36,19 +36,19 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 // makeBackgroundAlphaSurface materializes only the backdrop alpha channel.
 // Pixels outside the captured surface remain transparent; the allocation is
 // charged to the same temporary-surface budget as every other filter input.
-func makeBackgroundAlphaSurface(budget *temporarySurfaceBudget, bounds image.Rectangle, frame *backgroundContext) (*image.RGBA, func(), error) {
-	if budget == nil || frame == nil || !frame.available || frame.surface == nil {
+func makeBackgroundAlphaSurface(budget *temporarySurfaceBudget, bounds image.Rectangle, backdrop *image.RGBA) (*image.RGBA, func(), error) {
+	if budget == nil || backdrop == nil {
 		return nil, nil, errors.New("SVG background alpha source is unavailable")
 	}
 	dst, release, err := budget.allocate(bounds)
 	if err != nil {
 		return nil, nil, err
 	}
-	copyBounds := bounds.Intersect(frame.surface.Bounds())
+	copyBounds := bounds.Intersect(backdrop.Bounds())
 	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
 		for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
-			si, di := frame.surface.PixOffset(x, y), dst.PixOffset(x, y)
-			dst.Pix[di+3] = frame.surface.Pix[si+3]
+			si, di := backdrop.PixOffset(x, y), dst.PixOffset(x, y)
+			dst.Pix[di+3] = backdrop.Pix[si+3]
 		}
 	}
 	return dst, release, nil
