@@ -3184,15 +3184,14 @@ func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	default:
 		return "", "", fmt.Errorf("invalid preserveAspectRatio alignment %q", align)
 	}
-	if align == "none" && len(fields) == 2 {
-		return "", "", errors.New("preserveAspectRatio none must not specify meet or slice")
-	}
 	if len(fields) == 2 {
 		mode = fields[1]
 		if mode != "meet" && mode != "slice" {
 			return "", "", fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
 		}
 	}
+	// SVG 2 permits the optional meetOrSlice token with align=none, but
+	// explicitly ignores it because none always uses non-uniform scaling.
 	return align, mode, nil
 }
 
