@@ -140,6 +140,34 @@ func TestContainerHasDescendantBackgroundFilterRecognizesAllPrimitiveInputSlots(
 			want: true,
 		},
 		{
+			name: "feFlood ignores input attributes",
+			primitive: &svgNode{name: "feFlood", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "BackgroundAlpha",
+			}},
+			want: false,
+		},
+		{
+			name: "feTurbulence ignores input attributes",
+			primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{
+				"in": "BackgroundAlpha", "in2": "BackgroundImage",
+			}},
+			want: false,
+		},
+		{
+			name: "single-input primitive ignores in2",
+			primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+			}},
+			want: false,
+		},
+		{
+			name: "feMerge reads only merge-node inputs",
+			primitive: &svgNode{name: "feMerge", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "BackgroundAlpha",
+			}},
+			want: false,
+		},
+		{
 			name: "ordinary named result",
 			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
 				"in": "prior-result", "in2": "SourceGraphic",
