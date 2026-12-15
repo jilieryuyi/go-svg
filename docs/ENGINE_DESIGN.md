@@ -138,3 +138,6 @@ The Perlin lookup adds the 4096 lattice offset before integer-cell selection. In
 
 
 The octave accumulator follows the SVG reference without dividing by the sum of amplitudes. `turbulence` accumulates absolute Perlin noise at amplitudes 1, 1/2, 1/4, and so on, then converts the raw sum to a channel. `fractalNoise` accumulates signed noise and converts with `sum * 0.5 + 0.5`; channel-byte conversion clamps out-of-range values.
+
+
+`feTurbulence` `baseFrequency` is parsed as an SVG number-optional-number pair rather than by splitting on whitespace and commas. This preserves adjacent signed-number syntax and exponent notation while rejecting malformed list separators and trailing values.
