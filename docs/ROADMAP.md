@@ -2706,3 +2706,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Lighting normal conversion now evaluates affine invertibility using a scale-normalized determinant instead of a fixed absolute threshold, avoiding false rejection from determinant underflow/overflow.
 - The inverse-transpose normal direction is assembled with determinant-aware scaling to avoid overflow for near-singular but invertible matrices.
 - Added source regressions for extreme uniform scales and near-singular transforms. Runtime verification remains pending.
+
+
+### DistantLight direction transform coverage (2026-12-15)
+
+- DiffuseLighting and SpecularLighting now share one DistantLight affine-direction mapping helper, preventing semantic drift between renderers.
+- Added geometry tests for rotation, reflection, non-uniform scale with shear, and translation independence. Runtime verification remains pending.
