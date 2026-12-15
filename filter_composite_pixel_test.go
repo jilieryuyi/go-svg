@@ -51,3 +51,35 @@ func TestSVGFilterCompositeArithmeticClampsComponents(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterCompositeOverPreservesNonOverlappingInputPixels(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(1, 0, 2, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	a.Pix = []uint8{255, 0, 0, 255}
+	b.Pix = []uint8{0, 0, 255, 255}
+
+	compositeFilterSurfaces(dst, a, b, "over", [4]float64{})
+	want := [8]uint8{255, 0, 0, 255, 0, 0, 255, 255}
+	for i, expected := range want {
+		if got := dst.Pix[i]; got != expected {
+			t.Errorf("pixel byte %d = %d, want %d (pixels %v)", i, got, expected, dst.Pix)
+		}
+	}
+}
+
+func TestSVGFilterCompositeArithmeticClampsNegativeComponents(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.Pix = []uint8{64, 0, 0, 128}
+	b.Pix = []uint8{0, 64, 0, 128}
+
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, 0, 0, -1})
+	want := [4]uint8{0, 0, 0, 0}
+	for channel, expected := range want {
+		if got := dst.Pix[channel]; got != expected {
+			t.Errorf("channel %d = %d, want lower-clamped value %d (pixel %v)", channel, got, expected, dst.Pix)
+		}
+	}
+}
