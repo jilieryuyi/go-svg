@@ -1837,3 +1837,8 @@ Added Render regressions for `fill-opacity` and the inherited `stroke` / `stroke
 ### SVG protocol coverage — L100: feImage display:none (2026-12-16)
 
 The filter execution loop now skips primitives whose computed `display` is `none`. The skipped primitive does not allocate an output surface, does not publish a `result`, and does not replace the preceding current input. Added a public Render regression with an input-independent blue feFlood followed by a hidden same-document feImage; the visible output must remain blue. The distinction is grounded in SVG 2 Rendering Model §3.2.3: display:none removes normally rendered elements from the rendering tree but does not make an element unreferenceable; Filter Effects Level 1 lists display as an feImage presentation attribute. Structural validation remains strict even for skipped primitives. Test execution and independent-renderer comparison are still pending.
+
+
+### SVG protocol coverage — L101: feImage opacity compositing (2026-12-16)
+
+The feImage `opacity` presentation property is now treated as primitive-level compositing, not inherited style. Same-document fragment descendants inherit paint properties from the feImage host, while the opacity field is reset before rendering the referenced subtree. The completed feImage surface is then scaled once, including premultiplied color channels and alpha, before it enters the filter primitive chain. This prevents overlapping descendants from receiving repeated opacity. Added a Render regression for overlapping opaque shapes in a referenced group. Test execution and independent renderer comparison remain pending.
