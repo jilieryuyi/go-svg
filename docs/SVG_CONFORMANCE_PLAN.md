@@ -1824,3 +1824,10 @@ Added `filter_merge_named_input_union_subregion_render_test.go`. Two named `feFl
 Added `filter_named_subregion_primitive_chain_render_test.go`. A bounded named flood result passes through two named `feColorMatrix` stages before being combined with a second disjoint named input by `feComposite`. Assertions require the original bounded region to survive the chain and the final output to cover exactly the union. Execution and independent-renderer comparison remain pending.
 
 Next: L123 targets empty and fully transparent named results, distinguishing an empty defined result from an unresolved name; L124 targets displacement-map dual-input bounds.
+
+
+### L123 — explicitly empty named-result semantics (2026-12-16)
+
+Added `filter_empty_named_result_no_current_fallback_render_test.go`. The filter defines an empty named result, advances `CURRENT` to a separate non-empty region, and then consumes the empty name alongside another named result. The expected pixels contain only the latter named input; this distinguishes an empty defined result from an unresolved/forward result name, which falls back to `CURRENT`.
+
+Next: L124 will exercise `feDisplacementMap`'s two input regions and verify that its default primitive subregion accounts for both the source and displacement-map input. L125 will add mixed empty/non-empty multi-input cases.
