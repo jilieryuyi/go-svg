@@ -1191,3 +1191,6 @@ Status remains **Regression-authored — unverified**. No coverage percentage or
 
 
 L144 incremental update (2026-12-15): the transform-order regression set now includes both non-uniform scale/translation and skewX/translation order pairs for Marker context-fill and context-stroke. This adds a shear-based non-commuting case. It does not replace the required per-host absolute RGBA oracle, tile-gap control, four coordinate-unit combinations, or independent renderer comparison. Status remains Regression-authored — unverified; L144 remains OPEN.
+
+
+L144 incremental coverage update (2026-12-15): added userSpaceOnUse Pattern regressions for negative half-unit origin phase and partial-tile clipping at the right viewport boundary, including explicit painted/tile-gap samples. Remaining acceptance evidence includes transformed clipping, non-integer tile periods, execution of focused/full Go tests and vet, and independent renderer comparison. Status: Regression-authored — unverified; L144 remains OPEN.
