@@ -79,3 +79,14 @@ func TestParseCSSLabFamiliesClampAndRejectMalformedSyntax(t *testing.T) {
 	if got := parseColor("oklab(0.5 none none)"); got == nil { t.Error("none components should resolve as zero") }
 	if got := parseColor("lch(50 0 none)"); got == nil { t.Error("powerless hue none should be accepted") }
 }
+
+func TestParseCSSLabW3CReferenceVector(t *testing.T) {
+	for _, input := range []string{
+		"lab(51.2345% -13.6271 16.2401)",
+		"lch(51.2345% 21.2 130)",
+	} {
+		got := color.NRGBAModel.Convert(parseColor(input)).(color.NRGBA)
+		want := color.NRGBA{R:106, G:128, B:93, A:255}
+		if got != want { t.Errorf("parseColor(%q) = %#v, want %#v", input, got, want) }
+	}
+}
