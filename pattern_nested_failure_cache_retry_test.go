@@ -46,8 +46,8 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 	}
 	cache := budget.patternContextCacheForRender()
 	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 || len(cache.entries) != 0 {
-		t.Fatalf("failed nested build left published resources: entries=%d cachePixels=%d reserved=%d entries=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+		t.Fatalf("failed nested build left published resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if len(cache.buildingDefinitions) != 0 {
 		t.Fatalf("failed nested build left active definitions: %v", cache.buildingDefinitions)
