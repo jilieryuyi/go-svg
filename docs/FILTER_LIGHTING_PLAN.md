@@ -136,3 +136,10 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 
 
 Lighting edge-case update (2026-12-15): added deterministic handling for 1×N and N×1 alpha height maps. The singleton axis has no measurable height slope; the remaining axis uses centered differences for interior samples and one-sided differences at its endpoints. A 1×1 height map yields a flat normal. Added analytical regressions for all three shapes. This is an implementation-defined fallback for degenerate raster dimensions; SVG 1.1's published Sobel tables describe interior, edge, and corner cases but do not separately specify singleton-width/height images. Go test execution and independent-renderer comparison remain pending.
+
+
+### L5 singular-transform preflight and output atomicity (2026-12-15)
+
+- Centralized affine lighting-transform validation and invoke it before color setup or pixel iteration in both `feDiffuseLighting` and `feSpecularLighting`.
+- Singular and non-finite transforms now fail before either renderer can mutate its destination, including cases where the raster intersection would otherwise skip per-pixel normal calculation.
+- Added independent destination-sentinel regressions for both lighting paths. These are source-level tests only; L5 remains open until local Go execution, full-suite/vet/race checks, and independent SVG renderer comparison are completed.
