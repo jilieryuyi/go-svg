@@ -38,3 +38,10 @@ This counterpart is also **regression-authored — unverified**. It must be run 
 The next implementation increment should extend the absolute-coordinate oracle from the current single-host user-space fixture to the existing two-host objectBoundingBox fixture. Reuse the two disjoint host geometries already exercised by `pattern_marker_context_instance_bounds_render_test.go`, but assert independently selected marker-only pixels per host rather than scanning the whole image for any matching color. Include a transparent control pixel for each marker and both context paint channels. Keep the expected coordinates derived from each host's geometric (stroke-excluded) bounds and marker placement, not from raster output observed from this renderer.
 
 Acceptance remains blocked on executing the focused tests and comparing exact samples with a named independent renderer. Do not infer a passing result from commit success.
+
+
+## Per-host objectBoundingBox marker probes
+
+Added `pattern_marker_context_object_bbox_per_host_oracle_test.go` with separate marker-only samples for the two disjoint host instances. The tests exercise both context-fill and context-stroke using an objectBoundingBox Pattern and assert opaque red at the two independently selected end-marker samples, rather than searching the full image for a color somewhere.
+
+These coordinates are based on the fixture geometry and the end-marker triangle extending above each host's top endpoint. **Regression-authored — unverified**: the sample placement must be confirmed by running the focused tests and checking the same pixels in a named independent renderer. If either sample is not inside the marker-only region under the implementation's marker orientation, correct the fixture from the SVG geometry and independent renderer—not by weakening the assertion to whole-image color presence.
