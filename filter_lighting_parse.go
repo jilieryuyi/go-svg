@@ -139,7 +139,11 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 			// metadata may contain arbitrary nested XML elements.
 		case "feDistantLight", "fePointLight", "feSpotLight":
 			if light != nil { return result, fmt.Errorf("SVG lighting primitive must contain exactly one light source") }
-			if len(child.children) != 0 { return result, fmt.Errorf("SVG %s must not contain child elements", child.name) }
+			for _, nested := range child.children {
+				if nested.name != "title" && nested.name != "desc" && nested.name != "metadata" {
+					return result, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, child.name, nested.name)
+				}
+			}
 			light = child
 		default:
 			return result, fmt.Errorf("%w: SVG lighting child %s", ErrUnsupportedElement, child.name)
