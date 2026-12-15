@@ -854,3 +854,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - This is a static compatibility review only; it does not establish that the full source and test suite compile on Go 1.23.0. The available Go 1.23.2 toolchain now satisfies the declared minimum.
 - Attempted a fresh shallow clone of `main` to run the documented validation, but this environment cannot resolve `github.com`. No checkout was obtained and no Go tests, vet, race checks, or renderer comparisons were run.
 - Next: obtain the current `main` source in an environment with GitHub access, record the exact commit and `go version`, then run focused Pattern/Background tests, `go test ./...`, `go vet ./...`, and `go test -race ./...`. Phase C remains OPEN until those results and independent SVG 1.1 comparisons are recorded.
+
+
+### Go 1.23 repository-wide API compatibility follow-up (2026-12-15)
+
+- Re-enumerated the current Git tree: 553 Go files total, comprising 16 production `.go` files and 537 `_test.go` files. The earlier 16-file review covered all production files, not the test suite.
+- Ran targeted GitHub code searches across the repository for known Go 1.24+ additions and newer test APIs: `testing.T.Chdir`, `testing.T.Context`, `testing.B.Loop`, `os.OpenRoot`, `strings.SplitSeq`, `strings.Lines`, `bytes.Lines`, `sync.WaitGroup.Go`, `runtime.AddCleanup`, `slices.Chunk`, `iter.Seq`, and `testing/synctest`. No matches were returned. This narrows compatibility risk but does not replace compiling all 553 files with Go 1.23.2.
+- Confirmed `.github/workflows/go.yml` uses `actions/setup-go@v5` with `go-version-file: go.mod`; it now resolves the declared Go 1.23.0 minimum.
+- The GitHub connector can read repository files and metadata but does not provide a source checkout or remote shell/Codespaces creation path in this session. The container cannot resolve `github.com`, so local execution remains unavailable.
+- Next action remains to establish a checkout-capable execution environment and run the exact focused/full/vet/race gates. Do not expand feature scope or mark Phase C accepted before runtime and independent-renderer evidence exists.
