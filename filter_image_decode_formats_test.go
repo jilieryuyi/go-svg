@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -213,5 +214,55 @@ func TestDecodeFilterImageDataURIReleasesPixelBudgetWhenDecodeFails(t *testing.T
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed decode retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
+
+
+// RFC 2397 permits both base64 and percent-encoded data payloads. feImage
+// must accept the latter without weakening MIME, decoded-size, or pixel guards.
+func TestDecodeFilterImageDataURIAcceptsPercentEncodedPNG(t *testing.T) {
+	var encoded bytes.Buffer
+	want := color.RGBA{R: 31, G: 127, B: 211, A: 255}
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	source.SetRGBA(0, 0, want)
+	if err := png.Encode(&encoded, source); err != nil {
+		t.Fatal(err)
+	}
+
+	var payload strings.Builder
+	for _, value := range encoded.Bytes() {
+		fmt.Fprintf(&payload, "%%%02X", value)
+	}
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,"+payload.String(), budget)
+	if err != nil {
+		t.Fatalf("decode percent-encoded PNG data URI: %v", err)
+	}
+	if release == nil {
+		t.Fatal("expected decoded image pixel reservation release function")
+	}
+	if got := color.RGBAModel.Convert(img.At(0, 0)).(color.RGBA); got != want {
+		t.Fatalf("decoded pixel = %#v, want %#v", got, want)
+	}
+	if budget.usedPixels != 1 {
+		t.Fatalf("reserved pixels = %d, want 1", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestDecodeFilterImageDataURIRejectsMalformedPercentEncoding(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,%GG", budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted malformed percent-encoded data (image %T)", img)
+	}
+	if img != nil || release != nil || budget.usedPixels != 0 {
+		t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
 	}
 }
