@@ -36,10 +36,22 @@ type contextualSVGPaint struct {
 	paint svgPaint
 	bounds floatBounds
 	transform matrix
+	userSpaceTransform matrix
 }
 
 func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color.Color {
-	return p.paint.colorAt(x, y, p.bounds, p.transform)
+	transform := p.transform
+	switch paint := p.paint.(type) {
+	case gradientSVGPaint:
+		if paint.gradient != nil && paint.gradient.units == "userSpaceOnUse" {
+			transform = p.userSpaceTransform
+		}
+	case patternSVGPaint:
+		if paint.pattern != nil && paint.pattern.units == "userSpaceOnUse" {
+			transform = p.userSpaceTransform
+		}
+	}
+	return p.paint.colorAt(x, y, p.bounds, transform)
 }
 
 func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
@@ -54,8 +66,8 @@ func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns
 	if paint == nil && style.fill != nil {
 		paint = solidSVGPaint{color: style.fill}
 	}
-	if paint != nil && style.fillPaintContext && style.fillPaintBounds.usable() && style.fillPaintTransform.finite() {
-		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform}
+	if paint != nil && style.fillPaintContext && style.fillPaintBounds.usable() && style.fillPaintTransform.finite() && style.fillPaintUserTransform.finite() {
+		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform, userSpaceTransform: style.fillPaintUserTransform}
 	}
 	return paint
 }
