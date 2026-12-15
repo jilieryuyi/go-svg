@@ -5303,3 +5303,12 @@ Next L249 adds a rotation-specific regression to determine whether that approxim
 L249 adds a rotated userSpaceOnUse mask-region regression and fixes the AABB widening defect in `engine.go`. Region membership is now determined by inverse-transforming each pixel center into the normalized region rectangle; the transformed AABB is only a candidate bound. Singular/non-finite region transforms do not produce coverage.
 
 The source and regression are committed directly to `main`; Go execution and external renderer comparison remain pending. Next L250 addresses fractional edge coverage, nested transforms, rotated non-square regions, and skew.
+
+
+
+
+## SVG protocol increment — L250 fractional mask-region edge coverage
+
+L250 adds fractional-boundary public-render coverage and updates `engine.go` to estimate mask-region pixel coverage using a deterministic 4×4 subpixel grid in inverse-transformed region coordinates. This extends the rotated quadrilateral fix so boundary pixels receive partial alpha rather than binary center inclusion.
+
+The implementation is an approximation; no test or external-renderer pass is claimed. Next L251 covers nested transforms and rotated non-square regions, followed by renderer parity and sampling-quality/performance evaluation.
