@@ -4888,3 +4888,15 @@ Compared implementation limits with Filter Effects Level 1 §9.21. The spec note
 Status: source and tests committed; not executed; independent renderer comparison pending.
 
 Next L199: audit baseFrequency and seed numeric ranges. Replace undocumented hard rejections only where safe deterministic processing can be guaranteed, with explicit resource guards distinct from protocol parsing. Add overflow/boundary tests and public-Render fixtures. Continue deferring unrelated GitHub CI failures.
+
+
+
+### L199 — feTurbulence numeric-domain compatibility (2026-12-16)
+
+The normative attribute definitions do not specify the previous hard upper bounds of 4 for baseFrequency or 1e9 for absolute seed. Updated `filter.go` to accept finite positive frequencies above 4 when their maximum coordinate across the primitive bounds and octave count remains representable by the lattice lookup. Added a bounds-/octave-aware overflow guard instead of a fixed protocol-level cap. Added safe seed normalization that truncates toward zero, clamps large positive seeds at the PRNG modulus ceiling, and normalizes large negative seeds using the modulus remainder before int64 conversion.
+
+Added `filter_turbulence_numeric_domain_test.go` and `filter_turbulence_numeric_domain_render_test.go` for parser boundaries, huge finite seeds, coordinate overflow rejection, and public-Render behavior.
+
+Status: source and tests committed; not executed; independent renderer comparison pending.
+
+Next L200: verify feTurbulence omitted-attribute defaults and parsed stitchTiles behavior through public Render, including a non-square primitive subregion with a non-zero origin. Then proceed to SVG 1.1 compatibility and remaining Filter Effects coverage. Keep GitHub CI runner failures deferred.
