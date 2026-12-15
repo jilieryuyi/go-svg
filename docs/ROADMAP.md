@@ -832,3 +832,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an integration-level regression test for the actual Background scope restore closure: it verifies inner-scope Pattern entries and fast-path owners are released without disturbing the outer scope, then verifies final render cleanup. The test is not yet runtime-validated; Go 1.27.0 remains unavailable locally and Phase C stays OPEN.
 - Hardened `pushBackgroundScope` restoration against duplicate invocation and added a regression that proves a repeated old restore cannot pop a newer active scope. Runtime Go validation is still pending; Phase C remains OPEN.
 - Enforced stack-ordered Background restore: an outer restore attempted while a child scope is active is deferred as a no-op, preserving shared surface ownership until normal child-first unwinding. Added a regression test; runtime validation remains pending and Phase C stays OPEN.
+
+### Go 1.27 toolchain acquisition retry (2026-12-15)
+
+- Retried automatic toolchain acquisition with `GOTOOLCHAIN=go1.27.0 go version` from the available container. Go attempted to download the official `go1.27.0` toolchain from `proxy.golang.org`, but DNS resolution failed (`lookup proxy.golang.org ... connection refused`).
+- The container still has Go 1.23.2, which is below the module's declared Go 1.27.0 requirement. No repository checkout is mounted, and this failed download means no valid local Go 1.27.0 execution environment was established.
+- No project tests, vet, race checks, or renderer comparisons were run. This is a local environment/network limitation, separate from the waived GitHub Actions runner-allocation issue. Phase C remains OPEN; do not begin Phase 2 text implementation until the documented Pattern/Background acceptance gates have executable evidence.
