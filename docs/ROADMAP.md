@@ -4140,3 +4140,10 @@ The regression is committed directly to `main`. It is authored but unverified: l
 The L105 regression file now also checks default `xMidYMid meet` equivalence, `none` ignoring the optional `meet`/`slice` token, `preserveAspectRatio` being ignored without a `viewBox`, and zero-width/zero-height nested viewports producing no painted pixels.
 
 These are authored regression cases, not executed results. The implementation still requires local Go validation and comparison with an independent SVG renderer before acceptance.
+
+
+## Nested SVG viewport coverage — viewBox extent validity (2026-12-16)
+
+Added negative and zero `viewBox` extent cases for both width and height. The SVG 2 rule is distinct: negative extents invalidate the `viewBox` and it is treated as absent; zero extents disable rendering of the element. These cases are authored regressions and remain unverified pending local Go tests and independent renderer comparison.
+
+Normative reference: [SVG 2 Coordinate Systems, §8.6](https://www.w3.org/TR/SVG/coords.html#ViewBoxAttribute).
