@@ -217,3 +217,8 @@ Lighting reference matrix update (2026-12-15): added `specular-affine-anisotropi
 ## Filter Effects conformance status update (2026-12-15)
 
 The lighting fixture-authoring milestone now includes affine anisotropic DiffuseLighting and SpecularLighting cases. This completes the planned reference-input set, not the validation gate: lighting remains **Implemented — unverified** until focused/full Go checks and the librsvg comparison harness have actually run. The next implementation slice is parser-default and optional-attribute assertions, followed by a clause-linked primitive-contract matrix for all SVG 1.1 Filter Effects primitives. Do not publish a global percentage before the S0 denominator and exclusions are fixed.
+
+
+### Lighting parser regression update (2026-12-15)
+
+The parser regression suite now explicitly asserts normative default values for both lighting primitives and DistantLight/PointLight/SpotLight child attributes. It also distinguishes an omitted limitingConeAngle from explicit 0° and 180° values. This is **Implemented — unverified** source-level evidence only; focused/full Go execution and independent-renderer comparison remain pending.

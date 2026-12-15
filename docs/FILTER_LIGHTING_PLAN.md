@@ -385,3 +385,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - In parallel, begin the broader SVG 1.1 Filter Effects audit at the primitive-contract layer: for every primitive, inventory required/optional attributes, defaults, input-name semantics, primitiveUnits/primitive subregion behavior, color-interpolation rules, result naming, invalid-value handling, and allocation bounds. Trace each row to parser, dispatch, renderer, and tests.
 - First implementation slice: strengthen lighting parser default-value and optional-attribute assertions (surfaceScale, diffuse/specular constants and exponent, kernelUnitLength, lighting-color, light-source defaults, and omitted limitingConeAngle) before expanding to the next primitive family.
 - Exit criteria: no lighting acceptance claim without executed tests and recorded reference results; every audited primitive row has explicit evidence or a named gap. Keep SVG 2 additions separate from the SVG 1.1 denominator.
+
+
+### L35 progress — lighting defaults and optional cone semantics (2026-12-15)
+
+- Added parser regressions for the SVG defaults of surfaceScale, diffuseConstant/specularConstant/specularExponent, kernelUnitLength, lighting-color, and all three light-source attribute families.
+- Added explicit checks that an omitted SpotLight limitingConeAngle remains absent (no cone), while explicit 0° and 180° values remain present and valid. This guards the semantic distinction between omission and an explicit zero-degree cone.
+- These are authored source-level tests only. No Go execution or librsvg comparison is claimed. Continue with attribute grammar/range boundary auditing, then start the primitive-contract matrix for non-lighting filter primitives.
