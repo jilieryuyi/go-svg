@@ -1252,3 +1252,25 @@ Next:
 - Audit all six built-in inputs (SourceGraphic, SourceAlpha, BackgroundImage, BackgroundAlpha, FillPaint, StrokePaint) for Lighting and document implementation support boundaries.
 - Verify filter-local result scope and case sensitivity, then test nested filters do not leak result names.
 - Run focused/full Go validation and compare against a pinned librsvg/browser reference corpus.
+
+
+## L117 — all six built-in inputs for Lighting (2026-12-15)
+
+Added `filter_lighting_builtin_inputs_render_test.go`:
+- Covers both DiffuseLighting and SpecularLighting.
+- Verifies alpha-height equivalence for SourceGraphic/SourceAlpha, BackgroundImage/BackgroundAlpha, FillPaint/SourceGraphic, and StrokePaint/SourceGraphic.
+- Background comparisons use an enabled new backdrop scope; paint comparisons isolate fill-only and stroke-only target geometry.
+- This tests the key Lighting contract: the input alpha channel defines the height field; input RGB does not.
+
+Status: **Implemented — unverified**. Test committed to `main`; Go execution and independent renderer comparison remain pending.
+
+Related implementation correction:
+- Removed the preflight rejection of unresolved and forward result names.
+- Runtime input lookup now uses the current default input when a named result cannot be resolved.
+- First-primitive unresolved references force SourceGraphic materialization so fallback has a real source surface.
+- Updated the generic `feTile` unknown-input regression to assert the normative default-input behavior rather than an implementation error.
+
+Next:
+- Audit BackgroundImage/BackgroundAlpha capture boundaries and unavailable-scope behavior specifically through Lighting.
+- Verify FillPaint/StrokePaint paint-server alpha, clipping, and transformed target behavior with Lighting.
+- Continue result-scope and built-in input matrix coverage.
