@@ -778,3 +778,18 @@ Next:
 - Audit the SVG Filter Effects rules for primitive subregion defaults, input region unions, and clipping as a single matrix across all implemented primitives.
 - Continue remaining `feTurbulence`, `feImage`, and `feDropShadow` attribute/default/resource-bound coverage; preserve bounded allocations and avoid claiming conformance from authored tests alone.
 
+## L83 — feTile disjoint and partially clipped named inputs (2026-12-15)
+
+Added `filter_tile_disjoint_partial_named_input_render_test.go`:
+- A named `feFlood` subregion wholly outside the filter region is fed to `feTile`; the complete rendered result must remain transparent.
+- A named `feFlood` subregion beginning outside the filter region and extending into it is fed to `feTile`; the test asserts that the clipped overlap is tiled and that rows outside the clipped input region remain transparent.
+
+This complements the existing empty named-input, transparent-gap, source-clipping, tile-phase, and partial-output-region tests. It specifically covers off-filter and partially clipped named-result bounds at the SVG pipeline level.
+
+Status: **Implemented — unverified**. The test file is committed to `main`; Go tests and browser-reference comparisons have not been executed in this environment.
+
+Next:
+- Add explicit fractional named-input bounds for `feTile`, checking conservative raster bounds and repeat phase.
+- Cross-check the same cases with a browser implementation and confirm whether clipping occurs at the primitive result boundary or tile sampling boundary.
+- Continue lighting input-region overlap cases and the clause-linked Filter Effects matrix.
+
