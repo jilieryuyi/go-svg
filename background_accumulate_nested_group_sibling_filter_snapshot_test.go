@@ -76,3 +76,37 @@ func TestContainerHasDescendantBackgroundFilterIgnoresUninstantiatedDefs(t *test
 		t.Fatal("uninstantiated filter definition caused an unnecessary backdrop snapshot")
 	}
 }
+
+
+func TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage"}},
+	}}
+	symbol := &svgNode{name: "symbol", children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}},
+	}}
+	container := &svgNode{name: "g", children: []*svgNode{symbol}}
+	if containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
+		"backdrop-filter": filter,
+	}) {
+		t.Fatal("uninstantiated symbol caused an unnecessary backdrop snapshot")
+	}
+}
+
+func TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage"}},
+	}}
+	symbol := &svgNode{name: "symbol", children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}},
+	}}
+	container := &svgNode{name: "g", children: []*svgNode{
+		{name: "use", attrs: map[string]string{"href": "#reusable-symbol"}},
+	}}
+	if !containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
+		"backdrop-filter": filter,
+		"reusable-symbol": symbol,
+	}) {
+		t.Fatal("filter in instantiated symbol was not detected through use")
+	}
+}
