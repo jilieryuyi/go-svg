@@ -110,3 +110,53 @@ func TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol(t *testing.T
 		t.Fatal("filter in instantiated symbol was not detected through use")
 	}
 }
+
+
+func TestContainerHasDescendantBackgroundFilterRecognizesAllPrimitiveInputSlots(t *testing.T) {
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		want      bool
+	}{
+		{
+			name: "primitive in",
+			primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+				"in": " BackgroundImage ",
+			}},
+			want: true,
+		},
+		{
+			name: "primitive in2",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+			}},
+			want: true,
+		},
+		{
+			name: "feMergeNode input",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+			}},
+			want: true,
+		},
+		{
+			name: "ordinary named result",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
+				"in": "prior-result", "in2": "SourceGraphic",
+			}},
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{tt.primitive}}
+			container := &svgNode{name: "g", children: []*svgNode{
+				{name: "rect", attrs: map[string]string{"filter": "url(#f)"}},
+			}}
+			got := containerHasDescendantBackgroundFilter(container, map[string]*svgNode{"f": filter})
+			if got != tt.want {
+				t.Fatalf("containerHasDescendantBackgroundFilter() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
