@@ -530,3 +530,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_alpha_composite_transparency_integration_test.go`.
 - Exercises one SVG-level `feComposite operator="in"` over transparent, half-alpha, and opaque backdrop pixels, checking the resulting composited alpha at each location (0, 192, and 255).
 - This complements the direct alpha-surface extraction matrix with a real Filter graph and visible sibling compositing. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundImage / BackgroundAlpha normal blend transparency integration (2026-12-15)
+
+- Added `background_blend_normal_transparency_integration_test.go`.
+- Exercises a real SVG `feBlend mode="normal"` using BackgroundImage and BackgroundAlpha over transparent, half-alpha red, and opaque green backdrop pixels.
+- Checks that transparent backdrop remains transparent, partial coverage remains visible and red-dominant, and opaque coverage remains opaque and green-dominant. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
