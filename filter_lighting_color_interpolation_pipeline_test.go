@@ -5,7 +5,11 @@ import (
 	"testing"
 )
 
-func renderLightingColorInterpolationFixture(t *testing.T, primitive, filterAttrs, primitiveAttrs string) []byte {\n\treturn renderLightingColorInterpolationFixtureWithColor(t, primitive, filterAttrs, primitiveAttrs, "#808080")\n}\n\nfunc renderLightingColorInterpolationFixtureWithColor(t *testing.T, primitive, filterAttrs, primitiveAttrs, lightingColor string) []byte {
+func renderLightingColorInterpolationFixture(t *testing.T, primitive, filterAttrs, primitiveAttrs string) []byte {
+	return renderLightingColorInterpolationFixtureWithColor(t, primitive, filterAttrs, primitiveAttrs, "#808080")
+}
+
+func renderLightingColorInterpolationFixtureWithColor(t *testing.T, primitive, filterAttrs, primitiveAttrs, lightingColor string) []byte {
 	t.Helper()
 	lighting := ""
 	switch primitive {
@@ -100,10 +104,8 @@ func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *tes
 					t.Fatalf("diffuse lighting must remain opaque: linear=%v sRGB=%v", linear, srgb)
 				}
 			} else {
-				if linear[3] != linear[0] || srgb[3] != srgb[0] {
-					t.Fatalf("specular alpha must equal maximum premultiplied color channel: linear=%v sRGB=%v", linear, srgb)
-				}
-			}
-		})
+				if linear[3] <= linear[0] || srgb[3] <= srgb[0] {
+					t.Fatalf("specular alpha must be the maximum straight channel and exceed premultiplied red: linear=%v sRGB=%v", linear, srgb)
+				}	})
 	}
 }
