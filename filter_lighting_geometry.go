@@ -124,10 +124,25 @@ func svgFilterTransformDistantLightDirection(direction svgFilterVector3, transfo
 	if err := validateSVGFilterLightingTransform(transform); err != nil {
 		return svgFilterVector3{}, err
 	}
+	// Normalize the complete transformed vector by a shared scale before
+	// multiplying. Scaling only the 2D matrix would change the relative Z
+	// component; multiplying first can overflow for large CTMs or underflow
+	// for tiny but invertible ones.
+	direction, ok := direction.normalized()
+	if !ok {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG distant-light direction")
+	}
+	scale := math.Max(
+		math.Max(math.Abs(transform.a), math.Abs(transform.b)),
+		math.Max(math.Abs(transform.c), math.Max(math.Abs(transform.d), math.Abs(direction.z))),
+	)
+	if scale == 0 || !finiteMatrixValue(scale) {
+		return svgFilterVector3{}, fmt.Errorf("invalid transformed SVG distant-light direction")
+	}
 	transformed := svgFilterVector3{
-		x: transform.a*direction.x + transform.c*direction.y,
-		y: transform.b*direction.x + transform.d*direction.y,
-		z: direction.z,
+		x: (transform.a/scale)*direction.x + (transform.c/scale)*direction.y,
+		y: (transform.b/scale)*direction.x + (transform.d/scale)*direction.y,
+		z: direction.z / scale,
 	}
 	result, ok := transformed.normalized()
 	if !ok {
