@@ -965,3 +965,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added coverage for primitive-level `color-interpolation-filters` precedence over the containing filter declaration in both directions (sRGB over linearRGB and linearRGB over sRGB).
 - The fixture also asserts that the two interpolation spaces produce different rendered pixels, so precedence assertions cannot pass on indistinguishable output.
 - Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundAlpha coverage-level regression
+
+- Added source-level coverage for transparent, partially covered, and fully opaque backdrop pixels, including alpha-only output and temporary-surface accounting on non-zero-origin bounds.
+- Runtime execution and independent SVG 1.1 renderer parity remain outstanding; Phase C remains OPEN.
