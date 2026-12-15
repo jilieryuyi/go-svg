@@ -32,9 +32,9 @@ func TestParseTurbulenceNormalizesLargeAndFractionalSeeds(t *testing.T) {
 		{name: "fraction truncates toward zero", raw: "17.9", want: 17},
 		{name: "negative fraction truncates toward zero before normalization", raw: "-1.9", want: 2},
 		{name: "large positive seed clamps to modulus minus one", raw: "1000000000000", want: turbulenceRandomModulus - 1},
-		{name: "large negative seed uses modulus remainder", raw: "-1000000000000", want: normalizeTurbulenceSeed(-1e12)},
+		{name: "large negative seed uses modulus remainder", raw: "-1000000000000", want: 1420104611},
 		{name: "very large finite positive seed is normalized safely", raw: "1e300", want: turbulenceRandomModulus - 1},
-		{name: "very large finite negative seed is normalized safely", raw: "-1e300", want: normalizeTurbulenceSeed(-1e300)},
+		{name: "very large finite negative seed is normalized safely", raw: "-1e300", want: 27494497},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
