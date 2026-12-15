@@ -1751,3 +1751,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a repeated-reference regression in which an outer half-alpha backdrop Filter evaluates the same feImage target twice; the referenced target opens an independent new scope with an opaque backdrop and reads BackgroundAlpha internally.
 - The caller then consumes BackgroundAlpha after the nested renders. Its expected output checks that nested scope teardown restores the caller's original snapshot rather than leaving the nested opaque snapshot active or cached for the next reference.
 - Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Filter Background Inputs Phase C remains OPEN.
+
+
+### Repeated nested feImage dual-input isolation (2026-12-15)
+
+- Added a second regression for consecutive references to the same nested target, where its own new scope runs a Filter that consumes both BackgroundAlpha and BackgroundImage.
+- The two feImage results are XOR-composited: equivalent isolated renders should cancel, leaving the caller's original backdrop unchanged. This tests both repeatability and isolation of nested snapshots across repeated references.
+- Local Go execution and SVG 1.1 reference-renderer comparison remain pending. Filter Background Inputs Phase C remains OPEN.
