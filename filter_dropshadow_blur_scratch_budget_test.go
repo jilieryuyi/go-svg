@@ -17,21 +17,21 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 			{name: "feDropShadow", attrs: map[string]string{
 				"dx": "0.25", "dy": "-0.25", "stdDeviation": "1",
 			}},
-			{name: "feOffset", attrs: map[string]string{
-				"dx": "0.5", "dy": "0",
-				"color-interpolation-filters": "linearRGB",
+			{name: "feBlend", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"mode": "normal", "color-interpolation-filters": "linearRGB",
 			}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "red",
 	}}
-	// The first primitive temporarily needs SourceGraphic, its initial output,
-	// the alpha surface promoted to the final DropShadow output, and a blur
-	// scratch surface. The scratch must be released before the next primitive.
-	// The second primitive then needs exactly three additional surfaces beyond
-	// SourceGraphic and the retained DropShadow output. Leave only 15 pixels.
-	baseline := maxTemporarySurfacePixels - 15
+	// The first primitive peaks at 16 pixels: SourceGraphic, its initial
+	// output, the alpha surface promoted to the final DropShadow output, and a
+	// blur scratch surface. The next linearRGB blend needs two converted inputs
+	// and an output in addition to SourceGraphic and the retained DropShadow
+	// output (20 pixels total). Leave exactly 16 pixels available.
+	baseline := maxTemporarySurfacePixels - 16
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -42,7 +42,7 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "shadow")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
-		t.Fatalf("fractional linearRGB Offset error = %v, want ErrTemporaryPixelLimit", err)
+		t.Fatalf("linearRGB blend error = %v, want ErrTemporaryPixelLimit", err)
 	}
 	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixels after rejected chain = %d, want baseline %d",
@@ -52,10 +52,10 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 		t.Fatalf("filter recursion stack after rejected chain = %v, want empty", budget.filterStack)
 	}
 
-	// Removing the fractional offset avoids its extra linearRGB input surface.
+	// Switching the blend to sRGB avoids its two converted input surfaces.
 	// The same budget must permit a retry after every transient and promoted
 	// surface from the failed invocation has been released.
-	filter.children[1].attrs["dx"] = "0"
+	filter.children[1].attrs["color-interpolation-filters"] = "sRGB"
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
 		t.Fatalf("integer Offset retry after budget rejection = %v", err)
