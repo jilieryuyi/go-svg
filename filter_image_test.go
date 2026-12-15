@@ -78,7 +78,7 @@ func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
 func TestDrawFilterRasterRejectsInvalidPreserveAspectRatioWithoutMutatingDestination(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 
-	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "none meet", "defer"} {
+	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "defer"} {
 		t.Run(value, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
@@ -202,5 +202,29 @@ func TestDrawFilterRasterValidatesPreserveAspectRatioForEmptyInputs(t *testing.T
 				t.Fatalf("drawFilterRaster with %s accepted invalid preserveAspectRatio %q", tc.name, invalid)
 			}
 		})
+	}
+}
+
+
+func TestDrawFilterRasterNoneIgnoresMeetOrSlice(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			src.Set(x, y, color.RGBA{R: 240, G: 20, B: 30, A: 255})
+		}
+	}
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+			t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("none")
+	for _, value := range []string{"none meet", "none slice"} {
+		if got := render(value); !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("feImage preserveAspectRatio=%q differs from none", value)
+		}
 	}
 }
