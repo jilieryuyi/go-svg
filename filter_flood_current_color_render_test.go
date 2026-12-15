@@ -43,3 +43,19 @@ func TestSVGFeDropShadowResolvesCurrentColor(t *testing.T) {
 		t.Fatalf("feDropShadow currentColor = %v, inherited color = %v", got, want)
 	}
 }
+func TestSVGFeFloodCurrentColorUsesFilterDefinitionTreeNotReferencingElement(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<g color="#12a0e0">
+			<defs><filter id="f" color-interpolation-filters="sRGB"><feFlood flood-color="currentColor"/></filter></defs>
+		</g>
+		<g color="#e04020">
+			<rect width="7" height="7" fill="white" filter="url(#f)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 7, Height: 7})
+	if err != nil { t.Fatalf("Render filter currentColor scope: %v", err) }
+	got := img.RGBAAt(3, 3)
+	if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque blue from filter definition ancestor, not red referencing ancestor", got)
+	}
+}
