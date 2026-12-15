@@ -1351,3 +1351,16 @@ Added render-level pixel-equivalence regressions for `feFlood`, `feOffset`, and 
 Normative reference: [Filter Effects Module Level 1 — filter primitive content models](https://www.w3.org/TR/filter-effects-1/).
 
 Status: **Implemented — unverified**. The source and tests are committed to `main`; no Go test, vet, or independent-renderer result is claimed. Next: complete a per-primitive content-model/attribute audit against the normative inventory, starting with `feImage`, `feMergeNode`, and `feComponentTransfer` child ordering and version-specific differences. Record only concrete mismatches, then execute focused and full Go validation when a Go environment is available.
+
+
+## L85 — RFC 2397 percent-encoded feImage payloads (2026-12-16)
+
+The existing `feImage` data-URI path accepted only the `;base64` form. RFC 2397 also defines non-Base64 data payloads, where octets outside the safe URL character set are represented with `%xx` escapes. This rejected otherwise valid embedded raster images even when their media type and decoded bytes were supported.
+
+Updated the shared data-URI inspection path to accept both Base64 and percent-encoded payloads for the renderer's supported raster MIME subset (`image/png`, `image/jpeg`, `image/gif`). Percent decoding uses URL path semantics so `+` is not incorrectly converted to a space. The encoded URI is bounded before decoding, the decoded byte limit remains enforced, and the existing image-header format/MIME agreement and pixel-count checks remain shared by preflight and execution. Unsupported MIME parameters and external-resource loading remain outside the current supported profile.
+
+Added a real one-pixel PNG regression encoded entirely as `%xx`, including pixel equality and temporary-pixel-budget release checks, plus malformed-percent-escape rejection with no retained reservation.
+
+Normative reference: [RFC 2397, Sections 2–3](https://www.rfc-editor.org/rfc/rfc2397/), which defines both `data:[<mediatype>][;base64],<data>` and percent-encoded octets when `;base64` is absent.
+
+Status: **Implemented — unverified**. Changes are committed to `main`; Go tests, vet, and independent renderer comparison have not been run. Next: audit `feImage` URI parsing for MIME parameters and SVG fragment-resource semantics, then continue `feMergeNode` and `feComponentTransfer` content-model/attribute coverage.
