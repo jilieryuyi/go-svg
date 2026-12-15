@@ -3085,3 +3085,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - The regression requires visible output and byte-for-byte equivalence.
 - Status: **Implemented — unverified**; no local Go execution or independent renderer result is claimed.
 - Next: add analytical direction-value checks for transformed DistantLight vectors, translation invariance, and preservation of the Z component; then execute the lighting and reference suites.
+
+
+### SVG protocol coverage — L60: analytical DistantLight direction and translation invariance (2026-12-15)
+
+- Added a diffuse-renderer test with an analytically transformed DistantLight vector under reflected/non-uniform/sheared affine terms.
+- Checks the expected pixel intensity from the transformed Z component and proves large translation changes do not affect the directional light.
+- Status: **Implemented — unverified**; the test is committed but has not run.
+- Next: add the matching SpecularLighting analytic half-vector/alpha check, then run focused and independent-renderer validation.
