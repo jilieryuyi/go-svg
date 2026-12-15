@@ -2260,3 +2260,12 @@ Extended `filter_tile_input_region_test.go` with pixel-level tests for repeating
 Status: Implemented — unverified; Go execution and browser comparison pending.
 
 Next L180: add multi-primitive named-result region propagation tests with different subregions, then perform a focused filter conformance gap inventory.
+
+
+### L180 — multi-primitive named-result region propagation (2026-12-16)
+
+Added `filter_named_result_distinct_subregions_render_test.go`. Two `feFlood` primitives produce named results in disjoint explicit subregions; `feMerge` consumes both. The public-`Render` test checks the two colored regions independently and asserts transparency in the gap and outside the merged results.
+
+Status: Implemented — unverified; Go execution and independent browser comparison pending.
+
+Next L181: inventory Filter Effects conformance by primitive and normative dimension (syntax, input/result resolution, subregions, color space, error handling, and rendered behavior) and prioritize actual gaps.
