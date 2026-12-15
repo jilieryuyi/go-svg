@@ -304,3 +304,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The same Filter definition consumes `BackgroundAlpha` in `feComposite` and `BackgroundImage` in the following `feBlend`, then runs in two sibling `enable-background:new` scopes with different backdrop colors and alpha.
 - The fixture renders the sibling scopes in both traversal orders, requires pixel-identical results, and verifies that the two scopes produce distinct nontransparent output. This directly checks that a Filter invocation does not retain either backdrop snapshot across sibling-scope boundaries.
 - Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Refresh Filter backdrop snapshots after in-place surface mutation
+
+- Added `background_same_surface_mutation_refreshes_filter_snapshots_test.go` with `TestFilterRefreshesBothBackgroundInputsAfterInPlaceSurfaceMutation`.
+- The test invokes the same Filter twice with the same `backgroundContext` and the exact same `*image.RGBA` surface pointer. Between invocations it mutates backdrop pixels in place, changing both color and alpha.
+- The second invocation must produce different output, proving that neither the prior BackgroundImage pixels nor the prior lazily materialized BackgroundAlpha surface escaped the lifetime of the first invocation. It also checks caller surface immutability during each Filter evaluation, budget restoration, and recursion-stack cleanup.
+- Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
