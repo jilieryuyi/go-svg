@@ -3063,3 +3063,9 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Extended point/spot alpha-input coverage from specular to diffuse Lighting.
 - Added visible-output checks so input-equivalence assertions cannot silently pass on empty images.
 - Status: **Implemented — unverified**; next verify transformed light coordinates and spot-cone boundary semantics.
+
+
+### SVG protocol coverage — L57 follow-up: Point/spot light transform composition (2026-12-15)
+
+- Added nested-versus-flattened affine transform comparisons for Point and Spot light sources.
+- Status: **Implemented — unverified**; execute tests, confirm visible highlights, and add explicit transformed spot-axis/cone-boundary checks.
