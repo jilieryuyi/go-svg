@@ -3337,3 +3337,7 @@ Acceptance:
 - Until those gates run, label the work **Implemented — unverified**; do not publish a global SVG percentage.
 
 Status: **Planned**. Start with a minimal marker → use → referenced path fixture for both contextual channels, then expand to paint-server and nested-instance matrices.
+
+
+- L87 implementation follow-up: added `marker_context_nested_use_render_test.go` for both `context-fill` and `context-stroke` through a marker → nested `use` → referenced path chain. Added paired Pattern-backed host paint cases for both channels. Status: **Regression-authored — unverified**; Go execution and independent renderer comparison remain pending.
+- Next within L87: add gradient-backed context paint, repeated sibling instance isolation, and cyclic/depth-limit cases; then verify external/relative IRI fallback boundaries. Do not infer that all SVG2 context-paint or external resource semantics are complete from these fixtures.
