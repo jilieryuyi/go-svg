@@ -3151,12 +3151,14 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 				continue
 			}
 			for channel := 0; channel < 3; channel++ {
-				straight := math.Max(0, math.Min(1, float64(src.Pix[si+channel])/255/alpha))
+				// Arithmetic feComposite may produce a component greater than
+				// alpha. Preserve that component through the transfer function:
+				// clamping the unassociated value to 1 or the result to alpha
+				// would silently change the component-wise arithmetic result.
+				straight := math.Max(0, float64(src.Pix[si+channel])/255/alpha)
 				var converted float64
 				if toLinear { converted = srgbToLinear(straight) } else { converted = linearToSRGB(straight) }
-				value := filterByte(converted * alpha * 255)
-				if value > src.Pix[si+3] { value = src.Pix[si+3] }
-				dst.Pix[di+channel] = value
+				dst.Pix[di+channel] = filterByte(converted * alpha * 255)
 			}
 			dst.Pix[di+3] = src.Pix[si+3]
 		}
