@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
@@ -117,6 +120,72 @@ func TestSVGFilterSpecularLightingPreservesFractionalPrimitiveRegionBounds(t *te
 			} else if got.A != 0 {
 				t.Errorf("outside fractional specular subregion (%d,%d) = %#v, want transparent", x, y, got)
 			}
+		}
+	}
+}
+
+
+func TestSVGFilterLightingPrimitiveRegionObjectBoundingBoxAndPercentages(t *testing.T) {
+	tests := []struct {
+		name, primitiveUnits, x, y, width, height string
+		minX, minY, maxX, maxY int
+	}{
+		{
+			name: "objectBoundingBox fractions", primitiveUnits: "objectBoundingBox",
+			x: "0.25", y: "0.25", width: "0.5", height: "0.5",
+			minX: 2, minY: 2, maxX: 6, maxY: 6,
+		},
+		{
+			name: "objectBoundingBox percentages", primitiveUnits: "objectBoundingBox",
+			x: "25%", y: "25%", width: "50%", height: "50%",
+			minX: 2, minY: 2, maxX: 6, maxY: 6,
+		},
+		{
+			name: "userSpaceOnUse percentages", primitiveUnits: "userSpaceOnUse",
+			x: "25%", y: "12.5%", width: "50%", height: "62.5%",
+			minX: 2, minY: 1, maxX: 6, maxY: 6,
+		},
+	}
+
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range tests {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="` + tc.primitiveUnits + `">
+						<feFlood flood-color="white" result="height"/>
+						<PRIMITIVE in="height" x="` + tc.x + `" y="` + tc.y + `" width="` + tc.width + `" height="` + tc.height + `" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="black" filter="url(#light)"/>
+				</svg>`)
+				// Keep the fixture's primitive name explicit while sharing the
+				// expected region matrix between the two lighting implementations.
+				svg := strings.ReplaceAll(string(source), "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render %s with %s primitive region: %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 8; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= tc.minX && x < tc.maxX && y >= tc.minY && y < tc.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
 		}
 	}
 }
