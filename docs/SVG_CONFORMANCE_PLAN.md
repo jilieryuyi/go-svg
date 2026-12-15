@@ -167,3 +167,9 @@ L37 — chained feComposite arithmetic data-flow coverage (2026-12-15):
 - Exercises named result lookup, intermediate surface retention, default linearRGB conversion in both directions, and subsequent primitive consumption—not just the color conversion helper in isolation.
 - CSS Color 4 §13.4 specifies that un-premultiplication of a zero-alpha premultiplied value yields the premultiplied value itself (https://www.w3.org/TR/css-color-4/#interpolating-with-alpha); use this as supporting color-space handling guidance, while SVG Filter Effects remains the primary source for feComposite arithmetic semantics.
 - Status: integration test authored and committed, not executed. Verify actual pixel output and compare at least one independent SVG renderer before conformance sign-off.
+
+L38 — feMerge preservation of zero-alpha arithmetic data (2026-12-15):
+- Added `TestSVGFilterCompositeArithmeticPreservesZeroAlphaRGBThroughMerge`.
+- The SVG fixture creates nonzero red with zero alpha using feComposite arithmetic, passes the named result through a one-node feMerge, then consumes the named merge result in a later arithmetic primitive.
+- This exercises feMerge input conversion to linearRGB, source-over accumulation into the merge output, conversion back to sRGB, result registration, and downstream primitive consumption.
+- Status: regression test authored and committed, not executed. Confirm expected pixels and compare with an independent renderer before claiming conformance.
