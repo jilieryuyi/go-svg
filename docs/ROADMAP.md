@@ -4261,3 +4261,10 @@ Next: add full public-Render pixel fixtures for rotated/skewed out-of-range feIm
 Extended the transformed objectBoundingBox regression suite to cover partial primitive attributes. With only x specified, omitted y/width/height inherit an input subregion mapped back from device space through the target's quarter-turn transform and objectBoundingBox coordinates. The input region extends beyond the target box. The test is committed to `main`; execution remains pending.
 
 Next: add public-Render pixel fixtures for transformed out-of-range feImage regions, then verify default propagation across named filter results and multi-primitive chains.
+
+
+### L114 progress — rotated feImage public rendering (2026-12-16)
+
+Added a full public-Render regression for an embedded SVG feImage with negative and greater-than-100% objectBoundingBox region values on a quarter-turn transformed target. Pixel assertions verify source-color placement and transparent clipping outside the expanded primitive region. Test is committed to `main`; execution and renderer parity remain pending.
+
+Next: extend the public-render matrix to skew and non-uniform scale, then verify named result and multi-primitive region propagation.
