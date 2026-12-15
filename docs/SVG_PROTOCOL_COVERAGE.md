@@ -1933,7 +1933,7 @@ Added render-budget primitives for cumulative embedded SVG bytes (16 MiB), activ
 
 ## SVG protocol increment — shared-budget document rendering seam (2026-12-16)
 
-The renderer now exposes an internal `renderTreeWithBudget` entry point for rendering a separate SVG document with a caller-owned resource budget. Document-local IDs, gradients, patterns, viewport and background state are isolated and restored; aggregate temporary-surface and embedded-resource accounting is shared. Regression coverage is added but not executed. Embedded SVG image references remain unsupported pending secure parsing and integration.
+The renderer now exposes an internal `renderTreeWithBudget` entry point for rendering a separate SVG document with a caller-owned resource budget. Document-local IDs, gradients, patterns, viewport and background state are isolated and restored; aggregate temporary-surface and embedded-resource accounting is shared. Regression coverage is added but not executed. This status was superseded by the secure embedded-SVG support increment below.
 
 
 ## SVG protocol increment — secure embedded SVG images (2026-12-16)
