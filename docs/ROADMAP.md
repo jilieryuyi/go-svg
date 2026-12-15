@@ -3419,3 +3419,6 @@ L144 next increment (2026-12-15): multi-host objectBoundingBox marker Pattern re
 
 
 L144 follow-up: cover explicit `patternTransform="none"` reset of a non-identity inherited base transform for both Marker context-fill and context-stroke across multiple objectBoundingBox hosts. This complements the existing derived non-identity override case. Keep the stage open pending executable test results, per-host pixel coordinates, and independent renderer comparison.
+
+
+L144 next validation increment: assert that a derived non-identity transform override and a derived `none` reset each change rendered pixels relative to the inherited base transform, for both marker context-fill and context-stroke. This adds negative controls against silently ignored overrides. Continue with per-instance spatial pixel checks and reference-renderer comparison; tests remain unverified.
