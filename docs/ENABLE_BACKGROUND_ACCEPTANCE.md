@@ -571,3 +571,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_nested_alpha_transformed_region_publication_test.go` combines nested-scope publication with a translated explicit region. The outer sibling verifies that only the transformed device-space region receives the nested contribution; runtime execution and independent-renderer parity remain pending.
+
+
+- `background_nested_alpha_rotated_region_publication_test.go` covers a nested explicit background region under a 90-degree affine rotation. A later outer sibling verifies publication only at the transformed device-space pixel; runtime execution and independent-renderer parity remain pending.
