@@ -1578,3 +1578,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_snapshot_restore_mixed_descendants_test.go` to exercise a private snapshot with two different descendant frame types: a sharing `accumulate` frame and an independently allocated `new` frame.
 - The regression retries the snapshot restore at each stack depth, proving it remains deferred until all descendants have unwound and that the shared snapshot surface is not released prematurely.
 - It verifies private versus aliased surfaces, reservation counts after each unwind, and complete cleanup. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Pattern cache lifetime during deferred snapshot restoration (2026-12-15)
+
+- Added `background_snapshot_restore_pattern_cache_lifecycle_test.go` with `TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit`.
+- The regression creates owner, private snapshot, and nested-new Background surfaces alongside contextual Pattern cache tiles keyed to each frame. An out-of-order snapshot restore must leave all live entries and reservations untouched; unwinding the nested-new frame invalidates only its entry, while the snapshot entry remains reusable until the snapshot itself exits.
+- Final render-cache close and owner-scope restoration must release every remaining tile and surface. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
