@@ -152,3 +152,46 @@ func assertNestedSVGRenderEquivalent(t *testing.T, first, second string) {
 		}
 	}
 }
+
+
+func TestNestedSVGNegativeViewBoxDimensionFallsBackToNoViewBox(t *testing.T) {
+	for _, viewBox := range []string{"0 0 -10 10", "0 0 10 -10"} {
+		t.Run(viewBox, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+				<svg x="10" y="10" width="20" height="20" viewBox="` + viewBox + `">
+					<rect x="0" y="0" width="5" height="5" fill="red"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 40})
+			if err != nil {
+				t.Fatalf("Render() error = %v; a negative viewBox extent must be ignored, not invalidate the SVG element", err)
+			}
+			if got := img.RGBAAt(11, 11); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("fallback child pixel = %#v, want opaque red", got)
+			}
+		})
+	}
+}
+
+func TestNestedSVGZeroViewBoxDimensionDisablesRendering(t *testing.T) {
+	for _, viewBox := range []string{"0 0 0 10", "0 0 10 0"} {
+		t.Run(viewBox, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+				<svg x="10" y="10" width="20" height="20" viewBox="` + viewBox + `">
+					<rect width="20" height="20" fill="blue"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 40})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 40; y++ {
+				for x := 0; x < 40; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Fatalf("zero viewBox dimension painted pixel (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
