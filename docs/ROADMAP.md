@@ -3280,3 +3280,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Both Lighting primitives are checked against SourceGraphic using complete pixel buffers.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: audit SVG2 paint fallback tokenization; then test pattern holes with clip/mask and transformed paint-server coordinate systems.
+
+
+### SVG protocol coverage — L84: Lighting pattern/clip/mask composition (2026-12-15)
+
+- Added regression coverage for patterned FillPaint/StrokePaint transparency through clip-path, alpha masks, luminance masks, combined clip/mask, and patternTransform.
+- Both Lighting primitives are checked against SourceGraphic by full pixel-buffer equality.
+- Status: **Implemented — unverified**; no Go test or independent renderer run was performed.
+- Next: audit SVG2 paint fallback parsing, including missing paint servers and invalid fallback tokens; broaden patternTransform affine coverage.
