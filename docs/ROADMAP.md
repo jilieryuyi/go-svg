@@ -5294,3 +5294,12 @@ L247 is committed test source only; runtime execution and external renderer pari
 L248 adds `mask_region_user_space_nonuniform_scale_render_test.go`, checking a finite userSpaceOnUse mask region on a translated, non-uniformly scaled target. Source inspection identified a rotation risk: the current transformed region is reduced to an axis-aligned device-space rectangle.
 
 Next L249 adds a rotation-specific regression to determine whether that approximation exposes pixels outside the actual transformed region; if so, correct the geometry using inverse-transform point inclusion and keep the AABB only as a raster iteration bound. Runtime tests and independent renderer parity remain pending.
+
+
+
+
+## SVG protocol increment — L249 rotated mask region geometry fix
+
+L249 adds a rotated userSpaceOnUse mask-region regression and fixes the AABB widening defect in `engine.go`. Region membership is now determined by inverse-transforming each pixel center into the normalized region rectangle; the transformed AABB is only a candidate bound. Singular/non-finite region transforms do not produce coverage.
+
+The source and regression are committed directly to `main`; Go execution and external renderer comparison remain pending. Next L250 addresses fractional edge coverage, nested transforms, rotated non-square regions, and skew.
