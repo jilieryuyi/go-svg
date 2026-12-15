@@ -100,3 +100,8 @@ This is a planned regression assertion, not a test result or a conformance claim
 ## Next focused increment: marker reference-coordinate integration coverage
 
 The implementation resolves SVG 2 marker reference coordinates through `markerReferenceCoordinate`, including the `left`/`top`, `center`, `right`/`bottom` keywords and percentages. Existing coverage needs a rendered-output comparison to ensure these values are interpreted in marker content coordinates (including when a viewBox is present), rather than merely testing the helper. Add equivalent-fixture raster comparisons for keyword, percentage, and numeric coordinates. Keep this separate from viewport-size percentages and preserve the L144 unverified status until tests execute and an independent renderer is checked.
+
+
+## Next focused increment: reference coordinates with nontrivial viewBox mapping
+
+The existing reference-coordinate raster test uses a 4×4 viewBox in a 4×4 marker viewport, so it does not distinguish content-coordinate reference resolution from viewport-coordinate resolution. Add an integration comparison with a non-square viewBox and the default `preserveAspectRatio` meet mapping. Compare keyword/percentage `refX` and `refY` against their numeric equivalents expressed in viewBox user units, while keeping marker geometry and the host endpoint fixed. This specifically checks that ref coordinates are applied in marker content space after viewBox mapping. The increment remains regression-authored until executed and checked with an independent renderer.
