@@ -1412,5 +1412,7 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Corrected octave accumulation to consume the signed Perlin result directly: `turbulence` accumulates its absolute value, while `fractalNoise` accumulates the signed value and maps the normalized sum from [-1, 1] to [0, 1].
 - Implemented stitch-mode base-frequency adjustment before octave setup: the renderer selects an integer number of cycles across each primitive-tile axis using the smaller relative frequency change, then doubles those adjusted frequencies for successive octaves. Added table-driven tests for exact, lower/upper candidate, minimum-positive, zero, and empty-extent cases.
-- Stitch boundary coordinate wrapping and pixel-level seam equivalence still require independent reference validation.
+- Replaced modulo-based pixel wrapping with the specification's Perlin lattice algorithm: coordinates receive the `PerlinN` offset, lattice indices are adjusted against `nWrapX`/`nWrapY`, and the tile's `nWidth`/`nHeight` are subtracted before the 256-entry mask.
+- Stitch metadata now includes the tile origin in its wrap thresholds. Each octave doubles the stitch dimensions and updates wrap thresholds as `2 * wrap - PerlinN`, matching the reference algorithm. Added seam-equivalence tests for both axes, all four channels, and non-zero tile origins.
+- Pixel-level comparison against independent renderers remains pending.
 - Remaining conformance work includes exact stitch wrap-boundary handling, Perlin coordinate offset/selector semantics, and cross-checking pixel output against independent SVG implementations. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
