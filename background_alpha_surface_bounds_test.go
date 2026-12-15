@@ -27,7 +27,8 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("make offset BackgroundAlpha surface: %v", err)
 	}
-	defer release()
+	released := false
+	defer func() { if !released { release() } }()
 
 	if alpha.Bounds() != requestedBounds {
 		t.Fatalf("alpha bounds = %v, want %v", alpha.Bounds(), requestedBounds)
@@ -51,6 +52,7 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 		t.Fatal("BackgroundAlpha snapshot mutated the offset backdrop")
 	}
 	release()
+	released = true
 	if budget.usedPixels != 0 {
 		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
 	}
@@ -69,7 +71,8 @@ func TestMakeBackgroundAlphaSurfaceWithDisjointOffsetBoundsIsTransparent(t *test
 	if err != nil {
 		t.Fatalf("make disjoint BackgroundAlpha surface: %v", err)
 	}
-	defer release()
+	released := false
+	defer func() { if !released { release() } }()
 
 	for y := requestedBounds.Min.Y; y < requestedBounds.Max.Y; y++ {
 		for x := requestedBounds.Min.X; x < requestedBounds.Max.X; x++ {
@@ -82,6 +85,7 @@ func TestMakeBackgroundAlphaSurfaceWithDisjointOffsetBoundsIsTransparent(t *test
 		t.Fatalf("reserved pixels = %d, want %d", budget.usedPixels, requestedBounds.Dx()*requestedBounds.Dy())
 	}
 	release()
+	released = true
 	if budget.usedPixels != 0 {
 		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
 	}
