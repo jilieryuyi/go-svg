@@ -2013,3 +2013,12 @@ Added filter_feimage_object_bbox_out_of_range_test.go with a public-Render regre
 Normative basis: SVG 2 Coordinate Systems §8.11 states that objectBoundingBox values may be less than zero or greater than one: https://www.w3.org/TR/SVG/coords.html#ObjectBoundingBoxUnits.
 
 Status: authored and committed to main; Go execution and independent-renderer comparison are pending. This is one range-boundary regression, not complete feImage or SVG protocol coverage.
+
+
+### Transformed out-of-range objectBoundingBox primitive regions (L112, 2026-12-16)
+
+Added `filter_primitive_object_bbox_out_of_range_transform_test.go`. The geometry-level test covers negative offsets and extents above 100% with `primitiveUnits="objectBoundingBox"` under quarter-turn and skew affine transforms. It checks exact device-space bounds for the transformed expanded region.
+
+Normative basis: SVG 2 objectBoundingBox units establish a supplemental transform mapping the unit square to the applicable element's bounding box, and permit fractions below zero or above one: https://www.w3.org/TR/SVG/coords.html#ObjectBoundingBoxUnits. Filter Effects defines `primitiveUnits` as the coordinate system for primitive lengths and primitive subregions: https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitiveunits.
+
+Status: geometry-level regression authored and committed to `main`; execution and full public-render pixel parity remain pending. This is not complete transformed feImage conformance.
