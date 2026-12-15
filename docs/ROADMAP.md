@@ -4280,3 +4280,10 @@ Added a public-`Render` regression for out-of-range objectBoundingBox feImage co
 Added a public-`Render` regression for out-of-range objectBoundingBox feImage coordinates on a target scaled independently along x and y. The fixture checks both embedded source colors and transparent samples beyond the transformed primitive region. Test execution and independent-renderer comparison remain pending.
 
 Next: move from isolated primitive-region transforms to filter graph semantics: named `result` propagation, subregion inheritance/redefinition, and chained multi-primitive bounds.
+
+
+### L117 progress — named result redefinition (2026-12-16)
+
+Added a public-`Render` regression that reuses one named result across two `feFlood` primitives with disjoint subregions, then consumes the name from `feColorMatrix`. It checks that only the latest definition's pixels and bounds survive. Test execution and independent-renderer comparison remain pending.
+
+Next: validate that multi-input primitives resolve named result surfaces and their subregions consistently, then add chained region-propagation cases.
