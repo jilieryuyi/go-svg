@@ -1529,3 +1529,13 @@ Added `use_context_paint_pattern_mixed_units_render_test.go`:
 Both tests assert repeated stripe locations and transparent tile gaps.
 
 Status: **Regression-authored — unverified**. Do not count this area as accepted until focused Go tests and renderer comparisons confirm the pixel expectations.
+
+
+
+## L140 — Pattern opacity and Use-instance isolation through Context Paint (2026-12-15)
+
+Added `use_context_paint_pattern_opacity_instances_render_test.go`:
+- `TestUseContextFillPatternOpacityAppliesOncePerInstance`: checks that Pattern group opacity is applied once through context-fill and that transparent gaps remain clear.
+- `TestUseContextStrokePatternInstancesKeepIndependentBounds`: sends one Pattern through two differently transformed Use instances and checks each instance receives paint without leakage into the gap.
+
+Status: **Regression-authored — unverified**. Alpha thresholds and transformed instance bounds require focused Go test execution; no pass is claimed.
