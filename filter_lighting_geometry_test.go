@@ -892,3 +892,58 @@ func TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges(t *tes
 		})
 	}
 }
+
+
+func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-5, 4, 6, 15)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 9.0, 13.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
+		}
+	}
+	want, ok := (svgFilterVector3{x: -alphaX / 255, y: -alphaY / 255, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected normal")
+	}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 9},
+		{"interior", 0, 9},
+		{"right", bounds.Max.X - 1, 9},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	kernels := []struct {
+		name string
+		x, y float64
+	}{
+		{"fractional-isotropic", 0.5, 0.5},
+		{"fractional-anisotropic", 0.5, 1.75},
+		{"noninteger-anisotropic", 1.25, 2.5},
+	}
+	for _, kernel := range kernels {
+		t.Run(kernel.name, func(t *testing.T) {
+			for _, position := range positions {
+				t.Run(position.name, func(t *testing.T) {
+					got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, kernel.x, kernel.y, identity())
+					if err != nil {
+						t.Fatal(err)
+					}
+					if math.Abs(got.x-want.x) > 0.01 ||
+						math.Abs(got.y-want.y) > 0.01 ||
+						math.Abs(got.z-want.z) > 0.01 {
+						t.Fatalf("normal at (%d,%d) with kernelUnitLength (%v,%v) = %+v, want %+v", position.x, position.y, kernel.x, kernel.y, got, want)
+					}
+				})
+			}
+		})
+	}
+}
