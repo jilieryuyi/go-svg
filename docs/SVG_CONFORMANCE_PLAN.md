@@ -207,3 +207,11 @@ Added `filter_blend_color_interpolation_test.go` with render-level assertions fo
 Status: **Implemented — unverified**. The regression is committed to `main`; focused/full Go execution and independent-renderer comparison remain outstanding. This closes one L40 source-level test-inventory gap, not the full feBlend acceptance matrix. Next: add rendered disjoint-input/subregion clipping cases and continue cross-primitive named-result/color-space interactions.
 
 L42 follow-up (2026-12-15): confirmed and recorded `filter_blend_default_input_region_render_test.go`, which exercises omitted primary `in` after a preceding `feFlood`, an explicit named `in2`, and the rendered union of disjoint primitive input regions. It asserts that both input regions survive and pixels outside their union remain transparent. Status: **Implemented — unverified**; focused/full Go execution and independent-renderer comparison remain pending.
+
+L43 — feBlend explicit primitive-subregion clipping (2026-12-15)
+
+Added `filter_blend_explicit_subregion_render_test.go`: two full-filter-region named inputs are blended through an explicit primitive subregion (`x=2,y=1,width=4,height=2`). The render assertion checks the expected blended pixels inside that rectangle and transparent pixels outside it, exercising the hard-clip rule for primitive results.
+
+Normative basis: Filter Effects §9.4 states that the primitive subregion is a hard clip on the primitive result, and §9.5 defines feBlend. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
+
+Status: **Implemented — unverified**. The regression is committed to `main`; focused/full Go execution and independent-renderer comparison remain outstanding.
