@@ -150,3 +150,58 @@ func TestUseContextPaintIsIsolatedAcrossSiblingInstances(t *testing.T) {
 		t.Fatalf("second use context-fill pixel = %#v, want opaque blue", blue)
 	}
 }
+
+
+func TestUseContextFillPreservesGradientPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="context-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<rect id="shape" width="4" height="2" fill="context-fill"/>
+		</defs>
+		<use href="#shape" x="1" y="1" fill="url(#context-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(4, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left context-gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right context-gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+func TestUseContextStrokePreservesGradientPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="context-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<path id="shape" d="M0 1 L4 1" fill="none" stroke="context-stroke" stroke-width="2"/>
+		</defs>
+		<use href="#shape" x="1" y="1" stroke="url(#context-gradient)" />
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 2)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left context-stroke gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right context-stroke gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
