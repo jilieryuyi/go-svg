@@ -19,7 +19,8 @@ func TestParseSVGFilterLightingDefaultsAndLightSources(t *testing.T) {
 		{
 			name: "diffuse distant light",
 			primitive: lightingNode("feDiffuseLighting", nil,
-				lightingNode("metadata", nil), lightingNode("feDistantLight", nil)),
+				lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
+				lightingNode("feDistantLight", nil)),
 			wantKind: "feDistantLight",
 		},
 		{
