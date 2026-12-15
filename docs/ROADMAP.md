@@ -5010,3 +5010,14 @@ Aligned concrete color parsing with CSS Color 4 missing-component rendering: `no
 Status: source, tests, and documentation committed directly to `main`; tests and WPT/browser comparison remain unexecuted. Missing-component metadata for interpolation/serialization and system-color resolution remain unsupported.
 
 Next: L221 audits system color keywords and the absence of an explicit color-scheme context. Continue SVG 1.1/SVG 2 static-rendering coverage after that audit.
+
+
+## SVG protocol increment — CSS system-color fail-closed policy (L221, 2026-12-16)
+
+Audited CSS Color 4 system colors and legacy CSS system-color keywords. Their values depend on user-agent/system color-scheme context, which this renderer does not currently expose. Rather than hard-code platform palette values or infer a light/dark scheme, retained deterministic rejection.
+
+Added `color_css4_system_colors_test.go` to assert that modern and legacy system-color keywords (including ASCII case variants) are rejected by the concrete color parser. No production change was necessary: the existing parser already rejects unknown environment-dependent identifiers.
+
+Status: test and documentation committed directly to `main`; Go tests and browser/WPT comparison remain unexecuted. System-color resolution is not claimed as supported.
+
+Next L222: trace invalid system-color values through computed `color`, `fill`, `stroke`, SVG2 paint-server fallback, filter flood colors, and lighting colors; add public-render tests to ensure unsupported values follow the correct CSS/SVG invalid-value and inheritance behavior without hard-coded palette substitution.
