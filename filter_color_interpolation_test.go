@@ -27,6 +27,18 @@ func TestFilterColorInterpolationResolution(t *testing.T) {
 			want:      "sRGB",
 		},
 		{
+			name:      "auto chooses deterministic linearRGB",
+			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"color-interpolation-filters": "auto"}},
+			filter:    &svgNode{name: "filter"},
+			want:      "linearRGB",
+		},
+		{
+			name:      "filter auto chooses deterministic linearRGB",
+			primitive: &svgNode{name: "feMorphology"},
+			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "auto"}},
+			want:      "linearRGB",
+		},
+		{
 			name:      "primitive overrides filter",
 			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"color-interpolation-filters": "linearRGB"}},
 			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}},
