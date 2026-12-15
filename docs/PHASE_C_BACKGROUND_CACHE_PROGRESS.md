@@ -296,3 +296,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The chain reads both BackgroundImage and BackgroundAlpha in a named `feMerge`, reads BackgroundAlpha again as the following `feComposite in2`, and finally reads BackgroundImage in `feBlend in2`.
 - The final blend's omitted primary input is compared byte-for-byte with an explicit reference to the preceding named composite result. This extends the cross-primitive coverage to a three-stage pipeline while repeatedly resolving both pinned backdrop inputs.
 - Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Dual Background Filter inputs refreshed across sibling scopes
+
+- Added `background_dual_input_filter_sibling_scope_refresh_test.go` with `TestDualBackgroundFilterInputsRefreshAcrossSiblingScopes`.
+- The same Filter definition consumes `BackgroundAlpha` in `feComposite` and `BackgroundImage` in the following `feBlend`, then runs in two sibling `enable-background:new` scopes with different backdrop colors and alpha.
+- The fixture renders the sibling scopes in both traversal orders, requires pixel-identical results, and verifies that the two scopes produce distinct nontransparent output. This directly checks that a Filter invocation does not retain either backdrop snapshot across sibling-scope boundaries.
+- Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
