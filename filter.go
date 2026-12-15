@@ -201,9 +201,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feDisplacementMap":
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" {
-				return fmt.Errorf("SVG feDisplacementMap requires in2")
-			}
 			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
 				return err
 			}
@@ -243,7 +240,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
 			}
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feBlend requires in2") }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feComposite":
 			operator := strings.TrimSpace(primitive.attrs["operator"])
@@ -633,8 +629,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
-			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
+			in2 := current
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
+				in2, err = lookup(p.attrs["in2"])
+				if err != nil { return err }
+			}
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
 			if e != nil { return e }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
@@ -864,8 +863,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2, e := lookup(p.attrs["in2"])
-			if e != nil { return e }
+			in2 := current
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
+				in2, err = lookup(p.attrs["in2"])
+				if err != nil { return err }
+			}
 			mode := strings.TrimSpace(p.attrs["mode"])
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
