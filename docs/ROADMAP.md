@@ -2458,3 +2458,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The constrained 2×2 budget permits SourceGraphic, the initial primitive output, and the alpha surface promoted to the DropShadow result, then rejects the additional linearRGB source-conversion surface.
 - The regression verifies the promoted output reservation is released, temporary-pixel accounting returns to baseline, Filter recursion state is cleared, and the destination remains unchanged. An sRGB retry under the same budget must succeed with opaque output.
 - This is source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — linearRGB feMerge scratch-allocation rollback (2026-12-15)
+
+- Added filter_merge_linear_rgb_scratch_allocation_failure_test.go with TestSVGFilterMergeReleasesOutputWhenLinearInputScratchAllocationFails.
+- The constrained 2×2 budget permits SourceGraphic and the feMerge output Surface, then rejects the reusable linearRGB input-conversion scratch allocation.
+- The test verifies the pending output reservation is released on the later scratch-allocation failure, temporary-pixel accounting returns to baseline, Filter recursion state unwinds, and the destination remains unchanged. An sRGB retry under the same budget must succeed and produce opaque output.
+- Source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
