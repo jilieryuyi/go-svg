@@ -111,9 +111,41 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
 	before := append([]byte(nil), dst.Pix...)
-	render := func() error {
-		return renderNode(dst, ids["nested-target"], base, identity(),
+	renderTo := func(target *image.RGBA) error {
+		return renderNode(target, ids["nested-target"], base, identity(),
 			gradients, patterns, ids, useStack, clipStack, budget)
+	}
+	render := func() error { return renderTo(dst) }
+
+	// First exercise the exact nested viewport without its Filter. The two
+	// child Pattern definitions must paint visible pixels, then their child
+	// Background scope must evict both cache entries while retaining the
+	// independently owned ancestor Pattern entry.
+	filterValue := ids["nested-target"].attrs["filter"]
+	ids["nested-target"].attrs["filter"] = ""
+	warm := image.NewRGBA(bounds)
+	if err := renderTo(warm); err != nil {
+		t.Fatalf("warm nested viewport Pattern scope: %v", err)
+	}
+	ids["nested-target"].attrs["filter"] = filterValue
+	warmPainted := false
+	for i := 3; i < len(warm.Pix); i += 4 {
+		if warm.Pix[i] != 0 {
+			warmPainted = true
+			break
+		}
+	}
+	if !warmPainted {
+		t.Fatal("nested viewport Pattern warm-up produced no visible pixels")
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
+		t.Fatalf("nested viewport warm-up retained child Pattern owners: entries=%d owners=%d",
+			len(cache.entries), len(cache.fastPatterns))
+	}
+	if budget.usedPixels != cache.pixels+int64(bounds.Dx()*bounds.Dy()) {
+		t.Fatalf("budget after nested viewport warm-up = %d, want ancestor reservations %d",
+			budget.usedPixels, cache.pixels+int64(bounds.Dx()*bounds.Dy()))
 	}
 
 	for attempt := 1; attempt <= 3; attempt++ {
