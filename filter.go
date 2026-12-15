@@ -243,7 +243,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
-				mode != "difference" && mode != "exclusion" &&
+				mode != "difference" && mode != "exclusion" && mode != "overlay" &&
 				mode != "hue" && mode != "saturation" && mode != "color" && mode != "luminosity" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
 			}
@@ -877,7 +877,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
-				mode != "difference" && mode != "exclusion" && mode != "hue" && mode != "saturation" &&
+				mode != "difference" && mode != "exclusion" && mode != "overlay" && mode != "hue" && mode != "saturation" &&
 				mode != "color" && mode != "luminosity" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
@@ -3049,6 +3049,8 @@ func blendSeparableChannel(backdrop, source float64, mode string) float64 {
 		if backdrop == 1 { result = 1 } else if source == 0 { result = 0 } else { result = 1-math.Min(1, (1-backdrop)/source) }
 	case "hard-light":
 		if source <= 0.5 { result = 2*backdrop*source } else { result = 1-(1-backdrop)*(1-(2*source-1)) }
+	case "overlay":
+		if backdrop <= 0.5 { result = 2*backdrop*source } else { result = 1-(1-source)*(1-(2*backdrop-1)) }
 	case "soft-light":
 		if source <= 0.5 {
 			result = backdrop-(1-2*source)*backdrop*(1-backdrop)
@@ -3172,7 +3174,7 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
 				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
 				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
-				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 					cs, cb := 0.0, 0.0
 					if aa > 0 { cs = as / aa }
 					if ba > 0 { cb = bd / ba }
@@ -3244,7 +3246,7 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 						blended = math.Min(cs, cb)
 					case "lighten":
 						blended = math.Max(cs, cb)
-					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 						blended = blendSeparableChannel(cb, cs, mode)
 					case "hue", "saturation", "color", "luminosity":
 						var sourceColor, backdropColor [3]float64
@@ -3719,7 +3721,7 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
 				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
 				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
-				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 					cs, cb := 0.0, 0.0
 					if aa > 0 { cs = as / aa }
 					if ba > 0 { cb = bd / ba }
@@ -3791,7 +3793,7 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 						blended = math.Min(cs, cb)
 					case "lighten":
 						blended = math.Max(cs, cb)
-					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 						blended = blendSeparableChannel(cb, cs, mode)
 					case "hue", "saturation", "color", "luminosity":
 						var sourceColor, backdropColor [3]float64
