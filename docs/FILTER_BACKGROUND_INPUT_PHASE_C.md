@@ -1724,3 +1724,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The 2×2 budget allows SourceGraphic, the initial DropShadow output, and its alpha surface (which is promoted to the primitive output), then rejects allocation of the additional linearRGB source-conversion surface.
 - The test checks that the promoted output is released on this failure path, all temporary-pixel reservations return to baseline, the Filter recursion stack unwinds, and the destination is byte-for-byte unchanged.
 - A same-budget sRGB retry must succeed and produce opaque output. Runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C3 resource rollback — linearRGB feMerge scratch allocation (2026-12-15)
+
+- Added filter_merge_linear_rgb_scratch_allocation_failure_test.go.
+- The 2×2 fixture allows SourceGraphic and the feMerge output allocation, then exhausts the remaining temporary-pixel budget before allocation of the reusable linearRGB input scratch surface.
+- The regression checks that the pending output is released despite the scratch allocation failing after it, temporary-pixel accounting returns to baseline, the Filter recursion stack is cleared, and the destination is byte-for-byte unchanged.
+- A same-budget sRGB retry must succeed without a conversion scratch surface. Runtime Go execution and independent SVG renderer comparison remain pending.
