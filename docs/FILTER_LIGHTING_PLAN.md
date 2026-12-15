@@ -108,3 +108,8 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 - Both diffuse and specular renderers now construct point/spot surface positions with Z sampled from the alpha-derived height field at the pixel center.
 - This removes the previous flat z=0 assumption and makes point/spot light direction and spot-cone evaluation respond to `surfaceScale`.
 - Added a diffuse point-light regression with an analytically expected 3D direction. Source-level only; test execution and independent-renderer validation remain pending.
+
+
+### Spotlight attenuation verification (2026-12-15)
+
+- Spotlight follow-up: added exact limiting-cone boundary and focus-exponent unit tests, invalid target/focus rejection tests, and a diffuse raster regression proving that a zero-degree cone illuminates only the on-axis sample. Corrected the lighting parser comment to reflect its preflight and raster role. These are committed source-level regressions; runtime execution remains pending.
