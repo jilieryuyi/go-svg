@@ -3578,3 +3578,10 @@ This specifically tests that `patternTransform` inheritance/override resolution 
 Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go` to cover the third level of nearest-definition precedence. The base declares `translate(1 0)`, the middle node overrides it with `translate(2 0)`, and the leaf overrides both with `translate(3 0)`. For each mixed coordinate mode and each Marker context-paint channel, the complete transformed render is compared with a direct Pattern using the leaf's effective transform.
 
 Together with the previous middle-level override case, this exercises both intermediate and leaf override precedence through Marker context paint. It remains a render-equivalence regression, not an absolute phase oracle. Exact per-host mixed-unit sample coordinates, viewport clipping-edge controls, and runtime/reference-renderer verification remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — transformed mixed-unit href Pattern Marker viewport overflow (2026-12-15)
+
+Added `TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow` to `pattern_marker_context_viewport_clip_render_test.go`. The matrix combines both mixed Pattern coordinate modes, both Marker context-paint channels, an attribute-free href-derived Pattern, and a host transform containing translation, rotation, skew, and non-uniform scale. For each case, the full raster under default Marker overflow must equal explicit `overflow="hidden"`, while `overflow="visible"` must produce a different raster.
+
+This adds a combined regression for href-resolved mixed-unit Pattern paint under transformed Marker viewport clipping. The visible-vs-hidden difference is a whole-raster control, not yet a coordinate-specific exterior edge oracle. Exact per-host absolute phase samples, focused/full Go execution, vet, race, and independent-renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
