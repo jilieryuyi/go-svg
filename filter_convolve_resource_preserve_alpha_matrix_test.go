@@ -2,7 +2,9 @@ package svg2image
 
 import (
 	"image"
-	"image/color"\n\t"math"\n\t"strings"
+	"image/color"
+	"math"
+	"strings"
 	"testing"
 )
 
