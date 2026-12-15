@@ -1021,3 +1021,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_transformed_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationUsesTransformedExplicitRegion`.
 - Combines nested `enable-background="new"` publication with a local explicit region and an element translation. A later outer sibling samples the published backdrop across the full destination.
 - Requires the nested contribution to update only the translated device-space pixel while preserving the ancestor backdrop on both sides. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Rotated nested BackgroundAlpha region publication (2026-12-15)
+
+- Added `background_nested_alpha_rotated_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationUsesRotatedExplicitRegion`.
+- Combines a nested explicit `enable-background` region with a 90-degree affine rotation and a later outer BackgroundAlpha consumer.
+- Checks the published contribution at the transformed device-space pixel and verifies neighboring pixels, including the same column outside the transformed region, retain the ancestor backdrop. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
