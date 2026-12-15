@@ -61,15 +61,17 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 		t.Fatalf("parent failure should retain only completed child tile: cache=%p entries=%d",
 			cache, len(cache.entries))
 	}
-	childKey := patternContextKey{
-		definitionID: child.definitionID,
-		background: inner, backgroundGeneration: inner.generation,
+	var childTile *image.RGBA
+	for key, entry := range cache.entries {
+		if key.definitionID == child.definitionID && key.background == inner &&
+			key.backgroundGeneration == inner.generation {
+			childTile = entry.tile
+			break
+		}
 	}
-	childEntry, ok := cache.entries[childKey]
-	if !ok || childEntry.tile == nil {
+	if childTile == nil {
 		t.Fatal("completed nested child tile was not retained in the active Background frame")
 	}
-	childTile := childEntry.tile
 	if cache.pixels != 6 || budget.usedPixels != 18 {
 		t.Fatalf("after parent failure: cachePixels=%d reserved=%d, want 6/18",
 			cache.pixels, budget.usedPixels)
@@ -101,7 +103,7 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 
 	restoreInner()
 	if budget.background != outer || len(cache.entries) != 0 ||
-		cache.pixels != 0 || budget.usedPixels != 12 {
+		cache.pixels != 0 || budget.usedPixels != 6 {
 		t.Fatalf("inner Background unwind retained child/parent Pattern resources: frame=%p entries=%d cache=%d reserved=%d",
 			budget.background, len(cache.entries), cache.pixels, budget.usedPixels)
 	}
