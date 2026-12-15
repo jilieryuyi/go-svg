@@ -3313,3 +3313,6 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Pixel buffers are compared against equivalent baseline documents.
 - Status: **Implemented — unverified**; Go test execution and independent renderer comparison have not been run.
 - Next: cover Lighting FillPaint/StrokePaint fallback with inherited and cyclic servers; then nested Use/context-paint and external IRI integration.
+
+
+- L86 follow-up: added DiffuseLighting/SpecularLighting FillPaint/StrokePaint comparisons for cyclic fallback servers and successfully inherited Gradient/Pattern servers.
