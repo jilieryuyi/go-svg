@@ -4518,3 +4518,10 @@ Added `filter_gaussian_blur_fractional_region_render_test.go`, covering negative
 Added `filter_gaussian_blur_deviation_limit_test.go`: the current implementation accepts sigma 64 and rejects larger per-axis values, including a large finite input. This 64 cap is an implementation resource guard, not a normative SVG limit. Execution is pending.
 
 L148–L151 Gaussian edge, region, and resource-boundary fixtures are authored; none are reported as executed. Next L152 consolidates the conformance matrix and prioritizes the next filter primitive based on remaining normative gaps.
+
+
+### L152 progress — Gaussian Blur conformance matrix
+
+Consolidated the authored Gaussian Blur dimensions: deviation grammar, kernel invariants, sampling precision, alpha behavior, color interpolation, primitive subregions, and the implementation-only sigma cap. The matrix explicitly separates authored coverage from executed tests and reference-renderer comparisons; neither execution nor independent comparison is claimed.
+
+Next: close the Gaussian filter-region × primitive-region intersection gap, then start L153 on `feConvolveMatrix` edgeMode, kernelUnitLength, and preserveAlpha interactions.
