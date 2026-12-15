@@ -7,7 +7,7 @@ import (
 )
 
 func TestDisplacementMapNegativeScaleReversesSelectedOffset(t *testing.T) {
-	source := image.NewRGBA(image.Rect(0, 0, 5, 1))
+	source := image.NewRGBA(image.Rect(0, 0, 5, 3))
 	for x, c := range []color.RGBA{
 		{R: 255, A: 255},
 		{G: 255, A: 255},
@@ -15,11 +15,11 @@ func TestDisplacementMapNegativeScaleReversesSelectedOffset(t *testing.T) {
 		{R: 255, G: 255, A: 255},
 		{R: 255, B: 255, A: 255},
 	} {
-		source.SetRGBA(x, 0, c)
+		for y := 0; y < 3; y++ { source.SetRGBA(x, y, c) }
 	}
 	mapImage := image.NewRGBA(source.Bounds())
 	for x := 0; x < 5; x++ {
-		mapImage.SetRGBA(x, 0, color.RGBA{R: 255, G: 128, A: 255})
+		for y := 0; y < 3; y++ { mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 128, A: 255}) }
 	}
 
 	positive := image.NewRGBA(source.Bounds())
@@ -27,10 +27,10 @@ func TestDisplacementMapNegativeScaleReversesSelectedOffset(t *testing.T) {
 	displacementMapRGBA(positive, source, mapImage, 2, 0, 1)
 	displacementMapRGBA(negative, source, mapImage, -2, 0, 1)
 
-	if got := positive.RGBAAt(2, 0); got != source.RGBAAt(3, 0) {
+	if got := positive.RGBAAt(2, 1); got != source.RGBAAt(3, 1) {
 		t.Fatalf("positive scale sample = %#v, want source x=3 %#v", got, source.RGBAAt(3, 0))
 	}
-	if got := negative.RGBAAt(2, 0); got != source.RGBAAt(1, 0) {
+	if got := negative.RGBAAt(2, 1); got != source.RGBAAt(1, 1) {
 		t.Fatalf("negative scale sample = %#v, want source x=1 %#v", got, source.RGBAAt(1, 0))
 	}
 }
