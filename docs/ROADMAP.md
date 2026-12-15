@@ -1653,3 +1653,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestUnavailableNestedNewScopeCompositeDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
 - Covers the SVG-level `feComposite operator="in"` path: an unavailable nearest nested background scope must supply transparent black rather than alpha from a more distant ancestor.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+### Unavailable nested BackgroundAlpha in feMerge (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- Exercises explicit `feMergeNode in="BackgroundAlpha"` resolution inside an unavailable nearest new scope; transparent-black fallback must not expose a more distant opaque ancestor.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
