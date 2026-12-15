@@ -15,7 +15,7 @@ func TestNestedFeImageNarrowBackgroundImageRegionDoesNotClipOuterSnapshot(t *tes
 			innerFilter = `<filter id="inner-narrow" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="4" height="2" primitiveUnits="userSpaceOnUse">
 				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="arithmetic"
-					k2="1" x="1" width="1"/>
+					k3="1" x="1" width="1"/>
 			</filter>`
 			nestedFilter = `filter="url(#inner-narrow)"`
 		}
@@ -58,7 +58,7 @@ func TestNestedFeImageNarrowBackgroundImageRegionDoesNotClipOuterSnapshot(t *tes
 		}
 	}
 
-	// k2=1 copies the BackgroundImage into the nested target on the selected
+	// k3=1 copies the BackgroundImage into the nested target on the selected
 	// column, so this pixel must differ from the unfiltered green target.
 	for y := 0; y < 2; y++ {
 		got := withNarrowNestedRegion.RGBAAt(1, y)
