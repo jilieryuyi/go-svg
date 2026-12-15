@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"testing"
 )
 
