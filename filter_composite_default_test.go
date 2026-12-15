@@ -145,3 +145,21 @@ func TestSVGFilterCompositeArithmeticAcceptsLargeFiniteCoefficients(t *testing.T
 		t.Fatalf("finite arithmetic coefficient outside an arbitrary implementation range must be accepted: %v", err)
 	}
 }
+
+func TestSVGFilterCompositeArithmeticRejectsNonFiniteCoefficients(t *testing.T) {
+	for _, coefficient := range []string{"NaN", "Inf", "-Inf"} {
+		t.Run(coefficient, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">
+					<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k1="` + coefficient + `"/>
+				</filter></defs>
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			if _, err := Render(source, opts); err == nil {
+				t.Fatalf("non-finite arithmetic coefficient %q must be rejected", coefficient)
+			}
+		})
+	}
+}
