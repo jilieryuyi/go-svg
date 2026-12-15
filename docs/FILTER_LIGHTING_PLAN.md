@@ -185,3 +185,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The filter pipeline calls internal render entry points with an already-stable source, avoiding the previous second unbudgeted clone. The standalone renderer entry points retain their defensive snapshot behavior for direct callers that may provide aliased surfaces.
 - Added a paired budget-exhaustion regression: SourceGraphic and output allocation fit, but the additional snapshot does not; both lighting primitives must return `ErrTemporaryPixelLimit`, preserve destination bytes, restore the pixel budget, and unwind the filter stack.
 - Go tests have not been executed in this environment. L5 remains open pending executable tests and independent SVG renderer comparison.
+
+
+### L6 named-input and primitive-subregion integration (2026-12-15)
+
+- Added end-to-end SVG tests for both `feDiffuseLighting` and `feSpecularLighting` where the lighting primitive consumes an earlier named `feFlood` result through `in`, rather than the implicit SourceGraphic input.
+- Both tests set explicit `x`, `y`, `width`, and `height` on the lighting primitive and assert that rendered pixels are confined to that primitive subregion. They also check the expected lit color within the region.
+- These tests exercise the filter graph input lookup, named-result lifetime, lighting renderer dispatch, and primitive-region clipping together. Test execution is still pending because this environment cannot resolve github.com for a local checkout.
