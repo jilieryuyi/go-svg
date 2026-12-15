@@ -1099,3 +1099,7 @@ L88 cyclic paint-server follow-up (2026-12-15): added `context_paint_cyclic_grad
 
 
 L88 Pattern Context Paint phase (2026-12-15): added `use_context_paint_pattern_fill_stroke_render_test.go` with paired `context-fill` and `context-stroke` tests whose outer `<use>` supplies a userSpaceOnUse Pattern paint server. These regressions cover paint-server type handoff from the Use context into the referenced shadow tree, complementing the Gradient transform/fallback matrix. Status: **Regression-authored — unverified**. Next: cover mixed patternUnits/patternContentUnits, Pattern transform, and nested Pattern href in the Context Paint channel; then verify all tests locally and against an independent renderer.
+
+
+
+L88 Pattern transform and nested href follow-up (2026-12-15): added `use_context_paint_pattern_transform_nested_href_render_test.go`. The new cases route a translated/scaled Pattern through both context-fill and context-stroke, then route an href-derived nested Pattern inside another Pattern through context-fill. Pixel checks cover painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**. Mixed Pattern coordinate modes and Pattern content that itself consumes Context Paint remain open; run focused/full Go tests and independent renderer comparisons before acceptance.
