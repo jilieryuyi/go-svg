@@ -1934,3 +1934,10 @@ Added render-budget primitives for cumulative embedded SVG bytes (16 MiB), activ
 ## SVG protocol increment — shared-budget document rendering seam (2026-12-16)
 
 The renderer now exposes an internal `renderTreeWithBudget` entry point for rendering a separate SVG document with a caller-owned resource budget. Document-local IDs, gradients, patterns, viewport and background state are isolated and restored; aggregate temporary-surface and embedded-resource accounting is shared. Regression coverage is added but not executed. Embedded SVG image references remain unsupported pending secure parsing and integration.
+
+
+## SVG protocol increment — secure embedded SVG images (2026-12-16)
+
+`image` now accepts base64 `data:image/svg+xml` resources. The SVG is parsed as a separate document and rendered through the shared-budget renderer. Child document IDs/gradients/patterns/viewport/background remain isolated; temporary pixels and aggregate embedded-source bytes are budgeted. The child root `preserveAspectRatio` is treated as `none`; its intrinsic aspect ratio controls a bounded raster (maximum side 1024), with the target image rectangle used when the child has no intrinsic ratio.
+
+Nested `image` and `feImage` elements are rejected to enforce the current secure-static boundary. External URLs and filesystem references remain unsupported. DTD/directives are rejected by the XML parser. Tests for successful rendering, pixels, release, malformed XML, nested image rejection, and byte-budget overflow are present but have not been run. This is partial embedded SVG support, not full SVG secure-mode conformance.
