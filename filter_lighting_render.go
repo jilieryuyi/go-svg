@@ -142,7 +142,6 @@ func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svg
 			if intensity <= 0 {
 				continue
 			}
-			intensity = math.Min(1, intensity)
 			for channel := 0; channel < 3; channel++ {
 				value := lightRGB[channel] * intensity
 				if colorSpace == "linearRGB" {
