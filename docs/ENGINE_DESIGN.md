@@ -170,3 +170,6 @@ Parsed SVG nodes retain their parent link so inherited `color-interpolation-filt
 
 
 Filter color-space inheritance is now passed to the execution-time resolver for each color-sensitive primitive, not only to filter preflight validation. A combined `feTurbulence` → `feDisplacementMap` render regression checks that the filter definition tree controls both stages and that conflicting styles on the target element do not leak into the filter. The fixture is committed but remains unverified until Go tests are run.
+
+
+The combined `feTurbulence` → `feDisplacementMap` inheritance regression uses non-uniform source artwork, making map-channel and displacement differences visible in the final pixels. It checks both `sRGB` and `linearRGB`: an ancestor declaration must match an equivalent filter-level declaration even when the target element specifies the opposite interpolation space, and the two resulting renders must differ. This is a regression fixture; runtime verification remains pending.
