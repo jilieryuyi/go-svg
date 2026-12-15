@@ -2394,3 +2394,15 @@ Added `filter_color_matrix_component_transfer_subregion_render_test.go`. The two
 Status: authored and committed; Go execution and independent renderer comparison pending. Existing color-space and integration tests remain complementary. No test status is promoted to executed or reference-verified.
 
 Next L196: continue the Filter Effects primitive audit with feConvolveMatrix—complete preserveAlpha, targetX/targetY, divisor/bias, edge handling, and kernelUnitLength pixel oracles. First reconcile existing tests against the normative algorithm and add only missing end-to-end cases. Keep SVG 1.1 legacy background inputs as a separately tracked compatibility profile.
+
+
+
+### L196 — feConvolveMatrix two-dimensional edge modes through public Render (2026-12-16)
+
+Audited the existing feConvolveMatrix suite before adding coverage. It already includes parser defaults and scalar/list validation; 1D public-Render target/edge cases; direct RGBA tests for non-zero bounds, 2D wrap on both axes, preserveAlpha, bias/divisor, non-square kernels, and fractional kernelUnitLength; plus public-Render subregion and named-result tests. The remaining integration gap was a public-Render oracle for 2D edge sampling across both axes.
+
+Added `filter_convolve_2d_edge_modes_public_render_test.go`. A 2×2 four-color fixture uses a 2D kernel whose selected tap crosses both input boundaries at the top-left output pixel. Fixed expectations distinguish duplicate (top-left source), wrap (opposite bottom-right source), and none (transparent). This verifies XML parsing, kernel target positioning, edge-mode dispatch, 2D coordinate wrapping, and final Render output together.
+
+Status: authored and committed; Go execution and independent renderer comparison pending. The existing preserveAlpha, divisor/bias, target, and kernelUnitLength tests remain complementary; no full feConvolveMatrix acceptance claim is made.
+
+Next L197: audit feMorphology against SVG 1.1 / Filter Effects semantics—operator defaults, radius grammar and zero radius, fractional radii, alpha/channel behavior, edge extension, and primitive subregion clipping. Add public-Render pixel cases for any uncovered normative boundaries.
