@@ -4335,3 +4335,11 @@ Added table-driven resolver coverage for `feBlend`, `feComposite`, `feDisplaceme
 Added a public-`Render` regression for named source/map inputs with `feDisplacementMap scale="0"`. It verifies source pixel preservation and transparent output outside the source result, providing an end-to-end baseline for displacement sampling. Execution and independent-renderer comparison remain pending.
 
 Next: L127 targets controlled non-zero displacement offsets and channel-selector behavior with deterministic pixel expectations.
+
+
+
+### L127 progress — signed displacement sampling and alpha selector (2026-12-16)
+
+Added direct pixel tests for positive/negative red-channel displacement and alpha-channel selection, including transparent samples beyond source bounds. The tests isolate sampling direction from filter-region geometry. Execution and independent-renderer comparison remain pending.
+
+Next: cover G/B selectors and partially transparent displacement-map pixels, then promote the deterministic case to public-render coverage.
