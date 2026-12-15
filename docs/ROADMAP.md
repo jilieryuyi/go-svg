@@ -2064,3 +2064,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_unavailable_nested_background_test.go` to exercise the real contextual Pattern cache while an available ancestor `new` frame is suspended by an unavailable nearer `new` frame.
 - The test verifies Background lookup does not fall through to the ancestor snapshot, the no-Background tile has a distinct cache identity, and the ancestor tile is reusable after the nested scope exits.
 - Final ancestor scope restoration must release both contextual cache entries and all temporary-pixel reservations. The test is authored but not runtime-verified; Phase C remains OPEN.
+
+
+### Phase C — unavailable Background scope identity and cache reclamation (2026-12-15)
+
+- The new unavailable-scope regression exposed a real lifetime gap: an unavailable nearest `new` frame correctly yields no active Background snapshot, but cache keys previously stored only the available snapshot pointer. A Pattern tile built in that transparent scope therefore had no owner identity and could survive the scope's exit.
+- Extended contextual cache keys and Pattern fast-path ownership with the nearest `new` scope identity, independent of whether that scope has an available Background surface. Cache lookup now validates both active snapshot and nearest scope; scope teardown reclaims entries and fast paths owned by unavailable frames as well.
+- Generation invalidation and render-cache close also clear the new scope-owner reference. Regression coverage is in `pattern_context_unavailable_nested_background_test.go`.
+- Changes are committed directly to `main`; runtime tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
