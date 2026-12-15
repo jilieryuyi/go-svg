@@ -28,10 +28,10 @@ func TestPatternContextCacheCloseIsIdempotentAndReusable(t *testing.T) {
 
 	cache.close()
 	if budget.usedPixels != 0 || cache.pixels != 0 ||
-		len(cache.entries) != 0 || len(cache.entries) != 0 ||
+		len(cache.entries) != 0 ||
 		cache.buildingDefinitions != nil {
-		t.Fatalf("first close retained cache state: budget=%d cache=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		t.Fatalf("first close retained cache state: budget=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
 	// Repeated close must not invoke any old reservation release twice.
@@ -52,15 +52,15 @@ func TestPatternContextCacheCloseIsIdempotentAndReusable(t *testing.T) {
 		t.Fatalf("reused cache content = %#v, want %#v", got, secondPixel)
 	}
 	if budget.usedPixels != 6 || cache.pixels != 6 ||
-		len(cache.entries) != 1 || len(cache.entries) != 1 {
+		len(cache.entries) != 1 {
 		t.Fatalf("reused generation accounting: budget=%d cache=%d entries=%d entries=%d; want 6/6/1/1",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
 	cache.close()
 	if budget.usedPixels != 0 || cache.pixels != 0 ||
-		len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("final close leaked reused generation: budget=%d cache=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		len(cache.entries) != 0 {
+		t.Fatalf("final close leaked reused generation: budget=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
