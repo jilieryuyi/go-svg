@@ -2904,3 +2904,6 @@ L39 feBlend pixel-math regression coverage (2026-12-15): added direct pixel test
 
 
 L39/L40 filter-contract update (2026-12-15): feBlend's five SVG 1.1 mode formulas and normal/over equivalence now have direct pixel fixtures. The premultiplied-output boundary fixture was corrected to use only valid premultiplied RGBA inputs across all five modes; the earlier out-of-range sample was invalid evidence and is explicitly superseded. Tests remain unexecuted. L40 now targets feBlend input defaults, required in2, result naming, primitive subregion extent, color-interpolation, and independent-renderer comparison. Do not mark feBlend accepted until those checks and local Go execution are complete.
+
+
+L40 progress (2026-12-15): added feBlend contract regressions for first/subsequent omitted-input defaults, required in2 validation, and default primitive subregion union/clipping (including omitted-in current-result inclusion). Added in `filter_blend_contract_test.go`. Tests remain unexecuted; color-interpolation, rendered disjoint-region behavior, and independent renderer comparisons are still required. Phase 2 remains open.
