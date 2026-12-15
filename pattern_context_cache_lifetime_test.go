@@ -80,7 +80,6 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 		t.Fatal("second render changed the prior render's tile before cache cleanup")
 	}
 
-	secondCache := budget.patternContexts
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
 		t.Fatalf("second render cache close retained %d reserved pixels", budget.usedPixels)
