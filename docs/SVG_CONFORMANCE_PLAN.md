@@ -1200,3 +1200,6 @@ L144 incremental update (2026-12-15): fractional userSpaceOnUse tile-period cove
 
 
 L144 incremental update (2026-12-15): Pattern phase coverage now includes a fractional 2.5-unit tile period and a 1.5-unit painted span, checked at interior pixel centers over multiple repeats. Fractional edge antialiasing remains a separate test concern. The regression is unexecuted and needs independent renderer evidence; L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): fractional Pattern period coverage now includes `patternTransform="scale(2 1)"`, asserting the scaled 5-unit tile period and 3-unit painted span through multiple repeats. This checks transformed lattice scaling but not rotated/sheared viewport clipping. Test remains unexecuted and requires independent renderer evidence; L144 remains OPEN.
