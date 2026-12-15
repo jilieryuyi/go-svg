@@ -1136,3 +1136,6 @@ L144 progress (2026-12-15): authored paired render regressions for href-derived 
 
 
 L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern cases for both marker context-fill and context-stroke, using a non-degenerate closed host path and full pixel-buffer comparison against explicit Pattern definitions. The remaining planned gap is per-instance isolation across distinct host bounds; tests are still unexecuted and not reference-compared.
+
+
+L144 multi-instance follow-up (2026-12-15): `pattern_marker_context_instance_bounds_render_test.go` now compares two differently sized host rectangles using one href-derived objectBoundingBox Pattern, for both context-fill and context-stroke. This tests per-host frame consistency across marker instances. The comparison is only derived-versus-explicit equivalence; direct normative pixel expectations, execution, and independent renderer comparison remain mandatory. L144 remains OPEN.
