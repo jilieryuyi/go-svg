@@ -76,3 +76,13 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - After repairing only the nested Filter, the same Pattern definitions, cache, and live Background frames must successfully build both nested tiles. Leaving the inner scope must evict only its entries and restore ancestor cache reuse.
 - Committed directly to `main` as `b2fa52bd3899dc090b06da2c4241091530d6903e`; budget assertion correction committed as `3fffcc107b2078b90d7930e5816a3ba875212e8d`.
 - Runtime Go execution, vet/race checks, and independent renderer comparison remain pending. This source-level regression is not a passing runtime result.
+
+
+## Parent Pattern partial failure retains completed nested tile in Background scope
+
+- Added `background_nested_pattern_parent_partial_failure_test.go` with `TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope`.
+- The test creates nested `enable-background:new` frames and builds a parent contextual Pattern whose first child samples a nested Pattern successfully, then whose later unsupported SVG element makes the parent tile build fail.
+- It verifies the completed child tile remains cached under the active inner Background frame while the incomplete parent tile is not published. After repairing only the parent's trailing content, retry must reuse the exact child tile and publish the parent.
+- Inner-scope unwind must then evict both nested entries and fast paths while preserving the outer Background surface; final unwind releases all remaining temporary resources.
+- Committed directly to `main` as `82029ae564aae751751160f7f1c206ff165a6c0a`; follow-up corrected contextual-key lookup and the expected post-unwind reservation as `0967027dd264e8485fb324a371cd43a121ec5ee9`.
+- Runtime Go execution, vet/race checks, and independent renderer comparison remain pending; no passing runtime result is claimed.
