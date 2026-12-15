@@ -247,3 +247,80 @@ func TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow(t *te
 		}
 	}
 }
+
+
+// renderTransformedHrefPatternTransformMarkerOverflow combines a three-level
+// Pattern href chain and nearest patternTransform override with Marker viewport
+// clipping. The direct fixture represents the effective leaf definition.
+func renderTransformedHrefPatternTransformMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel, overflow string, useHref bool) []byte {
+	t.Helper()
+	patternRef := "direct"
+	definitions := `<pattern id="direct" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(3 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>`
+	if useHref {
+		patternRef = "leaf"
+		definitions = `<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(1 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base" patternTransform="translate(2 0)"/>
+			<pattern id="leaf" href="#middle" patternTransform="translate(3 0)"/>`
+	}
+	hostPaint := `fill="url(#` + patternRef + `)" stroke="none"`
+	markerPaint := "context-fill"
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#` + patternRef + `)" stroke-width=".5"`
+		markerPaint = "context-stroke"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>` + definitions + `
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) rotate(19) skewX(8) scale(1.2 .9)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(transformed href Pattern transform Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				render := func(overflow string, useHref bool) []byte {
+					return renderTransformedHrefPatternTransformMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, overflow, useHref)
+				}
+				directHidden := render(`overflow="hidden"`, false)
+				inheritedHidden := render(`overflow="hidden"`, true)
+				if !bytes.Equal(directHidden, inheritedHidden) {
+					t.Fatalf("%s: leaf transform override through href chain changed clipped Marker raster", channel)
+				}
+				defaultOverflow := render("", true)
+				if !bytes.Equal(defaultOverflow, inheritedHidden) {
+					t.Fatalf("%s: default overflow differs from explicit hidden for transformed href Pattern", channel)
+				}
+				visible := render(`overflow="visible"`, true)
+				if bytes.Equal(inheritedHidden, visible) {
+					t.Fatalf("%s: overflow=visible did not alter transformed href Pattern raster", channel)
+				}
+			})
+		}
+	}
+}
