@@ -309,6 +309,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 			mergeNodes := 0
 			for _, child := range primitive.children {
 				if child.name != "feMergeNode" {
@@ -887,16 +890,30 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out,out,false)
 			}
 		case "feMerge":
+			colorSpace, colorErr := filterColorInterpolation(p, filter)
+			if colorErr != nil { return colorErr }
 			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
+			var mergeInputScratch *image.RGBA
+			if colorSpace == "linearRGB" {
+				mergeInputScratch, _, err = allocateAuxiliarySurface()
+				if err != nil { return err }
+			}
 			mergeNodes:=0
 			for _,child:=range p.children {
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=current
 				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
+				if mergeInputScratch != nil {
+					convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
+					input = mergeInputScratch
+				}
 				mergeFilterSurface(out,input)
 			}
 			if mergeNodes==0{release();return fmt.Errorf("SVG feMerge requires at least one feMergeNode")}
+			if mergeInputScratch != nil {
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
