@@ -147,8 +147,7 @@ Correction — actual `compositeFilterSurfaces` path (2026-12-15): a source audi
 
 Implementation audit correction (2026-12-15): restored the ordinary premultiplied-alpha clamp in `blendFilterSurfaces`; the arithmetic-specific exception is scoped exclusively to `compositeFilterSurfaces`. This ensures feBlend does not inherit feComposite-specific handling. Verify with the full Go suite when execution is available.
 
-L37 — preserve arithmetic output through color-space conversion (2026-12-15):- The default `linearRGB` path converts feComposite inputs to linear light and converts the result back to sRGB. The shared conversion helper had two extra clamps (unassociated channel <= 1 and converted premultiplied channel <= alpha) that erased arithmetic output components greater than alpha.
-- Removed those extra clamps while retaining lower-bound and byte-range clamping. For ordinary premultiplied-valid input, unassociated channels are already within [0,1], so behavior is unchanged; the change preserves valid component-wise arithmetic outputs.
+L37 — preserve arithmetic output through color-space conversion (2026-12-15):- The default `linearRGB` path converts feComposite inputs to linear light and converts the result back to sRGB. The shared conversion helper had two extra clamps (unassociated channel <= 1 and converted premultiplied channel <= alpha) that erased arithmetic output components greater than alpha.- Removed those extra clamps while retaining lower-bound and byte-range clamping. For ordinary premultiplied-valid input, unassociated channels are already within [0,1], so behavior is unchanged; the change preserves valid component-wise arithmetic outputs.
 - Added `TestFilterColorSpaceConversionPreservesArithmeticRGBAboveAlpha`, verifying above-alpha output survives linearRGB-to-sRGB conversion, alpha remains unchanged, and a round trip approximately recovers the source channel.
 - Normative basis: Filter Effects requires premultiplied RGBA inputs, component-wise arithmetic with [0,1] result clamping, and linearRGB as the initial filter interpolation space. See https://www.w3.org/TR/filter-effects-1/#feCompositeElement and https://www.w3.org/TR/filter-effects-1/#ColorInterpolationFiltersProperty.
 - Status: source and regression test committed, not executed. Independent renderer comparison remains required; inspect zero-alpha/nonzero-color arithmetic behavior separately before sign-off.
@@ -298,7 +297,6 @@ Added `filter_blend_no_composite_alpha_edge_test.go`: transparent source must re
 
 Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10. See https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula.
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: extend no-composite coverage to unequal alpha and linearRGB, then begin adding the remaining CSS blend modes.
-
 ## L42 — Special filter primitive input defaults and region boundaries (2026-12-15)
 
 The source-level input-default matrix now includes `feTile`, `feDiffuseLighting`, `feSpecularLighting`, and `feDropShadow` at both first and later primitive positions. `feImage` is separately verified to use its `href` resource rather than the `in` slot. These cases remain **Implemented — unverified** until Go execution and independent-renderer comparison are recorded.
@@ -447,8 +445,7 @@ Acceptance assertions:
 - Exact fractional height-field edge sampling is intentionally not asserted until browser-reference pixels are available.
 Acceptance status: **Implemented — unverified**. Run focused Go tests and compare with an independent browser renderer.
 
-Next acceptance criteria:
-- Transform the input-producing source and verify transformed named-result bounds.
+Next acceptance criteria:- Transform the input-producing source and verify transformed named-result bounds.
 - Compare height-field samples at clipped fractional edges.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
@@ -499,5 +496,24 @@ Acceptance status: **Implemented — unverified**. Local Go execution and indepe
 Next acceptance criteria:
 - Compare fractional height-field samples at sheared edges against a browser renderer.
 - Add a transform on the input-producing primitive itself, independently of the filtered target transform.
+- Continue filter primitive subregion, color-space, invalid-input, and resource-boundary coverage.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
+
+## L55 — composed ancestor and element transforms for Lighting inputs (2026-12-15)
+
+Added `filter_lighting_composed_ancestor_element_transform_render_test.go` for both `feDiffuseLighting` and `feSpecularLighting`. The named objectBoundingBox height-map is inherited by a Lighting primitive with omitted region attributes. The filtered target has a fractional element translation nested inside an ancestor shear transform.
+
+Acceptance assertions:
+- Element and ancestor transform matrices compose in the correct order.
+- The inherited named-input bounds are mapped to device space using the composed transform.
+- Output alpha is confined to the conservative device-space rectangle, with transparent pixels outside.
+- Both Lighting primitive variants are exercised through the full SVG Render pipeline.
+
+Acceptance status: **Implemented — unverified**. Local Go execution and independent browser comparison remain outstanding; verify transform composition and edge rounding before accepting the expected pixel rectangle.
+
+Next acceptance criteria:
+- Compare fractional height-field samples at sheared and composed-transform edges against a browser renderer.
+- Add transformed source-content cases where the input surface is produced from transformed geometry, without relying on non-standard transform attributes on filter primitives.
 - Continue filter primitive subregion, color-space, invalid-input, and resource-boundary coverage.
 - Keep CI workflow files unchanged during the temporary CI waiver.
