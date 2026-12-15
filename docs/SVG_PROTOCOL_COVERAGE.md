@@ -1444,3 +1444,15 @@ Added `context_paint_reference_fallback_render_test.go`:
 - A wrong-type local IRI with a solid fallback is supplied by `<use stroke>` and consumed through `context-stroke`; the rendered stroke pixel must use the fallback color.
 
 Status: **Regression-authored — unverified**. This covers fallback propagation through the context-paint channel, not general IRI resolution or cycle handling. Focused/full Go execution and independent renderer comparison remain required.
+
+
+
+## L133 — non-commuting affine Context Paint transforms (2026-12-15)
+
+Added `nested_use_context_paint_noncommuting_affine_render_test.go`:
+- `TestNestedUseContextFillGradientPreservesRotatedOuterFrame`
+- `TestNestedUseContextStrokeGradientPreservesRotatedOuterFrame`
+
+Both forward a userSpaceOnUse Gradient through an intermediate nested `<use>`. The outer instance combines translation and rotation; endpoint pixels sample the gradient after its axis is rotated into the vertical direction. These cases extend the prior scale/translation coverage to a non-commuting affine transform.
+
+Status: **Regression-authored — unverified**. Skew/reflection, deeper transform-order combinations, focused/full Go execution, and independent renderer comparison remain open.
