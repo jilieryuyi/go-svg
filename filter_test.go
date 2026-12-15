@@ -1127,6 +1127,55 @@ func TestSVGFilterDisplacementMapDefaultsAndValidation(t *testing.T) {
 }
 
 
+func TestFilterPrimitiveInputRegionUsesConsumedSlots(t *testing.T) {
+	current := image.Rect(1, 1, 3, 3)
+	filterRegion := image.Rect(0, 0, 10, 10)
+	first := image.Rect(2, 2, 4, 4)
+	second := image.Rect(6, 6, 8, 8)
+	named := map[string]image.Rectangle{"first": first, "second": second}
+	cases := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "single input ignores in2",
+			primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "first", "in2": "second"}},
+			want: first,
+		},
+		{
+			name: "two inputs union their subregions",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "first", "in2": "second"}},
+			want: first.Union(second),
+		},
+		{
+			name: "two input primitive includes current default",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in2": "second"}},
+			want: current.Union(second),
+		},
+		{
+			name: "merge unions each node input and current default",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "first"}},
+				{name: "feMergeNode"},
+			}},
+			want: first.Union(current),
+		},
+		{
+			name: "tile output covers filter region",
+			primitive: &svgNode{name: "feTile", attrs: map[string]string{"in": "first", "in2": "second"}},
+			want: filterRegion,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterPrimitiveInputRegion(tc.primitive, current, filterRegion, named); got != tc.want {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterTileRepeatsInputSubregion(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f" x="-100%" y="-100%" width="300%" height="300%"><feTile in="SourceGraphic"/></filter></defs><rect x="6" y="4" width="2" height="2" fill="red" filter="url(#f)"/></svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=16,12

@@ -1118,3 +1118,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 
 
 - Follow-up hardening: the primary-input lookup now skips primitives without a primary input slot, preventing the evaluator from materializing an unused BackgroundAlpha surface after the shared-slot refactor. A first-primitive `feMerge` also checks every `feMergeNode` default independently, since any omitted node input defaults to the preceding filter result. Added regressions for this multi-node default case. Follow-up commits: [e51105a](https://github.com/jilieryuyi/svg2image/commit/e51105ae0a0996f1786ceac156e5dea902a712d0) and [56e0ecc](https://github.com/jilieryuyi/svg2image/commit/56e0ecc07fa515b1223b53fa1fa82e3b9df40f23).
+
+
+### C3 Filter input-region cross-check (2026-12-15)
+
+- Re-reviewed intermediate-region propagation against the shared primitive input-slot rules. Single-input primitives ignore stray `in2`; blend/composite/displacement-map union both consumed inputs; a missing primary input on a two-input primitive adds the current previous-result region; `feMerge` unions each node input and its current-result default; `feTile` produces across the filter region while sampling its selected input subregion.
+- Added direct rectangle-level regression coverage for these five cases. This supplements pixel tests by pinning the region propagation contract independently of raster output.
+- Resource-lifetime review confirmed that lazily materialized SourceAlpha, BackgroundAlpha, transparent-background, and paint surfaces are registered with the per-filter deferred release list; per-primitive temporary linearRGB buffers have explicit success/error cleanup. No additional lifecycle defect was established in this pass.
+- Runtime tests remain unexecuted in this environment; Phase C remains OPEN.
