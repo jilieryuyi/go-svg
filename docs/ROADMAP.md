@@ -4091,3 +4091,10 @@ Committed directly to `main`; tests remain unverified pending local Go execution
 Added a public API regression that forces a nested same-document `feImage` render error, then verifies a subsequent independent `Render` call still produces the expected pixels. Existing helper tests continue to cover reference-key cleanup on error and panic.
 
 Committed directly to `main`; execution remains unverified. Next focus: nested SVG viewport/viewBox/transform combinations and same-render sibling recovery where a deterministic fragment-local failure can be isolated.
+
+ 
+### L105 progress — nested viewport transform composition (2026-12-16)
+
+Added an exact affine-matrix regression combining parent translation/non-uniform scale with nested SVG placement and non-zero-origin `viewBox` mapping using `preserveAspectRatio="none"`. This complements existing pixel-level clipping and alignment cases.
+
+Committed directly to `main`; execution remains unverified. Next: add full-render coverage for the nested SVG element's own transform combined with viewBox mapping, then revisit same-render sibling recovery for failed feImage fragments.
