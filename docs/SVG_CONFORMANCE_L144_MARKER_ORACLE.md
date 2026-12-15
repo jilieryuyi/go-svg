@@ -59,3 +59,12 @@ A separate audit item remains for the earlier non-commuting-transform marker tes
 The multi-host fixture was tightened again after checking SVG's implicit close behavior for filled open subpaths and the marker viewport. The marker shape now sits wholly inside its 4×4 marker viewport (`refY="2"`, triangle coordinates `M0 0 L4 2 L0 4 Z`). Each open host path ends at the right edge of its filled/stroked geometry, and the asserted samples are outside the host geometry but inside the +x-oriented marker triangle. Additional alpha-zero control samples check pixels beyond the marker triangle/viewport.
 
 This is still a regression test proposal, not a passing conformance result: execute the focused tests and compare the same sample coordinates with an independent SVG renderer before treating the oracle as accepted.
+
+
+## Auto-orientation oracle geometry correction
+
+The two non-commuting-transform marker tests have been rewritten to use an **open** two-vertex path, `M2 .5 L1 .5`, rather than a closed rectangle. The end vertex is therefore the open-subpath endpoint and its automatic orientation is unambiguously the incoming path direction (180°, toward -x). The marker viewport is explicitly 4×4, with `refY="2"` and a triangle centered on that reference line.
+
+The tested pixel is the center of (0,0), at (0.5,0.5): it is 0.5 units behind the marker endpoint along its centerline. For context-stroke, the host stroke width is only 0.2 and has a butt endpoint, leaving that sample outside the host stroke. For context-fill, the two-point open path has no filled area beyond its coincident closing segment. In marker-local coordinates the sample is x=0.5; the inverse transform pair maps it to x=1.75 (transparent) versus x=0 (red), respectively. This removes the earlier closed-subpath tangent-bisector ambiguity and makes the pixel geometry analytically reproducible.
+
+The revised tests remain **unverified** until focused Go tests execute and the exact sample is checked against an independent renderer. The W3C SVG 2 marker rules distinguish open-subpath endpoint orientation from the bisector rule used at other vertices; see the marker rendering section and vertex marker placement rules.
