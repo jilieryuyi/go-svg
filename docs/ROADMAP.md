@@ -2031,3 +2031,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Hardened Pattern cache publication: after a tile builder returns, the cache verifies that the nearest-new Background frame and generation still match the key captured before rasterization.
 - Added a regression that advances the frame generation from inside the builder, requires the mixed-generation tile reservation to be rolled back without publishing an entry/fast path, then verifies a clean retry under the current generation.
 - Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — stale Pattern cache lookup after Background generation advance (2026-12-15)
+
+- Hardened `patternContextCache.getOrBuild` to validate the active Background frame and generation before any cache lookup, not only after a tile builder returns. This closes the interval between contextual-key creation and cache access: an old key can no longer return a tile from an obsolete snapshot.
+- When the active frame is unchanged but its generation has advanced, stale entries and fast-path references are reclaimed against the frame's current generation before the stale lookup is rejected. A key for a different active frame is rejected without evicting entries belonging to a suspended ancestor snapshot.
+- Added `pattern_context_cache_stale_generation_hit_test.go` to cover stale cache-hit rejection, reservation/fast-path reclamation, current-generation recovery, and final cleanup.
+- Corrected `pattern_context_cache_generation_changes_during_build_test.go` so its budget explicitly points at the Background frame being tested; this makes the post-build generation assertion exercise the active-frame contract rather than a detached synthetic frame.
+- Source-level changes and regression fixtures are committed directly to `main`. Local Go test/vet execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
