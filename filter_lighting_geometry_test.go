@@ -710,3 +710,47 @@ func TestSVGFilterDistantLightDirectionPreservesZAtExtremeXYScale(t *testing.T) 
 		}
 	}
 }
+
+
+func TestSVGFilterDistantLightDirectionHandlesExtremeAnisotropicAndShearedTransforms(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(41, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name      string
+		transform matrix
+	}{
+		{
+			name:      "extreme anisotropic scale",
+			transform: matrix{a: 1e300, d: 1e-20},
+		},
+		{
+			name:      "large sheared reflection",
+			transform: matrix{a: -8e299, b: 2e299, c: 3e299, d: 7e299},
+		},
+		{
+			name:      "small sheared reflection",
+			transform: matrix{a: -8e-250, b: 2e-250, c: 3e-250, d: 7e-250},
+		},
+		{
+			name:      "near singular but representable determinant",
+			transform: matrix{a: 1, b: 1, c: 1, d: 1 + 1e-12},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterTransformDistantLightDirection(direction, tc.transform)
+			if err != nil {
+				t.Fatalf("valid finite transform rejected: %v", err)
+			}
+			if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+				t.Fatalf("non-finite direction: %+v", got)
+			}
+			length := got.length()
+			if math.Abs(length-1) > 1e-12 {
+				t.Fatalf("direction length = %.17g, want 1", length)
+			}
+		})
+	}
+}
