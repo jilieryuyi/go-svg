@@ -3265,3 +3265,15 @@ Hardened the L250 sampling implementation in `engine.go`: replaced the locally e
 The deterministic 4×4 coverage estimate remains approximate. Go tests, independent renderer parity, skew coverage, and sampling performance have not been run/measured.
 
 Next L252: add skew and nested non-commuting transform-order vectors, exercise nearly singular but valid matrices and large anisotropic scales, and establish external reference images/pixel tolerances before tuning the sample grid.
+
+
+### L252 — skewed mask quadrilaterals and affine inverse stability (2026-12-16)
+
+Added `mask_region_user_space_skew_inverse_stability_test.go`:
+
+- Public `Render` coverage for a `skewX(30)` userSpaceOnUse mask region, including a pixel in the transformed AABB but outside the actual skewed quadrilateral.
+- Direct affine-inverse round-trip vectors for a highly anisotropic finite matrix and a nearly singular but invertible matrix.
+
+No production change was justified by source inspection in this increment. These are committed test sources; Go execution and external renderer comparisons remain pending. The fixed 4×4 sampling grid still provides only a discrete approximation, not analytical edge coverage.
+
+Next L253: add non-commuting ancestor/target transform equivalence tests (nested transform list versus one composed matrix), exercise skew combined with rotation, and establish executable reference-renderer pixel comparisons. Also inspect the mask path's iteration bounds and avoid scanning full-size intermediate surfaces when only a small region is active.
