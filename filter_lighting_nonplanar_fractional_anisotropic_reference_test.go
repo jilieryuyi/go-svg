@@ -7,7 +7,7 @@ import (
 )
 
 // lightingTestBilinearAlpha independently evaluates a pixel-center bilinear
-// sample. The fixture used below keeps every requested coordinate in bounds.
+// sample. The fixture keeps every requested coordinate inside the source.
 func lightingTestBilinearAlpha(src *image.RGBA, x, y float64) float64 {
 	fx, fy := x-0.5, y-0.5
 	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
@@ -23,9 +23,7 @@ func lightingTestBilinearAlpha(src *image.RGBA, x, y float64) float64 {
 func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testing.T) {
 	bounds := image.Rect(3, 5, 14, 16)
 	src := image.NewRGBA(bounds)
-	// A quantized bilinear surface includes a cross term, so its local
-	// gradient varies with position and cannot pass by comparing two
-	// sampling distances against each other.
+	// The cross term makes the local gradient position-dependent.
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
@@ -35,13 +33,13 @@ func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testin
 	}
 
 	const (
-		x, y = 8, 10
-		kx, ky = 0.65, 1.35
+		x, y        = 8, 10
+		kx, ky      = 0.65, 1.35
 		surfaceScale = 2.25
 	)
 	transforms := []struct {
 		name string
-		m matrix
+		m    matrix
 	}{
 		{"identity", matrix{a: 1, d: 1}},
 		{"rotation", matrix{a: 0, b: 1, c: -1, d: 0}},
@@ -79,37 +77,7 @@ func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testin
 			if math.Abs(got.x-want.x) > 1e-12 ||
 				math.Abs(got.y-want.y) > 1e-12 ||
 				math.Abs(got.z-want.z) > 1e-12 {
-				t.Fatalf("normal = %+v, independently calculated reference = %+v (du=%v dv=%v)", got, want, du, dv)
-			}
-		})
-	}
-	transforms := []struct {
-		name string
-		m matrix
-	}{
-		{"identity", matrix{a: 1, d: 1}},
-		{"rotation", matrix{a: 0, b: 1, c: -1, d: 0}},
-		{"non-uniform-scale", matrix{a: 2, d: 0.5}},
-		{"shear", matrix{a: 1, b: 0.4, c: 0.7, d: 1}},
-	}
-	for _, test := range transforms {
-		t.Run(test.name, func(t *testing.T) {
-			m := test.m
-			got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kx, ky, m)
-			if err != nil {
-				t.Fatal(err)
-			}
-			det := m.a*m.d - m.b*m.c
-			gx := (m.d*du - m.b*dv) / det
-			gy := (-m.c*du + m.a*dv) / det
-			want, ok := (svgFilterVector3{x: -gx, y: -gy, z: 1}).normalized()
-			if !ok {
-				t.Fatal("failed to normalize independently calculated normal")
-			}
-			if math.Abs(got.x-want.x) > 1e-12 ||
-				math.Abs(got.y-want.y) > 1e-12 ||
-				math.Abs(got.z-want.z) > 1e-12 {
-				t.Fatalf("normal = %+v, independently calculated reference = %+v (du=%v dv=%v)", got, want, du, dv)
+				t.Fatalf("normal = %+v, independent reference = %+v (du=%v dv=%v)", got, want, du, dv)
 			}
 		})
 	}
