@@ -91,3 +91,37 @@ func TestPatternMarkerContextStrokeSurvivesNestedUseInstances(t *testing.T) {
 		t.Fatalf("nested-use Pattern context-stroke pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestUseContextFillUsesComputedUsePaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><rect id="shape" width="2" height="2" fill="context-fill"/></defs>
+		<use href="#shape" x="1" y="1" fill="red"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+		t.Fatalf("use context-fill pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestUseContextStrokeUsesComputedUsePaintThroughNestedUse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs>
+			<path id="shape" d="M0 1 L4 1" fill="none" stroke="context-stroke" stroke-width="2"/>
+			<g id="nested"><use href="#shape"/></g>
+		</defs>
+		<use href="#nested" x="1" y="1" stroke="blue" fill="none"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 10 || got.G > 10 || got.A < 240 {
+		t.Fatalf("nested use context-stroke pixel = %#v, want opaque blue", got)
+	}
+}
