@@ -331,3 +331,38 @@ func TestNestedUseContextFillEstablishesItsOwnInstanceFrame(t *testing.T) {
 		t.Fatalf("right nested context pixel = %#v, want opaque blue-dominant", right)
 	}
 }
+
+
+func TestNestedUseInheritedContextFillRetainsOuterGradientFrame(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="3">
+		<defs>
+			<linearGradient id="outer-frame-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="nested-pieces">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+			<g id="outer-instance">
+				<rect x="0" y="0" width="2" height="2" fill="none"/>
+				<use href="#nested-pieces" x="4" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#outer-instance" fill="url(#outer-frame-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	near := color.NRGBAModel.Convert(img.At(4, 1)).(color.NRGBA)
+	far := color.NRGBAModel.Convert(img.At(10, 1)).(color.NRGBA)
+	if near.R <= near.B || near.A < 240 {
+		t.Fatalf("near inherited context pixel = %#v, want red-dominant", near)
+	}
+	if far.B <= far.R || far.A < 240 {
+		t.Fatalf("far inherited context pixel = %#v, want blue-dominant", far)
+	}
+}
