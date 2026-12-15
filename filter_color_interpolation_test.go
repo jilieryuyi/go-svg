@@ -245,3 +245,32 @@ func TestFilterColorSpaceConversionPreservesZeroAlphaArithmeticRGB(t *testing.T)
 		}
 	}
 }
+
+func TestSVGFilterCompositeArithmeticPreservesZeroAlphaRGBForNextPrimitive(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+			<feComposite in="SourceGraphic" in2="blue" operator="arithmetic"
+				k1="0" k2="2" k3="-2" k4="0" result="zero-alpha-red"/>
+			<feComposite in="zero-alpha-red" in2="SourceGraphic" operator="arithmetic"
+				k1="0" k2="1" k3="0" k4="0.25"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(chained arithmetic filter): %v", err)
+	}
+	got := img.RGBAAt(4, 4)
+	// The first primitive creates nonzero red with zero alpha. The second
+	// adds 0.25 to each component; red must therefore remain brighter than
+	// green. Clearing the intermediate zero-alpha RGB would make them equal.
+	if got.A < 60 || got.A > 68 {
+		t.Fatalf("chained arithmetic alpha = %d, want approximately 64 (pixel %#v)", got.A, got)
+	}
+	if got.R < 55 || int(got.R) <= int(got.G)+15 {
+		t.Fatalf("zero-alpha red did not survive into the next primitive: got %#v", got)
+	}
+}
