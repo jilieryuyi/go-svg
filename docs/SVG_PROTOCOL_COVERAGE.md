@@ -1063,3 +1063,18 @@ Status: **Implemented — unverified**. The test is committed to `main`; local G
 Next:
 - Add analytical end-to-end checks for transformed DistantLight direction values (including translation invariance and preservation of the Z component) rather than relying only on nested-versus-composed equivalence.
 - Run focused Lighting tests, the full Go suite, vet/race checks, and the versioned librsvg reference corpus when the environment is available.
+
+
+## L105 — analytical affine DistantLight direction and translation invariance (2026-12-15)
+
+Extended `filter_lighting_render_test.go` with a direct diffuse-renderer regression:
+- Computes the expected DistantLight vector from SVG azimuth/elevation, applies a non-uniform reflected/sheared affine linear matrix analytically, preserves the Z component, and normalizes the resulting 3D vector.
+- Checks the rendered flat-surface pixel against the expected diffuse intensity derived from the transformed Z component.
+- Re-renders with large affine translation values and requires byte-for-byte identical output, verifying that translation does not affect a directional light.
+- This is an analytical renderer-level check for DistantLight direction mapping; independent renderer comparison and end-to-end SVG integration remain separate acceptance requirements.
+
+Status: **Implemented — unverified**. The test is committed to `main`; it has not been executed in a local Go environment.
+
+Next:
+- Add the same analytical direction/output check to SpecularLighting, including its half-vector and premultiplied alpha semantics.
+- Execute the focused Lighting tests and compare the canonical lighting fixtures with a recorded independent renderer before changing any equations.
