@@ -3394,3 +3394,8 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L130 (2026-12-15): added sibling `<use>` isolation regressions for context-fill and context-stroke, ensuring different sibling instance paints do not leak through nested use forwarding. Status: **Regression-authored — unverified**.
 
 - L131 (2026-12-15): added a no-context-element regression for context-fill and context-stroke, asserting that neither paints when no context element is available. Status: **Regression-authored — unverified**.
+
+
+### SVG protocol coverage — next focused slice L144 (2026-12-15)
+
+The next planned slice audits href-derived Pattern coordinate frames when the paint is handed from a marker host into marker content. The normative scope and acceptance gates are recorded in docs/SVG_CONFORMANCE_PLAN.md and docs/SVG_PROTOCOL_COVERAGE.md. Cover context-fill/context-stroke, Pattern transform override, both Pattern tile-unit modes, non-degenerate host bounds, and sibling marker instance isolation. Status: **Planned**; implementation, Go execution, and independent renderer comparison are not yet claimed. Continue directly on main and keep GitHub Actions runner-allocation failures non-blocking as requested.
