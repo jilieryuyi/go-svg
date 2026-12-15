@@ -4694,3 +4694,14 @@ The implementation audit confirms that map-channel values are read only inside m
 Status: committed; Go execution and independent browser comparison remain pending.
 
 Next L176: test fractional displacement interpolation and low-alpha map channel unpremultiplication, then add combined filter/primitive region cases to validate map/source input bounds and output clipping together.
+
+
+### L176 progress — fractional displacement and low-alpha map channels
+
+Added `filter_displacement_map_interpolation_test.go`. The fractional-offset case verifies that a half-pixel displacement produces a bilinear blend of adjacent source colors. The low-alpha case supplies premultiplied map channels whose unpremultiplied values are neutral 0.5, then checks that displacement leaves the source effectively unchanged; this guards against computing channel selectors directly from premultiplied bytes.
+
+The production helper already retains fractional coordinates and unpremultiplies RGB map channels before displacement math, so this increment adds regression coverage without a production change.
+
+Status: L172–L176 tests and docs committed; execution and independent browser comparison remain pending.
+
+Next L177: combine displacement-map input boundaries with explicit primitive output clipping through public Render. Then expand morphology cases for alpha-only SourceAlpha and infinite-extent/periodic input handling where supported.
