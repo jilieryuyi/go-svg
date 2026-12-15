@@ -229,3 +229,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The cases also verify the configured focus exponent is applied to the axis/surface cosine.
 - This is regression coverage for the current spotlight angular model, not a claim that the 4×4 pixel coverage approximation is a normative SVG algorithm. Subpixel edge quality still requires independent-renderer comparison.
 - The new Go test has been committed but not executed in this environment.
+
+
+### L11 specular linearRGB output regression (2026-12-15)
+
+- Added a flat-surface distant-light fixture with a non-white lighting-color and a non-axis-aligned half vector to compare sRGB and linearRGB execution.
+- The expected result checks that the lighting-color channel is decoded to linear light before the specular equation, encoded for the RGBA output afterward, and premultiplied using the resulting straight-color alpha.
+- Diffuse lighting already has a corresponding sRGB/linearRGB contrast fixture; this closes the missing specular-side source-test gap.
+- The new test is committed but has not been executed. Pipeline-wide color-space transitions and independent-renderer comparison remain required for acceptance.
