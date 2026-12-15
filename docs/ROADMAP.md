@@ -4740,3 +4740,14 @@ Created [FILTER_EFFECTS_GAP_MATRIX.md](FILTER_EFFECTS_GAP_MATRIX.md), a primitiv
 The matrix deliberately does not publish a percentage: the normative denominator/profile, unsupported-feature policy, executed Go evidence, and independent-renderer comparisons are not yet complete.
 
 Next L182: start with the highest-risk cross-cutting gap: build a per-primitive color-interpolation-filters matrix, identifying which primitives convert inputs, which convert outputs, and how multi-input primitives treat each input. Add focused tests only where the current test inventory leaves a real gap.
+
+
+### L182 — color-interpolation-filters applicability audit: feOffset (2026-12-16)
+
+Normative reference: Filter Effects Module Level 1 §10 states that color-interpolation-filters does not affect feOffset, feImage, feTile, or feFlood. See https://www.w3.org/TR/filter-effects-1/#ColorInterpolationFiltersProperty and the current draft https://drafts.csswg.org/filter-effects/#ColorInterpolationFiltersProperty.
+
+Source inspection found a concrete feOffset deviation: fractional offsets converted the input to linearRGB before bilinear sampling and converted the result back. This incorrectly made a geometric offset depend on color-interpolation-filters. Updated the feOffset branch to retain direct channel-space sampling, while keeping attribute validation. Added `filter_offset_ignores_color_interpolation_test.go`, a public-`Render` regression requiring byte-identical output for fractional feOffset under explicit sRGB and linearRGB.
+
+This is a source-level correction backed by a new test, not yet verified by execution or independent renderer comparison. feImage, feTile, and feFlood were also checked in the dispatch: no color-space conversion is performed in their execution branches.
+
+Next L183: build the per-primitive applicability matrix for color-sensitive operations, with particular attention to feDisplacementMap (only in2), multi-input operations (each input independently), and primitives whose output is generated in the selected interpolation space.
