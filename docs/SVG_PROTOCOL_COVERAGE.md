@@ -680,3 +680,22 @@ Next:
 - Audit omitted primary `in` and omitted `in2` together for each two-input primitive.
 - Continue SVG-level arithmetic coefficient and filter primitive subregion coverage, then move to remaining Filter Effects primitives.
 - Run focused and full Go suites plus independent renderer comparisons before marking these paths accepted.
+
+
+## L78 — First-primitive and dual-omission input defaults (2026-12-15)
+
+Added explicit first-primitive default coverage for the two remaining two-input primitives:
+- `filter_composite_first_primitive_omitted_in2_render_test.go`: `feComposite` uses SourceGraphic when its first primitive omits `in2`, with an `in` value explicitly set to SourceGraphic and operator `in`.
+- `filter_displacement_map_first_primitive_omitted_in2_render_test.go`: compares first-primitive omitted `in2` against explicit `in2="SourceGraphic"` using a spatially varying source image.
+
+Added `filter_binary_primitives_omitted_both_inputs_render_test.go`, a six-case equivalence matrix for `feBlend`, `feComposite`, and `feDisplacementMap`: both `in` and `in2` omitted on the first primitive (both default to SourceGraphic), and both omitted after a named `feFlood` result (both default to the preceding result). Each implicit form is compared byte-for-byte with its explicit-input equivalent.
+
+The expected defaults are specified by Filter Effects Level 1 and summarized in MDN's `in2` reference: https://www.w3.org/TR/filter-effects-1/ and https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/in2.
+
+Status: **Implemented — unverified**. Tests are committed on `main`, but have not been executed. The renderer's SourceGraphic resource discovery change from L77 is exercised by the new first-primitive cases; runtime verification remains outstanding.
+
+Next:
+- Audit the shared primary-input default for first and later primitives across all supported filter primitives, not only the three two-input elements.
+- Verify filter primitive subregion union/default behavior for mixed standard and named inputs.
+- Continue feBlend blend-mode pixel matrices and feComposite arithmetic coefficient coverage.
+- Run focused Go tests and independent renderer comparisons before accepting these cases.
