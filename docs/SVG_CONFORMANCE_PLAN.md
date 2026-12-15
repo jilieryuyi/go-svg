@@ -3251,3 +3251,17 @@ Updated `engine.go` to estimate transformed mask-region pixel coverage with a de
 Status: implementation and regression source committed directly to main. Go tests and independent renderer comparison have not been run.
 
 Next L251: add nested transform composition and rotated non-square region vectors; compare edge coverage against an independent SVG renderer, assess 4×4 sampling quality/performance, and consider adaptive or analytic coverage if discrepancies justify it.
+
+
+### L251 — nested transforms and rotated non-square mask regions (2026-12-16)
+
+Added two public-render regression sources:
+
+- `mask_region_user_space_nested_transform_render_test.go`: combines an ancestor group translation with a target-local translation and checks the composed userSpaceOnUse mask region in device space.
+- `mask_region_user_space_rotated_non_square_render_test.go`: exercises a 8×3 region rotated around an explicit center and distinguishes an interior sample from a sample inside the transformed AABB but outside the actual quadrilateral.
+
+Hardened the L250 sampling implementation in `engine.go`: replaced the locally expanded determinant/inverse calculation with the shared scale-normalized `newAffineInverse` helper and its checked point mapping. This avoids duplicating fragile affine inversion math and handles highly anisotropic coefficients more safely.
+
+The deterministic 4×4 coverage estimate remains approximate. Go tests, independent renderer parity, skew coverage, and sampling performance have not been run/measured.
+
+Next L252: add skew and nested non-commuting transform-order vectors, exercise nearly singular but valid matrices and large anisotropic scales, and establish external reference images/pixel tolerances before tuning the sample grid.
