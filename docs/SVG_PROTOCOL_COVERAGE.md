@@ -2122,3 +2122,12 @@ Evidence status: code and tests committed; Go execution and WPT/reference-render
 Added public-render regression coverage combining filter-generated partial alpha, alpha-mask coverage, and ClipPath clipping on one target. The same increment compares default linearRGB and explicit sRGB Gaussian-blur edge output, requiring identical alpha coverage and the expected encoded-channel difference.
 
 Evidence status: test source committed directly to `main`; local Go execution and independent SVG renderer parity are still pending. This integration slice does not close the broader Filter Effects, masking, or clipping conformance matrices.
+
+
+
+
+### mask-type presentation attribute and inline style (L244, 2026-12-16)
+
+Added `mask_type_presentation_style_cascade_render_test.go`. Public-render pixel vectors verify opaque-black mask behavior for the presentation attribute and inline style overrides in both alpha/luminance directions.
+
+Scope limitation: this verifies the current inline-style-over-presentation-attribute resolution path only. It does not imply stylesheet selector/cascade support or complete CSS-wide keyword/inheritance conformance. Runtime execution and independent renderer comparison remain pending.
