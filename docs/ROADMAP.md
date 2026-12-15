@@ -4705,3 +4705,20 @@ The production helper already retains fractional coordinates and unpremultiplies
 Status: L172–L176 tests and docs committed; execution and independent browser comparison remain pending.
 
 Next L177: combine displacement-map input boundaries with explicit primitive output clipping through public Render. Then expand morphology cases for alpha-only SourceAlpha and infinite-extent/periodic input handling where supported.
+
+
+### L177 progress — displacement map output clipping
+
+Added `filter_displacement_map_primitive_subregion_render_test.go`. The public-`Render` fixture applies `feDisplacementMap` to SourceGraphic and constrains the primitive subregion to a narrow rectangle. It asserts that the primitive produces visible content inside the rectangle and that every pixel outside remains transparent, combining displacement sampling with the final primitive-result clip.
+
+### L178 progress — morphology on SourceAlpha
+
+Repository audit found an existing public-`Render` regression test in `filter_morphology_source_alpha_test.go`. It dilates SourceAlpha and verifies that the expanded result remains black with the expected alpha coverage, rather than leaking the original painted RGB channels. This existing test is reused rather than duplicated.
+
+### L179 progress — periodic feTile input region
+
+Extended `filter_tile_input_region_test.go` with pixel-level checks for periodic repetition of a named/non-origin input subregion and for clearing the destination when the resolved tile input region is empty. Sentinel pixels outside the selected tile region ensure that unrelated source pixels do not leak into the repeated pattern.
+
+Status L177–L179: committed; Go execution and independent browser comparison remain pending. The morphology SourceAlpha test was pre-existing and is recorded as audited/reused, not newly authored in this increment.
+
+Next L180: combine multiple primitives with distinct named results and non-identical subregions, then verify each consumer's resolved input region and the final filter-region clip. Follow with a filter conformance gap inventory rather than treating these focused tests as complete protocol coverage.
