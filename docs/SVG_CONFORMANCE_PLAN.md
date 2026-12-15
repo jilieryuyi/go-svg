@@ -2372,3 +2372,13 @@ Added `filter_color_matrix_public_render_pixel_matrix_test.go`. Public-Render fi
 Status: authored and committed; Go execution and independent renderer comparison are pending. No feColorMatrix acceptance claim is promoted to executed or reference-compared.
 
 Next L194: add public-Render expected-pixel coverage for feComponentTransfer identity, table, discrete, linear, and gamma functions, including channel-specific functions, boundary values, and alpha premultiplication. Then reconcile the primitive gap matrix and proceed to the next uncovered Filter Effects contract.
+
+
+
+### L194 — feComponentTransfer all-function public-Render pixel matrix (2026-12-16)
+
+Added `filter_component_transfer_public_render_pixel_matrix_test.go`. Public-Render fixtures check identity, table, discrete, linear, and gamma transfer functions against fixed sRGB red-channel values. A separate public-Render case verifies that an alpha transfer re-premultiplies RGB after the alpha channel changes. Existing conformance tests continue to cover table interpolation endpoints, discrete bins, empty/single-entry tables, duplicate channel functions, clamping, and near-transparent inputs.
+
+Status: authored and committed; Go execution and independent renderer comparison are pending. No feComponentTransfer acceptance claim is promoted to executed or reference-compared.
+
+Next L195: audit the cross-product of feColorMatrix and feComponentTransfer with color-interpolation-filters, named-result chaining, transparent/partially transparent inputs, and explicit primitive subregions. Add only discriminating public-Render cases for gaps found in that audit, then refresh the Filter Effects gap matrix.
