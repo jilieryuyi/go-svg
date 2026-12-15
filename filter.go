@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"mime"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -1568,9 +1569,13 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage data URI")
 	}
 	base64Encoded := strings.HasSuffix(header, ";base64")
-	mime := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
-	if mime != "image/png" && mime != "image/jpeg" && mime != "image/gif" {
-		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage data MIME type %q", mime)
+	mediaTypeHeader := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
+	mediaType, _, mediaTypeErr := mime.ParseMediaType(mediaTypeHeader)
+	if mediaTypeErr != nil {
+		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage data MIME type: %w", mediaTypeErr)
+	}
+	if mediaType != "image/png" && mediaType != "image/jpeg" && mediaType != "image/gif" {
+		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage data MIME type %q", mediaType)
 	}
 	payload := uri[comma+1:]
 	var data []byte
@@ -1603,8 +1608,8 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 	if format != "png" && format != "jpeg" && format != "gif" {
 		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage image format %q", format)
 	}
-	if (mime == "image/png" && format != "png") || (mime == "image/jpeg" && format != "jpeg") || (mime == "image/gif" && format != "gif") {
-		return nil, image.Config{}, fmt.Errorf("SVG feImage MIME type %q does not match decoded format %q", mime, format)
+	if (mediaType == "image/png" && format != "png") || (mediaType == "image/jpeg" && format != "jpeg") || (mediaType == "image/gif" && format != "gif") {
+		return nil, image.Config{}, fmt.Errorf("SVG feImage MIME type %q does not match decoded format %q", mediaType, format)
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width) > maxFilterImagePixels/int64(cfg.Height) {
 		return nil, image.Config{}, fmt.Errorf("SVG feImage image dimensions exceed pixel limit")
