@@ -2797,3 +2797,18 @@ Added `color_css4_system_color_style_test.go`:
 Status: source-audited regression tests committed directly to `main`; no production change was required by this slice. Focused/full Go execution and browser/WPT comparison remain outstanding. This does not establish system-color support or complete CSS cascade conformance.
 
 Next L223: audit the `currentColor` value across fill/stroke, SVG2 paint-server fallback, filter flood colors, lighting colors, and inherited style boundaries. Confirm that it resolves from the element's computed `color` at the correct point in the cascade, and add cross-consumer public-Render tests where coverage is missing.
+
+
+### L223 — currentColor consistency in SVG 2 paint-server fallbacks (2026-12-16)
+
+Reviewed the existing coverage before adding tests: ordinary fill/stroke, feFlood/feDropShadow, both lighting primitives, inherited filter-definition color, and lighting FillPaint/StrokePaint fallback already have dedicated currentColor regressions. Avoided duplicating those cases.
+
+Added `filter_paint_current_color_fallback_render_test.go` with two public-`Render` pixel-buffer equivalence cases:
+- `FillPaint` consumes `fill="url(#missing) currentColor"` and must match the same inherited literal color fallback.
+- `StrokePaint` consumes `stroke="url(#missing) currentColor"` and must match the same inherited literal color fallback.
+
+Both fixtures exercise unresolved paint-server fallback through the actual filter input pipeline, with inherited `color` on an ancestor group and a real feOffset consumer.
+
+Status: regression authored and committed directly to `main`; Go execution and independent browser/WPT comparison remain outstanding. No production change was made because source inspection showed the existing `parsePaintColor` / paint-input path already routes the fallback through the computed current color. This is not a claim of complete currentColor conformance.
+
+Next L224: audit currentColor in gradient and pattern content, marker subtrees, mask/clip content, `use` shadow trees, and nested SVG viewport boundaries. Compare computed color inheritance with the corresponding SVG tree/instance tree rules; add only missing public-Render pixel cases and fix production behavior only when a reproducible mismatch is found.
