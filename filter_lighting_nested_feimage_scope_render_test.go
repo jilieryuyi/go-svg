@@ -26,6 +26,7 @@ func TestSVGLightingNamedResultsAreIsolatedAcrossNestedFeImageFilters(t *testing
 				outer := `<filter id="outer" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
 					<feFlood flood-color="white" result="outer-secret"/>
 					<feImage href="#nested-shape" x="0" y="0" width="8" height="8"/>
+					<feFlood flood-color="white" result="outer-secret-copy"/>
 					<PRIMITIVE in="` + outerLightingInput + `" ` + lightingAttrs + `>
 						<feDistantLight azimuth="35" elevation="55"/>
 					</PRIMITIVE>
@@ -60,11 +61,10 @@ func TestSVGLightingNamedResultsAreIsolatedAcrossNestedFeImageFilters(t *testing
 			})
 			t.Run("outer result survives nested filter invocation", func(t *testing.T) {
 				got := render("outer-secret", "")
-				// The outer result is produced before feImage enters the nested
-				// filter; compare it with an equivalent result recreated after
-				// the nested invocation to detect accidental map replacement.
-				t.Helper()
-				_ = got
+				want := render("outer-secret-copy", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("nested filter invocation displaced an outer named result that should remain available")
+				}
 			})
 		})
 	}
