@@ -366,3 +366,35 @@ func TestNestedUseInheritedContextFillRetainsOuterGradientFrame(t *testing.T) {
 		t.Fatalf("far inherited context pixel = %#v, want blue-dominant", far)
 	}
 }
+
+
+func TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="3">
+		<defs>
+			<pattern id="context-pattern" patternUnits="objectBoundingBox"
+				patternContentUnits="objectBoundingBox" x="0" y="0"
+				width="0.5" height="1">
+				<rect x="0" y="0" width="1" height="1" fill="red"/>
+			</pattern>
+			<g id="pattern-context-shapes">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#pattern-context-shapes" fill="url(#context-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 240 {
+		t.Fatalf("left context Pattern pixel = %#v, want opaque red", left)
+	}
+	if right.R < 200 || right.G > 30 || right.B > 30 || right.A < 240 {
+		t.Fatalf("right context Pattern pixel = %#v, want opaque red", right)
+	}
+}
