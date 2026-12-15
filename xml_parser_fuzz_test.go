@@ -21,6 +21,11 @@ func FuzzParseSVG(f *testing.F) {
 		"<svg>\x01</svg>",
 		"<svg>" + strings.Repeat("<g>", maxSVGElementDepth) + strings.Repeat("</g>", maxSVGElementDepth) + "</svg>",
 		"<svg" + strings.Repeat(" a=\"x\"", maxSVGAttributesPerElement+1) + "/>",
+		"<!UNKNOWN declaration><svg/>",
+		"<!ELEMENT svg EMPTY><svg/>",
+		"<svg xmlns:xml=\"urn:invalid\"/>",
+		"<svg xmlns:p=\"http://www.w3.org/2000/xmlns/\"/>",
+		"<?XmL version=\"1.0\"?><svg/>",
 		"",
 	}
 	for _, seed := range seeds {
