@@ -16,8 +16,8 @@ func TestUseContextStrokeUserSpacePatternUsesUseCoordinateSystem(t *testing.T) {
 				<rect x="1" y="0" width="1" height="2" fill="red"/>
 			</pattern>
 			<g id="translated-stroke-pattern-target" transform="translate(4 0)">
-				<rect x="0" y="1" width="2" height="2" fill="none"
-					stroke="context-stroke" stroke-width="1"/>
+				<rect x="0" y="1.5" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="2"/>
 			</g>
 		</defs>
 		<use href="#translated-stroke-pattern-target" stroke="url(#use-user-space-stroke-pattern)"/>
@@ -31,7 +31,7 @@ func TestUseContextStrokeUserSpacePatternUsesUseCoordinateSystem(t *testing.T) {
 
 	// At device x=5 the use-element coordinate has Pattern phase 2 (empty).
 	// Rebasing through translate(4 0) would instead produce phase 1 (red).
-	got := color.NRGBAModel.Convert(img.At(5, 0)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
 	if got.A > 20 {
 		t.Fatalf("translated context userSpace stroke Pattern pixel = %#v, want transparent phase", got)
 	}
