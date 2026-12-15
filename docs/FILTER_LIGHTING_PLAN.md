@@ -101,3 +101,10 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 - Converts the user-space height gradient to device-space using the inverse transpose of the affine linear transform. This correctly accounts for rotation, shear, non-uniform scale, and reflection; singular transforms fail deterministically.
 - Added regression coverage for a sheared transform whose expected device-space normal has no Y component, singular-transform rejection, fractional bilinear samples, transparent-edge interpolation, and extreme out-of-bounds coordinates.
 - This is source-level implementation only; Go execution and independent renderer comparison remain pending.
+
+
+### Point/spot surface-height correction (2026-12-15)
+
+- Both diffuse and specular renderers now construct point/spot surface positions with Z sampled from the alpha-derived height field at the pixel center.
+- This removes the previous flat z=0 assumption and makes point/spot light direction and spot-cone evaluation respond to `surfaceScale`.
+- Added a diffuse point-light regression with an analytically expected 3D direction. Source-level only; test execution and independent-renderer validation remain pending.
