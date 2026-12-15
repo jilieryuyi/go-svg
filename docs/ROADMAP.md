@@ -2383,5 +2383,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 ### Phase C — feDropShadow one-axis blur budget boundary (2026-12-15)
 
 - Added `filter_dropshadow_one_axis_budget_test.go` with `TestSVGFilterDropShadowOneAxisBlurFitsWithoutScratchSurface`.
-- The regression exercises `stdDeviation="1 0"` under an exact 12-pixel allowance for a 2×2 filter. SourceGraphic, the initial primitive output, and the alpha surface account for the peak; the one-axis Gaussian path writes directly to the output and must not reserve the extra scratch surface used by the two-axis path.
+- The regression exercises both horizontal (`stdDeviation="1 0"`) and vertical (`stdDeviation="0 1"`) blur under an exact 12-pixel allowance for a 2×2 filter. SourceGraphic, the initial primitive output, and the alpha surface account for the peak; either one-axis Gaussian path writes directly to the output and must not reserve the extra scratch surface used by the two-axis path.
 - The test checks successful rendering, nontransparent output, recursion-stack cleanup, and restoration of the shared temporary-pixel baseline. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
