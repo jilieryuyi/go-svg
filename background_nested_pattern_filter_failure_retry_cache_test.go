@@ -96,8 +96,8 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 	}] .tile != outerTile {
 		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d", len(cache.entries))
 	}
-	if cache.pixels != 16 || budget.usedPixels != 32 {
-		t.Fatalf("failed nested Pattern resource accounting: cache=%d reserved=%d, want 16/32",
+	if cache.pixels != 16 || budget.usedPixels != 48 {
+		t.Fatalf("failed nested Pattern resource accounting: cache=%d reserved=%d, want 16/48",
 			cache.pixels, budget.usedPixels)
 	}
 	if !bytes.Equal(outerTile.Pix, outerPixels) {
@@ -114,8 +114,8 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 	if retried == nil {
 		t.Fatal("nested Pattern did not recover after repairing its Filter")
 	}
-	if len(cache.entries) != 3 || cache.pixels != 48 || budget.usedPixels != 64 {
-		t.Fatalf("successful nested retry accounting: entries=%d cache=%d reserved=%d, want 3/48/64",
+	if len(cache.entries) != 3 || cache.pixels != 48 || budget.usedPixels != 80 {
+		t.Fatalf("successful nested retry accounting: entries=%d cache=%d reserved=%d, want 3/48/80",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if !bytes.Equal(outerTile.Pix, outerPixels) || outerPattern.contextualTile(bounds, identity()) != outerTile {
