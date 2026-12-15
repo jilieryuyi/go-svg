@@ -2,6 +2,7 @@ package svg2image
 
 import (
  "errors"
+ "fmt"
  "image"
  "testing"
 )
@@ -145,5 +146,62 @@ func TestTemporarySurfaceBudgetAcceptsOffsetBoundsWithinLimit(t *testing.T) {
 	}
 	if budget.usedPixels != 16 {
 		t.Fatalf("used pixels = %d, want 16", budget.usedPixels)
+	}
+}
+
+
+func TestEmbeddedSVGByteBudgetRejectsAggregateOverflowAndReleases(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	release, err := budget.reserveEmbeddedSVGBytes(maxEmbeddedSVGResourceBytes - 4)
+	if err != nil { t.Fatalf("reserve near-limit bytes: %v", err) }
+	if _, err := budget.reserveEmbeddedSVGBytes(5); !errors.Is(err, ErrInputTooLarge) {
+		t.Fatalf("aggregate overflow error = %v, want ErrInputTooLarge", err)
+	}
+	if budget.usedEmbeddedSVGBytes != maxEmbeddedSVGResourceBytes-4 {
+		t.Fatalf("used bytes after rejected reservation = %d", budget.usedEmbeddedSVGBytes)
+	}
+	release()
+	release()
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Fatalf("used bytes after release = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if _, err := budget.reserveEmbeddedSVGBytes(maxEmbeddedSVGResourceBytes); err != nil {
+		t.Fatalf("reserve full budget after release: %v", err)
+	}
+}
+
+func TestEmbeddedSVGReferenceStackDetectsCyclesAndUnwinds(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	leaveA, err := budget.enterEmbeddedSVGReference("resource-a")
+	if err != nil { t.Fatal(err) }
+	if _, err := budget.enterEmbeddedSVGReference("resource-b"); err != nil { t.Fatal(err) }
+	if _, err := budget.enterEmbeddedSVGReference("resource-a"); err == nil {
+		t.Fatal("expected recursive resource cycle to be rejected")
+	}
+	leaveA()
+	if budget.embeddedSVGDepth != 1 || budget.embeddedSVGStack["resource-a"] {
+		t.Fatalf("stack after outer unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
+	}
+	leaveB := func() { delete(budget.embeddedSVGStack, "resource-b"); budget.embeddedSVGDepth-- }
+	leaveB()
+	if budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+		t.Fatalf("stack after unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
+	}
+}
+
+func TestEmbeddedSVGReferenceStackEnforcesDepthLimit(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	leaves := make([]func(), 0, maxEmbeddedSVGReferenceDepth)
+	for i := 0; i < maxEmbeddedSVGReferenceDepth; i++ {
+		leave, err := budget.enterEmbeddedSVGReference(fmt.Sprintf("resource-%d", i))
+		if err != nil { t.Fatalf("enter depth %d: %v", i+1, err) }
+		leaves = append(leaves, leave)
+	}
+	if _, err := budget.enterEmbeddedSVGReference("too-deep"); err == nil {
+		t.Fatal("expected nested SVG depth limit to reject additional resource")
+	}
+	for i := len(leaves)-1; i >= 0; i-- { leaves[i]() }
+	if budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+		t.Fatalf("stack after full unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
 	}
 }
