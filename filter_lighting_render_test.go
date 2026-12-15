@@ -469,3 +469,57 @@ func TestSVGFilterDiffuseLightingTransformsPointAndSpotCoordinates(t *testing.T)
 		})
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingTransformsPointAndSpotCoordinatesAcrossAffineCases(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	transforms := []struct {
+		name string
+		matrix matrix
+	}{
+		{name: "quarter-turn rotation", matrix: matrix{a: 0, b: 1, c: -1, d: 0, e: 7, f: 0}},
+		{name: "reflection", matrix: matrix{a: -1, d: 1, e: 7, f: 0}},
+		{name: "shear and non-uniform scale", matrix: matrix{a: 1.5, b: 0.25, c: 0.75, d: 2, e: -1, f: 0.5}},
+	}
+	for _, transformCase := range transforms {
+		for _, kind := range []string{"fePointLight", "feSpotLight"} {
+			t.Run(transformCase.name+"/"+kind, func(t *testing.T) {
+				transform := transformCase.matrix
+				lightX, lightY := transform.point(3.5, 3.5)
+				targetX, targetY := transform.point(2.5, 2.5)
+				values := map[string]float64{"x": 3.5, "y": 3.5, "z": 11}
+				deviceValues := map[string]float64{"x": lightX, "y": lightY, "z": 11}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = 2.5, 2.5, 1
+					values["specularExponent"], values["limitingConeAngle"] = 4, 75
+					deviceValues["pointsAtX"], deviceValues["pointsAtY"], deviceValues["pointsAtZ"] = targetX, targetY, 1
+					deviceValues["specularExponent"], deviceValues["limitingConeAngle"] = 4, 75
+				}
+				render := func(lightValues map[string]float64, ctm matrix) *image.RGBA {
+					dst := image.NewRGBA(src.Bounds())
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 1, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+						lightingColor: "#d0b080",
+						light: svgFilterLightSource{kind: kind, values: lightValues},
+					}
+					if err := renderSVGFilterDiffuseLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+						t.Fatal(err)
+					}
+					return dst
+				}
+				got := render(values, transform)
+				want := render(deviceValues, identity())
+				center := image.Pt(3, 3)
+				gi, wi := got.PixOffset(center.X, center.Y), want.PixOffset(center.X, center.Y)
+				for channel := 0; channel < 4; channel++ {
+					if got.Pix[gi+channel] != want.Pix[wi+channel] {
+						t.Fatalf("center pixel channel %d = %d, want %d for equivalent device-space light", channel, got.Pix[gi+channel], want.Pix[wi+channel])
+					}
+				}
+			})
+		}
+	}
+}
