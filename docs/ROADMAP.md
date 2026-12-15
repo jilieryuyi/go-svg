@@ -4603,3 +4603,12 @@ Next L164: compare omitted `in`, unresolved names, and forward references across
 Added `filter_single_input_missing_forward_reference_render_test.go`. Three public-`Render` fixtures compare a single-input `feOffset` with omitted `in`, an unresolved result name, and a forward reference whose result is defined only by a later primitive. Each offset output is retained under a separate name before the later definition changes the current result; a final primitive consumes that snapshot. Pixel buffers must match the omitted-input baseline, checking runtime lookup and named-result retention together. Execution and independent-renderer comparison remain pending.
 
 Next L165: audit whether every supported single-input primitive shares this fallback consistently, then select the next uncovered normative Filter Effects contract rather than adding duplicate input-resolution fixtures.
+
+
+### L165 progress — single-input primitive region classification matrix
+
+Audited the renderer's supported filter dispatch against `filterPrimitiveInputRegion`. Added `filter_single_input_primitive_region_matrix_test.go` to cover the nine supported single-input families (`feGaussianBlur`, `feColorMatrix`, `feComponentTransfer`, `feConvolveMatrix`, `feMorphology`, `feOffset`, `feDropShadow`, `feDiffuseLighting`, and `feSpecularLighting`). Each family is checked both for ignoring an irrelevant `in2="SourceGraphic"` when a narrow named `in` is supplied and for defaulting an omitted `in` to CURRENT. The two-input classification remains separately guarded by the existing `feBlend` region-union control.
+
+This is an audit/regression increment; source inspection found the existing resolver already classifies these primitives as single-input, so no production change was justified. Tests are committed but not executed; independent renderer comparison remains outstanding.
+
+Next L166: extend the same region-model matrix to input-independent primitives (`feFlood`, `feImage`, `feTurbulence`, `feTile`) and dual-input primitives (`feBlend`, `feComposite`, `feDisplacementMap`), including omitted/explicit input combinations. Then select the next normative Filter Effects gap based on any mismatch found.
