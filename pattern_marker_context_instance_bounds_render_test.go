@@ -354,3 +354,47 @@ func TestMixedUnitPatternMarkerContextStrokeTransformOverrideIsObservable(t *tes
 		t.Fatal("mixed-unit context-stroke derived Pattern transform override had no observable effect")
 	}
 }
+
+
+// Marker glyphs for the two hosts occupy disjoint output regions: the first
+// marker is anchored at (6,1), the second at (20,9). Checking each region
+// separately prevents a single stray context-paint pixel from satisfying a
+// global color-presence assertion for both host instances.
+func assertPatternColorInRegion(t *testing.T, pixels []byte, imageWidth, imageHeight, x0, y0, x1, y1 int, red, green, blue uint8, label string) {
+	t.Helper()
+	found := false
+	for y := y0; y < y1 && y < imageHeight; y++ {
+		for x := x0; x < x1 && x < imageWidth; x++ {
+			i := (y*imageWidth + x) * 4
+			if i+3 >= len(pixels) || i < 0 {
+				continue
+			}
+			if pixels[i+3] > 0 && pixels[i] == red && pixels[i+1] == green && pixels[i+2] == blue {
+				found = true
+				break
+			}
+		}
+		if found {
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("%s: expected opaque RGBA(%d,%d,%d,255) within region [%d,%d)-[%d,%d)", label, red, green, blue, x0, y0, x1, y1)
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextFillPaintsEachHostMarkerRegion(t *testing.T) {
+	pixels := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#p)" stroke="none"`)
+	assertPatternColorInRegion(t, pixels, 24, 12, 6, 0, 11, 4, 255, 0, 0, "first host marker context-fill")
+	assertPatternColorInRegion(t, pixels, 24, 12, 20, 7, 24, 12, 255, 0, 0, "second host marker context-fill")
+}
+
+func TestObjectBoundingBoxPatternMarkerContextStrokePaintsEachHostMarkerRegion(t *testing.T) {
+	pixels := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#p)" stroke-width="2"`)
+	assertPatternColorInRegion(t, pixels, 24, 12, 6, 0, 11, 4, 0, 0, 255, "first host marker context-stroke")
+	assertPatternColorInRegion(t, pixels, 24, 12, 20, 7, 24, 12, 0, 0, 255, "second host marker context-stroke")
+}
