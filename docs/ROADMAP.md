@@ -1635,3 +1635,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Filter input lookup now captures the actual backdrop surface on first BackgroundImage/BackgroundAlpha access, not merely the mutable scope-context pointer.
 - BackgroundImage and the lazily generated BackgroundAlpha therefore derive from the same surface for the entire Filter invocation, even if nested rendering changes context fields.
 - Go runtime tests and independent renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### BackgroundAlpha cleanup after a later Filter primitive fails (2026-12-15)
+- Added a regression where an early primitive materializes BackgroundAlpha successfully and a later primitive fails due to an unresolved input.
+- The test checks transactional destination behavior, invocation-scoped temporary-surface release, preservation of the pinned backdrop, and successful retry using the same budget after correcting the input.
+- Runtime Go tests and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
