@@ -22,8 +22,8 @@ func TestPatternContextCacheFailedBuildReleasesReservationAndCanRetry(t *testing
 		t.Fatalf("failed build returned tile=%p ok=%t, want nil/false", partial, ok)
 	}
 	if len(cache.entries) != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
-		t.Fatalf("failed build published cache state: entries=%d pixels=%d entries=%d",
-			len(cache.entries), cache.pixels, len(cache.entries))
+		t.Fatalf("failed build published cache state: entries=%d pixels=%d",
+			len(cache.entries), cache.pixels)
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed build retained %d temporary pixels, want 0", budget.usedPixels)
@@ -61,8 +61,8 @@ func TestPatternContextCacheFailedBuildReleasesReservationAndCanRetry(t *testing
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("cache close leaked resources: reserved=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("cache close leaked resources: reserved=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
