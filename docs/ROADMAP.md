@@ -4433,3 +4433,10 @@ Next: L138 audits map interpolation/color-interpolation precision and source sam
 Added `TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection` to the displacement precision test file. It verifies that an encoded mid-gray map channel remains near-neutral in sRGB but becomes a lower channel value in linearRGB before displacement calculation; opaque and half-alpha maps must produce equivalent RGB-channel displacement after unpremultiplication. The implementation path already converts only `in2`; this regression protects that behavior and the alpha boundary. Go execution and independent-renderer comparison remain pending.
 
 Next: test fractional source sampling and output encoding under linearRGB, then review related filter sampling primitives for precision loss.
+
+
+### L139 progress — displacement source color-space preservation (2026-12-16)
+
+Added `filter_displacement_map_source_color_space_test.go`. It compares sRGB and linearRGB displacement maps that generate equivalent half-pixel offsets, and verifies that sampling an opaque red/blue source edge yields the same sRGB midpoint in both cases. This protects the SVG Filter Effects rule that color-interpolation-filters affects `in2` only; `in` remains premultiplied and in its existing color space. No production change was required by this audit.
+
+Next: continue auditing bilinear source sampling at exact centers and fractional boundaries, with transparent neighbors and non-zero source origins. Test execution and independent-renderer comparison remain pending.
