@@ -2143,3 +2143,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_mixed_availability_sibling_scopes_test.go` to exercise one contextual Pattern definition across available, unavailable, and available sibling `enable-background:new` scopes.
 - The regression verifies per-scope tile identity, no fallback from the unavailable scope to an available sibling snapshot, immediate scope-owned cache/fast-path reclamation, and zero leaked temporary-pixel reservations.
 - Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`. Runtime Go tests, vet/race checks, and independent renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — nested Background snapshot allocation failure and retry (2026-12-15)
+
+- Added `background_nested_snapshot_allocation_failure_retry_test.go` to exhaust the temporary-pixel budget between outer and inner Background snapshot creation.
+- A failed inner allocation must leave the outer snapshot active and unchanged; after releasing budget pressure, retry must succeed, copy the current outer pixels, restore the parent frame correctly, and release all reservations.
+- Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`. Runtime tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
