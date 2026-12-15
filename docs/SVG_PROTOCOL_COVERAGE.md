@@ -2043,3 +2043,10 @@ Status: authored and committed to `main`; execution and independent renderer par
 Added `filter_feimage_object_bbox_skew_render_test.go`, covering an embedded SVG data URI used by feImage with negative x/y percentages, width/height greater than 100%, and a skewed target transform. Pixel checks cover both source colors and transparent samples outside the transformed region.
 
 Evidence status: test authored and committed; execution and independent renderer parity have not yet been established. Non-uniform scale remains to be covered.
+
+
+### Public Render: non-uniformly scaled out-of-range objectBoundingBox feImage (L116, 2026-12-16)
+
+Added `filter_feimage_object_bbox_nonuniform_scale_render_test.go`. It exercises the public `Render` API with an embedded SVG data URI, negative primitive x/y percentages, primitive width/height greater than 100%, and independent x/y scaling on the filtered target. Pixel checks cover red/blue source placement and transparent samples beyond the scaled region.
+
+Evidence status: authored and committed; execution and independent renderer parity remain outstanding. Together with L114 rotation and L115 skew, this extends the transformed-region regression matrix across three affine cases.
