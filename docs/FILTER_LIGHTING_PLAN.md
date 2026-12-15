@@ -463,3 +463,11 @@ Next implementation/verification slice:
 - Partial/disjoint filter-region intersection and fractional/negative subregion boundaries remain open.
 - Status: **Implemented — unverified**; execution and reference-renderer comparison are pending.
 - Next: test filter-region/primitive-subregion intersection and non-uniform alpha named-result chains.
+
+
+### Lighting filter-region intersection — protocol inventory L68 (2026-12-15)
+
+- Added a dedicated Render-level test for outer filter-region clipping of DiffuseLighting and SpecularLighting.
+- Covers partial intersection and fully disjoint filter-region/primitive-subregion geometry.
+- Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
+- Next: test negative/fractional primitive boundaries under outer clipping and audit invalid/forward named-result resolution.
