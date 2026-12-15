@@ -7,6 +7,10 @@ import (
 
 func renderPointSpotLightingAlphaFixture(t *testing.T, primitive, input, fill string) []byte {
 	t.Helper()
+	namedHeight := ""
+	if input == "named-height" {
+		namedHeight = `<feComponentTransfer in="SourceAlpha" result="named-height"><feFuncA type="identity"/></feComponentTransfer>`
+	}
 	var light string
 	switch primitive {
 	case "fePointLight":
@@ -18,7 +22,7 @@ func renderPointSpotLightingAlphaFixture(t *testing.T, primitive, input, fill st
 	}
 	lighting := `<feSpecularLighting in="` + input + `" surfaceScale="3" specularConstant="1" specularExponent="5" lighting-color="#d08040">` + light + `</feSpecularLighting>`
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
-		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + lighting + `</filter></defs>
+		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + namedHeight + lighting + `</filter></defs>
 		<rect x="2" y="2" width="8" height="6" fill="` + fill + `" opacity="0.6" filter="url(#lighting)"/>
 	</svg>`)
 	img, err := Render(svg, Options{Width: 12, Height: 10})
@@ -58,6 +62,35 @@ func TestSVGFilterPointAndSpotLightingSourceGraphicSourceAlphaEquivalent(t *test
 			sourceAlpha := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
 			if !bytes.Equal(sourceGraphic, sourceAlpha) {
 				t.Fatalf("%s output from SourceGraphic and SourceAlpha should match for identical source alpha", primitive)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotLightingProduceVisibleHighlights(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			pixels := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
+			visible := 0
+			for i := 3; i < len(pixels); i += 4 {
+				if pixels[i] != 0 {
+					visible++
+				}
+			}
+			if visible == 0 {
+				t.Fatalf("%s fixture produced no visible specular highlight; equivalence checks could pass on empty output", primitive)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotLightingNamedAlphaIntermediateEquivalent(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			sourceAlpha := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
+			namedHeight := renderPointSpotLightingAlphaFixture(t, primitive, "named-height", "#40a0e0")
+			if !bytes.Equal(sourceAlpha, namedHeight) {
+				t.Fatalf("%s output from SourceAlpha and a named identity-alpha intermediate should match", primitive)
 			}
 		})
 	}
