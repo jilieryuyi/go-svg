@@ -58,15 +58,34 @@ func TestBlendFilterSurfacesNormalMatchesCompositeOver(t *testing.T) {
 	}
 }
 
-func TestBlendFilterSurfacesClampsOutputRGBToAlpha(t *testing.T) {
-	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	a.Pix = []uint8{255, 0, 0, 32}
-	b.Pix = []uint8{0, 0, 0, 0}
+func TestBlendFilterSurfacesPreservesPremultipliedOutputBounds(t *testing.T) {
+	modes := []string{"normal", "multiply", "screen", "darken", "lighten"}
+	samples := []struct {
+		a, b [4]uint8
+	}{
+		{[4]uint8{0, 0, 0, 0}, [4]uint8{0, 0, 0, 0}},
+		{[4]uint8{255, 0, 0, 255}, [4]uint8{0, 0, 0, 0}},
+		{[4]uint8{0, 128, 0, 128}, [4]uint8{32, 16, 64, 128}},
+		{[4]uint8{64, 32, 16, 128}, [4]uint8{32, 64, 96, 128}},
+		{[4]uint8{0, 0, 0, 0}, [4]uint8{20, 40, 60, 96}},
+	}
+	for _, mode := range modes {
+		t.Run(mode, func(t *testing.T) {
+			for i, sample := range samples {
+				a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				a.Pix = append([]uint8(nil), sample.a[:]...)
+				b.Pix = append([]uint8(nil), sample.b[:]...)
 
-	blendFilterSurfaces(dst, a, b, "normal")
-	if dst.Pix[0] != dst.Pix[3] {
-		t.Fatalf("normal blend output red = %d, want premultiplied alpha bound %d", dst.Pix[0], dst.Pix[3])
+				blendFilterSurfaces(dst, a, b, mode)
+				alpha := dst.Pix[3]
+				for channel := 0; channel < 3; channel++ {
+					if got := dst.Pix[channel]; got > alpha {
+						t.Errorf("sample %d channel %d = %d exceeds alpha %d (pixel %v)", i, channel, got, alpha, dst.Pix)
+					}
+				}
+			}
+		})
 	}
 }
