@@ -1329,3 +1329,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_shared_filter_dual_inputs_sibling_scopes_test.go` using one shared Filter definition that consumes both BackgroundAlpha and BackgroundImage.
 - Rendered two independent sibling `new` scopes with different backdrop alpha values, and repeated with reversed traversal order. Pixel assertions require each scope to observe its own backdrop rather than a cached snapshot from the other invocation.
 - Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+ 
+### C4 pin paired backdrop inputs to one Filter invocation snapshot (2026-12-15)
+
+- Updated Filter input lookup to resolve the active `enable-background:new` frame once per Filter invocation and reuse that frame for both BackgroundImage and BackgroundAlpha.
+- This prevents a nested `feImage` render that temporarily changes the background-context stack from making later primitives in the caller's Filter resolve against a different frame. BackgroundAlpha remains lazily materialized from the pinned frame and is released with the invocation.
+- Existing nested feImage caller-snapshot, combined-input, and failure/retry regressions cover the surrounding behavior. Runtime Go execution and independent renderer comparison remain outstanding; Phase C remains OPEN.
