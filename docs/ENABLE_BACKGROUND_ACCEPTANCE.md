@@ -478,3 +478,11 @@ The next development action is validation-environment setup and evidence collect
 - Mutates both backdrop color and alpha before retrying the same Filter in the same background scope.
 - Verifies the retry uses the refreshed green/opaque backdrop rather than stale pre-failure input state, and leaves temporary-pixel and Filter recursion state clean.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### linearRGB chained named-result backdrop feBlend (2026-12-15)
+
+- Added `background_blend_linear_rgb_named_result_chain_test.go` with `TestFeBlendLinearRGBNamedBackdropResultCanFeedAnotherBlend`.
+- Exercises a two-primitive backdrop-only chain: the first linearRGB feBlend combines BackgroundImage/BackgroundAlpha into a named result, and the second consumes that result with BackgroundAlpha.
+- Compares sRGB and linearRGB output to verify interpolation remains effective across the named-result boundary; both outputs must remain visible.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
