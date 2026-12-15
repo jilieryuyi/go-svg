@@ -1314,3 +1314,18 @@ Added `filter_lighting_nested_feimage_background_scope_render_test.go`:
 Status: **Implemented — unverified**. The regression test is committed; Go execution and independent renderer comparison remain pending.
 
 Next: exercise Lighting against nested backdrop scopes with differing explicit regions and unavailable/disabled ancestor frames.
+
+## L121 — Lighting backdrop inputs under explicit enable-background regions (2026-12-15)
+
+Added `filter_lighting_background_alpha_explicit_scope_region_render_test.go`:
+- Covers both `BackgroundImage` and `BackgroundAlpha` as Lighting height-map inputs.
+- Covers both `feDiffuseLighting` and `feSpecularLighting`.
+- Uses an explicit `enable-background="new 2 1 4 3"` region and a half-opacity backdrop.
+- Compares complete output buffers against equivalent `feFlood` height maps clipped to the same region.
+
+Status: **Implemented — unverified**. The test is committed; Go execution and independent renderer comparison remain pending.
+
+Next:
+- Add explicit tests for an unavailable nearest `new` scope nested beneath an available ancestor, using Lighting rather than only compositing primitives.
+- Cover transformed and fractional enable-background region boundaries with Lighting.
+- Continue FillPaint/StrokePaint integration coverage.
