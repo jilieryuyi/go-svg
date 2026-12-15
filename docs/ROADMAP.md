@@ -3030,3 +3030,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added an SVG-level alpha step using adjacent opacity levels and applies both diffuse and specular Lighting to the group's SourceGraphic under shear.
 - Checks conservative transformed clipping and output alpha/color invariants without assuming exact fractional edge rasterization.
 - Status: **Implemented — unverified**; next validate group SourceGraphic alpha, run focused tests, and capture a versioned browser reference.
+
+
+### SVG protocol coverage — L52 follow-up: Lighting alpha-only input semantics (2026-12-15)
+
+- Added end-to-end checks that diffuse Lighting ignores source RGB and that SourceGraphic and SourceAlpha produce equivalent height fields for identical alpha geometry.
+- Compares full output pixel buffers across RGB variants.
+- Status: **Implemented — unverified**; run focused tests and extend the equivalence matrix to specular Lighting and named intermediate results.
