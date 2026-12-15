@@ -125,3 +125,55 @@ func TestBackgroundScopeExitInvalidatesPatternTilesBeforeReleasingSurface(t *tes
 			budget.patternContexts, budget.usedPixels)
 	}
 }
+
+
+func TestRepeatedBackgroundScopesDoNotAccumulateReleasedPatternEntries(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "repeated-scope-pattern",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+
+	for i := 0; i < 32; i++ {
+		restore := budget.pushBackgroundScope(enableBackground{
+			mode: enableBackgroundNew, regionValid: true,
+		})
+		if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+			t.Fatalf("scope %d Background allocation: %v", i, err)
+		}
+		if pattern.contextualTile(targetBounds, identity()) == nil {
+			t.Fatalf("scope %d contextual Pattern tile build failed", i)
+		}
+		cache := budget.patternContexts
+		if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+			cache.pixels != 16 || budget.usedPixels != 32 {
+			t.Fatalf("scope %d live state: cache=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+				i, cache, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+		}
+
+		restore()
+		if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+			cache.pixels != 0 || budget.usedPixels != 0 {
+			t.Fatalf("scope %d retained released cache state: entries=%d owners=%d cachePixels=%d reserved=%d",
+				i, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+		}
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+			t.Fatalf("scope %d retained Pattern fast-path references", i)
+		}
+	}
+
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("final close retained resources: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
