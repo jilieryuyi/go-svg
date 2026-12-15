@@ -2926,6 +2926,11 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 			}
 		}
 		for _, child := range node.children {
+			// Definitions are not rendered descendants. A referenced definition
+			// is visited explicitly through its use instance above.
+			if child.name == "defs" {
+				continue
+			}
 			if visit(child, useStack, true) {
 				return true
 			}
