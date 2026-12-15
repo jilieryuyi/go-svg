@@ -289,3 +289,14 @@ L53 — feBlend no-composite render modes (2026-12-15)
 Added `filter_blend_no_composite_modes_render_test.go`. The SVG-level fixture runs normal, multiply, screen, darken, and lighten through the filter pipeline with half-alpha red source and half-alpha blue backdrop. It checks source-only pixels, overlap pixels for each mode, source-alpha preservation, and that backdrop-only pixels are omitted.
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: add no-composite edge cases for fully transparent backdrops and source samples, then compare representative outputs with a browser reference.
+
+
+L54 — feBlend no-composite keyword and alpha edges (2026-12-15)
+
+Corrected `no-composite` activation to require the normative keyword value `no-composite`, rather than treating any present attribute (including an empty or invalid value) as enabled. Updated earlier SVG fixtures to use the specified keyword.
+
+Added `filter_blend_no_composite_alpha_edge_test.go`: transparent source must remain transparent even over an opaque backdrop; a transparent backdrop must leave the source unchanged; and an invalid keyword must follow the normal Source Over path. The normative definition specifies the exact `no-composite` keyword and requires skipping alpha compositing when it is present with that value.
+
+Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10. See https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: extend no-composite coverage to unequal alpha and linearRGB, then begin adding the remaining CSS blend modes.
