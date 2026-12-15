@@ -2827,3 +2827,6 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 
 L32 progress update (2026-12-15): added partial-default inheritance cases for Lighting primitives. The matrix covers individually explicit x/y/width/height and paired x+width / y+height, while the remaining components inherit the named input subregion through a translated objectBoundingBox target. The independent renderer reference set and execution evidence are still outstanding; keep L32 open until those are recorded.
+
+
+L32 progress update (2026-12-15): added an independent-renderer comparison corpus under `testdata/filter-lighting-reference/` and `scripts/compare-filter-lighting-reference.sh`. The harness uses librsvg's `rsvg-convert`, the project CLI, and `cmd/pngdiff`; it records renderer/toolchain versions and preserves PNG and JSON artifacts. Next run it in a provisioned Go+librsvg environment, investigate each difference (especially lighting color-space and alpha behavior), and expand fixtures to cover point/spot and omitted-component inheritance. The corpus is not yet executed and does not constitute conformance evidence.
