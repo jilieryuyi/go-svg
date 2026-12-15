@@ -1054,3 +1054,6 @@ L88 recursive context-paint follow-up (2026-12-15): added `TestNestedUseContextS
 
 
 L88 context-fill recursion follow-up (2026-12-15): added `TestNestedUseContextFillRecursivelyInheritsOuterPaint`, mirroring the stroke-side nested-use regression. An outer `<use>` supplies red fill; an intermediate `<use>` uses `fill="context-fill"`; two descendant rectangles consume `context-fill`. This isolates recursive fill inheritance from stroke geometry and paint-server coordinate behavior. Regression-authored — unverified; execute focused/full Go tests and compare against an independent SVG renderer before acceptance.
+
+
+L88 nested paint-server coordinate follow-up (2026-12-15): added `TestNestedUseContextFillUserSpaceGradientKeepsOuterUseCoordinates` and `TestNestedUseContextFillUserSpacePatternKeepsOuterUseCoordinates`. Both route the outer use's paint through an intermediate nested use via `fill="context-fill"`, then consume it on transformed leaf geometry. The gradient sample distinguishes outer-use user space from leaf transform rebasing; the Pattern sample distinguishes the expected transparent phase from an incorrectly shifted red phase. Regression-authored — unverified.
