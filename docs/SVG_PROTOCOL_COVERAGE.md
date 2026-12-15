@@ -200,3 +200,6 @@ Lighting partial-default inheritance update (2026-12-15): added DiffuseLighting 
 
 
 Lighting independent-reference corpus update (2026-12-15): added standalone DiffuseLighting and SpecularLighting SVG fixtures plus a librsvg comparison harness using the repository's pngdiff tool. The fixtures cover objectBoundingBox diffuse lighting with a fractional primitive subregion, and transformed-target specular lighting with viewport-percentage userSpaceOnUse bounds. The harness records renderer/toolchain versions and retains reference/candidate PNGs plus JSON channel/alpha reports. It is comparison infrastructure only; no renderer run or conformance result is claimed yet.
+
+
+Lighting reference corpus expansion (2026-12-15): added a SpotLight comparison fixture using a named `feFlood` height input and a partially explicit primitive subregion (x/width explicit; y/height inherited), with linearRGB and a translated target. The librsvg harness now includes this third fixture. It broadens reference inputs across distant, point, and spot light sources, and includes a concrete partial-inheritance case. Renderer execution and pixel results remain pending.
