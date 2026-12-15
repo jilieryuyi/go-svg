@@ -26,7 +26,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | feImage | Existing href/resource and placement coverage | External resource/security profile, preserveAspectRatio, input-independent region, color space | Open |
 | feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition | Full node order, duplicate references, invalid/forward refs, cross-primitive region matrix | Partial audit; unverified |
 | feMorphology | Finite-surface edges, SourceAlpha, primitive region | Radius grammar/precision, 2D neighborhood matrix, infinite/periodic input semantics, renderer comparison | Partial audit; unverified |
-| feOffset | Existing defaults and offset behavior | Fractional offsets, negative offsets, input/primitive region intersection, color-space and alpha | Open |
+| feOffset | Existing defaults, fractional/negative offsets, and input/primitive region coverage | Fractional resampling must remain independent of color-interpolation-filters (L182 regression added); verify all edge/alpha cases and renderer behavior | Partial audit; unverified |
 | feSpecularLighting | Existing parser/lighting source coverage | Normative lighting equation, specularExponent, lights, color-space and pixel oracle | Open |
 | feTile | Input-region selection, periodic copy, empty input clearing | Non-origin/negative-coordinate phase, named-result and filter-region combinations, renderer comparison | Partial audit; unverified |
 | feTurbulence | Existing parameter/parser coverage | Stitching, fractalNoise/turbulence, seed/octaves, color-space, region and reference image oracle | Open |
@@ -48,3 +48,12 @@ This inventory is a work queue, not a conformance percentage. The project has no
 - P2: complete morphology/feTile periodic and infinite-extent semantics; displacement and convolution boundary reference cases.
 - P3: complete turbulence, lighting, feImage external-resource, and SVG 1.1 background-input acceptance.
 - P4: define the complete SVG conformance denominator/profile and publish a measured percentage only after executed evidence is available.
+
+
+## L182 color-space applicability correction (2026-12-16)
+
+The normative Filter Effects §10 text explicitly says color-interpolation-filters has no effect on feOffset, feImage, feTile, or feFlood. Source inspection found feOffset converted its input to linearRGB before fractional sampling and converted the result back, making fractional offsets vary with a property that must not affect this primitive.
+
+Corrected the feOffset execution path to validate the property value but perform fractional sampling directly on the stored input channels, without gamma conversion. Added `filter_offset_ignores_color_interpolation_test.go`, which compares public-`Render` outputs for the same fractional offset under sRGB and linearRGB and requires byte-for-byte identity.
+
+The other listed no-effect primitives are already not converted in their execution branches; their behavior remains part of the follow-up audit. Test execution and independent renderer comparison remain pending.
