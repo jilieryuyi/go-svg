@@ -3592,3 +3592,10 @@ This adds a combined regression for href-resolved mixed-unit Pattern paint under
 Added `TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow` to `pattern_marker_context_viewport_clip_render_test.go`. The test combines both mixed Pattern coordinate modes, `context-fill` and `context-stroke`, a three-level href chain with `patternTransform` values at base/middle/leaf, and a transformed Marker host with an oversized child. It compares the direct effective leaf transform with the inherited chain under `overflow="hidden"`, checks default overflow against hidden, and requires visible overflow to change the raster.
 
 This closes a useful integration gap between transform inheritance and viewport overflow behavior, but still does not provide absolute per-host phase samples or exact exterior-edge pixel coordinates. Focused/full Go tests, vet, race, and independent renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — axis-aligned transformed Marker exterior-strip oracle (2026-12-15)
+
+Added `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` in `pattern_marker_context_viewport_clip_render_test.go`. The fixture uses a non-uniform x-scale while keeping the Marker viewport axis-aligned in device space. Its expected viewport is `[10,18) × [5,9)`; the oversized child extends into the known exterior strip `x=[8,10)`. Both mixed Pattern coordinate modes and both context-paint channels are covered through a two-level href chain.
+
+The test checks every pixel in that exterior strip for zero alpha under `overflow="hidden"`, requires visible paint in the same strip under `overflow="visible"`, and requires opaque red Pattern paint inside the clipped viewport. This is a coordinate-specific clipping oracle, but it does not yet sample an exact alternating absolute tile band/gap phase at each host. The Go test remains unexecuted; vet, race, and independent-renderer comparison are pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
