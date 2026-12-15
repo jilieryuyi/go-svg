@@ -133,11 +133,34 @@ func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (s
 	return result, nil
 }
 
+// svgFilterVectorDirection computes the direction from b to a without
+// overflowing when subtracting large, finite coordinates. The returned
+// distance may be +Inf when the true distance exceeds float64's range; the
+// direction remains usable because it is normalized before rescaling.
+func svgFilterVectorDirection(a, b svgFilterVector3) (svgFilterVector3, float64, bool) {
+	scale := math.Max(
+		math.Max(math.Abs(a.x), math.Abs(a.y)),
+		math.Max(math.Max(math.Abs(a.z), math.Abs(b.x)),
+			math.Max(math.Abs(b.y), math.Abs(b.z))),
+	)
+	if !finiteMatrixValue(scale) || scale == 0 {
+		return svgFilterVector3{}, 0, false
+	}
+	delta := svgFilterVector3{
+		x: a.x/scale - b.x/scale,
+		y: a.y/scale - b.y/scale,
+		z: a.z/scale - b.z/scale,
+	}
+	length := delta.length()
+	if !finiteMatrixValue(length) || length == 0 {
+		return svgFilterVector3{}, 0, false
+	}
+	direction := svgFilterVector3{x: delta.x / length, y: delta.y / length, z: delta.z / length}
+	return direction, scale * length, true
+}
+
 func svgFilterPointLightDirection(light, surface svgFilterVector3) (svgFilterVector3, float64, bool) {
-	delta := subtractSVGFilterVectors(light, surface)
-	distance := delta.length()
-	direction, ok := delta.normalized()
-	return direction, distance, ok && finiteMatrixValue(distance)
+	return svgFilterVectorDirection(light, surface)
 }
 
 // svgFilterSpotLightFactor returns angular attenuation for a spot light.
@@ -147,11 +170,11 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 	if !finiteMatrixValue(focusExponent) || focusExponent < 1 || focusExponent > 128 {
 		return 0, fmt.Errorf("invalid SVG spot-light focus exponent")
 	}
-	axis, ok := subtractSVGFilterVectors(target, light).normalized()
+	axis, _, ok := svgFilterVectorDirection(target, light)
 	if !ok {
 		return 0, fmt.Errorf("invalid SVG spot-light target direction")
 	}
-	toSurface, ok := subtractSVGFilterVectors(surface, light).normalized()
+	toSurface, _, ok := svgFilterVectorDirection(surface, light)
 	if !ok {
 		return 0, nil
 	}
