@@ -119,3 +119,6 @@ Lighting regression inventory update (2026-12-15): `filter_lighting_affine_kerne
 
 
 Lighting protocol correction (2026-12-15): the Sobel and degenerate-singleton normal paths now preserve the SVG height-field orientation `(-dH/dx, -dH/dy, 1)`; a double sign inversion that illuminated rising ramps from the wrong normal direction was corrected. Analytical edge/corner and singleton expectations were aligned, and the affine fractional-kernel regression remains part of the source-level matrix. Runtime execution and independent-renderer acceptance remain outstanding.
+
+
+Lighting protocol correction (2026-12-15): diffuse and specular coefficient products are no longer clamped before multiplication by the lighting-color channels. The final per-channel output is saturated instead, matching the SVG 1.1 lighting equations for any permitted non-negative constant, including values above 1. New tinted-light tests cover both primitives. Runtime and independent-renderer verification remain pending.
