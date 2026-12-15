@@ -57,4 +57,16 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 			}
 		}
 	}
+
+	// The narrow inner primitive is active on the left-hand column. Its
+	// clipped result must be observably different from the unfiltered target;
+	// otherwise the right-side equality above could pass without exercising
+	// the nested primitive-region boundary at all.
+	for y := 0; y < 2; y++ {
+		got := withNarrowNestedRegion.RGBAAt(0, y)
+		want := withoutNestedFilter.RGBAAt(0, y)
+		if got == want {
+			t.Errorf("left-side pixel (0,%d) after nested narrow BackgroundAlpha = %#v, want a result distinct from unfiltered control %#v", y, got, want)
+		}
+	}
 }
