@@ -210,3 +210,33 @@ func TestUserSpacePatternMarkerContextStrokeKeepsTransformedHostFrame(t *testing
 	}
 }
 
+
+
+func TestUserSpacePatternMarkerContextFillTransformOverrideIsObservableUnderHostTransform(t *testing.T) {
+	override := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(.5 0)"><rect width="1.5" height="2" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	inherited := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(.5 0)"><rect width="1.5" height="2" fill="red"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	if bytes.Equal(override, inherited) {
+		t.Fatal("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-fill)")
+	}
+}
+
+func TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHostTransform(t *testing.T) {
+	override := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(.5 0)"><rect width="1.5" height="2" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	inherited := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(.5 0)"><rect width="1.5" height="2" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if bytes.Equal(override, inherited) {
+		t.Fatal("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-stroke)")
+	}
+}
+
