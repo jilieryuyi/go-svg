@@ -535,3 +535,18 @@ Next:
 - Add explicit SVG-level named-result chaining for Porter-Duff operators, including a transparent named input.
 - Verify default `operator="over"` output pixels (not only parser acceptance).
 - Run focused filter tests and the complete Go suite in a provisioned environment; compare representative Porter-Duff and arithmetic fixtures with an independent renderer.
+
+
+## L68 — feComposite input-union clipping at the filter boundary (2026-12-15)
+
+Added `filter_composite_filter_region_clip_render_test.go`. Two named flood inputs occupy regions that extend beyond opposite sides of an explicitly bounded userSpaceOnUse filter region. The final `feComposite operator="over"` result must retain the red and blue pixels inside the filter region while all pixels outside that boundary remain transparent.
+
+This is an end-to-end check of the interaction between named input extents, the default two-input primitive subregion union, filter-region clipping, and final filter publication. It supplements the earlier helper-level union/clipping tests with actual SVG pixel assertions.
+
+Status: **Implemented — unverified**. The test is committed on `main`; Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add explicit SVG-level Porter-Duff named-result chaining, including transparent named inputs and a later primitive consuming the result.
+- Verify default `feComposite` operator pixel output and omitted-input defaults in rendered SVG fixtures.
+- Audit invalid operator/coefficient handling and SVG 2 `lighter` scope against normative specifications.
+- Run focused filter tests and the full Go suite in a provisioned environment; compare representative cases against an independent renderer before marking this primitive accepted.
