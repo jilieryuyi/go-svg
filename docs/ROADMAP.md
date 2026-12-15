@@ -1439,3 +1439,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added fixed-seed (`seed=17`) reference checks for the shuffled lattice selector, representative gradient vectors across all four channels, and `noise2` samples.
 - These vectors protect the RNG consumption order, gradient generation, selector shuffle, and channel-specific Perlin sampling against accidental drift.
 - They are deterministic implementation regression vectors, not a substitute for comparison against an independent SVG renderer. Phase C remains OPEN.
+
+
+### feTurbulence rendered RGBA regression pixels (2026-12-15)
+
+- Added single-pixel end-to-end `renderTurbulence` regression cases using seed 17, anisotropic base frequencies (0.125, 0.25), and three octaves.
+- Pinned premultiplied RGBA output for both `turbulence` and `fractalNoise`, covering octave accumulation, channel mapping, alpha generation, and RGBA premultiplication in one deterministic check.
+- These are internal deterministic regression fixtures; independent SVG renderer comparisons and stitched render fixtures remain outstanding. Phase C remains OPEN.
