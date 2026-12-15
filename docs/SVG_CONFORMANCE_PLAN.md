@@ -1319,3 +1319,10 @@ The W3C Filter Effects definition requires `no-composite` to omit alpha composit
 Added `filter_composite_operator_matrix_test.go` coverage for all six Porter–Duff-style operators (`over`, `in`, `out`, `atop`, `xor`, `lighter`) with an unequal-alpha input pair, checking each premultiplied RGBA channel against its operator factors. Existing equal-alpha reference vectors remain in place. Added arithmetic-operator vectors for product, weighted component sums, negative lower-bound clamping, and upper-bound clamping; all four channels are evaluated independently using the Filter Effects formula. Added coefficient-parser tests for omitted defaults, signed decimals, exponents, and invalid Go-only/non-number forms.
 
 The current implementation already contains all seven Filter Effects Level 1 operator keywords, defaults missing coefficients to zero, and clamps arithmetic channel outputs through the byte conversion routine. This phase adds regression coverage without changing the implementation. Status: **committed, execution unverified**; Go tests and external renderer comparisons remain outstanding.
+
+
+## L61 — feComposite arithmetic color-interpolation integration (2026-12-16)
+
+Added an SVG-level pixel regression that composites mid-gray and black with arithmetic coefficients k2=k3=0.5. It compares explicit sRGB, explicit linearRGB, and omitted color-interpolation-filters (the default linearRGB) so the test distinguishes arithmetic performed in encoded sRGB from arithmetic performed in linear-light RGB. The expected channel values are approximately 64 for sRGB and 92 for linearRGB, with alpha remaining opaque.
+
+This closes a gap not covered by the existing coefficient matrix and zero-alpha named-result chain: those tests checked arithmetic channel math, but did not prove that the primitive's selected interpolation space is applied at the SVG integration boundary. Status: **committed, execution unverified**; no Go test or external renderer comparison has been run.
