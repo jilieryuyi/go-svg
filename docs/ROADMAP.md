@@ -2229,3 +2229,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_dual_input_filter_sibling_scope_refresh_test.go`. The same Filter reads both BackgroundAlpha and BackgroundImage in sibling `enable-background:new` scopes with different backdrops.
 - Forward and reverse sibling traversal must produce identical pixels, while each scope must produce a distinct nontransparent result. This covers per-invocation snapshot refresh outside the contextual Pattern path. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — refresh Filter snapshots after in-place Background mutation (2026-12-15)
+
+- Added `background_same_surface_mutation_refreshes_filter_snapshots_test.go`. It runs the same dual-input Filter twice against one unchanged Background context and surface pointer, mutating the surface pixels between invocations.
+- The second result must reflect both the changed BackgroundAlpha and BackgroundImage. Budget and Filter recursion state must return to baseline. Runtime validation remains pending; Phase C remains OPEN.
