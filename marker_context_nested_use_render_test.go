@@ -461,3 +461,56 @@ func TestUseContextFillUserSpaceGradientUsesUseCoordinateSystem(t *testing.T) {
 		t.Fatalf("translated context userSpace gradient pixel = %#v, want padded blue", got)
 	}
 }
+
+
+func TestUseContextStrokeUserSpaceGradientUsesUseCoordinateSystem(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+		<defs>
+			<linearGradient id="use-user-space-stroke-gradient" gradientUnits="userSpaceOnUse"
+				x1="1" y1="0" x2="3" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="translated-context-stroke-target" transform="translate(4 0)">
+				<rect x="0" y="0" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+			</g>
+		</defs>
+		<use href="#translated-context-stroke-target" stroke="url(#use-user-space-stroke-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 0)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 200 {
+		t.Fatalf("translated context userSpace stroke pixel = %#v, want padded blue", got)
+	}
+}
+
+func TestUseContextFillUserSpacePatternUsesUseCoordinateSystem(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+		<defs>
+			<pattern id="use-user-space-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="1" y="0" width="2" height="2">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<g id="translated-pattern-target" transform="translate(4 0)">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#translated-pattern-target" fill="url(#use-user-space-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("translated context userSpace Pattern pixel = %#v, want red", got)
+	}
+}
