@@ -1495,3 +1495,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened the combined primitive regression with non-uniform source artwork so displacement changes are observable in the rendered output.
 - Compare inherited and explicit filter-definition `sRGB` and `linearRGB` in both cases while the filtered target declares the opposite value; assert each inherited result matches its equivalent filter-level declaration and that the two color spaces produce different pixels.
 - Runtime Go test execution and independent renderer comparison remain outstanding. Phase C remains OPEN.
+
+
+### feDisplacementMap linearRGB channel sampling (2026-12-15)
+
+- Added a focused unit regression for displacement-map channel interpretation after the primitive's color-space conversion: an encoded sRGB red selector is converted to linear-light before displacement is calculated, while alpha remains unchanged by the conversion.
+- The regression also checks that alpha-channel selection yields identical sampling before and after RGB conversion.
+- Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
