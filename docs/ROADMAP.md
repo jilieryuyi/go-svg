@@ -1502,3 +1502,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a focused unit regression for displacement-map channel interpretation after the primitive's color-space conversion: an encoded sRGB red selector is converted to linear-light before displacement is calculated, while alpha remains unchanged by the conversion.
 - The regression also checks that alpha-channel selection yields identical sampling before and after RGB conversion.
 - Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
+
+
+### feColorMatrix → feDisplacementMap color-space chain (2026-12-15)
+
+- Added an end-to-end chain where `feFlood` supplies a named map, `feColorMatrix` transforms its RGB values, and `feDisplacementMap` consumes the transformed result.
+- Compare inherited definition-tree `sRGB` and `linearRGB` against equivalent explicit filter declarations while the filtered target declares the opposite value; assert both inheritance equivalence and a visible difference between interpolation spaces.
+- Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
