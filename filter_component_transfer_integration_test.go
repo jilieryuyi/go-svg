@@ -29,7 +29,7 @@ func TestSVGFilterComponentTransferCombinesFunctionTypesAndAlpha(t *testing.T) {
 	// Source straight RGB is (128,64,32), with alpha about 0.5.
 	// The four independently configured functions produce straight RGB
 	// approximately (64,58,32) and alpha 0.75. RGBA storage is premultiplied.
-	for channel, tc := range []struct {
+	for _, tc := range []struct {
 		name string
 		got, want uint8
 	}{
@@ -41,6 +41,5 @@ func TestSVGFilterComponentTransferCombinesFunctionTypesAndAlpha(t *testing.T) {
 		if delta := int(tc.got) - int(tc.want); delta < -2 || delta > 2 {
 			t.Errorf("%s channel = %d, want approximately %d (pixel %#v)", tc.name, tc.got, tc.want, got)
 		}
-		_ = channel
 	}
 }
