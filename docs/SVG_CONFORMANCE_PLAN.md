@@ -2736,7 +2736,7 @@ Next L219: expand `color()` to the remaining CSS Color 4 predefined spaces (`dis
 
 ### L219 — CSS Color 4 additional predefined color spaces (2026-12-16)
 
-Normative basis: [CSS Color Module Level 4 §ом](https://www.w3.org/TR/css-color-4/#predefined). Expanded the shared `color()` parser with the remaining planned predefined spaces: `display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and the `xyz` alias (D65).
+Normative basis: [CSS Color Module Level 4 §10.1 and §10.5–10.9](https://www.w3.org/TR/css-color-4/#predefined). Expanded the shared `color()` parser with the remaining planned predefined spaces: `display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and the `xyz` alias (D65).
 
 Implementation:
 - Added the linear Display-P3 path without applying the encoded sRGB transfer function.
