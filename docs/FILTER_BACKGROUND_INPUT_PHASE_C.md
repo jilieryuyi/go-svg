@@ -1336,3 +1336,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Updated Filter input lookup to resolve the active `enable-background:new` frame once per Filter invocation and reuse that frame for both BackgroundImage and BackgroundAlpha.
 - This prevents a nested `feImage` render that temporarily changes the background-context stack from making later primitives in the caller's Filter resolve against a different frame. BackgroundAlpha remains lazily materialized from the pinned frame and is released with the invocation.
 - Existing nested feImage caller-snapshot, combined-input, and failure/retry regressions cover the surrounding behavior. Runtime Go execution and independent renderer comparison remain outstanding; Phase C remains OPEN.
+
+### C5 pin the actual backdrop surface for paired inputs (2026-12-15)
+
+- Tightened C4: the first BackgroundImage/BackgroundAlpha lookup now captures the actual `*image.RGBA` surface, rather than retaining only a mutable background-context pointer.
+- BackgroundImage returns that pinned surface, and BackgroundAlpha is materialized from the exact same surface. Later context-field changes cannot make the two inputs diverge within one Filter invocation.
+- The alpha surface remains lazily allocated and invocation-scoped. Phase C remains OPEN pending Go runtime tests and independent renderer comparison.
