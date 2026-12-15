@@ -1521,3 +1521,10 @@ Added `filter_feimage_reference_stack_test.go` with three focused regressions: a
 Extended `filter_feimage_reference_depth_test.go` with `TestMixedFeImageUseReferenceChainRejectsDepthBeyondLimit`. The generated same-document chain alternates `<use>` and `feImage` references and enters through a filter's `feImage`, asserting that the combined preflight traversal rejects the chain with `ErrDocumentTooComplex`. This specifically guards against either mechanism resetting the shared active-reference depth budget.
 
 **Status: test committed, unverified.** Exact-limit acceptance and runtime rendering-path parity remain outstanding; this test covers only over-limit preflight rejection.
+
+ 
+### L105 implementation checkpoint — exact mixed-reference depth boundary (2026-12-16)
+
+Added `TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit` to exercise `validateFilterImageReferenceCycles` directly with an alternating `feImage`/`<use>` chain whose active-reference count is exactly `maxSVGReferenceDepth`. This complements the public-`Render` over-limit rejection test: the validator must accept the exact boundary and reject the next reference.
+
+**Status: regression test committed, unverified.** The test has not yet been executed locally; public rendering parity at the exact boundary remains a separate follow-up.
