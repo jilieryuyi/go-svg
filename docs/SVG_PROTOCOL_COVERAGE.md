@@ -1924,3 +1924,8 @@ Tests are committed but not executed.
 Implemented a standalone SVG 2 intrinsic aspect-ratio calculator for embedded SVG root metadata. Absolute width/height take precedence; otherwise a valid viewBox supplies the ratio. Percentage/auto/missing dimensions are excluded from intrinsic-dimension calculation, and malformed or zero/negative extents yield no ratio.
 
 This helper is not yet connected to embedded SVG rendering. image/svg+xml remains explicitly unsupported until the shared secure subresource pipeline is implemented. Regression tests are committed but not executed.
+
+
+## SVG protocol increment — embedded SVG resource guard groundwork (2026-12-16)
+
+Added render-budget primitives for cumulative embedded SVG bytes (16 MiB), active resource cycle detection, and maximum nested SVG depth (16). Release callbacks are idempotent and stack cleanup is test-covered. These are groundwork only and are not yet connected to image decoding/rendering; data:image/svg+xml remains unsupported.
