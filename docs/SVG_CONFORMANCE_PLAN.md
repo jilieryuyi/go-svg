@@ -1475,3 +1475,9 @@ Added `filter_feimage_nested_svg_percentage_viewport_render_test.go`. The fixtur
 Added `filter_feimage_nested_svg_transform_render_test.go`. The public `Render` fixture applies a translation transform to the referenced nested SVG and checks that its content remains visible after feImage placement. This is an initial composition smoke test; it does not yet assert the complete transformed bounds or distinguish all transform-order permutations.
 
 **Status: test committed, unverified.** The test has not been run. Treat it as a regression candidate, not conformance evidence, until its pixel oracle and expected transform order are checked against the SVG processing model.
+
+### L105 test refinement — observable nested SVG transform bounds (2026-12-16)
+
+Strengthened `filter_feimage_nested_svg_transform_render_test.go` so the pixel oracle checks multiple painted samples and a transparent sample immediately before the translated fragment. The transparent edge distinguishes the nested SVG translation from a fixture that merely checks an interior pixel (which could pass even if the transform were ignored).
+
+**Status: test committed, unverified.** The updated test has not been executed. The sample coordinates and expected clipping/transform interaction still require runtime confirmation.
