@@ -1890,10 +1890,8 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 						o.periodX,
 						o.periodY,
 					)
-					if cfg.fractal {
-						noise = 2*noise - 1
-					} else {
-						noise = math.Abs(2*noise - 1)
+					if !cfg.fractal {
+						noise = math.Abs(noise)
 					}
 					sum += noise * o.amplitude
 				}
