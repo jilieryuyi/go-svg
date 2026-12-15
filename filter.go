@@ -254,7 +254,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feComposite requires in2") }
 			if operator == "arithmetic" {
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
-					value, err := parseFilterNumber(primitive.attrs[key], 0)
+					value, err := parseCompositeCoefficient(primitive.attrs[key])
 					if err != nil { return err }
 				}
 			}
@@ -904,7 +904,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
-			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e}}}
+			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseCompositeCoefficient(p.attrs[key]);if e!=nil{return e}}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
@@ -2708,7 +2708,544 @@ func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
 		}	}
 }
 
+func parseCompositeCoefficient(raw string) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, nil
+	}
+	value, end, err := parseSVGNumberAt(raw, 0)
+	if err != nil || skipSVGWhitespace(raw, end) != len(raw) {
+		return 0, fmt.Errorf("invalid SVG feComposite coefficient %q", raw)
+	}
+	return value, nil
+}
+
 func parseFilterNumber(raw string,fallback float64)(float64,error){
+	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
+	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
+	return v,nil
+}
+func isSVGWhitespace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+func skipSVGWhitespace(raw string, offset int) int {
+	for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		offset++
+	}
+	return offset
+}
+// parseSVGNumberAt parses the SVG decimal-number grammar at offset. Unlike
+// strconv.ParseFloat alone, it deliberately rejects Go-only forms such as
+// hexadecimal floats and non-ASCII whitespace.
+func parseSVGNumberAt(raw string, offset int) (float64, int, error) {
+	start := offset
+	if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
+		offset++
+	}
+	digits := 0
+	for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+		offset++
+		digits++
+	}
+	if offset < len(raw) && raw[offset] == '.' {
+		offset++
+		for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+			offset++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return 0, start, fmt.Errorf("invalid SVG filter deviation")
+	}
+	if offset < len(raw) && (raw[offset] == 'e' || raw[offset] == 'E') {
+		offset++
+		if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
+			offset++
+		}
+		exponentStart := offset
+		for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
+			offset++
+		}
+		if offset == exponentStart {
+			return 0, start, fmt.Errorf("invalid SVG filter deviation")
+		}
+	}
+	value, err := strconv.ParseFloat(raw[start:offset], 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, start, fmt.Errorf("invalid SVG filter deviation")
+	}
+	return value, offset, nil
+}
+
+func parseFilterDeviation(raw string) (float64, float64, error) {
+	i := skipSVGWhitespace(raw, 0)
+	if i == len(raw) {
+		return 0, 0, nil
+	}
+	x, next, err := parseSVGNumberAt(raw, i)
+	if err != nil {
+		return 0, 0, err
+	}
+	i = next
+	whitespaceStart := i
+	i = skipSVGWhitespace(raw, i)
+	hasWhitespace := i > whitespaceStart
+	if i == len(raw) {
+		if x < 0 {
+			return 0, 0, fmt.Errorf("negative SVG filter deviation")
+		}
+		return x, x, nil
+	}
+	if raw[i] == ',' {
+		i++
+		i = skipSVGWhitespace(raw, i)
+	} else if !hasWhitespace {
+		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
+	}
+	y, next, err := parseSVGNumberAt(raw, i)
+	if err != nil {
+		return 0, 0, err
+	}
+	i = skipSVGWhitespace(raw, next)
+	if i != len(raw) {
+		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
+	}
+	if x < 0 || y < 0 {
+		return 0, 0, fmt.Errorf("negative SVG filter deviation")
+	}
+	return x, y, nil
+}
+func gaussianKernel(sigma float64)[]float64{
+	if sigma<=0{return []float64{1}}
+	r:=int(math.Ceil(3*sigma));k:=make([]float64,2*r+1);sum:=0.0
+	for i:=-r;i<=r;i++{v:=math.Exp(-float64(i*i)/(2*sigma*sigma));k[i+r]=v;sum+=v}
+	for i:=range k{k[i]/=sum};return k
+}
+func copyFilterSurface(dst, src *image.RGBA) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		di, si := dst.PixOffset(bounds.Min.X, y), src.PixOffset(bounds.Min.X, y)
+		copy(dst.Pix[di:di+bounds.Dx()*4], src.Pix[si:si+bounds.Dx()*4])
+	}
+}
+
+func writeBlurPixel(pix []uint8, pixel int, sums [4]float64) {
+	alpha := filterByte(sums[3])
+	pix[pixel+3] = alpha
+	for channel := 0; channel < 3; channel++ {
+		value := filterByte(sums[channel])
+		if value > alpha { value = alpha }
+		pix[pixel+channel] = value
+	}
+}
+
+func gaussianBlurRGBAOneAxis(dst, src *image.RGBA, sx, sy float64) {
+	horizontal := sx > 0
+	sigma := sy
+	if horizontal {
+		sigma = sx
+	}
+	kernel := gaussianKernel(sigma)
+	radius := len(kernel) / 2
+	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 0 || height == 0 {
+		return
+	}
+
+	if horizontal {
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			sourceRow := src.PixOffset(bounds.Min.X, y)
+			destinationRow := dst.PixOffset(bounds.Min.X, y)
+			for x := 0; x < width; x++ {
+				var sums [4]float64
+				first := max(0, radius-x)
+				last := min(len(kernel), width+radius-x)
+				for k := first; k < last; k++ {
+					sample := sourceRow + (x+k-radius)*4
+					weight := kernel[k]
+					for channel := 0; channel < 4; channel++ {
+						sums[channel] += float64(src.Pix[sample+channel]) * weight
+					}
+				}
+				writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
+			}
+		}
+		return
+	}
+
+	sourceOrigin := src.PixOffset(bounds.Min.X, bounds.Min.Y)
+	for y := 0; y < height; y++ {
+		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		first := max(0, radius-y)
+		last := min(len(kernel), height+radius-y)
+		for x := 0; x < width; x++ {
+			var sums [4]float64
+			for k := first; k < last; k++ {
+				sample := sourceOrigin + (y+k-radius)*src.Stride + x*4
+				weight := kernel[k]
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(src.Pix[sample+channel]) * weight
+				}
+			}
+			writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
+		}
+	}
+}
+
+func gaussianBlurRGBA(dst, tmp, src *image.RGBA, sx, sy float64) {
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 0 || height == 0 {
+		return
+	}
+	radiusX, radiusY := len(horizontal)/2, len(vertical)/2
+
+	// Horizontal convolution uses clipped tap ranges. Computing the range
+	// once per output pixel avoids a bounds branch for every kernel tap.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		sourceRow := src.PixOffset(bounds.Min.X, y)
+		tmpRow := tmp.PixOffset(bounds.Min.X, y)
+		for x := 0; x < width; x++ {
+			var sums [4]float64
+			first := max(0, radiusX-x)
+			last := min(len(horizontal), width+radiusX-x)
+			for k := first; k < last; k++ {
+				sample := sourceRow + (x+k-radiusX)*4
+				weight := horizontal[k]
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(src.Pix[sample+channel]) * weight
+				}
+			}
+			writeBlurPixel(tmp.Pix, tmpRow+x*4, sums)
+		}
+	}
+
+	// Vertical convolution uses row strides and one clipped tap range per
+	// output row, since every pixel in a row shares the same valid Y samples.
+	tmpOrigin := tmp.PixOffset(bounds.Min.X, bounds.Min.Y)
+	for y := 0; y < height; y++ {
+		destinationRow := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		first := max(0, radiusY-y)
+		last := min(len(vertical), height+radiusY-y)
+		for x := 0; x < width; x++ {
+			var sums [4]float64
+			for k := first; k < last; k++ {
+				sample := tmpOrigin + (y+k-radiusY)*tmp.Stride + x*4
+				weight := vertical[k]
+				for channel := 0; channel < 4; channel++ {
+					sums[channel] += float64(tmp.Pix[sample+channel]) * weight
+				}
+			}
+			writeBlurPixel(dst.Pix, destinationRow+x*4, sums)
+		}
+	}
+}
+
+func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
+	// Iterate destination coordinates: the offset can move valid source pixels
+	// outside the source's original coordinate rectangle. Guard subtraction
+	// before calculating source coordinates so extreme offsets cannot wrap.
+	dstBounds, srcBounds := dst.Bounds(), src.Bounds()
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	for y := dstBounds.Min.Y; y < dstBounds.Max.Y; y++ {
+		if (dy > 0 && y < minInt+dy) || (dy < 0 && y > maxInt+dy) { continue }
+		sy := y - dy
+		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y { continue }
+		for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
+			if (dx > 0 && x < minInt+dx) || (dx < 0 && x > maxInt+dx) { continue }
+			sx := x - dx
+			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X { continue }
+			si, di := src.PixOffset(sx, sy), dst.PixOffset(x, y)
+			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
+		}
+	}
+}
+ 
+// offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
+// outside the source bounds are transparent, and interpolation is performed// on premultiplied channels to preserve image.RGBA's representation.
+func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
+	bounds := dst.Bounds()
+	sourceBounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			sx, sy := float64(x)-dx, float64(y)-dy
+			// Keep the sample coordinates near the source bounds before
+			// converting to int. Besides avoiding implementation-dependent
+			// float-to-int overflow, this also makes x0+1/y0+1 safe.
+			minInt := int(^uint(0) >> 1)
+			minInt = -minInt - 1
+			maxInt := int(^uint(0) >> 1)
+			if math.IsNaN(sx) || math.IsNaN(sy) || math.IsInf(sx, 0) || math.IsInf(sy, 0) ||
+				sx < float64(sourceBounds.Min.X)-1 || sx >= float64(sourceBounds.Max.X) ||
+				sy < float64(sourceBounds.Min.Y)-1 || sy >= float64(sourceBounds.Max.Y) ||
+				sx < float64(minInt)+2048 || sx > float64(maxInt)-2048 ||
+				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {				di := dst.PixOffset(x, y)
+				clear(dst.Pix[di : di+4])
+				continue
+			}
+			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
+			fx, fy := sx-float64(x0), sy-float64(y0)
+			var sums [4]float64
+			for oy := 0; oy <= 1; oy++ {
+				for ox := 0; ox <= 1; ox++ {
+					px, py := x0+ox, y0+oy
+					if !image.Pt(px, py).In(sourceBounds) { continue }
+					weight := (1-fx)*(1-fy)
+					if ox == 1 { weight = fx*(1-fy) }
+					if oy == 1 {
+						if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+					}
+					si := src.PixOffset(px, py)
+					for ch := 0; ch < 4; ch++ { sums[ch] += float64(src.Pix[si+ch])*weight }
+				}
+			}
+			di := dst.PixOffset(x, y)
+			for ch := 0; ch < 4; ch++ { dst.Pix[di+ch] = filterByte(sums[ch]) }
+			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > dst.Pix[di+3] { dst.Pix[di+ch] = dst.Pix[di+3] } }
+		}
+	}
+}
+
+// filterByte converts a floating-point filter channel to its byte representation.
+// Treat NaN as transparent/zero and infinities as saturated endpoints so malformed
+// intermediate arithmetic cannot produce architecture-dependent byte values.
+func filterByte(v float64) uint8 {
+	if math.IsNaN(v) || v <= 0 {
+		return 0
+	}
+	if math.IsInf(v, 1) || v >= 255 {
+		return 255
+	}
+	return uint8(math.Round(v))
+}
+func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8 // Pixels outside either input are transparent.
+			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
+			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			di := dst.PixOffset(x, y)
+			aa, ba := float64(ap[3])/255, float64(bp[3])/255
+			for ch := 0; ch < 3; ch++ {
+				as, bd := float64(ap[ch])/255, float64(bp[ch])/255
+				var mixed float64
+				switch mode {
+				case "multiply": mixed = as*bd + as*(1-ba) + bd*(1-aa)
+				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
+				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				default: mixed = as + bd*(1-aa)
+				}
+				dst.Pix[di+ch] = filterByte(mixed*255)
+			}
+			dst.Pix[di+3] = filterByte((aa+ba-aa*ba)*255)
+			alpha := dst.Pix[di+3]
+			for ch := 0; ch < 3; ch++ {
+				if dst.Pix[di+ch] > alpha {
+					dst.Pix[di+ch] = alpha
+				}
+			}
+		}
+	}
+}
+
+// blendFilterSurfacesNoComposite applies the blend mixing step without
+// the Source Over compositing step. The source alpha is retained because the
+// result is the source image with its color blended in place.
+func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8
+			if image.Pt(x, y).In(aBounds) {
+				i := a.PixOffset(x, y)
+				copy(ap[:], a.Pix[i:i+4])
+			}
+			if image.Pt(x, y).In(bBounds) {
+				i := b.PixOffset(x, y)
+				copy(bp[:], b.Pix[i:i+4])
+			}
+			di := dst.PixOffset(x, y)
+			aa, ba := float64(ap[3])/255, float64(bp[3])/255
+			dst.Pix[di+3] = ap[3]
+			if aa == 0 {
+				dst.Pix[di] = 0
+				dst.Pix[di+1] = 0
+				dst.Pix[di+2] = 0
+				continue
+			}
+			for ch := 0; ch < 3; ch++ {
+				cs := float64(ap[ch]) / 255 / aa
+				cb := 0.0
+				if ba > 0 {
+					cb = float64(bp[ch]) / 255 / ba
+				}
+				mixed := cs
+				if ba > 0 {
+					var blended float64
+					switch mode {
+					case "multiply":
+						blended = cs * cb
+					case "screen":
+						blended = cs + cb - cs*cb
+					case "darken":
+						blended = math.Min(cs, cb)
+					case "lighten":
+						blended = math.Max(cs, cb)
+					default:
+						blended = cs
+					}
+					mixed = (1-ba)*cs + ba*blended
+				}
+				dst.Pix[di+ch] = filterByte(mixed * aa * 255)
+			}
+		}
+	}
+}
+
+func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8
+			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
+			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			di := dst.PixOffset(x, y)
+			sa, da := float64(ap[3])/255, float64(bp[3])/255
+			fa, fb := 1.0, 1.0-sa
+			switch op {
+			case "in": fa, fb = da, 0
+			case "out": fa, fb = 1-da, 0
+			case "atop": fa, fb = da, 1-sa
+			case "xor": fa, fb = 1-da, 1-sa
+			case "lighter": fa, fb = 1, 1
+			}
+			for ch := 0; ch < 4; ch++ {
+				s, d := float64(ap[ch])/255, float64(bp[ch])/255
+				var value float64
+				if op == "arithmetic" { value = k[0]*s*d + k[1]*s + k[2]*d + k[3] } else { value = fa*s + fb*d }
+				dst.Pix[di+ch] = filterByte(value*255)
+			}
+			// The arithmetic operator is component-wise and clamps each
+			// RGBA result channel independently. Porter-Duff operators operate
+			// on premultiplied colors and retain the RGB <= alpha invariant.
+			if op != "arithmetic" {
+				alpha := dst.Pix[di+3]
+				for ch := 0; ch < 3; ch++ {
+					if dst.Pix[di+ch] > alpha {
+						dst.Pix[di+ch] = alpha
+					}
+				}
+			}
+		}
+	}
+}
+
+func mergeFilterSurface(dst, src *image.RGBA) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			sa := float64(src.Pix[si+3])/255
+			inv := 1-sa
+			for ch := 0; ch < 3; ch++ { dst.Pix[di+ch] = filterByte(float64(src.Pix[si+ch]) + float64(dst.Pix[di+ch])*inv) }
+			dst.Pix[di+3] = filterByte(float64(src.Pix[si+3]) + float64(dst.Pix[di+3])*inv)
+		}
+	}
+}
+
+
+// filterColorInterpolation resolves the inherited color-interpolation-filters
+// setting. SVG defaults filter primitives to linearRGB.
+func filterColorInterpolation(primitive, filter *svgNode, inherited ...string) (string, error) {
+	for _, node := range []*svgNode{primitive, filter} {
+		if node == nil { continue }
+		value := strings.TrimSpace(nodeProperty(node, "color-interpolation-filters"))
+		if value == "" || strings.EqualFold(value, "inherit") || strings.EqualFold(value, "unset") { continue }
+		switch strings.ToLower(value) {
+		case "initial":
+			return "linearRGB", nil
+		case "linearrgb", "auto":
+			// "auto" permits the user agent to choose either supported
+			// interpolation space. Choose linearRGB for deterministic output.
+			return "linearRGB", nil
+		case "srgb":
+			return "sRGB", nil
+		default:
+			return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
+		}
+	}
+	if len(inherited) > 0 {
+		value := strings.TrimSpace(inherited[0])
+		if value != "" && !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
+			switch strings.ToLower(value) {
+			case "initial", "linearrgb", "auto":
+				return "linearRGB", nil
+			case "srgb":
+				return "sRGB", nil
+			default:
+				return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
+			}
+		}
+	}
+	return "linearRGB", nil
+}
+
+func srgbToLinear(value float64) float64 {
+	if value <= 0.04045 { return value / 12.92 }
+	return math.Pow((value+0.055)/1.055, 2.4)
+}
+
+func linearToSRGB(value float64) float64 {
+	if value <= 0.0031308 { return value * 12.92 }
+	return 1.055*math.Pow(value, 1.0/2.4) - 0.055
+}
+
+// convertFilterSurfaceColorSpace converts premultiplied RGBA channels between
+// encoded sRGB and linear-light RGB without changing alpha.
+func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			alpha := float64(src.Pix[si+3]) / 255
+			if alpha == 0 {
+				// When unpremultiplying a zero-alpha sample, its stored
+				// premultiplied component is retained as the unassociated
+				// component. This matters for feComposite arithmetic, which
+				// can produce nonzero RGB with zero alpha and feed it to a
+				// later primitive.
+				for channel := 0; channel < 3; channel++ {
+					value := float64(src.Pix[si+channel]) / 255
+					var converted float64
+					if toLinear { converted = srgbToLinear(value) } else { converted = linearToSRGB(value) }
+					dst.Pix[di+channel] = filterByte(converted * 255)
+				}
+				dst.Pix[di+3] = 0
+				continue
+			}
+			for channel := 0; channel < 3; channel++ {
+				// Arithmetic feComposite may produce a component greater than
+				// alpha. Preserve that component through the transfer function:
+				// clamping the unassociated value to 1 or the result to alpha
+				// would silently change the component-wise arithmetic result.
+				straight := math.Max(0, float64(src.Pix[si+channel])/255/alpha)
+				var converted float64
+				if toLinear { converted = srgbToLinear(straight) } else { converted = linearToSRGB(straight) }
+				dst.Pix[di+channel] = filterByte(converted * alpha * 255)
+			}
+			dst.Pix[di+3] = src.Pix[si+3]
+		}
+	}
+}
 	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
 	return v,nil
