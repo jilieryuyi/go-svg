@@ -1057,3 +1057,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - After releasing synthetic pressure and after successful Filter retry, expected retained pixels include those base tiles, the ancestor Background surface, and the ancestor contextual cache tile. The previous assertion omitted the static base-tile reservations.
 - Final teardown explicitly releases the `buildPatterns` reservations after closing the contextual cache before asserting the shared budget returns to zero.
 - This corrects the test's aggregate accounting; execution is still required to validate the actual renderer path and exact peak allocations.
+
+
+#### BackgroundAlpha materialization failure boundary
+
+- Added a focused Filter regression that leaves capacity for SourceGraphic but not the subsequent BackgroundAlpha derived surface. This pins the failure specifically to BackgroundAlpha materialization, after BackgroundImage/SourceGraphic input resolution and before the first primitive output allocation.
+- The test checks that the destination remains unchanged, the immutable caller backdrop is untouched, the SourceGraphic reservation is released back to the synthetic baseline, and Filter stack state is restored.
+- It then retries the same Filter after restoring capacity and checks successful publication plus zero remaining temporary-surface reservations.
+- Runtime execution is still pending; source-level allocation ordering is not a substitute for running the Go test.
