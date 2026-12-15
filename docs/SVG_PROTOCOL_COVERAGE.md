@@ -288,3 +288,11 @@ Added `filter_blend_filter_region_intersection_test.go`: the primitive subregion
 Normative basis: Filter Effects §8 and §9.4 (https://www.w3.org/TR/filter-effects-1/#FilterRegion and https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion).
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending.
+
+## L47 — feBlend partially overlapping input regions (2026-12-15)
+
+Added `filter_blend_partial_input_overlap_render_test.go`. The render fixture has two named opaque flood inputs with a partial overlap. It checks source-over output across the first input, the second-only tail, and transparency outside the union, covering default result-region sizing and per-pixel behavior where one input is transparent.
+
+Normative basis: Filter Effects §9.4 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement).
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
