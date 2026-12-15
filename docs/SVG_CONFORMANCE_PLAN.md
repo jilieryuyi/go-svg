@@ -300,3 +300,15 @@ Added `filter_blend_no_composite_alpha_edge_test.go`: transparent source must re
 Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10. See https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula.
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: extend no-composite coverage to unequal alpha and linearRGB, then begin adding the remaining CSS blend modes.
+
+## L42 — Special filter primitive input defaults and region boundaries (2026-12-15)
+
+The source-level input-default matrix now includes `feTile`, `feDiffuseLighting`, `feSpecularLighting`, and `feDropShadow` at both first and later primitive positions. `feImage` is separately verified to use its `href` resource rather than the `in` slot. These cases remain **Implemented — unverified** until Go execution and independent-renderer comparison are recorded.
+
+Next acceptance work:
+1. Exercise `feTile` reference-region selection independently from the primitive output subregion, including disjoint and partial-overlap cases.
+2. Compare SourceGraphic filter-region inputs with named results whose primitive subregions are smaller or offset, for both Lighting primitives and `feTile`.
+3. Verify that omitted input defaults, input-region unions, and hard primitive/filter clipping agree at fractional and transformed boundaries.
+4. Continue the clause-linked Filter Effects inventory for `feTurbulence`, `feImage`, and `feDropShadow`, including defaults, malformed values, and allocation limits.
+5. Run focused/full Go tests, vet/race checks, and the reference corpus when a provisioned environment is available. Do not claim acceptance from authored tests alone.
+
