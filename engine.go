@@ -2014,6 +2014,9 @@ func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, pa
 	fillStyle:=style
 	fillStyle.fill=style.stroke
 	fillStyle.fillRef=style.strokeRef
+	fillStyle.fillPaintContext=style.strokePaintContext
+	fillStyle.fillPaintBounds=style.strokePaintBounds
+	fillStyle.fillPaintTransform=style.strokePaintTransform
 	return resolveSVGPaint(fillStyle,gradients,patterns)
 }
 
