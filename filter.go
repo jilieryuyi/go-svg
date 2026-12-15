@@ -889,7 +889,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseB != nil { releaseB() }
 				return err
 			}
-			if strings.TrimSpace(p.attrs["no-composite"]) == "no-composite" {
+			if p.attrs["no-composite"] == "no-composite" {
 				blendFilterSurfacesNoComposite(out, blendA, blendB, mode)
 			} else {
 				blendFilterSurfaces(out, blendA, blendB, mode)
