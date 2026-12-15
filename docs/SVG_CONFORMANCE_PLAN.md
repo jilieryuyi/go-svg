@@ -2334,6 +2334,13 @@ Next L189: audit conversion boundaries, in-place conversions, and temporary-surf
 
 ### L189 — color-space conversion boundary and scratch-lifecycle audit (2026-12-16)
 
-Reviewed conversion and ownership paths for single-input, multi-input, displacement, merge, drop-shadow, lighting, and normative no-effect primitives. No additional source defect was identified in this pass. The review is static only; allocation-failure paths and color-space pixel tests remain unexecuted.
+Reviewed conversion and ownership paths for single-input, multi-input, displacement, merge, drop-shadow, lighting, and normative no-effect primitives. Found and fixed a feMerge resource-lifecycle defect: when linearRGB scratch-surface allocation fails after output allocation, the output release callback is now invoked. The review is static only; allocation-failure paths and color-space pixel tests remain unexecuted.
 
 Next L190: reconcile the primitive matrix against Filter Effects §10 and distinguish authored, executed, and independently compared coverage.
+
+
+### L190 — Filter Effects §10 matrix reconciliation (2026-12-16)
+
+Reconciled the applicability matrix against the current Filter Effects Module Level 1 §10 and primitive rules. Removed stale work items for regressions authored in L184–L188. The matrix now explicitly separates source audit, authored tests, executed tests, and independent renderer verification. No numerical SVG coverage claim is made until the conformance denominator is defined and test evidence is executed.
+
+Next L191: build focused public-Render pixel coverage for feBlend modes, feComposite operators, feColorMatrix types, and feComponentTransfer function boundaries, prioritizing independent expected-pixel oracles.
