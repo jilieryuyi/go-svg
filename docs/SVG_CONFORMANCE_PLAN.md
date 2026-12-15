@@ -2448,3 +2448,13 @@ Added `filter_turbulence_numeric_domain_test.go` and `filter_turbulence_numeric_
 Status: source and tests committed; Go execution and independent renderer comparison pending. The safe-coordinate guard is an implementation representability boundary, not a claimed SVG syntax restriction.
 
 Next L200: add public-Render coverage for feTurbulence omitted-attribute defaults and stitchTiles on the actual parsed filter primitive subregion. Compare default values (baseFrequency 0, numOctaves 1, seed 0, type turbulence, stitchTiles noStitch) with explicit equivalents and verify non-square, non-origin stitch regions. Then audit SVG 1.1 legacy filter behavior and continue the remaining Filter Effects matrix.
+
+
+
+### L200 — feTurbulence defaults and parsed stitchTiles region through public Render (2026-12-16)
+
+Added `filter_turbulence_defaults_stitch_render_test.go`. The first public-Render fixture compares omitted attributes against their normative initial values: baseFrequency=0, numOctaves=1, seed=0, type=turbulence, and stitchTiles=noStitch. The second fixture uses a non-square 17×11 primitive subregion at a non-zero origin, non-integral X/Y frequencies, four octaves, and compares stitch against noStitch. It checks deterministic repeated stitched output and transparent pixels outside the primitive subregion.
+
+Status: authored and committed; Go execution and independent renderer comparison pending. This complements the existing direct algorithm tests for per-axis periods, tile-origin wrapping, octave period doubling, and seam equality with an extra boundary row/column.
+
+Next L201: audit feTurbulence color-channel generation and SVG 1.1 reference algorithm against the Filter Effects algorithm, including channel-specific gradient tables, PRNG initialization/shuffle order, interpolation kernel, octave amplitude, alpha premultiplication, and color-interpolation-filters. Add independent reference vectors and public-Render fixtures where current tests rely only on implementation-derived expected values.
