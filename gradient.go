@@ -107,12 +107,18 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		for _,child:=range n.children { if child.name=="stop" {hasOwnStops=true;break} }
 		if hasOwnStops {
 			g.stops=nil
+			// A stop's currentColor is resolved from its computed color property,
+			// including the gradient definition's ancestor style and stop-local
+			// overrides. Resolve it once per definition tree, not per paint host.
+			gradientStyle := inheritedSVGStyleForNode(n)
 			for _,child:=range n.children {
 				if child.name!="stop" {continue}
 				offset:=parseGradientOffset(child.attrs["offset"])
 				if len(g.stops)>0 && offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset}
-				raw:=child.attrs["stop-color"];if raw=="" {raw="black"}
-				stopColor:=parseColor(raw);if stopColor==nil {stopColor=color.Black}
+				stopStyle := styleFor(child, gradientStyle)
+				raw, specified := styleProperty(child, "stop-color")
+				if !specified { raw = "black" }
+				stopColor:=parsePaintColor(raw, stopStyle.currentColor);if stopColor==nil {stopColor=color.Black}
 				c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 				opacity:=parseOpacity(child.attrs["stop-opacity"],1)
 				if style:=child.attrs["style"];style!="" {
@@ -120,9 +126,6 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 					// declarations and !important follow the same cascade rules.
 					for k,v:=range cssDeclarations(style) {
 						switch k {
-						case "stop-color":
-							stopColor=parseColor(v);if stopColor==nil {stopColor=color.Black}
-							c=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 						case "stop-opacity": opacity=parseOpacity(v,1)
 						}
 					}
