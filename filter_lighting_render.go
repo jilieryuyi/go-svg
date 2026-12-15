@@ -86,6 +86,10 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			offset := dst.PixOffset(x, y)
+			// SVG diffuse lighting defines an opaque output; a back-facing or
+			// zero-intensity sample is opaque black, not transparent.
+			dst.Pix[offset+3] = 255
 			normal, err := svgFilterSurfaceNormal(src, x, y, parameters.surfaceScale, kernelX, kernelY)
 			if err != nil {
 				return err
@@ -115,7 +119,6 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 				continue
 			}
 			intensity = math.Min(1, intensity)
-			offset := dst.PixOffset(x, y)
 			for channel := 0; channel < 3; channel++ {
 				value := lightRGB[channel] * intensity
 				if colorSpace == "linearRGB" {
