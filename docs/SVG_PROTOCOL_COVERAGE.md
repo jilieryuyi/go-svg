@@ -337,3 +337,10 @@ Implemented the `no-composite` attribute. The new path performs the blend mixing
 Normative basis: Filter Effects §9.5 and Compositing and Blending §6 (https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/compositing-1/#generalformula).
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
+
+
+## L53 — feBlend no-composite render modes (2026-12-15)
+
+Added `filter_blend_no_composite_modes_render_test.go` to exercise all five implemented blend modes with `no-composite` through SVG rendering. The fixture checks source-only and overlap pixels, retained source alpha, and transparent backdrop-only output.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
