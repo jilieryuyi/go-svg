@@ -8,7 +8,7 @@ import (
 func TestNestedSnapshotAllocationFailurePreservesOuterPatternCacheForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
-	restoreOwner := budget.pushBackgroundScope(enableBackgroundNew)
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
 	owner := budget.background
 	if err := budget.ensureBackgroundSurface(bounds); err != nil {
 		t.Fatalf("allocate owner Background surface: %v", err)
