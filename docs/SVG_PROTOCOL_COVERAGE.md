@@ -1402,3 +1402,14 @@ Added `nested_use_context_paint_object_bounding_box_gradient_render_test.go`:
 Both tests forward an outer red-to-blue objectBoundingBox Gradient through an intermediate `<use>` using the corresponding context paint property. Samples on separated leaf geometries assert red at the beginning and blue at the end of the shared instance bounds.
 
 Status: **Regression-authored — unverified**. Together with L127, nested objectBoundingBox Pattern and Gradient coverage now has paired fill/stroke cases. Complex affine transforms, independent renderer comparison, fallback behavior, and execution remain open.
+
+
+## L129 — transformed nested Context Paint frame (2026-12-15)
+
+Added `nested_use_context_paint_transform_composition_render_test.go`:
+- `TestNestedUseContextFillGradientComposesUseTransformAndXY`
+- `TestNestedUseContextStrokeGradientComposesUseTransformAndXY`
+
+Both combine `<use x="2">` placement with `transform="scale(2 1)"` on the outer use. An intermediate nested use forwards the context paint to two separated leaf geometries; endpoint samples check that the Gradient follows the complete transformed instance frame.
+
+Status: **Regression-authored — unverified**. Rotation/skew and non-commuting transform order remain open, as do execution and independent renderer comparison.
