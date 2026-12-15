@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // CSS Color 4 system colors depend on the user agent's color-scheme and
 // environment. The renderer has no such context, so they must not silently
@@ -23,16 +26,10 @@ func TestParseCSSSystemColorsFailClosedWithoutColorSchemeContext(t *testing.T) {
 
 	for _, keyword := range append(modern, legacy...) {
 		t.Run(keyword, func(t *testing.T) {
-			if got := parseColor(keyword); got != nil {
-				t.Fatalf("parseColor(%q) = %#v; want nil without an explicit system color context", keyword, got)
-			}
-			// CSS keywords are ASCII case-insensitive.
-			mixed := "cAnVaS"
-			if keyword != "Canvas" {
-				mixed = keyword
-			}
-			if got := parseColor(mixed); got != nil {
-				t.Fatalf("parseColor(%q) = %#v; want nil without an explicit system color context", mixed, got)
+			for _, input := range []string{keyword, strings.ToUpper(keyword)} {
+				if got := parseColor(input); got != nil {
+					t.Errorf("parseColor(%q) = %#v; want nil without an explicit system color context", input, got)
+				}
 			}
 		})
 	}
