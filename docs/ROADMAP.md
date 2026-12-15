@@ -4042,3 +4042,10 @@ Added a regression for a cyclic reference graph that crosses `<use>` and `feImag
 Added a public `Render` regression in `filter_feimage_repeated_fragment_render_test.go`: sibling `feImage` primitives reference the same fragment, then `feMerge` combines their differently placed outputs. The pixel oracle checks both placements, so a stale active-reference entry after the first successful render is observable.
 
 Committed directly to `main`. Execution remains unverified; next continue mixed `feImage`/ `use` depth-boundary and error-unwind coverage, then test percentage viewport origins under a non-zero parent `viewBox`.
+
+
+### L105 progress — feImage reference-chain depth boundary (2026-12-16)
+
+Added `filter_feimage_reference_depth_test.go`, which generates a same-document feImage chain exceeding `maxSVGReferenceDepth` by one and checks that public `Render` returns `ErrDocumentTooComplex`. This moves depth coverage from a helper-only assertion to the filter preflight traversal.
+
+Committed directly to `main`; execution remains unverified. Next verify the exact boundary and mixed `feImage`/ `use` accounting, then exercise cleanup when nested fragment rendering fails.
