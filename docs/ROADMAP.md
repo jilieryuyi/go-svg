@@ -2024,3 +2024,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_pattern_parent_partial_failure_test.go`: a nested Pattern tile completes in an inner Background scope, then a later unsupported parent content node aborts the parent tile build.
 - The regression checks that the child entry survives the parent failure, is reused on parent retry, and that inner-scope unwind evicts both nested entries without disturbing the outer scope.
 - Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — Pattern build spanning a Background generation transition (2026-12-15)
+
+- Hardened Pattern cache publication: after a tile builder returns, the cache verifies that the nearest-new Background frame and generation still match the key captured before rasterization.
+- Added a regression that advances the frame generation from inside the builder, requires the mixed-generation tile reservation to be rolled back without publishing an entry/fast path, then verifies a clean retry under the current generation.
+- Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
