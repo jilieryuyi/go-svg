@@ -1139,3 +1139,6 @@ L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern cases 
 
 
 L144 multi-instance follow-up (2026-12-15): `pattern_marker_context_instance_bounds_render_test.go` now compares two differently sized host rectangles using one href-derived objectBoundingBox Pattern, for both context-fill and context-stroke. This tests per-host frame consistency across marker instances. The comparison is only derived-versus-explicit equivalence; direct normative pixel expectations, execution, and independent renderer comparison remain mandatory. L144 remains OPEN.
+
+
+L144 pixel-oracle hardening (2026-12-15): added direct expected-color presence checks for the multi-host objectBoundingBox marker fixtures (red context-fill, blue context-stroke) before derived-versus-explicit full-buffer comparison. This is a non-vacuity check, not a complete coordinate oracle; keep L144 open until tests run and a reference renderer confirms exact spatial behavior.
