@@ -1,0 +1,98 @@
+# SVG Specification Coverage Plan
+
+This plan defines an evidence-driven path toward broad SVG 1.1 and SVG 2 coverage. It is a planning and audit document, not a claim of conformance. “100%” is a long-term target for the explicitly selected static-rendering profile; interactive, animated, script-driven, external-resource-dependent, and other out-of-profile features must be listed as deliberate exclusions rather than silently counted as supported.
+
+## Scope and conformance rules
+
+- Primary baseline: SVG 1.1 Second Edition rendering behavior, with SVG 2 additions tracked separately.
+- Target profile: deterministic, static SVG rendering to raster images using Go standard library only.
+- Preserve the public Go API and existing fail-closed behavior for unsupported or unsafe input.
+- Do not fetch external documents, images, fonts, stylesheets, or entities implicitly. Any future external-resource support requires explicit limits and policy.
+- A feature is not covered merely because a parser accepts its syntax. Each matrix row needs implementation traceability, focused positive and negative tests, resource-boundary tests where applicable, and pixel/reference evidence where rendering semantics are involved.
+- Keep authored tests, executed tests, and independent-renderer parity as separate evidence states.
+
+## Coverage status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Not audited | No clause-level implementation review has been recorded. |
+| Planned | Work is scoped but no implementation evidence is claimed. |
+| Implemented — unverified | Source and regression fixtures exist; local execution is outstanding. |
+| Executed | Focused and full Go checks have actually run successfully. |
+| Reference-compared | Canonical fixtures were compared with a named renderer/version and documented tolerances. |
+| Accepted | Normative review, tests, resource limits, and reference comparison are complete for the stated scope. |
+| Excluded | Explicitly outside the static renderer profile, with a documented reason and deterministic behavior. |
+
+## Workstreams and sequence
+
+### S0 — Build the normative feature inventory
+
+1. Create a clause/feature matrix from SVG 1.1 chapters and relevant SVG 2 chapters.
+2. Map each element, attribute family, presentation property, coordinate rule, paint server, clipping/masking/filtering rule, and reference mechanism to source entry points and tests.
+3. Distinguish parser support, computed-value support, geometry support, raster behavior, and composition behavior.
+4. Record unsupported, partially supported, and intentionally excluded items; do not infer coverage from README summaries.
+5. Add a reproducible report format so coverage changes can be reviewed commit-by-commit.
+
+**Exit criteria:** every in-scope normative feature has a row, an evidence pointer or an explicit gap, and an owner workstream. No percentage is published until the denominator and exclusions are defined.
+
+### S1 — Core document, geometry, and coordinate semantics
+
+Audit XML/document handling, root viewport sizing, viewBox, preserveAspectRatio, nested svg, lengths/units/percentages, transforms, path grammar, shape geometry, fill rules, stroke geometry, markers, and use shadow-tree behavior.
+
+Priority gaps: cross-feature coordinate interactions, malformed numeric input, reference-depth boundaries, zero/degenerate geometry, transformed clipping, and consistency between analytical bounds and raster bounds.
+
+**Exit criteria:** clause-linked positive/negative tests, bounded parser behavior, transformed/nested viewport pixel fixtures, and reference comparison for canonical geometry cases.
+
+### S2 — Styling and paint model
+
+Audit presentation attributes, inline style parsing, inheritance, currentColor, CSS-wide keywords, paint order, fill/stroke opacity, group opacity, color interpolation, gradients, patterns, and context paints.
+
+Priority gaps: clearly document the supported CSS subset; test cascade precedence only where implemented; cover paint-server inheritance, invalid references, cycles, and composition with markers, masks, clips, and filters.
+
+**Exit criteria:** each supported property has a computed-value and rendered-output test; unsupported stylesheet features fail or are ignored only where the specification requires, with behavior documented.
+
+### S3 — Text and font subsystem
+
+Use docs/TEXT_LAYOUT_PLAN.md as the implementation plan. Audit text content, whitespace processing, positioning lists, text anchoring, baseline behavior, text paths, glyph advances, font selection, and missing-glyph behavior. Keep font loading deterministic and bounded; do not add a third-party runtime dependency without an explicit design decision.
+
+**Exit criteria:** documented font abstraction, deterministic fallback policy, text-layout fixtures, and independent renderer comparisons for the supported font profile.
+
+### S4 — Clipping, masking, markers, and compositing
+
+Audit clipPath, clip-rule, mask region/content units, mask type, marker geometry/orientation/units, isolated groups, opacity, and effect ordering. Cross-product tests should cover nested transforms/viewports and failure rollback without exploding into an unbounded test matrix.
+
+**Exit criteria:** normative coordinate mapping and compositing order reviewed; resource budgets and cleanup tested on success and failure; representative combined-effect fixtures reference-compared.
+
+### S5 — Filter Effects and SVG 1.1 background inputs
+
+Continue the open work in docs/ENABLE_BACKGROUND_ACCEPTANCE.md and the Filter Effects sections of docs/ROADMAP.md. Track every primitive separately, including input subregions, primitive subregions, units, color spaces, named results, invalid inputs, and allocation limits. Keep DiffuseLighting/SpecularLighting reference results distinct from source-level fixtures.
+
+**Exit criteria:** each implemented primitive has a complete input/region/color-space matrix, executed Go validation, and named reference-renderer comparisons. BackgroundImage/BackgroundAlpha remain a separately gated SVG 1.1 compatibility slice.
+
+### S6 — Embedded images, external resources, and security profile
+
+Audit image, feImage, data URIs, MIME sniffing, decoded dimensions, byte/pixel budgets, fragment references, and external-resource rejection. Document the intentional absence of network loading and external document resolution.
+
+**Exit criteria:** accepted formats and failure modes are explicit; malformed and oversized payloads are bounded; internal fragment rendering preserves caller scope and cache isolation.
+
+### S7 — Animation, interaction, accessibility, and non-rendering semantics
+
+Classify SVG features that cannot be represented by a single static raster output, including animation, scripting, event handling, links, cursor behavior, and accessibility metadata. Mark them as excluded from the static-rendering profile unless a separately scoped deterministic interpretation is designed.
+
+**Exit criteria:** every exclusion is explicit and tested for deterministic handling; no unsupported active content is executed.
+
+## Immediate execution order
+
+1. Keep the current Pattern acceptance and Lighting/Background-input tracks open until their documented execution and reference-renderer gates are met; fixture inventory alone is not acceptance.
+2. Start S0 with a machine-reviewable feature inventory based on the actual parser and renderer dispatch paths, not README claims.
+3. For each uncovered feature, choose the smallest normative slice that can be implemented end-to-end with tests in one or more independently reviewable commits.
+4. Update this plan and the roadmap after each accepted slice. Do not report a global coverage percentage until S0 establishes a stable denominator.
+
+## Validation policy
+
+- Work directly on main; do not create development branches or pull requests.
+- Prefer the Go standard library and preserve the public API.
+- Add regression tests before or alongside behavior changes.
+- Run go test ./..., go vet ./..., and focused fuzz/race checks when a compatible Go environment is available. Record only checks actually executed.
+- Temporarily ignore GitHub Actions runner-allocation failures as requested; do not modify workflows to conceal them.
+- A source-level commit is not a test pass, and an authored fixture is not independent-renderer evidence.
