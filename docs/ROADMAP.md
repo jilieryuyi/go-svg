@@ -4070,3 +4070,10 @@ Committed directly to `main`; execution remains unverified. Next verify exact-li
 Added a direct preflight-validator regression proving that an alternating same-document `feImage`/`<use>` chain at exactly `maxSVGReferenceDepth` is accepted. Together with the public-`Render` over-limit case, this defines both sides of the shared depth boundary.
 
 The test is committed directly to `main`, but remains unverified until Go tests can be executed. Next: add public-render recovery coverage and extend non-zero parent-`viewBox` percentage cases.
+
+ 
+### L105 progress — nested SVG percentage dimensions (2026-12-16)
+
+Added a pixel-level regression for percentage-based nested SVG position and size inside a parent whose `viewBox` has non-zero x/y minima. It verifies the nested viewport's interior and right/bottom clipping boundaries, complementing the existing origin-only case.
+
+Committed directly to `main`; execution and renderer parity remain outstanding.
