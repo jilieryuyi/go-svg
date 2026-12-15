@@ -75,7 +75,7 @@ func TestContextualPatternSeparatesAvailableAndUnavailableSiblingScopes(t *testi
 		mode: enableBackgroundNew, regionValid: true,
 	})
 	secondAvailable := budget.background
-	if err := budget.ensureBackgroundSurface(imageRect2x2); err != nil {
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
 		t.Fatalf("allocate second available sibling Background surface: %v", err)
 	}
 	secondAvailableTile := pattern.contextualTile(target, identity())
@@ -100,4 +100,3 @@ func TestContextualPatternSeparatesAvailableAndUnavailableSiblingScopes(t *testi
 	}
 }
 
-var imageRect2x2 = image.Rect(0, 0, 2, 2)
