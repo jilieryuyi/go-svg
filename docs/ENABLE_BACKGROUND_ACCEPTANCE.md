@@ -586,3 +586,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_nested_alpha_disjoint_parent_child_regions_test.go` covers fully disjoint parent and child explicit regions. It verifies that the child cannot read ancestor BackgroundAlpha outside the overlap (which is empty), cannot publish a contribution across the parent's region boundary, and leaves the outer consumer with only the original parent-region backdrop. Runtime execution and independent-renderer parity remain pending.
+
+
+- `background_three_level_nested_alpha_ancestor_region_test.go` adds a three-level root/middle/leaf nested-scope case. Its staggered explicit regions require the leaf contribution to survive both ancestor publication boundaries only at their common intersection; neighboring root-region pixels and the pixel outside the root region are checked separately. Runtime execution and independent-renderer parity remain pending.
