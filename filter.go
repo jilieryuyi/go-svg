@@ -1461,9 +1461,14 @@ func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image
 // renderFeImageFragment scopes a same-document feImage reference-stack entry
 // to the nested render. The allocated surface is retained only on success;
 // errors and panics both unwind the reference key and release the surface.
-func renderWithSVGReferenceStack(stack map[string]bool, key string, render func() error) error {
+func enterSVGReferenceStack(stack map[string]bool, key string) func() {
 	stack[key] = true
-	defer delete(stack, key)
+	return func() { delete(stack, key) }
+}
+
+func renderWithSVGReferenceStack(stack map[string]bool, key string, render func() error) error {
+	leave := enterSVGReferenceStack(stack, key)
+	defer leave()
 	return render()
 }
 
