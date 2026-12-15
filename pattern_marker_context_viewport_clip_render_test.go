@@ -324,3 +324,91 @@ func TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow(t
 		}
 	}
 }
+
+
+// renderAxisAlignedTransformedHrefMarkerOverflow keeps the Marker viewport
+// axis-aligned after a non-uniform host transform, so clipping can be checked
+// in narrow, deterministic exterior strips rather than by whole-raster change.
+func renderAxisAlignedTransformedHrefMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel, overflow string) []byte {
+	t.Helper()
+	hostPaint := `fill="url(#leaf)" stroke="none"`
+	markerPaint := "context-fill"
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#leaf)" stroke-width=".5"`
+		markerPaint = "context-stroke"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base"/>
+			<pattern id="leaf" href="#middle"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(4 2) scale(2 1)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(axis-aligned transformed href Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				hidden := renderAxisAlignedTransformedHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="hidden"`)
+				visible := renderAxisAlignedTransformedHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="visible"`)
+				// The transformed Marker viewport is [10,18) x [5,9).
+				// x=8..9 is inside the oversized child but strictly outside
+				// the viewport; x=10..17 is the corresponding interior.
+				visibleExteriorPaint := false
+				for y := 5; y < 9; y++ {
+					for x := 8; x < 10; x++ {
+						offset := (y*24 + x) * 4
+						if hidden[offset+3] != 0 {
+							t.Fatalf("%s: hidden overflow leaked outside viewport at (%d,%d): alpha=%d", channel, x, y, hidden[offset+3])
+						}
+						if visible[offset+3] > 0 {
+							visibleExteriorPaint = true
+						}
+					}
+				}
+				if !visibleExteriorPaint {
+					t.Fatalf("%s: visible overflow produced no painted samples in the known exterior strip", channel)
+				}
+				interiorPaint := false
+				for y := 5; y < 9; y++ {
+					for x := 10; x < 18; x++ {
+						offset := (y*24 + x) * 4
+						if hidden[offset] > 240 && hidden[offset+1] < 20 && hidden[offset+2] < 20 && hidden[offset+3] > 240 {
+							interiorPaint = true
+						}
+					}
+				}
+				if !interiorPaint {
+					t.Fatalf("%s: hidden overflow has no opaque red Pattern sample inside the transformed Marker viewport", channel)
+				}
+			})
+		}
+	}
+}
