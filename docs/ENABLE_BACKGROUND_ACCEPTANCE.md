@@ -583,3 +583,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_nested_alpha_contained_child_region_publication_test.go` covers a child background region fully contained by its parent. It verifies child-only publication at the nested pixel, preservation of parent-only backdrop pixels, and clipping outside the parent region. Runtime execution and independent-renderer parity remain pending.
+
+
+- `background_nested_alpha_disjoint_parent_child_regions_test.go` covers fully disjoint parent and child explicit regions. It verifies that the child cannot read ancestor BackgroundAlpha outside the overlap (which is empty), cannot publish a contribution across the parent's region boundary, and leaves the outer consumer with only the original parent-region backdrop. Runtime execution and independent-renderer parity remain pending.
