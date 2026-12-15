@@ -547,3 +547,22 @@ Next acceptance criteria:
 - Cover edge sampling policies at all four image boundaries and with non-zero image origins.
 - Continue Lighting primitive parameter/default validation, color-space behavior, filter subregion clipping, and resource-boundary coverage.
 - Keep CI workflow files unchanged during the temporary CI waiver.
+
+
+## L58 — fractional Lighting height samples at all image boundaries (2026-12-15)
+
+Added `filter_lighting_fractional_edge_height_sampling_test.go` to exercise `svgFilterAlphaHeightAt` using a non-zero-origin 2×2 alpha height field. The fixture checks fractional positions along the top, right, bottom, and left edges, all four corners, a two-axis fractional interior sample, and samples outside the source.
+
+Acceptance assertions:
+- Bilinear interpolation uses pixel-center coordinates consistently.
+- Samples outside the source contribute transparent black rather than clamping to the nearest edge pixel.
+- Fractional edge/corner values preserve the expected alpha weights and surfaceScale.
+- Non-zero image origins do not shift the sampling footprint.
+
+Acceptance status: **Implemented — unverified**. The expected values are hand-derived from the four alpha samples, but the Go test has not been executed and the edge behavior has not yet been compared with an independent browser renderer.
+
+Next acceptance criteria:
+- Verify the Sobel normal stencil at fractional anisotropic kernel distances on each edge and corner using independently derived planar and non-planar fields.
+- Add transformed fractional-edge cases that distinguish user-space kernel spacing from device-space raster sampling.
+- Audit Lighting color-interpolation and input-subregion interactions, then continue primitive parameter/default and resource-boundary coverage.
+- Keep CI workflow files unchanged during the temporary CI waiver.
