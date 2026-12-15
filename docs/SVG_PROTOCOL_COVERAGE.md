@@ -973,3 +973,16 @@ Status: **Implemented — unverified**. The fixture has not been executed and ha
 
 Next:
 - Run focused Go tests, then compare against a recorded browser renderer/version and documented tolerance.
+
+
+## L97 — Lighting SourceGraphic and SourceAlpha height equivalence (2026-12-15)
+
+Added `filter_lighting_source_alpha_equivalence_render_test.go`:
+- Verifies diffuse Lighting output is unchanged when source RGB changes but source alpha remains identical.
+- Compares Lighting with `SourceGraphic` and `SourceAlpha` inputs for the same partially transparent geometry.
+- Compares complete output pixel buffers, not only a single center sample.
+
+Status: **Implemented — unverified**. No Go test execution or independent browser comparison is claimed.
+
+Next:
+- Execute the fixture and extend the same semantic checks to specular Lighting and named intermediate inputs.
