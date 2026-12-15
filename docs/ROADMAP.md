@@ -2372,3 +2372,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Fixed the `feDropShadow` primitive's ownership transfer when its temporary alpha Surface becomes the primitive output. Its release callback is removed from the auxiliary-surface cleanup list and transferred to the primitive's pending/output release path, preventing premature release and temporary-pixel under-accounting during subsequent primitives.
 - Added `filter_dropshadow_promoted_surface_budget_test.go` with `TestSVGFilterDropShadowPromotedAlphaSurfaceRemainsBudgeted`. A fractional linearRGB `feOffset` must exceed a deliberately tight budget while the promoted output remains live; after failure, an integer-offset retry must succeed with the same budget.
 - Runtime Go execution remains pending; Phase C remains OPEN.
+
+
+### Phase C — feDropShadow blur scratch cleanup before following primitives (2026-12-15)
+
+- Added `filter_dropshadow_blur_scratch_budget_test.go` with `TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive`.
+- The regression exercises the two-axis Gaussian-blur path, fractional shadow offset, promotion of the alpha Surface to the DropShadow output, and a following fractional linearRGB Offset under a deliberately constrained shared pixel budget. The second primitive must fail at the expected allocation boundary, all temporary reservations must unwind to the original baseline, and an integer-offset retry must succeed.
+- This complements the zero-deviation promoted-output test by covering the additional blur scratch allocation and its release before the next primitive. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
