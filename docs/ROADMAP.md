@@ -4657,3 +4657,14 @@ Added `filter_gaussian_blur_primitive_subregion_render_test.go`. A narrow Source
 This is a regression-only increment; no production change was justified. Test execution and independent browser comparison remain pending.
 
 Next L171: inspect `feConvolveMatrix` edge modes and target offsets at primitive-subregion boundaries, including the rule that input sampling is clipped by the filter region while output is clipped by the primitive subregion. Add public-render cases for edgeMode=none/duplicate/wrap and a non-central target cell.
+
+
+### L171 progress — feConvolveMatrix edge sampling and target-cell semantics
+
+Source audit of `convolveMatrixRGBA` and its unit-length variant confirmed that edge handling is performed against the input surface bounds: `none` contributes transparent/zero samples outside, `duplicate` clamps to the nearest edge pixel, and `wrap` samples from the opposite edge. The kernel target cell determines the sample origin independently of the output primitive subregion; final result clipping is applied after convolution.
+
+Added `filter_convolve_matrix_edge_mode_test.go`. The left-edge matrix checks all three edge modes using distinct red/blue source pixels and a non-central target cell. A second test verifies that `targetX=0` selects the specified kernel cell rather than implicitly centering it. This is helper-level regression coverage; existing public-render subregion tests cover result clipping separately. No production change was warranted by source inspection.
+
+Status: committed; Go execution and independent browser comparison remain pending.
+
+Next L172: add public-`Render` coverage for convolution where the kernel samples across a filter-region edge but the result is clipped by an explicit primitive subregion; then inspect morphology's neighborhood sampling and primitive-result clipping at the same boundary.
