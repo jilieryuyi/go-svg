@@ -398,3 +398,37 @@ func TestObjectBoundingBoxPatternMarkerContextStrokePaintsEachHostMarkerRegion(t
 	assertPatternColorInRegion(t, pixels, 24, 12, 6, 0, 11, 4, 0, 0, 255, "first host marker context-stroke")
 	assertPatternColorInRegion(t, pixels, 24, 12, 20, 7, 24, 12, 0, 0, 255, "second host marker context-stroke")
 }
+
+
+// These control samples sit outside both host geometry and the marker glyphs.
+// They ensure the region-scoped positive assertions do not pass because the
+// paint server leaks or paints an unexpectedly enlarged marker viewport.
+func assertPatternPixelTransparent(t *testing.T, pixels []byte, imageWidth, imageHeight, x, y int, label string) {
+	t.Helper()
+	if x < 0 || y < 0 || x >= imageWidth || y >= imageHeight {
+		t.Fatalf("%s: control sample (%d,%d) is outside %dx%d image", label, x, y, imageWidth, imageHeight)
+	}
+	i := (y*imageWidth + x) * 4
+	if i+3 >= len(pixels) {
+		t.Fatalf("%s: pixel buffer is too short for (%d,%d)", label, x, y)
+	}
+	if pixels[i+3] != 0 {
+		t.Fatalf("%s: control sample (%d,%d) = RGBA(%d,%d,%d,%d), want transparent outside host/marker geometry", label, x, y, pixels[i], pixels[i+1], pixels[i+2], pixels[i+3])
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextFillDoesNotLeakOutsideHostMarkers(t *testing.T) {
+	pixels := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#p)" stroke="none"`)
+	assertPatternPixelTransparent(t, pixels, 24, 12, 11, 3, "context-fill first marker exterior control")
+	assertPatternPixelTransparent(t, pixels, 24, 12, 23, 6, "context-fill second marker exterior control")
+}
+
+func TestObjectBoundingBoxPatternMarkerContextStrokeDoesNotLeakOutsideHostMarkers(t *testing.T) {
+	pixels := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#p)" stroke-width="2"`)
+	assertPatternPixelTransparent(t, pixels, 24, 12, 11, 3, "context-stroke first marker exterior control")
+	assertPatternPixelTransparent(t, pixels, 24, 12, 23, 6, "context-stroke second marker exterior control")
+}
