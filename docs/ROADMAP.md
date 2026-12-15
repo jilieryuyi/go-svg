@@ -4216,3 +4216,7 @@ Committed directly to `main`; test execution remains pending.
 ### L105 progress — feImage preserveAspectRatio coverage (2026-12-16)
 
 Expanded feImage regression coverage across `meet`, `slice`, `none`, explicit alignment, transparent letterboxing, and malformed preserveAspectRatio values. Existing drawing logic was retained; this increment adds conformance-focused tests rather than claiming full SVG image semantics. Tests are committed but have not been executed.
+
+### L105 progress — feImage offset and clipping cases (2026-12-16)
+
+Expanded regression coverage for offset primitive subregions, viewport clipping at right/bottom edges, clearing only the effective subregion, and empty/out-of-bounds regions. No production behavior was changed in this increment; the current clipping behavior is now covered by targeted tests. Tests have not been executed.
