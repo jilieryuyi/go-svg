@@ -1671,3 +1671,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_accumulate_publication_nested_snapshot_test.go` with `TestNestedSnapshotFromAccumulateChildCapturesPublishedRegionContribution`.
 - The regression starts from a transformed explicit-region owner, creates an outer private snapshot, publishes an in-region foreground contribution through a sharing `accumulate` child, and then creates another nested snapshot from that child.
 - It verifies publication advances the owning frame generation, the nested snapshot captures the completed in-region contribution at that generation, out-of-region contribution pixels remain excluded, and restoring the nested scopes does not publish the private contribution into the original owner. All temporary surface reservations must return to zero. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Allocation failure after accumulate publication preserves retry state (2026-12-15)
+
+- Added `background_nested_snapshot_published_accumulate_failure_retry_test.go` with `TestNestedSnapshotAllocationFailurePreservesPublishedAccumulateGenerationForRetry`.
+- The test publishes a contribution through an `accumulate` child of an outer private snapshot, records the updated generation and Pattern cache entries, then forces a nested snapshot allocation failure by exhausting the temporary-pixel budget.
+- It verifies the failure leaves the active stack, published pixels, generation, and existing Pattern cache tiles intact. After restoring the reservation baseline, retry must create a nested snapshot containing the same published contribution and generation; unwinding must not leak that private contribution into the original owner. Runtime Go execution remains pending; Phase C remains OPEN.
