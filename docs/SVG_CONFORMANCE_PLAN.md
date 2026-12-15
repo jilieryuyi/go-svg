@@ -1087,3 +1087,7 @@ L88 non-commuting affine follow-up (2026-12-15): added `nested_use_context_paint
 
 
 L88 skew/reflection follow-up (2026-12-15): added `nested_use_context_paint_skew_reflection_render_test.go` with nested-use regressions for a skewX(30) context-fill Gradient and a reflected scale(-1 1) context-stroke Gradient. The cases sample opposite ends of the userSpaceOnUse gradient in the transformed output to detect accidental coordinate-frame rebasing or loss of orientation. Status: **Regression-authored — unverified**; test execution and reference-renderer comparison remain required. Next: cover nested transform composition order (including transforms on both the wrapper and nested use), then inspect paint-server fallback/cycle resolution.
+
+
+
+L88 multilevel transform-order follow-up (2026-12-15): added `nested_use_context_paint_multilevel_transform_order_render_test.go` with paired fill/stroke cases. The outer use rotates and translates the instance; its referenced wrapper adds a skew; an inner use adds a scale before the leaf geometry consumes context paint. Endpoint samples assert that the gradient remains anchored to the outer context element while descendant transforms affect geometry composition only. Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required. Next: audit cyclic and invalid paint-server references in the Context Paint path and reconcile any unsupported behavior with the SVG paint fallback rules.
