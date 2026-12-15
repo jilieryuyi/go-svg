@@ -153,6 +153,15 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}()
 	if build != nil {
 		if err := build(tile); err != nil {
+			// A failed builder can still have observed a newer Background
+			// generation (for example, a nested Filter publishes an accumulate
+			// contribution before returning an error). Reclaim the now-stale
+			// generation immediately instead of retaining its tiles until the
+			// next successful cache lookup or render shutdown.
+			if activeBackgroundFrame(budget) == key.background &&
+				key.background != nil && key.background.generation != key.backgroundGeneration {
+				c.invalidateBackgroundGeneration(key.background, key.background.generation)
+			}
 			return nil, false
 		}
 		// A nested render may publish an accumulate contribution while this
