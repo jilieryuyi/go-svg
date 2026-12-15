@@ -1138,5 +1138,5 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 ### C3 nested accumulate dual backdrop exact-pixel reference (2026-12-15)
 
 - Extended the nested accumulate differential fixture to cover both `BackgroundAlpha` and `BackgroundImage`.
-- The BackgroundImage variant uses `feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"`, so the filtered blue child must reproduce the preceding half-alpha red sibling's color and alpha. Both actual variants are compared byte-for-byte against the explicit-opacity reference.
+- The BackgroundImage variant uses `feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"`, so the filtered blue child must reproduce the preceding half-alpha red sibling's color and alpha. Each actual variant is compared byte-for-byte against a color-matched explicit-opacity reference.
 - This is source-level test coverage only until run under Go 1.23; Phase C remains OPEN.
