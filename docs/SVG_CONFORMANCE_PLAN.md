@@ -1528,3 +1528,10 @@ Extended `filter_feimage_reference_depth_test.go` with `TestMixedFeImageUseRefer
 Added `TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit` to exercise `validateFilterImageReferenceCycles` directly with an alternating `feImage`/`<use>` chain whose active-reference count is exactly `maxSVGReferenceDepth`. This complements the public-`Render` over-limit rejection test: the validator must accept the exact boundary and reject the next reference.
 
 **Status: regression test committed, unverified.** The test has not yet been executed locally; public rendering parity at the exact boundary remains a separate follow-up.
+
+ 
+### L105 implementation checkpoint — percentage-sized nested viewport with non-zero parent viewBox (2026-12-16)
+
+Added `TestNestedSVGPercentageSizeUsesParentViewBoxDimensions`. It checks percentage-based nested SVG `x`, `y`, `width`, and `height` against a parent `viewBox` with a non-zero minimum, including interior pixels and the right/bottom viewport boundaries. This complements the existing percentage-origin regression, which used absolute nested dimensions.
+
+**Status: regression test committed, unverified.** Pixel assertions still require local execution and reference-renderer comparison.
