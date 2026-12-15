@@ -1,0 +1,50 @@
+# SVG Protocol Coverage Inventory
+
+This inventory tracks the project's intended **static SVG rendering** compatibility surface. It is deliberately not a claim of complete SVG 1.1 or SVG 2 conformance.
+
+## Coverage policy
+
+A feature is not considered complete merely because a parser accepts its syntax or a test file exists. Each requirement must eventually have:
+
+1. A named SVG specification section / normative behavior.
+2. An implementation path or an explicit unsupported result.
+3. A focused parser, geometry, or rendered-output regression.
+4. Boundary and failure behavior for untrusted input and resource use.
+5. Executed local tests and, where visual semantics matter, comparison with an independent renderer.
+
+Do not publish a single coverage percentage until the supported specification edition, module set, and requirement denominator are fixed. Track unsupported features explicitly rather than silently treating them as covered.
+
+## Current module inventory
+
+| SVG area | Source-level implementation evidence | Current assessment | Remaining work |
+|---|---|---|---|
+| XML document structure and namespaces | Bounded XML parsing, namespace handling, element/attribute validation, document and reference-depth limits | Implemented with extensive regression inventory | Execute full suite; audit against SVG 1.1 document-structure clauses |
+| Basic shapes and paths | Rectangles, circles, ellipses, lines, polygons, polylines; path commands M/L/H/V/C/S/Q/T/A/Z | Broad static subset implemented | Audit geometry edge cases and exact path/stroke semantics |
+| Coordinate systems | Affine transforms, nested SVG viewports, viewBox and preserveAspectRatio mapping | Broad static subset implemented | Continue spec cross-checks for nested viewports and malformed numeric inputs |
+| Paint and presentation | Solid colors, inherited presentation properties, gradients, Pattern paint servers, fill/stroke opacity | Broad but not complete | CSS cascade and less-common paint/style values remain audit targets; Pattern formal acceptance is pending |
+| Stroke and markers | Caps, joins, dash arrays/offsets, vector-effect and marker-related paths have dedicated implementation/tests | Partial / acceptance pending | Complete marker and stroke conformance matrix; execute tests and renderer comparisons |
+| Clipping and masking | Local ClipPath and Mask resource rendering, object-bounding-box behavior, nested composition and failure recovery | Implemented subset with extensive regression inventory | Verify all coordinate/content-unit and compositing rules against normative text |
+| Reusable content | Local `use` and symbol/viewBox rendering, reference-cycle/depth protection | Implemented subset | Continue auditing shadow-tree style, viewport and reference semantics |
+| Filter effects | Filter graph, named results, blend/composite, color matrix, component transfer, convolution, displacement, flood, blur, image, merge, morphology, offset, tile, turbulence, drop shadow | Broad but incomplete SVG filter subset | Lighting primitives (`feDiffuseLighting`, `feSpecularLighting`) are not yet implemented; complete primitive-attribute and region matrix; Phase C Background inputs remain under development |
+| Filter background inputs | `BackgroundImage` / `BackgroundAlpha`, nested scope snapshots, Pattern integration and transactional cleanup | Phase C implementation in progress | Complete C3/C4/C5 acceptance, local execution and independent-renderer comparison |
+| Raster images | Embedded/data-URI image decoding and internal-fragment SVG image references | Partial | External resource loading remains intentionally unsupported; audit supported embedded formats and sizing semantics |
+| Text and fonts | Detailed gated design in [TEXT_LAYOUT_PLAN.md](TEXT_LAYOUT_PLAN.md) | Not implemented for rendering | Complete Pattern entry gates before production text work; define a deterministic built-in/registered font source |
+| Animation, scripting, events and DOM interaction | No dynamic browser runtime | Out of scope for the static renderer | Must remain explicitly unsupported unless a separate static-snapshot or runtime design is approved |
+| External documents and network resources | Local fragment references only for supported resource types | Intentionally unsupported | Preserve fail-closed behavior; no network or filesystem resource loading |
+
+## Immediate protocol-level corrections
+
+- SVG filter content permits descriptive children including `title`, `desc`, and `metadata`. These nodes do not participate in the filter primitive graph and must not alter the first primitive's default input or rendered output.
+- The filter traversal now skips `metadata` consistently during source-input discovery, primitive validation, and execution. `filter_metadata_content_test.go` compares rendered output with and without metadata, including metadata before and between primitives.
+
+## Priority sequence
+
+1. Finish the active Filter Background Inputs Phase C work without weakening its snapshot, scope, and allocation invariants.
+2. Complete a normative primitive-by-primitive SVG 1.1 Filter Effects matrix, including explicit unsupported status for lighting primitives until implemented.
+3. Audit XML/namespace, geometry/path, transforms, paint, stroke, markers, clipping, masking, `use`, and image behavior against SVG 1.1 requirements.
+4. Close Pattern acceptance with executed tests and independent renderer comparisons; keep Text implementation gated by its documented entry criteria.
+5. After the static SVG 1.1 target is measured, evaluate SVG 2 additions separately instead of mixing editions into one coverage number.
+
+## Validation status
+
+Remote GitHub source edits do not establish that Go tests passed. The recent regression additions are source-level coverage only until `go test ./...`, `go vet ./...`, and applicable race/fuzz checks execute in a working Go environment. GitHub Actions runner-allocation failures remain temporarily waived at the user's direction and are not passing test evidence.
