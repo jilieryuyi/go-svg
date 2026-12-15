@@ -255,6 +255,14 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - This specifically exercises source reads through `image.RGBA.PixOffset` rather than assuming tightly packed rows.
 - Source-level coverage only; focused Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
 
+
+### BackgroundAlpha temporary-budget failure and retry (2026-12-15)
+
+- Added `background_alpha_surface_budget_retry_test.go` to force a four-pixel alpha snapshot allocation to fail while only three temporary pixels remain.
+- The test asserts the exact `ErrTemporaryPixelLimit` result, nil outputs on failure, unchanged budget accounting, and source immutability.
+- After releasing synthetic pressure, the same materialization must succeed, reserve exactly the requested pixels, and release them back to zero.
+- Source-level regression only; focused Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
