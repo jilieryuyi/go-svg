@@ -523,3 +523,11 @@ Next implementation/verification slice:
 - Nested execution must not replace or corrupt the outer filter's already-produced named surfaces.
 - Status: **Implemented — unverified**; no Go execution or external renderer comparison is claimed.
 - Next: BackgroundImage/BackgroundAlpha scope under nested rendering, deeper feImage nesting, and FillPaint/StrokePaint alpha.
+
+### Lighting backdrop scope — protocol inventory L75 (2026-12-15)
+
+- Added integration tests for both Lighting primitives consuming the caller's BackgroundAlpha after nested feImage execution.
+- Inner filters read BackgroundImage and BackgroundAlpha; they must not split or replace the caller's pinned backdrop pair.
+- Full output comparison is used rather than checking a single pixel.
+- Status: **Implemented — unverified**; no Go execution or external renderer comparison is claimed.
+- Next: explicit backdrop-region intersections and unavailable/disabled ancestor frames.
