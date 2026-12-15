@@ -1014,3 +1014,6 @@ L87 nested-use follow-up (2026-12-15): added `TestNestedUseContextFillEstablishe
 
 
 L87 nested inherited-frame regression (2026-12-15): added `TestNestedUseInheritedContextFillRetainsOuterGradientFrame`. The fixture deliberately places nested geometry inside a larger referenced instance and uses a sharp Gradient transition so rebasing the inherited context frame changes the expected sample. Status: **regression-authored — unverified**; execution and independent renderer comparison remain outstanding. Pattern-backed context paints and userSpaceOnUse transform semantics remain separate follow-ups.
+
+
+L87 Pattern context-paint regression (2026-12-15): added `TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer`. The Pattern uses objectBoundingBox for both tile and content units; its partial-width content makes the second separated shape distinguish a shared referenced-instance bbox from per-descendant local bounds. Status: **regression-authored — unverified**; Go execution and independent renderer comparison remain outstanding. This does not yet establish full Pattern/context-paint conformance or settle userSpaceOnUse CTM semantics.
