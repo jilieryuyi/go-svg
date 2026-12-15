@@ -3220,3 +3220,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Explicit `enable-background` region is compared against an equivalent half-opacity `feFlood` height map with the same region.
 - Status: **Implemented — unverified**; tests not run.
 - Next: unavailable nearest-new scope for Lighting, transformed/fractional scope boundaries, then FillPaint/StrokePaint.
+
+
+### SVG protocol coverage — L77: Lighting unavailable nearest-new scope (2026-12-15)
+
+- Added an integration regression for DiffuseLighting and SpecularLighting when an `feImage`-referenced target is evaluated beneath an unavailable nearest `enable-background="new"` scope while an ancestor backdrop exists.
+- The control fixture omits the referenced target Filter; the filtered fixture must not leak the ancestor backdrop into the nested Lighting inputs.
+- Status: **Implemented — unverified**. No Go test, vet, or independent renderer pass is claimed.
+- Next: transformed/fractional explicit backdrop-region boundaries (negative origins, partial viewport intersection, and affine transforms), then FillPaint/StrokePaint alpha interactions.
