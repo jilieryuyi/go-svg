@@ -2158,3 +2158,12 @@ Scope limitation: one axis-basis regression only. Transformed targets, fractiona
 Added `mask_region_user_space_target_translation_render_test.go`. Public-render pixel assertions exercise a finite userSpaceOnUse mask region on a translated target and check overlap, clipping beyond the transformed region, and absence at the original untransformed position.
 
 Scope limitation: translation only; non-uniform scale, rotation, nested transforms, fractional edge rounding, and independent renderer parity remain outstanding. Test execution is pending.
+
+
+
+
+### userSpaceOnUse mask region with non-uniform target scale (L248, 2026-12-16)
+
+Added `mask_region_user_space_nonuniform_scale_render_test.go`. Public-render samples check a finite userSpaceOnUse region under target translation plus non-uniform scaling, including inside, clipped, and untransformed-source locations.
+
+Open issue from source audit: transformed region corners are reduced to an axis-aligned device-space rectangle. Rotated-region semantics therefore need a dedicated regression before conformance can be claimed. Test execution and independent renderer comparison are pending.
