@@ -64,6 +64,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 
 // validatePreserveAspectRatio checks image viewport metadata before decoding the
 // embedded payload, so malformed attributes cannot trigger expensive decoding.
+// SVG permits meetOrSlice with align=none; that optional value is ignored.
 func validatePreserveAspectRatio(n *svgNode) error {
 	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
 	if !hasPreserve { return nil }
@@ -78,7 +79,6 @@ func validatePreserveAspectRatio(n *svgNode) error {
 	case "none", "xMinYMin", "xMidYMin", "xMaxYMin", "xMinYMid", "xMidYMid", "xMaxYMid", "xMinYMax", "xMidYMax", "xMaxYMax":
 	default: return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
 	}
-	if align == "none" && len(parts) == 2 { return errors.New("preserveAspectRatio none must not specify meet or slice") }
 	if mode != "meet" && mode != "slice" { return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode) }
 	return nil
 }
