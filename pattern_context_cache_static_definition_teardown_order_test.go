@@ -8,7 +8,7 @@ func TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown(t *testing.T
 		background: &backgroundContext{mode: enableBackgroundAccumulate, value: enableBackground{mode: enableBackgroundAccumulate, regionValid: true}},
 	}
 	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: false})
-	frame := budget.background
+	parent := budget.background
 	staticNode := &svgNode{name: "pattern", attrs: map[string]string{
 		"id": "static-release-order", "width": "2", "height": "2",
 		"patternUnits": "userSpaceOnUse", "patternContentUnits": "userSpaceOnUse",
@@ -47,21 +47,24 @@ func TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown(t *testing.T
 	// renderTree's LIFO defers release the static definitions before closing
 	// the contextual cache, then restore the root Background scope.
 	releasePatterns()
-	if static.tile == nil || budget.usedPixels == 16 {
-		t.Fatalf("static Pattern ownership/accounting changed unexpectedly: tile=%v reserved=%d", static.tile != nil, budget.usedPixels)
+	staticPixels := int64(static.tile.Bounds().Dx() * static.tile.Bounds().Dy())
+	contextualPixels := int64(contextual.lastContextTile.Bounds().Dx() * contextual.lastContextTile.Bounds().Dy())
+	if static.tile == nil || budget.usedPixels != staticPixels+contextualPixels {
+		t.Fatalf("static Pattern ownership/accounting changed unexpectedly: tile=%v reserved=%d want=%d", static.tile != nil, budget.usedPixels, staticPixels+contextualPixels)
 	}
 	budget.closePatternContextCache()
-	if budget.patternContexts != nil || budget.usedPixels != 16 ||
+	if budget.patternContexts != nil || budget.usedPixels != staticPixels ||
 		contextual.lastContextTile != nil || contextual.lastContextCache != nil {
-		t.Fatalf("cache teardown did not isolate contextual resources: cache=%p reserved=%d", budget.patternContexts, budget.usedPixels)
+		t.Fatalf("cache teardown did not isolate contextual resources: cache=%p reserved=%d want=%d", budget.patternContexts, budget.usedPixels, staticPixels)
 	}
 	restore()
-	if budget.background == nil || budget.usedPixels != 16 {
-		t.Fatalf("root scope restore released unrelated static tile or leaked frame: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	if budget.background != parent || budget.usedPixels != staticPixels {
+		t.Fatalf("root scope restore released unrelated static tile or leaked frame: frame=%p reserved=%d wantFrame=%p reserved=%d", budget.background, budget.usedPixels, parent, staticPixels)
 	}
-	// The static definition release is the final owner cleanup in this focused
-	// lifecycle test; it must leave no reservation behind.
-	if staticRelease := budget.reservePixels; staticRelease == nil {
-		t.Fatal("unreachable")
+	// buildPatterns owns static tile reservations; its release closure is safe
+	// to invoke again because each allocation release is one-shot.
+	releasePatterns()
+	if budget.usedPixels != 0 {
+		t.Fatalf("releasing static definitions retained %d temporary pixels", budget.usedPixels)
 	}
 }
