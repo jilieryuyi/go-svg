@@ -4191,3 +4191,10 @@ Status: boundary and tests committed; test execution pending.
 Added `embedded_svg_resource_cleanup_test.go` for the secure embedded-SVG decoder's failure and success lifecycles. The matrix checks cleanup after malformed XML, nested `image`/`feImage` rejection, and temporary-pixel-budget exhaustion; it also verifies that successful decode releases source-byte and reference-stack state immediately but retains raster pixels until the returned release callback is invoked.
 
 Committed directly to `main`. Tests are authored but not executed. Next: exercise MIME parameter and malformed-base64 boundaries for `image/svg+xml`, then audit the separate filter `feImage` data-URI path and document any intentionally unsupported resource forms.
+
+
+### L105 progress — embedded SVG data-URI MIME boundaries (2026-12-16)
+
+Added cases for parameterized/case-insensitive SVG MIME types, malformed base64, and rejection of percent-encoded SVG data URIs. Rejection tests assert that resource accounting and active-reference state are fully unwound. The secure profile continues to accept only base64 SVG data URIs and does not enable network or filesystem loading.
+
+Committed directly to `main`; tests remain unexecuted.
