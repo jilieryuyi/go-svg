@@ -206,3 +206,7 @@ Lighting reference corpus expansion (2026-12-15): added a SpotLight comparison f
 
 
 Lighting reference matrix expansion (2026-12-15): added dedicated `feDiffuseLighting` fixtures for PointLight and SpotLight. The corpus now exercises each of the three light-source families with both DiffuseLighting and SpecularLighting, rather than relying on one primitive's coverage to imply the other's. The diffuse additions include a named blurred SourceAlpha input, userSpaceOnUse bounds, partial primitive-region attributes, linearRGB/sRGB, and a transformed target. Reference rendering remains pending.
+
+
+
+Lighting reference corpus update (2026-12-15): added `diffuse-affine-anisotropic-kernel.svg`, combining fractional anisotropic `kernelUnitLength`, objectBoundingBox primitive coordinates, fractional primitive bounds, PointLight, linearRGB, and translation/rotation/skew on the target. The fixture is wired into the librsvg comparison harness. This is source-level reference coverage only; no renderer comparison or Go test execution is claimed. Next add a corresponding SpecularLighting case, then execute the complete corpus and investigate pixel/alpha differences.
