@@ -4287,3 +4287,10 @@ Next: move from isolated primitive-region transforms to filter graph semantics: 
 Added a public-`Render` regression that reuses one named result across two `feFlood` primitives with disjoint subregions, then consumes the name from `feColorMatrix`. It checks that only the latest definition's pixels and bounds survive. Test execution and independent-renderer comparison remain pending.
 
 Next: validate that multi-input primitives resolve named result surfaces and their subregions consistently, then add chained region-propagation cases.
+
+
+### L118 progress — multi-input region union
+
+Added a public-`Render` regression for `feComposite` consuming two named results with disjoint primitive subregions. It verifies that the output region covers both inputs and does not leak pixels outside their union. Execution and reference-renderer comparison remain pending.
+
+Next: cover the same region-union behavior for `feBlend`, then verify `feTile` uses the selected named result's own subregion as its tile source.
