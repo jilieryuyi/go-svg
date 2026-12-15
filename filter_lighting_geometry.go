@@ -114,6 +114,28 @@ func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, lig
 	return nil
 }
 
+// svgFilterTransformDistantLightDirection maps a user-space directional
+// light through the affine linear transform. Translation does not affect a
+// direction, and the filter's Z axis remains independent of the 2D matrix.
+func svgFilterTransformDistantLightDirection(direction svgFilterVector3, transform matrix) (svgFilterVector3, error) {
+	if !finiteMatrixValue(direction.x) || !finiteMatrixValue(direction.y) || !finiteMatrixValue(direction.z) {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG distant-light direction")
+	}
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		return svgFilterVector3{}, err
+	}
+	transformed := svgFilterVector3{
+		x: transform.a*direction.x + transform.c*direction.y,
+		y: transform.b*direction.x + transform.d*direction.y,
+		z: direction.z,
+	}
+	result, ok := transformed.normalized()
+	if !ok {
+		return svgFilterVector3{}, fmt.Errorf("invalid transformed SVG distant-light direction")
+	}
+	return result, nil
+}
+
 func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (svgFilterVector3, error) {
 	if !finiteMatrixValue(azimuthDegrees) || !finiteMatrixValue(elevationDegrees) ||
 		elevationDegrees < -90 || elevationDegrees > 90 {
