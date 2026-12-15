@@ -170,3 +170,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression ensures failure cleanup releases the unpublished reservation without treating the suspended ancestor generation as stale: the ancestor cache entry, pixel contents, and fast-path owner must remain intact.
 - After restoring the ancestor frame, its existing tile must remain reusable without another allocation. Closing the cache must release all resources.
 - Committed directly to `main`; runtime Go tests, vet/race checks, and independent renderer comparison have not been performed. Phase C remains OPEN.
+
+
+## Pattern failure-generation retry isolation
+
+- Added `pattern_context_failure_generation_retry_isolation_test.go`.
+- The test records a non-zero failure-generation value after a failed Pattern build, then verifies an unrelated healthy Pattern build and a repaired retry both succeed without changing that historical value.
+- It also checks that only the two completed tiles are cached and all temporary-pixel reservations are released on cache close.
+- Runtime Go tests, vet/race checks, and independent renderer comparison have not been performed. Phase C remains OPEN.
