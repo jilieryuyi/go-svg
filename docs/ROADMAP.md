@@ -1378,3 +1378,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `filterColorInterpolation` to accept CSS-wide `initial` and `unset` values. `initial` resolves to the property's initial `linearRGB` value; `unset` follows the property's inherited behavior and continues to the enclosing filter value, falling back to `linearRGB`.
 - Added resolver coverage for primitive-level `initial`, primitive-level `unset` inheriting the filter setting, and filter-level `unset` falling back to the initial value.
 - The implementation and focused tests are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feTurbulence color interpolation (2026-12-15)
+
+- Corrected `feTurbulence` to resolve `color-interpolation-filters` and validate the value before rendering, including when its primitive region is empty.
+- The generated channel values are interpreted in the selected primitive color space. For the default `linearRGB` mode, the output is converted to the renderer's sRGB-backed premultiplied surface representation; explicit `sRGB` output remains unchanged.
+- Added a deterministic render regression asserting that the default matches explicit `linearRGB` and differs from explicit `sRGB`, plus empty-region invalid-value coverage.
+- Implementation, regression tests, and this roadmap update are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
