@@ -42,11 +42,11 @@ func assertPatternPixelsHaveColor(t *testing.T, pixels []byte, red, green, blue 
 
 func TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds(t *testing.T) {
 	derived := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>
-		 <pattern id="derived" href="#base"/>`,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
 		`fill="url(#derived)" stroke="none"`)
 	explicit := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.2 0)"><rect width=".5" height=".5" fill="red"/></pattern>`,
 		`fill="url(#derived)" stroke="none"`)
 	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "context-fill derived Pattern")
 	assertPatternPixelsHaveColor(t, explicit, 255, 0, 0, "context-fill explicit Pattern")
@@ -57,11 +57,11 @@ func TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds(t *tes
 
 func TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds(t *testing.T) {
 	derived := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>
-		 <pattern id="derived" href="#base"/>`,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	explicit := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.2 0)"><rect width=".5" height=".5" fill="blue"/></pattern>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "context-stroke derived Pattern")
 	assertPatternPixelsHaveColor(t, explicit, 0, 0, 255, "context-stroke explicit Pattern")
