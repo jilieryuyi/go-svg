@@ -93,7 +93,9 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	}
 	cacheTilePixels := append([]byte(nil), cacheTile.Pix...)
 	background := budget.background
-	background.surface = backdrop
+	if cacheKey.background != background {
+		t.Fatal("ancestor Pattern cache entry is not owned by the ancestor Background frame")
+	}
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 
 	// The two nested Pattern tiles are deliberately one pixel each. Their
