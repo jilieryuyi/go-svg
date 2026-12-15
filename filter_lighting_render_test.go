@@ -243,3 +243,33 @@ func TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *
 		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingRejectsNonFiniteValuesBeforeMutatingOutput(t *testing.T) {
+	cases := []struct {
+		name string
+		parameters svgFilterLightingParameters
+	}{
+		{name: "diffuse constant", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: math.NaN(), kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+		}},
+		{name: "point-light coordinate", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": math.NaN(), "y": 1, "z": 10}},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst := image.NewRGBA(src.Bounds())
+			for i := range dst.Pix { dst.Pix[i] = 0x73 }
+			if err := renderSVGFilterDiffuseLighting(dst, src, tc.parameters, identity(), "sRGB"); err == nil {
+				t.Fatal("expected invalid lighting value to be rejected")
+			}
+			for i, value := range dst.Pix {
+				if value != 0x73 { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+			}
+		})
+	}
+}
