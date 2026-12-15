@@ -3253,3 +3253,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Both Lighting primitives and both backdrop built-ins are included.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: audit FillPaint/StrokePaint alpha semantics, including paint-server alpha and fallback behavior.
+
+
+### SVG protocol coverage — L81: Lighting FillPaint/StrokePaint alpha (2026-12-15)
+
+- Added both Lighting primitives' alpha-equivalence matrix for FillPaint and StrokePaint against SourceGraphic.
+- Covers fill-opacity, stroke-opacity, element opacity, gradient stop opacity, and isolation from the opposite paint component.
+- Full pixel-buffer comparisons assert that Lighting height is derived from the selected input alpha.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: pattern paint-server alpha holes and none/fallback behavior, then clip/mask/transform integration.
