@@ -944,8 +944,8 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 	L, ok := parseCSSLabComponent(fields[0], lightnessScale)
 	if !ok { return nil }
 	L = math.Max(0, math.Min(lightnessScale, L))
-	if L == 0 { return color.NRGBA{A:uint8(clampUnit(alpha)*255+0.5)} }
-	if L == lightnessScale { return color.NRGBA{R:255,G:255,B:255,A:uint8(clampUnit(alpha)*255+0.5)} }
+	// Do not collapse the lightness endpoints to black/white before parsing
+	// chromatic components: Lab and OKLab permit non-zero a/b at L=0 or 1.
 	var a, b float64
 	if name == "lab" || name == "oklab" {
 		axisScale := 125.0
