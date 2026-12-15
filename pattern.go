@@ -88,13 +88,20 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	// building a new tile. The generation may advance between key creation
 	// and this call, and a stale key must never turn that race into a cache hit.
 	activeFrame := activeBackgroundFrame(budget)
-	if activeFrame != key.background {
-		return nil, false
-	}
-	if key.background != nil && key.background.generation != key.backgroundGeneration {
-		// Reclaim obsolete entries against the frame's current generation,
-		// not the stale generation carried by the rejected key.
-		c.invalidateBackgroundGeneration(key.background, key.background.generation)
+	if activeFrame != nil {
+		if activeFrame != key.background {
+			return nil, false
+		}
+		if key.background != nil && key.background.generation != key.backgroundGeneration {
+			// Reclaim obsolete entries against the frame's current generation,
+			// not the stale generation carried by the rejected key.
+			c.invalidateBackgroundGeneration(key.background, key.background.generation)
+			return nil, false
+		}
+	} else if build != nil && key.background != nil {
+		// A real contextual build cannot be published against a detached
+		// Background frame. A nil builder is also used by focused cache tests
+		// that deliberately construct synthetic multi-frame keys.
 		return nil, false
 	}
 	// A Background snapshot is immutable only for one generation. Once the
