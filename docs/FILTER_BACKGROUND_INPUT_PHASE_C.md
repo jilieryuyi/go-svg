@@ -1002,3 +1002,14 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Exiting the nested Background frame must invalidate both owners and release all tile reservations; closing the still-open render cache afterward must remain safe.
 - Source-level regression only; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: combine this multi-Pattern budget-recovery invariant with the real nested viewport/filter rendering path, including repeated failure attempts and final render-cache cleanup.
+
+
+### C3 real nested Viewport Filter retry with two contextual Pattern definitions (2026-12-15)
+
+- Extended `background_nested_viewport_dual_background_pattern_cache_budget_failure_retry_test.go` so the nested SVG SourceGraphic samples two distinct contextual Pattern definitions rather than repeatedly sampling one definition.
+- The outer backdrop retains its original Pattern tile; the nested viewport builds and retains one tile for each Pattern definition before the later dual-background Filter allocation is rejected by deterministic pixel-budget pressure.
+- Three consecutive failed Filter attempts must preserve all three immutable cache entries, both nested Pattern tile identities and pixels, the outer backdrop, the caller Background context, and clean filter/mask/use/clip stacks.
+- After releasing pressure, the Filter must retry successfully using the same three tiles; final render-cache close must release all reservations.
+- Removed an obsolete test assertion against the deleted cache-wide release-closure slice; live cache entries and pixel accounting are the ownership contract.
+- Source-level review only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: exercise a late Filter failure and recovery while the two Pattern definitions are reached through nested viewport scope entry/exit, then verify scope-owned cache invalidation and ancestor cache preservation together.
