@@ -2151,3 +2151,12 @@ Added `filter_primitive_region_family_matrix_test.go`. Input-independent `feFloo
 No production change was warranted by source inspection. Status: Implemented — unverified; Go execution and independent renderer comparison remain pending.
 
 Next L167: audit `feMerge` region aggregation for child-node input defaults, empty named results, and unresolved/forward references, with descriptive or inert children excluded from input aggregation.
+
+
+### L167 — feMerge child-input region aggregation matrix (2026-12-16)
+
+Added `filter_merge_input_region_matrix_test.go`. The helper-level matrix verifies that `feMerge` derives its default region exclusively from `feMergeNode` inputs. It covers named-input unions, omitted node input, unresolved/forward references, defined empty named results, and empty-plus-nonempty unions. A descriptive `title` child between merge nodes is ignored for region aggregation.
+
+Status: Implemented — unverified. Go execution and independent renderer comparison remain pending.
+
+Next L168: add public-`Render` coverage that validates merge-node subregion aggregation and empty named results through actual compositing, then continue the primitive-by-primitive Filter Effects conformance audit.
