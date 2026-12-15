@@ -1229,3 +1229,6 @@ L144 incremental update (2026-12-15): added `pattern_marker_context_unit_combina
 
 
 L144 incremental update (2026-12-15): added `pattern_marker_context_default_units_render_test.go` to compare omitted Pattern coordinate-unit attributes against their SVG defaults (`patternUnits=objectBoundingBox`, `patternContentUnits=userSpaceOnUse`) through Marker context-fill and context-stroke. Each channel compares complete pixel buffers and includes a visible-red guard. This closes a default-attribute regression gap only; it does not replace explicit absolute marker-region samples or independent renderer validation. Tests remain Regression-authored — unverified; L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): added `pattern_marker_context_individual_default_units_test.go`. The test independently omits `patternUnits` while holding `patternContentUnits` explicit, then independently omits `patternContentUnits` while holding `patternUnits` explicit. Both cases run through Marker context-fill and context-stroke and compare full pixel buffers against explicit SVG defaults, with a visible-paint guard. This isolates the two defaulting rules rather than allowing a combined omission test to mask which default was exercised. Regression-authored — unverified; L144 remains OPEN pending focused/full Go execution and independent renderer evidence.
