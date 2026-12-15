@@ -1831,3 +1831,10 @@ Next: L123 targets empty and fully transparent named results, distinguishing an 
 Added `filter_empty_named_result_no_current_fallback_render_test.go`. The filter defines an empty named result, advances `CURRENT` to a separate non-empty region, and then consumes the empty name alongside another named result. The expected pixels contain only the latter named input; this distinguishes an empty defined result from an unresolved/forward result name, which falls back to `CURRENT`.
 
 Next: L124 will exercise `feDisplacementMap`'s two input regions and verify that its default primitive subregion accounts for both the source and displacement-map input. L125 will add mixed empty/non-empty multi-input cases.
+
+
+### L124 — feDisplacementMap dual-input region union (2026-12-16)
+
+Added `filter_displacement_map_input_union_subregion_test.go`. The tests directly exercise the default-subregion resolver with two disjoint named input rectangles, then with an explicitly empty first named input. They require the non-empty input bounds to be retained and the union to include both inputs. This isolates the geometry rule from displacement pixel sampling; a public-render displacement fixture remains a follow-up.
+
+Next: L125 will cover mixed empty/non-empty inputs across `feBlend`, `feComposite`, and `feMerge`, with public-render checks where observable pixels distinguish region propagation from transparent sampling.
