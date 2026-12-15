@@ -4637,3 +4637,14 @@ Added `filter_merge_empty_named_node_region_render_test.go`. The fixture publish
 Status: committed regression test; execution and independent renderer comparison remain pending.
 
 Next L169: audit filter primitive subregion defaults against the normative rules for primitives with multiple input surfaces and explicit x/y/width/height overrides, prioritizing blur, convolution, morphology, and displacement map where output may extend beyond input bounds. Add boundary-focused public-render tests where the current renderer's region clipping is most likely to diverge.
+
+
+### L169 progress — explicit primitive subregion overrides and zero-area disablement
+
+Normative audit against Filter Effects Module Level 1 §9.4 confirms that the filter region hard-clips primitive inputs, while each primitive subregion hard-clips its result; omitted x/y/width/height components default from the union of referenced input subregions, except the standard-input/no-input and feTile special cases. A blur may spread beyond its input but cannot escape its own primitive subregion.
+
+Added `filter_primitive_subregion_override_render_test.go` with two public-`Render` checks. The first sets only `x` and `width` on an input-independent `feFlood`, verifying the omitted y/height retain the full default region while output is clipped to the explicit vertical strip. The second gives `feFlood` a zero width and verifies the disabled primitive produces no visible output. These tests cover independent-axis defaults and the normative non-positive extent behavior without changing production code.
+
+Status: committed; Go execution and independent browser comparison remain pending.
+
+Next L170: exercise a spatial primitive whose natural output extends beyond its input (Gaussian blur) while an explicit primitive subregion clips that spread. Check both the blur's expected interior contribution and strict transparency outside the subregion. Then audit convolution and morphology boundary handling.
