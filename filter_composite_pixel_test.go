@@ -83,3 +83,20 @@ func TestSVGFilterCompositeArithmeticClampsNegativeComponents(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterCompositeArithmeticClampsChannelsIndependently(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.Pix = []uint8{64, 0, 0, 128}
+	b.Pix = []uint8{0, 64, 0, 128}
+
+	// The arithmetic result is component-wise: red may exceed alpha.
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, 1, 0, 0.25})
+	want := [4]uint8{128, 64, 64, 64}
+	for channel, expected := range want {
+		if got := dst.Pix[channel]; got != expected {
+			t.Errorf("channel %d = %d, want independently clamped value %d (pixel %v)", channel, got, expected, dst.Pix)
+		}
+	}
+}
