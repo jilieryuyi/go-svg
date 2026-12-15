@@ -1226,6 +1226,9 @@ func displayP3ToSRGB(p3 [3]float64) [3]float64 {
 }
 
 func parseColorComponent(raw string) (float64,bool) {
+ // Missing CSS color components are represented as zero by this renderer's
+ // current concrete-color model; missing-component metadata is not retained.
+ if strings.EqualFold(raw,"none") { return 0,true }
  if strings.HasSuffix(raw,"%") {
   value,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw,"%")),64)
   if err!=nil||math.IsNaN(value)||math.IsInf(value,0){return 0,false}
