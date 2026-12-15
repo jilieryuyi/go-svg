@@ -1889,3 +1889,10 @@ Next: L130 validates the full non-zero displacement matrix end-to-end for positi
 Added `filter_displacement_map_named_inputs_render_test.go` with public-`Render` cases for positive and negative X displacement. The source is first assigned a named result via `feOffset`; a separate named `feFlood` result supplies the displacement map; `feDisplacementMap` explicitly references both `in` and `in2`. The center pixel must sample the right-hand blue stripe for positive displacement and the left-hand red stripe for negative displacement. Go execution and independent-renderer comparison remain pending.
 
 Next: L131 review `feDisplacementMap` map sampling outside the map's own subregion, zero-alpha samples, and non-zero Y displacement; ensure the filter's transparent-outside-input behavior matches the SVG primitive input model.
+
+
+### L131 — vertical alpha-channel displacement (2026-12-16)
+
+Added `filter_displacement_map_vertical_alpha_render_test.go`. A named opaque blue map uses R=128 as the neutral X selector and A=255 as the positive Y selector at scale=2. The public `Render` assertion verifies that the center pixel samples the green source row below it. This complements the direct channel-matrix tests with an end-to-end Y-axis case. Map-subregion edge semantics remain a separate follow-up; Go execution and independent-renderer comparison are pending.
+
+Next: L132 isolates map-subregion clipping from map-image bounds. Cover pixels outside a primitive's declared subregion, verify transparent map samples use zero channel values (including alpha), and compare the resulting displacement against the full filter input region.
