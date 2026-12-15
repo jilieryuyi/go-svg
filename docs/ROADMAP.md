@@ -4722,3 +4722,12 @@ Extended `filter_tile_input_region_test.go` with pixel-level checks for periodic
 Status L177–L179: committed; Go execution and independent browser comparison remain pending. The morphology SourceAlpha test was pre-existing and is recorded as audited/reused, not newly authored in this increment.
 
 Next L180: combine multiple primitives with distinct named results and non-identical subregions, then verify each consumer's resolved input region and the final filter-region clip. Follow with a filter conformance gap inventory rather than treating these focused tests as complete protocol coverage.
+
+
+### L180 progress — multi-primitive named-result region propagation
+
+Added `filter_named_result_distinct_subregions_render_test.go`. Two `feFlood` primitives emit separately named results in disjoint explicit subregions; a downstream `feMerge` consumes both names. Public-`Render` assertions verify that each named result retains its own spatial extent, both are composited, and the gap and surrounding filter area remain transparent. This complements the earlier empty-result merge tests with two non-empty, disjoint named regions.
+
+Status L177–L180: committed; Go execution and independent browser comparison remain pending.
+
+Next L181: create a focused Filter Effects conformance gap inventory from the implementation dispatch and tests: classify each primitive's syntax/attributes, input resolution, subregion behavior, color-interpolation, error handling, and rendering semantics. Prioritize untested normative behavior rather than adding repetitive fixtures.
