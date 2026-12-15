@@ -88,3 +88,13 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Runtime Go execution, vet/race checks, and independent renderer comparison remain pending; no passing runtime result is claimed.
 
 - Follow-up assertions now also verify that a failed parent build registers no parent fast path, the successful retry leaves exactly the two completed Pattern owners, and inner-scope unwind clears both owners and all build/Filter stack state. Committed as `55d5fc9488ca9f21ce0187bd4561818cc6d2ce9f`.
+
+
+## Reject Pattern tiles built across Background generation transitions
+
+- Updated `patternContextCache.getOrBuild` to re-check the active nearest-new Background frame and its generation after the tile builder returns, before publishing the tile.
+- This closes a publication window where a nested render could advance an `accumulate` owner's generation while a Pattern tile was being rasterized; without the re-check, pixels assembled across snapshot versions could be inserted under the earlier generation key.
+- On mismatch, the unpublished tile's deferred release rolls back its temporary-pixel reservation. A later lookup can retry against the current generation.
+- Added `pattern_context_cache_generation_changes_during_build_test.go` to simulate a generation advance inside the builder, assert no stale entry or fast path survives, then verify a current-generation retry and complete cache teardown.
+- Source change committed as `50dd2212f43617111188e6231b5b9facc8dbd06a`; regression committed as `496c6f2d438e2b3942319b8d88ff948c65542589`.
+- Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. This source-level change is not a passing runtime result.
