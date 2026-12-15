@@ -60,3 +60,6 @@ The other listed no-effect primitives are already not converted in their executi
 
 
 L184–L186 update (2026-12-16): public-`Render` regression tests have been authored for feDisplacementMap's in2-only conversion, feMerge per-node input conversion, and feDropShadow source/shadow compositing in sRGB versus linearRGB. These tests remain unexecuted and do not change the verification status to passed.
+
+
+L187–L188 update (2026-12-16): strengthened lighting color-space public-Render tests for both diffuse and specular lighting using a non-gray lighting color, and authored no-effect equality tests for feFlood, feImage (internal fragment), and feTile. feOffset's no-effect test was added in L182. All newly authored tests remain unexecuted; no conformance status is promoted to verified.
