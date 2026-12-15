@@ -4589,3 +4589,10 @@ A repository-history audit found that L89 already added end-to-end coverage for 
 Added `filter_primitive_input_region_in2_test.go`. The helper-level regression gives a single-input `feOffset` a narrow named `in` region plus an irrelevant `in2="SourceGraphic"`; the resolved region must remain narrow. A two-input `feBlend` control verifies that both declared input regions are still unioned. Source inspection confirms the resolver distinguishes actual two-input primitives from single-input primitives. Tests are authored, not executed; no production change was necessary.
 
 Next L163: public-render coverage for an explicitly named empty result passed to a downstream single-input primitive, including a distracting irrelevant `in2`, to prove the empty region remains empty end-to-end. Then resume the remaining per-primitive Filter Effects audit.
+
+
+### L163 progress — empty named input remains empty through single-input rendering
+
+Added `filter_single_input_empty_region_in2_render_test.go` using public `Render`. The filter first publishes an empty named `feFlood` region, advances the implicit current result to a separate non-empty blue region, and then feeds the empty name to `feOffset` while setting irrelevant `in2="SourceGraphic"`. Every output pixel must remain transparent. This checks pixel-input selection and primitive-region derivation together, rather than only testing the helper. Execution and independent-renderer comparison remain pending.
+
+Next L164: compare omitted `in`, unresolved names, and forward references across representative single-input primitives, confirming both raster fallback and region fallback remain aligned. Then proceed to remaining Filter Effects primitive contracts.
