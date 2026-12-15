@@ -1413,3 +1413,14 @@ Added `nested_use_context_paint_transform_composition_render_test.go`:
 Both combine `<use x="2">` placement with `transform="scale(2 1)"` on the outer use. An intermediate nested use forwards the context paint to two separated leaf geometries; endpoint samples check that the Gradient follows the complete transformed instance frame.
 
 Status: **Regression-authored — unverified**. Rotation/skew and non-commuting transform order remain open, as do execution and independent renderer comparison.
+
+
+## L130 — sibling `<use>` Context Paint isolation (2026-12-15)
+
+Added `sibling_use_context_paint_isolation_render_test.go`:
+- `TestSiblingUseInstancesKeepContextFillIsolated`
+- `TestSiblingUseInstancesKeepContextStrokeIsolated`
+
+Two sibling instances reference the same nested-use subtree but provide different context paints (red and blue). Pixel assertions verify each instance retains its own computed context-fill/context-stroke without cross-instance leakage.
+
+Status: **Regression-authored — unverified**. Per-instance isolation coverage is now authored for both context paint channels; execution and independent renderer comparison remain open.
