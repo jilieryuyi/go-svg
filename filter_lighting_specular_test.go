@@ -73,3 +73,30 @@ func TestSVGFilterSpecularLightingRendersThroughFilterPipeline(t *testing.T) {
 		t.Fatalf("specular-lit center pixel = %#v, want premultiplied approximately [16 8 4] at alpha 64", pixel)
 	}
 }
+
+func TestSVGFilterSpecularLightingSupportsPointAndSpotSources(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	cases := []struct {
+		name string
+		light svgFilterLightSource
+	}{
+		{name: "point", light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}}},
+		{name: "spot", light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10, "pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0, "specularExponent": 1,
+		}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+				kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white", light: tc.light,
+			}
+			if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+			if alpha := dst.Pix[dst.PixOffset(1, 1)+3]; alpha == 0 {
+				t.Fatal("center sample received no specular contribution")
+			}
+		})
+	}
+}
