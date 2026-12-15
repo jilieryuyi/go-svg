@@ -1669,3 +1669,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundAlpha` to verify that an SVG fragment rendered by `feImage` cannot use the caller's available BackgroundAlpha when its own nearest `enable-background="new"` scope is unavailable.
 - This covers background-frame isolation at the nested SVG-fragment boundary. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+### Nested feImage isolation for both backdrop inputs (2026-12-15)
+
+- Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha`.
+- The nested SVG target reads BackgroundImage and BackgroundAlpha in sequential composite primitives under an unavailable nearest new scope; neither may fall through to the caller's available red backdrop.
+- Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
