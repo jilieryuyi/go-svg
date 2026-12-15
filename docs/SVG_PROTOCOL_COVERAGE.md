@@ -1654,3 +1654,6 @@ L144 tile-phase boundary increment (2026-12-15): added `TestUserSpacePatternNega
 
 
 L144 fractional-period increment (2026-12-15): added `TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift` for a 2.5-unit userSpaceOnUse tile period and 1.5-unit painted span. Samples are deliberately selected away from fractional tile edges to distinguish repeated phase positions without conflating edge antialiasing. This is a regression specification only; test execution, transformed fractional periods, and independent renderer comparison remain outstanding. L144 remains OPEN.
+
+
+L144 fractional-period regression (2026-12-15): added `TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift` using a 2.5-user-unit tile period and a 1.5-unit painted span. Interior pixel-center samples check successive tile starts and transparent gaps while deliberately excluding fractional edge pixels, separating phase drift from antialiasing. This remains authored but unexecuted; fractional-edge coverage and independent renderer comparison are still pending. L144 remains OPEN.
