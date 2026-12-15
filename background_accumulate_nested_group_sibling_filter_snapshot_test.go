@@ -37,3 +37,23 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 		t.Fatalf("child filter did not see preceding sibling BackgroundAlpha: %+v", got)
 	}
 }
+
+
+func TestContainerHasDescendantBackgroundFilterFollowsUseReference(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha"}},
+	}}
+	definition := &svgNode{name: "g", children: []*svgNode{
+		{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}},
+	}}
+	container := &svgNode{name: "g", children: []*svgNode{
+		{name: "use", attrs: map[string]string{"href": "#reused-content"}},
+	}}
+	ids := map[string]*svgNode{
+		"backdrop-filter": filter,
+		"reused-content":  definition,
+	}
+	if !containerHasDescendantBackgroundFilter(container, ids) {
+		t.Fatal("descendant filter in locally referenced use content was not detected")
+	}
+}
