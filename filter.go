@@ -311,7 +311,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if parseColor(floodColor) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
-			if _, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1); err != nil { return err }
+			if _, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1); err != nil { return err }
 		case "feBlend":
 			mode := strings.TrimSpace(primitive.attrs["mode"])
 			if mode == "" { mode = "normal" }
@@ -357,7 +357,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if parseColor(floodColor) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
-			floodOpacity, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1)
+			floodOpacity, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1)
 			if err != nil { return err }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
@@ -790,7 +790,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			parsedColor := parseColor(floodColor)
 			if parsedColor == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
-			floodOpacity, e := parseFilterNumber(nodeProperty(p, "flood-opacity"), 1)
+			floodOpacity, e := parseFilterAlphaValue(nodeProperty(p, "flood-opacity"), 1)
 			if e != nil { return e }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
@@ -2949,6 +2949,26 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
 	return v,nil
+}
+
+// parseFilterAlphaValue accepts the number-or-percentage grammar used by
+// flood-opacity. Percentages are converted to their unit interval equivalent;
+// the computed value is clamped by the primitive renderer.
+func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return fallback, nil }
+	if strings.HasSuffix(raw, "%") {
+		value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+			return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
+		}
+		return value / 100, nil
+	}
+	value, err := strconv.ParseFloat(raw, 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
+	}
+	return value, nil
 }
 func isSVGWhitespace(b byte) bool {
 	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
