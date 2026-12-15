@@ -410,3 +410,11 @@ Next implementation/verification slice:
 2. Cross the lighting input matrix (SourceGraphic, SourceAlpha, named results) with effective sRGB/linearRGB, both lighting primitives, and all three light-source types; avoid duplicating existing equivalent cases.
 3. Execute focused tests, go test ./..., go vet ./..., race checks, and the existing versioned librsvg fixture corpus in a provisioned Go environment.
 4. Record exact commands, toolchain/renderer versions, pixel/alpha differences, and accepted tolerances. Keep L1–L5 acceptance open until this evidence exists.
+
+
+### DistantLight angle boundary follow-up — protocol inventory L62 (2026-12-15)
+
+- Parser tests now cover negative and multi-turn azimuth values plus the inclusive -90°/+90° elevation endpoints.
+- Geometry tests check azimuth periodicity and the expected vertical direction at both elevation endpoints.
+- These are source-level tests only. Execute them with the complete Lighting suite before treating angle semantics as accepted.
+- Next: close the combined SourceGraphic/SourceAlpha/named-result × sRGB/linearRGB × diffuse/specular × distant/point/spot test matrix without duplicating existing cases.
