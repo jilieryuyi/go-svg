@@ -2344,3 +2344,12 @@ Next L190: reconcile the primitive matrix against Filter Effects §10 and distin
 Reconciled the applicability matrix against the current Filter Effects Module Level 1 §10 and primitive rules. Removed stale work items for regressions authored in L184–L188. The matrix now explicitly separates source audit, authored tests, executed tests, and independent renderer verification. No numerical SVG coverage claim is made until the conformance denominator is defined and test evidence is executed.
 
 Next L191: build focused public-Render pixel coverage for feBlend modes, feComposite operators, feColorMatrix types, and feComponentTransfer function boundaries, prioritizing independent expected-pixel oracles.
+
+
+### L191 — feBlend all-mode public-Render pixel matrix (2026-12-16)
+
+Added `filter_blend_public_render_pixel_matrix_test.go`: public Render exercises all 16 blend modes with named opaque source/backdrop results in sRGB and checks fixed expected RGBA output for each mode. Existing formula-level coverage remains complementary, not a substitute for end-to-end pixel verification.
+
+Status: authored, not executed; independent renderer comparison pending.
+
+Next L192: add fixed public-Render pixel oracles for all feComposite operators and arithmetic coefficient combinations, covering translucent overlap and disjoint input regions.
