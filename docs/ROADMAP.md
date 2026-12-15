@@ -4035,3 +4035,10 @@ Added a public Render regression for a feImage-referenced nested SVG with omitte
 ### L105 progress — mixed feImage/use cycle coverage
 
 Added a regression for a cyclic reference graph that crosses `<use>` and `feImage`, complementing the direct recursive-feImage case. The validation path is expected to reject the graph before raster rendering. Committed on `main`; execution remains unverified.
+
+
+### L105 progress — repeated acyclic feImage fragment reuse (2026-12-16)
+
+Added a public `Render` regression in `filter_feimage_repeated_fragment_render_test.go`: sibling `feImage` primitives reference the same fragment, then `feMerge` combines their differently placed outputs. The pixel oracle checks both placements, so a stale active-reference entry after the first successful render is observable.
+
+Committed directly to `main`. Execution remains unverified; next continue mixed `feImage`/ `use` depth-boundary and error-unwind coverage, then test percentage viewport origins under a non-zero parent `viewBox`.
