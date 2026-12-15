@@ -480,3 +480,17 @@ Next:
 - Add end-to-end feComposite rendering tests with disjoint source/backdrop content to verify the union is retained through allocation, clipping, and final compositing.
 - Add SVG-level tests for default `over`, explicit operators, and invalid operator rejection.
 - Cover alpha-zero inputs and named-result chaining through the full renderer.
+
+
+## L64 — feComposite Porter-Duff operators on disjoint inputs (2026-12-15)
+
+Added `filter_composite_disjoint_porter_duff_render_test.go`, an SVG-level rendering matrix for `over`, `in`, `out`, `atop`, `xor`, and SVG 2 `lighter`. Source and backdrop are opaque floods in separate, non-overlapping named-result regions. The test checks each operator's expected surviving source-only/backdrop-only pixels and confirms pixels outside the union remain transparent.
+
+This complements the existing arithmetic disjoint-input rendering coverage and direct operator matrix by verifying the complete SVG filter pipeline: named input lookup, default primitive subregion union, operator compositing, clipping, and final publication.
+
+Status: **Implemented — unverified**. The Go test suite has not been executed.
+
+Next:
+- Add partially transparent disjoint-input expectations for Porter-Duff operators, including alpha preservation.
+- Add overlapping edge pixels to distinguish the operators' full factor equations from their disjoint-region behavior.
+- Continue SVG-level invalid-operator and malformed coefficient validation coverage.
