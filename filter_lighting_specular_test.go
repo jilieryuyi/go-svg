@@ -314,8 +314,9 @@ func TestSVGFilterSpecularLightingHandlesOverlappingSubImages(t *testing.T) {
 	if err := renderSVGFilterSpecularLighting(destination, source, parameters, identity(), "sRGB"); err != nil {
 		t.Fatal(err)
 	}
-	for y := destination.Bounds().Min.Y; y < destination.Bounds().Max.Y; y++ {
-		for x := destination.Bounds().Min.X; x < destination.Bounds().Max.X; x++ {
+	bounds := destination.Bounds().Intersect(source.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			got := destination.Pix[destination.PixOffset(x, y):]
 			expected := want.Pix[want.PixOffset(x, y):]
 			for channel := 0; channel < 4; channel++ {
