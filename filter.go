@@ -3634,11 +3634,130 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 }
 
 
+// filterPrimitiveSecondaryInputBounds returns the required secondary input
+// rectangle for primitives with a second input. The displacement map is
+// sampled at each output pixel without spatial filtering, so its map input
+// needs exactly the requested output rectangle.
+func filterPrimitiveSecondaryInputBounds(primitive *svgNode, output image.Rectangle) (image.Rectangle, bool, error) {
+	if primitive == nil {
+		return image.Rectangle{}, false, fmt.Errorf("nil SVG filter primitive")
+	}
+	if output.Empty() {
+		return image.Rectangle{}, true, nil
+	}
+	switch primitive.name {
+	case "feDisplacementMap":
+		return output, true, nil
+	default:
+		return image.Rectangle{}, false, nil
+	}
+}
+
 // filterPrimitiveRequiredInputBounds computes a conservative device-space
-// input rectangle for a requested output rectangle. It intentionally handles
-// only primitives whose single-input dependency is fully described by their
-// geometric parameters; callers must retain the full filter region when ok is
-// false. The returned rectangle is not clipped to the source/filter region.
+// rectangle for the primary input needed by a requested output rectangle.
+// For feDisplacementMap the secondary map input is the output rectangle
+// itself; filterPrimitiveSecondaryInputBounds reports that dependency.
+// Callers must retain the full filter region when ok is false. Returned
+// rectangles are not clipped to source, primitive, or filter regions.
+func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectangle, transform matrix) (image.Rectangle, bool, error) {
+	if primitive == nil {
+		return image.Rectangle{}, false, fmt.Errorf("nil SVG filter primitive")
+	}
+	if output.Empty() {
+		return image.Rectangle{}, true, nil
+	}
+	expand := func(x, y float64) (image.Rectangle, bool) {
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) || x < 0 || y < 0 {
+			return image.Rectangle{}, false
+		}
+		minX, minY := math.Floor(float64(output.Min.X)-x), math.Floor(float64(output.Min.Y)-y)
+		maxX, maxY := math.Ceil(float64(output.Max.X)+x), math.Ceil(float64(output.Max.Y)+y)
+		if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) || !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+			minX < float64(-int(^uint(0)>>1)) || minY < float64(-int(^uint(0)>>1)) ||
+			maxX > float64(int(^uint(0)>>1)) || maxY > float64(int(^uint(0)>>1)) {
+			return image.Rectangle{}, false
+		}
+		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true
+	}
+	switch primitive.name {
+	case "feOffset":
+		dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
+		if err != nil { return image.Rectangle{}, false, err }
+		dy, err := parseFilterNumber(primitive.attrs["dy"], 0)
+		if err != nil { return image.Rectangle{}, false, err }
+		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG filter offset exceeds analysis limit") }
+		deviceX, deviceY := transform.a*dx+transform.c*dy, transform.b*dx+transform.d*dy
+		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) { return image.Rectangle{}, false, fmt.Errorf("non-finite SVG filter offset") }
+		minX, minY := math.Floor(float64(output.Min.X)-deviceX), math.Floor(float64(output.Min.Y)-deviceY)
+		maxX, maxY := math.Ceil(float64(output.Max.X)-deviceX), math.Ceil(float64(output.Max.Y)-deviceY)
+		if minX < float64(-int(^uint(0)>>1)) || minY < float64(-int(^uint(0)>>1)) ||
+			maxX > float64(int(^uint(0)>>1)) || maxY > float64(int(^uint(0)>>1)) {
+			return image.Rectangle{}, false, nil
+		}
+		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true, nil
+	case "feGaussianBlur":
+		sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+		if err != nil { return image.Rectangle{}, false, err }
+		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit") }
+		// gaussianKernel uses ceil(3*sigma) taps on each side.
+		rx, ry := math.Ceil(3*sx), math.Ceil(3*sy)
+		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
+			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
+	case "feMorphology":
+		rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
+		if err != nil { return image.Rectangle{}, false, err }
+		if rx > 32 || ry > 32 { return image.Rectangle{}, false, fmt.Errorf("SVG filter morphology radius exceeds limit") }
+		// The implementation rounds fractional radii upward before applying
+		// its rectangular neighborhood, so ceil is the safe support radius.
+		rx, ry = math.Ceil(rx), math.Ceil(ry)
+		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
+			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
+	case "feConvolveMatrix":
+		_, columns, rows, _, _, targetX, targetY, edgeMode, _, err := parseConvolveMatrix(primitive)
+		if err != nil { return image.Rectangle{}, false, err }
+		if edgeMode != "none" {
+			// wrap and duplicate can read from the opposite/far edge of the
+			// entire input surface, so they have no local finite dependency.
+			return image.Rectangle{}, false, nil
+		}
+		unitX, unitY, _, err := parseConvolveKernelUnitLength(primitive)
+		if err != nil { return image.Rectangle{}, false, err }
+		stepXX, stepXY := transform.a*unitX, transform.b*unitX
+		stepYX, stepYY := transform.c*unitY, transform.d*unitY
+		minX, maxX, minY, maxY := 0.0, 0.0, 0.0, 0.0
+		for _, kx := range []int{0, columns-1} {
+			for _, ky := range []int{0, rows-1} {
+				dx := float64(kx-targetX)*stepXX + float64(ky-targetY)*stepYX
+				dy := float64(kx-targetX)*stepXY + float64(ky-targetY)*stepYY
+				if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) { return image.Rectangle{}, false, nil }
+				minX, maxX = math.Min(minX, dx), math.Max(maxX, dx)
+				minY, maxY = math.Min(minY, dy), math.Max(maxY, dy)
+			}
+		}
+		// Kernel samples use bilinear interpolation when kernelUnitLength
+		// produces fractional positions. One extra source pixel on each
+		// side safely covers that interpolation footprint.
+		return expand(math.Max(math.Abs(minX), math.Abs(maxX))+1,
+			math.Max(math.Abs(minY), math.Abs(maxY))+1)
+	case "feDisplacementMap":
+		scale, _, _, err := parseDisplacementMap(primitive, output)
+		if err != nil { return image.Rectangle{}, false, err }
+		// Channel values are in [0,255], so displacement is bounded by
+		// +/- scale/2. Bilinear source sampling needs a one-pixel fringe.
+		radius := math.Ceil(math.Abs(scale)/2) + 1
+		return expand(radius, radius)
+	default:
+		// Multi-input, image-generating, and sampling primitives need
+		// dependency-graph-aware analysis; do not guess a finite bound.
+		return image.Rectangle{}, false, nil
+	}
+}
+
+// rectangle for the primary input needed by a requested output rectangle.
+// For feDisplacementMap the secondary map input is the output rectangle
+// itself; filterPrimitiveSecondaryInputBounds reports that dependency.
+// Callers must retain the full filter region when ok is false. Returned
+// rectangles are not clipped to source, primitive, or filter regions.
 func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectangle, transform matrix) (image.Rectangle, bool, error) {
 	if primitive == nil {
 		return image.Rectangle{}, false, fmt.Errorf("nil SVG filter primitive")
