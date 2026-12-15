@@ -580,3 +580,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_nested_alpha_parent_child_region_intersection_test.go` covers partially overlapping explicit parent and child background regions. The nested filter reads the seeded parent backdrop only in the overlap, and the later outer sibling verifies the child contribution is published through the parent region boundary. Runtime execution and independent-renderer parity remain pending.
+
+
+- `background_nested_alpha_contained_child_region_publication_test.go` covers a child background region fully contained by its parent. It verifies child-only publication at the nested pixel, preservation of parent-only backdrop pixels, and clipping outside the parent region. Runtime execution and independent-renderer parity remain pending.
