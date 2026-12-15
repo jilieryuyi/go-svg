@@ -2309,3 +2309,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_static_definition_teardown_order_test.go` with `TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown`.
 - Exercises the same LIFO ownership sequence registered by `renderTree`: release pre-rasterized Pattern definitions, close contextual Pattern cache (including fast-path references), then restore the root Background scope.
 - Verifies each stage releases only its own pixel reservation and that invoking the static-definition release closure again is safe because allocation releases are one-shot. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — static Pattern ownership across nested feImage retry (2026-12-15)
+
+- Added `background_feimage_static_pattern_definition_lifecycle_test.go` to exercise a static pre-rasterized Pattern used by an internal-fragment feImage target with a nested Filter.
+- The nested Filter is forced to fail, then repaired and retried with the same Pattern map. Assertions cover static tile ownership and pixel reservations across failure/retry, recursion-stack unwind, contextual-cache close isolation, and final definition release.
+- Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
