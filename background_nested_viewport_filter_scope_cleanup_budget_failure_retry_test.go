@@ -17,7 +17,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
 			</pattern>
 			<pattern id="second-context-pattern" patternUnits="userSpaceOnUse"
-				patternContentUnits="objectBoundingBox" width="2" height="2">
+				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
 				<rect x="0" y="0" width="1" height="0.5" fill="blue" opacity="0.5"/>
 			</pattern>
 			<filter id="nested-filter" filterUnits="userSpaceOnUse"
@@ -28,7 +28,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		</defs>
 		<rect id="pattern-backdrop" x="0" y="0" width="8" height="8"
 			fill="url(#context-pattern)"/>
-		<svg id="nested-target" x="0" y="0" width="4" height="4"
+		<svg id="nested-target" x="0" y="0" width="8" height="8"
 			transform="translate(1 0) rotate(90 2 2)" overflow="hidden" enable-background="new"
 			filter="url(#nested-filter)">
 			<rect x="0" y="0" width="4" height="8" fill="url(#context-pattern)"/>
@@ -107,8 +107,6 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 			gradients, patterns, ids, useStack, clipStack, budget)
 	}
 
-	nestedCacheTiles := make(map[patternContextKey]*image.RGBA)
-	nestedCachePixels := make(map[patternContextKey][]byte)
 	for attempt := 1; attempt <= 3; attempt++ {
 		err = render()
 		if !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -118,7 +116,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 			t.Fatalf("failed attempt %d partially changed destination", attempt)
 		}
 		if budget.usedPixels != baseline {
-			t.Fatalf("failed attempt %d budget = %d, want the pressure baseline after nested-scope cleanup %d", attempt, budget.usedPixels, baseline+patternTilePixels)
+			t.Fatalf("failed attempt %d budget = %d, want pressure baseline after nested-scope cleanup %d", attempt, budget.usedPixels, baseline)
 		}
 		if budget.patternContexts != cache || len(cache.entries) != 1 ||
 			cache.entries[cacheKey].tile != cacheTile {
@@ -128,7 +126,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
 			t.Fatalf("failed attempt %d mutated the outer contextual Pattern tile", attempt)
 		}
-	
+	}
 	if budget.usedPixels != cache.pixels {
 		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
 	}
@@ -141,11 +139,6 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	}
 	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
 		t.Fatal("successful retry mutated the outer contextual Pattern tile")
-	}
-	for key, tile := range nestedCacheTiles {
-		if cache.entries[key].tile != tile || !bytes.Equal(tile.Pix, nestedCachePixels[key]) {
-			t.Fatalf("successful retry replaced or mutated nested contextual Pattern tile %q", key.definitionID)
-		}
 	}
 	if budget.usedPixels != cache.pixels {
 		t.Fatalf("budget after successful retry = %d, want retained ancestor cache pixels %d", budget.usedPixels, cache.pixels)
