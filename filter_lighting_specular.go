@@ -11,6 +11,10 @@ import (
 // primitive. The output is a premultiplied highlight surface: its alpha is
 // the maximum straight-color component, as required by SVG lighting filters.
 func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string) error {
+	return renderSVGFilterSpecularLightingInternal(dst, src, parameters, transform, colorSpace, true)
+}
+
+func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string, snapshotSource bool) error {
 	if dst == nil || src == nil {
 		return fmt.Errorf("SVG specular lighting requires input and output surfaces")
 	}
@@ -72,7 +76,9 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 
 	// Snapshot before the first destination write so overlapping source/output
 	// pixel storage cannot corrupt subsequent neighborhood height samples.
-	src = cloneSVGFilterLightingSource(src)
+	if snapshotSource {
+		src = cloneSVGFilterLightingSource(src)
+	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	viewer := svgFilterVector3{z: 1}
