@@ -544,3 +544,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_alpha_mask_clip_intersection_test.go`.
 - Exercises a real SVG filter graph using `feComposite in2="BackgroundAlpha" operator="in"`, then applies an alpha mask and ClipPath whose covered regions overlap only in the middle columns.
 - Checks that filtered content remains visible with the expected backdrop-derived alpha only inside the mask/clip intersection, and is transparent outside it. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundAlpha composite source/backdrop alpha multiplication (2026-12-15)
+
+- Added `background_alpha_composite_source_alpha_product_test.go`.
+- Exercises SVG `feComposite operator="in"` with both the filtered SourceGraphic and the captured BackgroundAlpha at half opacity.
+- Verifies the resulting alpha is approximately 64 (0.5 × 0.5), ensuring the operation combines source coverage with backdrop coverage instead of merely copying either alpha. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
