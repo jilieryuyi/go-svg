@@ -144,3 +144,49 @@ func TestStitchedTurbulenceFrequencyUsesNearestRelativeCycleCount(t *testing.T) 
 		})
 	}
 }
+
+
+func TestTurbulenceNoiseStitchWrapsBothTileAxes(t *testing.T) {
+	table := newTurbulenceNoiseTable(23)
+	const width, height = 64, 48
+	const frequencyX, frequencyY = 0.125, 0.25
+	stitch := &turbulenceStitchInfo{
+		width:  int(frequencyX*width + 0.5),
+		height: int(frequencyY*height + 0.5),
+		wrapX:  turbulencePerlinN + int(frequencyX*width+0.5),
+		wrapY:  turbulencePerlinN + int(frequencyY*height+0.5),
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, y := range []float64{0, 3.25, 17.5, 47.75} {
+			left := turbulenceNoise(0, y*frequencyY, &table, channel, stitch)
+			right := turbulenceNoise(width*frequencyX, y*frequencyY, &table, channel, stitch)
+			if math.Abs(left-right) > 1e-12 {
+				t.Fatalf("channel %d horizontal stitch mismatch at y=%g: left=%g right=%g", channel, y, left, right)
+			}
+		}
+		for _, x := range []float64{0, 2.5, 31.25, 63.5} {
+			top := turbulenceNoise(x*frequencyX, 0, &table, channel, stitch)
+			bottom := turbulenceNoise(x*frequencyX, height*frequencyY, &table, channel, stitch)
+			if math.Abs(top-bottom) > 1e-12 {
+				t.Fatalf("channel %d vertical stitch mismatch at x=%g: top=%g bottom=%g", channel, x, top, bottom)
+			}
+		}
+	}
+}
+
+func TestTurbulenceStitchInfoDoublesPerOctave(t *testing.T) {
+	stitch := turbulenceStitchInfo{width: 7, height: 5, wrapX: turbulencePerlinN + 7, wrapY: turbulencePerlinN + 5}
+	for octave := 1; octave <= 4; octave++ {
+		stitch.width *= 2
+		stitch.height *= 2
+		stitch.wrapX = 2*stitch.wrapX - turbulencePerlinN
+		stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
+		wantWidth, wantHeight := 7<<octave, 5<<octave
+		if stitch.width != wantWidth || stitch.height != wantHeight {
+			t.Fatalf("octave %d stitch dimensions = (%d, %d), want (%d, %d)", octave, stitch.width, stitch.height, wantWidth, wantHeight)
+		}
+		if stitch.wrapX != turbulencePerlinN+wantWidth || stitch.wrapY != turbulencePerlinN+wantHeight {
+			t.Fatalf("octave %d stitch wrap = (%d, %d), want (%d, %d)", octave, stitch.wrapX, stitch.wrapY, turbulencePerlinN+wantWidth, turbulencePerlinN+wantHeight)
+		}
+	}
+}
