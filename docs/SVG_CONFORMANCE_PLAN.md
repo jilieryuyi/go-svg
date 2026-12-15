@@ -1445,3 +1445,9 @@ The next clause-level slice follows the L104 symbol preserveAspectRatio regressi
 Added `filter_feimage_context_paint_render_test.go` with a public `Render` pixel regression for a same-document `feImage` fragment whose `context-fill` is reached through a nested `use` instance. The test is intended to pin context-paint propagation across the feImage reference boundary and guard against resolving the paint from the referenced node's original `<defs>` ancestry.
 
 **Status: test committed, unverified.** The test has not been executed in this environment. If it fails, inspect the context-fill/context-stroke fields established by `use` instance creation and the `fragmentStyle` passed by the feImage renderer; do not weaken the pixel oracle without checking the applicable SVG context-paint semantics. Next: add the corresponding `context-stroke` case and explicit viewport/overflow fixtures.
+
+### L105 implementation checkpoint — context-stroke regression (2026-12-16)
+
+Extended `filter_feimage_context_paint_render_test.go` with a public `Render` pixel oracle for `context-stroke` crossing a same-document `feImage` reference inside a nested `use` instance. The fixture uses a stroked referenced rectangle and checks opaque blue output at interior stroke pixels. This complements the previously committed context-fill case.
+
+**Status: test committed, unverified.** Neither test has been run in this environment. The tests establish regression intent, not conformance credit. Next inspect execution results locally, then add referenced nested-`svg` viewport cases for explicit/omitted dimensions, viewBox alignment, and overflow clipping.
