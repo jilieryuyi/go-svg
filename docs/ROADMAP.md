@@ -1113,3 +1113,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_alpha_first_mixed_lookup_cache_test.go` to exercise BackgroundAlpha → BackgroundImage → BackgroundAlpha within one Filter invocation.
 - The regression asserts the expected cumulative alpha, verifies the original backdrop is unchanged, and checks that the single derived alpha allocation plus primitive outputs return temporary pixel accounting to its entry baseline. BackgroundImage must remain a borrowed read of the active backdrop.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Nested feImage BackgroundAlpha region isolation (2026-12-15)
+
+- Added `background_nested_feimage_narrow_alpha_region_test.go` to cover a nested Filter whose BackgroundAlpha primitive region is narrower than the outer Filter region.
+- The right-hand outer pixels are compared against a control without the nested Filter, ensuring nested materialization bounds do not leak into or clip the caller's full-region backdrop snapshot.
+- Acceptance documentation updated. Go test execution and independent renderer comparison remain pending; Phase C remains OPEN.
