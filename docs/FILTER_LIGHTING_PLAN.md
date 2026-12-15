@@ -362,3 +362,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Exercises fractional isotropic (`0.5 × 0.5`), fractional anisotropic (`0.5 × 1.75`), and non-integer anisotropic (`1.25 × 2.5`) kernelUnitLength values at all boundaries.
 - The analytic plane normal is invariant across stencil spacing; tolerance accounts for 8-bit alpha quantization and bilinear interpolation.
 - This remains axis-aligned transform coverage. Rotation/reflection require a separate audit because the current edge-table selection is based on device-space image edges while stencil axes are transformed.
+
+
+### L33 Affine anisotropic kernel reference fixture (2026-12-15)
+
+- Added `testdata/filter-lighting-reference/diffuse-affine-anisotropic-kernel.svg` to exercise `feDiffuseLighting` with a fractional anisotropic `kernelUnitLength` under a target transform combining translation, rotation, and skew.
+- The fixture also crosses objectBoundingBox filter/primitive units, a fractional primitive subregion, PointLight coordinates, and linearRGB output. It is included in the existing librsvg-versus-project comparison script at its declared 128×96 output size.
+- This is reference-corpus expansion, not a conformance result. Run the complete comparison harness in a provisioned Go+librsvg environment; inspect alpha bounds and per-channel differences separately. Record renderer/toolchain versions and investigate any mismatch before acceptance.
+- Next: add the corresponding SpecularLighting anisotropic-kernel fixture, then execute all reference fixtures and focused/full Go validation. Keep the runner-allocation CI waiver unchanged.
