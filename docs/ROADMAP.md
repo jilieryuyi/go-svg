@@ -2563,3 +2563,6 @@ Lighting conformance correction (2026-12-15): Normative spot-light cone audit (S
 
 
 Lighting update (2026-12-15): Spotlight cone antialiasing: both diffuse and specular raster paths now estimate per-pixel spotlight contribution on a 4×4 subpixel grid, averaging the spot focus/cone factor instead of making a single hard center-sample decision. Added geometry coverage asserting fractional illumination for a partially covered pixel and zero contribution for a fully outside pixel; updated both raster regressions to use a narrow 2-degree cone. This is a deterministic supersampling approximation, not a claim of exact analytic coverage. Runtime execution and independent-renderer comparison remain pending.
+
+
+Lighting follow-up (2026-12-15): Follow-up optimization/correctness guard: subpixel sampling is now limited to spotlights that actually specify `limitingConeAngle`. Without a limiting cone there is no cone edge to antialias, so the renderer preserves the original pixel-center focus evaluation and avoids 16 unnecessary light-factor evaluations per pixel. Added a regression comparing the no-cone helper result exactly against the center-sample angular factor. Runtime execution remains pending.
