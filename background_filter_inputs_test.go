@@ -1053,3 +1053,39 @@ func TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha
 	}
 }
 
+func TestNestedFeImageFollowupPrimitivesKeepCallerBackdropSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="nested-target-mask">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="caller-filter">
+			<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="nested-image"/>
+			<feComposite in="nested-image" in2="BackgroundImage" operator="in" result="image-masked"/>
+			<feComposite in="image-masked" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<rect id="nested-target" width="2" height="2" fill="lime" filter="url(#nested-target-mask)"/>
+	</defs>
+	<g enable-background="new">
+		<rect width="2" height="2" fill="red" opacity="0.5"/>
+		<rect width="2" height="2" fill="blue" filter="url(#caller-filter)"/>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render caller filter primitives after nested feImage: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			// The nested target's filter yields a half-alpha image. The two
+			// caller-side composites then consume the original half-alpha
+			// BackgroundImage and BackgroundAlpha snapshots, leaving a
+			// quarter-alpha filter result over the original half-alpha red
+			// sibling (approximately 144 final alpha).
+			if got := dst.RGBAAt(x, y).A; got < 143 || got > 145 {
+				t.Errorf("pixel (%d,%d) alpha after caller follow-up primitives = %d, want approximately 144; nested feImage must not replace the caller backdrop snapshot", x, y, got)
+			}
+		}
+	}
+}
+
