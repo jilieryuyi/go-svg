@@ -212,3 +212,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The outer Filter first resolves `BackgroundImage`, then renders a transformed nested `feImage` whose content Filter independently reads `BackgroundImage`, and only afterward resolves the caller's `BackgroundAlpha`.
 - The regression compares nested backdrop-read and baseline renders. The nested Filter must affect its own transformed feImage pixels without changing the caller's alpha input or splitting the caller's two Background inputs across frames.
 - Committed directly to `main` as `8639c1b6122b03bd44c1881353557d8bedfb6eab`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Unavailable caller Background frame remains unavailable across nested feImage
+
+- Added `background_nested_feimage_unavailable_caller_frame_test.go` with `TestNestedFeImageCannotMakeUnavailableCallerBackgroundAvailable`.
+- The outer Filter resolves `BackgroundImage` while no enabled new-scope ancestor exists, then renders a nested `feImage` whose own SVG subtree creates an available `enable-background:new` frame and reads its BackgroundImage.
+- The outer Filter subsequently resolves `BackgroundAlpha`; its output must remain fully transparent. A nested frame must not retroactively make the caller's already-resolved unavailable Background frame available.
+- Committed directly to `main` as `82d437c222961aa66af47e2b71322428c6cd4864`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
