@@ -1896,3 +1896,10 @@ Next: L131 review `feDisplacementMap` map sampling outside the map's own subregi
 Added `filter_displacement_map_vertical_alpha_render_test.go`. A named opaque blue map uses R=128 as the neutral X selector and A=255 as the positive Y selector at scale=2. The public `Render` assertion verifies that the center pixel samples the green source row below it. This complements the direct channel-matrix tests with an end-to-end Y-axis case. Map-subregion edge semantics remain a separate follow-up; Go execution and independent-renderer comparison are pending.
 
 Next: L132 isolates map-subregion clipping from map-image bounds. Cover pixels outside a primitive's declared subregion, verify transparent map samples use zero channel values (including alpha), and compare the resulting displacement against the full filter input region.
+
+
+### L132 — displacement-map primitive subregion samples (2026-12-16)
+
+Added `filter_displacement_map_map_subregion_render_test.go`. The `feFlood` map result is deliberately restricted to a one-column primitive subregion while the displacement primitive spans the full three-column area. Public-render assertions cover an in-region opaque map sample, transparent map samples outside the map subregion (whose selected zero-valued channels still produce the specified negative half-scale displacement), and source sampling beyond the source bounds. The fixture keeps source colors constant vertically so the transparent map's Y-channel offset cannot obscure the X-axis assertions. Go execution and independent-renderer comparison remain pending.
+
+Next: L133 adds the complementary cases for an explicit displacement primitive subregion smaller than its inputs, both axes non-neutral, and a fully transparent map pixel with zero alpha. Audit the normative wording for transparent map channels and ensure no implementation shortcut treats transparency as a neutral 0.5 channel.
