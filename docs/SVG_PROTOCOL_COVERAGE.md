@@ -56,3 +56,6 @@ The first `feDiffuseLighting` raster path is wired into the filter graph. It use
 
 
 The initial `feSpecularLighting` raster path is now connected to filter execution. It supports distant, point, and spot sources, applies `specularConstant` / `specularExponent`, and emits premultiplied highlight pixels with alpha derived from the maximum straight-color component. This remains unverified source-level implementation; do not count it as fully supported until focused/full tests and independent renderer comparison pass.
+
+
+Lighting follow-up (2026-12-15): diffuse and specular surface normals now use the full affine inverse-transpose transform, with bilinear alpha-height sampling along transformed kernel vectors. A shear regression and singular-transform rejection test were added. This remains implementation progress only; do not mark lighting as fully supported until local tests and independent renderer comparisons pass.
