@@ -2668,3 +2668,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added exact angular boundary tests for zero-degree and 180-degree spotlight limiting cones, including the forward-hemisphere restriction and focus-exponent attenuation.
 - The tests isolate the angular factor from raster coverage so boundary semantics can be evaluated analytically.
 - The existing 4×4 subpixel cone-edge estimate remains a quality approximation requiring renderer comparison; runtime tests have not been executed.
+
+
+### Lighting color-space regression extension (2026-12-15)
+
+- Added specular-lighting coverage comparing sRGB and linearRGB with a tinted mid-gray lighting color and a nontrivial half-vector contribution.
+- The regression checks the encoded output alpha and premultiplied channel, complementing the existing diffuse-lighting color-space test.
+- Runtime Go tests and independent-renderer comparison remain pending.
