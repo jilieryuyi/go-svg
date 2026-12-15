@@ -489,3 +489,32 @@ func TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox(t *test
 		t.Fatalf("nestedSVGViewportMatrix() = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestNestedSVGOwnTransformComposesWithNonzeroViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="70">
+		<svg x="10" y="20" width="40" height="30" viewBox="5 6 10 10" preserveAspectRatio="none" transform="translate(5 3)">
+			<rect x="5" y="6" width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 70})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.RGBA{R: 255, A: 255}
+	for _, point := range []struct {
+		x, y int
+		want color.RGBA
+	}{
+		{20, 30, red},
+		{50, 50, red},
+		{14, 30, color.RGBA{}},
+		{55, 30, color.RGBA{}},
+		{20, 22, color.RGBA{}},
+		{20, 53, color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
