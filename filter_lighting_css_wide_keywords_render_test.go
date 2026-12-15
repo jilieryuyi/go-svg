@@ -17,8 +17,8 @@ func renderLightingPropertyFixture(t *testing.T, primitive, lightingColor, style
 		t.Fatalf("unsupported lighting primitive %q", primitive)
 	}
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
-		<g style="` + parentStyle + `"><defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
-		<rect width="9" height="9" fill="black" filter="url(#f)"/></g>
+		<defs><filter id="f" style="` + parentStyle + `"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/>
 	</svg>`)
 	img, err := Render(source, Options{Width: 9, Height: 9})
 	if err != nil {
