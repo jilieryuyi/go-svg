@@ -652,3 +652,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_sheared_nested_svg_feimage_dual_inputs_test.go` for the missing sheared counterpart to the rotated nested-feImage dual-input regression.
 - The nested SVG uses an affine shear while its Filter reads `BackgroundImage` followed by `BackgroundAlpha`; the outer Filter also reads both inputs around the referenced fragment. A paired control omits the nested Filter and checks that the nested contribution changes visible outer output without creating pixels outside the outer Filter result.
 - Go execution and independent SVG reference-renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Nested feImage through mixed new/accumulate scopes (2026-12-15)
+
+- Added `background_new_accumulate_new_accumulate_feimage_dual_inputs_test.go` to combine the existing `new → accumulate → new → accumulate` publication chain with a nested `feImage` whose referenced content reads both `BackgroundImage` and `BackgroundAlpha`.
+- A later ancestor Filter observes the completed contribution. The paired control disables only the referenced content's dual-backdrop Filter; assertions require a changed result inside the nested scope and identical pixels outside it.
+- This closes a specific cross-product gap between mixed-scope publication coverage and nested-feImage dual-input coverage. Go execution and independent SVG reference-renderer comparison remain pending; Phase C remains OPEN.
