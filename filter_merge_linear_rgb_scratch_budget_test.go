@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -24,7 +25,7 @@ func TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails(t *testing.T)
 		"width": "2", "height": "2", "fill": "red",
 	}}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	dst.SetRGBA(0, 0, colorRGBAForMergeBudgetSentinel())
+	dst.SetRGBA(0, 0, color.RGBA{B: 91, A: 255})
 	before := append([]byte(nil), dst.Pix...)
 	baseline := maxTemporarySurfacePixels - 12
 	budget := &temporarySurfaceBudget{
@@ -44,7 +45,7 @@ func TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails(t *testing.T)
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after failed feMerge = %v, want empty", budget.filterStack)
 	}
-	if !bytesEqualForMergeBudget(dst.Pix, before) {
+	if !bytes.Equal(dst.Pix, before) {
 		t.Fatal("destination changed after linearRGB feMerge scratch allocation failure")
 	}
 
@@ -66,18 +67,3 @@ func TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails(t *testing.T)
 	}
 }
 
-func colorRGBAForMergeBudgetSentinel() color.RGBA {
-	return color.RGBA{B: 91, A: 255}
-}
-
-func bytesEqualForMergeBudget(a, b []byte) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
