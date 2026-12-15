@@ -637,3 +637,23 @@ Next acceptance criteria:
 - Verify `lighting-color` parsing and color conversion for named colors, hex alpha, and currentColor where supported by the property model.
 - Add named-input and primitive-subregion combinations for both lighting primitives.
 - Continue malformed attribute, default-value, and resource-boundary coverage; do not modify CI workflow files during the temporary CI waiver.
+
+
+## L62 — Lighting property inheritance and color parsing (2026-12-15)
+
+Added `filter_lighting_property_inheritance_test.go`.
+
+Coverage:
+- `color-interpolation-filters` default, filter presentation attribute, filter style declaration, and primitive style override.
+- Primitive `initial`, `unset`, and `inherit` behavior, plus inherited ancestor values and invalid primitive values.
+- Lighting color parsing for the default white value, a named CSS color, six-digit hex, eight-digit hex with alpha, and malformed color input.
+
+The tests exercise the existing property-resolution and Lighting-parameter parsing entry points without asserting unsupported `currentColor` behavior. They complement L61's end-to-end raster pipeline fixtures.
+
+Acceptance status: **Implemented — unverified**. Go tests have not been run and no independent browser-renderer comparison has been recorded.
+
+Next:
+- Verify actual raster output for translucent `lighting-color` values in both Lighting primitives, including premultiplication and alpha semantics.
+- Test `lighting-color` presentation-style inheritance and determine `currentColor` support from the style/computed-value model before adding expected behavior.
+- Add named filter-result input and explicit primitive subregion tests for both Lighting primitives.
+- Continue malformed values, zero/empty region behavior, and resource-limit coverage.
