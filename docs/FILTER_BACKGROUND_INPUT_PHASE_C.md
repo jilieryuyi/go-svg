@@ -991,3 +991,14 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - It verifies both inner Pattern tiles and the nested Background surface are released together, the outer Pattern fast path and tile remain reusable, and final outer-scope cleanup returns all reservations and references to zero.
 - Source-level coverage only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: add failure/retry coverage around a nested viewport that owns multiple contextual Pattern tiles, then verify scope cleanup remains correct on both successful and error exits.
+
+
+### C3 multi-Pattern cache failure and recovery under nested Background scope (2026-12-15)
+
+- Added `pattern_context_cache_multi_pattern_budget_retry_test.go` using two real contextual `svgPattern` objects inside one active nested `enable-background="new"` frame.
+- The first Pattern completes and publishes its immutable tile. The shared temporary-surface budget is then exhausted deliberately before the second Pattern build.
+- The failed second build must not publish a partial tile or owner reference, and must not evict or invalidate the first Pattern's completed tile.
+- After releasing pressure, the second Pattern must build an independent tile while the first continues to reuse its original tile.
+- Exiting the nested Background frame must invalidate both owners and release all tile reservations; closing the still-open render cache afterward must remain safe.
+- Source-level regression only; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: combine this multi-Pattern budget-recovery invariant with the real nested viewport/filter rendering path, including repeated failure attempts and final render-cache cleanup.
