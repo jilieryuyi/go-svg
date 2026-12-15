@@ -447,8 +447,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// nested feImage render may temporarily push another background context;
 	// it must not cause later primitives in the caller's filter to switch
 	// backdrop frames.
-	var backgroundFrame *backgroundContext
-	backgroundFrameResolved := false
+	var backgroundFrameResolved bool
+	var backgroundSurface *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
@@ -465,20 +465,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
 			if !backgroundFrameResolved {
-				backgroundFrame = activeBackgroundFrame(budget)
+				if frame := activeBackgroundFrame(budget); frame != nil {
+					// Pin the surface itself, not just its context: nested
+					// rendering may temporarily replace fields on a context.
+					backgroundSurface = frame.surface
+				}
 				backgroundFrameResolved = true
 			}
-			frame := backgroundFrame
-			if frame == nil || !frame.available || frame.surface == nil {
+			if backgroundSurface == nil {
 				return transparentBackground()
 			}
 			if name == "BackgroundImage" {
-				return frame.surface, nil
+				return backgroundSurface, nil
 			}
 			if backgroundAlphaInput != nil {
 				return backgroundAlphaInput, nil
 			}
-			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), frame)
+			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), backgroundSurface)
 			if allocErr != nil { return nil, allocErr }
 			backgroundAlphaInput = backgroundAlpha
 			releases = append(releases, releaseAlpha)
