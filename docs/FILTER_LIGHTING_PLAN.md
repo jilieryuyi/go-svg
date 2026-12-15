@@ -221,3 +221,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Removed premature clamping of the scalar diffuse/specular coefficient products to 1. Diffuse output now saturates each final light-color channel; specular output saturates each final straight highlight channel before computing alpha and premultiplying.
 - Added tinted-light regression cases with coefficients greater than 1. These distinguish correct per-channel saturation from prematurely clipping the scalar coefficient.
 - Source-level tests are committed but not executed in a local Go environment. Verify with focused tests and independent renderer fixtures before accepting L4/L5.
+
+
+### L10 spotlight limiting-cone extreme-angle regression (2026-12-15)
+
+- Added analytic coverage for `limitingConeAngle=0` (on-axis acceptance and off-axis rejection) and `limitingConeAngle=180` (forward-hemisphere acceptance while retaining rejection behind the light).
+- The cases also verify the configured focus exponent is applied to the axis/surface cosine.
+- This is regression coverage for the current spotlight angular model, not a claim that the 4×4 pixel coverage approximation is a normative SVG algorithm. Subpixel edge quality still requires independent-renderer comparison.
+- The new Go test has been committed but not executed in this environment.
