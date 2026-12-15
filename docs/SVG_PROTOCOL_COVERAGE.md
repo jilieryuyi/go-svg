@@ -137,3 +137,6 @@ Lighting vector numeric-range coverage update (2026-12-15): 3D vector length now
 
 
 Lighting coordinate-overflow coverage update (2026-12-15): PointLight and Spotlight now normalize coordinate differences after scaling inputs, avoiding subtraction overflow for finite coordinates near the float64 limit. Direction remains valid even if the actual scalar distance is not representable. Added extreme-coordinate tests; they have not been executed.
+
+
+Affine lighting coordinate coverage update (2026-12-15): DiffuseLighting and SpecularLighting now have paired PointLight/SpotLight tests under a combined affine transform (non-uniform scale, shear, translation). Transformed renders are compared pixel-for-pixel with identity renders using equivalent device-space light and target coordinates. Tests are committed but not yet executed.
