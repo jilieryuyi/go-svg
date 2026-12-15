@@ -2133,3 +2133,12 @@ Added `filter_single_input_missing_forward_reference_render_test.go`. Public-ren
 Status: Implemented — unverified. Go tests and independent renderer comparison remain pending.
 
 Next L165: complete the single-input fallback audit across supported primitive families and identify the next normative gap from the source dispatch and conformance inventory.
+
+
+### L165 — single-input primitive region classification matrix (2026-12-16)
+
+Audited supported filter dispatch against `filterPrimitiveInputRegion`. Added `filter_single_input_primitive_region_matrix_test.go` covering nine single-input primitive families: Gaussian blur, color matrix, component transfer, convolution, morphology, offset, drop shadow, diffuse lighting, and specular lighting. For every family, tests assert that an irrelevant `in2="SourceGraphic"` cannot widen a supplied narrow named input region, and that omitted `in` defaults to CURRENT.
+
+The existing `feBlend` dual-input union control remains in place. No production change was justified by source inspection. Status: Implemented — unverified; Go tests and independent renderer comparison remain pending.
+
+Next L166: matrix-test input-independent and dual-input primitive region behavior, including omitted and explicit input combinations, before proceeding to the next uncovered Filter Effects normative contract.
