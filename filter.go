@@ -588,17 +588,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-			tileInputRegion := currentRegion
-			if inputName := strings.TrimSpace(p.attrs["in"]); inputName != "" {
-				switch inputName {
-				case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
-					tileInputRegion = region
-				default:
-					if namedRegion, ok := resultRegions[inputName]; ok {
-						tileInputRegion = namedRegion
-					}
-				}
-			}
+			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			if strings.TrimSpace(p.attrs["in2"]) == "" { return fmt.Errorf("SVG feDisplacementMap requires in2") }
@@ -1473,6 +1463,25 @@ func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image
 	}
 	return img, release, nil
 }
+// filterTileInputRegion resolves the source tile bounds for feTile. Built-in
+// filter inputs are scoped to the filter region; named results retain the
+// subregion declared by the primitive that produced them.
+func filterTileInputRegion(inputName string, currentRegion, filterRegion image.Rectangle, resultRegions map[string]image.Rectangle) image.Rectangle {
+	inputName = strings.TrimSpace(inputName)
+	if inputName == "" {
+		return currentRegion
+	}
+	switch inputName {
+	case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
+		return filterRegion
+	default:
+		if namedRegion, ok := resultRegions[inputName]; ok {
+			return namedRegion
+		}
+		return currentRegion
+	}
+}
+
 func tileFilterSurface(dst, src *image.RGBA, sourceRegion image.Rectangle) {
  sourceRegion = sourceRegion.Intersect(src.Bounds())
  if sourceRegion.Empty() {
