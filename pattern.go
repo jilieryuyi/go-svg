@@ -18,10 +18,12 @@ const (
 	maxPatternContextCachePixels  = 4 << 20
 )
 
-// patternContextKey includes every geometric input and the active Background
-// snapshot version that can change a target-specific Pattern content tile.
-// Float values are stored by bit pattern so fractional bounds and transforms
-// never alias through integer rounding.
+// patternContextKey includes every geometric input, the active Background
+// snapshot version, and the nearest new-scope identity that can change a
+// target-specific Pattern content tile. Scope identity remains significant
+// when that nearest scope is unavailable and its Background input is
+// transparent. Float values are stored by bit pattern so fractional bounds
+// and transforms never alias through integer rounding.
 type patternContextKey struct {
 	definitionID string
 	values [16]uint64
