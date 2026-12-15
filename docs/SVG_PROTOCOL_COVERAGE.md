@@ -1234,3 +1234,21 @@ Next:
 - Probe missing and forward-referenced input names in SVG filter graphs and record the renderer's specified fallback/empty behavior.
 - Cover Lighting consuming a forward reference and an unresolved name without turning implementation-specific assumptions into conformance expectations.
 - Run focused/full Go validation and pinned librsvg comparisons.
+
+
+## L116 — unresolved and forward Lighting input references (2026-12-15)
+
+Added `filter_lighting_unresolved_input_fallback_render_test.go`:
+- Covers both DiffuseLighting and SpecularLighting.
+- A forward reference to a result declared later is compared with the equivalent first-primitive case where `in` is omitted; the specification says forward references are treated as if no result was specified.
+- A reference to a nonexistent result on a subsequent primitive is compared with the equivalent omitted-`in` case, which defaults to the previous primitive result.
+- Uses pixel-buffer equality against those default-input controls rather than assuming a particular hard-coded color output.
+
+Normative basis: Filter Effects defines forward references as disallowed and treated as if no result was specified, and likewise treats references to non-existent results as if no result was specified. SVG 1.1 defines forward references as errors. This regression follows the current Filter Effects behavior. See https://www.w3.org/TR/filter-effects/ and https://www.w3.org/TR/SVGFilter/.
+
+Status: **Implemented — unverified**. Test committed to `main`; Go execution and independent renderer comparison remain pending.
+
+Next:
+- Audit all six built-in inputs (SourceGraphic, SourceAlpha, BackgroundImage, BackgroundAlpha, FillPaint, StrokePaint) for Lighting and document implementation support boundaries.
+- Verify filter-local result scope and case sensitivity, then test nested filters do not leak result names.
+- Run focused/full Go validation and compare against a pinned librsvg/browser reference corpus.
