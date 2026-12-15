@@ -3634,3 +3634,8 @@ Added `filter_blend_no_composite_transparent_opaque_boundary_test.go`. The rende
 ### L56 — Separable feBlend mode expansion (2026-12-16)
 
 Implemented and wired six additional modes into both regular and `no-composite` feBlend paths: color-dodge, color-burn, hard-light, soft-light, difference, and exclusion. Added formula/endpoint and premultiplied-bound regression tests in `filter_blend_separable_modes_test.go`. Mode validation now recognizes these keywords. Status: committed, but unverified because local Go tests and named independent-renderer comparison have not run. Next: execute focused/full test suites; add SVG integration fixtures for both no-composite and normal compositing in sRGB and linearRGB; then implement the four non-separable modes using W3C ClipColor/SetLum/SetSat helpers.
+
+
+### L57 — Non-separable feBlend modes (2026-12-16)
+
+Implemented hue, saturation, color, and luminosity with W3C Lum/Sat/ClipColor/SetLum/SetSat helpers. Both standard compositing and no-composite pixel paths are wired, and both primitive-time and execution-time validation recognize all four keywords. Added direct formula vectors, achromatic/boundary checks, pixel-path parity, and SVG acceptance tests. Status: committed, unverified pending Go execution and external-renderer comparisons. Next: exercise all ten blend modes through SVG fixtures in sRGB and linearRGB, expand alpha/bounds matrices, and compare against a standards-based renderer.
