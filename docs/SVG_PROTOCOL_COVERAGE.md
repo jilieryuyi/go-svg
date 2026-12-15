@@ -1382,3 +1382,12 @@ Added `nested_use_context_stroke_paint_server_coordinates_render_test.go`:
 - The corresponding Pattern case checks a transparent phase that would incorrectly become red if the leaf translation rebased the paint server.
 
 Status: **Regression-authored — unverified**. Together with L125, this adds nested-use userSpaceOnUse Gradient/Pattern cases for both context-fill and context-stroke. ObjectBoundingBox and more complex affine combinations remain open.
+
+
+## L127 — nested objectBoundingBox context paint (2026-12-15)
+
+Added `nested_use_context_paint_object_bounding_box_render_test.go`:
+- `context-fill` forwards an outer `objectBoundingBox` Pattern through an intermediate nested `<use>`; the first separated leaf sample must be red while the second remains transparent under the shared outer-instance tile content.
+- The equivalent `context-stroke` case checks the same shared-frame behavior on stroke geometry.
+
+Status: **Regression-authored — unverified**. These cases specifically extend objectBoundingBox Pattern coverage to nested forwarding for both context channels. Gradient objectBoundingBox nested forwarding, transformed bounding boxes, and execution remain open.
