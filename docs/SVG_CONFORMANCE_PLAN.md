@@ -1115,3 +1115,7 @@ L88 Pattern opacity and Use-instance isolation follow-up (2026-12-15): added `us
 
 
 L88 Pattern/Gradient composition follow-up (2026-12-15): added `use_context_paint_pattern_gradient_content_render_test.go`. The new cases pass a Pattern through context-fill and context-stroke while its tile content paints via an href-derived Gradient. They assert repeated painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**; focused Go execution is still required.
+
+
+
+L88 Pattern content Context Paint follow-up (2026-12-15): added `use_context_paint_pattern_content_context_paint_render_test.go`. The two regressions exercise context-stroke inside Pattern content when the Pattern is supplied through context-fill, and context-fill inside Pattern content when the Pattern is supplied through context-stroke. They assert repeated painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**; validate the exact SVG2 context-paint inheritance semantics and execute focused Go tests before acceptance.
