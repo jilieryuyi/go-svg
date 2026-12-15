@@ -1918,3 +1918,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_snapshot_transformed_region_test.go` to verify that a private Background snapshot preserves the owner's rotated/translated explicit-region mapping, clipped device bounds, and published pixels.
 - The regression checks pixel-center membership before and after snapshot creation, then verifies snapshot restoration and temporary-surface cleanup.
 - Phase C remains in progress. Local Go tests/vet and independent SVG 1.1 renderer comparison have not been run; GitHub Actions runner allocation remains non-blocking per the temporary development waiver.
+
+
+### Phase C — transformed feImage explicit-region isolation (2026-12-15)
+
+- Added `background_transformed_nested_feimage_explicit_region_snapshot_test.go` to combine a rotated nested SVG target, explicit `enable-background:new` region, nested BackgroundImage consumption, and caller-side BackgroundAlpha consumption through `feImage`.
+- The regression requires nested rendering to affect the referenced image without changing the caller's BackgroundAlpha snapshot.
+- Runtime validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
