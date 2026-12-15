@@ -210,3 +210,6 @@ Lighting reference matrix expansion (2026-12-15): added dedicated `feDiffuseLigh
 
 
 Lighting reference corpus update (2026-12-15): added `diffuse-affine-anisotropic-kernel.svg`, combining fractional anisotropic `kernelUnitLength`, objectBoundingBox primitive coordinates, fractional primitive bounds, PointLight, linearRGB, and translation/rotation/skew on the target. The fixture is wired into the librsvg comparison harness. This is source-level reference coverage only; no renderer comparison or Go test execution is claimed. Next add a corresponding SpecularLighting case, then execute the complete corpus and investigate pixel/alpha differences.
+
+
+Lighting reference matrix update (2026-12-15): added `specular-affine-anisotropic-kernel.svg` as the SpecularLighting counterpart to the diffuse affine anisotropic fixture. The corpus now directly compares both lighting primitives under fractional anisotropic kernel sampling and composed target transforms, with PointLight and SpotLight respectively. The script includes both fixtures. This remains unexecuted reference coverage, not renderer conformance acceptance.
