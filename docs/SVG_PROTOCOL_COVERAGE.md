@@ -1645,3 +1645,6 @@ Added `pattern_marker_context_transform_order_render_test.go`:
 - Both fixtures use a transformed multi-host context and require visible Pattern-colored output before asserting that the two transform orders differ.
 
 This closes one regression gap in transform-order observability for Marker context paint, but it is not yet an absolute spatial oracle: expected per-host marker-only RGBA coordinates, tile-gap controls, and all four tile/content unit combinations still need direct assertions. The tests are **Regression-authored — unverified**; no Go execution, vet, or independent renderer comparison is claimed. L144 remains **OPEN**.
+
+
+L144 skew/translation order extension (2026-12-15): added paired Marker context-fill and context-stroke regressions comparing `skewX(25) translate(1 0)` with `translate(1 0) skewX(25)`. Each case requires visible Pattern paint and different complete pixel buffers. This supplements the scale/translation order tests with a shear-based non-commuting transform. It remains an observability regression, not a per-host absolute spatial oracle; tests are authored but unexecuted and independent renderer comparison remains pending. L144 remains OPEN.
