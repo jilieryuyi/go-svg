@@ -923,3 +923,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - The module minimum has been lowered from Go 1.27.0 to Go 1.23.0 by project decision. The Actions workflow derives its version from `go.mod`.
 - Earlier Go 1.27 references in this checklist are historical notes; current test execution should use Go 1.23.0 or newer.
 - Run the Pattern focused suite and fuzz seed corpus with Go 1.23.2, then complete the full-suite and independent-renderer gates. Coverage entries remain unverified until executed.
+
+
+### Go 1.23 compatibility inventory follow-up (2026-12-15)
+
+- Current repository tree contains 553 Go files: 16 production files and 537 test files. All 16 production files were reviewed for known post-1.23 APIs; targeted repository searches for Go 1.24+ standard-library and testing additions returned no matches.
+- CI setup is version-file based (`go-version-file: go.mod`) and therefore follows the new Go 1.23.0 minimum.
+- This is not a compile result for the 537 test files. Go 1.23.2 test execution, vet, race checks, and independent renderer comparisons remain unexecuted due to unavailable repository checkout/network access.
