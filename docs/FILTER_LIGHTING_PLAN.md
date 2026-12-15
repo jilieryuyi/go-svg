@@ -1,0 +1,77 @@
+# SVG Filter Lighting Implementation Plan
+
+## Goal and scope
+
+Implement the SVG 1.1 static-rendering subset for `feDiffuseLighting` and `feSpecularLighting`, including their light-source children. This work is separate from Filter Background Inputs Phase C; Phase C remains open until its runtime and independent-renderer acceptance gates are met.
+
+Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.14 / 15.22. Filter Effects Level 1 may be used as a cross-check, but edition-specific behavior must be recorded rather than silently mixed.
+
+## Current repository state
+
+- The filter preflight allowlist currently does not accept either lighting primitive.
+- There is no lighting execution branch in the filter primitive dispatcher.
+- The renderer therefore rejects lighting primitives instead of silently producing an incorrect image.
+- No light-source implementation or lighting-specific regression suite is currently present.
+
+## Design constraints
+
+1. Treat the input alpha channel as the height/bump map; do not derive surface height from RGB.
+2. Use premultiplied RGBA surfaces and the existing temporary-surface budget. Every auxiliary allocation must be released on success and every error path.
+3. Honor the filter's effective color-interpolation space. The default is linearRGB; sRGB is an explicit override.
+4. Keep lighting output semantics distinct:
+   - diffuse lighting produces an opaque light map;
+   - specular lighting produces a non-opaque highlight map whose alpha is the maximum of its output color components.
+5. Apply primitive subregion clipping and named-result chaining through the existing filter graph path.
+6. Reject malformed or unsupported light-source content deterministically. Do not silently substitute a different light.
+7. Bound all numeric inputs and intermediate calculations; reject NaN, infinity, invalid geometry, and resource-exhausting values.
+
+## Delivery phases
+
+### L1 — Parsing, content model, and validation
+
+- Accept `feDiffuseLighting` and `feSpecularLighting` in the primitive allowlist.
+- Accept exactly one light source child: `feDistantLight`, `fePointLight`, or `feSpotLight`; descriptive children (`title`, `desc`, `metadata`) may appear in any order.
+- Validate primitive child structure and reject duplicate/missing light sources and unknown children.
+- Validate `surfaceScale`, `diffuseConstant`, `specularConstant`, `specularExponent`, `kernelUnitLength`, `lighting-color`, and light-source parameters.
+- Validate spot-light target, focus, cone and limiting-angle rules, including finite values and safe ranges.
+- Add empty-region validation tests so malformed lighting content cannot bypass checks.
+
+### L2 — Shared geometry and light evaluation
+
+- Define an internal light-source representation and parse distant, point, and spot lights.
+- Implement alpha-height sampling and surface-normal construction, including edge sampling and kernel-unit scaling.
+- Implement normalized light vectors and spot cone/focus attenuation.
+- Add deterministic unit tests for flat surfaces, alpha steps, boundaries, light vectors, and invalid numeric values.
+
+### L3 — Diffuse lighting
+
+- Implement Lambertian diffuse evaluation using `diffuseConstant`, surface normals, light color, and light-source direction.
+- Produce an opaque light-map surface as specified.
+- Add tests for each light-source type, color-space behavior, default values, named results, primitive subregions, and transparent/opaque input alpha.
+
+### L4 — Specular lighting
+
+- Implement the Phong specular term using the half-vector and `specularExponent`.
+- Preserve non-opaque output alpha semantics.
+- Add tests for highlight shape, exponent changes, zero specular constant, each light-source type, and composition through arithmetic `feComposite`.
+
+### L5 — Resource safety and conformance acceptance
+
+- Add allocation-failure and retry tests, budget accounting, cleanup, and destination atomicity.
+- Add fuzz/property tests for numeric parsing and degenerate geometry.
+- Compare canonical fixtures against at least one independent SVG renderer; document tolerances and intentional differences.
+- Run focused tests, `go test ./...`, `go vet ./...`, and race checks in a complete Go environment.
+- Update the protocol inventory only after implementation and acceptance evidence exists.
+
+## Acceptance checklist
+
+- [ ] L1 parser/content-model validation complete.
+- [ ] L2 shared light and normal calculations complete.
+- [ ] L3 diffuse lighting complete.
+- [ ] L4 specular lighting complete.
+- [ ] L5 resource, fuzz, and renderer comparison complete.
+- [ ] Documentation records actual supported behavior and known differences.
+
+## Explicit non-goals
+
+This plan does not add animation, DOM scripting, external resource fetching, or browser runtime behavior. It does not claim full SVG 2 conformance. Lighting support is not considered complete merely because the elements parse.
