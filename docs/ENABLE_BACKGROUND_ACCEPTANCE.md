@@ -239,6 +239,14 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Source-level assertions only; focused/full Go tests and independent SVG 1.1 renderer comparison remain pending.
 
 
+
+### BackgroundAlpha snapshots with offset and disjoint surfaces (2026-12-15)
+
+- Added `background_alpha_surface_bounds_test.go` with a partially overlapping case where the requested filter surface has a negative/non-zero origin and extends beyond every edge of the captured backdrop.
+- The partial-overlap case checks that only the intersection copies alpha, all non-overlap pixels remain transparent, RGB channels remain zero, the source backdrop remains byte-for-byte unchanged, and the full requested surface reservation is released.
+- Added a fully disjoint case to verify that a valid BackgroundAlpha snapshot remains transparent while still following the requested surface bounds and budget lifecycle.
+- These are source-level regression assertions only. Focused Go execution and independent SVG 1.1 renderer comparison remain pending; do not mark Phase C accepted.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
