@@ -27,6 +27,9 @@ type patternContextKey struct {
 	values [16]uint64
 	background *backgroundContext
 	backgroundGeneration uint64
+	// backgroundScope identifies the nearest new scope even when that scope
+	// is unavailable and therefore contributes a transparent Background.
+	backgroundScope *backgroundContext
 }
 
 func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
@@ -42,7 +45,10 @@ func newPatternContextKey(definitionID string, bounds floatBounds, target matrix
 		budget.viewportOriginX, budget.viewportOriginY,
 		budget.viewportWidth, budget.viewportHeight, scaleX, scaleY,
 	}
-	key := patternContextKey{definitionID: definitionID}
+	key := patternContextKey{
+		definitionID: definitionID,
+		backgroundScope: nearestBackgroundNewFrame(budget),
+	}
 	if frame := activeBackgroundFrame(budget); frame != nil {
 		key.background = frame
 		key.backgroundGeneration = frame.generation
@@ -88,20 +94,20 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	// building a new tile. The generation may advance between key creation
 	// and this call, and a stale key must never turn that race into a cache hit.
 	activeFrame := activeBackgroundFrame(budget)
-	if activeFrame != nil {
-		if activeFrame != key.background {
-			return nil, false
-		}
-		if key.background != nil && key.background.generation != key.backgroundGeneration {
-			// Reclaim obsolete entries against the frame's current generation,
-			// not the stale generation carried by the rejected key.
-			c.invalidateBackgroundGeneration(key.background, key.background.generation)
-			return nil, false
-		}
-	} else if build != nil && key.background != nil {
-		// A real contextual build cannot be published against a detached
-		// Background frame. A nil builder is also used by focused cache tests
-		// that deliberately construct synthetic multi-frame keys.
+	activeScope := nearestBackgroundNewFrame(budget)
+	expectedScope := key.backgroundScope
+	if expectedScope == nil && key.background != nil {
+		// Preserve the compact hand-built cache-key contract used by focused
+		// cache tests: an available Background frame is also its own scope.
+		expectedScope = key.background
+	}
+	if activeFrame != key.background || activeScope != expectedScope {
+		return nil, false
+	}
+	if key.background != nil && key.background.generation != key.backgroundGeneration {
+		// Reclaim obsolete entries against the frame's current generation,
+		// not the stale generation carried by the rejected key.
+		c.invalidateBackgroundGeneration(key.background, key.background.generation)
 		return nil, false
 	}
 	// A Background snapshot is immutable only for one generation. Once the
@@ -172,7 +178,7 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 		return
 	}
 	for key, entry := range c.entries {
-		if key.background != frame {
+		if key.background != frame && key.backgroundScope != frame {
 			continue
 		}
 		if entry.release != nil {
@@ -182,7 +188,8 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 		delete(c.entries, key)
 	}
 	for pattern := range c.fastPatterns {
-		if pattern == nil || pattern.lastContextCache != c || pattern.lastContextBackground != frame {
+		if pattern == nil || pattern.lastContextCache != c ||
+			(pattern.lastContextBackground != frame && pattern.lastContextBackgroundScope != frame) {
 			continue
 		}
 		pattern.lastContextTile = nil
@@ -190,6 +197,7 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 		pattern.lastContextCache = nil
 		pattern.lastContextBackground = nil
 		pattern.lastContextBackgroundGeneration = 0
+		pattern.lastContextBackgroundScope = nil
 		delete(c.fastPatterns, pattern)
 	}
 }
@@ -240,6 +248,7 @@ func (c *patternContextCache) close() {
 			pattern.lastContextCache = nil
 			pattern.lastContextBackground = nil
 			pattern.lastContextBackgroundGeneration = 0
+			pattern.lastContextBackgroundScope = nil
 		}
 	}
 	for _, entry := range c.entries {
@@ -320,6 +329,7 @@ type svgPattern struct {
 	lastContextCache     *patternContextCache
 	lastContextBackground *backgroundContext
 	lastContextBackgroundGeneration uint64
+	lastContextBackgroundScope *backgroundContext
 
 	// Percentage coordinates are resolved against the active viewport at
 	// sampling time, not the root viewport used while indexing definitions.
@@ -681,9 +691,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	}
 	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
 	backgroundFrame := activeBackgroundFrame(p.budget)
+	backgroundScope := nearestBackgroundNewFrame(p.budget)
 	var backgroundGeneration uint64
 	if backgroundFrame != nil { backgroundGeneration = backgroundFrame.generation }
-	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration {
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration && p.lastContextBackgroundScope == backgroundScope {
 		return p.lastContextTile
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
@@ -762,6 +773,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	p.lastContextCache = cache
 	p.lastContextBackground = backgroundFrame
 	p.lastContextBackgroundGeneration = backgroundGeneration
+	p.lastContextBackgroundScope = backgroundScope
 	return tile
 }
 
