@@ -113,3 +113,34 @@ func TestTurbulenceNoiseTableIsDeterministicAndSeeded(t *testing.T) {
 		}
 	}
 }
+
+
+func TestStitchedTurbulenceFrequencyUsesNearestRelativeCycleCount(t *testing.T) {
+	tests := []struct {
+		name string
+		frequency float64
+		extent int
+		want float64
+	}{
+		{name: "already integral cycles", frequency: 0.125, extent: 16, want: 0.125},
+		{name: "lower cycle count is relatively closer", frequency: 0.1, extent: 16, want: 0.0625},
+		{name: "upper cycle count is relatively closer", frequency: 0.2, extent: 16, want: 0.1875},
+		{name: "positive frequency never collapses to zero cycles", frequency: 0.001, extent: 16, want: 0.0625},
+		{name: "zero frequency remains zero", frequency: 0, extent: 16, want: 0},
+		{name: "empty extent preserves frequency", frequency: 0.25, extent: 0, want: 0.25},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := stitchedTurbulenceFrequency(tt.frequency, tt.extent)
+			if math.Abs(got-tt.want) > 1e-12 {
+				t.Fatalf("stitchedTurbulenceFrequency(%g, %d) = %g, want %g", tt.frequency, tt.extent, got, tt.want)
+			}
+			if tt.frequency > 0 && tt.extent > 0 {
+				cycles := got * float64(tt.extent)
+				if math.Abs(cycles-math.Round(cycles)) > 1e-12 {
+					t.Fatalf("stitched frequency produces non-integral cycle count %g", cycles)
+				}
+			}
+		})
+	}
+}
