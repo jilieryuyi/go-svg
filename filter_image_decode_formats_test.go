@@ -88,26 +88,41 @@ func TestDecodeFilterImageDataURISupportedFormatsReleasePixelBudget(t *testing.T
 	}
 }
 
-func TestDecodeFilterImageDataURIRejectsMIMEParameters(t *testing.T) {
+func TestDecodeFilterImageDataURIAcceptsMIMEParameters(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
 		t.Fatal(err)
 	}
 	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
-	for _, mime := range []string{"image/png;charset=utf-8", "image/png; name=test"} {
-		t.Run(strings.ReplaceAll(mime, "/", "_"), func(t *testing.T) {
+	for _, mediaType := range []string{"image/png;charset=utf-8", "image/png; name=test"} {
+		t.Run(strings.ReplaceAll(mediaType, "/", "_"), func(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
-			img, release, err := decodeFilterImageDataURI("data:"+mime+";base64,"+payload, budget)
-			if err == nil {
-				if release != nil {
-					release()
-				}
-				t.Fatalf("accepted unsupported MIME declaration %q (image %T)", mime, img)
+			img, release, err := decodeFilterImageDataURI("data:"+mediaType+";base64,"+payload, budget)
+			if err != nil {
+				t.Fatalf("decode valid MIME parameter %q: %v", mediaType, err)
 			}
-			if img != nil || release != nil || budget.usedPixels != 0 {
-				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			if img == nil || release == nil || budget.usedPixels != 1 {
+				t.Fatalf("decoded image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
 			}
 		})
+	}
+}
+
+func TestDecodeFilterImageDataURIRejectsMalformedMIMEParameters(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png;broken;base64,AA==", budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted malformed MIME parameter (image %T)", img)
+	}
+	if img != nil || release != nil || budget.usedPixels != 0 {
+		t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
 	}
 }
 
