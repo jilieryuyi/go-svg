@@ -4398,3 +4398,10 @@ Next: L133 covers the displacement primitive's own subregion, combined X/Y offse
 Added two public-render tests. One verifies that a one-pixel `feDisplacementMap` primitive subregion clips output even when its inputs span the full filter region, while the selected R/G channels produce a diagonal positive offset. The other verifies that a fully transparent map pixel selected through R and A produces zero-valued channels and a negative diagonal offset. Test execution and independent-renderer comparison remain pending.
 
 Next: L134 covers fractional diagonal displacement, half-pixel interpolation, transparent edges, and inputs with differing bounds/origins.
+
+
+### L134 progress — fractional displacement interpolation (2026-12-16)
+
+Added public-render tests for approximately half-pixel horizontal displacement. One asserts a 50/50 bilinear blend between adjacent opaque source colors; the other asserts that a fractional sample beyond the source edge blends the last opaque pixel with transparent space, reducing premultiplied color and alpha together. Test execution and independent-renderer comparison remain pending.
+
+Next: L135 covers inputs with differing bounds/origins and mismatched source/map extents.
