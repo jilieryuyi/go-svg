@@ -1391,3 +1391,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_linear_rgb_node_limit_rollback_test.go` to exercise the 33rd-node complexity rejection after the linearRGB merge output and reusable conversion scratch have been allocated.
 - The regression checks that the merge output, SourceGraphic, and auxiliary conversion surface are released, the destination and recursion state remain unchanged, and the same graph succeeds when reduced to the supported 32-node limit.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 linearRGB feMerge mixed BackgroundImage/BackgroundAlpha reuse (2026-12-15)
+
+- Added `background_feMerge_linear_rgb_mixed_background_lookup_reuse_test.go` with four merge nodes alternating `BackgroundImage`, `BackgroundAlpha`, `BackgroundImage`, and `BackgroundAlpha` under linearRGB interpolation.
+- An exact temporary-pixel budget permits only the merge output, one lazy BackgroundAlpha snapshot, and one reusable linearRGB conversion scratch surface. Success therefore guards against repeated alpha materialization and per-node scratch allocation while BackgroundImage remains a borrowed immutable backdrop.
+- The regression also checks caller backdrop immutability, filter recursion cleanup, and budget restoration. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
