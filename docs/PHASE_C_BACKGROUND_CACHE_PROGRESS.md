@@ -86,3 +86,5 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Inner-scope unwind must then evict both nested entries and fast paths while preserving the outer Background surface; final unwind releases all remaining temporary resources.
 - Committed directly to `main` as `82029ae564aae751751160f7f1c206ff165a6c0a`; follow-up corrected contextual-key lookup and the expected post-unwind reservation as `0967027dd264e8485fb324a371cd43a121ec5ee9`.
 - Runtime Go execution, vet/race checks, and independent renderer comparison remain pending; no passing runtime result is claimed.
+
+- Follow-up assertions now also verify that a failed parent build registers no parent fast path, the successful retry leaves exactly the two completed Pattern owners, and inner-scope unwind clears both owners and all build/Filter stack state. Committed as `55d5fc9488ca9f21ce0187bd4561818cc6d2ce9f`.
