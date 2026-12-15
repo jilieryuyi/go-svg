@@ -1391,3 +1391,14 @@ Added `nested_use_context_paint_object_bounding_box_render_test.go`:
 - The equivalent `context-stroke` case checks the same shared-frame behavior on stroke geometry.
 
 Status: **Regression-authored — unverified**. These cases specifically extend objectBoundingBox Pattern coverage to nested forwarding for both context channels. Gradient objectBoundingBox nested forwarding, transformed bounding boxes, and execution remain open.
+
+
+## L128 — nested objectBoundingBox Gradient context paint (2026-12-15)
+
+Added `nested_use_context_paint_object_bounding_box_gradient_render_test.go`:
+- `TestNestedUseContextFillObjectBoundingBoxGradientUsesOuterInstanceBounds`
+- `TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds`
+
+Both tests forward an outer red-to-blue objectBoundingBox Gradient through an intermediate `<use>` using the corresponding context paint property. Samples on separated leaf geometries assert red at the beginning and blue at the end of the shared instance bounds.
+
+Status: **Regression-authored — unverified**. Together with L127, nested objectBoundingBox Pattern and Gradient coverage now has paired fill/stroke cases. Complex affine transforms, independent renderer comparison, fallback behavior, and execution remain open.
