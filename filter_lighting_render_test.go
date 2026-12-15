@@ -126,3 +126,29 @@ func TestSVGFilterDiffuseLightingSpotLightAndLinearRGB(t *testing.T) {
 		t.Fatalf("linearRGB spot-light red = %d (alpha %d), want approximately 93/255", linear.Pix[li], linear.Pix[li+3])
 	}
 }
+
+ 
+func TestSVGFilterDiffuseLightingUsesAlphaDerivedSurfaceHeightForPointLight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		// At the center pixel the light vector is (1,0,1) only when
+		// the surface point's alpha-derived z coordinate is included.
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{
+			"x": 2.5, "y": 1.5, "z": 2,
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1)]
+	want := uint8(math.Round(255 / math.Sqrt2))
+	if delta := int(got) - int(want); delta < -1 || delta > 1 {
+		t.Fatalf("point-lit center red = %d, want %d from 3D surface vector (1,0,1)", got, want)
+	}
+}
