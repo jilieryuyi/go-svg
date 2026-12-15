@@ -1089,3 +1089,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened `background_unavailable_middle_snapshot_isolation_test.go` to assert that a nearest unavailable `new` scope causes isolated-snapshot creation to leave temporary-surface pixel accounting unchanged.
 - The regression now checks three independent invariants: no fallback to the available outer backdrop, no active-scope replacement, and no unnecessary intermediate-surface allocation.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` to record the allocation invariant. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Unavailable snapshot restore stability across later scopes (2026-12-15)
+
+- Extended `background_unavailable_middle_snapshot_isolation_test.go` to retain and invoke the no-op restore returned when the nearest `new` scope is unavailable.
+- After installing a newer background scope, invoking the stale no-op restore must not pop the newer frame or change temporary-surface pixel accounting. The test then verifies that the newer scope's own restore returns to the original accumulate frame.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
