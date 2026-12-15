@@ -274,3 +274,32 @@ func TestSVGFilterCompositeArithmeticPreservesZeroAlphaRGBForNextPrimitive(t *te
 		t.Fatalf("zero-alpha red did not survive into the next primitive: got %#v", got)
 	}
 }
+
+func TestSVGFilterCompositeArithmeticPreservesZeroAlphaRGBThroughMerge(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+			<feComposite in="SourceGraphic" in2="blue" operator="arithmetic"
+				k1="0" k2="2" k3="-2" k4="0" result="zero-alpha-red"/>
+			<feMerge result="merged">
+				<feMergeNode in="zero-alpha-red"/>
+			</feMerge>
+			<feComposite in="merged" in2="SourceGraphic" operator="arithmetic"
+				k1="0" k2="1" k3="0" k4="0.25"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(arithmetic through feMerge): %v", err)
+	}
+	got := img.RGBAAt(4, 4)
+	if got.A < 60 || got.A > 68 {
+		t.Fatalf("merged arithmetic alpha = %d, want approximately 64 (pixel %#v)", got.A, got)
+	}
+	if got.R < 55 || int(got.R) <= int(got.G)+15 {
+		t.Fatalf("feMerge did not preserve zero-alpha arithmetic RGB for the next primitive: got %#v", got)
+	}
+}
