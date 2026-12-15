@@ -442,9 +442,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		releases = append(releases, releasePaint)
 		return paintSurface, nil
 	}
-	// BackgroundAlpha is a derived view of the active immutable backdrop.
-	// Reuse one materialization for every primitive in this filter evaluation;
-	// the shared release list keeps its lifetime bounded to this invocation.
+	// BackgroundImage and BackgroundAlpha must resolve against one scope
+	// snapshot for the lifetime of this filter invocation. In particular, a
+	// nested feImage render may temporarily push another background context;
+	// it must not cause later primitives in the caller's filter to switch
+	// backdrop frames.
+	var backgroundFrame *backgroundContext
+	backgroundFrameResolved := false
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
@@ -460,7 +464,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
-			frame := activeBackgroundFrame(budget)
+			if !backgroundFrameResolved {
+				backgroundFrame = activeBackgroundFrame(budget)
+				backgroundFrameResolved = true
+			}
+			frame := backgroundFrame
 			if frame == nil || !frame.available || frame.surface == nil {
 				return transparentBackground()
 			}
