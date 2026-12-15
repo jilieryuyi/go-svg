@@ -4930,3 +4930,13 @@ Extended `filter_turbulence_w3c_reference_test.go` to independently calculate ne
 Status: test committed; not executed; final RGBA/browser comparison pending.
 
 Next L203: independent octave accumulation and final output mapping for turbulence/fractalNoise, including alpha and premultiplied RGBA storage, plus public-Render color-space checks.
+
+
+
+### L203 — independent final feTurbulence output oracle
+
+Added `filter_turbulence_output_reference_test.go`. It independently accumulates five octaves for four channels using the W3C reference noise function, applies turbulence/fractalNoise mapping, 8-bit clamping and rounding, and RGB premultiplication by generated alpha. It compares every output pixel for both types on a non-origin image rectangle. Existing public-Render tests already cover color-interpolation-filters defaults, explicit modes, inheritance and overrides; this slice adds exact independent validation of the generated RGBA surface before subsequent filter-pipeline color-space handling.
+
+Status: test committed; not executed; independent browser/reference-renderer comparison pending.
+
+Next L204: add fixed-pixel public-Render fixtures for both noise types and partial alpha in sRGB/linearRGB. Derive expectations from the independent oracle and inspect the filter color-space pipeline for duplicate or missing conversion and premultiplication errors.
