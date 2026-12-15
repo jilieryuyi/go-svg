@@ -36,7 +36,7 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 	}
 	if cache.pixels != 6 || budget.usedPixels != 6 || len(cache.entries) != 1 {
 		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d entries=%d; want 1/6/6/1",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if got := firstChild.RGBAAt(1, 1); got != childPixel {
 		t.Fatalf("nested child changed after parent failure: got %#v want %#v", got, childPixel)
@@ -63,12 +63,12 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 	}
 	if len(cache.entries) != 2 || cache.pixels != 18 || budget.usedPixels != 18 || len(cache.entries) != 2 {
 		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d entries=%d; want 2/18/18/2",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
