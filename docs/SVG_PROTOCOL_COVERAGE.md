@@ -158,3 +158,6 @@ Point/spot coordinate numeric-range update (2026-12-15): added a near-coincident
 
 
 Affine lighting render update (2026-12-15): added render-level PointLight and SpotLight coordinate equivalence checks to both DiffuseLighting and SpecularLighting. Rotation, reflection, and shear combined with non-uniform scaling are compared with equivalent device-space light positions and targets. Current assertions focus on the center pixel of a flat opaque fixture; broader non-flat, non-zero-origin, filter-region and cross-renderer cases remain outstanding.
+
+
+Non-flat/non-zero-origin lighting update (2026-12-15): added a render-equivalence matrix on a deterministic non-flat alpha height field whose image bounds have a negative X origin and positive Y origin. PointLight and SpotLight are covered in both diffuse and specular paths; multiple interior pixels compare affine-transformed lights against equivalent device-space coordinates. This does not yet cover filter primitive subregion clipping, source-boundary sampling, or external renderer agreement. Go tests remain unexecuted.
