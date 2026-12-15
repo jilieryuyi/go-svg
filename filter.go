@@ -14,8 +14,7 @@ import (
 	"strings"
 )
 
-// isSVGDescriptiveElement reports the SVG descriptive elements that do not
-// participate in static filter evaluation.
+// isSVGDataURI reports whether href uses the case-insensitive data URI scheme.
 func isSVGDataURI(href string) bool {
 	return len(href) >= len("data:") && strings.EqualFold(href[:len("data:")], "data:")
 }
@@ -34,6 +33,8 @@ func svgSameDocumentFragmentID(href string) (string, bool) {
 	return id, true
 }
 
+// isSVGDescriptiveElement reports the SVG descriptive elements that do not
+// participate in static filter evaluation.
 func isSVGDescriptiveElement(name string) bool {
 	switch name {
 	case "title", "desc", "metadata":
