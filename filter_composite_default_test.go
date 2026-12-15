@@ -1,0 +1,62 @@
+package svg2image
+
+import (
+	"bytes"
+	"testing"
+)
+
+func TestSVGFilterCompositeDefaultOperatorMatchesOver(t *testing.T) {
+	render := func(operator string) []byte {
+		t.Helper()
+		operatorAttribute := ""
+		if operator != "" {
+			operatorAttribute = ` operator="` + operator + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite in="SourceGraphic" in2="backdrop"` + operatorAttribute + `/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(operator=%q): %v", operator, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("over")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feComposite operator must render identically to operator=\"over\"")
+	}
+}
+
+func TestSVGFilterCompositeArithmeticDefaultsCoefficientsToZero(t *testing.T) {
+	render := func(coefficients string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite in="SourceGraphic" in2="backdrop" operator="arithmetic" ` + coefficients + `/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(coefficients=%q): %v", coefficients, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render(`k1="0" k2="0" k3="0" k4="0"`)
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted arithmetic coefficients must default to zero")
+	}
+}
