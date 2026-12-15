@@ -639,3 +639,14 @@ Next implementation/verification slice:
 
 
 - External and relative paint IRIs are retained as unresolved references instead of being discarded, allowing their explicit fallback paint to be selected when external resource loading is unavailable. Added parser regression cases for relative and absolute external IRIs.
+
+
+### SVG2 paint fallback with Gradient/Pattern href inheritance and cycles — L86 (2026-12-15)
+
+- Added `paint_fallback_reference_resolution_render_test.go`.
+- Verifies a resolved multi-level Gradient href chain overrides the supplied fallback color.
+- Verifies a resolved multi-level Pattern href chain overrides the supplied fallback color.
+- Verifies cyclic Gradient and Pattern references fall back to the explicit SVG2 paint color when the paint server cannot resolve.
+- Uses full RGBA pixel-buffer equality against equivalent no-fallback or literal-color documents.
+- Status: **Implemented — unverified**; Go tests and independent SVG renderer comparison remain pending.
+- Next: exercise fallback resolution in Lighting FillPaint/StrokePaint with valid inherited servers and cyclic/unresolved servers, then check external IRI fallback and nested Use/context paint.
