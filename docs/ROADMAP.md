@@ -5196,3 +5196,14 @@ The CSS Color 4 Local-MINDE algorithm's initial and iterative clipped-color comp
 Status: tests and docs committed directly to `main`; not executed in this environment. No passing-test claim is made. L239 will prioritize executable Go validation and independent reference comparison.
 
 Next L239: run Go tests, compare color.js/Coloraide reference outputs, add SVG-level alpha-compositing vectors, and address observed discrepancies.
+
+
+## SVG protocol increment — wide-gamut paint-server and compositing integration (L239, 2026-12-16)
+
+Added `svg_wide_gamut_color_mapping_render_test.go` with full-pixel-buffer comparisons through public `Render`: translucent Display-P3 solid fill over a background, Display-P3 gradient stop with opacity/interpolation, and Display-P3 pattern tile content. Each is compared with the explicit mapped sRGB equivalent.
+
+This expands coverage from CSS color conversion into SVG's actual paint-server and compositing paths. Reference mapping is based on CSS Color 4's Display-P3 yellow example and Local-MINDE algorithm.
+
+Status: tests and docs committed directly to `main`; not run locally. A previous commit's GitHub Actions run was failed, but CI remains non-blocking per project instruction and the failure was not diagnosed. No passing-test claim is made.
+
+Next L240: audit opacity/compositing order across groups, fills, gradients, masks, and filters; add reference pixel tests and correct any color-mapping stage inconsistencies. Continue broad CSS Color 4 grammar and numeric-boundary coverage.
