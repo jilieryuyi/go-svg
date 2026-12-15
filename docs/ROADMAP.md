@@ -5021,3 +5021,12 @@ Added `color_css4_system_colors_test.go` to assert that modern and legacy system
 Status: test and documentation committed directly to `main`; Go tests and browser/WPT comparison remain unexecuted. System-color resolution is not claimed as supported.
 
 Next L222: trace invalid system-color values through computed `color`, `fill`, `stroke`, SVG2 paint-server fallback, filter flood colors, and lighting colors; add public-render tests to ensure unsupported values follow the correct CSS/SVG invalid-value and inheritance behavior without hard-coded palette substitution.
+
+
+## SVG protocol increment — system-color invalid-value propagation (L222, 2026-12-16)
+
+Added `color_css4_system_color_style_test.go` after tracing the unsupported system-color path through computed style and SVG2 paint parsing. Tests pin inherited-value behavior for `color`, `fill`, and `stroke`, and ensure a system-color fallback is not accepted as a concrete paint-server fallback. No production change was indicated by this source audit.
+
+Status: tests and documentation committed directly to `main`; Go execution and browser/WPT comparison remain pending. System-color resolution remains unsupported without an explicit color-scheme environment.
+
+Next L223: audit `currentColor` across SVG paint, filter flood colors, lighting, SVG2 paint-server fallbacks, and nested/inherited style contexts; add end-to-end expected-pixel regressions for any uncovered consumers.
