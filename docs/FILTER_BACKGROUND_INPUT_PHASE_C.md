@@ -1342,3 +1342,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Tightened C4: the first BackgroundImage/BackgroundAlpha lookup now captures the actual `*image.RGBA` surface, rather than retaining only a mutable background-context pointer.
 - BackgroundImage returns that pinned surface, and BackgroundAlpha is materialized from the exact same surface. Later context-field changes cannot make the two inputs diverge within one Filter invocation.
 - The alpha surface remains lazily allocated and invocation-scoped. Phase C remains OPEN pending Go runtime tests and independent renderer comparison.
+
+
+### C5 late Filter failure releases the paired BackgroundAlpha snapshot (2026-12-15)
+
+- Added `background_alpha_filter_late_failure_cleanup_test.go`: the first primitive materializes and consumes BackgroundAlpha, then a later primitive fails on an unresolved input.
+- The regression asserts that the failed invocation leaves the destination unchanged, returns the temporary-surface budget to its baseline, preserves the caller's backdrop frame and pixels, and permits a successful retry after repairing the later input.
+- This specifically exercises the invocation-level deferred release path after lazy BackgroundAlpha allocation has succeeded. Runtime Go tests and independent SVG renderer comparison remain pending; Phase C remains OPEN.
