@@ -1996,3 +1996,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The same contextual Pattern definition is rendered in sibling Background scopes with distinct backdrop colors and alpha values; Pattern content's Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
 - Forward and reverse sibling traversal must produce identical pixels, while the two targets must retain distinct backdrop-dependent results.
 - Source regression committed directly to `main`. Runtime validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — shared Pattern across nested Background scopes (2026-12-15)
+
+- Added `background_shared_contextual_pattern_nested_scope_test.go` with `TestSharedContextualPatternUsesNearestNestedBackgroundSnapshot`.
+- The same contextual Pattern definition is sampled in an outer and nested `enable-background:new` scope. Pattern content consumes both `BackgroundAlpha` and `BackgroundImage`; pixel assertions distinguish the nested backdrop from the outer snapshot.
+- Runtime Go validation and independent SVG renderer comparison remain pending. Phase C remains OPEN.
