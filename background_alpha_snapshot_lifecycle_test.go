@@ -37,9 +37,6 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 	if budget.usedPixels != 0 {
 		t.Fatalf("budget after repeated first release = %d, want 0", budget.usedPixels)
 	}
-	if budget.usedPixels != 0 {
-		t.Fatalf("budget after first release = %d, want 0", budget.usedPixels)
-	}
 
 	// A second filter evaluation must materialize the same immutable backdrop
 	// alpha, even after the first temporary input has been released.
