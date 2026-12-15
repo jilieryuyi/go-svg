@@ -1075,3 +1075,7 @@ L88 sibling-instance isolation follow-up (2026-12-15): added `sibling_use_contex
 
 
 L88 no-context-element follow-up (2026-12-15): added `context_paint_without_context_element_render_test.go`. The regression places `fill="context-fill"` and `stroke="context-stroke"` directly on ordinary root descendants, outside any `<use>` context, and expects both to paint nothing. Regression-authored — unverified.
+
+
+
+L88 fallback regression progress (2026-12-15): added `context_paint_reference_fallback_render_test.go` with two end-to-end cases: a missing Gradient IRI with a solid `fill` fallback forwarded through `context-fill`, and a wrong-type local reference with a solid `stroke` fallback forwarded through `context-stroke`. These cases verify that the computed context paint carries both its paint-server reference and its parsed fallback color into the instantiated subtree. Status: **Regression-authored — unverified**; focused/full Go execution and independent renderer comparison remain outstanding. L88 remains open; next add non-commuting affine transform coverage and then audit invalid/cyclic local paint-server references.
