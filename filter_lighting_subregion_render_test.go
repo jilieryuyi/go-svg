@@ -1,0 +1,61 @@
+package svg2image
+
+import "testing"
+
+func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feDiffuseLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" diffuseConstant="1" lighting-color="#ff8040">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render diffuse lighting with named input and subregion: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if got.R != 255 || got.G < 126 || got.G > 130 || got.B < 62 || got.B > 66 || got.A != 255 {
+					t.Errorf("inside diffuse-lighting subregion (%d,%d) = %#v, want opaque #ff8040", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside diffuse-lighting subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with named input and subregion: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside specular-lighting subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside specular-lighting subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
