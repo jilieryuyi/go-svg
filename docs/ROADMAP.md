@@ -4112,3 +4112,10 @@ Committed directly to `main`; execution and reference-renderer parity remain unv
 Added public-render pixel cases for nested SVG `transform` combined with centered `meet` and `slice` viewBox alignment. The cases target letterboxing, oversized-content cropping, and transformed viewport clipping.
 
 Committed directly to `main`; execution and renderer parity remain unverified. Next: examine error isolation and reference-stack lifetime for sibling `feImage` primitives, then continue viewport edge coverage.
+
+ 
+### L105 progress — nested transform with meet/slice alignment (2026-12-16)
+
+Added public-render pixel cases for nested SVG `transform` combined with centered `meet` and `slice` viewBox alignment. The cases target letterboxing, oversized-content cropping, and transformed viewport clipping.
+
+Committed directly to `main`; execution and renderer parity remain unverified. Next: continue auditing SVG viewport edge semantics and reference-stack/resource cleanup around `feImage`.
