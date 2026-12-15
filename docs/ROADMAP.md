@@ -2753,3 +2753,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added regression tests confirming lighting renderers write only within the destination/source bounds intersection, including offset SubImages and unchanged surrounding backing pixels.
 - Do not treat this as complete SVG filter subregion coverage: the caller-level primitive region x/y/width/height handling, fractional edge conversion, and objectBoundingBox units still require end-to-end verification.
 - Next: trace and test primitive subregion application through the filter graph, then compare canonical output with an independent renderer.
+
+
+### Primitive-region fractional edge follow-up (2026-12-15)
+
+- Added direct tests for outward rounding of fractional primitive-region bounds and clipping of negative/right-overflowing regions.
+- Remaining: render-level fractional edge coverage under translation/rotation/shear, and independent renderer comparison. Keep conservative allocation bounds distinct from actual pixel-coverage semantics.
