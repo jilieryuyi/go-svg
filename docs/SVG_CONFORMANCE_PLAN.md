@@ -2430,3 +2430,21 @@ Updated `filter.go` to accept up to 9 octaves and expanded the fixed octave conf
 Status: source and tests authored and committed; Go execution and independent renderer comparison pending. The specification says a UA may clamp at 9; this implementation now supports that documented 8-bit ceiling. This does not imply unbounded octave support or full feTurbulence conformance.
 
 Next L199: audit numeric-domain handling for baseFrequency and seed. The current implementation imposes local upper bounds (baseFrequency 4 and absolute seed 1e9) not stated by the normative attribute definitions. Determine safe, deterministic handling for large finite frequencies and seeds without integer overflow or unbounded work, then add boundary and public-Render regression tests. Keep implementation resource limits explicit and separate from SVG syntax validity.
+
+
+
+### L199 — feTurbulence numeric-domain compatibility and overflow guards (2026-12-16)
+
+Normative audit against Filter Effects Level 1 §9.21 found that `baseFrequency` is a number-optional-number with negative values unsupported, but no normative upper limit of 4; `seed` is a number that must be truncated toward zero before PRNG normalization, with no normative absolute limit of 1e9. The previous parser rejected both otherwise finite values due to undocumented local caps.
+
+Updated `filter.go`:
+- Removed the arbitrary `baseFrequency <= 4` restriction while continuing to reject negative and non-finite values.
+- Added a bounds- and octave-aware safe-coordinate guard before the turbulence lattice lookup, preventing float-to-int overflow without imposing a fixed frequency ceiling independent of the actual primitive region.
+- Added `normalizeTurbulenceSeed`, which truncates finite values toward zero and applies the SVG seed normalization before converting to int64; large positive values clamp to the PRNG modulus ceiling and large negative values use the specified modulus remainder safely.
+- Kept invalid syntax, NaN, infinity, negative frequencies, and coordinate-overflow cases rejected.
+
+Added `filter_turbulence_numeric_domain_test.go` and `filter_turbulence_numeric_domain_render_test.go` for frequency >4, fractional seed truncation, large positive/negative finite seeds, huge finite seed normalization, safe coordinate overflow rejection, public-Render frequency acceptance, and public-Render equivalence of a large seed to its normalized value.
+
+Status: source and tests committed; Go execution and independent renderer comparison pending. The safe-coordinate guard is an implementation representability boundary, not a claimed SVG syntax restriction.
+
+Next L200: add public-Render coverage for feTurbulence omitted-attribute defaults and stitchTiles on the actual parsed filter primitive subregion. Compare default values (baseFrequency 0, numOctaves 1, seed 0, type turbulence, stitchTiles noStitch) with explicit equivalents and verify non-square, non-origin stitch regions. Then audit SVG 1.1 legacy filter behavior and continue the remaining Filter Effects matrix.
