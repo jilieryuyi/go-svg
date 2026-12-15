@@ -747,3 +747,11 @@ The next development action is validation-environment setup and evidence collect
 - The same target is rendered by two consecutive `feImage` primitives. The target opens its own `enable-background="new"` scope and its Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
 - The two intermediate images are compared with `feComposite operator="xor"`. Equivalent nested renders must cancel to transparency; neither render may mutate or contaminate the caller's half-alpha red backdrop.
 - This complements the caller-scope restoration regression by checking repeatability of the nested dual-input render itself. Go execution and reference-renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nested feImage target with sibling filters reading separate backdrop inputs (2026-12-15)
+
+- Added `background_nested_feimage_sibling_filters_backdrop_snapshot_test.go` with `TestNestedFeImageSiblingFiltersKeepBackdropSnapshotConsistent`.
+- The referenced target opens one `enable-background="new"` scope and contains two sibling filtered children: one Filter reads `BackgroundAlpha`, while the other reads `BackgroundImage`.
+- The outer Filter renders the same target twice through consecutive `feImage` primitives and XOR-composites the results. Matching output verifies that the target's backdrop state remains consistent across independent child Filter invocations and repeated nested renders; the caller's half-alpha red backdrop must remain unchanged.
+- Source-level regression only. Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
