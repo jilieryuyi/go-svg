@@ -6,7 +6,6 @@ func TestPatternInvalidPreserveAspectRatioDoesNotPaint(t *testing.T) {
 	for _, value := range []string{
 		"xMidYMid meet extra",
 		"defer",
-		"none meet",
 		"xMidYMid stretch",
 	} {
 		t.Run(value, func(t *testing.T) {
@@ -35,6 +34,8 @@ func TestPatternPreserveAspectRatioAcceptsValidForms(t *testing.T) {
 		"xMidYMid",
 		"xMaxYMin slice",
 		"none",
+		"none meet",
+		"none slice",
 		"defer xMinYMax meet",
 	} {
 		t.Run(value, func(t *testing.T) {
