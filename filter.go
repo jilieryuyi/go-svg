@@ -310,7 +310,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feFlood":
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
-			if parsePaintColor(floodColor, inheritedSVGStyleForNode(primitive).currentColor) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
+			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
 			if _, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1); err != nil { return err }
 		case "feBlend":
 			mode := strings.TrimSpace(primitive.attrs["mode"])
@@ -356,7 +356,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
-			if parsePaintColor(floodColor, inheritedSVGStyleForNode(primitive).currentColor) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
+			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
 			floodOpacity, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1)
 			if err != nil { return err }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
@@ -788,7 +788,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
 			floodColor := nodeProperty(p, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
-			parsedColor := parsePaintColor(floodColor, inheritedSVGStyleForNode(p).currentColor)
+			parsedColor := computedSVGFilterFloodColor(p)
 			if parsedColor == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
 			floodOpacity, e := parseFilterAlphaValue(nodeProperty(p, "flood-opacity"), 1)
 			if e != nil { return e }
@@ -971,7 +971,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			offsetRGBAFloat(out, in1, dx, dy)
 		case "feFlood":
 			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
-			col:=parsePaintColor(raw,inheritedSVGStyleForNode(p).currentColor);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
+			col:=computedSVGFilterFloodColor(p);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
 			alpha,e:=parseFilterAlphaValue(nodeProperty(p,"flood-opacity"),1);if e!=nil{return e}
 			alpha=math.Max(0,math.Min(1,alpha))
 			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
