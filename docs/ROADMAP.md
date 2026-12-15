@@ -1911,3 +1911,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_snapshot_dual_inputs_pattern_cache_failure_retry_test.go` with `TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache`.
 - The regression creates an owner Background surface and contextual Pattern cache entry, then pushes a private snapshot. It mutates the owner backdrop after the snapshot is captured and exercises a nested Filter that reads both `BackgroundImage` and `BackgroundAlpha` before a deliberate late unsupported primitive.
 - The failed Filter must not publish partial destination pixels, mutate the private snapshot, disturb the owner Pattern cache/fast path, or leak Filter/reference scopes. Removing only the late failure must allow a successful retry against the same snapshot. Restoring the snapshot must preserve the owner cache; final cache/scope cleanup must return all temporary reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — transformed Background snapshot regression (2026-12-15)
+
+- Added `background_snapshot_transformed_region_test.go` to verify that a private Background snapshot preserves the owner's rotated/translated explicit-region mapping, clipped device bounds, and published pixels.
+- The regression checks pixel-center membership before and after snapshot creation, then verifies snapshot restoration and temporary-surface cleanup.
+- Phase C remains in progress. Local Go tests/vet and independent SVG 1.1 renderer comparison have not been run; GitHub Actions runner allocation remains non-blocking per the temporary development waiver.
