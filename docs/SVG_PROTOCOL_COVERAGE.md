@@ -1108,3 +1108,17 @@ Status: **Implemented — unverified**. Tests are committed to `main`; local Go 
 Next:
 - Complete the combined Lighting input/color-space matrix for SourceGraphic, SourceAlpha, and named intermediate results across diffuse/specular and distant/point/spot sources.
 - Run focused and full Go validation plus the independent renderer corpus before accepting Lighting.
+
+
+## L108 — Diffuse/Specular color-space matrix across all light-source types (2026-12-15)
+
+Added two renderer-level matrix regressions:
+- DiffuseLighting: DistantLight, PointLight, and SpotLight are each rendered in sRGB and linearRGB using a mid-gray lighting color and a flat alpha height field. The tests check opaque output and the expected encoded channel ranges, proving that the color-space selection affects the lighting equation for every light-source family.
+- SpecularLighting: the same three light-source families are exercised in both color spaces. The tests require visible output, the expected linearRGB-versus-sRGB intensity ordering for the selected mid-gray fixture, and valid premultiplied output channels.
+- These tests complement the existing SourceGraphic/SourceAlpha/named-intermediate equivalence coverage (L52–L56); they do not claim a complete end-to-end Cartesian product of all inputs, spaces, primitives, and light sources.
+
+Status: **Implemented — unverified**. Both tests are committed to `main`; local Go execution and independent renderer comparison remain pending.
+
+Next:
+- Add end-to-end SVG pipeline cases that cross named intermediate and SourceAlpha inputs with both color spaces for PointLight and DistantLight, while reusing existing SpotLight cases.
+- Validate the complete matrix against a pinned independent renderer and record pixel/alpha tolerances.
