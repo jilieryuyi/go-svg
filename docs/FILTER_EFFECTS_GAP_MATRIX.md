@@ -93,3 +93,9 @@ Next: L195 audit cross-primitive color-space, named-result, alpha, and subregion
 L195 update (2026-12-16): audited existing color-matrix/component-transfer coverage and added `filter_color_matrix_component_transfer_subregion_render_test.go`. Existing tests already cover linearRGB named-result chains, channel-specific transfer functions, and generic primitive clipping. The new public-Render fixture covers the previously missing cross-product: feColorMatrix named output clipped to its explicit primitive subregion, consumed by feComponentTransfer under linearRGB, then clipped by a second overlapping subregion. Its fixed pixel oracle requires the expected transformed color at the one-pixel intersection and transparency elsewhere. Authored but not executed; independent renderer comparison pending.
 
 Next: L196 feConvolveMatrix normative algorithm and public-Render pixel-oracle audit.
+
+
+
+L196 update (2026-12-16): audited the existing feConvolveMatrix suite and added `filter_convolve_2d_edge_modes_public_render_test.go`. Existing tests cover defaults, kernel validation, bias/divisor, target bounds, preserveAlpha, non-square kernels, kernelUnitLength, named results, and primitive subregions; direct 2D wrap tests existed but did not cover the full XML-to-Render path for all edge modes. The new 2×2 public-Render fixture checks fixed top-left pixels for duplicate, wrap, and none when the selected 2D tap crosses both axes. Authored but not executed; independent renderer comparison pending.
+
+Next: L197 feMorphology normative semantics and public-Render pixel-oracle audit.
