@@ -15,7 +15,7 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 			innerFilter = `<filter id="inner-narrow" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="4" height="2" primitiveUnits="userSpaceOnUse">
 				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
-					x="1" y="0" width="1" height="2"/>
+					x="1" width="1"/>
 			</filter>`
 			nestedFilter = `filter="url(#inner-narrow)"`
 		}
@@ -45,6 +45,8 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 	withNarrowNestedRegion := render(t, true)
 	withoutNestedFilter := render(t, false)
 
+	// The inner primitive specifies only x and width. Its omitted y and height
+	// must inherit the full input-subregion bounds (the 4x2 Filter region).
 	// The nested filter's offset 1x2 primitive region must not narrow or replace
 	// the caller's 4x2 BackgroundAlpha snapshot. Both sides outside that
 	// subregion must retain their respective backdrop values.
