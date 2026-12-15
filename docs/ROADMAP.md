@@ -2605,3 +2605,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added a source snapshot before raster writes in both lighting paths to guarantee stable alpha-height sampling under exact or partial source/destination memory overlap.
 - Added diffuse and specular in-place rendering regressions with varying alpha height fields and point lights.
 - The correctness-first snapshot introduces an additional surface allocation; evaluate bounded allocation/resource policy and run Go tests before treating this safety item as accepted. Filter Lighting L5 remains open.
+
+
+### Lighting overlapping-subimage coverage (2026-12-15)
+
+- Added paired diffuse/specular regressions for partially overlapping source and destination subimages sharing a parent pixel buffer, including differing bounds and non-compact row stride.
+- Assertions compare the rendered intersection against an independent-source reference; pixels outside the source/destination intersection are intentionally excluded because the renderer does not write them.
+- Snapshot allocation/resource policy and runtime test execution remain outstanding; L5 is not yet accepted.
