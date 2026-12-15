@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"math"
+	"strconv"
 	"testing"
 )
 
