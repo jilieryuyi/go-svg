@@ -101,3 +101,61 @@ func TestObjectBoundingBoxPatternMarkerContextStrokeCanResetInheritedTransform(t
 	}
 }
 
+
+
+func TestObjectBoundingBoxPatternMarkerContextFillTransformOverrideChangesOutput(t *testing.T) {
+	override := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	inherited := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	if bytes.Equal(override, inherited) {
+		t.Fatal("derived patternTransform override produced the same pixels as inherited base transform (context-fill)")
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextStrokeTransformOverrideChangesOutput(t *testing.T) {
+	override := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	inherited := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if bytes.Equal(override, inherited) {
+		t.Fatal("derived patternTransform override produced the same pixels as inherited base transform (context-stroke)")
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextFillNoneResetChangesOutput(t *testing.T) {
+	reset := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="none"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	inherited := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	if bytes.Equal(reset, inherited) {
+		t.Fatal("patternTransform=none did not change pixels relative to inherited base transform (context-fill)")
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput(t *testing.T) {
+	reset := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="none"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	inherited := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if bytes.Equal(reset, inherited) {
+		t.Fatal("patternTransform=none did not change pixels relative to inherited base transform (context-stroke)")
+	}
+}
+
