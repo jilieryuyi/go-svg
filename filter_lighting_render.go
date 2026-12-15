@@ -15,8 +15,8 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 	if dst == nil || src == nil {
 		return fmt.Errorf("SVG diffuse lighting requires input and output surfaces")
 	}
-	if !transform.finite() {
-		return fmt.Errorf("invalid SVG diffuse-lighting transform")
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		return err
 	}
 	parsed := parseColor(parameters.lightingColor)
 	if parsed == nil {
