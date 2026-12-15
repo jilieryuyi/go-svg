@@ -45,17 +45,17 @@ func TestDisplacementMapUnpremultipliesLowAlphaMapChannels(t *testing.T) {
 		for x := 0; x < 3; x++ {
 			got := dst.RGBAAt(x, y)
 			want := source.RGBAAt(x, y)
-			if absInt(int(got.R)-int(want.R)) > 1 ||
-				absInt(int(got.G)-int(want.G)) > 1 ||
-				absInt(int(got.B)-int(want.B)) > 1 ||
-				absInt(int(got.A)-int(want.A)) > 1 {
+			if displacementTestAbsInt(int(got.R)-int(want.R)) > 1 ||
+				displacementTestAbsInt(int(got.G)-int(want.G)) > 1 ||
+				displacementTestAbsInt(int(got.B)-int(want.B)) > 1 ||
+				displacementTestAbsInt(int(got.A)-int(want.A)) > 1 {
 				t.Fatalf("low-alpha neutral map output (%d,%d) = %#v, want approximately %#v", x, y, got, want)
 			}
 		}
 	}
 }
 
-func absInt(v int) int {
+func displacementTestAbsInt(v int) int {
 	if v < 0 {
 		return -v
 	}
