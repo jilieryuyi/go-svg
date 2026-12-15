@@ -1215,3 +1215,6 @@ L144 incremental update (2026-12-15): added combined affine-shear/fractional-per
 
 
 L144 incremental update (2026-12-15): added per-host marker-region color assertions for objectBoundingBox Pattern context-fill/context-stroke. The two marker regions are checked independently, so one host cannot satisfy the other host's assertion. This is an intermediate spatial oracle only; exact painted/transparent phase samples, execution, and independent renderer comparison remain required. L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): added explicit alpha-zero exterior controls around both marker instances for objectBoundingBox Pattern context-fill/context-stroke. The controls detect paint escaping the intended marker/host region but must not be mistaken for internal Pattern tile-gap assertions. Tests remain authored/unverified; exact spatial oracle, focused/full execution, and named renderer comparison are still acceptance gates. L144 stays OPEN.
