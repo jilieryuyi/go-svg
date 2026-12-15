@@ -5174,3 +5174,14 @@ Conformance qualification: this is the initial chroma-reduction path, not the co
 Status: implementation, tests, and docs committed directly to `main`; Go tests and WPT/browser comparison remain pending.
 
 Next L237: complete and validate Binary Search with Local MINDE, including deltaEOK, JND 0.02, clipped-candidate handling, termination/epsilon, and boundary cases.
+
+
+## SVG protocol increment — Binary Search with Local MINDE (L237, 2026-12-16)
+
+Completed the L236 OKLCH mapper with CSS Color 4's Local-MINDE algorithm: OKLab Euclidean ΔEOK, JND 0.02, epsilon 0.0001, per-candidate clipped-color comparison, constant-lightness/constant-hue chroma search, and black/white lightness endpoints. In-gamut colors bypass mapping; alpha is retained by the existing color conversion path.
+
+Added `color_css4_local_minde_boundary_test.go` for alpha/endpoints, in-gamut identity, and ΔEOK boundary behavior. The Display-P3 yellow reference test remains the end-to-end conformance vector.
+
+Status: implementation, tests, and docs committed directly to `main`; Go test execution and WPT/browser comparison remain pending. L238 will focus on executing/validating reference vectors and probing numerical thresholds.
+
+Next L238: validate against CSS Color 4 examples and WPT, including just-below/at/above JND and epsilon, near-neutral values, extreme valid channels, and alpha compositing.
