@@ -1557,3 +1557,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The nested Filter reads `BackgroundImage`, derives and reads `BackgroundAlpha`, and successfully produces both intermediate primitive results before a later `feFlood` output allocation fails.
 - After confirming rollback and cleanup, the test mutates both the caller backdrop color and alpha, removes the failing primitive, and retries the same nested feImage graph. The expected opaque green result proves the retry does not reuse the previous invocation's borrowed BackgroundImage or derived BackgroundAlpha snapshot.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Snapshot restore across a nested new scope (2026-12-15)
+
+- Added `background_snapshot_restore_nested_scope_test.go` to exercise the snapshot stack when a normal `enable-background:new` frame is pushed above a private snapshot.
+- An out-of-order snapshot restore must leave the nested frame active and preserve the owner, snapshot, and child surfaces plus their shared-budget reservations. After the child exits, retrying the same closure must release only the snapshot and reinstate the original owner.
+- This complements the existing nested-snapshot restore test and guards deferred cleanup across mixed frame types. Runtime Go validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
