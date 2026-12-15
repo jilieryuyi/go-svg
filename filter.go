@@ -459,8 +459,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"{continue}
-		if surfaces>=32{return ErrDocumentTooComplex}
-		var in1 *image.RGBA
+		primitiveErr := func() error {
+			var pendingRelease func()
+			defer func() { if pendingRelease != nil { pendingRelease() } }()
+			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
+				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
+				if allocErr == nil { pendingRelease = releaseSurface }
+				return surface, releaseSurface, allocErr
+			}
+			if surfaces>=32{return ErrDocumentTooComplex}
+			var in1 *image.RGBA
 		if filterPrimitiveUsesPrimaryInput(p) {
 			if strings.TrimSpace(p.attrs["in"]) == "" {
 				in1 = current
@@ -490,7 +498,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(blurInput, in1, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseLinearInput != nil { releaseLinearInput() }
 				return err
@@ -528,7 +536,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(matrixInput, in1, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil { if releaseInput != nil { releaseInput() }; return err }
 			applyColorMatrix(out, matrixInput, mode, values)
 			if releaseInput != nil {
@@ -547,7 +555,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(transferInput, in1, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil { if releaseInput != nil { releaseInput() }; return err }
 			applyComponentTransfer(out, transferInput, functions)
 			if releaseInput != nil {				releaseInput()
@@ -559,7 +567,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if strings.HasPrefix(href, "data:") {
 				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURI(href, budget)
 				if decodeErr != nil { return decodeErr }
-				out, release, err = budget.allocate(dst.Bounds())
+				out, release, err = allocatePrimitiveSurface()
 				if err != nil { releaseDecoded(); return err }
 				if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil {
 					release()
@@ -575,14 +583,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
-				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 				renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
 					return renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 				})
 				if renderErr != nil { return renderErr }
 			}
 		case "feTile":
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
@@ -602,7 +610,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(displacementInput, in1, true)
 				convertFilterSurfaceColorSpace(displacementMap, in2, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseMap != nil { releaseMap() }
 				if releaseInput != nil { releaseInput() }
@@ -634,7 +642,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
 			shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
 			alphaSurface, releaseAlpha, e := budget.allocate(dst.Bounds())
 			if e != nil { release(); return e }
@@ -691,7 +699,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
-			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
 			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
@@ -707,7 +715,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(convolveInput, in1, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseInput != nil { releaseInput() }
 				return err
@@ -757,7 +765,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(morphologyInput, in1, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseInput != nil { releaseInput() }
 				return err
@@ -790,7 +798,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				offsetInput,releaseInput,e=budget.allocate(dst.Bounds());if e!=nil{return e}
 				convertFilterSurfaceColorSpace(offsetInput,in1,true)
 			}
-			out,release,err=budget.allocate(dst.Bounds())
+			out,release,err=allocatePrimitiveSurface()
 			if err!=nil{if releaseInput!=nil{releaseInput()};return err}
 			offsetRGBAFloat(out,offsetInput,dx,dy)
 			if releaseInput!=nil{releaseInput();convertFilterSurfaceColorSpace(out,out,false)}
@@ -799,7 +807,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			col:=parseColor(raw);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
 			alpha,e:=parseFilterNumber(nodeProperty(p,"flood-opacity"),1);if e!=nil{return e}
 			alpha=math.Max(0,math.Min(1,alpha))
-			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
+			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
@@ -821,7 +829,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(blendA, in1, true)
 				convertFilterSurfaceColorSpace(blendB, in2, true)
 			}
-			out, release, err = budget.allocate(dst.Bounds())
+			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseA != nil { releaseA() }
 				if releaseB != nil { releaseB() }
@@ -851,7 +859,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(compositeA,in1,true)
 				convertFilterSurfaceColorSpace(compositeB,in2,true)
 			}
-			out,release,err=budget.allocate(dst.Bounds())
+			out,release,err=allocatePrimitiveSurface()
 			if err!=nil {if releaseA!=nil{releaseA()};if releaseB!=nil{releaseB()};return err}
 			compositeFilterSurfaces(out,compositeA,compositeB,op,ks)
 			if releaseA!=nil {
@@ -859,7 +867,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out,out,false)
 			}
 		case "feMerge":
-			out,release,err=budget.allocate(dst.Bounds());if err!=nil{return err}
+			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
 			mergeNodes:=0
 			for _,child:=range p.children {
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
@@ -872,10 +880,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
-		clipFilterSurface(out, primitiveRegion)
-		surfaces++;releases=append(releases,release);current=out
-		currentRegion = primitiveRegion
-		if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
+ 		clipFilterSurface(out, primitiveRegion)
+			surfaces++;releases=append(releases,release);pendingRelease=nil;current=out
+			currentRegion = primitiveRegion
+			if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
+			return nil
+		}()
+		if primitiveErr != nil { return primitiveErr }
 	}
 	// The viewport transform is constant for the whole filter surface. Build
 	// its inverse once rather than recomputing a matrix determinant per pixel.
