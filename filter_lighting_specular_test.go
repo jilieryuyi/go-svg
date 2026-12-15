@@ -412,3 +412,58 @@ func TestSVGFilterSpecularPointLightHasNoDistanceAttenuation(t *testing.T) {
 		t.Fatalf("point-light specular output changed with distance along the same ray: near=%v far=%v", near, far)
 	}
 }
+
+
+func TestSVGFilterSpecularLightingTransformsPointAndSpotCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	transform := matrix{a: 1.7, b: 0.4, c: -0.6, d: 1.3, e: 2.5, f: -1.25}
+	lightX, lightY := transform.point(2.5, 2.5)
+	targetX, targetY := transform.point(1.5, 2.0)
+	cases := []struct {
+		name string
+		light svgFilterLightSource
+		identityLight svgFilterLightSource
+	}{
+		{
+			name: "point",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 9}},
+			identityLight: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": lightX, "y": lightY, "z": 9}},
+		},
+		{
+			name: "spot",
+			light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": 2.5, "y": 2.5, "z": 9, "pointsAtX": 1.5, "pointsAtY": 2.0, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+			identityLight: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": lightX, "y": lightY, "z": 9, "pointsAtX": targetX, "pointsAtY": targetY, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(light svgFilterLightSource, transform matrix) *image.RGBA {
+				dst := image.NewRGBA(src.Bounds())
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+					kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#d0b080", light: light,
+				}
+				if err := renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB"); err != nil { t.Fatal(err) }
+				return dst
+			}
+			got, want := render(tc.light, transform), render(tc.identityLight, identity())
+			for y := 0; y < src.Bounds().Dy(); y++ {
+				for x := 0; x < src.Bounds().Dx(); x++ {
+					gi, wi := got.PixOffset(x,y), want.PixOffset(x,y)
+					for c := 0; c < 4; c++ {
+						if got.Pix[gi+c] != want.Pix[wi+c] {
+							t.Fatalf("pixel (%d,%d) channel %d = %d, want %d from equivalent device-space light", x,y,c,got.Pix[gi+c],want.Pix[wi+c])
+						}
+					}
+				}
+			}
+		})
+	}
+}
