@@ -1273,3 +1273,14 @@ Implemented the six remaining separable modes defined by Compositing and Blendin
 Added `filter_blend_separable_modes_test.go` with normative formula vectors, singularity/endpoint cases, and premultiplied-output invariants. Normative references: https://www.w3.org/TR/compositing-1/#blending and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
 
 Status: **Implemented — unverified**. The code and regression tests are committed; Go execution, SVG-level independent renderer comparisons, and linearRGB/sRGB parity checks remain outstanding. Non-separable modes (`hue`, `saturation`, `color`, `luminosity`) remain unsupported and are not included in this acceptance item.
+
+
+## L57 — Non-separable feBlend modes (2026-12-16)
+
+Implemented the four non-separable blend modes from Compositing and Blending Level 1: `hue`, `saturation`, `color`, and `luminosity`. Added shared RGB helpers for `Lum`, `Sat`, `ClipColor`, `SetLum`, and `SetSat`, operating on unpremultiplied normalized channels. Wired all four modes into regular feBlend compositing and the `no-composite` path, and expanded both primitive validation and execution-time mode validation.
+
+Added `filter_blend_nonseparable_modes_test.go` for normative formula vectors, component-preservation behavior, achromatic and endpoint inputs, premultiplied pixel-path behavior, and SVG-level mode acceptance.
+
+Status: **Implemented — unverified**. Go tests and independent SVG renderer comparisons have not run. Additional acceptance work remains for sRGB/linearRGB parity, broad alpha combinations, and external conformance fixtures.
+
+Normative reference: https://www.w3.org/TR/compositing-1/#blending.
