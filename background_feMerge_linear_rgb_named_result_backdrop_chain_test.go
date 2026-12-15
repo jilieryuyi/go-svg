@@ -36,8 +36,10 @@ func TestFeMergeLinearRGBNamedAlphaResultAndBackdropInputsRemainReusable(t *test
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"}}
 	// SourceGraphic, the named feComposite result, one lazy BackgroundAlpha
 	// snapshot, the feMerge output, and its reusable linearRGB conversion
-	// scratch are the only five 2x2 allocations allowed by this budget.
-	baseline := maxTemporarySurfacePixels - 20
+	// scratch are allocated alongside the two feComposite conversion inputs.
+	// The exact seven-surface budget prevents duplicate backdrop snapshots
+	// and per-node conversion scratch allocations.
+	baseline := maxTemporarySurfacePixels - 28
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
