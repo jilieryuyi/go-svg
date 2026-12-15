@@ -436,3 +436,13 @@ Next implementation/verification slice:
 - Current integration fixture uses DistantLight. PointLight/SpotLight end-to-end input combinations and non-uniform alpha fields remain open.
 - Status: **Implemented — unverified**; test execution and independent renderer comparison are still required.
 - Next: extend input equivalence to PointLight/SpotLight and non-uniform alpha geometry, then capture pinned librsvg reference evidence.
+
+
+### Full light-source/input/color-space cross-product — protocol inventory L65 (2026-12-15)
+
+- End-to-end Render tests now cover DiffuseLighting and SpecularLighting across DistantLight, PointLight, and SpotLight.
+- For each source, tests cross SourceGraphic, SourceAlpha, and named `feFlood` result inputs with sRGB and linearRGB.
+- Equivalent half-opacity alpha-height inputs must yield identical center-pixel RGBA and non-empty output.
+- This does not yet cover spatially varying alpha surfaces, arbitrary filter graph ordering, or independent renderer conformance.
+- Status: **Implemented — unverified**. Test execution and pinned librsvg comparison remain pending.
+- Next: add non-uniform alpha-height end-to-end fixtures and audit defaults, result-name resolution, and subregion clipping.
