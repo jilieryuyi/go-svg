@@ -3116,3 +3116,17 @@ The expected mapped yellow is the CSS Color 4 illustrative OKLCH result (approxi
 Execution status: integration tests have been committed but have not been run locally. A prior GitHub Actions run for the preceding commit is failed; per project direction, CI failures are not a development blocker, but its exact failure has not been diagnosed here. Do not infer that these new tests pass.
 
 Next L240: inspect the SVG renderer's color/alpha compositing model, add reference tests for group opacity, fill-opacity, stop-opacity, masks and filter inputs, and separate color conversion from final output mapping if any path currently maps at the wrong stage. Also review the full CSS Color 4 color function grammar and out-of-range handling to avoid claiming 100% support from parser coverage alone.
+
+
+### L240 — Opacity inheritance versus group compositing (2026-12-16)
+
+Added `opacity_inheritance_compositing_render_test.go` with public `Render` pixel-buffer regressions:
+- Group-level inherited `fill-opacity` is compared against the same value explicitly applied to each child paint.
+- Two overlapping half-opacity paints must accumulate to approximately 75% alpha at the overlap, while a single-painted region remains approximately 50%.
+- Group `opacity` is verified as a distinct post-composition operation: the same overlap remains approximately 50% alpha rather than accumulating each child independently.
+
+This locks down the SVG distinction between inherited paint opacity and non-inherited container opacity. Existing group-opacity tests already cover one-time compositing and nested group multiplication; this increment fills the complementary fill-opacity overlap/inheritance gap.
+
+Execution status: tests are committed but not run locally. No Go pass claim is made. The production renderer was not changed because the inspected group isolation and child opacity reset paths are consistent with the expected distinction; the new tests are intended to guard that behavior.
+
+Next L241: add stroke-opacity inheritance/override pixel vectors, then audit mask luminance alpha interaction, group opacity combined with filter/mask/clip, and color-interpolation-filters boundaries. Validate with local Go tests and independent SVG renderer comparisons when available.
