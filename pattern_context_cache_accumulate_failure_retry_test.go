@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -62,7 +63,7 @@ func TestPatternCacheRefreshesAccumulatedBackdropAfterFailedBuildRetry(t *testin
 		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 {
 		t.Fatal("failed stale-generation build left the old Pattern fast path reachable")
 	}
-	if !equalBytes(oldTile.Pix, oldPixels) {
+	if !bytes.Equal(oldTile.Pix, oldPixels) {
 		t.Fatal("generation invalidation mutated the previously published immutable tile")
 	}
 
@@ -90,14 +91,3 @@ func TestPatternCacheRefreshesAccumulatedBackdropAfterFailedBuildRetry(t *testin
 	}
 }
 
-func equalBytes(a, b []byte) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
