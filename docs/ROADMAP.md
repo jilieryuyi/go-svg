@@ -4858,3 +4858,13 @@ Reviewed existing tests before extending coverage: the linearRGB color-matrix ch
 Status: authored and committed; not executed; independent renderer comparison pending. Existing tests and this new case together improve cross-primitive coverage but do not establish complete Filter Effects conformance.
 
 Next L196: audit feConvolveMatrix against the normative kernel algorithm, preserveAlpha, targetX/targetY, divisor/bias defaults, edge modes, and kernelUnitLength. Add missing public-Render expected-pixel cases only after reconciling existing tests. Continue directly on main; unrelated GitHub CI failures remain deferred.
+
+
+
+### L196 — feConvolveMatrix 2D edge-mode public-Render matrix (2026-12-16)
+
+Reviewed the existing convolve suite: defaults, order/kernel grammar, target bounds, divisor/bias, preserveAlpha, non-square kernels, all three edge modes, fractional kernelUnitLength, named-result chains, and primitive subregions already have focused tests. Direct-function tests also cover two-axis wrap with non-zero image bounds. Added `filter_convolve_2d_edge_modes_public_render_test.go` to close the end-to-end gap: a 2×2 four-color image and a 2D kernel sample across both boundaries, with fixed expected pixels for duplicate, wrap, and none.
+
+Status: authored and committed; not executed; independent renderer comparison pending. This adds public-pipeline coverage but does not establish complete feConvolveMatrix conformance.
+
+Next L197: audit feMorphology operator/default/radius semantics, fractional and zero radii, channel/alpha processing, edge behavior, and primitive-subregion clipping; add missing public-Render expected-pixel cases only where the current suite lacks normative evidence. Continue directly on main and defer unrelated GitHub CI failures.
