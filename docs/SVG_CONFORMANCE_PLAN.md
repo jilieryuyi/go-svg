@@ -2732,3 +2732,22 @@ Implementation limitation: this renderer currently converts to 8-bit sRGB and cl
 Status: parser/conversion code, parser tests, filter public-render tests, and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparisons have not been executed in this environment.
 
 Next L219: expand `color()` to the remaining CSS Color 4 predefined spaces (`display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and `xyz`), including the correct transfer functions and D50/D65 conversions. Then audit `none` semantics, system colors, and gamut mapping limitations without overstating conformance.
+
+
+### L219 — CSS Color 4 additional predefined color spaces (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4 §ом](https://www.w3.org/TR/css-color-4/#predefined). Expanded the shared `color()` parser with the remaining planned predefined spaces: `display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and the `xyz` alias (D65).
+
+Implementation:
+- Added the linear Display-P3 path without applying the encoded sRGB transfer function.
+- Added the ProPhoto RGB/ROMM RGB transfer function, including its linear toe and signed extension, and converted linear ProPhoto values through XYZ D50.
+- Added XYZ D50 → D65 Bradford adaptation and XYZ D65 → encoded sRGB conversion. `xyz` is treated as the D65 alias.
+- Kept conversion centralized in `parseColor`; alpha parsing and final sRGB gamut clipping use the existing shared path.
+
+Regression coverage in `color_css4_additional_spaces_test.go` includes ProPhoto mixed-channel output, linear Display-P3 neutral gray, D50/D65 white-point vectors, the XYZ alias, alpha, transfer-function toe/sign behavior, clipping, malformed values, and unsupported spaces.
+
+Scope limitations: the renderer still reduces parsed colors to 8-bit sRGB and clips out-of-gamut channels. This does not implement CSS Color 4's complete gamut-mapping behavior, preserve wide-gamut precision, or retain missing-component metadata. System colors and full CSS cascade-dependent color resolution remain separate gaps.
+
+Status: production code and tests committed directly to `main`; Go tests, vet, and independent browser/reference-renderer comparison have not been executed in this environment.
+
+Next L220: audit the CSS Color 4 `none` component semantics and system-color handling separately from concrete-color conversion. Add tests that distinguish powerless hue from missing rectangular components, and do not silently claim interpolation/missing-component behavior while the renderer stores only concrete 8-bit colors.
