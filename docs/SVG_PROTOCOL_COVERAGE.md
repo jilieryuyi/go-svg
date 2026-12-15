@@ -1741,3 +1741,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — feBlend and feMerge input-region unions (2026-12-16)
 
 `filter_blend_merge_named_input_region_render_test.go` adds separate SVG render regressions for `feBlend` with two disjoint named inputs and `feMerge` with two named `feMergeNode` inputs. Both assert pixels at each input region and transparency in the gap, covering union-based default primitive subregions. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — default CURRENT input regions (2026-12-16)
+
+`filter_default_current_input_region_render_test.go` adds SVG regressions for an omitted `feMergeNode in` alongside an explicit named input, and an `feBlend` with omitted primary `in` plus explicit named `in2`. The fixtures distinguish the current result from the named result using disjoint red/blue flood regions, asserting both output regions and a transparent gap. Tests are authored but not executed; no global SVG coverage percentage is inferred.
