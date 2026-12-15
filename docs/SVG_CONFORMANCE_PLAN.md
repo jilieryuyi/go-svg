@@ -1250,3 +1250,14 @@ L144 incremental update (2026-12-15): added `pattern_marker_context_nested_viewp
 
 
 L144 incremental update (2026-12-15): extended `pattern_marker_context_nested_viewport_percentage_origin_test.go` with negative and fractional nested-viewBox percentage coordinates: `x="-10%"` versus `x="-1.2"`, `y="12.5%"` versus `y="1.5"`, and their combination. Both context-paint channels remain covered. These cases extend percentage parsing/equivalence coverage but do not establish an absolute device-pixel oracle or independent renderer agreement. Regression-authored — unverified; L144 remains OPEN.
+
+
+## L55 — feBlend no-composite with unequal alpha and filter color spaces (2026-12-16)
+
+Added `filter_blend_no_composite_unequal_alpha_colorspace_test.go`. The SVG-level regression renders a multiply blend with a quarter-alpha source and three-quarter-alpha backdrop in both `sRGB` and `linearRGB` filter interpolation spaces.
+
+The assertions cover source-only, overlapping, and backdrop-only pixels. In both spaces, no-composite output alpha must remain the source alpha, backdrop-only pixels must not become output, and ordinary premultiplied RGB channels must remain bounded by alpha. The overlap result must differ between sRGB and linearRGB, proving that the selected filter interpolation space reaches the no-composite mixing operation rather than being ignored.
+
+Normative basis: Filter Effects §9.5 defines the `no-composite` behavior for feBlend; Filter Effects §6.1 defines `color-interpolation-filters` and its linearRGB initial value. References: https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/filter-effects-1/#ColorInterpolationFiltersProperty.
+
+Status: **Implemented — unverified**. The regression is committed to `main`; no Go execution or independent-renderer comparison is claimed. Next: add transparent/opaque unequal-alpha boundaries in both interpolation spaces, then compare the same fixtures with a named browser renderer. Do not mark the feBlend row accepted until execution and reference comparison are recorded.
