@@ -1364,3 +1364,14 @@ Added a real one-pixel PNG regression encoded entirely as `%xx`, including pixel
 Normative reference: [RFC 2397, Sections 2–3](https://www.rfc-editor.org/rfc/rfc2397/), which defines both `data:[<mediatype>][;base64],<data>` and percent-encoded octets when `;base64` is absent.
 
 Status: **Implemented — unverified**. Changes are committed to `main`; Go tests, vet, and independent renderer comparison have not been run. Next: audit `feImage` fragment-resource semantics and remaining data-URI grammar edge cases, then continue `feMergeNode` and `feComponentTransfer` content-model/attribute coverage.
+
+
+## L86 — feImage same-document URI fragment decoding (2026-12-16)
+
+SVG URL references are URI references: fragment identifiers may contain percent-encoded octets. The previous `feImage` path compared the raw fragment spelling directly with XML `id` values, rejecting references such as `href="#caf%C3%A9"` when the target ID is `café`. It also recognized the `data:` scheme with a case-sensitive prefix check, although URI scheme names are case-insensitive.
+
+Added a shared same-document fragment decoder using URL path-unescape semantics (preserving literal `+`) and routed feImage preflight, rendering, and reference-cycle traversal through it. Invalid percent escapes are rejected. Added a shared case-insensitive data-scheme predicate and used it for both feImage validation and execution. Regression tests cover UTF-8 percent decoding, literal plus preservation, malformed/non-fragment references, cycle detection through an encoded ID, and mixed-case `data:` schemes.
+
+Normative references: [SVG 2 URL reference processing](https://www.w3.org/TR/SVG2/linking.html) describes same-document URL references and fragment processing; [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) defines URI scheme syntax and case-insensitive scheme comparison.
+
+Status: **Implemented — unverified**. Code and tests are committed to `main`; focused/full Go tests, vet, and independent renderer comparisons remain outstanding. External-document loading and advanced SVG fragment selector forms remain outside the current renderer profile. Next: verify the decoded-fragment behavior with end-to-end feImage rendering and audit `feMergeNode`/`feComponentTransfer` content and attribute semantics.
