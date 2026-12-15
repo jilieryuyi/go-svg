@@ -905,3 +905,17 @@ Next:
 - Add fractional target transforms and non-axis-aligned input bounds.
 - Compare transformed clipping and height-field edge samples with a browser reference.
 
+## L92 — inherited lighting input bounds under fractional and scaled transforms (2026-12-15)
+
+Added `filter_lighting_fractional_transform_inherited_input_region_render_test.go`:
+- Exercises diffuse and specular lighting with a named objectBoundingBox height-map.
+- Omits the lighting primitive's explicit region so its output inherits the named input bounds.
+- Covers fractional translation and non-uniform scaling of the filtered target.
+- Checks the expected device-space output rectangle and transparent pixels outside it.
+
+Status: **Implemented — unverified**. Focused Go execution and independent browser comparison remain pending.
+
+Next:
+- Add sheared inherited input bounds and compare conservative device-space clipping.
+- Verify height-field sampling at fractional transformed edges.
+
