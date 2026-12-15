@@ -179,3 +179,6 @@ Lighting coverage update (2026-12-15): added all-nine-position edge/corner tests
 
 
 Lighting coverage update (2026-12-15): added a transformed Sobel boundary matrix over all nine source positions on a non-zero-origin alpha plane. The matrix combines quarter-turn rotation, horizontal/vertical reflection, rotated reflection, and shear with fractional isotropic and anisotropic kernelUnitLength values. The assertions compare each sampled normal with the analytic planar-height normal. This is source-level regression coverage only; local Go execution and independent renderer comparison remain outstanding.
+
+
+Lighting transform coverage update (2026-12-15): expanded the transformed Sobel boundary matrix with non-cardinal 30°/45° rotations and rotated anisotropic-scale/reflection combinations. These cases complement quarter-turn transforms and shears, ensuring the test inventory includes arbitrary-angle orientation rather than only axis-swapping rotations. Tests remain source-level until executed; renderer comparison is still required.
