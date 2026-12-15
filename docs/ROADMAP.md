@@ -3669,3 +3669,8 @@ Added an SVG pixel test distinguishing arithmetic interpolation in sRGB (mid-gra
 ### L62 — filter color-space arithmetic edge preservation (2026-12-16)
 
 Added transfer-function tests for nonzero RGB at zero alpha and for arithmetic `feComposite` RGB values above alpha. The checks cover sRGB/linearRGB conversion in both directions, unchanged alpha, and in-place conversion. This protects filter chains where arithmetic results are not constrained by the premultiplied RGB≤alpha invariant. Status: committed; execution and renderer comparison pending.
+
+
+### L63 — arithmetic transparent RGB through linearRGB feColorMatrix
+
+Added an SVG named-result chain from zero-alpha arithmetic `feComposite`, through an identity `feColorMatrix` in linearRGB, into a downstream arithmetic composite. The regression checks visible downstream output, retained red contribution, and primitive-region clipping. Status: committed; test execution remains pending.
