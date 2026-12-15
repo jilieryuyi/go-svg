@@ -3182,3 +3182,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Compares each case with its normative omitted-`in` fallback: SourceGraphic for the first primitive, previous primitive result for subsequent primitives.
 - Status: **Implemented — unverified**; test committed but not run.
 - Next: audit all six built-in filter inputs, filter-local result scope, and nested-filter isolation.
+
+
+### SVG protocol coverage — L72: Lighting built-in input alpha matrix (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting equivalence tests for SourceGraphic/SourceAlpha, BackgroundImage/BackgroundAlpha, FillPaint/SourceGraphic, and StrokePaint/SourceGraphic.
+- Corrected unresolved and forward named-result handling: Filter Effects treats them as unspecified input; runtime now falls back to the current default input, including SourceGraphic for the first primitive.
+- Updated the existing feTile unknown-input test to reflect the same normative fallback.
+- Status: **Implemented — unverified**; tests have not been run.
+- Next: Lighting-specific backdrop scope, paint-server alpha, and transform/clip integration.
