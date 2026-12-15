@@ -1837,9 +1837,17 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 
 	table := newTurbulenceNoiseTable(cfg.seed)
 
+	// Stitch mode first adjusts each base frequency to an integer number of
+	// cycles across the primitive tile. Higher octaves then double that
+	// adjusted frequency, preserving exact tile periodicity.
+	frequencyX, frequencyY := cfg.frequencyX, cfg.frequencyY
+	if cfg.stitch {
+		frequencyX = stitchedTurbulenceFrequency(frequencyX, tile.Dx())
+		frequencyY = stitchedTurbulenceFrequency(frequencyY, tile.Dy())
+	}
+
 	// Frequencies, lattice periods, and octave amplitudes are constant for
-	// every pixel. Calculate them once instead of repeating math.Round and
-	// frequency scaling in the innermost rendering loop.
+	// every pixel. Calculate them once instead of repeating math in the loop.
 	type octaveConfig struct {
 		frequencyX float64
 		frequencyY float64
@@ -1848,7 +1856,6 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		amplitude  float64
 	}
 	var octaveConfigs [8]octaveConfig
-	frequencyX, frequencyY := cfg.frequencyX, cfg.frequencyY
 	amplitude, totalAmplitude := 1.0, 0.0
 	for octave := 0; octave < cfg.octaves; octave++ {
 		periodX, periodY := 0, 0
