@@ -882,3 +882,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 - Snapshot lifecycle regression: added coverage proving an accumulate container's private Background snapshot owns an independent surface and Pattern cache identity, does not mutate its ancestor backdrop, invalidates/releases only snapshot-owned Pattern tiles on restore, and leaves the ancestor tile reusable with correct temporary-pixel accounting.
+
+
+### Nested Background snapshot restore ordering (2026-12-15)
+
+- Added `background_nested_snapshot_out_of_order_restore_test.go` to cover an outer snapshot restore attempted while a nested snapshot is still active.
+- The regression requires strict LIFO behavior: the premature parent restore must be deferred without changing the active child, releasing either surface, or changing temporary-pixel accounting; after child restoration, retrying the parent restore must release all owned resources.
+- Acceptance evidence is recorded in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. The test is source-level only until executed with Go 1.23.0+; independent SVG 1.1 renderer parity also remains outstanding. Phase C remains OPEN.
