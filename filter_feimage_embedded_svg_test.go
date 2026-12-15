@@ -204,3 +204,77 @@ func TestDrawFilterRasterRejectsInvalidPreserveAspectRatio(t *testing.T) {
 	}
 }
 
+func TestDrawFilterRasterOffsetsAndClipsPrimitiveSubregion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 6; x++ {
+			dst.Set(x, y, color.NRGBA{G: 180, A: 255})
+		}
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.NRGBA{R: 255, A: 255})
+	src.Set(1, 0, color.NRGBA{B: 255, A: 255})
+
+	// The requested subregion extends past the right and bottom of dst.
+	// Rendering must be clipped to dst and must not clear pixels outside it.
+	region := image.Rect(2, 1, 8, 7)
+	if err := drawFilterRaster(dst, src, region, "none"); err != nil {
+		t.Fatalf("drawFilterRaster() error = %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want) }
+	}
+	assert(0, 0, color.NRGBA{G: 180, A: 255})
+	assert(1, 2, color.NRGBA{G: 180, A: 255})
+	assert(2, 1, color.NRGBA{R: 255, A: 255})
+	assert(4, 1, color.NRGBA{B: 255, A: 255})
+	assert(5, 4, color.NRGBA{B: 255, A: 255})
+}
+
+func TestDrawFilterRasterClearsOnlyOffsetPrimitiveSubregion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 7, 6))
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 7; x++ {
+			dst.Set(x, y, color.NRGBA{R: 220, G: 30, A: 255})
+		}
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.NRGBA{B: 255, A: 255})
+	src.Set(1, 0, color.NRGBA{B: 255, A: 255})
+	region := image.Rect(3, 2, 5, 4)
+	if err := drawFilterRaster(dst, src, region, "xMidYMid meet"); err != nil {
+		t.Fatalf("drawFilterRaster() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+	if inside.B != 255 || inside.A != 255 {
+		t.Fatalf("inside pixel = %#v, want opaque blue", inside)
+	}
+	for _, point := range []image.Point{{0, 0}, {2, 2}, {5, 2}, {3, 4}, {6, 5}} {
+		got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+		if got != (color.NRGBA{R: 220, G: 30, A: 255}) {
+			t.Fatalf("outside pixel %v = %#v, want original destination color", point, got)
+		}
+	}
+}
+
+func TestDrawFilterRasterEmptyAndZeroAreaRegionsAreNoOps(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.Set(0, 0, color.NRGBA{B: 255, A: 255})
+	for _, region := range []image.Rectangle{
+		image.Rect(2, 2, 2, 4),
+		image.Rect(8, 8, 10, 10),
+	} {
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+		dst.Set(1, 1, color.NRGBA{R: 200, A: 255})
+		if err := drawFilterRaster(dst, src, region, "xMidYMid meet"); err != nil {
+			t.Fatalf("drawFilterRaster(%v) error = %v", region, err)
+		}
+		got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+		if got != (color.NRGBA{R: 200, A: 255}) {
+			t.Fatalf("destination changed for empty region %v: %#v", region, got)
+		}
+	}
+}
+
