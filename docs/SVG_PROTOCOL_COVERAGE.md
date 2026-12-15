@@ -197,3 +197,6 @@ Lighting input-subregion inheritance update (2026-12-15): added render-level Dif
 
 
 Lighting partial-default inheritance update (2026-12-15): added DiffuseLighting and SpecularLighting render matrices where only selected primitive-region components are explicit (x, y, width, height, and paired x/width or y/height). Omitted components inherit the corresponding bounds from a named objectBoundingBox input after target translation. These cases specifically exercise inverse mapping of the device-space input subregion rather than the all-components-omitted fast path. Execution and independent renderer comparison remain pending.
+
+
+Lighting independent-reference corpus update (2026-12-15): added standalone DiffuseLighting and SpecularLighting SVG fixtures plus a librsvg comparison harness using the repository's pngdiff tool. The fixtures cover objectBoundingBox diffuse lighting with a fractional primitive subregion, and transformed-target specular lighting with viewport-percentage userSpaceOnUse bounds. The harness records renderer/toolchain versions and retains reference/candidate PNGs plus JSON channel/alpha reports. It is comparison infrastructure only; no renderer run or conformance result is claimed yet.
