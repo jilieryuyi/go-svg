@@ -364,3 +364,10 @@ The next development action is validation-environment setup and evidence collect
 
 
 - Added `background_alpha_tile_input_region_test.go` alongside `background_image_tile_input_region_test.go`. Both built-in backdrop inputs now have focused `feTile` regressions proving that their source tile uses the full filter region even when the preceding primitive has a narrower subregion. These are source-level fixtures only; runtime and independent SVG 1.1 renderer checks remain pending.
+
+
+### feTile input-region selection matrix (2026-12-15)
+
+- Centralized `feTile` source-region selection in `filterTileInputRegion` and added a table-driven unit matrix in `filter_tile_input_region_test.go`.
+- The matrix explicitly distinguishes built-in filter inputs (full filter region), named results (their recorded primitive subregion), and omitted input (current result region). Existing BackgroundImage/BackgroundAlpha integration fixtures cover the backdrop pixel behavior.
+- Source-level review only; focused tests, full suite, vet, race checks, and independent SVG 1.1 renderer comparisons remain pending. Phase C remains OPEN.
