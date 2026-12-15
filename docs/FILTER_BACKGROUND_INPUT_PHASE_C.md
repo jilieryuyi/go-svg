@@ -1780,3 +1780,11 @@ Implementation sequence:
 6. Record exact focused test commands and independent-renderer parity status. Source additions alone do not close C3.
 
 Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...`, `go vet ./...`, and comparison against an independent SVG 1.1 renderer. GitHub Actions runner-allocation failures remain waived for feature progress only; they are not test-pass evidence.
+
+
+### Nested feImage + feMerge primitive-subregion regression authored (2026-12-16)
+
+- Added `background_nested_feimage_femerge_primitive_subregion_test.go`.
+- The SVG fixture evaluates a referenced nested target whose Filter consumes `BackgroundAlpha`, then merges that named `feImage` result with the outer `BackgroundImage`.
+- The outer `feMerge` declares a user-space subregion smaller than the filter region. Pixel assertions require the nested merge contribution to appear only inside that subregion; all excluded pixels must retain the preceding half-alpha red sibling backdrop.
+- This is authored source-level regression coverage only. The test has not been executed, so compile status, exact pixel expectations, focused/full Go results, and independent-renderer parity remain unverified. Phase C remains OPEN.
