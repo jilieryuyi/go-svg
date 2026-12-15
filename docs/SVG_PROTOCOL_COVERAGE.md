@@ -2212,3 +2212,12 @@ No runtime pass is claimed: Go tests and independent renderer parity remain pend
 Added `mask_region_user_space_noncommuting_transform_equivalence_test.go`, comparing nested ancestor `translate + rotate` and target `skewX` against the equivalent composed affine matrix through public `Render`.
 
 Optimized `engine.go` to limit mask-region coverage and final masked compositing loops to the clipped transformed-region rectangle. This avoids full-destination pixel scans for those two stages; intermediate surfaces remain destination-sized. Runtime test execution, external renderer parity, and measured benchmark results are still pending.
+
+
+
+
+### Bounded userSpaceOnUse mask intermediate surfaces (L254, 2026-12-16)
+
+The Mask target and mask intermediates now allocate only the clipped transformed region rectangle, preserving its non-zero device-space origin. Added `mask_region_user_space_bounded_surface_render_test.go` for non-zero-origin inside/outside pixel checks and `mask_region_user_space_benchmark_test.go` for a 512×512 canvas with a 16×16 mask and allocation reporting.
+
+The benchmark and tests are committed but not run. No measured performance claim or independent renderer parity result is available yet.
