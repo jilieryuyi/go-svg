@@ -173,6 +173,16 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		if activeBackgroundFrame(budget) != key.background ||
 			nearestBackgroundNewFrame(budget) != expectedScope ||
 			(key.background != nil && key.background.generation != key.backgroundGeneration) {
+			// A successful nested render can still publish a newer accumulate
+			// generation before returning. The tile being built is discarded
+			// below, but entries and fast paths from the generation observed at
+			// build start must also be reclaimed immediately. Do not invalidate
+			// when a different frame merely became active: the ancestor cache
+			// remains live until its own scope exits.
+			if activeBackgroundFrame(budget) == key.background &&
+				key.background != nil && key.background.generation != key.backgroundGeneration {
+				c.invalidateBackgroundGeneration(key.background, key.background.generation)
+			}
 			return nil, false
 		}
 	}
