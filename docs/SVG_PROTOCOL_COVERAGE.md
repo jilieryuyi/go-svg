@@ -1917,3 +1917,10 @@ The decoder currently accepts embedded PNG/JPEG/GIF data URIs only and rejects e
 Embedded SVG rendering is deferred until a shared render-scoped resource context can enforce cumulative input, pixel, surface, nesting-depth, and recursion/cycle limits. The future implementation must isolate the referenced document's ID namespace and apply SVG 2 image rules: the referenced root's own `preserveAspectRatio` is ignored/treated as `none`, while the referencing image controls fitting and clipping.
 
 Tests are committed but not executed.
+
+
+## SVG protocol increment — intrinsic aspect ratio groundwork (2026-12-16)
+
+Implemented a standalone SVG 2 intrinsic aspect-ratio calculator for embedded SVG root metadata. Absolute width/height take precedence; otherwise a valid viewBox supplies the ratio. Percentage/auto/missing dimensions are excluded from intrinsic-dimension calculation, and malformed or zero/negative extents yield no ratio.
+
+This helper is not yet connected to embedded SVG rendering. image/svg+xml remains explicitly unsupported until the shared secure subresource pipeline is implemented. Regression tests are committed but not executed.
