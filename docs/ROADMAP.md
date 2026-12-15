@@ -4612,3 +4612,12 @@ Audited the renderer's supported filter dispatch against `filterPrimitiveInputRe
 This is an audit/regression increment; source inspection found the existing resolver already classifies these primitives as single-input, so no production change was justified. Tests are committed but not executed; independent renderer comparison remains outstanding.
 
 Next L166: extend the same region-model matrix to input-independent primitives (`feFlood`, `feImage`, `feTurbulence`, `feTile`) and dual-input primitives (`feBlend`, `feComposite`, `feDisplacementMap`), including omitted/explicit input combinations. Then select the next normative Filter Effects gap based on any mismatch found.
+
+
+### L166 progress — input-independent and dual-input region family matrix
+
+Added `filter_primitive_region_family_matrix_test.go`. Input-independent `feFlood`, `feImage`, `feTurbulence`, and `feTile` are asserted to use the complete filter region even when `in` and `in2` attributes are present. The dual-input families `feBlend`, `feComposite`, and `feDisplacementMap` are each checked for both explicit inputs, either omitted input independently, and both omitted (CURRENT/CURRENT). Expected rectangles are constructed from the input subregions and remain within the filter region.
+
+Source inspection confirms the resolver's primitive-family split matches these expectations; this increment adds regression protection without changing production code. Test execution and independent renderer comparison remain pending.
+
+Next L167: inspect `feMerge` region aggregation against its actual child-node input list, including empty merge-node references, omitted node inputs, unresolved/forward references, and descriptive/animation children that are ignored by static rendering. Add a compact matrix of region tests before choosing the next protocol gap.
