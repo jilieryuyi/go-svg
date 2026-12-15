@@ -691,3 +691,11 @@ The next development action is validation-environment setup and evidence collect
 - The first primitive consumes both unavailable background inputs, materializing the shared transparent-black fallback; a later primitive then fails on an unresolved named input.
 - The test pins enough capacity for the repaired retry, verifies the failed invocation leaves destination pixels unchanged and restores the exact temporary-pixel baseline and Filter recursion stack, then repairs only the later input and retries using the same budget.
 - This complements the successful repeated-lookup budget test by covering error-path release of the invocation-local fallback. Source-level evidence only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### feMerge unavailable-backdrop fallback cleanup after a later primitive failure (2026-12-15)
+
+- Added `background_feMerge_unavailable_fallback_late_failure_retry_test.go` with `TestUnavailableBackdropFeMergeFallbackReleasedAfterLateFailure`.
+- The first primitive is an `feMerge` whose nodes read `BackgroundImage` and `BackgroundAlpha` while no available `enable-background="new"` scope exists. A later `feBlend` fails on an unresolved named input.
+- The regression verifies transactional destination behavior, restoration of the exact temporary-pixel baseline and Filter recursion stack, and a successful retry after repairing only the later input.
+- This specifically exercises unavailable fallback acquisition and release through the `feMerge` input path, complementing the existing composite/blend fallback failure regression. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
