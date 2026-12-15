@@ -2911,8 +2911,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					}
 					instance = &clone
 			}
+			// SVG 2 defines the referenced use subtree's context element as
+			// the use element itself. Capture its computed fill and stroke so
+			// context-fill/context-stroke inside the instance resolve against
+			// this use instance (and so nested use elements can establish a new
+			// context from their own computed paint).
+			useContext := s
+			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
+			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
-				return renderNode(dst, instance, s, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
+				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
 			})
 			if err != nil { return err }
 		}
