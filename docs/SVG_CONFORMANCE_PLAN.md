@@ -239,3 +239,11 @@ Added `filter_blend_partial_input_overlap_render_test.go`. Two named feFlood inp
 Normative basis: Filter Effects §9.4 defines the default primitive subregion as the union of referenced input subregions; §9.5 defines `in` as source and `in2` as backdrop, with normal mode combined with Source Over. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
 
 Status: **Implemented — unverified**. Test execution and independent renderer comparison remain pending. Next: add translucent partial-overlap cases to validate premultiplied alpha at the shared boundary.
+
+L48 — feBlend translucent partial-overlap alpha (2026-12-15)
+
+Added `filter_blend_translucent_partial_overlap_render_test.go`. Two half-opacity flood inputs partially overlap. The test checks premultiplied RGBA samples in the source-only area, shared area, and backdrop-only area. In the overlap, half-alpha red source over half-alpha blue backdrop should yield premultiplied red 0.5, blue 0.25, and alpha 0.75 (approximately RGBA 128,0,64,191).
+
+Normative basis: Filter Effects §9.1 requires premultiplied RGBA filter samples; §9.5 defines normal mode as Source Over when `no-composite` is absent. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveOverview and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: test fully disjoint translucent inputs and verify each input's alpha is preserved outside the overlap.
