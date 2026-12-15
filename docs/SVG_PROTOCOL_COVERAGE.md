@@ -2140,3 +2140,12 @@ Scope limitation: this verifies the current inline-style-over-presentation-attri
 Added `mask_region_negative_oversized_bounds_render_test.go`. Public-render assertions cover negative/oversized objectBoundingBox region values and a userSpaceOnUse region whose negative origin and finite width partially clip a target.
 
 Scope limitation: these are focused boundary vectors only; percentage precision, transforms, omitted-dimension defaults, and full coordinate-system combinations remain open. Test execution and independent renderer parity are pending.
+
+
+
+
+### userSpaceOnUse percentage mask region on non-square viewport (L246, 2026-12-16)
+
+Added `mask_region_user_space_percentage_viewport_test.go`. A 40×20 viewport verifies that userSpaceOnUse x/width percentages use viewport width and y/height percentages use viewport height; pixel samples assert clipping on each side of the region.
+
+Scope limitation: one axis-basis regression only. Transformed targets, fractional rounding, defaults, and independent renderer comparison remain outstanding. Test execution is pending.
