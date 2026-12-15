@@ -1817,3 +1817,8 @@ Added public Render pixel oracles for table interpolation, discrete-bin selectio
 - Added Render regressions for accepted inert `animateTransform`, rejection of an unrelated animation child, and explicit empty `href` overriding a valid `xlink:href`.
 - Normative references: https://www.w3.org/TR/SVG11/filters.html#feImage and https://www.w3.org/TR/filter-effects-1/#feImageElement.
 - Status: source/tests/docs committed; Go execution, vet, and independent-renderer comparison remain outstanding. External resource loading is intentionally unsupported.
+
+
+## feImage same-document fragment style inheritance (L97, 2026-12-16)
+
+A same-document SVG fragment referenced by `feImage` is rendered using use-element behavior (Filter Effects Level 1 §9.15). The referenced subtree must inherit presentation properties from the referencing feImage host, not from its original DOM parent. Updated the fragment rendering call to use `styleFor(feImage, parent)` as the inherited parent style. Added public Render tests proving that an unstyled referenced rectangle inherits the feImage's fill and that `visibility="hidden"` on feImage suppresses the referenced output. Explicit target declarations continue through the normal style cascade. Normative references: https://www.w3.org/TR/filter-effects-1/#feImageElement and https://www.w3.org/TR/SVG11/struct.html#UseElement. Tests have been authored but not executed; full CSS cascade and shadow-tree behavior remain outside this increment.
