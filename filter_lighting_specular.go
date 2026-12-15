@@ -74,7 +74,7 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 				direction, _, ok = svgFilterPointLightDirection(point, surface)
 				if !ok { continue }
 				if parameters.light.kind == "feSpotLight" {
-					spotFactor, err = svgFilterSpotLightFactor(point, spotTarget, surface, spotExponent, limitingCone)
+					spotFactor, err = svgFilterSpotLightPixelFactor(src, x, y, parameters.surfaceScale, point, spotTarget, spotExponent, limitingCone)
 					if err != nil { return err }
 				}
 			}
