@@ -2544,3 +2544,11 @@ Added `filter_turbulence_named_result_reference_render_test.go`. A public-Render
 Status: committed, not executed. These are regression assertions for the current implementation's reference/subregion model, not a claim of full named-result conformance. Browser/reference-renderer comparison pending.
 
 Next L209: add normative multi-input subregion union cases (including mixed empty/non-empty inputs), and audit result-name whitespace/keyword handling and display:none result propagation.
+
+### L209 — multi-input primitive subregion union and empty-input interaction (2026-12-16)
+
+Added `filter_multi_input_subregion_union_render_test.go` with two public-`Render` pixel fixtures for `feMerge`. The first combines two disjoint non-empty inputs (a named `feFlood` result and `SourceGraphic`) and checks that both painted islands survive while the gap and all pixels outside their union remain transparent. The second combines an explicitly empty named result with non-empty `SourceGraphic`, checking that the empty input neither erases nor widens the non-empty output region.
+
+Status: test fixtures authored and committed; local Go execution and independent-renderer comparison pending. These tests extend the L208 single-empty-input case to multi-input region union; they do not close the broader Filter Effects named-result/subregion audit.
+
+Next L210: audit `feMerge` input ordering and repeated inputs, including empty inputs interleaved with multiple non-empty results; then review result-name token handling (whitespace, reserved source keywords, duplicate names) and `display:none` propagation against the normative Filter Effects input/result model.
