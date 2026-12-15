@@ -2907,3 +2907,6 @@ L39/L40 filter-contract update (2026-12-15): feBlend's five SVG 1.1 mode formula
 
 
 L40 progress (2026-12-15): added feBlend contract regressions for first/subsequent omitted-input defaults, required in2 validation, and default primitive subregion union/clipping (including omitted-in current-result inclusion). Added in `filter_blend_contract_test.go`. Tests remain unexecuted; color-interpolation, rendered disjoint-region behavior, and independent renderer comparisons are still required. Phase 2 remains open.
+
+
+L41 feComposite default-region integration (2026-12-15): added `filter_composite_default_input_region_render_test.go`. The end-to-end fixture gives the two named inputs disjoint primitive subregions and verifies that the default feComposite output region is their clipped union: both input islands remain visible and pixels outside the union remain transparent. This complements the existing helper-level union/clipping tests and the default operator/input/coefficient regressions. The new test is authored but not executed; next audit feComposite's operator-specific input requirements, arithmetic component behavior, color-interpolation, and invalid operator handling, then compare representative fixtures with an independent renderer. Do not mark feComposite accepted from source-level tests alone.
