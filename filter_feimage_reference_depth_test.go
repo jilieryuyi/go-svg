@@ -67,3 +67,38 @@ func TestMixedFeImageUseReferenceChainRejectsDepthBeyondLimit(t *testing.T) {
 		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex after mixed reference chain exceeds depth %d", err, maxSVGReferenceDepth)
 	}
 }
+
+
+// A chain containing exactly the configured number of active references is
+// valid. Exercise the preflight walker directly to isolate its boundary from
+// subsequent rendering of the referenced content.
+func TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		id := "mixed-boundary-" + strconv.Itoa(i)
+		fragment := &svgNode{name: "g", attrs: map[string]string{"id": id}}
+		if i+1 < maxSVGReferenceDepth {
+			nextID := "mixed-boundary-" + strconv.Itoa(i+1)
+			if i%2 == 0 {
+				fragment.children = []*svgNode{{name: "use", attrs: map[string]string{"href": "#" + nextID}}}
+			} else {
+				fragment.children = []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#" + nextID}}}
+			}
+		} else {
+			fragment.children = []*svgNode{{name: "rect", attrs: map[string]string{}}}
+		}
+		ids[id] = fragment
+	}
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "mixed-boundary-filter"},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{"href": "#mixed-boundary-0"},
+		}},
+	}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("validateFilterImageReferenceCycles() error = %v, want success at exact depth %d", err, maxSVGReferenceDepth)
+	}
+}
