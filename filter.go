@@ -218,6 +218,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := parseTurbulence(primitive, dst.Bounds()); err != nil {
 				return err
 			}
+			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+				return err
+			}
 		case "feComponentTransfer":
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
@@ -722,10 +725,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
+			colorSpace, e := filterColorInterpolation(p, filter)
+			if e != nil { return e }
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
 			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
+			if colorSpace == "linearRGB" {
+				// Turbulence channel values are generated in the primitive's
+				// interpolation space; convert linearRGB output to the renderer's
+				// sRGB storage representation before exposing the result.
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
 			if e != nil { return e }
