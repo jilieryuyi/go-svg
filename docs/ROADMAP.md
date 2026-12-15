@@ -2979,3 +2979,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; execute focused Go tests and compare with a browser renderer.
 - Next: fractional input/output overlap and transforms applied to the input-producing primitive.
 
+### SVG protocol coverage — L45 follow-up: fractional lighting overlap edges (2026-12-15)
+
+- Added diffuse/specular cases with fractional named-input origins and extents crossing the output's left/top, right/bottom, and all four edges.
+- Keeps the explicit primitive output rectangle as the asserted clip.
+- Status: **Implemented — unverified**; focused Go execution and browser-reference checks remain pending.
+- Next: transform the input-producing source and verify its resulting raster bounds and lighting edge samples.
+
