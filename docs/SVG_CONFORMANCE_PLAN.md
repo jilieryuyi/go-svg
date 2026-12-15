@@ -909,3 +909,17 @@ Status: **Implemented — unverified**. The fixture and assertions are committed
 Next:
 - Run focused Lighting tests and inspect the highlight masks, especially the spot-light cone boundary.
 - Add transformed point/spot light coordinate and named-result subregion cases based on verified non-empty baselines.
+
+
+## L78 — Diffuse Point/Spot Lighting alpha input matrix (2026-12-15)
+
+Added `filter_lighting_point_spot_diffuse_alpha_input_render_test.go` to complement the existing specular light-source matrix:
+- Covers `feDiffuseLighting` with `fePointLight` and `feSpotLight`.
+- Checks RGB independence for both `SourceGraphic` and `SourceAlpha` inputs.
+- Compares complete pixel buffers for SourceGraphic/SourceAlpha equivalence and requires visible output to avoid empty-result false positives.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison have not been performed.
+
+Next:
+- Execute diffuse and specular point/spot cases and verify light-coordinate transforms against an independent renderer.
+- Add spot-cone boundary assertions and verify `limitingConeAngle` edge behavior.
