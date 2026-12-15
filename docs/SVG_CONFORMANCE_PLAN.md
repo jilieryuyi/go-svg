@@ -1718,3 +1718,7 @@ Added `filter_feimage_embedded_svg_test.go` for direct decode/pixel output, reso
 Replaced the fixed 1:1 fallback viewport in the actual `feImage` decode path with the computed primitive subregion dimensions. SVG documents with an intrinsic aspect ratio (absolute width/height or viewBox) continue to retain that ratio; documents without one now derive their raster fallback ratio from the `feImage` primitive region. The original two-argument decoder remains as a compatibility wrapper for validation and direct callers.
 
 Added tests for a no-intrinsic-ratio 8:4 region (expecting a 2:1 working raster), preservation of an explicit 3:2 viewBox ratio, and end-to-end rendering of a ratio-less embedded SVG through `feImage`. Tests are authored but not executed.
+
+### L105 follow-up — feImage preserveAspectRatio modes (2026-12-16)
+
+Added direct regression coverage for `drawFilterRaster`'s default `xMidYMid meet`, centered `slice`, non-uniform `none`, and `xMinYMin meet` alignment behavior, including transparent letterboxing and crop/fill sampling. Added invalid alignment/mode/token rejection cases. These tests exercise raster placement independently of embedded-SVG parsing. Test execution remains pending.
