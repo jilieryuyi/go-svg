@@ -910,3 +910,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened `background_pattern_dual_inputs_budget_retry_test.go` with a pre-populated destination containing four distinct RGBA sentinel pixels.
 - When the nested Mask-content Filter exhausts its temporary-pixel budget after the real mixed-coordinate Pattern backdrop has been built, the test now requires the caller's destination to remain byte-for-byte unchanged, in addition to preserving the caller Background snapshot, budget baseline, and recursion stacks.
 - The same render graph is still retried after capacity recovery. This closes the destination-atomicity gap for the Pattern-backed dual-input budget path; it is source-level coverage only until focused/full Go execution and independent SVG 1.1 renderer comparison are completed.
+
+
+### C3 nested-viewport dual-background Pattern cache tile immutability (2026-12-15)
+
+- Strengthened `background_nested_viewport_dual_background_pattern_cache_budget_failure_retry_test.go` to snapshot the pixel buffers of both the pre-existing outer contextual Pattern tile and the nested viewport's newly materialized contextual tile.
+- Every deterministic temporary-pixel-budget failure attempt now checks that neither retained cache tile's pixel content changes, in addition to preserving tile identity, caller Background snapshot, destination bytes, cache reservations, and recursion state.
+- The successful retry also verifies both cached tile buffers remain byte-for-byte unchanged. This distinguishes cache-entry identity stability from actual cached-image immutability. Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
