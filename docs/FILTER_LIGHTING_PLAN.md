@@ -488,3 +488,12 @@ Next implementation/verification slice:
 - A named height field is redefined after an intervening primitive; the Lighting output must follow the latest definition's spatial region.
 - Status: **Implemented — unverified**; no test execution or independent renderer result is claimed.
 - Next: audit forward and unresolved input references against normative semantics and a pinned independent renderer.
+
+
+### Unresolved/forward Lighting inputs — protocol inventory L71 (2026-12-15)
+
+- Added end-to-end tests for both Lighting primitives.
+- Forward result references compare to omitted `in` on the first primitive; nonexistent result references compare to omitted `in` on a subsequent primitive.
+- Expectations follow Filter Effects' "treated as if no result was specified" rule; SVG 1.1 historically describes forward references as errors, so compatibility evidence should be recorded separately.
+- Status: **Implemented — unverified**; no execution or renderer comparison is claimed.
+- Next: cover all six built-in filter input keywords and verify filter-local result scope/nested filter isolation.
