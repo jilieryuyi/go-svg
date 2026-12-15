@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"testing"
@@ -125,4 +126,55 @@ func TestPatternContextGenerationEvictionIsScopedToFrameAndPreservesCurrentGener
 	if budget.usedPixels != 0 {
 		t.Fatalf("cache close leaked %d temporary pixels", budget.usedPixels)
 	}
+}
+
+
+func TestPatternContextFailedBuildStillRetiresStaleBackgroundGeneration(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	frame := &backgroundContext{mode: enableBackgroundNew, available: true, generation: 1}
+	bounds := image.Rect(0, 0, 3, 2)
+	oldKey := patternContextKey{definitionID: "generation-failure", background: frame, backgroundGeneration: 1}
+	oldTile, ok := cache.getOrAllocate(oldKey, bounds, budget)
+	if !ok { t.Fatal("could not allocate old-generation tile") }
+	pattern := &svgPattern{
+		lastContextTile: oldTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: frame,
+		lastContextBackgroundGeneration: 1,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+
+	frame.generation = 2
+	newKey := oldKey
+	newKey.backgroundGeneration = 2
+	if tile, ok := cache.getOrBuild(newKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		return errors.New("injected new-generation Pattern build failure")
+	}); ok || tile != nil {
+		t.Fatalf("failed generation build returned tile=%p ok=%t", tile, ok)
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed replacement retained cache resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("failed replacement left the stale Pattern fast path reachable")
+	}
+	if len(cache.fastPatterns) != 0 {
+		t.Fatalf("stale fast-path owners = %d, want 0", len(cache.fastPatterns))
+	}
+
+	retried, ok := cache.getOrBuild(newKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(1, 1, color.RGBA{G: 255, A: 255})
+		return nil
+	})
+	if !ok || retried == nil { t.Fatal("same-generation retry failed after stale-generation eviction") }
+	if len(cache.entries) != 1 || cache.pixels != 6 || budget.usedPixels != 6 {
+		t.Fatalf("retry accounting: entries=%d cachePixels=%d reserved=%d, want 1/6/6",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 { t.Fatalf("cache close leaked %d temporary pixels", budget.usedPixels) }
 }
