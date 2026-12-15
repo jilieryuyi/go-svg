@@ -4105,3 +4105,10 @@ Committed directly to `main`; execution remains unverified. Next: add full-rende
 Added a public-`Render` pixel regression combining nested SVG `transform="translate(...)"`, x/y placement, non-zero-origin `viewBox`, `preserveAspectRatio="none"`, and clipping at the nested viewport boundaries. This extends the prior exact affine-matrix helper test to the complete rendering path.
 
 Committed directly to `main`; execution and reference-renderer parity remain unverified. Next: cover the nested transform with `meet`/`slice` alignment and continue investigating same-render sibling `feImage` recovery.
+
+ 
+### L105 progress — nested transform with meet/slice alignment (2026-12-16)
+
+Added public-render pixel cases for nested SVG `transform` combined with centered `meet` and `slice` viewBox alignment. The cases target letterboxing, oversized-content cropping, and transformed viewport clipping.
+
+Committed directly to `main`; execution and renderer parity remain unverified. Next: examine error isolation and reference-stack lifetime for sibling `feImage` primitives, then continue viewport edge coverage.
