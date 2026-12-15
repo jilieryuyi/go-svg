@@ -1723,8 +1723,8 @@ type turbulenceGradient struct {
 }
 
 type turbulenceNoiseTable struct {
-	lattice   [258]int
-	gradients [4][258]turbulenceGradient
+	lattice   [514]int
+	gradients [4][514]turbulenceGradient
 }
 
 // newTurbulenceNoiseTable follows the SVG Filter Effects initialization
