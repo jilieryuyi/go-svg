@@ -47,6 +47,31 @@ func svgFilterSurfaceNormal(src *image.RGBA, x, y int, surfaceScale, kernelUnitX
 	return svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kernelUnitX, kernelUnitY, matrix{a: 1, d: 1})
 }
 
+
+func validateSVGFilterLightingSampling(surfaceScale, kernelUnitX, kernelUnitY float64) error {
+	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 {
+		return fmt.Errorf("invalid SVG lighting surface scale")
+	}
+	if !finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
+		kernelUnitX <= 0 || kernelUnitY <= 0 {
+		return fmt.Errorf("invalid SVG lighting kernel unit")
+	}
+	return nil
+}
+
+func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, light, target svgFilterVector3) error {
+	if !finiteMatrixValue(spotExponent) || spotExponent < 1 || spotExponent > 128 {
+		return fmt.Errorf("invalid SVG spot-light focus exponent")
+	}
+	if limitingCone != nil && (!finiteMatrixValue(*limitingCone) || *limitingCone < 0 || *limitingCone > 180) {
+		return fmt.Errorf("invalid SVG spot-light limiting cone angle")
+	}
+	if _, ok := subtractSVGFilterVectors(target, light).normalized(); !ok {
+		return fmt.Errorf("invalid SVG spot-light target direction")
+	}
+	return nil
+}
+
 func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (svgFilterVector3, error) {
 	if !finiteMatrixValue(azimuthDegrees) || !finiteMatrixValue(elevationDegrees) ||
 		elevationDegrees < -90 || elevationDegrees > 90 {
