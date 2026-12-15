@@ -2707,3 +2707,28 @@ Scope note: this is not a claim of full CSS Color 4 support. Lab-family function
 Status: parser fix, flood/lighting public-render regression tests, and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparison have not been run in this environment.
 
 Next L218: implement the next CSS Color 4 family using explicit conversion tests (start with Lab/LCH and OKLab/OKLCH, including alpha and hue edge cases); then extend `color()` to the remaining defined color spaces with reference vectors. Keep color conversion centralized in `parseColor` so fill/stroke, flood, lighting, and paint fallbacks share identical parsing semantics.
+
+### L218 — CSS Color 4 Lab/LCH and OKLab/OKLCH (2026-12-16)
+
+Normative source: [CSS Color Module Level 4 §9.3–9.6](https://www.w3.org/TR/css-color/#specifying-lab-lch), including the function grammars, percentage reference ranges, polar conversion rules, and color-space definitions. The spec defines CIE Lab with D50 white and OKLab with D65 white; these are not interchangeable conversion paths.
+
+Production changes in `engine.go`:
+
+- Added `lab()`, `lch()`, `oklab()`, and `oklch()` parsing to the shared `parseColor` path.
+- Implemented Lab → XYZ D50 → linear Bradford D50-to-D65 adaptation → sRGB, and OKLab → linear sRGB conversion.
+- Implemented CSS percentage scales: Lab L=0–100, Lab a/b ±125; LCH C=150; OKLab L=0–1, a/b ±0.4; OKLCH C=0.4.
+- Implemented polar chroma/hue conversion, CSS hue units through the existing hue parser, slash alpha, and `none` components (resolved to zero for the current concrete-color renderer).
+- Clamped lightness to the defined endpoints and negative chroma to zero; L=0/1 or 0/100 resolves to black/white at display output.
+- Rejected comma-separated syntax and legacy fourth-argument alpha for these modern functions.
+
+Tests:
+
+- Added `color_lab_oklab_test.go` for Lab/LCH and OKLab/OKLCH reference values, rectangular/polar equivalence, percentage scaling, alpha, endpoint clamping, `none`, and malformed input.
+- Added public-render coverage for Lab-family colors in `feFlood`, `feDiffuseLighting`, and `feSpecularLighting`.
+- Added the CSS Color 4 Lab/LCH example equivalence vector (Lab and LCH representations resolve to the same sRGB pixel).
+
+Implementation limitation: this renderer currently converts to 8-bit sRGB and clips channels to gamut. It does not yet implement the full CSS gamut-mapping algorithm, preserve wide-gamut intermediate color precision, or maintain missing-component metadata through interpolation. Therefore this increment adds the four color syntaxes but is not a claim of complete CSS Color 4 color management.
+
+Status: parser/conversion code, parser tests, filter public-render tests, and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparisons have not been executed in this environment.
+
+Next L219: expand `color()` to the remaining CSS Color 4 predefined spaces (`display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and `xyz`), including the correct transfer functions and D50/D65 conversions. Then audit `none` semantics, system colors, and gamut mapping limitations without overstating conformance.
