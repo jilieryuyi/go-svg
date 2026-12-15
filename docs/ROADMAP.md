@@ -5099,3 +5099,14 @@ Added `color_css4_function_grammar_test.go` covering valid legacy and modern for
 Status: production parser and regression tests committed directly to `main`; Go tests and independent WPT/browser comparison remain pending.
 
 Next L230: audit hue and numeric grammar boundaries across HSL/HWB and Lab-family colors: angle units, unitless degrees, negative/wrapped hue, scientific notation, percentage forms, non-finite values, and parse-time clamping.
+
+
+## SVG protocol increment — CSS Color 4 numeric boundaries and Lab chroma preservation (L230, 2026-12-16)
+
+Fixed a real Lab-family rendering bug: the parser previously short-circuited L=0 to black and maximum L to white before evaluating chromatic axes. It now performs the full Lab/OKLab conversion, preserving non-zero a/b or chroma/hue at both lightness endpoints; neutral endpoints still resolve to black/white.
+
+Added `color_css4_numeric_boundary_test.go` for HSL hue unit equivalence and wrapping, chromatic Lab/LCH and OKLab/OKLCH endpoint equivalence, and neutral endpoint baselines. The hue parser's existing unitless-degree, deg/grad/rad/turn, negative-wrap, and scientific-notation behavior is now covered.
+
+Status: implementation, tests, and docs committed directly to `main`; Go execution and independent WPT/browser comparison remain pending.
+
+Next L231: audit Lab/LCH/OKLab/OKLCH percentage scaling, negative chroma, lightness clamping, powerless/missing hue, finite-number rejection, and gamut clipping versus mapping against CSS Color 4 reference vectors.
