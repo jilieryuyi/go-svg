@@ -707,3 +707,11 @@ The next development action is validation-environment setup and evidence collect
 - A linearRGB `feMerge` alternates repeated `BackgroundImage` and `BackgroundAlpha` nodes with no available `enable-background="new"` frame.
 - The tight pixel allowance fits one merge output, one shared transparent fallback, and one reusable linearRGB scratch surface only. Successful rendering and a restored budget baseline guard against duplicate fallback/scratch allocations; every output pixel must remain transparent black.
 - Source-level regression only. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Unavailable backdrop feMerge subregion named-result redefinition (2026-12-15)
+
+- Added `background_feMerge_unavailable_subregion_named_result_redefinition_test.go` with `TestFeMergeUnavailableBackdropSubregionRedefinesPriorNamedResult`.
+- The Filter first defines a non-empty named result, then redefines that same name with an `feMerge` restricted to a one-pixel primitive subregion. Both merge nodes read unavailable `BackgroundImage` / `BackgroundAlpha` inputs without an active `enable-background="new"` scope.
+- A following `feMergeNode` consumes the redefined name. The expected transparent output verifies that the previous non-empty result is shadowed, the merge result is constrained to its subregion, and unavailable backdrop inputs remain transparent black.
+- Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
