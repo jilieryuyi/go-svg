@@ -2511,7 +2511,10 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 	for _, child := range primitive.children {
 		index, ok := indexes[child.name]
 		if !ok { return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name) }
-		if seen[index] { return functions, fmt.Errorf("duplicate SVG %s", child.name) }
+		// Filter Effects specifies that the last transfer function of a
+		// given channel wins when the same feFunc* element occurs more than
+		// once. Parse every occurrence in document order and overwrite the
+		// prior channel function.
 		seen[index] = true
 		fn, err := parseComponentTransferFunction(child)
 		if err != nil { return functions, fmt.Errorf("%s: %w", child.name, err) }
