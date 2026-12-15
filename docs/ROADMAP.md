@@ -4419,3 +4419,10 @@ Next: L136 covers fractional diagonal offsets, four-neighbor interpolation, tran
 Added tests for simultaneous half-pixel X/Y displacement. They assert equal four-neighbor bilinear blending with exact 8-bit rounding, and one-quarter color/alpha contribution when the other three neighbors are outside the source bounds. Test execution and independent-renderer comparison remain pending.
 
 Next: L137 investigates channel extraction and unpremultiplication precision for partially transparent displacement-map pixels, including 8-bit rounding boundaries.
+
+
+### L137 progress — displacement channel precision (2026-12-16)
+
+Added precision-focused tests and removed premature 8-bit rounding from RGB unpremultiplication in `displacementMapRGBA`. Recovered RGB values now remain float64 through displacement calculation; the A selector still uses the stored alpha value. This prevents low-alpha channel values such as 127.5 from being rounded to 128 before calculating the offset. Execution and conformance comparison remain pending.
+
+Next: L138 audits map interpolation/color-interpolation precision and source sampling color-space behavior.
