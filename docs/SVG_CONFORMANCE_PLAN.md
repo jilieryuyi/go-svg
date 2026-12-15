@@ -1570,3 +1570,10 @@ Added `TestNestedSVGOwnTransformComposesWithNonzeroViewBox`. This public-`Render
 Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTransformComposesWithViewBoxSlice`. Both exercise the public `Render` path with a nested SVG transform, non-square viewport, square viewBox, and centered aspect-ratio alignment. The assertions cover visible content and viewport clipping edges; the `meet` case checks letterbox exclusion while the `slice` case checks cropping of oversized content.
 
 **Status: regression tests committed, unverified.** Pixel expectations have not been executed locally or compared against an independent SVG renderer.
+
+ 
+### L105 implementation checkpoint — nested transform with meet/slice alignment (2026-12-16)
+
+Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTransformComposesWithViewBoxSlice`. Both exercise public `Render` with a translated nested SVG, a non-square viewport, a square viewBox, and centered aspect-ratio alignment. The `meet` case checks letterbox exclusion; the `slice` case checks cropping of oversized content at the transformed viewport boundary.
+
+**Status: regression tests committed, unverified.** Pixel expectations have not been executed locally or compared against an independent SVG renderer.
