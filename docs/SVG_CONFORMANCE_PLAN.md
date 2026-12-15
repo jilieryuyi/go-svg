@@ -1206,3 +1206,6 @@ L144 incremental update (2026-12-15): fractional Pattern period coverage now inc
 
 
 L144 incremental update (2026-12-15): added a 90-degree Pattern transform regression that samples the rotated tile lattice and viewport-clipped painted/gap bands across repeated periods. This is a quarter-turn boundary fixture only; arbitrary-angle transforms, fractional transformed clipping, execution, and independent renderer evidence remain required. Status remains Regression-authored — unverified; L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): Pattern transform coverage now includes a `skewX(45)` lattice regression with explicit painted and transparent samples derived from inverse-mapped tile coordinates. This guards against shearing content while leaving repetition axis-aligned. The case is authored but unexecuted; combined affine transforms, independent renderer evidence, and Go test/vet execution remain required. L144 remains OPEN.
