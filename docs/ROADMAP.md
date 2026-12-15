@@ -5141,3 +5141,12 @@ The implementation's transfer-function and D65 matrix paths were source-audited 
 Status: tests and docs committed directly to `main`; Go tests and WPT/browser comparison remain pending. No claim is made for perceptual mapping of out-of-sRGB colors.
 
 Next L234: independently validate A98-RGB, Rec.2020, and ProPhoto RGB transfer functions and RGB-to-XYZ matrices, including neutral white and encoded/linear equivalence vectors; verify ProPhoto's D50 adaptation separately.
+
+
+## SVG protocol increment — A98/Rec.2020/ProPhoto transfer references (L234, 2026-12-16)
+
+Added `color_css4_wide_gamut_transfer_reference_test.go` with independently calculated neutral-axis sRGB outputs for A98-RGB, Rec.2020, and ProPhoto RGB, plus the ProPhoto and Rec.2020 near-black linear toe boundaries. Source audit found their existing transfer functions and neutral white-point transforms consistent with CSS Color 4 for these vectors; no production code change was warranted.
+
+Status: tests and docs committed directly to `main`; Go execution and WPT/browser comparison remain pending. Chromatic matrix vectors and perceptual out-of-gamut mapping are not covered by this slice.
+
+Next L235: validate chromatic A98/Rec.2020/ProPhoto conversion vectors and matrix coefficients against CSS Color 4 reference data, separately from gamut mapping.
