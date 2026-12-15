@@ -2334,3 +2334,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_multilevel_nested_feimage_static_pattern_test.go` with `TestMultilevelNestedFeImageRetainsSharedStaticPattern`.
 - The outer Filter references a middle SVG target through `feImage`; rendering that target invokes a second Filter and another `feImage` to a leaf target. The leaf paints from the document's pre-rasterized static Pattern definition.
 - The regression checks successful completion and opaque blue output across the full two-level nested reference chain. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### Phase C — backdrop isolation across multi-level nested feImage (2026-12-15)
+
+- Added `background_multilevel_nested_feimage_backdrop_isolation_test.go` with `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`.
+- The outer `feImage` renders a middle target; the middle Filter evaluates the same leaf target twice through separate nested `feImage` primitives. The leaf reads its private `BackgroundAlpha` scope and paints from the shared static Pattern.
+- XOR requires equivalent leaf evaluations to cancel, while the caller's half-alpha red backdrop remains unchanged across both nesting levels. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
