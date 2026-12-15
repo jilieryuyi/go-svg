@@ -155,3 +155,7 @@ Next: public-Render reference fixtures for non-origin primitive subregions, tran
 
 
 L206 update (2026-12-16): added `filter_turbulence_subregion_composite_render_test.go`. Public Render is checked against the independent oracle for a non-origin/non-square fractalNoise primitive subregion, with transparent pixels required outside it. A second end-to-end fixture verifies that a named turbulence result survives an identity arithmetic feComposite unchanged. Tests authored but not executed; reference-renderer comparison pending.
+
+
+
+L207 update (2026-12-16): added `filter_turbulence_filter_region_intersection_render_test.go`. Public Render checks partial overlap between a non-origin filter region and a separately positioned primitive subregion against the independent turbulence pixel oracle; pixels outside the intersection must be transparent. A disjoint filter/primitive pair must produce fully transparent output. Tests authored but not executed; independent renderer comparison pending.
