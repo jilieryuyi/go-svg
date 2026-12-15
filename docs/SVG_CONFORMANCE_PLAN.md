@@ -1500,3 +1500,10 @@ Extended `filter_image_cycle_test.go` with a mixed reference graph: a feImage fr
 Added `filter_feimage_repeated_fragment_render_test.go`. Two sibling `feImage` primitives reference the same same-document fragment and are merged at distinct x positions. The public `Render` pixel oracle checks both outputs, guarding against an active-reference entry leaking from the first completed fragment render into the second.
 
 **Status: test committed, unverified.** This checks normal-path reference-stack cleanup and repeated acyclic reuse; it does not replace the separate mixed-chain depth-boundary and error-unwind tests. Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+### L105 implementation checkpoint — feImage reference-chain depth boundary (2026-12-16)
+
+Added `filter_feimage_reference_depth_test.go`. The fixture programmatically builds a same-document chain of nested `feImage` references one entry beyond `maxSVGReferenceDepth`, then asserts that the public `Render` preflight rejects it with `ErrDocumentTooComplex`. This exercises the actual reference-graph validator rather than only testing the depth-count helper.
+
+**Status: test committed, unverified.** The test has not been executed. It covers the over-limit rejection path; exact-limit acceptance, mixed-mechanism depth composition, and cleanup following a nested render error remain separate checks.
