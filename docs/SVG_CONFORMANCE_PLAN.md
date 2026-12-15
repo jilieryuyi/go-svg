@@ -1119,3 +1119,7 @@ L88 Pattern/Gradient composition follow-up (2026-12-15): added `use_context_pain
 
 
 L88 Pattern content Context Paint follow-up (2026-12-15): added `use_context_paint_pattern_content_context_paint_render_test.go`. The two regressions exercise context-stroke inside Pattern content when the Pattern is supplied through context-fill, and context-fill inside Pattern content when the Pattern is supplied through context-stroke. They assert repeated painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**; validate the exact SVG2 context-paint inheritance semantics and execute focused Go tests before acceptance.
+
+
+
+L88 Marker Context Paint with inherited Pattern follow-up (2026-12-15): added `pattern_marker_context_href_render_test.go`. Paired marker-end cases use an href-derived Pattern as the host fill or stroke and consume it inside the marker through context-fill/context-stroke. Status: **Regression-authored — unverified**; focused Go execution and reference-renderer comparison remain required.
