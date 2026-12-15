@@ -585,7 +585,7 @@ func TestSVGFilterSurfaceNormalIsInvariantAcrossExtremeUniformScales(t *testing.
 
 func TestSVGFilterLightingSurfaceNormalHandlesNearSingularTransform(t *testing.T) {
 	determinant := 1e-320
-	normal, ok := svgFilterLightingSurfaceNormal(1, 0, 1, 1, 0, 0, determinant, determinant)
+	normal, ok := svgFilterLightingSurfaceNormal(1, 0, 1, determinant, 0, 0, 1, determinant)
 	if !ok {
 		t.Fatal("near-singular but invertible transform should produce a finite normal")
 	}
