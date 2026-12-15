@@ -4475,3 +4475,10 @@ Next: close remaining displacement-map cases (zero scale, differing map/source b
 Extended `filter_displacement_map_bounds_test.go` for zero-scale identity, map/source extent mismatch, and fully transparent displacement maps. Combined with L143's positive/negative scale direction and maximum-scale clipping, the planned `feDisplacementMap` helper/parser audit is now covered by authored regressions. Execution and independent-renderer validation are still pending.
 
 Next: L145 starts the `feGaussianBlur` conformance audit: deviation parsing/defaults, X/Y axis behavior, zero deviation, resource limits, normalized kernels, edge clipping, premultiplied alpha, color-interpolation-filters, and non-zero bounds.
+
+
+### L145 progress — Gaussian blur parsing, kernel, and alpha baseline
+
+Started the next Filter Effects family with `filter_gaussian_blur_conformance_test.go` and `filter_gaussian_blur_sampling_test.go`. Coverage now includes stdDeviation grammar/defaults and rejection cases, kernel normalization/symmetry/zero sigma, non-zero-origin identity, clipped support, and premultiplied-alpha invariants. Execution and independent-renderer comparison remain pending.
+
+Next: audit Gaussian blur color interpolation and intermediate precision (sRGB versus linearRGB), then add two-axis and transparent-edge render comparisons.
