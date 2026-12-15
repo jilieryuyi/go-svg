@@ -923,3 +923,17 @@ Status: **Implemented — unverified**. Go execution and independent browser com
 Next:
 - Execute diffuse and specular point/spot cases and verify light-coordinate transforms against an independent renderer.
 - Add spot-cone boundary assertions and verify `limitingConeAngle` edge behavior.
+
+
+## L79 — Point/spot light composed affine transforms (2026-12-15)
+
+Added `filter_lighting_point_spot_composed_transform_render_test.go`:
+- Compares nested ancestor-plus-element transforms against the equivalent flattened affine matrix.
+- Exercises both `fePointLight` and `feSpotLight` through the Specular Lighting filter pipeline.
+- Uses a named flood height-map input so the comparison isolates light-coordinate/transform propagation from source-alpha construction.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending.
+
+Next:
+- Run focused transform fixtures and verify non-empty point/spot highlights.
+- Add direct assertions for transformed spot axis and limiting-cone boundary positions, then compare against a reference renderer.
