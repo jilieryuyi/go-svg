@@ -264,3 +264,11 @@ L43 — feBlend default input-region rendering (2026-12-15)
 Recorded `filter_blend_default_input_region_render_test.go`: render-level coverage for the omitted first input defaulting to the preceding primitive result, named second input resolution, union of disjoint input subregions, and transparent output outside that union.
 
 Status: **Implemented — unverified**. Test execution and independent-renderer comparison remain outstanding.
+
+## L44 — feBlend explicit primitive-subregion clipping (2026-12-15)
+
+Added `filter_blend_explicit_subregion_render_test.go`. The fixture supplies two named full-region inputs and restricts feBlend output to an explicit 4×2 primitive subregion. It asserts the blended result inside the subregion and transparent pixels outside, covering the primitive-result hard clip.
+
+Normative basis: Filter Effects §9.4 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion).
+
+Status: **Implemented — unverified**. Test execution and independent-renderer comparison remain outstanding.
