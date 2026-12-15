@@ -4558,3 +4558,14 @@ Added boundary coverage for 9×9 and 9×8 kernels, order and coefficient limits,
 Added a non-square 3×2 kernel case with explicit target coordinates, divisor 2, semi-transparent source pixels, and non-zero image bounds. The assertion distinguishes convolved RGB from preserved destination alpha. Execution pending.
 
 Next: L159 convolution primitive/filter region intersection through public rendering; L160 primitive input/output chaining and next filter-family coverage.
+
+
+### L159 progress — convolution primitive/filter clipping
+
+Added public-render coverage for partial and disjoint intersections between explicit filter-level and convolution primitive-level regions. Identity convolution keeps the test focused on region clipping. Tests are authored, not executed.
+
+### L160 progress — convolution named-result chain
+
+Added a public-render case where a named `feConvolveMatrix` result is followed by an intervening flood, then explicitly consumed by a second convolution. The expected red output distinguishes the named result from the current blue result. Execution pending.
+
+Next: L161 cross-primitive audit of input defaults, `in`/`in2`, named result redefinition, and empty subregions; then address remaining filter primitive coverage.
