@@ -1079,3 +1079,7 @@ L88 no-context-element follow-up (2026-12-15): added `context_paint_without_cont
 
 
 L88 fallback regression progress (2026-12-15): added `context_paint_reference_fallback_render_test.go` with two end-to-end cases: a missing Gradient IRI with a solid `fill` fallback forwarded through `context-fill`, and a wrong-type local reference with a solid `stroke` fallback forwarded through `context-stroke`. These cases verify that the computed context paint carries both its paint-server reference and its parsed fallback color into the instantiated subtree. Status: **Regression-authored — unverified**; focused/full Go execution and independent renderer comparison remain outstanding. L88 remains open; next add non-commuting affine transform coverage and then audit invalid/cyclic local paint-server references.
+
+
+
+L88 non-commuting affine follow-up (2026-12-15): added `nested_use_context_paint_noncommuting_affine_render_test.go` with paired context-fill/context-stroke cases. A userSpaceOnUse Gradient is forwarded through an intermediate nested `<use>`; the outer instance applies `translate(10 1) rotate(90)`, mapping the gradient axis onto the rendered vertical axis. Endpoint samples distinguish preservation of the outer use coordinate frame from accidental rebasing to leaf-local coordinates. Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required. Next: add skew/reflection and nested transform-order coverage, then audit invalid/cyclic paint-server references.
