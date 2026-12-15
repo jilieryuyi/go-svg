@@ -2288,3 +2288,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_unavailable_scope_lifecycle_test.go` for the case where a nearest `enableBackground:new` frame is unavailable: Pattern keys have no active Background pixel frame, but still retain the unavailable frame as `backgroundScope`.
 - The regression allocates a contextual tile and fast-path owner in that scope, then exercises frame invalidation and requires the entry, owner reference, and temporary-pixel reservation to be released.
 - This closes a lifecycle coverage gap distinct from generation invalidation: unavailable scopes have no Background generation to invalidate, so their identity must still drive scope-exit cleanup. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — Pattern cache close before unavailable root-scope unwind (2026-12-15)
+
+- Extended `pattern_context_cache_unavailable_scope_lifecycle_test.go` with `TestPatternCacheCloseClearsFastPathBeforeUnavailableScopeUnwinds`.
+- This models render teardown ordering: the render-scoped Pattern cache closes while the unavailable root Background scope is still active, before its deferred scope restore runs. The test requires the Pattern fast path to release its tile reference and all pixel reservations without changing the active Background frame.
+- This specifically verifies the cache-close path independently of per-frame invalidation. Runtime Go validation remains pending; Phase C remains OPEN.
