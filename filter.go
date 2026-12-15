@@ -248,7 +248,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feComposite":
 			operator := strings.TrimSpace(primitive.attrs["operator"])
 			if operator == "" { operator = "over" }
-			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "arithmetic" {
+			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "lighter" && operator != "arithmetic" {
 				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
 			}
 			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feComposite requires in2") }
@@ -898,7 +898,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feComposite":
 			in2,e:=lookup(p.attrs["in2"]);if e!=nil{return e}
 			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
-			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
+			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e}}}
 			compositeA,compositeB:=in1,in2
@@ -3060,6 +3060,7 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 			case "out": fa, fb = 1-da, 0
 			case "atop": fa, fb = da, 1-sa
 			case "xor": fa, fb = 1-da, 1-sa
+			case "lighter": fa, fb = 1, 1
 			}
 			for ch := 0; ch < 4; ch++ {
 				s, d := float64(ap[ch])/255, float64(bp[ch])/255
