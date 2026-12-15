@@ -650,3 +650,6 @@ Next implementation/verification slice:
 - Uses full RGBA pixel-buffer equality against equivalent no-fallback or literal-color documents.
 - Status: **Implemented — unverified**; Go tests and independent SVG renderer comparison remain pending.
 - Next: exercise fallback resolution in Lighting FillPaint/StrokePaint with valid inherited servers and cyclic/unresolved servers, then check external IRI fallback and nested Use/context paint.
+
+
+- Lighting follow-up: `filter_lighting_paint_fallback_reference_render_test.go` compares FillPaint/StrokePaint against SourceGraphic for cyclic Gradient/Pattern fallbacks and resolved inherited Gradient/Pattern servers, under both DiffuseLighting and SpecularLighting.
