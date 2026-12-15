@@ -507,3 +507,11 @@ Next implementation/verification slice:
 - Updated the generic feTile regression to test default fallback semantics.
 - Status: **Implemented — unverified**; no Go execution or reference-renderer comparison is claimed.
 - Next: validate Lighting backdrop scope, paint-server alpha, clipping, and transforms.
+
+### Lighting named-result scope — protocol inventory L73 (2026-12-15)
+
+- Added both Lighting primitives' coverage for result-name case sensitivity (`Height` versus `height`) and result visibility limited to one filter invocation.
+- Tests use omitted-`in` controls for normative fallback.
+- Current implementation stores named surfaces in a per-invocation map and uses exact string keys; regression coverage is now recorded.
+- Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
+- Next: nested filter execution through feImage, backdrop frame isolation, and extended result-chain ordering.
