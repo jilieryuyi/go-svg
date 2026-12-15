@@ -1487,3 +1487,9 @@ Strengthened `filter_feimage_nested_svg_transform_render_test.go` so the pixel o
 Added `filter_feimage_nested_svg_omitted_dimensions_render_test.go`. The referenced nested SVG omits both width and height, supplies a viewBox, and paints a rectangle across the containing viewport. The public Render oracle samples the top-left, interior, and bottom-right pixels to catch empty or undersized viewport behavior.
 
 **Status: test committed, unverified.** The Go test has not been run. The fixture specifically checks the renderer's containing-viewport fallback; it does not establish all SVG default-sizing cases, especially percentage origins, outermost SVG sizing, or symbol instance sizing.
+
+### L105 implementation checkpoint — mixed feImage/use reference cycle (2026-12-16)
+
+Extended `filter_image_cycle_test.go` with a mixed reference graph: a feImage fragment reaches another node through `<use>`, and that node's feImage points back to the active fragment. The expected result is deterministic cycle rejection during filter-reference validation, rather than unbounded recursive rendering.
+
+**Status: test committed, unverified.** Existing cycle validation tracks active feImage IDs and use IDs together; this fixture records that cross-mechanism contract. The Go test has not been executed.
