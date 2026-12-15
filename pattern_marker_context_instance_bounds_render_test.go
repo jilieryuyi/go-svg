@@ -162,7 +162,17 @@ func TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput(t *te
 
 
 func renderTransformedMultiHostUserSpacePatternFixture(t *testing.T, patternDefinition, paintAttribute string) []byte {
+	return renderTransformedMultiHostUserSpacePatternFixtureOrder(t, patternDefinition, paintAttribute, false)
+}
+
+func renderTransformedMultiHostUserSpacePatternFixtureOrder(t *testing.T, patternDefinition, paintAttribute string, reverseHosts bool) []byte {
 	t.Helper()
+	hosts := `<path d="M1 1 L6 1 L6 5 L1 5 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>
+			<path d="M12 1 L20 1 L20 9 L12 9 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>`
+	if reverseHosts {
+		hosts = `<path d="M12 1 L20 1 L20 9 L12 9 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>
+			<path d="M1 1 L6 1 L6 5 L1 5 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>`
+	}
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12">
 		<defs>
 			` + patternDefinition + `
@@ -170,10 +180,7 @@ func renderTransformedMultiHostUserSpacePatternFixture(t *testing.T, patternDefi
 				<path d="M0 -2 L4 0 L0 2 Z" fill="context-fill" stroke="context-stroke"/>
 			</marker>
 		</defs>
-		<g transform="translate(2 1) scale(1.2)">
-			<path d="M1 1 L6 1 L6 5 L1 5 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>
-			<path d="M12 1 L20 1 L20 9 L12 9 Z" ` + paintAttribute + ` marker-end="url(#tip)"/>
-		</g>
+		<g transform="translate(2 1) scale(1.2)">` + hosts + `</g>
 	</svg>`)
 	img, err := Render(src, Options{Width: 24, Height: 12})
 	if err != nil {
@@ -298,3 +305,52 @@ func TestMixedUnitPatternMarkerContextStrokeObjectBoundingBoxTileUserSpaceConten
 	}
 }
 
+
+
+func TestMixedUnitPatternMarkerContextFillHasNoHostOrderLeakage(t *testing.T) {
+	definition := `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="3" height="2" patternTransform="translate(.5 0)"><rect width=".5" height=".5" fill="red"/></pattern>
+		<pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`
+	forward := renderTransformedMultiHostUserSpacePatternFixtureOrder(t, definition, `fill="url(#derived)" stroke="none"`, false)
+	reversed := renderTransformedMultiHostUserSpacePatternFixtureOrder(t, definition, `fill="url(#derived)" stroke="none"`, true)
+	assertPatternPixelsHaveColor(t, forward, 255, 0, 0, "mixed-unit context-fill forward host order")
+	if !bytes.Equal(forward, reversed) {
+		t.Fatal("mixed-unit Pattern context-fill output depends on host declaration order")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextStrokeHasNoHostOrderLeakage(t *testing.T) {
+	definition := `<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern>
+		<pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`
+	forward := renderTransformedMultiHostUserSpacePatternFixtureOrder(t, definition, `fill="none" stroke="url(#derived)" stroke-width="2"`, false)
+	reversed := renderTransformedMultiHostUserSpacePatternFixtureOrder(t, definition, `fill="none" stroke="url(#derived)" stroke-width="2"`, true)
+	assertPatternPixelsHaveColor(t, forward, 0, 0, 255, "mixed-unit context-stroke forward host order")
+	if !bytes.Equal(forward, reversed) {
+		t.Fatal("mixed-unit Pattern context-stroke output depends on host declaration order")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextFillTransformOverrideIsObservable(t *testing.T) {
+	override := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="3" height="2" patternTransform="translate(.5 0)"><rect width=".5" height=".5" fill="red"/></pattern><pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	inherited := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="3" height="2" patternTransform="translate(.5 0)"><rect width=".5" height=".5" fill="red"/></pattern><pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	assertPatternPixelsHaveColor(t, override, 255, 0, 0, "mixed-unit context-fill transform override")
+	if bytes.Equal(override, inherited) {
+		t.Fatal("mixed-unit context-fill derived Pattern transform override had no observable effect")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextStrokeTransformOverrideIsObservable(t *testing.T) {
+	override := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern><pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	inherited := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern><pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	assertPatternPixelsHaveColor(t, override, 0, 0, 255, "mixed-unit context-stroke transform override")
+	if bytes.Equal(override, inherited) {
+		t.Fatal("mixed-unit context-stroke derived Pattern transform override had no observable effect")
+	}
+}
