@@ -1093,3 +1093,18 @@ Status: **Implemented — unverified**. The test is committed to `main`; local e
 Next:
 - Audit DistantLight azimuth/elevation boundary/default parsing and SVG 1.1 filter input/color-space interactions as a combined matrix.
 - Continue the broader primitive-by-primitive Filter Effects audit; do not close Lighting acceptance until focused/full Go checks and independent renderer evidence are recorded.
+
+
+## L107 — DistantLight azimuth periodicity and elevation endpoints (2026-12-15)
+
+Added parser and geometry regressions:
+- The parser accepts negative/multi-turn azimuth values and both normative elevation endpoints (-90° and +90°).
+- Direction evaluation verifies azimuth periodicity across positive and negative full turns.
+- Elevation endpoint checks verify the resulting direction is exactly vertical within floating-point tolerance, with the expected positive/negative Z orientation.
+- Existing invalid-elevation tests continue to cover values outside the permitted interval.
+
+Status: **Implemented — unverified**. Tests are committed to `main`; local Go execution remains pending.
+
+Next:
+- Complete the combined Lighting input/color-space matrix for SourceGraphic, SourceAlpha, and named intermediate results across diffuse/specular and distant/point/spot sources.
+- Run focused and full Go validation plus the independent renderer corpus before accepting Lighting.
