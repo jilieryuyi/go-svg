@@ -13,7 +13,7 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 		nestedFilter := ""
 		if nestedNarrowFilter {
 			innerFilter = `<filter id="inner-narrow" filterUnits="userSpaceOnUse"
-				x="0" y="0" width="1" height="2" primitiveUnits="userSpaceOnUse">
+				x="0" y="0" width="4" height="2" primitiveUnits="userSpaceOnUse">
 				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
 					x="0" y="0" width="1" height="2"/>
 			</filter>`
