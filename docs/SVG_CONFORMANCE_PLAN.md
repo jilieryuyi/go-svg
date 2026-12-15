@@ -1160,3 +1160,6 @@ L144 userSpaceOnUse override negative controls (2026-12-15): added context-fill/
 
 
 L144 mixed-unit marker Pattern matrix (2026-12-15): added four tests across both mixed coordinate configurations and both context paint channels, using href inheritance, derived `patternTransform` override, transformed ancestor CTM, multiple host geometries, visible-color guard, and derived-versus-explicit pixel equality. This expands coordinate-mode cross coverage but does not establish normative per-instance tile positions or transform multiplication order. Tests remain unexecuted; independent renderer validation is still required.
+
+
+L144 validation matrix update (2026-12-15): mixed-unit Pattern coverage now includes derived-transform observability (override versus inherited base) for context-fill/context-stroke and host-order isolation (forward versus reversed disjoint host declarations) for both channels. Full-buffer equality checks detect order-dependent leakage but do not prove exact per-host placement. No claim of runtime pass: tests were added but not executed in this environment.
