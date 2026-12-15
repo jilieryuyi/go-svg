@@ -2167,3 +2167,12 @@ Scope limitation: translation only; non-uniform scale, rotation, nested transfor
 Added `mask_region_user_space_nonuniform_scale_render_test.go`. Public-render samples check a finite userSpaceOnUse region under target translation plus non-uniform scaling, including inside, clipped, and untransformed-source locations.
 
 Open issue from source audit: transformed region corners are reduced to an axis-aligned device-space rectangle. Rotated-region semantics therefore need a dedicated regression before conformance can be claimed. Test execution and independent renderer comparison are pending.
+
+
+
+
+### Rotated userSpaceOnUse mask region quadrilateral (L249, 2026-12-16)
+
+Added `mask_region_user_space_rotation_quadrilateral_render_test.go` and corrected `engine.go`: transformed mask-region inclusion now uses the inverse composed region matrix at pixel centers instead of treating the axis-aligned transformed-corner bounds as the actual region. The AABB is retained only for early rejection. This prevents coverage from leaking into corners outside a rotated/skewed region.
+
+Evidence status: production change and public-render regression committed. Test execution and independent SVG renderer parity are pending; fractional-edge antialiasing remains open.
