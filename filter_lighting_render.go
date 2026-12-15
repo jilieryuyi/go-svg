@@ -93,7 +93,7 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 			if err != nil {
 				return err
 			}
-			surface := svgFilterVector3{x: float64(x) + 0.5, y: float64(y) + 0.5}
+			surface := svgFilterVector3{x: float64(x) + 0.5, y: float64(y) + 0.5, z: svgFilterAlphaHeightAt(src, float64(x)+0.5, float64(y)+0.5, parameters.surfaceScale)}
 			var direction svgFilterVector3
 			spotFactor := 1.0
 			if parameters.light.kind == "feDistantLight" {
