@@ -52,7 +52,7 @@ func filterPrimitiveUsesPrimaryInput(primitive *svgNode) bool {
 func filterNeedsSourceGraphic(filter *svgNode) bool {
 	first := true
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
@@ -162,7 +162,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		"BackgroundImage": true, "BackgroundAlpha": true,
 	}
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
 		// SVG filter primitives are empty elements except for the explicitly
@@ -171,7 +171,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return fmt.Errorf("%w: filter primitive %s must not contain child elements", ErrUnsupportedElement, primitive.name)
 		}
 		switch primitive.name {
-		case "title", "desc", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
+		case "title", "desc", "metadata", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
 			"feImage", "feTile", "feDisplacementMap", "feDropShadow", "feTurbulence",
 			"feConvolveMatrix", "feMorphology", "feOffset", "feFlood", "feBlend",
 			"feComposite", "feMerge":
@@ -491,7 +491,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
 	}
 	for _,p:=range filter.children {
-		if p.name=="title"||p.name=="desc"{continue}
+		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
