@@ -1938,3 +1938,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a two-level snapshot regression for a rotated explicit Background region. It injects out-of-region pixels into the outer snapshot before creating the inner one and verifies the second copy independently clips them.
 - Both snapshot levels must preserve the exact region mapping and unwind without leaking temporary surfaces. Phase C remains open pending runtime validation and independent renderer comparison.
+
+
+### Phase C — transformed snapshot isolation through accumulate descendants (2026-12-15)
+
+- Added coverage for creating a nested private snapshot while the active scope is a sharing `accumulate` descendant of a transformed-region snapshot.
+- The regression injects an out-of-region pixel through the shared surface alias and verifies the nested snapshot still clips to the nearest `new` frame's inherited transformed region, then unwinds all scopes without leaks. Phase C remains open pending runtime validation and independent renderer comparison.
