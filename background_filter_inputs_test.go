@@ -102,11 +102,10 @@ func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T
 	}
 }
 
-func TestMakeBackgroundAlphaSurfaceRejectsUnavailableCapture(t *testing.T) {
+func TestMakeBackgroundAlphaSurfaceRejectsNilBackdrop(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
-	frame := &backgroundContext{mode: enableBackgroundNew, available: false, surface: image.NewRGBA(image.Rect(0, 0, 1, 1))}
-	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), frame.surface); err == nil {
-		t.Fatal("unavailable background capture unexpectedly produced alpha surface")
+	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), nil); err == nil {
+		t.Fatal("nil backdrop unexpectedly produced an alpha surface")
 	}
 }
 func TestSeedOutermostBackgroundScopeStartsTransparent(t *testing.T) {
