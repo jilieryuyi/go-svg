@@ -2481,3 +2481,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added filter_linear_rgb_single_input_allocation_failure_test.go covering feColorMatrix, feComponentTransfer, and feConvolveMatrix when their converted input has been allocated but primitive output allocation fails. Each case checks budget rollback, Filter stack cleanup, destination atomicity, and same-budget sRGB retry.
 - Added filter_morphology_linear_rgb_scratch_allocation_failure_test.go covering feMorphology when SourceGraphic, converted input, and primitive output fit but its additional two-axis scratch surface cannot be allocated. The test checks all reservations are rolled back and the sRGB retry succeeds with the same budget.
 - These are source-level regression tests; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — fractional feOffset linearRGB allocation rollback (2026-12-15)
+
+- Extended filter_linear_rgb_single_input_allocation_failure_test.go with a fractional feOffset case (dx=0.5), exercising the linearRGB conversion-input allocation followed by primitive-output allocation failure.
+- The shared regression fixture verifies conversion scratch release, temporary-pixel budget restoration, Filter recursion cleanup, destination atomicity, and successful same-budget sRGB retry.
+- Source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
