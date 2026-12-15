@@ -93,6 +93,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 	if len(cache.entries) != 1 || cache.entries[patternContextKey{
 		definitionID: "nested-filter-failure-ancestor",
 		background: outer, backgroundGeneration: outer.generation,
+		backgroundScope: outer,
 	}] .tile != outerTile {
 		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d", len(cache.entries))
 	}
