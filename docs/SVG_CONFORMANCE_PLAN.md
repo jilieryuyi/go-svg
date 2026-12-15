@@ -1980,3 +1980,10 @@ Next: add public-render checks that distinguish parser acceptance from actual di
 Added `filter_displacement_map_scale_render_test.go`. It verifies that changing scale from positive to negative reverses the selected X displacement, and that the maximum viewport-derived scale (12 for a 3×2 surface under the current implementation limit) produces transparent samples when all displaced coordinates lie outside the source. The direction fixture uses repeated rows so the 8-bit approximation of a neutral G channel cannot introduce a vertical color difference. Test execution and independent-renderer comparison remain pending.
 
 Next: complete the displacement-map boundary review, including zero scale, map/source bounds mismatch, and transparent map inputs, then move to Gaussian blur's standard-deviation parsing and edge-kernel behavior.
+
+
+### L144 — displacement map zero-scale, transparent input, and independent bounds (2026-12-16)
+
+Extended `filter_displacement_map_bounds_test.go` with three regressions: zero scale preserves every source pixel; a smaller `in2` surface is transparent outside its own bounds and therefore selects zero-valued channels there; and a fully transparent map pixel uses zero unpremultiplied RGB/alpha channel values for displacement calculation. The fixtures use repeated rows where needed to isolate the X-axis behavior from 8-bit neutral-channel quantization. Together with L139–L143, this closes the planned displacement-map sampling/scale audit at the helper and parser boundaries. The work remains test-authored only: execution and independent-renderer comparison are pending.
+
+Next phase L145: begin a focused `feGaussianBlur` conformance pass. First inventory `stdDeviation` grammar/defaults, negative and non-finite handling, independent X/Y values, zero-axis behavior, and maximum radius limits. Then cover Gaussian kernel normalization, clipping at filter/image edges, premultiplied alpha, color-interpolation-filters, and non-zero image origins. Do not assume the current implementation's resource caps are normative SVG limits; document deliberate implementation constraints separately.
