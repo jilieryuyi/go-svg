@@ -67,7 +67,8 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 
 - L1 parser/content-model validation has an initial implementation: both lighting primitive names are recognized during filter preflight; exactly-one light-source structure, descriptive child handling, numeric defaults/ranges, lighting color, and kernel-unit validation are checked before filter-region execution.
 - Added focused parser tests for all three light-source types and malformed structures/values. These tests have been committed but have not yet been executed in a local Go environment; L1 is therefore implemented but not accepted.
-- Light evaluation and raster execution are not implemented. Valid lighting primitives still do not produce lighting output; L2-L5 remain pending.
+- L2 now has reusable alpha-height sampling, central-difference surface-normal generation, distant/point light direction vectors, and spot-light angular attenuation helpers. Focused unit tests cover flat/ramp height maps, invalid samples, normalized directions, and spot cone behavior.
+- These geometry helpers are not yet connected to the filter raster pipeline. Light evaluation and raster execution are not implemented. Valid lighting primitives still do not produce lighting output; L2 integration and L3-L5 remain pending.
 
 ## Acceptance checklist
 
