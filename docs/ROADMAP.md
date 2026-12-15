@@ -3428,3 +3428,6 @@ L144 next increment (2026-12-15): added userSpaceOnUse href-derived Pattern cove
 
 
 L144 next increment: verify that href-derived userSpaceOnUse Pattern transform overrides remain observable after a non-identity host CTM, independently for context-fill and context-stroke. The negative controls compare override output with the inherited base transform. Continue with a coordinate-specific oracle and transform-order comparison against a named renderer; keep L144 OPEN until executed and independently validated.
+
+
+L144 next increment: cover both mixed Pattern coordinate modes in transformed multi-host Marker context paint. New paired tests exercise userSpaceOnUse tile placement with objectBoundingBox content coordinates, and objectBoundingBox tile placement with userSpaceOnUse content coordinates, for both context-fill and context-stroke. Keep the workstream open pending exact spatial assertions, matrix-order oracle, actual Go test/vet runs, and reference-renderer comparison.
