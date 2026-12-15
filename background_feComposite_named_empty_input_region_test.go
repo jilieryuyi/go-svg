@@ -116,3 +116,35 @@ func TestTwoInputPrimitiveRegionsPreserveEmptyAndUnknownReferences(t *testing.T)
 		})
 	}
 }
+
+func TestTwoInputPrimitiveRegionsIncludeBackgroundInputs(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 3, 2)
+	narrow := image.Rect(0, 0, 1, 1)
+	tests := []struct {
+		name string
+		primitive string
+		backgroundInput string
+	}{
+		{name: "blend BackgroundImage", primitive: "feBlend", backgroundInput: "BackgroundImage"},
+		{name: "blend BackgroundAlpha", primitive: "feBlend", backgroundInput: "BackgroundAlpha"},
+		{name: "displacement BackgroundImage", primitive: "feDisplacementMap", backgroundInput: "BackgroundImage"},
+		{name: "displacement BackgroundAlpha", primitive: "feDisplacementMap", backgroundInput: "BackgroundAlpha"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: tt.primitive,
+				attrs: map[string]string{"in": "narrow", "in2": tt.backgroundInput},
+			}
+			got := filterPrimitiveInputRegion(
+				primitive,
+				image.Rect(0, 0, 1, 1),
+				filterRegion,
+				map[string]image.Rectangle{"narrow": narrow},
+			)
+			if got != filterRegion {
+				t.Fatalf("%s input region = %v, want filter region %v", tt.primitive, got, filterRegion)
+			}
+		})
+	}
+}
