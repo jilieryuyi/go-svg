@@ -12,7 +12,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 
 | Primitive / feature | Known authored coverage in current work | Remaining contract gaps / next checks | Status |
 |---|---|---|---|
-| feBlend | Defaults, modes, premultiplied bounds, region/input matrices | Full mode × color-space pixel oracle; malformed values; chained inputs and independent renderer | Partial audit; unverified |
+| feBlend | Defaults, all 16 modes, separable/non-separable equations, premultiplied bounds, region/input matrices, public-Render mode acceptance | Execute new all-16-mode public-Render expected-pixel matrix; complete mode × color-space/alpha matrix, malformed values, chained inputs, and independent renderer | Authored; unverified |
 | feColorMatrix | Existing matrix/type coverage | Full values grammar, saturation, alpha handling, color-space and region matrix | Open |
 | feComponentTransfer | Function types, table grammar, repeated channel function behavior | Full per-type boundary matrix, empty/short tables, color-space and alpha cases | Open |
 | feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining | Full Porter-Duff/arithmetic edge matrix, invalid input matrix, renderer comparison | Partial audit; unverified |
@@ -69,3 +69,6 @@ L189 update (2026-12-16): completed a static source audit of per-primitive color
 
 
 L190 update (2026-12-16): reconciled the color-space applicability matrix against Filter Effects §10, removed stale test-authoring work items, and clarified evidence states. New regressions remain authored but unexecuted; independent renderer verification is still open. No overall SVG protocol coverage percentage is claimed without a defined denominator and executed conformance results.
+
+
+L191 update (2026-12-16): added `filter_blend_public_render_pixel_matrix_test.go`, which renders all 16 SVG feBlend modes through the public Render API and checks fixed sRGB output pixels for opaque named source/backdrop inputs. Existing formula-level tests cover separable and non-separable equations, and existing render tests cover acceptance, alpha, color-space, no-composite, and region behavior. The new expected-pixel test is authored but unexecuted; independent renderer comparison remains pending.
