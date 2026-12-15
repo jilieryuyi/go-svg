@@ -579,3 +579,17 @@ Next:
 - Add a first-primitive case where omitted `in2` also defaults to SourceGraphic because no previous primitive result exists.
 - Add omitted-input cases for other Porter-Duff operators and check default primitive subregion calculations.
 - Complete the operator/coefficient normative audit, then run focused and full Go suites and independent renderer comparisons before marking feComposite accepted.
+
+
+## L71 — first feComposite primitive input defaults (2026-12-15)
+
+Added `filter_composite_first_primitive_defaults_render_test.go`. The filter begins with `feComposite operator="in"` and deliberately omits both `in` and `in2`. With no preceding filter primitive, both inputs must resolve to SourceGraphic. The fixture uses a bounded red source shape and verifies that the self-intersection preserves exactly that shape while pixels outside it remain transparent.
+
+This isolates the first-primitive default path, complementing L70 where the second input resolves to the previous primitive result.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add omitted-input coverage for the remaining Porter-Duff operators, including chains where the previous result is transparent or partially transparent.
+- Audit primitive subregion defaults for omitted input references and named results.
+- Complete the Filter Effects normative audit for operator and arithmetic coefficients; run focused/full Go tests and independent renderer comparisons before marking feComposite accepted.
