@@ -398,3 +398,9 @@ The next development action is validation-environment setup and evidence collect
 
 - Added `background_composite_two_input_regression_test.go` to cover simultaneous BackgroundImage and BackgroundAlpha inputs through feComposite, plus SourceGraphic planning when either input explicitly requests it.
 - Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feComposite arithmetic backdrop inputs (2026-12-15)
+
+- Added `background_composite_arithmetic_regression_test.go` to exercise arithmetic feComposite with BackgroundImage and BackgroundAlpha, including the k2 identity path and backdrop-only SourceGraphic planning.
+- Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
