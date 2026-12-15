@@ -836,3 +836,27 @@ func TestDrawSVGImageRendersEmbeddedSVGDataURI(t *testing.T) {
 	if got := color.RGBAModel.Convert(dst.At(10,5)).(color.RGBA); got.G != 255 || got.R != 0 || got.B != 0 || got.A == 0 { t.Fatalf("drawn embedded SVG pixel = %#v, want opaque green",got) }
 	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 { t.Fatalf("resource budget leaked after draw: pixels=%d bytes=%d",budget.usedPixels,budget.usedEmbeddedSVGBytes) }
 }
+
+
+func TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing(t *testing.T) {
+	for _, tc := range []struct{name, markup string; wantWidth, wantHeight int}{
+		{name:"missing dimensions and viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100%\" height=\"100%\"/></svg>", wantWidth:1024, wantHeight:512},
+		{name:"percentage dimensions with viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" viewBox=\"0 0 4 3\"><rect width=\"4\" height=\"3\"/></svg>", wantWidth:1024, wantHeight:768},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			uri:="data:image/svg+xml;base64,"+base64.StdEncoding.EncodeToString([]byte(tc.markup))
+			img,release,err:=decodeEmbeddedSVGImage(uri,&temporarySurfaceBudget{},20,10)
+			if err!=nil { t.Fatalf("decode embedded SVG: %v",err) }
+			defer release()
+			if img.Bounds().Dx()!=tc.wantWidth||img.Bounds().Dy()!=tc.wantHeight { t.Fatalf("raster bounds=%v, want %dx%d",img.Bounds(),tc.wantWidth,tc.wantHeight) }
+		})
+	}
+}
+
+func TestDecodeEmbeddedSVGDocumentRejectsNestedFeImage(t *testing.T) {
+	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\"><filter id=\"f\"><feImage href=\"data:image/png;base64,AA==\"/></filter><rect width=\"1\" height=\"1\" filter=\"url(#f)\"/></svg>"
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	img,release,err:=decodeEmbeddedSVGImage(uri,&temporarySurfaceBudget{},10,10)
+	if err==nil||!strings.Contains(err.Error(),"nested image references are disabled") { t.Fatalf("error=%v, want nested feImage rejection",err) }
+	if img!=nil||release!=nil { t.Fatalf("image/release=%v/%v, want nil",img,release) }
+}
