@@ -751,3 +751,23 @@ Next L67:
 - Exercise transparent alpha holes and sharp alpha transitions in the named height field.
 - Compare named-result Lighting against equivalent implicit-input pipelines where the graph semantics permit.
 - Revisit nested `defs`/filter color scope and primitive-local `color` overrides.
+
+
+## L67 — Primitive-local currentColor override (2026-12-15)
+
+Extended `filter_lighting_current_color_render_test.go` with a conflicting-color case:
+- The ancestor group supplies `color: #12a0e0`.
+- The Lighting primitive itself supplies `color: #e04020; lighting-color: currentColor`.
+- Both diffuse and specular output are compared against the equivalent literal `lighting-color="#e04020"` rendering.
+
+This verifies that `currentColor` is resolved from the Lighting primitive's own computed `color`, not accidentally captured from an ancestor or the element referencing the filter.
+
+Commit: `f84eb8ff`.
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next L68:
+- Exercise fractional primitive subregions that partially exceed the filter region while consuming named non-uniform height fields.
+- Add transparent alpha holes and sharp alpha transitions to the Lighting height input.
+- Compare output clipping and edge samples for both diffuse and specular primitives.
+- Continue filter style scope and malformed-value coverage.
