@@ -2458,3 +2458,17 @@ Added `filter_turbulence_defaults_stitch_render_test.go`. The first public-Rende
 Status: authored and committed; Go execution and independent renderer comparison pending. This complements the existing direct algorithm tests for per-axis periods, tile-origin wrapping, octave period doubling, and seam equality with an extra boundary row/column.
 
 Next L201: audit feTurbulence color-channel generation and SVG 1.1 reference algorithm against the Filter Effects algorithm, including channel-specific gradient tables, PRNG initialization/shuffle order, interpolation kernel, octave amplitude, alpha premultiplication, and color-interpolation-filters. Add independent reference vectors and public-Render fixtures where current tests rely only on implementation-derived expected values.
+
+
+
+### L201 — independent W3C feTurbulence reference oracle (2026-12-16)
+
+Audited the implementation against Filter Effects Level 1 §9.21's published C reference algorithm. The current production path uses Schrage-form Park–Miller arithmetic; existing tests cover the 10,000th sequence value, deterministic tables, channel-specific gradients, selected fixed vectors, and rendered pixels. However, most table/noise expected values were static vectors without a separately executable oracle in the test suite.
+
+Added `filter_turbulence_w3c_reference_test.go`. It independently implements the reference PRNG using direct int64 multiplication/modulus (safe for the Park–Miller state range), reconstructs the four sequential channel gradient tables and shared shuffled lattice selector, and computes reference Perlin noise using the specification's cubic curve and interpolation. It compares every extended lattice and gradient entry plus multiple coordinates for all four channels across seeds 0, 1, 17, 29, and 2147483646.
+
+No production change was made in this slice: source inspection found the current generator, channel stream order, shuffle direction, Perlin interpolation, and channel lookup structure consistent with the published reference algorithm. This is an audit conclusion, not a claim that all feTurbulence details have been independently verified.
+
+Status: independent reference test committed; Go execution and browser/reference-renderer comparison pending.
+
+Next L202: extend the independent oracle to stitched sampling, including non-zero tile origin, non-integral frequencies after normative nearest-relative adjustment, each octave's evolving wrap values, and the right/bottom lattice-edge copy semantics. Then independently compare channel accumulation and final 8-bit premultiplied output for both turbulence and fractalNoise.
