@@ -1737,3 +1737,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a three-level nested feImage regression where the innermost filter consumes both `BackgroundImage` and `BackgroundAlpha` (with a named intermediate), the middle filter separately consumes `BackgroundImage`, and the outer filter consumes `BackgroundAlpha`.
 - Compared with a control that removes only the innermost filter, checking that its dual backdrop reads measurably affect the final result. This closes a depth/channel cross-product gap not covered by the previous three-level alternating-input fixture, which read only BackgroundAlpha at the innermost level.
 - Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Unavailable nearest new scope inherited by nested feImage (2026-12-15)
+
+- Added a regression crossing unavailable-scope shadowing with nested feImage rendering: an available outer red backdrop is shadowed by an unavailable nearest new scope, and a referenced target's nested filter requests both backdrop inputs.
+- The filtered nested feImage must not reveal the outer ancestor backdrop; a control without the nested target filter distinguishes transparent fallback from a broken/empty feImage reference.
+- This extends direct-filter unavailable-scope tests into the nested feImage evaluation path. Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
