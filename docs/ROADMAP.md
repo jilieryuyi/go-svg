@@ -2120,3 +2120,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test begins with a completed ancestor-frame tile and a registered Pattern fast path. Its second tile builder switches the budget to a nested Background frame and then returns an error.
 - It verifies the failed reservation is released while the suspended ancestor entry, pixels, and fast-path owner remain intact; after unwinding to the ancestor frame, the original tile is still a cache hit. Final cache close must release all reservations.
 - Committed directly to `main`; runtime Go tests, vet/race checks, and renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Phase C — verify Pattern failure-generation retry isolation (2026-12-15)
+
+- Added `pattern_context_failure_generation_retry_isolation_test.go` to prove the render-scoped failure generation is a change-detection token rather than a sticky failure state.
+- The regression first triggers a failed Pattern build, then builds an unrelated healthy Pattern and retries the repaired original Pattern with the same budget. Both successful builds must leave the historical failure generation unchanged and publish only complete tiles.
+- Cache and temporary-pixel accounting are checked before and after render-cache close. Runtime Go tests, vet/race checks, and renderer comparison remain pending; Phase C remains OPEN.
