@@ -1636,3 +1636,12 @@ The next test increment must:
 
 Status remains **Regression-authored — unverified**. L144 stays OPEN; no global SVG conformance percentage is inferred from this slice.
 L144 test increment (2026-12-15): added an objectBoundingBox Pattern regression fixture with non-uniform scale and translation in both non-commuting transform-list orders. Expected painted and transparent sample intervals are asserted independently for each order. This tests absolute Pattern placement and catches order reversal; it does not yet verify marker-only regions for each Marker host. Status remains Regression-authored — unverified pending Go test/vet and independent-renderer execution.
+
+## L144 implementation increment — Marker context paint transform-list order (2026-12-15)
+
+Added `pattern_marker_context_transform_order_render_test.go`:
+- `TestMarkerContextFillPatternTransformListOrderIsObservable` compares non-commuting `translate(1 0) scale(2 1)` and `scale(2 1) translate(1 0)` Pattern transform lists through marker `context-fill`.
+- `TestMarkerContextStrokePatternTransformListOrderIsObservable` repeats the order-observability check through marker `context-stroke`.
+- Both fixtures use a transformed multi-host context and require visible Pattern-colored output before asserting that the two transform orders differ.
+
+This closes one regression gap in transform-order observability for Marker context paint, but it is not yet an absolute spatial oracle: expected per-host marker-only RGBA coordinates, tile-gap controls, and all four tile/content unit combinations still need direct assertions. The tests are **Regression-authored — unverified**; no Go execution, vet, or independent renderer comparison is claimed. L144 remains **OPEN**.
