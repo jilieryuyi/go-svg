@@ -282,3 +282,10 @@ Added `filter_blend_no_composite_test.go`, covering all five currently supported
 Normative basis: Filter Effects §9.5 defines `no-composite` as blending without alpha compositing; Compositing and Blending §6 defines the in-place mixing formula. See https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/compositing-1/#generalformula.
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: add render-level no-composite cases for non-normal modes, transparent backdrops, and partially overlapping unequal-alpha inputs.
+
+
+L53 — feBlend no-composite render modes (2026-12-15)
+
+Added `filter_blend_no_composite_modes_render_test.go`. The SVG-level fixture runs normal, multiply, screen, darken, and lighten through the filter pipeline with half-alpha red source and half-alpha blue backdrop. It checks source-only pixels, overlap pixels for each mode, source-alpha preservation, and that backdrop-only pixels are omitted.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: add no-composite edge cases for fully transparent backdrops and source samples, then compare representative outputs with a browser reference.
