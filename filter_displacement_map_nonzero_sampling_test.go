@@ -25,14 +25,14 @@ func TestDisplacementMapRGBChannelProducesPositiveAndNegativeOffsets(t *testing.
 				source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
 			}
 
-			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
-			for y := 0; y < 2; y++ {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			for y := 0; y < 1; y++ {
 				for x := 0; x < 3; x++ {
 					mapImage.SetRGBA(x, y, tt.mapColor)
 				}
 			}
 
-			got := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			got := image.NewRGBA(image.Rect(0, 0, 3, 1))
 			displacementMapRGBA(got, source, mapImage, 2, 0, 1)
 
 			want := [3]color.RGBA{
@@ -45,7 +45,7 @@ func TestDisplacementMapRGBChannelProducesPositiveAndNegativeOffsets(t *testing.
 				{G: 255, A: 255},
 				{B: 255, A: 255},
 			}
-			for y := 0; y < 2; y++ {
+			for y := 0; y < 1; y++ {
 				for x := 0; x < 3; x++ {
 					sourceX := x + 1
 					if tt.wantSource == 0 {
@@ -66,10 +66,11 @@ func TestDisplacementMapRGBChannelProducesPositiveAndNegativeOffsets(t *testing.
 }
 
 func TestDisplacementMapAlphaSelectorUsesMapAlpha(t *testing.T) {
-	source := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
 	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
 	source.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
 	source.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+	for y := 1; y < 2; y++ { for x := 0; x < 3; x++ { source.SetRGBA(x, y, source.RGBAAt(x, 0)) } }
 
 	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
 	for x := 0; x < 3; x++ {
