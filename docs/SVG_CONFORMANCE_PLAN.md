@@ -1235,3 +1235,6 @@ L144 incremental update (2026-12-15): added `pattern_marker_context_individual_d
 
 
 L144 incremental update (2026-12-15): added `pattern_marker_context_default_origin_test.go` to independently verify that omitted Pattern `x` and omitted Pattern `y` each render identically to an explicit zero coordinate. Both omissions are checked separately through Marker context-fill and context-stroke, with full-buffer equality and a visible-paint guard. This covers the default origin coordinates only; it does not establish negative/percentage origin resolution, tile clipping, or the full affine mapping. Regression-authored — unverified; L144 remains OPEN pending Go execution and independent renderer comparison.
+
+
+L144 incremental update (2026-12-15): added `pattern_marker_context_nonpositive_dimensions_test.go` to verify omitted Pattern `width`/`height` (initial value zero), explicit zero, and negative tile dimensions independently. All six dimension cases are exercised through both Marker context-fill and context-stroke and compared pixel-for-pixel with a non-painting Marker control. This is a regression check for non-paintable tile dimensions, not a full invalid-value grammar or independent-renderer result. Regression-authored — unverified; L144 remains OPEN pending focused/full Go execution and independent renderer comparison.
