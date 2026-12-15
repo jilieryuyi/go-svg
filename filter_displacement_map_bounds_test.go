@@ -119,7 +119,7 @@ func TestDisplacementMapZeroScalePreservesSource(t *testing.T) {
 }
 
 func TestDisplacementMapSmallerMapUsesTransparentInputOutsideItsBounds(t *testing.T) {
-	sourceBounds := image.Rect(0, 0, 4, 1)
+	sourceBounds := image.Rect(0, 0, 4, 3)
 	source := image.NewRGBA(sourceBounds)
 	for x := 0; x < 4; x++ {
 		source.SetRGBA(x, 0, color.RGBA{R: uint8(40 + x*50), A: 255})
@@ -131,10 +131,10 @@ func TestDisplacementMapSmallerMapUsesTransparentInputOutsideItsBounds(t *testin
 	dst := image.NewRGBA(sourceBounds)
 	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
 
-	if got, want := dst.RGBAAt(1, 0), source.RGBAAt(2, 0); got != want {
+	if got, want := dst.RGBAAt(1, 1), source.RGBAAt(2, 1); got != want {
 		t.Fatalf("inside-map sample = %#v, want %#v", got, want)
 	}
-	if got, want := dst.RGBAAt(3, 0), source.RGBAAt(2, 0); got != want {
+	if got, want := dst.RGBAAt(3, 1), source.RGBAAt(2, 1); got != want {
 		t.Fatalf("outside-map sample = %#v, want %#v", got, want)
 	}
 }
@@ -149,7 +149,7 @@ func TestDisplacementMapTransparentMapUsesZeroColorChannels(t *testing.T) {
 	dst := image.NewRGBA(bounds)
 	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
 
-	if got, want := dst.RGBAAt(2, 0), source.RGBAAt(1, 0); got != want {
+	if got, want := dst.RGBAAt(2, 1), source.RGBAAt(1, 1); got != want {
 		t.Fatalf("transparent-map sample = %#v, want %#v", got, want)
 	}
 }
