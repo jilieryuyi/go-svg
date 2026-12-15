@@ -978,3 +978,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Base Pattern uses `patternTransform="translate(1 0)"`; the middle href node overrides it with `translate(2 0)`; the leaf inherits the nearest value.
 - Both mixed coordinate modes and both `context-fill` / `context-stroke` channels compare complete rasters against a direct Pattern with the effective transform.
 - This covers nearest-definition transform override propagation in transformed Marker context paint, not absolute phase or clipping-edge behavior. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Leaf-level Pattern transform override through transformed Marker context paint (2026-12-15)
+
+- Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go`.
+- Three-level chain declares `translate(1 0)` at base, `translate(2 0)` at middle, and `translate(3 0)` at leaf.
+- Tests both mixed Pattern coordinate modes and both Marker context-paint channels; complete rasters are compared against a direct Pattern with the effective leaf transform.
+- Together with the middle-level override case, covers nearest-definition transform precedence at two inheritance depths. Absolute per-host phase samples, viewport clipping-edge controls, Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
