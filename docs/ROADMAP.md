@@ -5355,3 +5355,10 @@ Benchmark execution, Go test execution, and reference-renderer parity remain pen
 ## SVG protocol increment — L255 nested viewport on bounded Mask
 
 Added a Render-level equivalence test for rotated/skewed target transforms and a nested SVG viewport inside Mask content. This extends non-zero-origin bounded-surface coverage to nested viewport and group-opacity rendering. L256 will exercise nested ClipPath and Filter descendants, with particular attention to filter expansion and clipping at the bounded region boundary. Tests remain unexecuted.
+
+
+
+
+## SVG protocol increment — L256 nested ClipPath + Filter in bounded Mask
+
+Added a public Render test for an feOffset-filtered rectangle inside a ClipPath group within a non-zero-origin bounded Mask. This validates the interaction of reduced intermediate surfaces with nested clipping and filter rendering at the source level. L257 will extend this to rotated/fractional region edges and filter expansion at Mask boundaries. Tests remain unexecuted.
