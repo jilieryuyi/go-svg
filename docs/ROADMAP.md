@@ -1028,3 +1028,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_rotated_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationUsesRotatedExplicitRegion`.
 - Combines a nested explicit `enable-background` region with a 90-degree affine rotation and a later outer BackgroundAlpha consumer.
 - Checks the published contribution at the transformed device-space pixel and verifies neighboring pixels, including the same column outside the transformed region, retain the ancestor backdrop. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Composed rotation/shear nested BackgroundAlpha publication (2026-12-15)
+
+- Added `background_nested_alpha_composed_rotation_shear_publication_test.go` with `TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion`.
+- Combines nested parent publication with a composed rotation-plus-shear affine transform and an explicit unit background region. The transformed region is a parallelogram; a later outer sibling must observe the nested alpha contribution only at the device pixel whose center maps inside that parallelogram.
+- This complements the existing standalone composed-region geometry test and shear-only nested-SVG integration test by exercising the complete nested publication lifecycle. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
