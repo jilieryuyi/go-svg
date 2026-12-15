@@ -638,3 +638,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_three_level_feimage_outer_stage_failure_cleanup_test.go` as a complementary failure boundary to the innermost-stage exhaustion case. The innermost Filter successfully consumes both `BackgroundAlpha` and `BackgroundImage`; the middle and outer feImage references then complete before a final outer `feFlood` allocation exhausts the shared temporary-surface budget.
 - The test checks caller destination/backdrop immutability, restoration of the original active background, complete temporary-pixel accounting and recursion-stack cleanup, then removes the outer failing primitive and retries successfully. This specifically exercises unwinding after the nested reference chain has completed rather than failing during its innermost Filter.
 - Source-level regression only; Go execution and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Transformed nested SVG feImage with dual backdrop inputs (2026-12-15)
+
+- Added `background_transformed_nested_svg_feimage_dual_inputs_test.go` to extend transformed nested-fragment coverage from a single BackgroundAlpha consumer to consecutive BackgroundImage and BackgroundAlpha consumers at both the nested and outer Filter levels.
+- The referenced nested SVG uses a rotated viewBox transform. A paired control omits only the nested Filter; the test requires a visible difference in the outer feImage-driven Filter output while retaining unchanged visible pixels elsewhere in the outer output. This combines transformed fragment rendering, nested feImage snapshot isolation, and alternating dual-input reads.
+- Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
