@@ -439,3 +439,19 @@ Next acceptance criteria:
 - Height-field edge sampling comparisons.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L51 — fractional named-input/output overlap for lighting (2026-12-15)
+
+Added `filter_lighting_fractional_input_output_overlap_render_test.go` for diffuse and specular lighting. Fractional named-input bounds extend across the output's left/top edges, right/bottom edges, and all four sides.
+
+Acceptance assertions:
+- Output alpha remains constrained to the explicit primitive subregion.
+- Fractional input bounds do not replace or enlarge the declared primitive output rectangle.
+- Exact fractional height-field edge sampling is intentionally not asserted until browser-reference pixels are available.
+
+Acceptance status: **Implemented — unverified**. Run focused Go tests and compare with an independent browser renderer.
+
+Next acceptance criteria:
+- Transform the input-producing source and verify transformed named-result bounds.
+- Compare height-field samples at clipped fractional edges.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
