@@ -581,3 +581,15 @@ func TestSVGFilterSurfaceNormalIsInvariantAcrossExtremeUniformScales(t *testing.
 		})
 	}
 }
+
+
+func TestSVGFilterLightingSurfaceNormalHandlesNearSingularTransform(t *testing.T) {
+	determinant := 1e-320
+	normal, ok := svgFilterLightingSurfaceNormal(1, 0, 1, 1, 0, 0, determinant, determinant)
+	if !ok {
+		t.Fatal("near-singular but invertible transform should produce a finite normal")
+	}
+	if math.Abs(normal.x+1) > 1e-12 || math.Abs(normal.y) > 1e-12 || normal.z > 1e-12 {
+		t.Fatalf("near-singular transformed normal = %+v, want approximately (-1,0,0)", normal)
+	}
+}
