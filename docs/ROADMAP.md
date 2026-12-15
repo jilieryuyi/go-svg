@@ -2972,3 +2972,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; focused Go tests and browser comparison remain outstanding.
 - Next: negative/fractional input origins and transformed input bounds.
 
+### SVG protocol coverage — L44 follow-up: negative fractional lighting input origins (2026-12-15)
+
+- Added negative fractional x/y origin combinations for named height-map inputs, covering diffuse and specular lighting.
+- Keeps the primitive output region independent and verifies output clipping.
+- Status: **Implemented — unverified**; execute focused Go tests and compare with a browser renderer.
+- Next: fractional input/output overlap and transforms applied to the input-producing primitive.
+
