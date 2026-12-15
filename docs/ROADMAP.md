@@ -3213,3 +3213,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Full pixel-buffer comparison against a control fixture.
 - Status: **Implemented — unverified**; tests not run.
 - Next: explicit nested backdrop regions and unavailable/disabled ancestor cases.
+
+### SVG protocol coverage — L76: Lighting backdrop input region equivalence (2026-12-15)
+
+- Added matrix coverage for both Lighting primitives and both backdrop built-ins.
+- Explicit `enable-background` region is compared against an equivalent half-opacity `feFlood` height map with the same region.
+- Status: **Implemented — unverified**; tests not run.
+- Next: unavailable nearest-new scope for Lighting, transformed/fractional scope boundaries, then FillPaint/StrokePaint.
