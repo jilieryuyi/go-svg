@@ -1354,3 +1354,13 @@ Added `nested_use_context_stroke_inheritance_render_test.go`:
 - Two separated descendant shapes also use `context-stroke`; both must resolve recursively to the outer paint.
 
 Status: **Regression-authored — unverified**. This targets SVG 2 Painting's explicit recursive contextual-reference rule; no execution or independent renderer result is claimed. See https://svgwg.org/svg2-draft/painting.html#context-paint.
+
+
+## L124 — recursive context-fill through nested use (2026-12-15)
+
+Added `nested_use_context_fill_inheritance_render_test.go`:
+- Outer `<use>` supplies solid red fill.
+- Intermediate nested `<use>` sets `fill="context-fill"`.
+- Two descendant rectangles use `context-fill`; both sampled interiors must resolve to opaque red.
+
+Status: **Regression-authored — unverified**. Complements L123's stroke-side recursion case; does not prove general recursive paint-server references or transform inheritance.
