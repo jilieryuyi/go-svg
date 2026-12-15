@@ -2051,3 +2051,14 @@ The Gaussian Blur workstream now has authored coverage across the following dime
 
 This matrix is a coverage inventory, not a claim of 100% SVG conformance. The next Gaussian-specific closure should cover the filter-level region intersecting an explicit primitive subregion, including disjoint and partially overlapping cases. Then begin L153 on `feConvolveMatrix` edge-mode, kernel-unit-length, and preserveAlpha interactions, selected because the primitive has a broad standards surface and existing focused tests can be extended rather than duplicating already mature Gaussian coverage.
 
+
+
+### L153 — Gaussian filter/primitive region intersection closure (2026-12-16)
+
+Added `filter_gaussian_blur_filter_region_intersection_render_test.go` with public-render cases for a primitive region partially outside the filter-level region and for a completely disjoint primitive region. The fixture verifies that the effective output is the intersection and that a disjoint region contributes no pixels. This closes the previously identified Gaussian-specific filter-region × primitive-region gap at the authored-test level; execution and external renderer comparison remain pending.
+
+### L154 — feConvolveMatrix edgeMode × preserveAlpha interaction matrix (2026-12-16)
+
+Added `filter_convolve_edge_mode_preserve_alpha_matrix_test.go`. It exercises all three supported edge modes (`duplicate`, `wrap`, `none`) with both values of `preserveAlpha`, using non-zero image origins and partially transparent premultiplied input. For each edge mode, the preserved-alpha result must retain the original per-pixel alpha while keeping the same convolved RGB as the ordinary result. This complements the existing separate edge-mode and preserve-alpha tests with their cross-product. Runtime execution remains pending.
+
+Next L155: public SVG rendering combinations for `kernelUnitLength` with each `edgeMode`, including fractional sample spacing and viewport edges. L156: validate `preserveAlpha` parsing and behavior with non-square kernels, explicit targets, and non-default divisors. Continue separating normative SVG behavior from implementation resource caps.
