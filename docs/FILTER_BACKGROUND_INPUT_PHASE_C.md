@@ -1370,3 +1370,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_invalid_nested_new_combined_inputs_no_fallback_test.go` with an end-to-end SVG fixture containing an available outer `enable-background:new` scope and an inner zero-width `new` region.
 - The nested Filter consumes both `BackgroundImage` and `BackgroundAlpha` in one primitive. Pixel assertions require both inputs to resolve as transparent black at the nearest unavailable scope; neither input may fall through to the valid outer backdrop.
 - This complements the existing BackgroundAlpha-only no-fallback regression by covering the paired-input path. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 feMerge partial backdrop-input allocation rollback (2026-12-15)
+
+- Added `background_feMerge_partial_background_input_allocation_rollback_test.go`: a single `feMerge` first resolves and consumes `BackgroundAlpha`, then fails while resolving `SourceAlpha` in a later `feMergeNode` under a constrained temporary-surface budget.
+- The regression checks that the earlier lazy alpha snapshot and the merge output are released, the destination remains unchanged, caller backdrop/scope state is preserved, and the unchanged merge graph succeeds after budget recovery.
+- This extends the partial-input rollback matrix into the `feMergeNode` iteration path rather than only the two-input primitive lookup path. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
