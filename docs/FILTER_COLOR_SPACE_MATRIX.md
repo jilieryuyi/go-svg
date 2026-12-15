@@ -1,0 +1,47 @@
+# Filter color-space applicability matrix
+
+Date: 2026-12-16
+
+Normative baseline: Filter Effects Module Level 1 §10. The initial value of `color-interpolation-filters` is `linearRGB`; the property applies to filter primitives, but the specification explicitly says it has no effect on `feOffset`, `feImage`, `feTile`, or `feFlood`. `feDisplacementMap` has a further special rule: the property applies only to its `in2` displacement-map image, not its primary `in` image.
+
+Primary reference: https://www.w3.org/TR/filter-effects-1/#ColorInterpolationFiltersProperty
+Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFiltersProperty
+
+## Implementation audit
+
+| Primitive | Selected-space operation / conversion path | Input-specific rule | Output storage handling | Evidence / open work |
+|---|---|---|---|---|
+| feBlend | Convert both inputs before blend | Both inputs | Convert result back to renderer storage | Existing blend color-space tests; complete mode matrix still open |
+| feColorMatrix | Convert primary input before matrix | Primary input | Convert result back | Existing color matrix and conversion tests; full type matrix open |
+| feComponentTransfer | Convert primary input before transfer | Primary input | Convert result back | Existing tests; table/function boundary matrix open |
+| feComposite | Convert both inputs before Porter-Duff/arithmetic | Both inputs | Convert result back; arithmetic channel preservation is special-cased | Existing arithmetic and color-space regressions; renderer verification open |
+| feConvolveMatrix | Convert primary input before convolution | Primary input | Convert result back | Existing convolve color-space coverage to audit against preserveAlpha and kernelUnitLength |
+| feDiffuseLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
+| feDisplacementMap | Convert displacement map only | in2 only; primary in remains in its existing premultiplied representation | No whole-result conversion | Existing boundary/interpolation tests; explicit pipeline-level regression still desirable |
+| feDropShadow | Compose shadow and source in selected space | Primary source plus generated shadow | Convert composited output back | Existing source audit; shadow blur and translucent edge oracle open |
+| feGaussianBlur | Convert primary input before convolution | Primary input | Convert result back | Existing blur color-space test; runtime/reference validation open |
+| feMerge | Convert every node input before ordered merge | Each feMergeNode independently | Convert merged output back | Named-result region tests exist; explicit sRGB/linear merge pixel matrix open |
+| feMorphology | Convert primary input before component-wise min/max | Primary input | Convert result back | Existing morphology coverage; color-space edge matrix open |
+| feOffset | No color-space conversion | Primary input passed through geometric resampling | No conversion | L182 corrected fractional sampling; new public Render equivalence regression authored |
+| feFlood | No color-space conversion | No image input | Generated flood color remains in renderer storage | Explicit normative no-effect rule; property must not alter output |
+| feImage | No color-space conversion | Referenced image/resource | Referenced image remains in renderer storage | Explicit normative no-effect rule; resource color management is a separate issue |
+| feTile | No color-space conversion | Repeats selected input region | Repeated pixels remain in renderer storage | Explicit normative no-effect rule; periodic-region behavior audited separately |
+| feTurbulence | Generate channels in selected space | No image input | Convert generated linearRGB result back to renderer storage | Existing source audit; full seed/octave/stitch color-space oracle open |
+| feSpecularLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
+
+## Cross-primitive conclusions
+
+1. The selected space is a property of each primitive; it is not a permanent global encoding for all intermediate surfaces. This implementation stores surfaces in its renderer representation and converts around operations that require linearRGB.
+2. Multi-input primitives must convert every participating input independently, except feDisplacementMap, whose primary image must not be converted by this property.
+3. feMerge must apply the selected operation space to every merge node, not just the first input.
+4. feOffset, feImage, feTile, and feFlood are explicit no-effect exceptions. A generic wrapper that converts every primitive input/output would be incorrect.
+5. Lighting primitives need separate reference-pixel validation because their equations combine height-derived normals, lighting color, and selected interpolation space.
+6. Tests that merely compare sRGB and linearRGB outputs are insufficient unless their expected pixels independently encode the normative rule. The L182 feOffset equality test is appropriate because the specification explicitly requires no effect.
+
+## Remaining acceptance work
+
+- Add an end-to-end displacement-map fixture that isolates in2 conversion while holding the primary source image constant.
+- Add an feMerge color-space matrix with at least two named results of distinct colors and partial alpha.
+- Add explicit no-effect equivalence tests for feFlood, feImage, and feTile, or record existing equivalent tests after a source audit.
+- Execute the focused and full Go suites, then compare pixel-sensitive cases with an independent SVG renderer.
+- Keep implementation resource limits separate from normative color-space semantics.
