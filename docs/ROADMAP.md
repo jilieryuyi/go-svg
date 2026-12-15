@@ -3862,3 +3862,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - No production code change required in this slice; existing unpremultiply/transfer/re-premultiply path remains unchanged.
 - Status: committed, unverified (Go tests/vet and renderer comparison not run).
 - Next: test exact rounding/clipping thresholds, transparent/near-transparent alpha, and table/discrete endpoint equations.
+
+
+### L94 — component-transfer endpoint, alpha, and byte-rounding regressions (2026-12-16)
+
+- Added focused coverage for linear table interpolation at both endpoints and interior samples; discrete transfer bin boundaries, including the exact upper endpoint; empty and single-entry table behavior; and near-transparent premultiplied RGBA inputs.
+- Added direct filterByte boundary assertions at half-byte values, saturation limits, NaN, and positive/negative infinity. The expected conversion uses round-to-nearest with half values rounded upward for non-negative channels, followed by endpoint saturation.
+- Added a non-zero-origin image-bounds fixture to exercise PixOffset while verifying identity transfer and alpha re-premultiplication.
+- No production change was justified by source inspection in this increment; this is regression coverage, not a conformance acceptance claim.
+- Status: committed source/tests/docs; Go execution, vet, and independent-renderer comparison remain unverified.
+- Next: audit feComponentTransfer defaults and duplicate channel functions against SVG 1.1 Filter Effects, then add end-to-end Render fixtures for table/discrete and alpha transfer, including color-interpolation-filters behavior.
