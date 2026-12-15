@@ -2187,3 +2187,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_nested_mask_feimage_failure_restores_caller_test.go` for the failure path outer Filter → feImage → target Mask → Mask-content Filter → nested feImage → innermost dual-Background Filter.
 - A late unsupported primitive after both Background inputs are read must leave the destination atomic, preserve the caller backdrop and restore all recursion stacks; removing the injected failure must permit a successful retry. Runtime validation remains pending and Phase C remains OPEN.
+
+
+### Phase C — repeated BackgroundAlpha in feBlend named-result chains (2026-12-15)
+
+- Added `background_alpha_repeated_feBlend_named_result_chain_test.go` to compare repeated `BackgroundAlpha` reads across a three-stage `feBlend` named-result chain with a control that materializes one named alpha snapshot and reuses it.
+- Covers semi-transparent and fully transparent backdrops, multiple blend modes, constrained temporary-pixel accounting, and filter-stack cleanup. Runtime validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
