@@ -22,7 +22,21 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 		t.Fatalf("budget after first snapshot = %d, want 4", budget.usedPixels)
 	}
 	firstPixels := append([]byte(nil), first.Pix...)
+
+	// The derived alpha input is an immutable snapshot, not a live view of
+	// the backdrop. Mutating the source while the input is retained must not
+	// change the materialized filter input.
+	backdrop.SetRGBA(2, 3, color.RGBA{R: 255, A: 17})
+	if got, want := first.Pix[3], byte(64); got != want {
+		t.Fatalf("materialized BackgroundAlpha changed with source backdrop: got %d, want snapshot alpha %d", got, want)
+	}
+	backdrop.SetRGBA(2, 3, color.RGBA{R: 255, A: 64})
+
 	releaseFirst()
+	releaseFirst()
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after repeated first release = %d, want 0", budget.usedPixels)
+	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("budget after first release = %d, want 0", budget.usedPixels)
 	}
