@@ -3134,3 +3134,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Requires visible output and exact center-pixel equivalence for equivalent alpha-height fields.
 - Status: **Implemented — unverified**; tests are committed but have not been run.
 - Next: exercise non-uniform alpha height fields through full filter graphs, then audit filter defaults, named-result resolution, and primitive subregion clipping.
+
+
+### SVG protocol coverage — L66: non-uniform Lighting height fields (2026-12-15)
+
+- Added end-to-end DiffuseLighting and SpecularLighting tests using an SVG alpha gradient as the height field.
+- Covers DistantLight, PointLight, and SpotLight; verifies visible output and spatially varying sampled pixels.
+- Status: **Implemented — unverified**; tests have not been executed.
+- Next: audit default filter inputs, named-result scope/lookup and invalid references, then cover Lighting subregion/filter-region clipping.
