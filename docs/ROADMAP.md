@@ -4023,3 +4023,7 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 - The fixture checks that fragment-local transform content survives the feImage reference boundary.
 - Test committed on `main`; execution and transform-order conformance remain unverified.
 - Next: strengthen the oracle with transformed edge/bounds assertions, then cover omitted nested-SVG dimensions and mixed use/feImage reference depth and cycles.
+
+### L105 progress — strengthen nested transform oracle (2026-12-16)
+
+Refined the feImage nested-SVG transform regression to assert both painted interior pixels and a transparent pre-translation edge pixel. This makes the test sensitive to loss of the nested SVG transform rather than only confirming that the fragment paints. Committed on `main`; test execution remains unverified.
