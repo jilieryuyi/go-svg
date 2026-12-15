@@ -40,10 +40,10 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 
 ## Remaining acceptance work
 
-- Add an end-to-end displacement-map fixture that isolates in2 conversion while holding the primary source image constant.
-- Add an feMerge color-space matrix with at least two named results of distinct colors and partial alpha.
-- Add explicit no-effect equivalence tests for feFlood, feImage, and feTile, or record existing equivalent tests after a source audit.
-- Execute the focused and full Go suites, then compare pixel-sensitive cases with an independent SVG renderer.
+- Execute the authored displacement-map, feMerge, feDropShadow, lighting, and no-effect public-Render regressions; authored coverage is not passing evidence.
+- Add discriminating expected-pixel oracles for lighting and feDropShadow, then compare those cases with an independent SVG renderer.
+- Complete mode/type boundary coverage for feBlend, feColorMatrix, feComponentTransfer, feComposite, feConvolveMatrix, feMorphology, and feTurbulence.
+- Execute focused and full Go suites when a local Go environment is available; CI failures remain tracked separately from implementation progress.
 - Keep implementation resource limits separate from normative color-space semantics.
 
 
@@ -91,3 +91,10 @@ Reviewed the color-space conversion sites in `filter.go` for blur, color matrix,
 - Found and fixed a temporary-surface ownership leak: if feMerge could not allocate its linearRGB input scratch surface after allocating the output, the output release callback was not invoked. The error path now releases the output before returning.
 
 This is a source audit, not runtime proof. Tests remain unexecuted and reference-renderer comparisons remain pending.
+
+
+## L190 matrix reconciliation (2026-12-16)
+
+Reconciled the primitive inventory against Filter Effects Module Level 1 §10 and the per-primitive rules in §9. The matrix now distinguishes source-audited conversion behavior from authored-but-unexecuted pixel tests. The normative no-effect list is feOffset, feImage, feTile, and feFlood; feDisplacementMap converts only in2; feMerge converts every node input. No numeric SVG protocol coverage percentage is claimed because the complete conformance denominator and executed evidence are not yet available.
+
+Status vocabulary for this work: source-audited = inspected implementation path; authored = regression exists; executed = test actually run; reference-verified = compared against an independent renderer. Current newly added regressions are authored only.
