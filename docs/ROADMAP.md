@@ -1063,3 +1063,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_three_level_nested_alpha_ancestor_region_test.go` with `TestThreeLevelNestedBackgroundAlphaUsesEveryAncestorRegion`.
 - Exercises root, middle, and leaf `enable-background="new"` scopes with regions `[0,4)`, `[1,3)`, and `[2,4)`. The leaf can inherit and publish backdrop data only through the common intersection at x=2; root-only pixels retain the root backdrop and the pixel outside the root region remains unavailable.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nearest unavailable nested BackgroundAlpha scope isolation (2026-12-15)
+
+- Extended `background_filter_inputs_test.go` with `TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope`.
+- Builds an available outer `new` scope with an unavailable nearer `new` scope. Resolution must select the nearer scope first and then deny BackgroundImage/BackgroundAlpha access; it must never fall through to the available outer ancestor.
+- This is a resolver-level invariant complementing the three-level region publication integration test. Runtime Go execution remains pending; Phase C remains OPEN.
