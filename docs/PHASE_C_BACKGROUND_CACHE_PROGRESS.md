@@ -9,11 +9,18 @@ This note tracks incremental regression work for Phase C of the Background Filte
 ## Shared Pattern definition across sibling Background scopes
 
 - Added `background_sibling_scope_shared_pattern_fast_path_test.go` with `TestSharedPatternFastPathIsClearedBetweenSiblingBackgroundScopes`.
-- Unlike the sibling-isolation test that uses separate Pattern objects, this regression reuses one `svgPattern` definition object across the root frame and two sequential sibling `enableBackground:new` frames.
+- Unlike the sibling-isolation test that uses separate Pattern objects, this regression reuses one `svgPattern` definition object across the root frame and two sequential sibling `enable-background:new` frames.
 - It checks that exiting each sibling clears the shared definition's contextual fast-path fields and evicts only that sibling's tile; the root frame's cached tile remains available and can be rebound after both siblings exit.
 - Final cache shutdown and root-scope restoration must release all tile and temporary-pixel reservations.
 - The test was committed directly to `main` as `fb4e2c46bd4460ee89c0e8ca273957c10361941b`.
-- Runtime Go execution, `go vet`, race checks, and independent SVG renderer comparison have not been performed in this environment. Do not treat this source-level regression as a passing runtime result.
+
+## End-to-end shared Pattern snapshot isolation
+
+- Added `background_shared_contextual_pattern_sibling_snapshot_test.go` with `TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot`.
+- The fixture paints two sibling `enable-background:new` groups with different backdrop alpha values, then paints both targets using the same contextual Pattern definition. A Filter inside the Pattern content reads `BackgroundAlpha`.
+- Pixel assertions require the same Pattern definition to observe each sibling's own backdrop snapshot rather than reusing a cached tile from the other sibling.
+- Committed directly to `main` as `c3bed4a10354bae495ed3a84b1ae7fd48a7ed4ad`.
+- This is authored source coverage only. Runtime Go execution, `go vet`, race checks, and independent SVG renderer comparison have not been performed in this environment. Do not treat the regression as a passing runtime result.
 
 ## Remaining phase gates
 
