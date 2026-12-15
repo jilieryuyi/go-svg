@@ -97,6 +97,10 @@ func TestSVGFilterSurfaceNormalAffineKernelsAtAllOffsetBoundaries(t *testing.T) 
 		{"horizontal-reflection", matrix{a: -1, d: 1}},
 		{"vertical-reflection", matrix{a: 1, d: -1}},
 		{"rotated-reflection", matrix{a: 0, b: 1, c: 1, d: 0}},
+		{"30-degree-rotation", matrix{a: 0.8660254037844386, b: 0.5, c: -0.5, d: 0.8660254037844386}},
+		{"45-degree-rotation", matrix{a: 0.7071067811865476, b: 0.7071067811865475, c: -0.7071067811865475, d: 0.7071067811865476}},
+		{"rotated-anisotropic-scale", matrix{a: 1.7320508075688772, b: 1, c: -0.5, d: 0.8660254037844386}},
+		{"rotated-reflection-anisotropic-scale", matrix{a: -1.7320508075688772, b: 1, c: 0.5, d: 0.8660254037844386}},
 		{"shear", matrix{a: 1, b: 0.35, c: -0.2, d: 1}},
 	}
 	kernels := []struct {
