@@ -791,3 +791,18 @@ Next L69:
 - Verify fractional subregion clipping and sampling do not leak into neighboring pixels.
 - Add the corresponding diffuse/specular paired cases and inspect edge behavior against existing alpha-height sampling coverage.
 - Continue malformed CSS color values and empty filter/primitive regions.
+
+
+## L70 — Sheared inherited Lighting input bounds (2026-12-15)
+
+Added `filter_lighting_sheared_inherited_input_region_render_test.go`:
+- Exercises both `feDiffuseLighting` and `feSpecularLighting` with a named `feFlood` height-map using `objectBoundingBox` primitive units.
+- Omits the Lighting primitive's own `x`/`y`/`width`/`height`, so its subregion is inherited from the named input.
+- Applies a non-axis-aligned shear to the filtered target and asserts the expected conservative device-space output bounds, transparent pixels outside, and the diffuse/specular alpha contracts.
+
+Status: **Implemented — unverified**. The test is committed on `main`; it has not been executed and has not been compared with an independent renderer. The expected transformed bounds still require runtime and reference validation.
+
+Next:
+- Add a non-uniform alpha height field crossing the sheared fractional boundary and assert edge samples, not only output bounds.
+- Compare the sheared Lighting fixture with a named independent SVG renderer and record version/tolerance.
+- Continue Filter Effects primitive defaults, parameter validation, and region/input-union matrices; do not publish global SVG coverage percentages before S0 defines the denominator.
