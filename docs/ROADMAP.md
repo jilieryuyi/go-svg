@@ -1285,6 +1285,14 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### Mask reference-stack cleanup on abnormal unwind (2026-12-15)
+
+- Replaced the Mask renderer's manual recursion-key deletion on individual return paths with a scoped cleanup callback from `enterSVGReferenceStack`. The Mask reference remains active while target and mask content are rendered, and is removed on every return or panic.
+- Reused the same scoped-entry primitive in the shared `renderWithSVGReferenceStack` helper used by `use` and same-document `feImage` rendering, keeping reference-stack lifetime rules consistent.
+- Existing `filter_mask_clip_failure_unwind_retry_test.go` verifies nested Filter failure restores Mask/ClipPath/Filter stacks, releases temporary surfaces, and permits retry. The shared reference-stack tests cover error, panic, and success unwinding.
+- Go tests have not been executed in this environment; Phase C remains OPEN.
+
+
 ### SVG use reference-stack cleanup on abnormal unwind (2026-12-15)
 
 - Centralized reference-stack lifetime management in `renderWithSVGReferenceStack` and reused it for same-document `feImage` fragment rendering and `use` element instantiation.
