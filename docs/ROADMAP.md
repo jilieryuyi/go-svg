@@ -2868,3 +2868,6 @@ Status: source-level test and plan committed; Go execution and independent-rende
 
 
 L36 progress update (2026-12-15): added render-equivalence regressions for feBlend's default normal mode and feOffset's default zero dx/dy. These are authored source-level checks only; no local Go execution or independent-renderer result is claimed. The next contract slice is feComposite's default over operator and zero-valued arithmetic coefficients.
+
+
+L37 progress update (2026-12-15): added render-equivalence regressions for the SVG 1.1 feComposite defaults: omitted operator versus explicit operator="over", and omitted arithmetic k1/k2/k3/k4 versus explicit zero coefficients. The implementation already applies these defaults in both validation and execution paths; this increment pins the observable rendering contract. Tests are authored but have not been executed locally, and no independent-renderer comparison is claimed. Next audit feComposite input defaulting and validation boundaries, then continue the per-primitive contract matrix. Keep CI runner-allocation failures waived without changing workflow definitions; continue directly on main.
