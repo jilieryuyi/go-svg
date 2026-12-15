@@ -1377,3 +1377,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_partial_background_input_allocation_rollback_test.go`: a single `feMerge` first resolves and consumes `BackgroundAlpha`, then fails while resolving `SourceAlpha` in a later `feMergeNode` under a constrained temporary-surface budget.
 - The regression checks that the earlier lazy alpha snapshot and the merge output are released, the destination remains unchanged, caller backdrop/scope state is preserved, and the unchanged merge graph succeeds after budget recovery.
 - This extends the partial-input rollback matrix into the `feMergeNode` iteration path rather than only the two-input primitive lookup path. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 linearRGB feMerge scratch-allocation rollback (2026-12-15)
+
+- Added `background_feMerge_linear_rgb_scratch_allocation_rollback_test.go` to force the `feMerge` linearRGB per-node conversion scratch allocation to fail after SourceGraphic, BackgroundAlpha, and the merge output have already been allocated.
+- The test asserts invocation-owned allocations are all released, the destination remains transactional, caller backdrop/filter state is unchanged, and retry succeeds after restoring the temporary-surface budget.
+- This specifically exercises the auxiliary-surface allocation immediately after the merge output allocation, complementing failures during later feMergeNode input lookup. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
