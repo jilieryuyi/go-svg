@@ -1708,3 +1708,6 @@ L144 transformed-host overflow regressions (2026-12-15): added context-fill/cont
 
 
 L144 Pattern tile-gap clipping regressions (2026-12-15): added separate context-fill/context-stroke tests requiring both Pattern paint and transparent tile gaps within the Marker viewBox after hidden-overflow clipping. These are authored but unexecuted; no pass claim is made and L144 remains OPEN.
+
+
+L144 sample-coordinate correction (2026-12-15): after tracing Marker placement through `nestedSVGViewportMatrix`, the untransformed viewport is located at the host endpoint and covers pixel rows 3–6, not 1–4. Updated context-fill/context-stroke interior scans and tile-gap scans accordingly, and moved exterior controls to valid outside rows 2 and 7. This corrects a prior false-positive risk in the gap checks. Tests remain unexecuted; L144 remains OPEN.
