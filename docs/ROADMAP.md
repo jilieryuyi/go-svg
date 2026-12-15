@@ -2535,3 +2535,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Diffuse output is opaque, including black samples where the normal faces away from the light. Source RGB is not used as the height field; only input alpha contributes to surface normals.
 - Added direct raster regressions for flat surfaces, back-facing samples, point and spot lights, and sRGB versus linearRGB output, plus an end-to-end `Render` fixture exercising filter dispatch and lighting color.
 - This is source-level progress only. Local `go test ./...`, `go vet ./...`, race/fuzz checks, and independent SVG renderer comparison have not been run. `feSpecularLighting` remains parse-only. Lighting L1-L3 and Filter Background Inputs Phase C remain open.
+
+
+### SVG Filter specular lighting — initial raster path (2026-12-15)
+
+- Added a Phong-style specular evaluator using the half-vector, `specularConstant`, and `specularExponent`; supports distant, point, and spot lights.
+- Produces premultiplied highlight pixels and derives alpha from the maximum straight-color component. Zero specular constant produces transparent output.
+- Integrated `feSpecularLighting` into filter execution and added direct and end-to-end regression fixtures for premultiplied color/alpha, exponent shaping, zero constant, and filter dispatch.
+- Source-level only: local Go tests and independent renderer comparison remain outstanding. Lighting L4 is not accepted; L5 remains pending.
