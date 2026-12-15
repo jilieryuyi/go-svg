@@ -3808,3 +3808,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Updated the corrupt-data/empty-region regression to use uppercase `DATA:` to exercise that fast path.
 - Status: committed, but Go execution, vet, and independent renderer comparison remain unverified.
 - Next: broaden feImage URI/fragment negative and target-category coverage, then move to `feMergeNode` and `feComponentTransfer` normative audits.
+
+
+### SVG protocol coverage — L88: inert script children in filter primitives (2026-12-16)
+
+- Filter primitive content validation now accepts `script` nodes as permitted non-rendering children, including under `feMerge`, `feMergeNode`, `feComponentTransfer`, and `feFunc*`.
+- The static renderer never executes script text; dynamic script-driven DOM mutation remains unsupported by design.
+- Added Render regressions for both structured filter containers and a parser regression preserving rejection of unrelated invalid children.
+- Normative reference: https://www.w3.org/TR/filter-effects-1/ (feComponentTransfer / feMerge content models).
+- Status: committed; Go execution, vet, and independent renderer comparison remain unverified.
+- Next: `feMergeNode` default/invalid input resolution and compositing order, then remaining `feComponentTransfer` numerical and color-space boundaries.
