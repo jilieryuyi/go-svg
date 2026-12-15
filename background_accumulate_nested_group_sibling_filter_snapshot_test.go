@@ -39,7 +39,7 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 			</svg>`,
 		},
 	}
-	var rendered [][]
+	var rendered [][]byte
 	for _, fixture := range fixtures {
 		t.Run(fixture.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
