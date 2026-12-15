@@ -15,7 +15,7 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 			innerFilter = `<filter id="inner-narrow" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="4" height="2" primitiveUnits="userSpaceOnUse">
 				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
-					x="0" y="0" width="1" height="2"/>
+					x="1" y="0" width="1" height="2"/>
 			</filter>`
 			nestedFilter = `filter="url(#inner-narrow)"`
 		}
@@ -45,15 +45,15 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 	withNarrowNestedRegion := render(t, true)
 	withoutNestedFilter := render(t, false)
 
-	// The nested filter's 1x2 primitive region must not narrow or replace the
-	// caller's 4x2 BackgroundAlpha snapshot. The outer filter still applies
-	// the right-hand 0.75-alpha backdrop to its right-hand pixels.
+	// The nested filter's offset 1x2 primitive region must not narrow or replace
+	// the caller's 4x2 BackgroundAlpha snapshot. Both sides outside that
+	// subregion must retain their respective backdrop values.
 	for y := 0; y < 2; y++ {
-		for x := 2; x < 4; x++ {
+		for _, x := range []int{0, 2, 3} {
 			got := withNarrowNestedRegion.RGBAAt(x, y)
 			want := withoutNestedFilter.RGBAAt(x, y)
 			if got != want {
-				t.Errorf("right-side pixel (%d,%d) after nested narrow BackgroundAlpha = %#v, want outer full-region result %#v", x, y, got, want)
+				t.Errorf("outside-region pixel (%d,%d) after nested narrow BackgroundAlpha = %#v, want outer full-region result %#v", x, y, got, want)
 			}
 		}
 	}
@@ -63,10 +63,10 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 	// otherwise the right-side equality above could pass without exercising
 	// the nested primitive-region boundary at all.
 	for y := 0; y < 2; y++ {
-		got := withNarrowNestedRegion.RGBAAt(0, y)
-		want := withoutNestedFilter.RGBAAt(0, y)
+		got := withNarrowNestedRegion.RGBAAt(1, y)
+		want := withoutNestedFilter.RGBAAt(1, y)
 		if got == want {
-			t.Errorf("left-side pixel (0,%d) after nested narrow BackgroundAlpha = %#v, want a result distinct from unfiltered control %#v", y, got, want)
+			t.Errorf("inside-region pixel (1,%d) after nested narrow BackgroundAlpha = %#v, want a result distinct from unfiltered control %#v", y, got, want)
 		}
 	}
 }
