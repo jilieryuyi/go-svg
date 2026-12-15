@@ -2340,3 +2340,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_multilevel_nested_feimage_backdrop_isolation_test.go` with `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`.
 - The outer `feImage` renders a middle target; the middle Filter evaluates the same leaf target twice through separate nested `feImage` primitives. The leaf reads its private `BackgroundAlpha` scope and paints from the shared static Pattern.
 - XOR requires equivalent leaf evaluations to cancel, while the caller's half-alpha red backdrop remains unchanged across both nesting levels. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### Phase C — dual Background inputs inside multi-level nested feImage (2026-12-15)
+
+- Added `background_multilevel_nested_feimage_dual_backdrop_reads_test.go` with `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`.
+- The leaf Filter consumes both `BackgroundAlpha` and `BackgroundImage` in one primitive chain. Its target is evaluated twice beneath a separately nested middle target, while the leaf paints from the shared static Pattern.
+- XOR requires equivalent leaf renders to cancel and preserves the caller's half-alpha red backdrop across the nested scopes. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
