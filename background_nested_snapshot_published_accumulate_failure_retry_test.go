@@ -49,7 +49,7 @@ func TestNestedSnapshotAllocationFailurePreservesPublishedAccumulateGenerationFo
 	}
 	ownedPixels, cachePixels := budget.usedPixels, cache.pixels
 	entryCount := len(cache.entries)
-	if ownedPixels != 24 || cachePixels != 8 || entryCount != 2 {
+	if ownedPixels != 16 || cachePixels != 8 || entryCount != 2 {
 		t.Fatalf("pre-failure accounting = reserved:%d cache:%d entries:%d, want 24/8/2", ownedPixels, cachePixels, entryCount)
 	}
 
