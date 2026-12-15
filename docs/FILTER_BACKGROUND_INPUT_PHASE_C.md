@@ -952,3 +952,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a lifecycle regression that keeps an older render cache alive while the same long-lived Pattern publishes a distinct tile into a newer render cache.
 - Closing the older cache must release only its own 16-pixel reservation and must not clear the Pattern's newer tile, validity flag, or cache-owner pointer.
 - Closing the current cache must then clear the newer fast path and return the remaining reservation. This verifies the owner-identity guard against out-of-order deferred cache cleanup. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 Background scope exit invalidates dependent Pattern cache entries (2026-12-15)
+
+- Added patternContextCache.invalidateBackgroundFrame to remove and release cached tiles whose keys reference a Background frame as soon as that scope exits, and to clear matching Pattern fast-path references.
+- pushBackgroundScope now invalidates those entries before releasing the scope-owned Background surface. This prevents cache keys and long-lived Pattern objects from retaining an ended Background frame and its ancestor chain for the remainder of the render.
+- Added a lifecycle regression that allocates a 16-pixel Background surface and a 16-pixel Pattern tile, exits the scope while leaving the render cache open, and requires both reservations, the cache entry, and all matching fast-path references to be released immediately. A later render-cache close must remain safe. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
