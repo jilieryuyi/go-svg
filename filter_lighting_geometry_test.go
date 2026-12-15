@@ -153,3 +153,52 @@ func TestSVGFilterAlphaHeightAtUsesBilinearTransparentBoundary(t *testing.T) {
 		t.Fatalf("far out-of-bounds alpha sample = %v, want 0", got)
 	}
 }
+
+ 
+func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	cone := 30.0
+	angle := cone * math.Pi / 180
+	surfaceAtBoundary := svgFilterVector3{x: 10 * math.Tan(angle), y: 0, z: 0}
+
+	factor, err := svgFilterSpotLightFactor(light, target, surfaceAtBoundary, 2, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := math.Pow(math.Cos(angle), 2)
+	if math.Abs(factor-want) > 1e-12 {
+		t.Fatalf("spot factor at cone boundary = %.15f, want %.15f", factor, want)
+	}
+
+	outside := svgFilterVector3{x: 10 * math.Tan((cone+0.1) * math.Pi / 180), y: 0, z: 0}
+	factor, err = svgFilterSpotLightFactor(light, target, outside, 2, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 0 {
+		t.Fatalf("spot factor outside cone = %v, want 0", factor)
+	}
+
+	wideConeFactor, err := svgFilterSpotLightFactor(light, target, surfaceAtBoundary, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(wideConeFactor-math.Cos(angle)) > 1e-12 {
+		t.Fatalf("focus exponent 1 factor = %.15f, want %.15f", wideConeFactor, math.Cos(angle))
+	}
+	if !(factor < wideConeFactor) {
+		t.Fatal("outside-cone sample should receive less light than an unbounded-cone sample")
+	}
+}
+
+func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 1}
+	surface := svgFilterVector3{x: 0, y: 0, z: 0}
+	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{}, surface, 1, nil); err == nil {
+		t.Fatal("expected coincident light and target to be rejected")
+	}
+	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{x: 0, y: 0, z: 0}, surface, 0, nil); err == nil {
+		t.Fatal("expected invalid focus exponent to be rejected")
+	}
+}
