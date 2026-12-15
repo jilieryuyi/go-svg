@@ -2450,3 +2450,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Both cases assert temporary-pixel accounting returns to its pre-filter baseline, the Filter recursion stack is unwound, and the destination remains byte-for-byte unchanged after failure.
 - Each case retries in sRGB under the same remaining budget and checks successful opaque output, proving conversion scratch surfaces are not retained after the failed linearRGB attempt.
 - This is source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — linearRGB feDropShadow promoted-output rollback (2026-12-15)
+
+- Added filter_dropshadow_linear_rgb_input_allocation_failure_test.go with TestSVGFilterDropShadowReleasesPromotedOutputWhenLinearInputAllocationFails.
+- The constrained 2×2 budget permits SourceGraphic, the initial primitive output, and the alpha surface promoted to the DropShadow result, then rejects the additional linearRGB source-conversion surface.
+- The regression verifies the promoted output reservation is released, temporary-pixel accounting returns to baseline, Filter recursion state is cleared, and the destination remains unchanged. An sRGB retry under the same budget must succeed with opaque output.
+- This is source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
