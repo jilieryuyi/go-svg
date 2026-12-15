@@ -5369,3 +5369,12 @@ Added a public Render test for an feOffset-filtered rectangle inside a ClipPath 
 Added `mask_region_user_space_bounded_fractional_clip_filter_render_test.go`. The Render-level fixture compares nested translate/rotate and skew with an equivalent composed matrix while exercising a fractional userSpaceOnUse Mask region containing a ClipPath and feOffset Filter. It asserts both partial-alpha transformed edge coverage and opaque interior output.
 
 Status: test source committed directly to `main`; execution and independent renderer parity remain pending. L258 will audit filter input/output extents at bounded Mask edges, including source content just outside the final Mask region that may be shifted or blurred into it. Do not reduce the bounded intermediate further until this ordering is verified.
+
+
+## SVG protocol increment — L258 Filter expansion across bounded Mask edges
+
+A source audit identified that allocating Mask intermediates only to the final Mask region can truncate Filter SourceGraphic before Filter Effects run. This is incorrect when a primitive shifts or spreads source pixels from outside the Mask region into the visible region.
+
+Added `mask_region_user_space_bounded_filter_expansion_render_test.go`, which shifts a clipped source pixel from immediately outside a userSpaceOnUse Mask into the Mask region. Updated `engine.go` to detect Filter descendants on the target or Mask content and conservatively allocate destination-sized intermediates for those cases. Filter-free Mask subtrees retain the bounded-region allocation optimization.
+
+Status: source and test committed directly to `main`; Go execution and independent renderer parity remain pending. The Filter fallback is intentionally conservative and may use more memory; L259 will investigate calculating safe Filter influence bounds for offsets, blur, morphology, and nested Filter chains before reintroducing bounded intermediates for filtered Masks.
