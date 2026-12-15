@@ -3448,3 +3448,4 @@ Next implementation slice:
 5. Record the exact SVG 2 clause, test fixture coordinates, expected RGBA samples, renderer name/version, and actual local command results before changing L144 to accepted.
 
 No implementation or runtime pass is implied by this plan update. Continue on main; do not wait for GitHub Actions runner allocation, and do not weaken the workflow.
+L144 implementation increment (2026-12-15): added an absolute objectBoundingBox Pattern transform-order fixture using non-uniform scale plus translation in both non-commuting list orders. The fixture checks the expected painted and transparent x-coordinates for each order, rather than only comparing equivalent outputs. It is a paint-server transform regression oracle; it does not yet close the separate per-host Marker context-paint coordinate gap. Test execution remains pending.
