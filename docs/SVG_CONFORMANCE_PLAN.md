@@ -3100,3 +3100,19 @@ The normative algorithm's key details are the initial clipped-origin comparison 
 Validation limitation: these tests have been added but have not been executed in this environment. The Display-P3 yellow numeric reference and its actual renderer pixel result therefore remain unverified. The spec itself notes that rendered CSS color values are not exposed to script in a straightforward way, so browser pixel comparisons need a dedicated harness.
 
 Next L239: perform executable validation in a Go-capable environment, compare published CSS Color 4 sample colors with independent color.js/Coloraide outputs, add SVG-level alpha-compositing references, and fix any discrepancies revealed by those runs. Continue broadening the SVG color feature coverage after this output-policy slice.
+
+
+### L239 — SVG paint-server and alpha-compositing integration vectors (2026-12-16)
+
+Added `svg_wide_gamut_color_mapping_render_test.go` with three public `Render` integration comparisons:
+- A translucent Display-P3 yellow solid fill composited over a dark background versus the equivalent explicitly mapped sRGB color.
+- A Display-P3 gradient stop with stop-opacity versus the mapped sRGB stop, exercising gradient interpolation and opacity.
+- Display-P3 color inside Pattern content versus the mapped sRGB pattern tile.
+
+These vectors verify that the same output-gamut policy is applied consistently through ordinary shape fills, gradient stops, and pattern content, rather than only through direct CSS color parsing. Comparisons use complete pixel buffers, not only parsed color values.
+
+The expected mapped yellow is the CSS Color 4 illustrative OKLCH result (approximately sRGB 0.99116, 0.99733, 0.00001; 8-bit 253,254,0). Normative reference: [CSS Color 4 §14.1.3 and §14.2](https://www.w3.org/TR/2026/CRD-css-color-4-20261020/#gamut-mapping).
+
+Execution status: integration tests have been committed but have not been run locally. A prior GitHub Actions run for the preceding commit is failed; per project direction, CI failures are not a development blocker, but its exact failure has not been diagnosed here. Do not infer that these new tests pass.
+
+Next L240: inspect the SVG renderer's color/alpha compositing model, add reference tests for group opacity, fill-opacity, stop-opacity, masks and filter inputs, and separate color conversion from final output mapping if any path currently maps at the wrong stage. Also review the full CSS Color 4 color function grammar and out-of-range handling to avoid claiming 100% support from parser coverage alone.
