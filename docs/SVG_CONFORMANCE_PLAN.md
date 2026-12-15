@@ -1384,3 +1384,12 @@ Extended the L86 helper-level URI coverage through the public `Render` pipeline.
 A follow-up path audit found that the empty-filter-region validation branch still used a case-sensitive `data:` prefix check even though normal feImage preflight and execution had moved to the shared case-insensitive predicate. Replaced that remaining check and changed the corrupt-payload/empty-region regression to use uppercase `DATA:` so the fast path is covered too. The shared decoder already normalizes the header before MIME parsing.
 
 Status: **Implemented — unverified**. Tests and implementation are committed to `main`; no Go test, vet, or independent renderer execution is claimed. Next: complete a broader `feImage` URI/fragment matrix (including malformed and percent-encoded delimiters, duplicate IDs, and same-document target categories), then audit `feMergeNode` and `feComponentTransfer` against normative content models and attribute semantics.
+
+
+## L88 — Filter primitive script content-model acceptance (2026-12-16)
+
+Filter Effects Level 1 permits `script` elements in the content models of filter primitives, including `feMerge`, `feMergeNode`, `feComponentTransfer`, and transfer-function elements. The previous static renderer rejected these nodes as unsupported children in structured filter containers. Updated validation and execution to accept script nodes as inert non-rendering content, including scripts nested in `feMergeNode` and `feFunc*` elements. Script source is never evaluated; this is deliberate security behavior for a static renderer and does not implement script-driven DOM mutation or animation.
+
+Added public `Render` regressions for script nodes in `feComponentTransfer`, `feFuncR`, `feMerge`, and `feMergeNode`, plus a parser-level test that still rejects an unrelated invalid child element. Normative reference: [Filter Effects Module Level 1 — feComponentTransfer and feMerge content models](https://www.w3.org/TR/filter-effects-1/).
+
+Status: **Implemented — unverified**. The code and tests are committed on `main`; Go tests, vet, and renderer comparisons have not been run. Next: continue `feMergeNode` input-resolution/default and ordered compositing audit, then close remaining `feComponentTransfer` numerical and color-space boundaries.
