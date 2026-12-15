@@ -1515,3 +1515,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundImageOrAlpha` to `background_filter_inputs_test.go`.
 - A single `feMerge` consumes SourceGraphic followed by both backdrop inputs inside an empty-region nested new scope. The output must remain the original blue source; neither backdrop input may fall through to the opaque red ancestor.
 - This checks the combined multi-node path and ordering, complementing the isolated BackgroundAlpha merge regression. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 unavailable nested BackgroundAlpha inside an feImage-referenced SVG target (2026-12-15)
+
+- Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundAlpha` to `background_filter_inputs_test.go`.
+- The caller filter's `feImage` references an SVG group whose own filter reads BackgroundAlpha inside an explicitly empty nested `enable-background="new"` scope. The caller has an available opaque red backdrop.
+- The expected final image remains red: the nested target's nearest unavailable new scope must yield transparent BackgroundAlpha rather than falling through to the caller's available backdrop. This tests scope isolation across the SVG-fragment rendering boundary, not an `in` input on `feImage` itself.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
