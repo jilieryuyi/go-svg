@@ -1433,3 +1433,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_named_result_empty_region_redefinition_test.go`. A non-empty red result is followed by a same-name result whose explicit width is zero; a subsequent `feMerge` reads the redefined name.
 - The regression asserts that the empty result replaces both the earlier surface content and its non-empty subregion metadata. No red pixel from the shadowed result may survive.
 - This covers the important distinction between an absent named result and a valid named result with an empty subregion. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 feComposite union with an explicitly empty named input (2026-12-15)
+
+- Added `background_feComposite_named_empty_input_region_test.go`. The filter creates one narrow named result and a second named result with an explicitly empty subregion, then combines them with `feComposite` using both named inputs.
+- The expected output is confined to the non-empty input's one-pixel subregion. The empty named input must not widen the primitive's default subregion to the filter's full current region.
+- This exercises the named-input union rule in `filterPrimitiveInputRegion` for a two-input primitive, complementing the prior feMerge-only empty-result coverage. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
