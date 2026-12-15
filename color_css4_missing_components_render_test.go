@@ -19,7 +19,7 @@ func TestParseCSSColor4MissingComponentsInModernSyntax(t *testing.T) {
 		{"hsl missing lightness", "hsl(120 100% none)", color.NRGBA{A: 255}},
 		{"hwb missing whiteness", "hwb(0 none 0%)", color.NRGBA{R: 255, A: 255}},
 		{"hwb missing blackness", "hwb(0 0% none)", color.NRGBA{R: 255, A: 255}},
-		{"hwb missing hue and alpha", "hwb(none 20% 30% / none)", color.NRGBA{R: 140, G: 13, B: 13}},
+		{"hwb missing hue and alpha", "hwb(none 20% 30% / none)", color.NRGBA{R: 179, G: 51, B: 51}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
