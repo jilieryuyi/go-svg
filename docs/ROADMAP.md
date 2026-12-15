@@ -4426,3 +4426,10 @@ Next: L137 investigates channel extraction and unpremultiplication precision for
 Added precision-focused tests and removed premature 8-bit rounding from RGB unpremultiplication in `displacementMapRGBA`. Recovered RGB values now remain float64 through displacement calculation; the A selector still uses the stored alpha value. This prevents low-alpha channel values such as 127.5 from being rounded to 128 before calculating the offset. Execution and conformance comparison remain pending.
 
 Next: L138 audits map interpolation/color-interpolation precision and source sampling color-space behavior.
+
+
+### L138 progress — displacement map channel color-space matrix (2026-12-16)
+
+Added `TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection` to the displacement precision test file. It verifies that an encoded mid-gray map channel remains near-neutral in sRGB but becomes a lower channel value in linearRGB before displacement calculation; opaque and half-alpha maps must produce equivalent RGB-channel displacement after unpremultiplication. The implementation path already converts only `in2`; this regression protects that behavior and the alpha boundary. Go execution and independent-renderer comparison remain pending.
+
+Next: test fractional source sampling and output encoding under linearRGB, then review related filter sampling primitives for precision loss.
