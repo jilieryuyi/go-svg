@@ -53,7 +53,7 @@ func TestPatternContextCacheCloseIsIdempotentAndReusable(t *testing.T) {
 	}
 	if budget.usedPixels != 6 || cache.pixels != 6 ||
 		len(cache.entries) != 1 {
-		t.Fatalf("reused generation accounting: budget=%d cache=%d entries=%d entries=%d; want 6/6/1/1",
+		t.Fatalf("reused generation accounting: budget=%d cache=%d entries=%d; want 6/6/1",
 			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
