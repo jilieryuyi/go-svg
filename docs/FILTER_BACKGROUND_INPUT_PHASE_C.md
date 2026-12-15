@@ -1322,3 +1322,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_unavailable_nested_accumulate_filter_isolation_test.go` with an end-to-end fixture: an available outer `new` backdrop, an unavailable inner `new` region, and an intervening `accumulate` group whose Filter reads both BackgroundImage and BackgroundAlpha.
 - The outer red backdrop must remain unchanged. This verifies that accumulate traversal does not bypass the nearest unavailable new scope and expose an ancestor snapshot.
 - Added a scope-selection unit assertion for the same topology. Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+ 
+### C4 shared Filter dual-input refresh across sibling scopes (2026-12-15)
+
+- Added `background_shared_filter_dual_inputs_sibling_scopes_test.go` using one shared Filter definition that consumes both BackgroundAlpha and BackgroundImage.
+- Rendered two independent sibling `new` scopes with different backdrop alpha values, and repeated with reversed traversal order. Pixel assertions require each scope to observe its own backdrop rather than a cached snapshot from the other invocation.
+- Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
