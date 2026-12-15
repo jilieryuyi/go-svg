@@ -1885,3 +1885,10 @@ Status: tests authored and committed directly to `main`; local execution and ind
 The shared `parseViewBox` implementation now distinguishes negative from zero extents per SVG 2: negative width/height causes the viewBox to be treated as absent; a zero width/height keeps the viewBox present but disables rendering of that SVG element. Both root and nested SVG paths have regression coverage (`engine_viewport_test.go` and `nested_svg_preserve_aspect_ratio_render_test.go`).
 
 Status: implementation and regression tests committed directly to `main`; Go execution and independent-renderer comparison are pending. This is a targeted normative correction, not a global conformance percentage.
+
+
+## SVG protocol increment — preserveAspectRatio none + meetOrSlice (2026-12-16)
+
+The parser now accepts `none meet` and `none slice` and ignores the optional mode, rather than rejecting these syntactically valid forms. Invalid mode tokens continue to be rejected. SVG 2 §8.7 explicitly states that the optional meetOrSlice value is ignored for `none`: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
+
+Status: implementation committed directly to `main`; regression tests exist but have not been executed.
