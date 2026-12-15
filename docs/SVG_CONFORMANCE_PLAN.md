@@ -389,3 +389,20 @@ Next acceptance criteria:
 - Boundary sample comparisons for the height field.
 - Keep CI workflows unchanged during the temporary CI waiver.
 
+## L48 — partial overlap of lighting input and output regions (2026-12-15)
+
+Added `filter_lighting_partial_overlap_region_render_test.go` for diffuse and specular lighting. The named height-map occupies an offset rectangle that intersects only part of the lighting primitive's declared output rectangle.
+
+Acceptance assertions:
+- The primitive output remains clipped to its own declared subregion.
+- Partial overlap with the named input does not silently replace the output subregion with the geometric intersection.
+- Pixels outside the output subregion remain transparent.
+
+Acceptance status: **Implemented — unverified**. The focused Go test and independent browser comparison have not been run; verify boundary alpha and lighting values against a reference renderer.
+
+Next acceptance criteria:
+- Input extends beyond each side of the output region.
+- Negative/fractional and transformed input-region boundaries.
+- Compare height-field edge sampling and alpha behavior with browser output.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
