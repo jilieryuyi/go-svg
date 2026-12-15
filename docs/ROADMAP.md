@@ -4391,3 +4391,10 @@ Next: L132 targets displacement-map primitive subregion edges and transparent sa
 Added a public-render test with a one-column `feFlood` result region feeding a wider `feDisplacementMap`. The regression checks transparent map samples outside the map's primitive region, their zero-valued selected channels, and sampling outside the source image. No test execution or external renderer comparison is claimed.
 
 Next: L133 covers the displacement primitive's own subregion, combined X/Y offsets, and fully transparent map pixels.
+
+
+### L133 progress — displacement primitive region and transparent map pixels (2026-12-16)
+
+Added two public-render tests. One verifies that a one-pixel `feDisplacementMap` primitive subregion clips output even when its inputs span the full filter region, while the selected R/G channels produce a diagonal positive offset. The other verifies that a fully transparent map pixel selected through R and A produces zero-valued channels and a negative diagonal offset. Test execution and independent-renderer comparison remain pending.
+
+Next: L134 covers fractional diagonal displacement, half-pixel interpolation, transparent edges, and inputs with differing bounds/origins.
