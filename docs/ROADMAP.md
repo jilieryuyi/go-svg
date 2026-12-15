@@ -3694,3 +3694,7 @@ Added `filter_named_result_default_primitive_region_render_test.go`. A narrow na
 ### L68 — Filter Primitive input-region union, explicit override, and empty named results (2026-12-16)
 
 Added `filter_primitive_region_union_override_empty_render_test.go` with three SVG-level regressions: a two-named-input arithmetic composite whose default region is the union of disjoint inputs; an explicit full-filter primitive subregion whose `k4` constant is expected across that declared region rather than only the input union; and a zero-width named `feFlood` result consumed by `feColorMatrix`, which must retain an empty default region. These assertions are regression oracles only and remain unexecuted. Next: validate region behavior for `feBlend`/`feMerge`, then execute the focused Filter Effects tests and compare representative fixtures with an independent renderer.
+
+### L69 — feBlend and feMerge named-input subregion unions (2026-12-16)
+
+Added `filter_blend_merge_named_input_region_render_test.go`. The `feBlend` fixture combines disjoint named red and blue `feFlood` results using normal blending; the `feMerge` fixture merges the same disjoint named results through separate `feMergeNode` children. Both assert visible output only in the two input subregions and transparency in the gap. These are SVG regression oracles, not executed test results. Next: cover omitted/default `feMergeNode in`, mixed named/current inputs, then run focused Filter Effects tests and independent renderer comparisons.
