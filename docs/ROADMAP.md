@@ -1364,3 +1364,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - In linearRGB mode, each merge input is converted into a reusable, budget-accounted scratch surface before source-over compositing; the merged output is converted back to the renderer's stored sRGB representation. The scratch surface is released with the primitive's auxiliary-resource cleanup on success or failure.
 - Added `filter_merge_color_interpolation_test.go` to compare the undeclared default against explicit linearRGB and sRGB using overlapping translucent flood layers, and to verify invalid interpolation values are rejected even for an empty Filter region.
 - The implementation and regression are committed directly to `main`. Go runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### color-interpolation-filters auto value (2026-12-15)
+
+- Extended `filterColorInterpolation` to accept the standards-defined `auto` value. Because `auto` allows the user agent to choose either supported interpolation space, this renderer resolves it deterministically to `linearRGB`.
+- Added coverage for `auto` on both the filter primitive and filter element, alongside the existing inheritance and invalid-value cases.
+- The implementation and focused regression are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
