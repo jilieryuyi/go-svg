@@ -33,6 +33,13 @@ func svgSameDocumentFragmentID(href string) (string, bool) {
 	return id, true
 }
 
+// isSVGFilterInertChildElement identifies filter content that a static
+// renderer accepts but does not execute. Script elements are deliberately
+// inert: rendering untrusted SVG must never evaluate embedded code.
+func isSVGFilterInertChildElement(name string) bool {
+	return isSVGDescriptiveElement(name) || name == "script"
+}
+
 // isSVGDescriptiveElement reports the SVG descriptive elements that do not
 // participate in static filter evaluation.
 func isSVGDescriptiveElement(name string) bool {
@@ -207,7 +214,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		structured := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
 			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
 		for _, child := range primitive.children {
-			if isSVGDescriptiveElement(child.name) {
+			if isSVGFilterInertChildElement(child.name) {
 				continue
 			}
 			if !structured {
@@ -366,14 +373,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			mergeNodes := 0
 			for _, child := range primitive.children {
-				if child.name == "title" || child.name == "desc" || child.name == "metadata" {
+				if isSVGFilterInertChildElement(child.name) {
 					continue
 				}
 				if child.name != "feMergeNode" {
 					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
 				}
 				for _, nested := range child.children {
-					if !isSVGDescriptiveElement(nested.name) {
+					if !isSVGFilterInertChildElement(nested.name) {
 						return fmt.Errorf("%w: feMergeNode child %s", ErrUnsupportedElement, nested.name)
 					}
 				}
@@ -2577,7 +2584,7 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 	var functions [4]componentTransferFunction
 	indexes := map[string]int{"feFuncR":0, "feFuncG":1, "feFuncB":2, "feFuncA":3}
 	for _, child := range primitive.children {
-		if child.name == "title" || child.name == "desc" || child.name == "metadata" {
+		if isSVGFilterInertChildElement(child.name) {
 			continue
 		}
 		index, ok := indexes[child.name]
@@ -2595,7 +2602,7 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 
 func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, error) {
 	for _, child := range node.children {
-		if child.name != "title" && child.name != "desc" && child.name != "metadata" {
+		if !isSVGFilterInertChildElement(child.name) {
 			return componentTransferFunction{}, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, node.name, child.name)
 		}
 	}
