@@ -633,3 +633,16 @@ Next:
 - Audit malformed, non-finite, negative, and out-of-range coefficient attribute handling against the specification and parser policy.
 - Verify SVG 2 `lighter` semantics and version compatibility with independent renderers.
 - Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
+
+
+## L75 — non-arithmetic feComposite ignores arithmetic coefficients (2026-12-15)
+
+Added `filter_composite_non_arithmetic_coefficients_render_test.go`. The SVG fixture applies `operator="over"` to an opaque red SourceGraphic while supplying malformed and non-finite values for `k1`–`k4`. It verifies both that rendering is not rejected and that the output remains opaque red. This checks the rendering result, not merely parser acceptance, and ensures arithmetic-only parameters do not leak into other operator semantics.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add SVG-level coefficient fixtures for each arithmetic term and representative combinations.
+- Audit malformed/non-finite arithmetic coefficient parsing separately from the rule that non-arithmetic operators ignore these attributes.
+- Verify `lighter` compatibility and complete the Filter Effects operator/region audit.
+- Run focused and full Go suites plus independent renderer comparisons before accepting feComposite.
