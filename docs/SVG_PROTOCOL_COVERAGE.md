@@ -2097,3 +2097,12 @@ Added `filter_displacement_map_input_union_subregion_test.go`. One test verifies
 ### Mixed empty/non-empty multi-input regions (L125, 2026-12-16)
 
 Added `filter_multi_input_empty_peer_subregion_test.go`. Table-driven cases verify that `feBlend`, `feComposite`, `feDisplacementMap`, and `feMerge` preserve a non-empty named input's region when another defined input has an empty region. An unresolved-name case verifies fallback to `CURRENT` remains distinct from a defined empty result. This directly tests the shared default-region resolver.
+
+
+### CSS Color 4 predefined color-space expansion (L126, 2026-12-16)
+
+Expanded `color()` parsing with `display-p3-linear`, `prophoto-rgb`, `xyz-d50`, `xyz-d65`, and the `xyz` D65 alias. Added the ProPhoto RGB transfer function and D50 connection-space conversion, plus XYZ D50-to-D65 adaptation and conversion to sRGB. The existing shared alpha and final clipping path is retained.
+
+Added `color_css4_additional_spaces_test.go` for linear Display-P3, ProPhoto RGB output and transfer toe, D50/D65 white points, XYZ aliasing, alpha, clipping, and malformed/unsupported values.
+
+Evidence status: implementation and regression tests committed directly to `main`; test execution and independent renderer comparison remain pending. Output is still reduced to clipped 8-bit sRGB, so this increment is not full CSS Color 4 color-management conformance. System colors and missing-component metadata remain open.
