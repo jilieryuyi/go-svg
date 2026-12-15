@@ -16,6 +16,10 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 				patternContentUnits="objectBoundingBox" width="2" height="2">
 				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
 			</pattern>
+			<pattern id="second-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect x="0" y="0" width="1" height="0.5" fill="blue" opacity="0.5"/>
+			</pattern>
 			<filter id="nested-filter" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="4" height="4">
 				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="with-backdrop"/>
@@ -27,7 +31,8 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 		<svg id="nested-target" x="0" y="0" width="4" height="4"
 			transform="translate(1 0) rotate(90 2 2)" overflow="hidden" enable-background="new"
 			filter="url(#nested-filter)">
-			<rect x="0" y="0" width="4" height="4" fill="url(#context-pattern)"/>
+			<rect x="0" y="0" width="2" height="4" fill="url(#context-pattern)"/>
+			<rect x="2" y="0" width="2" height="4" fill="url(#second-context-pattern)"/>
 		</svg>
 	</svg>`
 
@@ -89,7 +94,10 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	// nested enable-background:new backdrop surface, and the materialized
 	// BackgroundAlpha view, then reject the Filter primitive output.
 	// BackgroundImage borrows the immutable scope surface without allocation.
-	patternTilePixels := int64(8 * 8)
+	// The nested SourceGraphic now samples two distinct contextual Pattern
+	// definitions. Both completed tiles remain cached when the later Filter
+	// primitive allocation is rejected.
+	patternTilePixels := int64(2 * 8 * 8)
 	baseline := maxTemporarySurfacePixels - 3*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
@@ -103,9 +111,8 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 			gradients, patterns, ids, useStack, clipStack, budget)
 	}
 
-	var nestedCacheKey patternContextKey
-	var nestedCacheTile *image.RGBA
-	var nestedCacheTilePixels []byte
+	nestedCacheTiles := make(map[patternContextKey]*image.RGBA)
+	nestedCachePixels := make(map[patternContextKey][]byte)
 	for attempt := 1; attempt <= 3; attempt++ {
 		err = render()
 		if !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -117,25 +124,35 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 		if budget.usedPixels != baseline+patternTilePixels {
 			t.Fatalf("failed attempt %d budget = %d, want baseline plus retained nested Pattern tile %d", attempt, budget.usedPixels, baseline+patternTilePixels)
 		}
-		if budget.patternContexts != cache || len(cache.entries) != 2 ||
+		if budget.patternContexts != cache || len(cache.entries) != 3 ||
 			cache.entries[cacheKey].tile != cacheTile {
-			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tile", attempt)
+			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tiles: entries=%d", attempt, len(cache.entries))
 		}
 		for key, entry := range cache.entries {
-			if key == cacheKey { continue }
-			if nestedCacheTile == nil {
-				nestedCacheKey, nestedCacheTile = key, entry.tile
-				nestedCacheTilePixels = append([]byte(nil), nestedCacheTile.Pix...)
-			} else if key != nestedCacheKey || entry.tile != nestedCacheTile {
-				t.Fatalf("failed attempt %d rebuilt or replaced nested contextual Pattern cache hit", attempt)
+			if key == cacheKey {
+				continue
+			}
+			if entry.tile == nil {
+				t.Fatalf("failed attempt %d retained a nil nested Pattern tile", attempt)
+			}
+			if previous := nestedCacheTiles[key]; previous != nil && previous != entry.tile {
+				t.Fatalf("failed attempt %d rebuilt nested Pattern cache entry %q", attempt, key.definitionID)
+			}
+			nestedCacheTiles[key] = entry.tile
+			if nestedCachePixels[key] == nil {
+				nestedCachePixels[key] = append([]byte(nil), entry.tile.Pix...)
 			}
 		}
-		if nestedCacheTile == nil {
-			t.Fatalf("failed attempt %d did not publish nested contextual Pattern tile", attempt)
+		if len(nestedCacheTiles) != 2 {
+			t.Fatalf("failed attempt %d cached %d nested Pattern tiles, want two", attempt, len(nestedCacheTiles))
 		}
-		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) ||
-			!bytes.Equal(nestedCacheTile.Pix, nestedCacheTilePixels) {
-			t.Fatalf("failed attempt %d mutated a retained contextual Pattern tile", attempt)
+		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+			t.Fatalf("failed attempt %d mutated the outer contextual Pattern tile", attempt)
+		}
+		for key, tile := range nestedCacheTiles {
+			if !bytes.Equal(tile.Pix, nestedCachePixels[key]) {
+				t.Fatalf("failed attempt %d mutated nested contextual Pattern tile %q", attempt, key.definitionID)
+			}
 		}
 		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
 			t.Fatalf("failed attempt %d changed caller Background context or backdrop", attempt)
@@ -154,13 +171,17 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	if err := render(); err != nil {
 		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
 	}
-	if budget.patternContexts != cache || len(cache.entries) != 2 ||
-		cache.entries[cacheKey].tile != cacheTile || cache.entries[nestedCacheKey].tile != nestedCacheTile {
-		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tile")
+	if budget.patternContexts != cache || len(cache.entries) != 3 ||
+		cache.entries[cacheKey].tile != cacheTile || len(nestedCacheTiles) != 2 {
+		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tiles")
 	}
-	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) ||
-		!bytes.Equal(nestedCacheTile.Pix, nestedCacheTilePixels) {
-		t.Fatal("successful retry mutated a retained contextual Pattern tile")
+	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+		t.Fatal("successful retry mutated the outer contextual Pattern tile")
+	}
+	for key, tile := range nestedCacheTiles {
+		if cache.entries[key].tile != tile || !bytes.Equal(tile.Pix, nestedCachePixels[key]) {
+			t.Fatalf("successful retry replaced or mutated nested contextual Pattern tile %q", key.definitionID)
+		}
 	}
 	if budget.usedPixels != cache.pixels {
 		t.Fatalf("budget after successful retry = %d, want retained cache pixels %d", budget.usedPixels, cache.pixels)
