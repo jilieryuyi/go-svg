@@ -181,3 +181,69 @@ func TestMarkerContextStrokePatternTileGapSurvivesViewportClipping(t *testing.T)
 	pixels := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
 	assertMarkerViewportContainsPatternBandAndGap(t, pixels, "context-stroke")
 }
+
+
+// renderTransformedMixedUnitHrefMarkerOverflow combines transformed host
+// geometry, mixed Pattern coordinate systems, href inheritance, and the
+// Marker viewBox overflow switch. The oversized child makes clipping observable
+// without depending on a particular transformed exterior pixel coordinate.
+func renderTransformedMixedUnitHrefMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint, markerPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<pattern id="paint" href="#base"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) rotate(19) skewX(8) scale(1.2 .9)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(transformed mixed-unit href Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []struct {
+			name, hostPaint, markerPaint string
+		}{
+			{name: "context-fill", hostPaint: `fill="url(#paint)" stroke="none"`, markerPaint: "context-fill"},
+			{name: "context-stroke", hostPaint: `fill="none" stroke="url(#paint)" stroke-width=".5"`, markerPaint: "context-stroke"},
+		} {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				defaultOverflow := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, "")
+				hidden := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, `overflow="hidden"`)
+				visible := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, `overflow="visible"`)
+				if !bytes.Equal(defaultOverflow, hidden) {
+					t.Fatalf("%s: default Marker overflow differs from explicit hidden for mixed-unit href Pattern", channel.name)
+				}
+				if bytes.Equal(hidden, visible) {
+					t.Fatalf("%s: overflow=visible did not change the transformed mixed-unit href Pattern raster", channel.name)
+				}
+			})
+		}
+	}
+}
