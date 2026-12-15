@@ -42,7 +42,7 @@ func TestPatternContextCacheFailedBuildReleasesReservationAndCanRetry(t *testing
 		t.Fatalf("successful retry returned tile=%p built=%p ok=%t", tile, built, ok)
 	}
 	if len(cache.entries) != 1 || cache.pixels != 6 || budget.usedPixels != 6 {
-		t.Fatalf("successful retry accounting: entries=%d cachePixels=%d reserved=%d, want 1/6/1/6",
+		t.Fatalf("successful retry accounting: entries=%d cachePixels=%d reserved=%d, want 1/6/6",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if got := tile.RGBAAt(1, 1); got != (color.RGBA{G: 255, A: 255}) {
