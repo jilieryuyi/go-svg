@@ -58,23 +58,29 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 		inputs := filterPrimitiveInputValues(primitive)
 		if first {
 			first = false
-			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 && strings.TrimSpace(inputs[1]) == "" {
-				// The second input of a first two-input primitive defaults to
-				// SourceGraphic just like its primary input.
-				return true
+			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
+				// An omitted or unresolved first-primitive input falls back to
+				// SourceGraphic. A later result name is a forward reference and
+				// has the same fallback semantics.
+				input := strings.TrimSpace(inputs[1])
+				if input == "" || (input != "SourceGraphic" && input != "SourceAlpha" && input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
+					return true
+				}
 			}
 			if primitive.name == "feMerge" {
-				// Each feMergeNode has its own default input. Any omitted node
-				// input on the first primitive therefore requires SourceGraphic.
+				// Each feMergeNode has its own default input. Any omitted or
+				// unresolved node input on the first primitive uses SourceGraphic.
 				for _, raw := range inputs {
 					input := strings.TrimSpace(raw)
-					if input == "" || input == "SourceGraphic" || input == "SourceAlpha" {
+					if input == "" || input == "SourceGraphic" || input == "SourceAlpha" ||
+						(input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
 						return true
 					}
 				}
 			} else if len(inputs) > 0 {
 				input := strings.TrimSpace(inputs[0])
-				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" {
+				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" ||
+					(input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
 					return true
 				}
 			}
@@ -335,12 +341,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
 			}
 		}
-		for _, rawInput := range filterPrimitiveInputValues(primitive) {
-			input := strings.TrimSpace(rawInput)
-			if input != "" && !availableMergeInputs[input] {
-				return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
-			}
-		}
+        // Any non-keyword input string is a result reference. Forward and
+        // unresolved references are not fatal: Filter Effects treats them
+        // as if no result were specified, so execution falls back to the
+        // primitive's default input.
 		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
 			availableMergeInputs[result] = true
 		}
@@ -490,7 +494,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return backgroundAlphaInput, nil
 		}
 		if img:=results[name];img!=nil{return img,nil}
-		return nil,fmt.Errorf("unsupported or unresolved SVG filter input %q",name)
+		// A missing result (including a forward reference) is treated as
+		// though no input were specified. At this point current is the
+		// preceding primitive result, or SourceGraphic for the first one.
+		return current,nil
 	}
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
