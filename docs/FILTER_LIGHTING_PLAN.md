@@ -297,3 +297,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added table-driven DistantLight transform regressions for an extreme anisotropic scale (1e300 × 1e-20), large and small sheared reflections, and a near-singular matrix with a representable non-zero normalized determinant.
 - Each case asserts successful conversion, finite components, and unit-length output. This extends the uniform extreme-scale coverage; it does not replace analytic output-vector checks or independent renderer comparison.
 - Tests are committed but have not been executed. Continue with exact expected-direction assertions, PointLight/SpotLight transformed-coordinate range auditing, and runtime/reference-renderer validation. L5 remains open.
+
+
+### L19 PointLight/SpotLight coordinate-range regression coverage (2026-12-15)
+
+- Added a PointLight regression for two adjacent representable X coordinates near 1e308. It verifies that scale-before-subtract direction calculation preserves the non-zero +X direction and the representable distance rather than collapsing the pair to zero.
+- Added a SpotLight angular-factor scale-invariance regression. Light, target, and surface coordinates are uniformly scaled by 1e-300 and 1e300; the angular attenuation must remain unchanged.
+- These tests cover geometry helper semantics, not the complete CTM point-coordinate mapping or end-to-end raster output. Go execution and independent renderer comparison remain pending; L5 is not accepted.
+- Next: audit affine point mapping and Z-coordinate handling in both diffuse/specular dispatch, then add renderer-level fixtures for transformed PointLight and SpotLight.
