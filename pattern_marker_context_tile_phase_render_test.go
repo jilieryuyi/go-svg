@@ -1,6 +1,9 @@
 package svg2image
 
-import ("bytes"\n"testing" )
+import (
+	"bytes"
+	"testing"
+)
 
 // This fixture deliberately paints only the first quarter of each half-bbox
 // Pattern tile. The marker rectangle covers the sample row for both context
