@@ -1882,3 +1882,10 @@ Next: L129 adds public-`Render` fixtures for non-zero displacement with named so
 Added `filter_displacement_map_partial_alpha_render_test.go`. A half-opacity red flood is used as the named displacement map, with R selected for X and A selected for Y. The test expects the map's premultiplied stored red channel to be unpremultiplied before channel selection: straight red 255 produces +1px horizontal displacement while alpha 128 remains neutral vertically. The public `Render` assertion checks that the left output pixel samples the green source pixel. Go execution and independent-renderer comparison remain pending.
 
 Next: L130 validates the full non-zero displacement matrix end-to-end for positive/negative offsets, edge sampling, and explicit `in`/`in2` named results; then inspect adjacent filter primitives for similar input-color-space conversion mistakes.
+
+
+### L130 — signed offsets with named inputs (2026-12-16)
+
+Added `filter_displacement_map_named_inputs_render_test.go` with public-`Render` cases for positive and negative X displacement. The source is first assigned a named result via `feOffset`; a separate named `feFlood` result supplies the displacement map; `feDisplacementMap` explicitly references both `in` and `in2`. The center pixel must sample the right-hand blue stripe for positive displacement and the left-hand red stripe for negative displacement. Go execution and independent-renderer comparison remain pending.
+
+Next: L131 review `feDisplacementMap` map sampling outside the map's own subregion, zero-alpha samples, and non-zero Y displacement; ensure the filter's transparent-outside-input behavior matches the SVG primitive input model.
