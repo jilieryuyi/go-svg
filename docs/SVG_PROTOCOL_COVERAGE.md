@@ -836,3 +836,17 @@ Next:
 - Cover partial input/output overlap, negative/fractional input bounds, and transformed boundaries.
 - Compare boundary height samples and output clipping against an independent browser renderer.
 
+## L87 — lighting input and output partially overlap (2026-12-15)
+
+Added `filter_lighting_partial_overlap_region_render_test.go`:
+- Exercises both `feDiffuseLighting` and `feSpecularLighting`.
+- The named height-map occupies an upper-left rectangle; the primitive output occupies a larger, offset rectangle, so only part of the input and output regions intersect.
+- Verifies output alpha is opaque throughout the primitive output subregion and transparent outside it. This specifically checks that a partial input overlap does not shrink the lighting primitive's declared output region.
+
+Status: **Implemented — unverified**. The Go tests have not been executed, and expected alpha behavior still needs comparison with a browser reference renderer.
+
+Next:
+- Add directional partial-overlap fixtures (input extending beyond each output edge).
+- Cover negative/fractional and transformed input bounds.
+- Compare boundary height-field samples independently.
+
