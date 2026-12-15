@@ -2547,7 +2547,7 @@ Next L209: add normative multi-input subregion union cases (including mixed empt
 
 ### L209 — multi-input primitive subregion union and empty-input interaction (2026-12-16)
 
-Added `filter_multi_input_subregion_union_render_test.go` with two public-`Render` pixel fixtures for `feMerge`. The first combines two disjoint non-empty inputs (a named `feFlood` result and `SourceGraphic`) and checks that both painted islands survive while the gap and all pixels outside their union remain transparent. The second combines an explicitly empty named result with non-empty `SourceGraphic`, checking that the empty input neither erases nor widens the non-empty output region.
+Added `filter_multi_input_subregion_union_render_test.go` with two public-`Render` pixel fixtures for `feMerge`. Both fixtures deliberately use named results rather than standard inputs: Filter Effects Level 1 specifies a special full-filter-region default when any input is a standard source such as `SourceGraphic`, so such a fixture would not test the named-input union rule. The first combines two disjoint non-empty `feFlood` results and checks that both painted islands survive while the gap and pixels outside their tight union remain transparent. The second combines an explicitly empty named result with a non-empty named `feFlood` result, checking that the empty input neither erases nor widens the non-empty output region.
 
 Status: test fixtures authored and committed; local Go execution and independent-renderer comparison pending. These tests extend the L208 single-empty-input case to multi-input region union; they do not close the broader Filter Effects named-result/subregion audit.
 
