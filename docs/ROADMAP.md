@@ -5236,3 +5236,14 @@ Source audit found the current mask path unpremultiplies mask RGB, linearizes sR
 Status: tests and docs committed directly to `main`; Go tests have not been run locally. Values remain unverified. CI remains non-blocking under the project instruction.
 
 Next L243: test Filter + Mask + ClipPath combinations with partial alpha and inspect filter interpolation space (linearRGB versus sRGB) against independent reference output.
+
+
+
+
+## Active SVG conformance increment — L243 completed at source level; L244 next
+
+L243 adds public-render tests for filter output combined with alpha masking and ClipPath clipping, plus a default linearRGB versus explicit sRGB Gaussian-blur edge comparison. The assertions cover partial alpha, transparent exterior pixels, and color-space-dependent encoded channels. The test file is `filter_mask_clip_color_interpolation_render_test.go`.
+
+L243 is **implemented but unverified**: no local Go test result or independent renderer comparison is claimed. Continue directly on `main`; GitHub Actions runner-allocation failures remain waived as requested and must not be represented as passing checks.
+
+Next L244 focuses on the CSS `mask-type` presentation property: parser and cascade behavior, inherited alpha/luminance mode, attribute/style precedence, and public-render override vectors. In parallel, audit mask region defaults, negative/oversized regions, and mask content units. Preserve explicit unsupported status for features that cannot be implemented or verified.
