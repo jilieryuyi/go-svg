@@ -1847,3 +1847,8 @@ The feImage `opacity` presentation property is now treated as primitive-level co
 ### SVG protocol coverage — L102: feImage symbol instancing (2026-12-16)
 
 Same-document feImage references whose target is a `symbol` now create a temporary SVG viewport instead of attempting to paint the non-rendering symbol node directly. The instance viewport uses the feImage primitive's x/y/width/height; the symbol's viewBox and preserveAspectRatio are retained for descendant coordinate mapping. Added a public Render test for viewport scaling and clipping. This is an initial compatibility implementation; exact SVG 1.1 sizing and alignment semantics, inherited style edge cases, nested use chains, and combined reference-depth behavior remain under audit. Tests have not yet been executed.
+
+
+### SVG protocol coverage — L103: symbol nested use and reference cycles (2026-12-16)
+
+Confirmed that a feImage-instantiated symbol is traversed as an SVG viewport and its descendants enter the ordinary use-element rendering path. Added Render regressions for a symbol containing a use reference and for a self-referential use subtree. The static renderer suppresses the recursive use edge and returns a bounded transparent result. Existing active-reference depth accounting includes active feImage and use entries. Runtime tests remain pending; this is implementation-level coverage, not a claim of full SVG 1.1 conformance.
