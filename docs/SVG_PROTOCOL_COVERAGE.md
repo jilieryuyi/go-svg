@@ -107,3 +107,6 @@ Lighting snapshot bounds update (2026-12-15): added a direct regression for clon
 
 
 Lighting temporary-surface accounting update (2026-12-15): DiffuseLighting and SpecularLighting now reserve their source snapshot from the existing filter `temporarySurfaceBudget`; the snapshot's lifetime is scoped to the primitive and released during normal or error unwinding. Standalone renderer calls retain their defensive snapshot path. Added tests requiring snapshot allocation to fail atomically when only SourceGraphic and output fit. Runtime tests remain pending.
+
+
+Lighting protocol coverage update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting tests that consume a preceding named `feFlood` result via `in` and constrain output with explicit primitive `x/y/width/height`. Assertions cover expected lit pixels inside the subregion and transparent output outside. Go tests have not been run in this environment.
