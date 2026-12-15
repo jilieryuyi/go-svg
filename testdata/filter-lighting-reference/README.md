@@ -5,6 +5,8 @@ These standalone SVG files are intended for comparison against an independent SV
 | Fixture | Coverage focus |
 |---|---|
 | `diffuse-object-bbox.svg` | `feDiffuseLighting`, blurred SourceAlpha height input, objectBoundingBox filter/primitive units, fractional primitive subregion, distant light, linearRGB lighting color. |
+| `diffuse-point-named-input.svg` | `feDiffuseLighting` with PointLight, blurred named SourceAlpha height input, userSpaceOnUse bounds, and sRGB. |
+| `diffuse-spot-transformed.svg` | `feDiffuseLighting` with SpotLight, named `feFlood` height input, partial primitive-region attributes, linearRGB, and a transformed target. |
 | `specular-transformed.svg` | `feSpecularLighting`, blurred SourceAlpha height input, userSpaceOnUse primitive region with viewport percentages, point light, sRGB, transformed target. |
 | `spot-named-input-partial-region.svg` | `feSpecularLighting` with SpotLight, a named `feFlood` height input, explicitly supplied x/width and inherited y/height bounds, linearRGB, and a translated target. |
 
