@@ -278,3 +278,123 @@ func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
 		t.Fatal("final outer scope exit retained Pattern fast-path references")
 	}
 }
+
+
+func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 4, height: 4, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": fill,
+			}}},
+			budget: budget,
+		}
+	}
+	outerPattern := newPattern("outer-owner", "red")
+	innerPatternA := newPattern("inner-owner-a", "green")
+	innerPatternB := newPattern("inner-owner-b", "blue")
+	patterns := []*svgPattern{outerPattern, innerPatternA, innerPatternB}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	outerTile := outerPattern.contextualTile(targetBounds, identity())
+	if outerTile == nil {
+		t.Fatal("build outer Pattern tile")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("outer state: cache=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+			cache, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate inner Background surface: %v", err)
+	}
+	innerTiles := make([]*image.RGBA, 0, 2)
+	for i, pattern := range patterns[1:] {
+		tile := pattern.contextualTile(targetBounds, identity())
+		if tile == nil || tile == outerTile {
+			t.Fatalf("build independent inner Pattern tile %d", i)
+		}
+		innerTiles = append(innerTiles, tile)
+	}
+	if len(cache.entries) != 3 || len(cache.fastPatterns) != 3 ||
+		cache.pixels != 48 || budget.usedPixels != 80 {
+		t.Fatalf("nested state: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	restoreInner()
+	if budget.background != outer || inner.surface != nil || inner.release != nil {
+		t.Fatal("inner scope exit did not restore outer frame and release inner surface")
+	}
+	if len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("inner exit retained incorrect resources: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	if outerPattern.lastContextTile != outerTile || !outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != cache || outerPattern.lastContextBackground != outer {
+		t.Fatal("inner scope exit invalidated the outer Pattern's live fast path")
+	}
+	for i, pattern := range patterns[1:] {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+			pattern.lastContextBackgroundGeneration != 0 {
+			t.Fatalf("inner Pattern owner %d retained exited-scope references", i)
+		}
+		if cache.fastPatterns != nil {
+			if _, ok := cache.fastPatterns[pattern]; ok {
+				t.Fatalf("inner Pattern owner %d remained registered after scope exit", i)
+			}
+		}
+	}
+	for i, tile := range innerTiles {
+		if tile == nil {
+			t.Fatalf("inner tile %d unexpectedly nil", i)
+		}
+	}
+
+	if got := outerPattern.contextualTile(targetBounds, identity()); got != outerTile {
+		t.Fatal("outer Pattern did not reuse its original tile after inner scope exit")
+	}
+	if budget.usedPixels != 32 || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 {
+		t.Fatalf("outer tile reuse allocated or retained extra resources: entries=%d owners=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), budget.usedPixels)
+	}
+
+	restoreOuter()
+	if budget.background != nil || outer.surface != nil || outer.release != nil ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+		cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("outer scope cleanup leaked resources: background=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+			budget.background, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	for i, pattern := range patterns {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+			t.Fatalf("Pattern owner %d retained references after final cleanup", i)
+		}
+	}
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("idempotent final cache close changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
