@@ -3253,7 +3253,15 @@ func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	return align, mode, nil
 }
 
-func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
+func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
+	return renderTreeWithBudget(root, dst, nil)
+}
+
+// renderTreeWithBudget renders a document using a caller-owned resource budget
+// when supplied. Per-document rendering state (IDs, gradients, patterns,
+// viewport, and background scopes) remains isolated while aggregate pixel and
+// embedded-resource accounting is shared.
+func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporarySurfaceBudget) (float64, float64, error) {
 	vx, vy, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return 0, 0, viewBoxErr }
 	if hasViewBox && (vw == 0 || vh == 0) {
@@ -3286,7 +3294,35 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
-	budget:=&temporarySurfaceBudget{viewportWidth: vw, viewportHeight: vh, viewportOriginX: vx, viewportOriginY: vy, background: &backgroundContext{mode: enableBackgroundAccumulate, value: enableBackground{mode: enableBackgroundAccumulate, regionValid: true}}}
+	budget := sharedBudget
+	ownsBudget := budget == nil
+	if ownsBudget {
+		budget = &temporarySurfaceBudget{}
+	}
+	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
+	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+	previousBackground := budget.background
+	previousPatternContexts := budget.patternContexts
+	previousPatternFailureGeneration := budget.patternContextFailureGeneration
+	if !ownsBudget {
+		// A referenced SVG is a separate document: it gets its own background
+		// and pattern-cache scope, but shares aggregate resource accounting.
+		budget.background = nil
+		budget.patternContexts = nil
+		budget.patternContextFailureGeneration = 0
+	}
+	budget.viewportWidth, budget.viewportHeight = vw, vh
+	budget.viewportOriginX, budget.viewportOriginY = vx, vy
+	defer func() {
+		budget.closePatternContextCache()
+		if !ownsBudget {
+			budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+			budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
+			budget.background = previousBackground
+			budget.patternContexts = previousPatternContexts
+			budget.patternContextFailureGeneration = previousPatternFailureGeneration
+		}
+	}()
 	rootBackground, backgroundErr := computedEnableBackground(root, budget.currentEnableBackground())
 	if backgroundErr != nil {
 		return 0, 0, backgroundErr
@@ -3299,7 +3335,6 @@ func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
 		return 0, 0, err
 	}
-	defer budget.closePatternContextCache()
 	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
 	useStack:=make(map[string]bool)
