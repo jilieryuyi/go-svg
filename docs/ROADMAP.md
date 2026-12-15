@@ -4950,3 +4950,13 @@ Added `filter_turbulence_colorspace_reference_test.go`. Both turbulence and frac
 Status: test committed; not executed; independent browser/reference-renderer comparison pending.
 
 Next L205: independent public-Render output checks with primitive subregion clipping and final compositing; only change production code if a reproducible mismatch is found.
+
+
+
+### L205 — public Render feTurbulence independent pixel oracle
+
+Added `filter_turbulence_public_render_reference_test.go`. Both turbulence and fractalNoise are rendered through the public `Render` API and every pixel is compared with the independent W3C reference for fixed seed, four octaves and non-integral X/Y frequencies. Both sRGB and linearRGB modes are covered, including independent conversion of the linearRGB result into the renderer's sRGB output representation with premultiplied-alpha handling.
+
+Status: test committed; not executed; independent browser/reference-renderer comparison pending.
+
+Next L206: cover non-origin primitive subregions, transparent clipping and downstream filter compositing using independently derived pixel expectations.
