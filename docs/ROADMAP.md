@@ -3166,3 +3166,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Verifies visible output within the clipped intersection and transparent output outside.
 - Status: **Implemented — unverified**; source committed, not executed.
 - Next: audit duplicate/missing/forward named-result references and result reuse in Lighting graphs.
+
+
+### SVG protocol coverage — L70: Lighting named-result redefinition (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting tests consuming a result name that is redefined after an intervening primitive.
+- Confirms the latest result's spatial region is used rather than the stale earlier result.
+- Status: **Implemented — unverified**; test committed, not executed.
+- Next: determine and test missing/forward-reference input behavior against SVG semantics and independent renderer evidence.
