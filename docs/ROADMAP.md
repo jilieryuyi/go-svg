@@ -2274,3 +2274,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `pattern_context_cache_nested_frame_ancestor_generation_failure_test.go` to exercise the complementary error-return path: an ancestor generation advances, a nested `new` frame becomes active, and the Pattern builder then returns an error.
 - The stale ancestor tile, fast-path owner, and pixel reservation must be reclaimed despite the nested frame remaining active. After unwinding to the ancestor, a current-generation retry must succeed and cache shutdown must release the final reservation. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — reclaim stale ancestor keys before nested-scope rejection (2026-12-15)
+
+- Added `pattern_context_cache_stale_ancestor_key_child_scope_test.go`. It creates a live ancestor tile and fast-path owner, advances the ancestor generation externally, then probes the old key while a child `new` frame is active.
+- Fixed `getOrBuild` to validate and invalidate a stale Background generation before rejecting a mismatched active frame/scope. Previously the early scope return could bypass reclamation when the generation changed between calls rather than during a builder callback.
+- The regression checks entry removal, fast-path clearing, and temporary-pixel release. Runtime Go validation remains pending; Phase C remains OPEN.
