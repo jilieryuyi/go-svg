@@ -141,7 +141,7 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 			if light != nil { return result, fmt.Errorf("SVG lighting primitive must contain exactly one light source") }
 			for _, nested := range child.children {
 				if !isSVGFilterAnimationChildElement(nested.name) {
-					return result, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, child.name, nested.name)
+					return result, fmt.Errorf("SVG light source %s must not contain child %s", child.name, nested.name)
 				}
 			}
 			light = child
