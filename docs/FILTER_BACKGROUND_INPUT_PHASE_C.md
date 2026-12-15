@@ -1602,3 +1602,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `pattern_context_cache_background_generation_allocation_failure_test.go` with `TestPatternCacheInvalidatesStaleBackgroundGenerationWhenReplacementAllocationFails`.
 - The regression begins with a cached Pattern tile and fast-path reference for one Background generation, advances the frame, and forces allocation of a larger replacement tile to fail after stale-generation invalidation. It verifies the obsolete entry and fast-path references are still released even though the replacement cannot be published.
 - After synthetic budget pressure is released, the new generation must allocate and cache successfully, and cache shutdown must return all reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Frame-scoped Pattern eviction during failed generation replacement (2026-12-15)
+
+- Added `pattern_context_cache_failed_generation_frame_scope_test.go` with `TestPatternCacheFailedGenerationReplacementEvictsOnlyStaleEntriesForItsFrame`.
+- The regression creates stale and current entries for one Background frame, a live entry for a different frame, and a non-Background entry. It then advances the first frame and forces its larger replacement allocation to fail under temporary-pixel pressure.
+- It verifies that only the stale generation and its fast-path owner are evicted; the current generation, other Background frame, and non-Background cache entry remain intact with their reservations. Releasing pressure and closing the cache must return all temporary pixels to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
