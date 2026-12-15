@@ -4790,3 +4790,12 @@ Added `filter_color_interpolation_no_effect_exceptions_test.go` with public-Rend
 Status: tests authored; not executed; independent renderer comparison pending.
 
 Next L189: audit color-space conversion boundaries and temporary surface ownership across every primitive; L190: reconcile the matrix against Filter Effects §10 and publish a measured coverage status without treating unexecuted tests as passing.
+
+
+### L189 — color-space conversion boundary and scratch-lifecycle audit (2026-12-16)
+
+Audited the per-primitive conversion branches in `filter.go` and the diffuse/specular lighting renderers. Single-input operations use separate converted surfaces and convert results back; multi-input operations convert each participating input; feMerge reuses scratch storage per node; displacement converts in2 only; drop shadow converts source and generated shadow for composition; lighting-color conversion is isolated from alpha-derived height/normal calculations. The four normative no-effect primitives have no selected-space conversion in their execution branches.
+
+No production change was justified by source inspection. This is not runtime verification: allocation-failure execution, focused Go tests, and independent renderer comparison remain outstanding.
+
+Next L190: reconcile the applicability matrix with Filter Effects §10, remove stale acceptance bullets, and publish only evidence-backed status.
