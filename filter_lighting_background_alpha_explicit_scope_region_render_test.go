@@ -8,7 +8,8 @@ import (
 
 func TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion(t *testing.T) {
 	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
-		t.Run(primitiveTag, func(t *testing.T) {
+		for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+			t.Run(primitiveTag+"/"+backdropInput, func(t *testing.T) {
 			lightingAttrs := `surfaceScale="3" lighting-color="#f0c080"`
 			if primitiveTag == "feDiffuseLighting" {
 				lightingAttrs += ` diffuseConstant="1"`
@@ -21,7 +22,7 @@ func TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion(t *testi
 					x="2" y="1" width="4" height="3" result="height-map"/>`
 				scope := ""
 				if useBackdrop {
-					heightSource = `<feComposite in="BackgroundAlpha" in2="SourceGraphic"
+					heightSource = `<feComposite in="` + backdropInput + `" in2="SourceGraphic"
 						operator="in" result="height-map"/>`
 					scope = `<g enable-background="new 2 1 4 3">
 						<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
@@ -54,8 +55,9 @@ func TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion(t *testi
 			got := render(true)
 			want := render(false)
 			if !bytes.Equal(got, want) {
-				t.Fatal("Lighting from BackgroundAlpha differs from an equivalent half-alpha height map clipped to the explicit enable-background region")
+				t.Fatal("Lighting from ` + backdropInput + ` differs from an equivalent half-alpha height map clipped to the explicit enable-background region")
 			}
-		})
+			})
+		}
 	}
 }
