@@ -962,3 +962,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Covers both mixed `patternUnits`/`patternContentUnits` combinations, both context-paint channels, and composed affine host transforms.
 - Asserts byte-identical complete rasters for origins exactly one tile period apart and confirms visible red Pattern paint exists.
 - Limitation: this remains a periodicity invariant rather than an absolute per-host phase oracle; the transparent-pixel scan is global and can include the exterior canvas. Exact transformed viewport band/gap coordinates and focused/full Go execution, vet, and independent renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Transformed Marker context paint with mixed-unit Pattern href chains (2026-12-15)
+
+- Added `pattern_marker_context_transformed_href_mixed_units_render_test.go`.
+- Covers both mixed Pattern coordinate modes, `context-fill` and `context-stroke`, negative fractional Pattern origin, and composed affine host transforms.
+- Compares full pixel buffers for direct base Pattern references against equivalent two-level attribute-free href chains.
+- This validates href inheritance equivalence in transformed Marker context paint, but does not establish absolute per-host tile phase or clipping behavior. Focused/full Go execution, vet, race checks, and independent renderer comparison remain pending. Status: regression-authored — unverified.
