@@ -1491,3 +1491,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
 - The test uses `BackgroundAlpha` as `feDisplacementMap`'s primary input in an unavailable nested new scope, then maps the resulting alpha channel into blue with `feColorMatrix`. If the renderer incorrectly reads the opaque outer backdrop alpha, blue appears; the expected result remains the untouched outer red backdrop.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 unavailable nested BackgroundAlpha in feBlend (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- The fixture enters an empty-region nested `enable-background="new"` scope and blends a blue SourceGraphic with `BackgroundAlpha` using multiply. Transparent-black fallback must preserve blue; incorrectly reading the opaque ancestor's alpha-only surface would turn the result black.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
