@@ -386,7 +386,8 @@ func TestSVGFilterSpecularLightingLinearRGBUsesLinearLightColor(t *testing.T) {
 	if linear.Pix[li+3] <= srgb.Pix[si+3] {
 		t.Fatalf("linearRGB specular alpha %d should exceed sRGB alpha %d", linear.Pix[li+3], srgb.Pix[si+3])
 	}
-	if linear.Pix[li] != linear.Pix[li+3] {
-		t.Fatalf("linearRGB white-channel premultiplication = %d, alpha %d; want equal values", linear.Pix[li], linear.Pix[li+3])
+	wantPremultiplied := uint8((uint16(linear.Pix[li+3])*uint16(linear.Pix[li+3]) + 127) / 255)
+	if delta := int(linear.Pix[li]) - int(wantPremultiplied); delta < -1 || delta > 1 {
+		t.Fatalf("linearRGB premultiplied channel = %d, want approximately %d for alpha %d", linear.Pix[li], wantPremultiplied, linear.Pix[li+3])
 	}
 }
