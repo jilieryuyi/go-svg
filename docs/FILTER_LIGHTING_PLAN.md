@@ -588,3 +588,14 @@ Next implementation/verification slice:
 - Full pixel-buffer comparisons verify that Lighting height fields follow the selected built-in input's alpha rather than its RGB values or the other paint component.
 - Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
 - Next: add pattern paint-server alpha holes and fallback/none paint cases, then verify paint alpha under clip, mask, and transforms.
+
+
+### Lighting pattern alpha holes and none/fallback paints — protocol inventory L82 (2026-12-15)
+
+- Added `filter_lighting_pattern_none_fallback_paint_render_test.go`.
+- Covers patterned FillPaint and StrokePaint with transparent tile cells, including pattern-child and element opacity.
+- Verifies explicit `fill="none"` and `stroke="none"` produce transparent Lighting height inputs.
+- Verifies unresolved paint-server references with solid fallback paints preserve the same Lighting alpha as SourceGraphic.
+- Exercises DiffuseLighting and SpecularLighting with full pixel-buffer comparisons.
+- Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
+- Next: test paint built-ins through clip-path, mask, and affine target transforms; audit SVG2 paint fallback parsing against the normative grammar.
