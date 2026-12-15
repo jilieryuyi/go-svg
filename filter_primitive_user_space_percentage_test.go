@@ -84,7 +84,7 @@ func TestSVGFilterPrimitiveUserSpaceNegativeFractionalSubregionClipsToFilterRegi
 
 	got, err := svgFilterPrimitiveRegion(
 		image.Rect(-20, -20, 100, 80),
-		image.Rect(-10, -10, 50, 50),
+		image.Rect(0, 0, 50, 50),
 		image.Rect(0, 0, 100, 80),
 		target, filter, primitive, identity(), nil, 100, 80,
 	)
