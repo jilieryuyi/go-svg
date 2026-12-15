@@ -2687,3 +2687,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Lighting vector length now uses overflow/underflow-resistant `math.Hypot` calculations, and direction normalization no longer discards nonzero vectors solely because their magnitude is below a fixed epsilon.
 - Added tiny- and large-coordinate point-light direction regression cases. Runtime verification remains pending.
+
+
+### Overflow-safe light-direction differences (2026-12-15)
+
+- Added scale-before-subtract direction calculation for PointLight and Spotlight, preserving valid directions for large finite coordinates whose direct subtraction would overflow.
+- Added extreme-coordinate regressions for both light types. Runtime test execution remains pending.
