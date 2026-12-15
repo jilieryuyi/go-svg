@@ -3649,3 +3649,8 @@ Added the missing standard `overlay` mode using the W3C Hard Light role-reversal
 ### L58 — feBlend matrix coverage and duplicate-source cleanup (2026-12-16)
 
 Removed the duplicated trailing block from `filter.go` that contained 20 repeated helper declarations and an orphaned parseFilterNumber body. Kept the complete implementation block with all 16 standard blend modes. Added `filter_blend_modes_matrix_test.go` to exercise every mode through standard and no-composite pixel paths, transparent/half-transparent/opaque alpha combinations, and SVG integration in both sRGB and linearRGB. Includes output-alpha and premultiplied-channel invariants. Status: committed; Go formatting, compilation, and tests remain unverified.
+
+
+### L59 — feBlend numerical semantics follow-up (2026-12-16)
+
+Added direct no-composite mixing-formula assertions for normal and multiply with unequal alpha, disjoint input-bounds checks for both compositing paths, and color-interpolation-filters resolution checks for omitted/initial/auto/sRGB/linearRGB. Default is linearRGB; auto deterministically selects linearRGB. The W3C no-composite definition explicitly separates blend mixing from Source Over alpha compositing. Status: committed; Go formatting, compilation, and tests remain unverified.
