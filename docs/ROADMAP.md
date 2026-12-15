@@ -2040,3 +2040,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_stale_generation_hit_test.go` to cover stale cache-hit rejection, reservation/fast-path reclamation, current-generation recovery, and final cleanup.
 - Corrected `pattern_context_cache_generation_changes_during_build_test.go` so its budget explicitly points at the Background frame being tested; this makes the post-build generation assertion exercise the active-frame contract rather than a detached synthetic frame.
 - Source-level changes and regression fixtures are committed directly to `main`. Local Go test/vet execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — suspended ancestor Pattern cache lookup isolation (2026-12-15)
+
+- Added `pattern_context_cache_suspended_ancestor_test.go` to verify that a cache key created for an ancestor Background frame is rejected while a nested `new` frame is active.
+- The regression also verifies the rejection is non-destructive: the suspended ancestor's tile reservation and fast-path owner remain intact, and the same tile becomes reusable after the nested scope exits.
+- Final render-cache close and owner-scope restoration must release all resources. The test is authored but not runtime-verified; Phase C remains OPEN.
