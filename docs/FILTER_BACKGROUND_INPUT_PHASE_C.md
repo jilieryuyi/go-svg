@@ -938,3 +938,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added render-cache ownership tracking for Pattern objects that publish a contextual tile into the per-Pattern fast path.
 - `patternContextCache.close` now clears each registered Pattern's cached tile pointer, validity flag, cache pointer, and Background frame pointer before releasing tile reservations. This prevents a long-lived Pattern object from retaining the backing image of a closed render after the budget has been returned.
 - Extended `pattern_context_cache_lifetime_test.go` to assert that the fast-path references and cache owner registry are empty after both render-cache closes, while preserving the existing cross-render rebuild and pixel-immutability checks. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 shared render-cache fast-path owner cleanup (2026-12-15)
+
+- Added a regression with two distinct contextual Pattern definitions publishing tiles into the same render-scoped cache.
+- Closing that cache must clear the fast-path tile, validity, cache-owner, Background-frame, and generation references on both Pattern objects; it must also empty the cache owner registry and entries and return all 32 reserved pixels.
+- The test invokes cache close a second time to cover deferred cleanup idempotency after the shared cache has already been released. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
