@@ -4049,3 +4049,10 @@ Committed directly to `main`. Execution remains unverified; next continue mixed 
 Added `filter_feimage_reference_depth_test.go`, which generates a same-document feImage chain exceeding `maxSVGReferenceDepth` by one and checks that public `Render` returns `ErrDocumentTooComplex`. This moves depth coverage from a helper-only assertion to the filter preflight traversal.
 
 Committed directly to `main`; execution remains unverified. Next verify the exact boundary and mixed `feImage`/ `use` accounting, then exercise cleanup when nested fragment rendering fails.
+
+
+### L105 progress — feImage reference-stack error unwind (2026-12-16)
+
+Added `filter_feimage_reference_stack_test.go` to cover active-key cleanup after a returned render error, cleanup during panic unwinding, and temporary-surface release when a fragment render fails. The tests target the shared reference-scope and feImage cleanup helpers.
+
+Committed directly to `main`; tests remain unverified. Next extend coverage from helper-level behavior to an observable public `Render` failure/recovery path, then verify the exact mixed-reference depth boundary.
