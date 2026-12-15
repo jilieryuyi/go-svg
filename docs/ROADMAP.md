@@ -4775,3 +4775,18 @@ Added `filter_merge_color_space_inputs_test.go`. Two overlapping translucent nam
 Added `filter_drop_shadow_color_space_test.go`. The fixture combines a colored source with a translucent colored shadow and compares public-`Render` output under sRGB and linearRGB. Source inspection confirms the implementation converts the generated shadow and source independently before compositing, then converts the result back. Test execution and independent renderer comparison pending.
 
 Next L187: build focused lighting color-space acceptance for feDiffuseLighting and feSpecularLighting using deterministic height maps and light parameters; distinguish lighting equation behavior from output color conversion. L188: complete explicit no-effect exception checks and publish the updated cross-primitive matrix.
+
+
+### L187 — lighting color-space pixel coverage (2026-12-16)
+
+Audited both lighting renderers: lighting-color RGB is decoded to linear values when selected, the diffuse/specular lighting equations operate on those values, and the generated color is encoded for renderer storage. Height-derived surface normals and light geometry are calculated from alpha/coordinates, not from source RGB. Strengthened `filter_lighting_color_interpolation_pipeline_test.go` with non-gray `#804020` public-Render fixtures for both feDiffuseLighting and feSpecularLighting. The assertions preserve channel ordering and separately check diffuse opacity and specular premultiplied-alpha semantics.
+
+Status: tests authored; not executed; independent renderer comparison pending.
+
+### L188 — no-effect color-interpolation exceptions (2026-12-16)
+
+Added `filter_color_interpolation_no_effect_exceptions_test.go` with public-Render sRGB/linearRGB byte-equality cases for feFlood, feImage (same-document fragment), and feTile. L182 already adds the equivalent feOffset regression. This guards against applying a generic conversion wrapper to primitives that the specification explicitly exempts.
+
+Status: tests authored; not executed; independent renderer comparison pending.
+
+Next L189: audit color-space conversion boundaries and temporary surface ownership across every primitive; L190: reconcile the matrix against Filter Effects §10 and publish a measured coverage status without treating unexecuted tests as passing.
