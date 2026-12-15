@@ -24,12 +24,8 @@ func TestSVGFilterTileUsesNamedResultSubregion(t *testing.T) {
 	for y := 0; y < 3; y++ {
 		for x := 0; x < 8; x++ {
 			got := img.RGBAAt(x, y)
-			if y == 1 {
-				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
-					t.Errorf("tiled pixel (%d,%d) = %#v, want repeated opaque red", x, y, got)
-				}
-			} else if got.A != 0 {
-				t.Errorf("pixel outside tile primitive's vertical row (%d,%d) = %#v, want transparent", x, y, got)
+			if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+				t.Errorf("tiled pixel (%d,%d) = %#v, want repeated opaque red", x, y, got)
 			}
 		}
 	}
