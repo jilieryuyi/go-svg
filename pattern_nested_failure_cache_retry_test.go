@@ -45,7 +45,7 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 		t.Fatal("outer Pattern published a tile after its nested Pattern failed")
 	}
 	cache := budget.patternContextCacheForRender()
-	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 || len(cache.entries) != 0 {
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
 		t.Fatalf("failed nested build left published resources: entries=%d cachePixels=%d reserved=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
