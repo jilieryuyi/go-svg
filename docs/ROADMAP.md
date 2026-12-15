@@ -4731,3 +4731,12 @@ Added `filter_named_result_distinct_subregions_render_test.go`. Two `feFlood` pr
 Status L177–L180: committed; Go execution and independent browser comparison remain pending.
 
 Next L181: create a focused Filter Effects conformance gap inventory from the implementation dispatch and tests: classify each primitive's syntax/attributes, input resolution, subregion behavior, color-interpolation, error handling, and rendering semantics. Prioritize untested normative behavior rather than adding repetitive fixtures.
+
+
+### L181 — Filter Effects conformance gap inventory (2026-12-16)
+
+Created [FILTER_EFFECTS_GAP_MATRIX.md](FILTER_EFFECTS_GAP_MATRIX.md), a primitive-by-primitive inventory covering the implemented Filter Effects set and cross-cutting contracts. It separates authored tests from verified conformance, identifies open areas for feBlend, feColorMatrix, feComponentTransfer, feComposite, feConvolveMatrix, lighting, feDisplacementMap, feDropShadow, feFlood, feGaussianBlur, feImage, feMerge, feMorphology, feOffset, feTile, and feTurbulence, and records the distinct SVG 1.1 background-input compatibility slice.
+
+The matrix deliberately does not publish a percentage: the normative denominator/profile, unsupported-feature policy, executed Go evidence, and independent-renderer comparisons are not yet complete.
+
+Next L182: start with the highest-risk cross-cutting gap: build a per-primitive color-interpolation-filters matrix, identifying which primitives convert inputs, which convert outputs, and how multi-input primitives treat each input. Add focused tests only where the current test inventory leaves a real gap.
