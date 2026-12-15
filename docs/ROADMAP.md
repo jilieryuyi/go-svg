@@ -1878,9 +1878,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test establishes an owner Background surface and a contextual Pattern cache entry, forces the next snapshot allocation over the temporary-pixel limit, and verifies the failed attempt leaves the owner frame, cache tile, fast-path references, and reservation unchanged.
 - It then retries with the real reservation baseline, verifies the snapshot can be created and restored without disturbing the owner cache, and checks final cleanup returns all reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
 
-
-### Snapshot allocation failure and Pattern fast-path retry integrity (2026-12-15)
-
 - Added `background_snapshot_allocation_failure_pattern_cache_retry_test.go` with `TestBackgroundSnapshotAllocationFailurePreservesOwnerPatternCacheForRetry`.
 - The regression keeps an owner Background surface, a contextual Pattern tile, and a Pattern fast-path reference live while forcing a subsequent private snapshot allocation to fail at the temporary-pixel limit. It checks the failure leaves the owner/cache state intact, then retries successfully after restoring the budget baseline.
 - The successful snapshot must unwind without invalidating the owner Pattern entry; closing the render cache and owner scope must release all resources. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Stale Pattern generation invalidation when replacement allocation fails (2026-12-15)
+
+- Added `pattern_context_cache_background_generation_allocation_failure_test.go` with `TestPatternCacheInvalidatesStaleBackgroundGenerationWhenReplacementAllocationFails`.
+- The regression begins with a cached Pattern tile and fast-path reference for one Background generation, advances the frame, and forces allocation of a larger replacement tile to fail after stale-generation invalidation. It verifies the obsolete entry and fast-path references are still released even though the replacement cannot be published.
+- After synthetic budget pressure is released, the new generation must allocate and cache successfully, and cache shutdown must return all reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
