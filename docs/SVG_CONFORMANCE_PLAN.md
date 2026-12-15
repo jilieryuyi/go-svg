@@ -355,3 +355,20 @@ Next acceptance criteria:
 - Lighting input regions disjoint from, partially overlapping, and larger than primitive output regions.
 - Preserve CI workflow files unchanged during the temporary CI waiver.
 
+## L46 — lighting with disjoint input and output subregions (2026-12-15)
+
+Added `filter_lighting_disjoint_input_region_render_test.go` for both `feDiffuseLighting` and `feSpecularLighting`. A named `feFlood` height-map result occupies a left-side region; the lighting primitive's explicitly declared output subregion is on the right and does not intersect it.
+
+The fixture verifies:
+- The generated lighting output is confined to the primitive output region, not expanded to the input bounds.
+- Samples outside the named input region are treated as transparent height-field values.
+- A flat zero-height field under an upward distant light produces opaque light within the primitive output region.
+
+Acceptance status: **Implemented — unverified**. The focused Go suite and independent browser comparison have not been run; validate the flat-field expectation against a reference renderer before treating it as normative.
+
+Next acceptance criteria:
+- Partial overlap between input and output regions.
+- Input region larger than output region, with output clipping preserved.
+- Negative/fractional and transformed input-region boundaries.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
