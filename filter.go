@@ -89,7 +89,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
 	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
 	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
-	if len(budget.filterStack)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
+	if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
 	budget.filterStack[ref]=true
 	defer delete(budget.filterStack,ref)
 	filterMatrix := m
@@ -575,7 +575,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
-				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
+				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
 				renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
 					return renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 				})
