@@ -278,3 +278,37 @@ func TestDrawFilterRasterEmptyAndZeroAreaRegionsAreNoOps(t *testing.T) {
 	}
 }
 
+func TestRenderFeImagePrimitiveRegionUsesObjectBoundingBoxPercentages(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect x="0" y="0" width="1" height="1" fill="red"/>
+		<rect x="1" y="0" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs><filter id="f" x="0" y="0" width="10" height="6"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="25%" y="0%" width="50%" height="100%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() with objectBoundingBox feImage subregion: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	assert(3, 1, color.NRGBA{R: 255, A: 255})
+	assert(4, 1, color.NRGBA{B: 255, A: 255})
+	assert(3, 2, color.NRGBA{R: 255, A: 255})
+	assert(4, 2, color.NRGBA{B: 255, A: 255})
+	assert(2, 1, color.NRGBA{})
+	assert(5, 1, color.NRGBA{})
+	assert(3, 0, color.NRGBA{})
+	assert(3, 3, color.NRGBA{})
+}
+
