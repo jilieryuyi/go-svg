@@ -119,12 +119,20 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 			t.Fatalf("failed attempt %d budget = %d, want pressure baseline after nested-scope cleanup %d", attempt, budget.usedPixels, baseline)
 		}
 		if budget.patternContexts != cache || len(cache.entries) != 1 ||
-			cache.entries[cacheKey].tile != cacheTile {
+			len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
 			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tiles: entries=%d", attempt, len(cache.entries))
 		}
 
 		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
 			t.Fatalf("failed attempt %d mutated the outer contextual Pattern tile", attempt)
+		}
+		if budget.background != background || background.surface != backdrop ||
+			!bytes.Equal(backdrop.Pix, backdropPixels) {
+			t.Fatalf("failed attempt %d changed ancestor Background ownership or pixels", attempt)
+		}
+		if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("failed attempt %d leaked Filter/use/clip scopes", attempt)
 		}
 	}
 	if budget.usedPixels != cache.pixels {
@@ -134,7 +142,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
 	}
 	if budget.patternContexts != cache || len(cache.entries) != 1 ||
-		cache.entries[cacheKey].tile != cacheTile {
+		len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
 		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tiles")
 	}
 	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
