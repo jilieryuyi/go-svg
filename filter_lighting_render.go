@@ -74,6 +74,15 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 		return fmt.Errorf("unsupported SVG lighting source %q", parameters.light.kind)
 	}
 
+	if err := validateSVGFilterLightingCoefficients(parameters.diffuseConstant, 0, 0, true); err != nil {
+		return err
+	}
+	if parameters.light.kind != "feDistantLight" {
+		if err := validateSVGFilterLightPosition(point); err != nil {
+			return err
+		}
+	}
+
 	// Convert kernel-unit distances from user units to device-pixel spacing.
 	// Separate axis magnitudes preserve non-uniform scale without pretending
 	// that the transformed raster grid is isotropic.
