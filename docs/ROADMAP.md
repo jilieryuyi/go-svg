@@ -2591,3 +2591,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Extended the L5 preflight from affine invertibility to sampling inputs: finite non-negative surface scale, positive finite kernel units, and valid spotlight focus exponent, limiting cone angle, and target direction are validated before raster iteration.
 - Added paired diffuse/specular destination-atomicity regressions for invalid surface scale and spotlight focus exponent. This prevents known per-pixel validation failures from occurring after earlier pixels have already been written.
 - Filter Lighting L5 remains open pending Go test execution, full-suite/vet/race checks, allocation-failure strategy, and independent SVG renderer comparison.
+
+
+### Lighting direct-input validation follow-up (2026-12-15)
+
+- Hardened both lighting renderers against invalid internal/direct-call inputs: transformed point/spot light positions must be finite; diffuse/specular constants must be finite and non-negative; specular exponent must be finite and in [1, 128].
+- Added atomicity regressions for NaN coefficients and NaN/Inf point-light coordinates. This complements parser-level validation and prevents malformed in-memory parameters from silently producing empty or partially written output.
+- L5 remains open pending executable Go test results, full-suite/vet/race checks, resource-allocation strategy, and independent SVG renderer comparison.
