@@ -1013,37 +1013,83 @@ func parseColor(s string) color.Color {
   return nil
  }
  if i:=strings.IndexByte(s,'(');i>0 && strings.HasSuffix(s,")") {
-  name:=strings.TrimSpace(s[:i]);body:=strings.TrimSpace(s[i+1:len(s)-1]);
-  legacyCommaSyntax := strings.Contains(body, ",")
-  // CSS Color 4 permits none in modern space-separated color functions, but
-  // the legacy comma-separated rgb()/hsl() syntax cannot represent missing
-  // components. HWB and the newer color spaces have no comma syntax at all.
-  if legacyCommaSyntax && (name=="hwb" || name=="color" || name=="lab" || name=="lch" || name=="oklab" || name=="oklch") { return nil }
-  if legacyCommaSyntax && (name=="rgb" || name=="rgba" || name=="hsl" || name=="hsla") && strings.Contains(strings.ToLower(body), "none") { return nil }
-  body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
-  alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
-  if slash>=0 {
-   if slash+1>=len(fields)||slash+2!=len(fields){return nil}
-   var ok bool
-   if strings.EqualFold(fields[slash+1],"none") { alpha=0;ok=true } else { alpha,ok=parseCSSAlpha(fields[slash+1]) }
-   if !ok{return nil}
-   fields=fields[:slash]
+  name:=strings.TrimSpace(s[:i])
+  body:=strings.TrimSpace(s[i+1:len(s)-1])
+  legacyCommaSyntax:=strings.Contains(body,",")
+  isRGB:=name=="rgb"||name=="rgba"
+  isHSL:=name=="hsl"||name=="hsla"
+  isLegacyFamily:=isRGB||isHSL
+  fields:=[]string{}
+  alpha:=1.0
+
+  if legacyCommaSyntax {
+   // Only rgb[a]() and hsl[a]() have legacy comma syntax. Keep its grammar
+   // separate instead of normalizing commas into spaces, which can accept
+   // invalid mixed modern/legacy forms.
+   if !isLegacyFamily || strings.Contains(body,"/") { return nil }
+   parts:=strings.Split(body,",")
+   expected:=3
+   if name=="rgba"||name=="hsla" { expected=4 }
+   if len(parts)!=expected { return nil }
+   for _,part:=range parts {
+    tokens:=strings.Fields(part)
+    if len(tokens)!=1 || strings.EqualFold(tokens[0],"none") { return nil }
+    fields=append(fields,tokens[0])
+   }
+   if isRGB {
+    percentage:=strings.HasSuffix(fields[0],"%")
+    for _,channel:=range fields[1:3] {
+     if strings.HasSuffix(channel,"%")!=percentage { return nil }
+    }
+   }
+   if expected==4 {
+    parsed,ok:=parseCSSAlpha(fields[3])
+    if !ok { return nil }
+    alpha=parsed
+    fields=fields[:3]
+   }
+  } else {
+   // Modern syntax uses whitespace between channels and a slash before
+   // optional alpha. A fourth bare channel is never an alpha separator.
+   body=strings.ReplaceAll(body,"/"," / ")
+   fields=strings.Fields(body)
+   slash:=-1
+   for j,v:=range fields {
+    if v=="/" {
+     if slash>=0 { return nil }
+     slash=j
+    }
+   }
+   if slash>=0 {
+    if slash+2!=len(fields) { return nil }
+    parsed,ok:=parseCSSAlpha(fields[slash+1])
+    if !ok { return nil }
+    alpha=parsed
+    fields=fields[:slash]
+   }
+   expected:=3
+   if name=="color" { expected=4 }
+   if len(fields)!=expected { return nil }
   }
-  if slash<0 && len(fields)==4 && name!="color" && name!="lab" && name!="lch" && name!="oklab" && name!="oklch" {
-   if name=="hwb" { return nil }
-   var ok bool;alpha,ok=parseCSSAlpha(fields[3]);if !ok{return nil};fields=fields[:3]
-  }
-  if name=="color" {
-   if len(fields)!=4 { return nil }
-  } else if len(fields)!=3 { return nil }
+
   if name=="rgb"||name=="rgba" {
-   vals:=[3]uint8{};for j,v:=range fields {n,ok:=parseRGBChannel(v);if !ok{return nil};vals[j]=n};return color.NRGBA{R:vals[0],G:vals[1],B:vals[2],A:uint8(clampUnit(alpha)*255+0.5)}
+   vals:=[3]uint8{}
+   for j,v:=range fields {
+    n,ok:=parseRGBChannel(v)
+    if !ok { return nil }
+    vals[j]=n
+   }
+   return color.NRGBA{R:vals[0],G:vals[1],B:vals[2],A:uint8(clampUnit(alpha)*255+0.5)}
   }
   if name=="hsl"||name=="hsla" {
-   h,ok:=parseHue(fields[0]);if !ok{return nil};sat,ok:=parsePercent(fields[1]);if !ok{return nil};light,ok:=parsePercent(fields[2]);if !ok{return nil};r,g,b:=hslToRGB(h,sat,light);return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
+   h,ok:=parseHue(fields[0]);if !ok{return nil}
+   sat,ok:=parsePercent(fields[1]);if !ok{return nil}
+   light,ok:=parsePercent(fields[2]);if !ok{return nil}
+   r,g,b:=hslToRGB(h,sat,light)
+   return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
   }
-  if name=="lab" || name=="lch" || name=="oklab" || name=="oklch" {
-   return parseCSSLabColor(name, fields, alpha)
+  if name=="lab"||name=="lch"||name=="oklab"||name=="oklch" {
+   return parseCSSLabColor(name,fields,alpha)
   }
   if name=="hwb" {
    h,ok:=parseHue(fields[0]);if !ok{return nil}
@@ -1053,37 +1099,26 @@ func parseColor(s string) color.Color {
    return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
   }
   if name=="color" {
-   if len(fields)!=4 { return nil }
    space:=fields[0]
-   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="display-p3-linear" && space!="a98-rgb" && space!="rec2020" && space!="prophoto-rgb" && space!="xyz" && space!="xyz-d50" && space!="xyz-d65" { return nil }
+   if space!="srgb"&&space!="srgb-linear"&&space!="display-p3"&&space!="display-p3-linear"&&space!="a98-rgb"&&space!="rec2020"&&space!="prophoto-rgb"&&space!="xyz"&&space!="xyz-d50"&&space!="xyz-d65" { return nil }
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
     switch space {
-    case "display-p3":
-     value=decodeSRGB(value)
-    case "a98-rgb":
-     value=decodeA98RGB(value)
-    case "rec2020":
-     value=decodeRec2020(value)
-    case "prophoto-rgb":
-     value=decodeProPhotoRGB(value)
+    case "display-p3": value=decodeSRGB(value)
+    case "a98-rgb": value=decodeA98RGB(value)
+    case "rec2020": value=decodeRec2020(value)
+    case "prophoto-rgb": value=decodeProPhotoRGB(value)
     }
     channels[j]=value
    }
    switch space {
-   case "display-p3", "display-p3-linear":
-    channels=displayP3ToSRGB(channels)
-   case "a98-rgb":
-    channels=a98RGBToSRGB(channels)
-   case "rec2020":
-    channels=rec2020ToSRGB(channels)
-   case "prophoto-rgb":
-    channels=proPhotoRGBToSRGB(channels)
-   case "xyz-d50":
-    channels=xyzD50ToSRGB(channels)
-   case "xyz", "xyz-d65":
-    channels=xyzD65ToSRGB(channels)
+   case "display-p3","display-p3-linear": channels=displayP3ToSRGB(channels)
+   case "a98-rgb": channels=a98RGBToSRGB(channels)
+   case "rec2020": channels=rec2020ToSRGB(channels)
+   case "prophoto-rgb": channels=proPhotoRGBToSRGB(channels)
+   case "xyz-d50": channels=xyzD50ToSRGB(channels)
+   case "xyz","xyz-d65": channels=xyzD65ToSRGB(channels)
    case "srgb-linear":
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
