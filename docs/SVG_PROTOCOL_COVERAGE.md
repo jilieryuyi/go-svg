@@ -1303,3 +1303,14 @@ Next:
 - Exercise nested filters with BackgroundImage/BackgroundAlpha and explicit enable-background scopes.
 - Cover nested feImage fragments that themselves contain feImage and filters, including reference-depth and cleanup boundaries.
 - Add paint-server alpha integration cases for FillPaint/StrokePaint.
+
+## L120 — Lighting backdrop stability across nested feImage (2026-12-15)
+
+Added `filter_lighting_nested_feimage_background_scope_render_test.go`:
+- Covers both DiffuseLighting and SpecularLighting consuming BackgroundAlpha.
+- Resolves the caller's BackgroundImage before nested feImage execution, then invokes an inner filter that reads BackgroundImage and BackgroundAlpha.
+- Compares the complete rendered pixel buffers with a control where the inner filter does not read backdrop inputs.
+
+Status: **Implemented — unverified**. The regression test is committed; Go execution and independent renderer comparison remain pending.
+
+Next: exercise Lighting against nested backdrop scopes with differing explicit regions and unavailable/disabled ancestor frames.
