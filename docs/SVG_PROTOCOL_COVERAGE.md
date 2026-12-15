@@ -1032,3 +1032,19 @@ Added `filter_lighting_point_spot_composed_transform_render_test.go`:
 - Exercises the complete Specular Lighting filter pipeline using a named height-map result.
 
 Status: **Implemented — unverified**. Execution, non-empty-output validation, and independent renderer comparison remain pending.
+
+
+## L103 — transformed Spotlight axis and cone-boundary rendering (2026-12-15)
+
+Extended `filter_lighting_point_spot_composed_transform_render_test.go` with an end-to-end matrix for both `feDiffuseLighting` and `feSpecularLighting`:
+- A nested ancestor transform plus element translation is compared pixel-for-pixel with the equivalent flattened affine matrix.
+- The SpotLight source and pointsAt target are placed on a transformed axis, with a narrow 12-degree limiting cone so the fixture exercises the transformed cone boundary rather than only a broad, fully illuminated region.
+- The test requires non-empty output and at least one partially illuminated/attenuated pixel, preventing a byte-equality assertion from passing on two empty renders.
+- This is a project-internal transform-equivalence regression. It does not replace a comparison against a named/versioned independent SVG renderer, nor does it establish exact normative cone-edge antialiasing.
+
+Status: **Implemented — unverified**. The test has been committed to `main`; no Go execution is claimed.
+
+Next:
+- Add equivalent transformed-axis coverage for DistantLight direction vectors and reflection/rotation combinations at the full filter-pipeline level.
+- Run the focused Lighting test, then `go test ./...`, `go vet ./...`, race checks, and the existing librsvg reference corpus in a provisioned environment.
+- Record renderer/toolchain versions and pixel tolerances before changing any lighting equations or edge-sampling behavior.
