@@ -213,3 +213,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Fixed a double sign inversion in Sobel and singleton-dimension normal construction. For an alpha height field that rises toward +X/+Y, the normal now points toward -X/-Y with positive Z, matching the SVG lighting surface normal convention.
 - Updated the edge/corner and singleton analytical expectations and retained the affine inverse-transpose regression coverage.
 - The correction is source-reviewed but not runtime-verified. Execute focused lighting tests, the complete Go suite, vet/race checks, and independent-renderer fixtures before closing L5.
+
+
+### L9 lighting coefficient saturation semantics (2026-12-15)
+
+- SVG 1.1 permits non-negative `diffuseConstant` and `specularConstant`; these coefficients are not capped at 1. The channel equations multiply the coefficient, the normal/light term, and the light-color channel before the final output channel is constrained to the representable range.
+- Removed premature clamping of the scalar diffuse/specular coefficient products to 1. Diffuse output now saturates each final light-color channel; specular output saturates each final straight highlight channel before computing alpha and premultiplying.
+- Added tinted-light regression cases with coefficients greater than 1. These distinguish correct per-channel saturation from prematurely clipping the scalar coefficient.
+- Source-level tests are committed but not executed in a local Go environment. Verify with focused tests and independent renderer fixtures before accepting L4/L5.
