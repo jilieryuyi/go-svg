@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-func renderLightingColorInterpolationFixture(t *testing.T, primitive, filterAttrs, primitiveAttrs string) []byte {
+func renderLightingColorInterpolationFixture(t *testing.T, primitive, filterAttrs, primitiveAttrs string) []byte {\n\treturn renderLightingColorInterpolationFixtureWithColor(t, primitive, filterAttrs, primitiveAttrs, "#808080")\n}\n\nfunc renderLightingColorInterpolationFixtureWithColor(t *testing.T, primitive, filterAttrs, primitiveAttrs, lightingColor string) []byte {
 	t.Helper()
 	lighting := ""
 	switch primitive {
 	case "feDiffuseLighting":
-		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="0.5" lighting-color="#808080" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="0.5" lighting-color="` + lightingColor + `" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
 	case "feSpecularLighting":
-		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#808080" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="` + lightingColor + `" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
 	default:
 		t.Fatalf("unsupported lighting fixture %q", primitive)
 	}
@@ -73,5 +73,37 @@ func TestSVGFilterSpecularLightingColorInterpolationPipeline(t *testing.T) {
 	}
 	if defaultResult[0] <= explicitSRGB[0] {
 		t.Fatalf("linearRGB specular output should be brighter: linearRGB=%v sRGB=%v", defaultResult, explicitSRGB)
+	}
+}
+
+func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			linear := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="linearRGB"`, "", "#804020")
+			srgb := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="sRGB"`, "", "#804020")
+			if len(linear) != 4 || len(srgb) != 4 {
+				t.Fatalf("unexpected pixel sizes: linear=%v sRGB=%v", linear, srgb)
+			}
+			// A flat, front-facing height field gives equal scalar lighting
+			// intensity to each channel. The selected color space changes the
+			// transfer curve, but must not collapse the authored RGB ratios.
+			for name, pixel := range map[string][]byte{"linearRGB": linear, "sRGB": srgb} {
+				if pixel[0] == 0 || pixel[1] == 0 || pixel[2] == 0 {
+					t.Fatalf("%s colored lighting pixel has a zero channel: %v", name, pixel)
+				}
+				if !(pixel[0] > pixel[1] && pixel[1] > pixel[2]) {
+					t.Fatalf("%s colored lighting channels lost #804020 ordering: %v", name, pixel)
+				}
+			}
+			if primitive == "feDiffuseLighting" {
+				if linear[3] != 255 || srgb[3] != 255 {
+					t.Fatalf("diffuse lighting must remain opaque: linear=%v sRGB=%v", linear, srgb)
+				}
+			} else {
+				if linear[3] != linear[0] || srgb[3] != srgb[0] {
+					t.Fatalf("specular alpha must equal maximum premultiplied color channel: linear=%v sRGB=%v", linear, srgb)
+				}
+			}
+		})
 	}
 }
