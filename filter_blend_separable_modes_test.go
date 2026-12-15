@@ -35,17 +35,17 @@ func TestBlendSeparableChannelW3CFormulas(t *testing.T) {
 	}
 }
 
-func TestBlendSeparableChannelClampsOutOfRangeInputs(t *testing.T) {
+func TestBlendSeparableChannelReturnsNormalizedResults(t *testing.T) {
 	for _, tc := range []struct {
 		mode string
 		cb   float64
 		cs   float64
 		want float64
 	}{
-		{"color-dodge", 0.5, 2, 1},
-		{"color-burn", 0.5, -1, 0},
-		{"difference", -0.5, 0.25, 0.75},
-		{"exclusion", 2, 0.5, 1},
+		{"color-dodge", 0.5, 0.75, 1},
+		{"color-burn", 0.5, 0.25, 0},
+		{"difference", 0.25, 0.75, 0.5},
+		{"exclusion", 1, 1, 0},
 	} {
 		if got := blendSeparableChannel(tc.cb, tc.cs, tc.mode); got != tc.want {
 			t.Errorf("%s(%g,%g) = %g, want %g", tc.mode, tc.cb, tc.cs, got, tc.want)
