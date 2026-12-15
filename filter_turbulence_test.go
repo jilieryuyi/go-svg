@@ -356,3 +356,35 @@ func TestRenderTurbulenceReferencePixel(t *testing.T) {
 		})
 	}
 }
+
+
+func TestRenderTurbulenceStitchTileRGBASeams(t *testing.T) {
+	tile := image.Rect(5, 7, 21, 23)
+	// Include one extra row and column so the samples at the tile's far
+	// boundary can be compared with the corresponding first row and column.
+	bounds := image.Rect(tile.Min.X, tile.Min.Y, tile.Max.X+1, tile.Max.Y+1)
+	dst := image.NewRGBA(bounds)
+	renderTurbulence(dst, turbulenceConfig{
+		frequencyX: 0.125,
+		frequencyY: 0.125,
+		octaves:    4,
+		seed:       17,
+		stitch:     true,
+		tile:       tile,
+	})
+
+	for y := tile.Min.Y; y < tile.Max.Y; y++ {
+		first := dst.RGBAAt(tile.Min.X, y)
+		last := dst.RGBAAt(tile.Max.X, y)
+		if first != last {
+			t.Fatalf("horizontal rendered RGBA seam differs at y=%d: first=%v last=%v", y, first, last)
+		}
+	}
+	for x := tile.Min.X; x < tile.Max.X; x++ {
+		first := dst.RGBAAt(x, tile.Min.Y)
+		last := dst.RGBAAt(x, tile.Max.Y)
+		if first != last {
+			t.Fatalf("vertical rendered RGBA seam differs at x=%d: first=%v last=%v", x, first, last)
+		}
+	}
+}
