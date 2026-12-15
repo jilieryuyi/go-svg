@@ -1781,3 +1781,10 @@ Status: end-to-end regression authored and committed directly to `main`; Go exec
 Added `filter_feimage_object_bbox_skew_render_test.go`. The fixture exercises the public renderer with the same out-of-range objectBoundingBox feImage region used by the rotation case, but applies an affine skew to the filtered target. Assertions sample both embedded source colors and transparent pixels outside the transformed primitive region.
 
 Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison are pending. Follow-up: add non-uniform scaling and verify the sample matrix against executed output before expanding to named-result and multi-primitive region propagation.
+
+
+### L116 — public Render coverage for non-uniformly scaled out-of-range feImage (2026-12-16)
+
+Added `filter_feimage_object_bbox_nonuniform_scale_render_test.go`. The fixture applies independent x/y scale factors to the filtered target while retaining negative objectBoundingBox offsets and extents greater than 100%. Pixel assertions cover both embedded source colors and transparent samples outside the transformed primitive region.
+
+Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison remain pending. The affine public-render matrix now includes quarter-turn rotation, skew, and non-uniform scale. Next focus: named result subregion inheritance/redefinition and multi-primitive region propagation.
