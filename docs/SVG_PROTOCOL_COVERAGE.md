@@ -2131,3 +2131,12 @@ Evidence status: test source committed directly to `main`; local Go execution an
 Added `mask_type_presentation_style_cascade_render_test.go`. Public-render pixel vectors verify opaque-black mask behavior for the presentation attribute and inline style overrides in both alpha/luminance directions.
 
 Scope limitation: this verifies the current inline-style-over-presentation-attribute resolution path only. It does not imply stylesheet selector/cascade support or complete CSS-wide keyword/inheritance conformance. Runtime execution and independent renderer comparison remain pending.
+
+
+
+
+### Mask region negative offsets and oversized extents (L245, 2026-12-16)
+
+Added `mask_region_negative_oversized_bounds_render_test.go`. Public-render assertions cover negative/oversized objectBoundingBox region values and a userSpaceOnUse region whose negative origin and finite width partially clip a target.
+
+Scope limitation: these are focused boundary vectors only; percentage precision, transforms, omitted-dimension defaults, and full coordinate-system combinations remain open. Test execution and independent renderer parity are pending.
