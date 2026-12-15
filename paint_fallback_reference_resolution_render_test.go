@@ -73,3 +73,26 @@ func TestSVGPaintFallbackUsedWhenPatternHrefCycleCannotResolve(t *testing.T) {
 		t.Fatal("unresolved cyclic Pattern should use explicit SVG2 fallback paint")
 	}
 }
+
+
+func TestSVGPaintFallbackResolvedPatternOverridesFallback(t *testing.T) {
+	withFallback := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="6"><rect width="4" height="6" fill="red"/></pattern>
+			<pattern id="middle" href="#base"/>
+			<pattern id="paint" href="#middle"/>
+		</defs>
+		<rect width="12" height="6" fill="url(#paint) blue"/>
+	</svg>`
+	withoutFallback := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="6"><rect width="4" height="6" fill="red"/></pattern>
+			<pattern id="middle" href="#base"/>
+			<pattern id="paint" href="#middle"/>
+		</defs>
+		<rect width="12" height="6" fill="url(#paint)"/>
+	</svg>`
+	if got, want := renderPaintFallbackDocument(t, withFallback), renderPaintFallbackDocument(t, withoutFallback); !bytes.Equal(got, want) {
+		t.Fatal("resolved multi-level Pattern must take precedence over its fallback color")
+	}
+}
