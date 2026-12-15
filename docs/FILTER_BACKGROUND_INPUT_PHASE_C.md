@@ -903,3 +903,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Audited the known Background surface mutation points: lazy surface creation and seed initialization advance the frame generation, while completed foreground accumulation advances it after compositing. No additional direct mutation site was identified in the inspected Background input and surface code.
 - Runtime execution, full-suite validation, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: exercise Pattern-content BackgroundImage/Alpha through nested viewport rendering and temporary-surface failure/retry.
+
+
+### C3 Pattern dual-input budget-failure destination preservation (2026-12-15)
+
+- Strengthened `background_pattern_dual_inputs_budget_retry_test.go` with a pre-populated destination containing four distinct RGBA sentinel pixels.
+- When the nested Mask-content Filter exhausts its temporary-pixel budget after the real mixed-coordinate Pattern backdrop has been built, the test now requires the caller's destination to remain byte-for-byte unchanged, in addition to preserving the caller Background snapshot, budget baseline, and recursion stacks.
+- The same render graph is still retried after capacity recovery. This closes the destination-atomicity gap for the Pattern-backed dual-input budget path; it is source-level coverage only until focused/full Go execution and independent SVG 1.1 renderer comparison are completed.
