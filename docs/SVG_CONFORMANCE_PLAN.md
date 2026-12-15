@@ -2124,3 +2124,12 @@ Added `filter_single_input_empty_region_in2_render_test.go`. A zero-width named 
 Status: Implemented — unverified. Go execution and independent renderer comparison remain outstanding.
 
 Next L164: compare omitted, unresolved, and forward-reference `in` values across representative single-input primitives, checking pixel fallback and region fallback consistency.
+
+
+### L164 — single-input omitted/unresolved/forward input equivalence (2026-12-16)
+
+Added `filter_single_input_missing_forward_reference_render_test.go`. Public-render metamorphic cases compare omitted `in`, an unresolved result name, and a forward reference for `feOffset`. The output is saved before a later primitive defines the forward-referenced name; the final primitive consumes the saved output. Pixel buffers must match, verifying that missing and forward references use the preceding primitive result at the point of use.
+
+Status: Implemented — unverified. Go tests and independent renderer comparison remain pending.
+
+Next L165: complete the single-input fallback audit across supported primitive families and identify the next normative gap from the source dispatch and conformance inventory.
