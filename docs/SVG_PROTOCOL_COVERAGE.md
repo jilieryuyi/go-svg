@@ -203,3 +203,6 @@ Lighting independent-reference corpus update (2026-12-15): added standalone Diff
 
 
 Lighting reference corpus expansion (2026-12-15): added a SpotLight comparison fixture using a named `feFlood` height input and a partially explicit primitive subregion (x/width explicit; y/height inherited), with linearRGB and a translated target. The librsvg harness now includes this third fixture. It broadens reference inputs across distant, point, and spot light sources, and includes a concrete partial-inheritance case. Renderer execution and pixel results remain pending.
+
+
+Lighting reference matrix expansion (2026-12-15): added dedicated `feDiffuseLighting` fixtures for PointLight and SpotLight. The corpus now exercises each of the three light-source families with both DiffuseLighting and SpecularLighting, rather than relying on one primitive's coverage to imply the other's. The diffuse additions include a named blurred SourceAlpha input, userSpaceOnUse bounds, partial primitive-region attributes, linearRGB/sRGB, and a transformed target. Reference rendering remains pending.
