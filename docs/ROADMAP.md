@@ -1821,3 +1821,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The Pattern content Filter tiles `BackgroundImage` with `feTile`, gates SourceGraphic with that tile, and then gates the result with `BackgroundAlpha`. The fixture paints the same contextual Pattern before and after an opaque backdrop contribution changes the active background generation.
 - The paired render must produce a different final pixel after the backdrop mutation, and the mutated result must be opaque blue. This combines Pattern cache invalidation, feTile's full-region backdrop source, and both background channels in one render-level regression.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### feImage nested contextual Pattern feTile dual-background inputs (2026-12-15)
+
+- Added `background_feimage_contextual_pattern_fetile_dual_inputs_test.go` with `TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope`.
+- The referenced nested SVG renders a contextual Pattern whose content Filter first tiles `BackgroundImage`, blends that tile with SourceGraphic, and then composites against `BackgroundAlpha`.
+- A paired render without the nested Filter checks that Pattern marks change while transparent Pattern gaps remain unchanged. This extends the existing feImage contextual-Pattern dual-input case with feTile and checks that the tiled backdrop is consumed within the referenced SVG's private rendering scope.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
