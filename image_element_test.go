@@ -116,15 +116,24 @@ func TestDrawSVGImageRejectsInvalidPreserveAspectRatio(t *testing.T) {
 }
 
 func TestDrawSVGImageAcceptsDeferredPreserveAspectRatio(t *testing.T) {
-	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	n := &svgNode{attrs: map[string]string{
-		"href": embeddedPNG(t),
-		"width": "2",
-		"height": "2",
-		"preserveAspectRatio": "defer xMidYMid meet",
-	}}
-	if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
-		t.Fatalf("drawSVGImage rejected deferred preserveAspectRatio: %v", err)
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		n := &svgNode{attrs: map[string]string{
+			"href": embeddedPNG(t),
+			"width": "4",
+			"height": "2",
+			"preserveAspectRatio": value,
+		}}
+		if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
+			t.Fatalf("drawSVGImage(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("xMidYMid meet")
+	got := render("defer xMidYMid meet")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("legacy defer must be ignored for raster image content without its own preserveAspectRatio metadata")
 	}
 }
 
