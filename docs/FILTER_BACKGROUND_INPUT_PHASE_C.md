@@ -1440,3 +1440,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feComposite_named_empty_input_region_test.go`. The filter creates one narrow named result and a second named result with an explicitly empty subregion, then combines them with `feComposite` using both named inputs.
 - The expected output is confined to the non-empty input's one-pixel subregion. The empty named input must not widen the primitive's default subregion to the filter's full current region.
 - This exercises the named-input union rule in `filterPrimitiveInputRegion` for a two-input primitive, complementing the prior feMerge-only empty-result coverage. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 feComposite operator-independent input-region union (2026-12-15)
+
+- Extended `background_feComposite_named_empty_input_region_test.go` with a table-driven unit regression covering `over`, `in`, `out`, `atop`, `xor`, and `arithmetic`.
+- Each operator must derive the same input-region union from its two referenced named results: the non-empty one-pixel region plus an explicitly empty region remains the one-pixel region. Operator pixel math must not alter input-region dependency tracking.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
