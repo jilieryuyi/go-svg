@@ -40,7 +40,7 @@ func TestSVGBlendNoCompositePreservesSourceAlphaAndRegion(t *testing.T) {
 			<filter id="blend-no-composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 				<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="4" height="1" result="source"/>
 				<feFlood flood-color="blue" flood-opacity="0.5" x="3" y="1" width="4" height="1" result="backdrop"/>
-				<feBlend in="source" in2="backdrop" mode="normal" no-composite=""/>
+				<feBlend in="source" in2="backdrop" mode="normal" no-composite="no-composite"/>
 			</filter>
 		</defs>
 		<rect width="8" height="3" fill="white" filter="url(#blend-no-composite)"/>
