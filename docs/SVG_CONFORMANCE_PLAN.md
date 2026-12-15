@@ -1302,3 +1302,13 @@ Added `filter_blend_modes_matrix_test.go`:
 - SVG-level integration matrix across `sRGB` and `linearRGB`, three source/backdrop opacity pairs, and both compositing paths.
 
 Status: **Committed — execution unverified**. The GitHub file was re-read and duplicate declarations were checked textually. Go formatting, compilation, and test execution have not been run in this environment.
+
+
+## L59 — feBlend default-space and no-composite numerical checks (2026-12-16)
+
+Added targeted assertions beyond render-success coverage:
+- `no-composite` normal blending preserves the source pixel, while multiply is checked against the source-alpha-retaining mixing equation for unequal source/backdrop alpha;
+- non-overlapping source/backdrop bounds are checked independently for ordinary compositing and `no-composite`;
+- `color-interpolation-filters` resolution is checked for omitted, `initial`, `auto`, explicit `sRGB`, and explicit `linearRGB` values. The implementation deterministically selects `linearRGB` for `auto`, which is permitted by the specification.
+
+The W3C Filter Effects definition requires `no-composite` to omit alpha compositing while retaining the blend mixing operation; absent an explicit color-interpolation-filters value, the initial value is `linearRGB`. Status: **committed, execution unverified**; no claim of Go test success is made.
