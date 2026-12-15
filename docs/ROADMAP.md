@@ -4240,3 +4240,10 @@ Added coverage for an object-relative `feImage` subregion transformed by non-uni
 ### L110 progress — rotation and corner-bound validation
 
 Corrected the prior combined-transform test's expected maximum bounds and added a quarter-turn rotation regression test. The cases now explicitly exercise all four transformed rectangle corners. Test execution is pending.
+
+
+### L111 progress — feImage objectBoundingBox range semantics (2026-12-16)
+
+Added an end-to-end public-render regression for primitiveUnits="objectBoundingBox" values outside the unit interval: negative x/y offsets and width/height greater than 100%. The test checks the resulting expanded image placement and clipping against the filter region. SVG 2 explicitly permits objectBoundingBox fractions below zero and above one.
+
+Committed directly to main. Execution and independent renderer parity remain unverified. Next: combine out-of-range objectBoundingBox values with rotation/skew in a public-render fixture, then continue auditing primitive default-region propagation and cross-primitive interactions.
