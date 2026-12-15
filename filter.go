@@ -2507,7 +2507,6 @@ type componentTransferFunction struct {
 func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, error) {
 	var functions [4]componentTransferFunction
 	indexes := map[string]int{"feFuncR":0, "feFuncG":1, "feFuncB":2, "feFuncA":3}
-	seen := [4]bool{}
 	for _, child := range primitive.children {
 		index, ok := indexes[child.name]
 		if !ok { return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name) }
@@ -2515,7 +2514,6 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 		// given channel wins when the same feFunc* element occurs more than
 		// once. Parse every occurrence in document order and overwrite the
 		// prior channel function.
-		seen[index] = true
 		fn, err := parseComponentTransferFunction(child)
 		if err != nil { return functions, fmt.Errorf("%s: %w", child.name, err) }
 		functions[index] = fn
