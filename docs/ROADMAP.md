@@ -4920,3 +4920,13 @@ Reviewed the production feTurbulence algorithm against the C reference in Filter
 Status: test committed; not executed; browser/reference-renderer comparison pending.
 
 Next L202: independent stitched sampling and octave accumulation reference checks, including non-zero origins, adjusted frequencies, wrap thresholds, and final premultiplied RGBA mapping.
+
+
+
+### L202 — independent stitchTiles reference checks
+
+Extended `filter_turbulence_w3c_reference_test.go` to independently calculate nearest-relative base-frequency adjustment, stitch lattice wrapping, and octave-by-octave wrap recurrence. The test compares four channels over five octaves using a non-square tile, non-zero origin, and non-integral axis frequencies.
+
+Status: test committed; not executed; final RGBA/browser comparison pending.
+
+Next L203: independent octave accumulation and final output mapping for turbulence/fractalNoise, including alpha and premultiplied RGBA storage, plus public-Render color-space checks.
