@@ -605,3 +605,16 @@ Next:
 - Extend omitted-input pixel coverage to arithmetic and SVG 2 `lighter`, where applicable.
 - Check the first-primitive default case against an independent SVG renderer.
 - Finish the operator/coefficient and primitive-subregion normative audit, then run focused and full Go suites before accepting feComposite.
+
+
+## L73 — omitted feComposite inputs for arithmetic and lighter (2026-12-15)
+
+Added `filter_composite_omitted_inputs_arithmetic_lighter_render_test.go`. Both cases omit `in` and `in2`, so the source resolves to SourceGraphic and the backdrop resolves to the previous named `feFlood` result. The arithmetic case sets only `k3=1` and verifies that the previous-result contribution is visible only within its bounded region. The `lighter` case verifies additive premultiplied-channel output where the full-canvas red SourceGraphic and bounded blue backdrop overlap, while the source-only area remains red.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go execution, full-suite execution, and independent renderer comparison remain outstanding.
+
+Next:
+- Audit arithmetic coefficient defaults and combinations, including negative and out-of-range values, against the Filter Effects specification.
+- Verify `lighter` behavior and specification/version compatibility against independent implementations.
+- Cover omitted-input behavior together with explicit primitive subregions and named-result chains.
+- Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
