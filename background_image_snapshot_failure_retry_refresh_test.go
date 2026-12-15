@@ -24,7 +24,9 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime"}}
 	ids := map[string]*svgNode{"retry-filter": filter}
-	baseline := maxTemporarySurfacePixels - 12
+	// SourceGraphic and the first primitive output each reserve four pixels;
+	// the following flood allocation must exceed the remaining budget.
+	baseline := maxTemporarySurfacePixels - 8
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
