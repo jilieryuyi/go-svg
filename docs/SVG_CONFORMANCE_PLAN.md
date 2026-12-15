@@ -271,3 +271,14 @@ L51 — feBlend mode formulas with unequal alpha (2026-12-15)
 Added `filter_blend_unequal_alpha_pixel_test.go`. The pixel-level test exercises normal, multiply, screen, darken, and lighten with distinct premultiplied input colors and approximately 25%/75% alpha. It asserts the independently calculated output channels and shared output alpha for every currently supported mode.
 
 Status: **Implemented — unverified**. Go execution remains pending. Next: add render-level unequal-alpha overlap coverage for non-normal modes and investigate the SVG `no-composite` option before implementation.
+
+
+L52 — feBlend no-composite mixing (2026-12-15)
+
+Implemented the `no-composite` attribute for `feBlend`. When present, the renderer applies the CSS Compositing and Blending mixing step without Source Over: it unpremultiplies source/backdrop colors, mixes the source color toward the selected blend function according to backdrop alpha, then premultiplies using the original source alpha. The output alpha therefore remains the source alpha, and backdrop-only pixels do not become output pixels.
+
+Added `filter_blend_no_composite_test.go`, covering all five currently supported modes at the pixel level and a render-level normal-mode fixture checking source-alpha preservation and the source region boundary.
+
+Normative basis: Filter Effects §9.5 defines `no-composite` as blending without alpha compositing; Compositing and Blending §6 defines the in-place mixing formula. See https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/compositing-1/#generalformula.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain pending. Next: add render-level no-composite cases for non-normal modes, transparent backdrops, and partially overlapping unequal-alpha inputs.
