@@ -1564,3 +1564,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_snapshot_restore_nested_scope_test.go` to exercise the snapshot stack when a normal `enable-background:new` frame is pushed above a private snapshot.
 - An out-of-order snapshot restore must leave the nested frame active and preserve the owner, snapshot, and child surfaces plus their shared-budget reservations. After the child exits, retrying the same closure must release only the snapshot and reinstate the original owner.
 - This complements the existing nested-snapshot restore test and guards deferred cleanup across mixed frame types. Runtime Go validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Snapshot restore across a nested accumulate scope (2026-12-15)
+
+- Added `background_snapshot_restore_accumulate_scope_test.go` to cover deferred cleanup when `enable-background:accumulate` shares the private snapshot's surface.
+- An out-of-order snapshot restore must leave the accumulate frame active, preserve its aliased surface, and keep the original owner isolated. Once the child frame exits, retrying the restore closure releases the snapshot allocation and restores the original owner.
+- This complements the nested `enable-background:new` mixed-frame regression. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
