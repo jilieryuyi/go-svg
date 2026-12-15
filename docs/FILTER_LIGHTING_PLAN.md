@@ -143,3 +143,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Centralized affine lighting-transform validation and invoke it before color setup or pixel iteration in both `feDiffuseLighting` and `feSpecularLighting`.
 - Singular and non-finite transforms now fail before either renderer can mutate its destination, including cases where the raster intersection would otherwise skip per-pixel normal calculation.
 - Added independent destination-sentinel regressions for both lighting paths. These are source-level tests only; L5 remains open until local Go execution, full-suite/vet/race checks, and independent SVG renderer comparison are completed.
+
+
+### L5 sampling-parameter preflight and error atomicity (2026-12-15)
+
+- Added shared preflight validation for finite, non-negative `surfaceScale`, positive finite kernel units, and spotlight focus/cone/target geometry. Both diffuse and specular renderers run these checks before entering their pixel loops.
+- Added four regressions (diffuse/specular × invalid surface scale/invalid spotlight exponent) that assert every destination byte remains unchanged when preflight rejects the input. This closes additional partial-write error paths beyond singular affine transforms. Runtime Go tests and reference-renderer checks remain pending.
