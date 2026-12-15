@@ -2611,3 +2611,31 @@ CSS stylesheet selectors remain unsupported/unverified in the current style-reso
 Status: two public-`Render` regression cases committed; Go tests and reference-renderer comparison pending. No production change was needed because the filter pipeline correctly does not consult primitive visibility when deciding whether to execute it.
 
 Next L214: audit the remaining filter-element and primitive presentation properties against Filter Effects Level 1 property applicability and inheritance, especially `color-interpolation-filters`, `flood-color`, `flood-opacity`, `lighting-color`, `image-rendering`, and `transform` where applicable. Identify incorrect raw-attribute-only reads versus computed-style reads, then add focused inheritance/inline-style regression tests and make production fixes only where normative behavior requires them.
+
+### L214 — filter opacity percentage grammar and property applicability audit (2026-12-16)
+
+Reviewed Filter Effects Level 1 property definitions:
+
+- `flood-opacity` applies to `feFlood` and `feDropShadow`, is non-inherited, and its computed value is clamped to [0,1]. Its alpha-value syntax accepts percentages as well as numbers. See [§9.13.2](https://www.w3.org/TR/filter-effects/#FloodOpacityProperty) and the property index.
+- `flood-color` applies only to `feFlood` and `feDropShadow`, is non-inherited, and defaults to black.
+- `lighting-color` applies only to `feDiffuseLighting` and `feSpecularLighting`, is non-inherited, and defaults to white.
+- `color-interpolation-filters` applies to all filter primitives and is inherited; its initial value is `linearRGB`. It has no effect on `feFlood`, `feOffset`, `feImage`, or `feTile` (the operations that do not perform color interpolation). See [§10](https://www.w3.org/TR/filter-effects/#ColorInterpolationFiltersProperty) and [§11.5](https://www.w3.org/TR/filter-effects/#LightingColorProperty).
+
+The audit found a concrete grammar mismatch: `nodeProperty` already resolves presentation attributes and inline declarations for flood properties, but the numeric parser rejected percentage values such as `50%`. This affected both validation and runtime processing of `feFlood` and `feDropShadow`.
+
+Production fix in `filter.go`:
+
+- Added `parseFilterAlphaValue`, which parses numbers and percentages and converts percentages to the [0,1] interval.
+- Routed `flood-opacity` validation and rendering for both `feFlood` and `feDropShadow` through the alpha parser. Existing primitive processing clamps the computed opacity as required.
+- Kept the generic filter-number parser unchanged for geometric and other numeric attributes.
+
+Added `filter_flood_opacity_percentage_render_test.go`:
+
+- `TestSVGFeFloodOpacityAcceptsPercentage`: checks a 50% flood opacity at the public Render pixel output.
+- `TestSVGFeFloodInlineStyleOverridesPercentagePresentationAttribute`: checks that inline `flood-color` and `flood-opacity` override presentation attributes, including a 25% alpha value.
+
+Other audited properties: `lighting-color` already has dedicated rendering coverage, including alpha semantics and currentColor handling; `color-interpolation-filters` already has dedicated interpolation tests. CSS stylesheet selectors remain outside the current style resolver. `image-rendering` and CSS `transform` applicability need a separate focused pass; they are not claimed as covered by this increment.
+
+Status: production fix, two public-`Render` pixel tests, and this plan update committed directly to `main`. Go tests and external renderer comparison remain unexecuted in this environment.
+
+Next L215: extend the same property audit to `flood-color` color grammar (including currentColor and CSS color forms), `lighting-color` computed color resolution, and inherited `color-interpolation-filters` through ancestor groups. Verify the existing tests against the exact inheritance boundaries before changing code. Then inspect `image-rendering` and transform applicability independently rather than treating every presentation attribute as an active filter operation parameter.
