@@ -2,11 +2,6 @@ package svg2image
 
 import "testing"
 
-func assertFilterPixel(t *testing.T, img interface{ At(x, y int) interface{} }, x, y int) {
-	t.Helper()
-	_ = img
-}
-
 // TestSVGFilterMergeUnionsNonEmptyInputSubregions exercises the multi-input
 // subregion rule through the public Render API. The two inputs occupy disjoint
 // regions, so both islands must survive and the gap must remain transparent.
