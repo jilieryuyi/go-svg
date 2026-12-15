@@ -1,7 +1,7 @@
 package svg2image
 
 import (
-	"strings"
+	"bytes"
 	"testing"
 )
 
@@ -61,18 +61,27 @@ func TestSVGTileBuiltInSourceAlphaInput(t *testing.T) {
 	}
 }
 
-func TestSVGTileUnknownNamedInputReturnsError(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
-		<defs>
-			<filter id="tile-unknown-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+func TestSVGTileUnknownNamedInputUsesDefaultInput(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttr := ""
+		if input != "" {
+			inputAttr = ` in="` + input + `"`
+		}
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><filter id="tile-unknown-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
 				<feFlood flood-color="red" result="known"/>
-				<feTile in="missing"/>
-			</filter>
-		</defs>
-		<rect width="8" height="4" fill="white" filter="url(#tile-unknown-input)"/>
-	</svg>`
-	_, err := Render([]byte(source), Options{Width: 8, Height: 4})
-	if err == nil || !strings.Contains(err.Error(), `unsupported or unresolved SVG filter input "missing"`) {
-		t.Fatalf("Render() error = %v, want unresolved input error", err)
+				<feTile` + inputAttr + `/>
+			</filter></defs>
+			<rect width="8" height="4" fill="white" filter="url(#tile-unknown-input)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	if got, want := render("missing"), render(""); !bytes.Equal(got, want) {
+		t.Fatal("unresolved named input must behave like omitted in and use the previous primitive result")
 	}
 }
