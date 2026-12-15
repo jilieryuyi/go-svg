@@ -3355,3 +3355,6 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 
 
 - L87 regression follow-up (2026-12-15): added Gradient-backed `context-fill` and `context-stroke` rendering fixtures for `use` instances using a horizontal `userSpaceOnUse` linear Gradient, with left/right pixel samples checking the paint server is preserved. Status: **Regression-authored — unverified**. These tests do not prove objectBoundingBox or arbitrary transformed-instance coordinate semantics. Next: add objectBoundingBox Gradient cases with distinct context/host bounds and implement context-element geometry/transform propagation; no test execution or independent renderer comparison is claimed.
+
+
+- L87 regression follow-up (2026-12-15): added `TestUseContextFillObjectBoundingBoxGradientUsesWholeInstanceBounds`, using two separated child rectangles inside one referenced group to distinguish the complete `use` instance bounding box from per-child objectBoundingBox sampling. Status: **Regression-authored — unverified**. Next implementation requirement: carry the context element's full geometry bounds and CTM with context paint references, while retaining each painted child's own bounds for its ordinary paint. Re-run focused context paint and Gradient/Pattern suites before acceptance.
