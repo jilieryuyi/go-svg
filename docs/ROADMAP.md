@@ -3413,3 +3413,6 @@ L144 multi-instance follow-up (2026-12-15): added paired context-fill/context-st
 
 
 L144 pixel-oracle hardening (2026-12-15): multi-host objectBoundingBox tests now assert the expected opaque Pattern color exists in both derived and explicit outputs before comparing full pixel buffers. This guards against vacuous all-transparent equality. It does not yet prove exact per-instance tile placement; focused Go execution and independent renderer comparison remain outstanding.
+
+
+L144 next increment (2026-12-15): multi-host objectBoundingBox marker Pattern regressions now combine href inheritance with a base `patternTransform` and a derived transform override for both context-fill and context-stroke. Direct color-presence assertions and full pixel-buffer equivalence are retained. Still required: exact pixel-coordinate oracle, Go test/vet execution, and independent renderer comparison.
