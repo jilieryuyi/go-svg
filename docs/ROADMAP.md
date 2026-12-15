@@ -1083,3 +1083,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_unavailable_middle_snapshot_isolation_test.go` with `TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope`.
 - Exercises an available outer `new` backdrop, an unavailable middle `new` scope, and an inner `accumulate` descendant. The isolated-accumulate snapshot operation must leave the active scope unchanged and must not expose or mutate the outer backdrop.
 - Recorded the regression in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+### Unavailable snapshot allocation invariant (2026-12-15)
+
+- Strengthened `background_unavailable_middle_snapshot_isolation_test.go` to assert that a nearest unavailable `new` scope causes isolated-snapshot creation to leave temporary-surface pixel accounting unchanged.
+- The regression now checks three independent invariants: no fallback to the available outer backdrop, no active-scope replacement, and no unnecessary intermediate-surface allocation.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` to record the allocation invariant. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
