@@ -550,3 +550,18 @@ Next:
 - Verify default `feComposite` operator pixel output and omitted-input defaults in rendered SVG fixtures.
 - Audit invalid operator/coefficient handling and SVG 2 `lighter` scope against normative specifications.
 - Run focused filter tests and the full Go suite in a provisioned environment; compare representative cases against an independent renderer before marking this primitive accepted.
+
+
+## L69 — feComposite default operator and Porter-Duff named-result chaining (2026-12-15)
+
+Added `filter_composite_porter_duff_named_chain_render_test.go`. The SVG-level fixture creates half-alpha red and quarter-alpha blue named inputs, applies `feComposite` once with the operator omitted (the default `over`) and once with explicit `over`, then consumes the named intermediate in a second Porter-Duff `over` primitive against a zero-alpha named input. A separate `xor` case verifies that a non-default Porter-Duff result survives the same named-result publication/lookup path. The assertions check premultiplied RGBA output at the covered pixel and transparency everywhere outside the named region.
+
+This closes an important gap between operator-acceptance tests and actual default-operator pixel semantics, while exercising named-result chaining for Porter-Duff operations rather than arithmetic only.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go tests, full-suite execution, and independent renderer comparison remain outstanding.
+
+Next:
+- Add omitted `in` / `in2` default-input pixel fixtures, including the first primitive's default input and the previous primitive result.
+- Audit `operator` invalid values and `k1`–`k4` parsing/ignored-value behavior against Filter Effects Level 1.
+- Verify the SVG 2 `lighter` extension's exact normative status and maintain a clearly documented compatibility policy.
+- Run focused filter tests and the full Go suite in a provisioned environment; compare default, Porter-Duff, and arithmetic fixtures with an independent renderer before accepting feComposite.
