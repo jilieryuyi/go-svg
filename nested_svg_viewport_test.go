@@ -518,3 +518,60 @@ func TestNestedSVGOwnTransformComposesWithNonzeroViewBox(t *testing.T) {
 		}
 	}
 }
+
+
+func TestNestedSVGOwnTransformComposesWithViewBoxMeet(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<svg x="20" y="20" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid meet" transform="translate(5 3)">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 70})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.RGBA{R: 255, A: 255}
+	for _, point := range []struct {
+		x, y int
+		want color.RGBA
+	}{
+		{36, 24, red},
+		{54, 42, red},
+		{34, 24, color.RGBA{}},
+		{56, 24, color.RGBA{}},
+		{36, 22, color.RGBA{}},
+		{36, 43, color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("meet pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
+
+func TestNestedSVGOwnTransformComposesWithViewBoxSlice(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<svg x="20" y="20" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice" transform="translate(5 3)">
+			<rect width="10" height="10" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 70})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	blue := color.RGBA{B: 255, A: 255}
+	for _, point := range []struct {
+		x, y int
+		want color.RGBA
+	}{
+		{26, 24, blue},
+		{64, 42, blue},
+		{24, 24, color.RGBA{}},
+		{66, 24, color.RGBA{}},
+		{26, 22, color.RGBA{}},
+		{26, 43, color.RGBA{}},
+	} {
+		if got := img.RGBAAt(point.x, point.y); got != point.want {
+			t.Errorf("slice pixel (%d,%d) = %#v, want %#v", point.x, point.y, got, point.want)
+		}
+	}
+}
