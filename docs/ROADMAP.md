@@ -4648,3 +4648,12 @@ Added `filter_primitive_subregion_override_render_test.go` with two public-`Rend
 Status: committed; Go execution and independent browser comparison remain pending.
 
 Next L170: exercise a spatial primitive whose natural output extends beyond its input (Gaussian blur) while an explicit primitive subregion clips that spread. Check both the blur's expected interior contribution and strict transparency outside the subregion. Then audit convolution and morphology boundary handling.
+
+
+### L170 progress — Gaussian blur spread is clipped by primitive subregion
+
+Added `filter_gaussian_blur_primitive_subregion_render_test.go`. A narrow SourceGraphic stripe is blurred with a nonzero standard deviation while the primitive subregion is restricted to a separate two-pixel-wide strip. The public-`Render` assertions require some blur contribution inside that strip and strict transparency everywhere outside it, checking both that the blur actually spreads and that its result cannot escape the primitive hard clip.
+
+This is a regression-only increment; no production change was justified. Test execution and independent browser comparison remain pending.
+
+Next L171: inspect `feConvolveMatrix` edge modes and target offsets at primitive-subregion boundaries, including the rule that input sampling is clipped by the filter region while output is clipped by the primitive subregion. Add public-render cases for edgeMode=none/duplicate/wrap and a non-central target cell.
