@@ -427,3 +427,12 @@ Next implementation/verification slice:
 - Existing L52–L56 tests cover alpha-derived height semantics and SourceGraphic/SourceAlpha/named identity-alpha inputs. L63 is intentionally a renderer-level color-space matrix, not a claim that every input combination is already tested end-to-end.
 - Status: **Implemented — unverified**. Execute the focused tests and compare with a pinned independent renderer.
 - Next: end-to-end named-result and SourceAlpha cases for PointLight/DistantLight across sRGB and linearRGB; then capture versioned renderer evidence and close remaining matrix gaps.
+
+
+### End-to-end input/color-space equivalence — protocol inventory L64 (2026-12-15)
+
+- Added Render-pipeline tests for DiffuseLighting and SpecularLighting with SourceGraphic, SourceAlpha, and named `feFlood` result inputs.
+- Crosses both `sRGB` and `linearRGB`; verifies visible output and exact center-pixel RGBA equivalence for equal alpha-height fields.
+- Current integration fixture uses DistantLight. PointLight/SpotLight end-to-end input combinations and non-uniform alpha fields remain open.
+- Status: **Implemented — unverified**; test execution and independent renderer comparison are still required.
+- Next: extend input equivalence to PointLight/SpotLight and non-uniform alpha geometry, then capture pinned librsvg reference evidence.
