@@ -945,3 +945,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a regression with two distinct contextual Pattern definitions publishing tiles into the same render-scoped cache.
 - Closing that cache must clear the fast-path tile, validity, cache-owner, Background-frame, and generation references on both Pattern objects; it must also empty the cache owner registry and entries and return all 32 reserved pixels.
 - The test invokes cache close a second time to cover deferred cleanup idempotency after the shared cache has already been released. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 stale cache close preserves newer Pattern fast-path owner (2026-12-15)
+
+- Added a lifecycle regression that keeps an older render cache alive while the same long-lived Pattern publishes a distinct tile into a newer render cache.
+- Closing the older cache must release only its own 16-pixel reservation and must not clear the Pattern's newer tile, validity flag, or cache-owner pointer.
+- Closing the current cache must then clear the newer fast path and return the remaining reservation. This verifies the owner-identity guard against out-of-order deferred cache cleanup. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
