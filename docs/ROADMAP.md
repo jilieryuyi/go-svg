@@ -4002,3 +4002,10 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 - The oracle checks both the painted center and transparent letterbox rows, separating SVG viewport fitting from raster feImage fitting.
 - Test committed on main; execution and independent renderer comparison remain unverified.
 - Next: cover overflow clipping and omitted/percentage dimensions, then exercise nested transforms and mixed reference-depth limits.
+
+### L105 progress — feImage nested SVG overflow cases (2026-12-16)
+
+- Added paired regression fixtures for default nested-SVG overflow clipping and explicit `overflow="visible"` when the fragment is rendered by feImage.
+- The assertions distinguish nested viewport clipping from the outer feImage/filter surface boundary.
+- Tests are committed on `main`, but remain unexecuted/unverified; no conformance percentage is claimed from them.
+- Next: verify these fixtures with the existing nested SVG viewport suite, then cover omitted and percentage viewport dimensions and nested transforms in feImage fragment references.
