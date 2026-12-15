@@ -1457,3 +1457,9 @@ Extended `filter_feimage_context_paint_render_test.go` with a public `Render` pi
 Added `filter_feimage_nested_svg_viewport_render_test.go`. The public Render fixture references a nested `svg` fragment with an explicit 8×8 viewport and a 2:1 viewBox using `xMidYMid meet`; it checks painted content in the fitted viewport and transparent letterbox rows. This isolates the referenced fragment's own viewBox mapping from raster-image preserveAspectRatio handling.
 
 **Status: test committed, unverified.** The Go test suite has not been run here. This fixture does not yet cover omitted dimensions, overflow clipping, percentage lengths, or transformed nested viewports. Those remain separate acceptance items.
+
+### L105 implementation checkpoint — feImage nested SVG overflow (2026-12-16)
+
+Added `filter_feimage_nested_svg_overflow_render_test.go` with paired public `Render` pixel oracles. The default-overflow fixture checks that content extending beyond the referenced nested SVG viewport is clipped; the `overflow="visible"` fixture checks that the same geometry can paint outside that viewport while remaining bounded by the feImage/filter surface.
+
+**Status: tests committed, unverified.** These cases have not been executed. They isolate viewport overflow policy from filter primitive region clipping; if a test fails, inspect the nested SVG viewport compositing path before changing renderer behavior.
