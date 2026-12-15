@@ -2050,3 +2050,10 @@ Evidence status: test authored and committed; execution and independent renderer
 Added `filter_feimage_object_bbox_nonuniform_scale_render_test.go`. It exercises the public `Render` API with an embedded SVG data URI, negative primitive x/y percentages, primitive width/height greater than 100%, and independent x/y scaling on the filtered target. Pixel checks cover red/blue source placement and transparent samples beyond the scaled region.
 
 Evidence status: authored and committed; execution and independent renderer parity remain outstanding. Together with L114 rotation and L115 skew, this extends the transformed-region regression matrix across three affine cases.
+
+
+### Named result redefinition and subregion replacement (L117, 2026-12-16)
+
+Added `filter_named_result_redefinition_subregion_render_test.go`. It defines the same `result` name twice using disjoint `feFlood` regions and different colors, then consumes the name from `feColorMatrix`. The expected output is confined to the latest definition's region, proving that result pixels and subregion metadata are both replaced rather than retaining stale bounds.
+
+Evidence status: authored and committed; Go execution and independent renderer parity are pending. Explicit sRGB interpolation avoids relying on implicit color-space defaults for the expected pixel values.
