@@ -618,3 +618,18 @@ Next:
 - Verify `lighter` behavior and specification/version compatibility against independent implementations.
 - Cover omitted-input behavior together with explicit primitive subregions and named-result chains.
 - Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
+
+
+## L74 — feComposite arithmetic omitted coefficient defaults (2026-12-15)
+
+Added `filter_composite_arithmetic_default_coefficients_render_test.go`. The SVG-level fixture supplies non-transparent SourceGraphic and a preceding `feFlood` result, then applies `feComposite operator="arithmetic"` without specifying any of `k1`–`k4`. Since each omitted coefficient defaults to zero, the arithmetic expression evaluates to transparent black for every component. The test checks every output pixel for zero alpha.
+
+This complements the existing helper-level coefficient matrix with an end-to-end parser-to-renderer check for omitted coefficient defaults.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add SVG-level arithmetic coefficient cases for individual `k1`–`k4` terms and combinations, including clipping behavior.
+- Audit malformed, non-finite, negative, and out-of-range coefficient attribute handling against the specification and parser policy.
+- Verify SVG 2 `lighter` semantics and version compatibility with independent renderers.
+- Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
