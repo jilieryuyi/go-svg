@@ -2619,3 +2619,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added direct coverage for cloning a non-zero-origin subimage whose source stride is inherited from a wider parent surface; verify logical bounds and pixel-for-pixel preservation.
 - Resource-limit integration remains deliberately unresolved. The filter pipeline already owns a temporary-surface pixel budget, but direct diffuse/specular renderers currently do not receive it. Follow up by threading the existing budget through lighting primitive allocation/dispatch; do not add a second independent hard-coded cap.
 - Filter Lighting L5 remains open pending budget integration, executable tests, and independent SVG renderer comparison.
+
+
+### Lighting snapshot resource accounting (2026-12-15)
+
+- Integrated both lighting primitives' source snapshots with the existing temporary-surface pixel budget rather than introducing a separate cap. The filter execution path uses budget-allocated auxiliary surfaces; standalone renderer entry points continue to snapshot defensively.
+- Added DiffuseLighting and SpecularLighting budget-exhaustion tests verifying `ErrTemporaryPixelLimit`, unchanged destination bytes, restored budget accounting, and cleared filter recursion state.
+- Go test execution and independent SVG renderer comparison remain outstanding. Filter Lighting L5 is still not accepted.
