@@ -2435,3 +2435,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `filter_blend_second_input_allocation_failure_test.go` with `TestSVGFilterBlendReleasesBothLinearInputsWhenOutputAllocationFails`.
 - The constrained 2×2 fixture permits SourceGraphic and both `feBlend` linearRGB input-conversion Surfaces, then rejects the output Surface allocation.
 - The regression checks release of both converted inputs, temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — feComposite output-allocation rollback after dual linearRGB conversion (2026-12-15)
+
+- Extended `filter_composite_second_input_allocation_failure_test.go` with `TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFails`.
+- The constrained 2×2 fixture permits SourceGraphic and both `feComposite` linearRGB input-conversion Surfaces, then rejects allocation of the composite output Surface.
+- The regression checks release of both converted inputs, temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
