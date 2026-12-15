@@ -1929,3 +1929,8 @@ This helper is not yet connected to embedded SVG rendering. image/svg+xml remain
 ## SVG protocol increment — embedded SVG resource guard groundwork (2026-12-16)
 
 Added render-budget primitives for cumulative embedded SVG bytes (16 MiB), active resource cycle detection, and maximum nested SVG depth (16). Release callbacks are idempotent and stack cleanup is test-covered. These are groundwork only and are not yet connected to image decoding/rendering; data:image/svg+xml remains unsupported.
+
+
+## SVG protocol increment — shared-budget document rendering seam (2026-12-16)
+
+The renderer now exposes an internal `renderTreeWithBudget` entry point for rendering a separate SVG document with a caller-owned resource budget. Document-local IDs, gradients, patterns, viewport and background state are isolated and restored; aggregate temporary-surface and embedded-resource accounting is shared. Regression coverage is added but not executed. Embedded SVG image references remain unsupported pending secure parsing and integration.
