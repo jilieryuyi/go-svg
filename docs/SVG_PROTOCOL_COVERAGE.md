@@ -1996,3 +1996,7 @@ Added two primitive-region unit tests for negative `x/y`, fractional `x/y/width/
 ### feImage percentage precision coverage
 
 Added a unit case for fractional percentage primitive bounds on a 101×83 viewport, covering separate horizontal/vertical percentage bases and outward rounding of the transformed region. This supplements integer-percentage cases; it does not cover every transform/unit combination. Execution is pending.
+
+### feImage transformed objectBoundingBox coverage
+
+Added a regression case combining object-relative percentage bounds with a non-uniform scale, skew, and translation matrix. The case checks the transformed axis-aligned bounds and outward rounding. It does not yet establish full SVG filter conformance for arbitrary transforms; execution is pending.
