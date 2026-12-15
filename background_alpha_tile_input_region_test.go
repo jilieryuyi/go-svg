@@ -36,7 +36,7 @@ func TestBackgroundAlphaFeTileUsesFullFilterRegionAfterNarrowIntermediate(t *tes
 	}
 	for _, point := range [][2]int{{3, 1}, {5, 1}, {1, 3}} {
 		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
-			t.Errorf("BackgroundAlpha feTile pixel (%d,%d) = %#v, want transparent; source region must not inherit the narrow prior primitive", got, point[0], point[1])
+			t.Errorf("BackgroundAlpha feTile pixel (%d,%d) = %#v, want transparent; source region must not inherit the narrow prior primitive", point[0], point[1], got)
 		}
 	}
 }
