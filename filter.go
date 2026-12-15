@@ -14,6 +14,16 @@ import (
 	"strings"
 )
 
+// filterImageHref applies SVG's href-over-xlink:href precedence. Attribute
+// presence, not non-empty content, determines precedence: an explicitly
+// empty href must not silently fall back to the deprecated XLink attribute.
+func filterImageHref(attrs map[string]string) string {
+	if href, ok := attrs["href"]; ok {
+		return strings.TrimSpace(href)
+	}
+	return strings.TrimSpace(attrs["xlink:href"])
+}
+
 // isSVGDataURI reports whether href uses the case-insensitive data URI scheme.
 func isSVGDataURI(href string) bool {
 	return len(href) >= len("data:") && strings.EqualFold(href[:len("data:")], "data:")
@@ -368,8 +378,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err := validatePreserveAspectRatio(primitive); err != nil {
 				return err
 			}
-			href := strings.TrimSpace(primitive.attrs["href"])
-			if href == "" { href = strings.TrimSpace(primitive.attrs["xlink:href"]) }
+			href := filterImageHref(primitive.attrs)
 			switch {
 			case isSVGDataURI(href):
 				if err := validateFilterImageDataURI(href); err != nil {
@@ -424,10 +433,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if primitive.name != "feImage" {
 				continue
 			}
-			href := strings.TrimSpace(primitive.attrs["href"])
-			if href == "" {
-				href = strings.TrimSpace(primitive.attrs["xlink:href"])
-			}
+			href := filterImageHref(primitive.attrs)
 			if isSVGDataURI(href) {
 				_, release, decodeErr := decodeFilterImageDataURI(href, budget)
 				if decodeErr != nil {
@@ -675,8 +681,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feImage":
-			href := strings.TrimSpace(p.attrs["href"])
-			if href == "" { href = strings.TrimSpace(p.attrs["xlink:href"]) }
+			href := filterImageHref(p.attrs)
 			if strings.HasPrefix(href, "data:") {
 				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURI(href, budget)
 				if decodeErr != nil { return decodeErr }
@@ -1578,8 +1583,7 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 			return nil
 		}
 		if node.name == "feImage" || node.name == "use" {
-			href := strings.TrimSpace(node.attrs["href"])
-			if href == "" { href = strings.TrimSpace(node.attrs["xlink:href"]) }
+			href := filterImageHref(node.attrs)
 			if id, validFragment := svgSameDocumentFragmentID(href); validFragment {
 				if node.name == "feImage" {
 					if err := visitID(id); err != nil { return err }
