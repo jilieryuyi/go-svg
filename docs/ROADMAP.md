@@ -4294,3 +4294,10 @@ Next: validate that multi-input primitives resolve named result surfaces and the
 Added a public-`Render` regression for `feComposite` consuming two named results with disjoint primitive subregions. It verifies that the output region covers both inputs and does not leak pixels outside their union. Execution and reference-renderer comparison remain pending.
 
 Next: cover the same region-union behavior for `feBlend`, then verify `feTile` uses the selected named result's own subregion as its tile source.
+
+
+### L119/L120 progress — blend input union and tile source bounds
+
+Added public-`Render` regressions for `feBlend` consuming two disjoint named input regions and for `feTile` repeating a specifically selected named result despite a later, unrelated result. The blend test checks union coverage; the tile test checks source-result selection. Both are committed on `main`; Go execution and reference-renderer comparison remain pending.
+
+Next: validate `feMerge` region union and multi-step primitive-region propagation.
