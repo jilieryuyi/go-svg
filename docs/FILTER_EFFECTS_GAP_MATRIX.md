@@ -99,3 +99,9 @@ Next: L196 feConvolveMatrix normative algorithm and public-Render pixel-oracle a
 L196 update (2026-12-16): audited the existing feConvolveMatrix suite and added `filter_convolve_2d_edge_modes_public_render_test.go`. Existing tests cover defaults, kernel validation, bias/divisor, target bounds, preserveAlpha, non-square kernels, kernelUnitLength, named results, and primitive subregions; direct 2D wrap tests existed but did not cover the full XML-to-Render path for all edge modes. The new 2×2 public-Render fixture checks fixed top-left pixels for duplicate, wrap, and none when the selected 2D tap crosses both axes. Authored but not executed; independent renderer comparison pending.
 
 Next: L197 feMorphology normative semantics and public-Render pixel-oracle audit.
+
+
+
+L197 update (2026-12-16): audited existing feMorphology tests for defaults, independent radii, 2D behavior, alpha/source-alpha handling, transparent gaps, edge behavior, RGBA reference comparisons, color-space handling, and scratch allocation failure. Added `filter_morphology_primitive_subregion_render_test.go` to cover explicit primitive clipping after dilation expands the input. The public-Render oracle requires only the 1×1 explicit primitive subregion to remain visible. Authored but not executed; independent renderer comparison pending.
+
+Next: L198 feTurbulence normative algorithm and deterministic public-Render pixel audit.
