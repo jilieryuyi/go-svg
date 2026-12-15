@@ -3209,3 +3209,12 @@ Added `mask_region_user_space_percentage_viewport_test.go` with a 40×20 viewpor
 This covers one non-square viewport percentage vector. Transformed targets, fractional edge rounding, omitted-attribute defaults, and objectBoundingBox percentage transforms remain open. Go execution and independent renderer parity are pending.
 
 Next L247: cover transformed target geometry with userSpaceOnUse mask regions, including translation, non-uniform scale, and rotation; verify region clipping in device space and avoid conflating target transform with percentage basis.
+
+
+### L247 — userSpaceOnUse mask region with translated target (2026-12-16)
+
+Added `mask_region_user_space_target_translation_render_test.go`. A target rectangle translated in its local transform is masked by a finite userSpaceOnUse region. Pixel checks require the region to follow the target's transform, preserve the overlap, clip the transformed target beyond the region, and leave the untransformed source position transparent.
+
+Source inspection confirms the mask path composes the incoming transform with the target transform for the region matrix, and separately composes the same target transform for mask content. This is one translation vector only; scale, rotation, nested transforms, and transformed percentage bases remain open. Go execution and independent browser/reference rendering remain pending.
+
+Next L248: add non-uniform scale and rotation vectors for userSpaceOnUse mask regions, then inspect fractional transformed bounds and outward rounding at device-pixel edges. Include nested transform composition and explicitly document any unsupported transform combinations.
