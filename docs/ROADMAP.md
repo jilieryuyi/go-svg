@@ -971,3 +971,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added source-level coverage for transparent, partially covered, and fully opaque backdrop pixels, including alpha-only output and temporary-surface accounting on non-zero-origin bounds.
 - Runtime execution and independent SVG 1.1 renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### BackgroundAlpha composite transparency integration
+
+- Added an SVG-level regression applying `feComposite operator="in"` with BackgroundAlpha over transparent, partially covered, and opaque backdrop pixels.
+- The fixture checks final composited alpha across all three coverage levels, complementing the lower-level alpha-only surface extraction test. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
