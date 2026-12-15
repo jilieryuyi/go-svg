@@ -4367,3 +4367,11 @@ Next: L129 adds end-to-end public-render coverage for non-zero displacement and 
 Added a public-`Render` regression proving partially transparent displacement-map colors are interpreted as unpremultiplied channel values, while the alpha selector remains the stored alpha value. Go execution and independent-renderer comparison remain pending.
 
 Next: L130 expands end-to-end signed displacement and named input/result coverage.
+
+
+
+### L130 progress — signed displacement with named inputs (2026-12-16)
+
+Added end-to-end positive/negative displacement tests using explicitly named source and map results. Center-pixel assertions distinguish sampling direction and verify both named input references. Execution and independent-renderer comparison remain pending.
+
+Next: L131 examines map subregion edges, transparent map samples, and vertical displacement.
