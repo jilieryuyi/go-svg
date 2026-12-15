@@ -87,3 +87,9 @@ Next: L194 public-Render expected-pixel matrix for feComponentTransfer function 
 L194 update (2026-12-16): added `filter_component_transfer_public_render_pixel_matrix_test.go`. Public-Render expected-pixel cases cover identity, table, discrete, linear, and gamma transfer functions, plus alpha-channel transfer with RGB re-premultiplication. Existing tests provide complementary boundary, table grammar, duplicate-channel, clamping, and near-transparent coverage. New tests are authored but not executed; independent renderer comparison remains pending. The feComponentTransfer row remains open until its complete normative matrix and verification gates are met.
 
 Next: L195 audit cross-primitive color-space, named-result, alpha, and subregion interactions for feColorMatrix and feComponentTransfer.
+
+
+
+L195 update (2026-12-16): audited existing color-matrix/component-transfer coverage and added `filter_color_matrix_component_transfer_subregion_render_test.go`. Existing tests already cover linearRGB named-result chains, channel-specific transfer functions, and generic primitive clipping. The new public-Render fixture covers the previously missing cross-product: feColorMatrix named output clipped to its explicit primitive subregion, consumed by feComponentTransfer under linearRGB, then clipped by a second overlapping subregion. Its fixed pixel oracle requires the expected transformed color at the one-pixel intersection and transparency elsewhere. Authored but not executed; independent renderer comparison pending.
+
+Next: L196 feConvolveMatrix normative algorithm and public-Render pixel-oracle audit.
