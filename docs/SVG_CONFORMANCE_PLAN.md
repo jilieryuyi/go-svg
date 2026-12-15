@@ -1760,3 +1760,10 @@ Status: test authored and committed directly to main; execution and independent 
 Added `filter_primitive_object_bbox_out_of_range_transform_test.go`. It exercises `svgFilterPrimitiveRegion` with negative x/y and width/height greater than 100% under two exact target transforms: a quarter-turn affine matrix and a skew matrix. Expected device-space rectangles verify that the target transform composes with the normalized object-bounding-box mapping and that the expanded primitive region is transformed as a four-corner region.
 
 Status: geometry-level regression authored and committed directly to `main`; Go execution remains pending. This does not yet verify the full public `Render` path for transformed out-of-range `feImage` pixels. Next: add public-render rotation/skew fixtures, then test partial primitive attributes inheriting transformed input subregions.
+
+
+### L113 — transformed objectBoundingBox input-subregion defaults (2026-12-16)
+
+Extended `filter_primitive_object_bbox_out_of_range_transform_test.go` with a partial-attribute case: only `x` is explicit, while `y`, `width`, and `height` inherit a device-space input subregion. The target uses a quarter-turn affine transform, and the inherited input region extends beyond the target object box. The expected rectangle checks inverse mapping through both target and objectBoundingBox transforms before applying the explicit component.
+
+Status: geometry-level regression authored and committed directly to `main`; Go execution remains pending. Next: add public-Render pixel fixtures for transformed out-of-range `feImage`, then exercise default-region propagation across named results and multiple filter primitives.
