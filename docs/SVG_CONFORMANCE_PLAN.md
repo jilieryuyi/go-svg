@@ -1917,3 +1917,10 @@ Next: L134 audit displacement interpolation at fractional offsets, including hal
 Added `filter_displacement_map_fractional_render_test.go` with public-render cases using a map channel value of 191 and scale=2 (approximately +0.5px X displacement). The interior case expects bilinear blending of adjacent green and blue source pixels; the edge case expects the final blue pixel to blend with transparent space, reducing both premultiplied blue and alpha to approximately one half. These tests lock down fractional sampling and transparent-edge interpolation. Go execution and independent-renderer comparison remain pending.
 
 Next: L135 examines non-zero image bounds/origins and mismatched source/map extents, including translated filter inputs and clipping at each input's independent bounds. Also review numerical tolerances and color-space effects for interpolation.
+
+
+### L135 — displacement inputs with distinct bounds and origins (2026-12-16)
+
+Added `filter_displacement_map_bounds_test.go` with helper-level regressions using non-zero image origins and independently sized source/map rectangles. The cases verify that map lookup uses the destination's absolute coordinate, source sampling uses the displaced absolute coordinate, and samples outside either input's bounds are transparent. A second case offsets the source origin and checks the exact red/green/blue samples across the translated region. The fixtures duplicate source rows so the deliberately near-neutral G=128 channel does not introduce irrelevant vertical interpolation into the horizontal-coordinate assertions. No production change was needed: the current implementation already respects each image's own Bounds and PixOffset. Go execution and independent-renderer comparison remain pending.
+
+Next: L136 adds fractional diagonal displacement coverage and checks interpolation rounding at combined X/Y offsets, including all four source neighbors and transparent corners. Then reassess whether channel rounding and premultiplied-alpha interpolation match the Filter Effects requirements.
