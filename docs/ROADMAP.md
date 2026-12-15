@@ -2211,3 +2211,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_feMerge_dual_background_then_default_input_test.go` to compare an omitted `feMergeNode in` with an explicit reference to the previous named primitive result, after BackgroundImage and BackgroundAlpha have both been consumed in the same merge.
 - This protects default-input semantics alongside dual-background snapshot reuse. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — dual Background snapshot across feMerge and feComposite (2026-12-15)
+
+- Added `background_feMerge_then_feComposite_background_alpha_test.go` to exercise BackgroundImage/BackgroundAlpha lookup in a named `feMerge`, followed by another BackgroundAlpha lookup as `feComposite in2`.
+- Compares the composite's implicit primary input with an explicit reference to the prior merge result, covering snapshot reuse across primitive boundaries. Runtime validation remains pending; Phase C remains OPEN.
