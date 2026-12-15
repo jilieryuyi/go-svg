@@ -3944,3 +3944,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added a public Render regression with two overlapping opaque rectangles inside a referenced group. At the overlap, the expected alpha is approximately 50%, proving opacity is applied once to the group result rather than independently to each child.
 - Status: implementation, regression, and documentation committed to main. Tests/vet and independent renderer comparison remain unexecuted.
 - Next: audit symbol references. SVG use-element shadow-tree instancing and symbol viewport behavior require careful distinction from simply calling renderNode on the referenced DOM node. Then revisit nested SVG viewport edge cases and reference-budget limits.
+
+
+### L102 — feImage symbol instancing (2026-12-16)
+
+- Added use-like instancing for same-document feImage references targeting `symbol`.
+- A referenced symbol is represented as a temporary SVG viewport; feImage x/y/width/height provide the instance viewport geometry while symbol viewBox and preserveAspectRatio remain in effect.
+- Added a public Render regression covering symbol viewBox scaling and clipping to the instance viewport.
+- Existing `use` rendering already contains symbol-to-svg viewport instancing; this change brings feImage fragment references onto the same viewport model without changing ordinary use behavior.
+- Status: code, regression, and docs committed to main. Go tests/vet and independent renderer comparison have not been run.
+- Next: compare feImage symbol sizing and preserveAspectRatio behavior against SVG 1.1/Filter Effects text; audit inherited style and x/y coordinate mapping. Also test nested use inside a referenced symbol and ensure reference-cycle depth accounting covers the combined feImage/use chain.
