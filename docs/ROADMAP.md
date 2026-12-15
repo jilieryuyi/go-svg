@@ -3378,3 +3378,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L88 planned: complete the `<use>` shadow-tree context-paint matrix across fill/stroke, Gradient/Pattern, objectBoundingBox/userSpaceOnUse; then validate nested-use inheritance, non-commuting transforms, unresolved local paint-server fallback, and no-context behavior. Keep L87 open until the acceptance evidence is recorded.
 
 - L123 (2026-12-15): added nested-use recursive context-stroke inheritance regression. It checks that an intermediate `stroke=context-stroke` resolves to the outer use's paint for multiple descendant elements. Status: **Regression-authored — unverified**; focused/full execution and independent renderer comparison pending.
+
+- L124 (2026-12-15): added nested-use recursive context-fill inheritance regression, complementing L123's context-stroke case. Status: **Regression-authored — unverified**; focused/full execution and independent renderer comparison pending.
