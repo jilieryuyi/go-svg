@@ -64,3 +64,32 @@ func TestReleaseFilterPrimitiveAuxiliarySurfacesAllowsEarlyRelease(t *testing.T)
 		t.Fatalf("temporary pixels after repeated release = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestReleaseFilterPrimitiveAuxiliarySurfacesOnAllocationFailure(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 6}
+	var releases []func()
+
+	_, _, firstErr := allocateFilterPrimitiveAuxiliarySurface(budget, image.Rect(0, 0, 3, 2), &releases)
+	if firstErr != nil {
+		t.Fatalf("first auxiliary allocation: %v", firstErr)
+	}
+	if len(releases) != 1 {
+		t.Fatalf("registered releases after first allocation = %d, want 1", len(releases))
+	}
+
+	_, release, secondErr := allocateFilterPrimitiveAuxiliarySurface(budget, image.Rect(0, 0, 2, 2), &releases)
+	if !errors.Is(secondErr, ErrTemporaryPixelLimit) {
+		t.Fatalf("second auxiliary allocation error = %v, want ErrTemporaryPixelLimit", secondErr)
+	}
+	if release != nil {
+		t.Fatal("failed auxiliary allocation returned a release callback")
+	}
+	if len(releases) != 1 {
+		t.Fatalf("registered releases after failed allocation = %d, want 1", len(releases))
+	}
+
+	releaseFilterPrimitiveAuxiliarySurfaces(releases)
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-6; got != want {
+		t.Fatalf("temporary pixels after scope cleanup = %d, want %d", got, want)
+	}
+}
