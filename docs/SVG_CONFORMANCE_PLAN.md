@@ -2959,3 +2959,27 @@ Added `color_css4_lab_numeric_semantics_test.go`:
 No additional production change was justified by this source audit beyond the L230 endpoint fix. The new tests are committed but not yet executed. This does not claim perceptual gamut mapping or color interpolation support.
 
 Next L232: validate Lab-family conversion and out-of-sRGB gamut behavior with independent CSS Color 4 reference vectors. Separate normative conversion/clipping from any perceptual gamut-mapping policy, and add end-to-end SVG Render tests for representative in-gamut and out-of-gamut colors.
+
+
+### L232 — CSS Color 4 Lab/XYZ independent reference render vectors (2026-12-16)
+
+Normative source: [CSS Color Module Level 4 §10.9](https://www.w3.org/TR/css-color-4/#predefined-xyz), which specifies equivalent representations of `#7654CD`:
+- `rgb(46.27% 32.94% 80.39%)`
+- `lab(44.36% 36.05 -58.99)`
+- `color(xyz-d50 0.2005 0.14089 0.4472)`
+- `color(xyz-d65 0.21661 0.14602 0.59452)`
+
+It also identifies D50 and D65 XYZ reference whites:
+- `color(xyz-d50 0.9643 1 0.8251)`
+- `color(xyz-d65 0.9505 1 1.089)`
+
+Added `color_css4_lab_xyz_reference_render_test.go`:
+- verifies the five equivalent #7654CD forms produce the expected sRGB pixel (118, 84, 205, 255) through the public `Render` API;
+- verifies both XYZ reference whites render white;
+- compares complete pixel buffers across equivalent color representations.
+
+This is a regression/reference-vector slice, not a gamut-mapping implementation. The renderer currently converts into its 8-bit sRGB output and clips out-of-gamut channels; perceptual gamut mapping and wide-gamut preservation remain unsupported by the concrete NRGBA output model. No production change was justified by this independently specified in-gamut vector; conversion accuracy is now guarded end-to-end.
+
+Status: tests and docs committed directly to `main`; Go test execution remains pending.
+
+Next L233: audit wide-gamut conversion and clipping boundaries for display-p3, A98-RGB, Rec.2020, ProPhoto RGB, and XYZ. Use CSS Color 4 reference values plus independent high-precision calculations to identify matrix/transfer-function errors and explicitly test out-of-sRGB clipping at the final sRGB output boundary.
