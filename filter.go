@@ -1687,13 +1687,50 @@ func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,erro
 	if bounds.Empty(){return turbulenceConfig{},fmt.Errorf("empty SVG feTurbulence bounds")}
 	return turbulenceConfig{frequencyX: fx, frequencyY: fy, octaves: octaves, seed: int64(seed), fractal: typeName == "fractalNoise"}, nil
 }
-func turbulencePermutation(seed int64)[512]uint8{
-	var p [512]uint8;var base [256]uint8
-	for i:=range base{base[i]=uint8(i)}
-	state:=uint64(seed)+0x9e3779b97f4a7c15
-	next:=func()uint64{state^=state>>12;state^=state<<25;state^=state>>27;return state*2685821657736338717}
-	for i:=255;i>0;i--{j:=int(next()%uint64(i+1));base[i],base[j]=base[j],base[i]}
-	for i:=range p{p[i]=base[i&255]};return p
+const (
+	turbulenceRandomModulus int64 = 2147483647
+	turbulenceRandomQuotient int64 = 127773
+	turbulenceRandomRemainder int64 = 2836
+)
+
+// setupTurbulenceSeed applies the SVG Filter Effects seed normalization.
+// The seed has already been truncated toward zero by parseTurbulence.
+func setupTurbulenceSeed(seed int64) int64 {
+	if seed <= 0 {
+		seed = -(seed % (turbulenceRandomModulus - 1)) + 1
+	}
+	if seed > turbulenceRandomModulus-1 {
+		seed = turbulenceRandomModulus - 1
+	}
+	return seed
+}
+
+// nextTurbulenceRandom implements the Park-Miller generator using Schrage's
+// method, avoiding intermediate integer overflow.
+func nextTurbulenceRandom(seed int64) int64 {
+	result := 16807*(seed%turbulenceRandomQuotient) - turbulenceRandomRemainder*(seed/turbulenceRandomQuotient)
+	if result <= 0 {
+		result += turbulenceRandomModulus
+	}
+	return result
+}
+
+func turbulencePermutation(seed int64) [512]uint8 {
+	var permutation [512]uint8
+	var base [256]uint8
+	for i := range base {
+		base[i] = uint8(i)
+	}
+	state := setupTurbulenceSeed(seed)
+	for i := 255; i > 0; i-- {
+		state = nextTurbulenceRandom(state)
+		j := int(state % 256)
+		base[i], base[j] = base[j], base[i]
+	}
+	for i := range permutation {
+		permutation[i] = base[i&255]
+	}
+	return permutation
 }
 func turbulenceNoise(x,y float64,p *[512]uint8, periodX, periodY int)float64{
 	floorX,floorY:=math.Floor(x),math.Floor(y)
