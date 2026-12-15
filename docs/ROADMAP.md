@@ -4119,3 +4119,10 @@ Committed directly to `main`; execution and renderer parity remain unverified. N
 Added public-render pixel cases for nested SVG `transform` combined with centered `meet` and `slice` viewBox alignment. The cases target letterboxing, oversized-content cropping, and transformed viewport clipping.
 
 Committed directly to `main`; execution and renderer parity remain unverified. Next: continue auditing SVG viewport edge semantics and reference-stack/resource cleanup around `feImage`.
+
+ 
+### L105 progress — full nested preserveAspectRatio alignment matrix (2026-12-16)
+
+Added matrix-level coverage for all nine `preserveAspectRatio` alignments in both `meet` and `slice` modes, including non-zero viewBox origins. This complements the public-render tests for centered meet/slice combined with nested transforms.
+
+The test and documentation changes are committed directly to `main`; execution remains unverified. Next: add public-render pixel coverage for edge alignments and continue SVG feature-gap review.
