@@ -271,15 +271,29 @@ func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64
 // svgFilterSurfaceNormalForTransform calculates a device-space surface normal
 // using the SVG 1.1 lighting Sobel kernels. The specification defines distinct
 // kernels and scale factors for interior, edge, and corner pixels.
-func validateSVGFilterLightingTransform(transform matrix) error {
+// svgFilterLightingNormalTransform returns a scale-normalized linear
+// transform and determinant. Keeping the common scale separate avoids both
+// overflow in a*d-b*c for large matrices and underflow for small matrices.
+func svgFilterLightingNormalTransform(transform matrix) (scale, a, b, c, d, determinant float64, err error) {
 	if !transform.finite() {
-		return fmt.Errorf("invalid SVG filter normal transform")
+		return 0, 0, 0, 0, 0, 0, fmt.Errorf("invalid SVG filter normal transform")
 	}
-	determinant := transform.a*transform.d - transform.b*transform.c
-	if !finiteMatrixValue(determinant) || math.Abs(determinant) <= 1e-12 {
-		return fmt.Errorf("singular SVG filter normal transform")
+	scale = math.Max(math.Max(math.Abs(transform.a), math.Abs(transform.b)),
+		math.Max(math.Abs(transform.c), math.Abs(transform.d)))
+	if scale == 0 {
+		return 0, 0, 0, 0, 0, 0, fmt.Errorf("singular SVG filter normal transform")
 	}
-	return nil
+	a, b, c, d = transform.a/scale, transform.b/scale, transform.c/scale, transform.d/scale
+	determinant = a*d - b*c
+	if !finiteMatrixValue(determinant) || determinant == 0 {
+		return 0, 0, 0, 0, 0, 0, fmt.Errorf("singular SVG filter normal transform")
+	}
+	return scale, a, b, c, d, determinant, nil
+}
+
+func validateSVGFilterLightingTransform(transform matrix) error {
+	_, _, _, _, _, _, err := svgFilterLightingNormalTransform(transform)
+	return err
 }
 
 func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
@@ -292,7 +306,10 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 		kernelUnitX <= 0 || kernelUnitY <= 0 {
 		return svgFilterVector3{}, fmt.Errorf("invalid SVG filter surface-normal parameters")
 	}
-	determinant := transform.a*transform.d - transform.b*transform.c
+	scale, normalA, normalB, normalC, normalD, determinant, err := svgFilterLightingNormalTransform(transform)
+	if err != nil {
+		return svgFilterVector3{}, err
+	}
 	bounds := src.Bounds()
 	if !image.Pt(x, y).In(bounds) {
 		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
@@ -338,9 +355,12 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				dv = surfaceScale*(after-before)/(2*distance)
 			}
 		}
-		gx := (transform.d*du-transform.b*dv)/determinant
-		gy := (-transform.c*du+transform.a*dv)/determinant
-		normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:1}).normalized()
+		// Multiplying the inverse-transpose result by the positive matrix
+		// scale leaves its direction unchanged and avoids dividing by a tiny
+		// scale (or constructing an overflowing raw determinant).
+		gx := (normalD*du-normalB*dv)/determinant
+		gy := (-normalC*du+normalA*dv)/determinant
+		normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:scale}).normalized()
 		if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 		return normal, nil
 	}
@@ -409,9 +429,12 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 
 	// Convert the user-space height gradient to device space with the
 	// inverse transpose of the affine linear transform.
-	gx := (transform.d*du-transform.b*dv)/determinant
-	gy := (-transform.c*du+transform.a*dv)/determinant
-	normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:1}).normalized()
+	// The common matrix scale is folded into the normal's Z component;
+	// this is direction-equivalent to the inverse-transpose gradient while
+	// remaining stable for very small and very large affine scales.
+	gx := (normalD*du-normalB*dv)/determinant
+	gy := (-normalC*du+normalA*dv)/determinant
+	normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:scale}).normalized()
 	if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 	return normal, nil
 }
