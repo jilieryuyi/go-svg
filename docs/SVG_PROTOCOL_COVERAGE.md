@@ -933,3 +933,17 @@ Status: **Implemented — unverified**. The focused Go test and independent brow
 Next:
 - Add non-uniform alpha content across a sheared fractional boundary and assert edge-height samples.
 - Compare with a named/versioned independent renderer before changing rounding or clipping behavior.
+
+
+## L94 — non-uniform Lighting height field under shear and fractional subregions (2026-12-15)
+
+Added `filter_lighting_nonuniform_sheared_fractional_height_render_test.go`:
+- Uses deterministic turbulence plus discrete alpha transfer to produce a multi-level named height map.
+- Exercises both diffuse and specular Lighting with fractional primitive subregion coordinates.
+- Applies fractional translation and shear to the filtered target, checking target clipping, output alpha invariants, and non-uniform output.
+
+Status: **Implemented — unverified**. No Go execution or independent renderer comparison is claimed. Exact fractional edge samples remain open until a reference fixture is captured.
+
+Next:
+- Add a deterministic narrow alpha step across a fractional sheared boundary.
+- Record browser/version and compare edge pixels with a documented tolerance.
