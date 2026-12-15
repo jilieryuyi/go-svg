@@ -312,3 +312,12 @@ Added `filter_blend_unequal_alpha_overlap_render_test.go`. The test exercises pa
 Normative basis: Filter Effects §9.1 and §9.5 (https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveOverview and https://drafts.csswg.org/filter-effects-1/#feBlendElement).
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
+
+
+## L50 — feBlend disjoint translucent inputs (2026-12-15)
+
+Added `filter_blend_disjoint_translucent_inputs_render_test.go`. The test covers non-overlapping named inputs with different alpha values (25% source and 75% backdrop), asserting that each input's premultiplied color and alpha survive independently and that pixels outside their union remain transparent.
+
+Normative basis: Filter Effects §9.4 and §9.5 (https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveSubRegion and https://drafts.csswg.org/filter-effects-1/#feBlendElement).
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
