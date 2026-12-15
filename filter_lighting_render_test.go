@@ -342,3 +342,33 @@ func TestSVGFilterDiffuseLightingHandlesOverlappingSubImages(t *testing.T) {
 		}
 	}
 }
+
+
+func TestCloneSVGFilterLightingSourcePreservesNonZeroSubImageBounds(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(-5, 7, 3, 12))
+	for y := parent.Bounds().Min.Y; y < parent.Bounds().Max.Y; y++ {
+		for x := parent.Bounds().Min.X; x < parent.Bounds().Max.X; x++ {
+			i := parent.PixOffset(x, y)
+			parent.Pix[i], parent.Pix[i+1], parent.Pix[i+2], parent.Pix[i+3] = byte(x+9), byte(y*3), byte(x-y), byte((x+5)*(y-4))
+		}
+	}
+	source := parent.SubImage(image.Rect(-3, 8, 2, 11)).(*image.RGBA)
+	snapshot := cloneSVGFilterLightingSource(source)
+	if got, want := snapshot.Bounds(), source.Bounds(); got != want {
+		t.Fatalf("snapshot bounds = %v, want %v", got, want)
+	}
+	if snapshot.Stride != snapshot.Bounds().Dx()*4 {
+		t.Fatalf("snapshot stride = %d, want compact stride %d", snapshot.Stride, snapshot.Bounds().Dx()*4)
+	}
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			got := snapshot.Pix[snapshot.PixOffset(x, y):]
+			want := source.Pix[source.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != want[channel] {
+					t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+				}
+			}
+		}
+	}
+}
