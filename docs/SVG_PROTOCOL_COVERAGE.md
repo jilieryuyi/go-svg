@@ -1762,3 +1762,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## Filter Effects protocol increment — forward-reference fallback for feMergeNode and feComposite (2026-12-16)
 
 `filter_unresolved_named_input_region_additional_render_test.go` adds SVG-level comparisons between unresolved forward references and omitted inputs for `feMergeNode` and `feComposite`. The fixtures preserve the preceding current result and a disjoint named result, then define the referenced name later; complete pixel-buffer equality is required. This guards consistency between input lookup fallback and default primitive-subregion union. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — feDisplacementMap forward-reference input fallback (2026-12-16)
+
+`filter_unresolved_named_input_region_displacement_test.go` adds a direct region-union assertion and an SVG-level forward-reference-versus-omitted-input render comparison for `feDisplacementMap`. It verifies that unresolved primary input fallback uses CURRENT while the named secondary input's subregion remains part of the default primitive region. Tests are authored but not executed; no global SVG coverage percentage is inferred.
