@@ -986,3 +986,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Three-level chain declares `translate(1 0)` at base, `translate(2 0)` at middle, and `translate(3 0)` at leaf.
 - Tests both mixed Pattern coordinate modes and both Marker context-paint channels; complete rasters are compared against a direct Pattern with the effective leaf transform.
 - Together with the middle-level override case, covers nearest-definition transform precedence at two inheritance depths. Absolute per-host phase samples, viewport clipping-edge controls, Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Transformed mixed-unit href Pattern paint and Marker viewport overflow (2026-12-15)
+
+- Added `TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow` in `pattern_marker_context_viewport_clip_render_test.go`.
+- Covers both mixed coordinate modes, `context-fill` and `context-stroke`, an attribute-free href-derived Pattern, and a composed translate/rotate/skew/non-uniform-scale host transform.
+- Requires default Marker overflow to match explicit `hidden`; requires `visible` to change the complete raster.
+- This is an integration-level clipping control, not an exact exterior-edge pixel oracle. Absolute transformed phase samples and runtime/reference-renderer verification remain pending. Status: regression-authored — unverified.
