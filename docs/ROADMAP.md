@@ -4468,3 +4468,10 @@ Next: exercise accepted extreme and negative scales through public rendering, in
 Added `filter_displacement_map_scale_render_test.go` for positive/negative scale direction reversal and maximum accepted scale clipping. The tests are committed but not yet executed. The fixture repeats rows to isolate the X-axis displacement despite 8-bit map-channel quantization.
 
 Next: close remaining displacement-map cases (zero scale, differing map/source bounds, transparent maps), then audit `feGaussianBlur` parsing, edge handling, and color-space behavior.
+
+
+### L144 progress — displacement-map bounds and transparent-input closure
+
+Extended `filter_displacement_map_bounds_test.go` for zero-scale identity, map/source extent mismatch, and fully transparent displacement maps. Combined with L143's positive/negative scale direction and maximum-scale clipping, the planned `feDisplacementMap` helper/parser audit is now covered by authored regressions. Execution and independent-renderer validation are still pending.
+
+Next: L145 starts the `feGaussianBlur` conformance audit: deviation parsing/defaults, X/Y axis behavior, zero deviation, resource limits, normalized kernels, edge clipping, premultiplied alpha, color-interpolation-filters, and non-zero bounds.
