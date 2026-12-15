@@ -1619,3 +1619,6 @@ L144 userSpaceOnUse transform observability (2026-12-15): added negative-control
 
 
 L144 mixed-coordinate-unit expansion (2026-12-15): added four href-derived Pattern regressions for the two mixed modes `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox` and the inverse. Each mode is exercised through Marker context-fill and context-stroke, with transformed multi-host geometry; derived definitions are compared with equivalent explicit definitions and must contain visible expected-color pixels. These are regression/equivalence checks, not per-host coordinate oracles. Execution and independent renderer validation remain outstanding.
+
+
+L144 follow-up (2026-12-15): added mixed-unit Pattern transform-override negative controls for context-fill and context-stroke, plus host declaration-order reversal checks for both channels. The order-reversal fixtures use disjoint host geometries and compare complete pixel buffers, guarding against target-specific Pattern cache/state leakage between host instances. These remain regression controls, not an exact coordinate oracle; Go test/vet and independent renderer execution remain pending.
