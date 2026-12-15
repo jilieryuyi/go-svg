@@ -1065,3 +1065,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The test checks that the destination remains unchanged, the immutable caller backdrop is untouched, the SourceGraphic reservation is released back to the synthetic baseline, and Filter stack state is restored.
 - It then retries the same Filter after restoring capacity and checks successful publication plus zero remaining temporary-surface reservations.
 - Runtime execution is still pending; source-level allocation ordering is not a substitute for running the Go test.
+
+
+### C3 nested accumulate container descendant-filter snapshot isolation (2026-12-15)
+
+- SVG 1.1 §15.6 defines a filter's background from the nearest ancestor with `enable-background:new`, including preceding siblings inside intermediate containers. Effects belonging to an intermediate container (such as its group opacity) are post-render effects and do not alter the child-level backdrop snapshot. Reference: [W3C SVG 1.1, Accessing the background image](https://www.w3.org/TR/SVG11/filters.html#AccessingBackgroundImage).
+- Source review found that the capture-owner fast path bypassed incremental child capture while rendering a nested `accumulate` container. A filter on a later child could therefore miss an earlier sibling in that same container.
+- Added descendant-filter detection for `BackgroundImage` / `BackgroundAlpha` inputs. Only containers whose descendants actually consume the backdrop allocate a private snapshot, seeded from the enclosing snapshot and charged to the shared temporary-surface budget. Child contributions update that private snapshot in painter order; the completed container is published to the enclosing snapshot once, after successful rendering.
+- Added `background_accumulate_nested_group_sibling_filter_snapshot_test.go`, which checks that a child filter inside an opacity-isolated `accumulate` group sees the preceding sibling's alpha while the group opacity remains a post-render effect.
+- This is a source-level implementation and regression addition. Focused Go execution, full tests, vet, race checks, and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
