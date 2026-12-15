@@ -715,3 +715,11 @@ The next development action is validation-environment setup and evidence collect
 - The Filter first defines a non-empty named result, then redefines that same name with an `feMerge` restricted to a one-pixel primitive subregion. Both merge nodes read unavailable `BackgroundImage` / `BackgroundAlpha` inputs without an active `enable-background="new"` scope.
 - A following `feMergeNode` consumes the redefined name. The expected transparent output verifies that the previous non-empty result is shadowed, the merge result is constrained to its subregion, and unavailable backdrop inputs remain transparent black.
 - Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Three-level feImage with both backdrop inputs at the innermost filter (2026-12-15)
+
+- Added `background_three_level_feimage_innermost_dual_backdrop_inputs_test.go` with `TestThreeLevelFeImageInnermostFilterReadsBothBackdropInputs`.
+- The innermost referenced element filter reads `BackgroundImage` and then `BackgroundAlpha` through a named intermediate result. The middle filter independently reads `BackgroundImage`, and the outer filter reads `BackgroundAlpha`, exercising both backdrop channels at all three nested feImage/filter levels.
+- A control render omits only the innermost filter; pixel alpha and output differences ensure the innermost dual-input reads contribute to the final three-level result without being overwritten by caller-level snapshots.
+- Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
