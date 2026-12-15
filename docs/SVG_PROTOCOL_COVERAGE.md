@@ -919,3 +919,17 @@ Next:
 - Add sheared inherited input bounds and compare conservative device-space clipping.
 - Verify height-field sampling at fractional transformed edges.
 
+
+
+## L93 — sheared inherited Lighting input bounds (2026-12-15)
+
+Added `filter_lighting_sheared_inherited_input_region_render_test.go`:
+- Covers both diffuse and specular Lighting.
+- Uses a named `feFlood` result with an `objectBoundingBox` subregion and omits the Lighting primitive's own region, exercising inherited input bounds.
+- Applies a shear to the filtered target and checks the expected device-space bounding rectangle, transparency outside it, and the Lighting output alpha invariants.
+
+Status: **Implemented — unverified**. The focused Go test and independent browser comparison have not been run. In particular, the conservative raster bounds and edge samples still require validation.
+
+Next:
+- Add non-uniform alpha content across a sheared fractional boundary and assert edge-height samples.
+- Compare with a named/versioned independent renderer before changing rounding or clipping behavior.
