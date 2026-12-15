@@ -1954,3 +1954,13 @@ Added `embedded_svg_resource_cleanup_test.go` to check embedded SVG resource acc
 - repeated release does not underflow the temporary-pixel accounting.
 
 Status: tests committed directly to `main`, but not executed. These are lifecycle regression assertions, not independent-renderer evidence or a claim of full embedded-resource conformance. External URL/filesystem resolution and nested image/feImage inside embedded SVG remain intentionally rejected.
+
+
+## SVG protocol increment — embedded SVG data-URI MIME boundaries (L105, 2026-12-16)
+
+Added regression coverage for:
+- case-insensitive `IMAGE/SVG+XML` media type with a `charset` parameter and terminal `;base64` marker;
+- malformed base64 payload rejection without retained source-byte, pixel, or reference-stack accounting;
+- deterministic rejection of percent-encoded SVG data URIs, preserving the explicit base64-only embedded-SVG profile.
+
+Status: tests committed directly to `main`, not executed. This records MIME/parser boundary behavior only; it does not establish complete RFC 2397 data-URI support or SVG image conformance.
