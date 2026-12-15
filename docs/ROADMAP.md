@@ -1285,6 +1285,14 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### ClipPath reference-stack cleanup on abnormal unwind (2026-12-15)
+
+- Replaced ClipPath's mixed deferred/manual recursion-key deletion with the shared `enterSVGReferenceStack` scope. All exits—including nested render errors, transform errors, allocation failures after entry, and panics—now unwind the ClipPath key through one deferred cleanup.
+- Removed the redundant path-specific `delete(clipStack, ref)` calls so cleanup cannot drift when new error branches are added.
+- Existing `clip_path_nested_render_error_test.go` verifies nested ClipPath keys and temporary-surface reservations are restored after a descendant error, then retries successfully with the same recursion map and budget. `reference_stack_unwind_test.go` covers error, panic, and successful completion for the shared stack scope.
+- Go tests have not been executed in this environment; Phase C remains OPEN.
+
+
 ### Mask reference-stack cleanup on abnormal unwind (2026-12-15)
 
 - Replaced the Mask renderer's manual recursion-key deletion on individual return paths with a scoped cleanup callback from `enterSVGReferenceStack`. The Mask reference remains active while target and mask content are rendered, and is removed on every return or panic.
