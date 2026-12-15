@@ -4247,3 +4247,10 @@ Corrected the prior combined-transform test's expected maximum bounds and added 
 Added an end-to-end public-render regression for primitiveUnits="objectBoundingBox" values outside the unit interval: negative x/y offsets and width/height greater than 100%. The test checks the resulting expanded image placement and clipping against the filter region. SVG 2 explicitly permits objectBoundingBox fractions below zero and above one.
 
 Committed directly to main. Execution and independent renderer parity remain unverified. Next: combine out-of-range objectBoundingBox values with rotation/skew in a public-render fixture, then continue auditing primitive default-region propagation and cross-primitive interactions.
+
+
+### L112 progress — transformed out-of-range primitive regions (2026-12-16)
+
+Added a geometry-level regression for objectBoundingBox primitive regions with negative offsets and dimensions above 100%, composed with exact quarter-turn and skew target matrices. Expected device-space rectangles check the transformed expanded bounds. The test is committed directly to `main`; execution remains pending.
+
+Next: add full public-Render pixel fixtures for rotated/skewed out-of-range feImage regions, then cover partial primitive-region defaults inherited from transformed input subregions. GitHub Actions failures remain non-blocking for development, but local test execution and renderer parity must be recorded separately.
