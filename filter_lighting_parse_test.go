@@ -166,3 +166,31 @@ func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testing.T) {
+	parse := func(attrs map[string]string) svgFilterLightingParameters {
+		t.Helper()
+		got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+			lightingNode("feSpotLight", attrs)))
+		if err != nil {
+			t.Fatalf("parseSVGFilterLighting(%v): %v", attrs, err)
+		}
+		return got
+	}
+
+	omitted := parse(nil)
+	if _, exists := omitted.light.values["limitingConeAngle"]; exists {
+		t.Fatal("omitted limitingConeAngle must not create a limiting cone")
+	}
+
+	explicitZero := parse(map[string]string{"limitingConeAngle": "0"})
+	if angle, exists := explicitZero.light.values["limitingConeAngle"]; !exists || angle != 0 {
+		t.Fatalf("explicit limitingConeAngle=0 stored as (%v, present %v), want (0, true)", angle, exists)
+	}
+
+	explicitMaximum := parse(map[string]string{"limitingConeAngle": "180"})
+	if angle, exists := explicitMaximum.light.values["limitingConeAngle"]; !exists || angle != 180 {
+		t.Fatalf("explicit limitingConeAngle=180 stored as (%v, present %v), want (180, true)", angle, exists)
+	}
+}
