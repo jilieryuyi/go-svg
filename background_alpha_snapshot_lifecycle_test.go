@@ -21,7 +21,6 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 	if budget.usedPixels != 4 {
 		t.Fatalf("budget after first snapshot = %d, want 4", budget.usedPixels)
 	}
-	firstPixels := append([]byte(nil), first.Pix...)
 
 	// The derived alpha input is an immutable snapshot, not a live view of
 	// the backdrop. Mutating the source while the input is retained must not
