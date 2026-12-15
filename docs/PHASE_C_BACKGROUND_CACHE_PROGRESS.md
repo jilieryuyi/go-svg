@@ -244,3 +244,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The caller Filter pins `BackgroundAlpha`, renders an outer nested SVG through `feImage`, and that SVG's Mask-content Filter performs another `feImage` reference. The referenced target optionally runs a Filter reading both `BackgroundAlpha` and `BackgroundImage`; afterward the caller resolves `BackgroundImage`.
 - The regression compares nested dual-backdrop reads against a baseline: caller output alpha must remain unchanged, while the nested target Filter must affect the inner Mask-content feImage result. This extends coverage from Mask-content dual-input Filters to feImage recursion originating inside Mask content.
 - Committed directly to `main` as `7a29fd93e0479c74481e748c9e91a431b09b5cd2`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Nested Mask feImage late failure restores caller Background for retry
+
+- Added `background_nested_mask_feimage_failure_restores_caller_test.go` to exercise an error path through an outer Filter's `feImage`, a referenced target's Mask, a Mask-content Filter's second `feImage`, and the innermost target Filter reading both `BackgroundAlpha` and `BackgroundImage`.
+- The innermost Filter injects a late unsupported primitive after both Background inputs are consumed. The test requires destination atomicity, exact caller Background scope/pixel preservation, and empty Filter/feImage/Mask/ClipPath recursion state after failure; removing the injected primitive must allow a visible retry.
+- The test was committed directly to `main` as `7b79933b794723b9bd13011d2e5443a164477087` after refining the fixture so the failure occurs in the target reached by the Mask-content feImage.
+- Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
