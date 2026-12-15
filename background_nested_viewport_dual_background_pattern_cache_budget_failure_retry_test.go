@@ -200,7 +200,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 || budget.patternContexts != nil ||
 		len(cache.entries) != 0 {
-		t.Fatalf("closing render cache leaked resources: budget=%d cache=%v entries=%d releases=%d",
-			budget.usedPixels, budget.patternContexts, len(cache.entries), len(cache.releases))
+		t.Fatalf("closing render cache leaked resources: budget=%d cache=%v entries=%d",
+			budget.usedPixels, budget.patternContexts, len(cache.entries))
 	}
 }
