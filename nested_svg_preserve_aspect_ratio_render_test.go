@@ -61,3 +61,94 @@ func TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender(t *testing.T) {
 		}
 	}
 }
+
+
+func TestNestedSVGDefaultPreserveAspectRatioMatchesExplicitMeet(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" viewBox="10 20 10 10">
+			<rect x="10" y="20" width="5" height="5" fill="red"/>
+		</svg>
+	</svg>`
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" viewBox="10 20 10 10" preserveAspectRatio="xMidYMid meet">
+			<rect x="10" y="20" width="5" height="5" fill="red"/>
+		</svg>
+	</svg>`
+	assertNestedSVGRenderEquivalent(t, base, explicit)
+}
+
+func TestNestedSVGPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T) {
+	none := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" viewBox="10 20 10 10" preserveAspectRatio="none">
+			<rect x="10" y="20" width="5" height="5" fill="blue"/>
+		</svg>
+	</svg>`
+	noneMeet := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" viewBox="10 20 10 10" preserveAspectRatio="none meet">
+			<rect x="10" y="20" width="5" height="5" fill="blue"/>
+		</svg>
+	</svg>`
+	noneSlice := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" viewBox="10 20 10 10" preserveAspectRatio="none slice">
+			<rect x="10" y="20" width="5" height="5" fill="blue"/>
+		</svg>
+	</svg>`
+	assertNestedSVGRenderEquivalent(t, none, noneMeet)
+	assertNestedSVGRenderEquivalent(t, none, noneSlice)
+}
+
+func TestNestedSVGPreserveAspectRatioIgnoredWithoutViewBox(t *testing.T) {
+	without := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20">
+			<rect x="0" y="0" width="5" height="5" fill="green"/>
+		</svg>
+	</svg>`
+	with := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40">
+		<svg x="10" y="10" width="30" height="20" preserveAspectRatio="xMaxYMax slice">
+			<rect x="0" y="0" width="5" height="5" fill="green"/>
+		</svg>
+	</svg>`
+	assertNestedSVGRenderEquivalent(t, without, with)
+}
+
+func TestNestedSVGZeroViewportDimensionDoesNotRender(t *testing.T) {
+	for _, nested := range []string{
+		`<svg x="10" y="10" width="0" height="20"><rect width="20" height="20" fill="red"/></svg>`,
+		`<svg x="10" y="10" width="20" height="0"><rect width="20" height="20" fill="red"/></svg>`,
+	} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">` + nested + `</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		for y := 0; y < 40; y++ {
+			for x := 0; x < 40; x++ {
+				if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+					t.Fatalf("zero-sized nested viewport painted pixel (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+func assertNestedSVGRenderEquivalent(t *testing.T, first, second string) {
+	t.Helper()
+	a, err := Render([]byte(first), Options{Width: 50, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(first) error = %v", err)
+	}
+	b, err := Render([]byte(second), Options{Width: 50, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(second) error = %v", err)
+	}
+	if a.Bounds() != b.Bounds() {
+		t.Fatalf("bounds differ: %v != %v", a.Bounds(), b.Bounds())
+	}
+	for y := a.Bounds().Min.Y; y < a.Bounds().Max.Y; y++ {
+		for x := a.Bounds().Min.X; x < a.Bounds().Max.X; x++ {
+			if got, want := a.RGBAAt(x, y), b.RGBAAt(x, y); got != want {
+				t.Fatalf("render mismatch at (%d,%d): %#v != %#v", x, y, got, want)
+			}
+		}
+	}
+}
