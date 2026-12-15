@@ -145,3 +145,9 @@ Next: public-Render fixed-pixel sRGB/linearRGB fixtures with partial alpha, usin
 L204 update (2026-12-16): added `filter_turbulence_colorspace_reference_test.go`. For both turbulence types, every generated linearRGB pixel is checked against the independent L203 oracle; conversion to sRGB is then compared against a separately expressed transfer curve that unpremultiplies/re-premultiplies RGB while preserving generated alpha, including partial transparency. Existing public Render tests cover interpolation mode selection and inheritance. Test authored but not executed; browser/reference-renderer comparison pending.
 
 Next: independent public-Render pixel checks including primitive subregion clipping and compositing.
+
+
+
+L205 update (2026-12-16): added `filter_turbulence_public_render_reference_test.go`. The public `Render` API is checked pixel by pixel against the independent W3C reference for both turbulence types, four octaves, fixed seed, non-integral two-axis frequencies, and sRGB/linearRGB. The linearRGB reference independently converts to sRGB with premultiplied alpha. Test authored but not executed; browser/reference-renderer comparison pending.
+
+Next: public-Render reference fixtures for non-origin primitive subregions, transparent clipping and downstream filter compositing.
