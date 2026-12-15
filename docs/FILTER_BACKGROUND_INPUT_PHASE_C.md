@@ -1828,3 +1828,11 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - Exercises an explicit user-space `feMerge` primitive region with a negative fractional x origin and fractional y/width/height, intersected with a separately fractional filter region.
 - The regression asserts that visible output is confined to the conservative raster bounds of the intersection and that no pixels leak beyond the clipped region.
 - This extends the existing fractional/negative clipping coverage from lighting primitives to the merge primitive specifically. Source-level only; runtime execution and independent renderer parity remain pending. Phase C remains OPEN.
+
+
+### Chained feComposite + feBlend named subregions (2026-12-16)
+
+- Added `filter_composite_blend_chained_named_subregions_render_test.go`.
+- The fixture creates separated left/right named inputs, combines them with `feComposite operator="over"`, then consumes the named composite result and the right input in `feBlend`.
+- Pixel assertions verify both separated contributions survive the chain and the gap between their input regions remains transparent. This exercises multi-input region propagation across consecutive primitives rather than testing each primitive in isolation.
+- Source-level regression only; runtime Go execution and independent renderer parity remain pending. Phase C remains OPEN.
