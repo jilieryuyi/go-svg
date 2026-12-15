@@ -149,20 +149,20 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}
 	published := false
 	defer func() {
-		if !published {
-			release()
+		if published {
+			return
+		}
+		release()
+		// A builder can panic after a nested render publishes a newer
+		// Background snapshot. Keep panic unwinding consistent with ordinary
+		// failure and generation-mismatch returns: reclaim every older tile
+		// and fast path before the caller recovers.
+		if key.background != nil && key.background.generation != key.backgroundGeneration {
+			c.invalidateBackgroundGeneration(key.background, key.background.generation)
 		}
 	}()
 	if build != nil {
 		if err := build(tile); err != nil {
-			// A failed builder can still have observed a newer Background
-			// generation (for example, a nested Filter publishes an accumulate
-			// contribution before returning an error). Reclaim the now-stale
-			// generation immediately instead of retaining its tiles until the
-			// next successful cache lookup or render shutdown.
-			if key.background != nil && key.background.generation != key.backgroundGeneration {
-				c.invalidateBackgroundGeneration(key.background, key.background.generation)
-			}
 			return nil, false
 		}
 		// A nested render may publish an accumulate contribution while this
@@ -174,15 +174,6 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		if activeBackgroundFrame(budget) != key.background ||
 			nearestBackgroundNewFrame(budget) != expectedScope ||
 			(key.background != nil && key.background.generation != key.backgroundGeneration) {
-			// A successful nested render can still publish a newer accumulate
-			// generation before returning. The tile being built is discarded
-			// below, but entries and fast paths from the generation observed at
-			// build start must also be reclaimed immediately. Do not invalidate
-			// when a different frame merely became active: the ancestor cache
-			// remains live until its own scope exits.
-			if key.background != nil && key.background.generation != key.backgroundGeneration {
-				c.invalidateBackgroundGeneration(key.background, key.background.generation)
-			}
 			return nil, false
 		}
 	}
