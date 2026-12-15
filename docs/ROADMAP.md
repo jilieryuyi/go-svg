@@ -1001,3 +1001,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added stage-by-stage SVG rendering assertions for zero through three completed filtered siblings.
 - Checks that each following Filter observes the refreshed backdrop alpha rather than reusing the initial snapshot. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### Nested BackgroundAlpha scope publication
+
+- Added an SVG integration regression for a nested new-background scope seeded from its ancestor and subsequently published back to the parent before an outer sibling consumes BackgroundAlpha.
+- Checks the resulting alpha to detect stale parent snapshots after nested-scope completion. Runtime execution and independent SVG 1.1 renderer parity remain outstanding; Phase C remains OPEN.
