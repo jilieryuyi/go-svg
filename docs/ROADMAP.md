@@ -5312,3 +5312,12 @@ The source and regression are committed directly to `main`; Go execution and ext
 L250 adds fractional-boundary public-render coverage and updates `engine.go` to estimate mask-region pixel coverage using a deterministic 4×4 subpixel grid in inverse-transformed region coordinates. This extends the rotated quadrilateral fix so boundary pixels receive partial alpha rather than binary center inclusion.
 
 The implementation is an approximation; no test or external-renderer pass is claimed. Next L251 covers nested transforms and rotated non-square regions, followed by renderer parity and sampling-quality/performance evaluation.
+
+
+
+
+## SVG protocol increment — L251 nested transforms and rotated non-square masks
+
+L251 adds nested ancestor/target transform coverage and a rotated non-square mask-region quadrilateral regression. The mask sampler now uses the shared robust affine inverse helper for checked subpixel point mapping.
+
+The 4×4 sampler remains an approximation. Runtime tests and reference-renderer comparison are pending; skew, non-commuting transform order, near-singular transforms, and performance evaluation move to L252.
