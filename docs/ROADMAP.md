@@ -1765,3 +1765,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a referenced target with one new backdrop scope and two sibling filtered children. One child Filter reads BackgroundAlpha; the other independently reads BackgroundImage.
 - Two consecutive feImage references to that target are XOR-compared. Identical nested rendering should cancel while preserving the caller's original half-alpha backdrop, covering consistency across multiple Filter invocations inside one referenced target.
 - Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Filter Background Inputs Phase C remains OPEN.
+
+
+### Nested feImage sibling Filter backdrop progression (2026-12-15)
+
+- Added `background_nested_feimage_sibling_snapshot_progression_test.go` with `TestNestedFeImageSiblingFiltersObservePublishedBackdropProgression`.
+- The nested target opens one `enable-background="new"` scope seeded by a half-alpha backdrop. Its first sibling Filter consumes `BackgroundAlpha` and publishes a filtered contribution; the following sibling Filter reads `BackgroundAlpha` again.
+- A paired render omits only the first sibling. Pixel-alpha assertions require the second sibling's result to reflect the first sibling's completed publication, distinguishing a refreshed scope snapshot from stale per-target or per-reference reuse.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
