@@ -4198,3 +4198,10 @@ Committed directly to `main`. Tests are authored but not executed. Next: exercis
 Added cases for parameterized/case-insensitive SVG MIME types, malformed base64, and rejection of percent-encoded SVG data URIs. Rejection tests assert that resource accounting and active-reference state are fully unwound. The secure profile continues to accept only base64 SVG data URIs and does not enable network or filesystem loading.
 
 Committed directly to `main`; tests remain unexecuted.
+
+
+### L105 progress — SVG data-URI support in feImage (2026-12-16)
+
+Extended the `feImage` data-URI path to accept `image/svg+xml` through the shared secure embedded-SVG decoder. Existing PNG/JPEG/GIF decoding remains unchanged. Embedded SVG continues to use isolated document state and shared resource budgets, and nested image references/external resource loading remain disabled. Added decoder, validator, rejection, cleanup, and full-render integration tests in `filter_feimage_embedded_svg_test.go`.
+
+Committed directly to `main`; tests have not been executed. Next: pass the actual primitive subregion dimensions into the embedded SVG decoder for no-intrinsic-ratio sizing, and test invalid XML and region-specific sizing.
