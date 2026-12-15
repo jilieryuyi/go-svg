@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -36,7 +37,7 @@ func TestMakeBackgroundAlphaSurfaceBudgetFailureDoesNotLeakReservation(t *testin
 	if budget.usedPixels != maxTemporarySurfacePixels-3 {
 		t.Fatalf("reserved pixels after failed allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-3)
 	}
-	if !equalBytes(backdrop.Pix, backdropBefore) {
+	if !bytes.Equal(backdrop.Pix, backdropBefore) {
 		t.Fatal("failed BackgroundAlpha materialization modified its source")
 	}
 
