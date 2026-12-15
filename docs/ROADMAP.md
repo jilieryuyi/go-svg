@@ -4301,3 +4301,10 @@ Next: cover the same region-union behavior for `feBlend`, then verify `feTile` u
 Added public-`Render` regressions for `feBlend` consuming two disjoint named input regions and for `feTile` repeating a specifically selected named result despite a later, unrelated result. The blend test checks union coverage; the tile test checks source-result selection. Both are committed on `main`; Go execution and reference-renderer comparison remain pending.
 
 Next: validate `feMerge` region union and multi-step primitive-region propagation.
+
+
+### L121/L122 progress — merge union and chained propagation
+
+Added public-render regressions for `feMerge` with two disjoint named inputs and for a named subregion propagated through two single-input `feColorMatrix` stages before a final `feComposite`. Both verify the final region using pixel and transparency assertions. Test execution and independent-renderer comparison remain pending.
+
+Next: cover the semantic distinction between an explicitly defined empty named result and an unresolved result name, then examine `feDisplacementMap` input-region handling.
