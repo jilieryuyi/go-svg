@@ -45,5 +45,24 @@ func TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope(t *testing.
 	if got := outerSurface.RGBAAt(0, 0); got != (color.RGBA{R: 40, G: 80, B: 120, A: 255}) {
 		t.Fatalf("outer backdrop pixel changed to %#v; unavailable middle scope must prevent ancestor snapshot access", got)
 	}
+
+	// The no-op restore returned for an unavailable backdrop must remain safe
+	// even if a later traversal has installed a different active scope.
+	restore()
+	restoreNewScope := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	newScope := budget.background
+	restore()
+	if budget.background != newScope {
+		t.Fatalf("stale unavailable-snapshot restore selected %p, want newer scope %p", budget.background, newScope)
+	}
+	if budget.usedPixels != initialUsedPixels {
+		t.Fatalf("stale unavailable-snapshot restore changed pixel accounting: got %d, want %d", budget.usedPixels, initialUsedPixels)
+	}
+	restoreNewScope()
+	if budget.background != innerAccumulate {
+		t.Fatalf("new scope restore selected %p, want original accumulate scope %p", budget.background, innerAccumulate)
+	}
 }
 
