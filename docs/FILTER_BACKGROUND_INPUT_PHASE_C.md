@@ -1608,3 +1608,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `pattern_context_cache_failed_generation_frame_scope_test.go` with `TestPatternCacheFailedGenerationReplacementEvictsOnlyStaleEntriesForItsFrame`.
 - The regression creates stale and current entries for one Background frame, a live entry for a different frame, and a non-Background entry. It then advances the first frame and forces its larger replacement allocation to fail under temporary-pixel pressure.
 - It verifies that only the stale generation and its fast-path owner are evicted; the current generation, other Background frame, and non-Background cache entry remain intact with their reservations. Releasing pressure and closing the cache must return all temporary pixels to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Nested Snapshot out-of-order restore with frame-owned Pattern caches (2026-12-15)
+
+- Added `background_nested_snapshot_out_of_order_pattern_cache_test.go` with `TestNestedSnapshotOutOfOrderRestorePreservesAncestorPatternCacheOwnership`.
+- The regression creates owner, outer-snapshot, and inner-snapshot Background frames, each with its own Pattern cache tile. It attempts the outer restore while the inner snapshot is active and verifies the restore is deferred without releasing or replacing any frame's cache entry.
+- After restoring the inner and retrying the outer closure, only the corresponding snapshot-owned Pattern entries and surfaces may be released; the owner cache must remain reusable until render-cache shutdown. Final cleanup must return all temporary pixel reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
