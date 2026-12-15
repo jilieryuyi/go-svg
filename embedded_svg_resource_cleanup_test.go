@@ -99,3 +99,53 @@ func TestEmbeddedSVGResourceAccountingReleaseAfterSuccessfulDecode(t *testing.T)
 		t.Fatalf("temporary pixels after repeated release = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestDecodeEmbeddedSVGImageAcceptsParameterizedCaseInsensitiveMIMEType(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="blue"/></svg>`
+	payload := base64.StdEncoding.EncodeToString([]byte(markup))
+	uri := "data:IMAGE/SVG+XML;charset=utf-8;BASE64," + payload
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
+	if err != nil {
+		t.Fatalf("decode parameterized SVG data URI: %v", err)
+	}
+	if img == nil || release == nil {
+		t.Fatalf("decoded image=%T release=%v, want image and release callback", img, release != nil)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("source accounting after decode: bytes=%d depth=%d", budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestDecodeEmbeddedSVGImageRejectsMalformedBase64WithoutLeakingAccounting(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage("data:image/svg+xml;base64,%%%not-base64%%%", budget, 1, 1)
+	if err == nil || !strings.Contains(err.Error(), "invalid embedded SVG data URI") {
+		t.Fatalf("decode malformed base64 error = %v", err)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("malformed base64 returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("resource accounting after malformed base64: bytes=%d pixels=%d", budget.usedEmbeddedSVGBytes, budget.usedPixels)
+	}
+	if budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+		t.Fatalf("reference stack after malformed base64: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
+	}
+}
+
+func TestDecodeEmbeddedSVGImageRejectsNonBase64SVGDataURI(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage("data:image/svg+xml,%3Csvg/%3E", budget, 1, 1)
+	if err == nil || !strings.Contains(err.Error(), "must use base64 encoding") {
+		t.Fatalf("decode percent-encoded SVG data URI error = %v", err)
+	}
+	if img != nil || release != nil || budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("rejected URI returned image=%T release=%v bytes=%d pixels=%d", img, release != nil, budget.usedEmbeddedSVGBytes, budget.usedPixels)
+	}
+}
+
