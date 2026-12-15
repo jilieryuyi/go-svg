@@ -41,8 +41,6 @@ func svgFilterAlphaHeight(src *image.RGBA, x, y int, surfaceScale float64) float
 	return float64(src.Pix[offset+3]) / 255 * surfaceScale
 }
 
-// svgFilterSurfaceNormal computes a normalized normal from central alpha
-// differences. kernelUnitLength is expressed in user-space units per sample.
 // svgFilterSurfaceNormal computes an SVG lighting surface normal using the
 // normative Sobel kernels with an identity user-to-device transform.
 func svgFilterSurfaceNormal(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64) (svgFilterVector3, error) {
