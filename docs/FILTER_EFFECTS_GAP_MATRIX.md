@@ -18,13 +18,13 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining | Full Porter-Duff/arithmetic edge matrix, invalid input matrix, renderer comparison | Partial audit; unverified |
 | feConvolveMatrix | Kernel grammar, edge modes, target, preserveAlpha, kernelUnitLength, region and chaining | Full order/kernel/divisor/bias cross-product and reference-render comparison | Partial audit; unverified |
 | feDiffuseLighting | Existing parser/lighting source coverage | Normative lighting equation, surfaceScale, kernelUnitLength, lighting-color and region pixel oracles | Open |
-| feDisplacementMap | Input bounds, map bounds, channel unpremultiplication, fractional sampling, primitive clip | Complete channel-selector × scale × color-space matrix; filter/primitive intersection and renderer comparison | Partial audit; unverified |
+| feDisplacementMap | Input/map bounds, channel unpremultiplication, fractional sampling, primitive clip, in2-only color-space regression authored | Complete channel-selector × scale matrix; execute tests and compare reference renderer | Partial audit; unverified |
 | Lighting children | DistantLight, PointLight, SpotLight parser validation | Lighting geometry and attenuation reference-pixel coverage | Open |
-| feDropShadow | Existing render/parser coverage | Complete expansion equivalence to primitive chain; subregion, color-space and edge matrix | Open |
+| feDropShadow | Existing render/parser coverage; translucent sRGB/linearRGB compositing regression authored | Complete expansion equivalence to primitive chain; execute subregion/color-space/edge matrix and compare renderer | Partial audit; unverified |
 | feFlood | Region overrides, empty/zero-area subregion | Flood opacity/color inheritance, invalid values, color-space and region combinations | Partial audit; unverified |
 | feGaussianBlur | Deviation grammar, kernel invariants, sampling, color space, alpha, region clipping | Executed tests and renderer comparison; remaining edge/intermediate precision questions | Partial audit; unverified |
 | feImage | Existing href/resource and placement coverage | External resource/security profile, preserveAspectRatio, input-independent region, color space | Open |
-| feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition | Full node order, duplicate references, invalid/forward refs, cross-primitive region matrix | Partial audit; unverified |
+| feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition, translucent per-input color-space regression authored | Full node order, duplicate references, invalid/forward refs, execute color-space matrix and compare renderer | Partial audit; unverified |
 | feMorphology | Finite-surface edges, SourceAlpha, primitive region | Radius grammar/precision, 2D neighborhood matrix, infinite/periodic input semantics, renderer comparison | Partial audit; unverified |
 | feOffset | Existing defaults, fractional/negative offsets, and input/primitive region coverage | Fractional resampling must remain independent of color-interpolation-filters (L182 regression added); verify all edge/alpha cases and renderer behavior | Partial audit; unverified |
 | feSpecularLighting | Existing parser/lighting source coverage | Normative lighting equation, specularExponent, lights, color-space and pixel oracle | Open |
@@ -57,3 +57,6 @@ The normative Filter Effects §10 text explicitly says color-interpolation-filte
 Corrected the feOffset execution path to validate the property value but perform fractional sampling directly on the stored input channels, without gamma conversion. Added `filter_offset_ignores_color_interpolation_test.go`, which compares public-`Render` outputs for the same fractional offset under sRGB and linearRGB and requires byte-for-byte identity.
 
 The other listed no-effect primitives are already not converted in their execution branches; their behavior remains part of the follow-up audit. Test execution and independent renderer comparison remain pending.
+
+
+L184–L186 update (2026-12-16): public-`Render` regression tests have been authored for feDisplacementMap's in2-only conversion, feMerge per-node input conversion, and feDropShadow source/shadow compositing in sRGB versus linearRGB. These tests remain unexecuted and do not change the verification status to passed.
