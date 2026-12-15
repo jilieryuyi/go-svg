@@ -461,3 +461,11 @@ The next development action is validation-environment setup and evidence collect
 - Forces the final feBlend output-surface allocation to fail after BackgroundAlpha materialization and both linearRGB input conversions have consumed the available temporary-pixel budget.
 - Verifies all temporary allocations return to the caller's baseline, the destination and immutable backdrop remain unchanged, Filter recursion state is cleared, and a retry with recovered capacity succeeds using the same backdrop.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### linearRGB feBlend second-input allocation failure and retry (2026-12-15)
+
+- Added `background_blend_linear_rgb_second_input_allocation_failure_test.go`.
+- Constrains the temporary-pixel budget so BackgroundAlpha materialization and the first linearRGB input conversion can allocate, but the second conversion cannot.
+- Verifies the first conversion and BackgroundAlpha temporary storage are released, the destination and caller-owned backdrop remain unchanged, Filter recursion state is cleared, and a retry succeeds after capacity recovery.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
