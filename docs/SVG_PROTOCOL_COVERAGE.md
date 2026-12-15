@@ -146,3 +146,6 @@ Lighting transform numeric-range update (2026-12-15): affine normal transforms n
 
 
 DistantLight affine-coordinate coverage update (2026-12-15): centralized direction mapping for both diffuse and specular lighting. The 2D affine linear part transforms X/Y direction components; translation does not affect direction and Z remains unchanged before normalization. Added rotation, reflection, non-uniform scale/shear, and translation-invariance tests. Tests have not yet been executed.
+
+
+Lighting numeric-range update (2026-12-15): DistantLight affine mapping now normalizes the input direction and applies a shared scale across transformed X/Y and unchanged Z before multiplication and final normalization. This preserves 3D direction ratios while avoiding overflow/underflow at extreme finite affine scales. Added 1e-300 and 1e300 regression cases. Tests remain unexecuted; lighting conformance acceptance is still pending.
