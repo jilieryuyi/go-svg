@@ -1211,3 +1211,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Covers half-pixel interpolation beyond the right and bottom edges, quarter-weight contribution beyond the bottom-right corner, fully out-of-bounds samples, NaN, and positive/negative infinity.
 - Expected edge contributions are checked in premultiplied RGBA; fully rejected coordinates must leave the destination transparent.
 - Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### C4 nested feImage BackgroundImage primitive-region isolation (2026-12-15)
+
+- Added `background_nested_feimage_narrow_image_region_test.go` as the full-color counterpart to the nested BackgroundAlpha narrow-region regression.
+- The nested Filter retains its 4×2 filter region while its BackgroundImage-consuming `feComposite` primitive selects only the offset 1×2 column. The fixture compares both outside columns against an unfiltered control and requires an observable change inside the selected column.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. This is source-level coverage only; focused/full Go execution, `go vet`, race checks, and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
