@@ -338,3 +338,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Expected integer allocation bounds are rounded outward (floor minimum / ceil maximum), then intersected with the active filter region and viewport.
 - This verifies conservative raster allocation bounds; pixel-coverage/antialias semantics at fractional clip edges and transformed fractional quadrilaterals remain separate conformance work.
 - Next: add render-level tests for fractional primitive subregions under translation, rotation, and shear, then compare edge pixels against an independent SVG renderer.
+
+
+### L24 Sobel edge kernels with offset image origins (2026-12-15)
+
+- Added a full nine-position Sobel matrix (four corners, four edges, interior) on an RGBA height field whose bounds are `image.Rect(-3, 5, 2, 10)`.
+- The fixture uses a planar alpha ramp and asserts the same analytically normalized surface normal at every position, verifying edge/corner coefficient tables and PixOffset handling when both origin coordinates are non-zero (including a negative X origin).
+- Existing tests already cover zero-origin edge tables and non-zero-origin singleton dimensions; this closes the ordinary 2D offset-origin matrix gap.
+- Next: test transformed Sobel stencils at boundary positions and add render-level fractional primitive-region tests. External renderer comparison remains pending.
