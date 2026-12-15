@@ -372,3 +372,24 @@ func TestCloneSVGFilterLightingSourcePreservesNonZeroSubImageBounds(t *testing.T
 		}
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingClampsAfterMultiplyingLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 2,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	if got[0] != 255 || got[1] != 255 || got[2] != 255 || got[3] != 255 {
+		t.Fatalf("diffuse output with diffuseConstant > 1 = %v, want saturated opaque white", got[:4])
+	}
+}
