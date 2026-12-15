@@ -585,3 +585,29 @@ Next acceptance criteria:
 - Exercise fractional anisotropic kernels under rotation, non-uniform scale, and shear; verify inverse-transpose normal mapping.
 - Audit Lighting color-interpolation and input-subregion interactions, then continue primitive parameter/default and resource-boundary coverage.
 - Keep CI workflow files unchanged during the temporary CI waiver.
+
+
+## L60 — non-planar fractional anisotropic Lighting normals under transforms (2026-12-15)
+
+Added `filter_lighting_nonplanar_fractional_anisotropic_reference_test.go`. The test constructs a non-planar, quantized alpha height field with a cross term, independently evaluates pixel-center bilinear samples, applies the interior Sobel X/Y stencils, and derives the expected inverse-transpose normal.
+
+The same independent reference procedure is exercised for:
+- Identity.
+- A 90-degree rotation.
+- Non-uniform scaling.
+- A shear transform.
+- Fractional anisotropic kernel distances (0.65, 1.35) and a non-unit surfaceScale.
+
+Acceptance assertions:
+- The non-planar field produces position-dependent gradients rather than relying on planar-gradient invariance.
+- Fractional sample coordinates are evaluated from the transformed kernel basis.
+- The expected normal is calculated independently from bilinear samples, Sobel coefficients, and the inverse-transpose matrix.
+- All sample footprints remain inside the non-zero-origin source surface, isolating interpolation and transform behavior from transparent out-of-bounds policy.
+
+Acceptance status: **Implemented — unverified**. The test has not been executed with Go and has not been compared against an independent browser renderer. Its independent reference arithmetic is not a substitute for execution.
+
+Next acceptance criteria:
+- Add transformed fractional-edge cases, including corners and each edge, with expected clipping/sample semantics explicitly established against a reference renderer.
+- Check Lighting color-interpolation and named-input subregion behavior across sRGB/linearRGB.
+- Continue primitive parameter/default parsing, malformed-value handling, and resource-boundary coverage.
+- Keep GitHub CI workflow files unchanged during the temporary CI waiver.
