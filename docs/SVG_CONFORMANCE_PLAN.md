@@ -2095,3 +2095,12 @@ Added `filter_convolve_filter_region_intersection_render_test.go`. Public `Rende
 Added `filter_convolve_named_result_chain_render_test.go`. A convolution result is named, an intervening `feFlood` changes the current result, and a later convolution explicitly reads the earlier named result. The rendered center pixel must remain red, proving the named convolution surface is reused rather than the intervening blue flood. Execution remains pending.
 
 Next L161: audit SVG Filter Effects primitive input defaults and named-result behavior across every supported single-input primitive, with special attention to `in`, `in2`, omitted inputs, result redefinition, and empty subregions. Then prioritize remaining SVG filter primitives and document unsupported features separately from implemented behavior.
+
+
+### L161 — repeated filter result names and closest-preceding lookup (2026-12-16)
+
+Added `filter_result_redefinition_render_test.go` using public `Render`. The fixture defines `result="shared"` twice, with an earlier copy retained as `result="earlier"`; a final arithmetic composite combines the latest `shared` output with the retained earlier alias. The expected opaque cyan pixel verifies that repeated result names are legal and resolve to the closest preceding primitive, without invalidating separately named earlier outputs.
+
+Normative basis: Filter Effects Module Level 1, filter primitive `result` attribute. The existing execution loop updates the result-name map as primitives complete, which is consistent with closest-preceding lookup; no production change was warranted by this audit. Status: Implemented — unverified. Go execution and independent renderer comparison have not been performed.
+
+Next L162: cover irrelevant `in2` on single-input primitives, omitted `in` behavior, and unresolved/forward references across representative primitive families. L163: add public-render coverage for explicitly named empty result subregions and downstream clipping.
