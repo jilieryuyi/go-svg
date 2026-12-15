@@ -27,7 +27,7 @@ func TestSVGUserSpaceMaskRegionSkewKeepsQuadrilateralCoverage(t *testing.T) {
 	if got := alphaAt(4, 1); got != 255 {
 		t.Errorf("pixel inside skewed region alpha=%d, want 255", got)
 	}
-	if got := alphaAt(1, 3); got != 0 {
+	if got := alphaAt(0, 3); got != 0 {
 		t.Errorf("pixel in skewed region AABB but outside quadrilateral alpha=%d, want 0", got)
 	}
 }
