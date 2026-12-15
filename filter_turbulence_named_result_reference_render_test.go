@@ -34,7 +34,7 @@ func TestSVGFilterEmptyNamedResultKeepsEmptySubregion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
 		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse">
 			<feFlood x="2" y="2" width="0" height="3" flood-color="red" result="empty"/>
-			<feComposite in="empty" in2="SourceGraphic" operator="over"/>
+			<feGaussianBlur in="empty" stdDeviation="1"/>
 		</filter></defs>
 		<rect width="13" height="9" fill="white" filter="url(#f)"/>
 	</svg>`)
