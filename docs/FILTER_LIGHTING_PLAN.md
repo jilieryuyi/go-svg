@@ -531,3 +531,11 @@ Next implementation/verification slice:
 - Full output comparison is used rather than checking a single pixel.
 - Status: **Implemented — unverified**; no Go execution or external renderer comparison is claimed.
 - Next: explicit backdrop-region intersections and unavailable/disabled ancestor frames.
+
+### Lighting backdrop region inventory — L76 (2026-12-15)
+
+- Added both `BackgroundImage` and `BackgroundAlpha` as height-map sources for DiffuseLighting and SpecularLighting.
+- Validates that an explicit `enable-background` region produces the same height field as a half-opacity flood clipped to the identical rectangle.
+- Uses full pixel-buffer equivalence across the viewport.
+- Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
+- Next: Lighting under unavailable nearest-new scopes and transformed/fractional region boundaries.
