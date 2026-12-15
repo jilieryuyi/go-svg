@@ -435,3 +435,32 @@ func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T)
 		})
 	}
 }
+
+
+func TestSVGFilterSpotLightLimitingConeExtremeAngles(t *testing.T) {
+	light := svgFilterVector3{}
+	target := svgFilterVector3{z: 1}
+	tests := []struct {
+		name   string
+		surface svgFilterVector3
+		angle  float64
+		want   float64
+	}{
+		{name: "zero angle on axis", surface: svgFilterVector3{z: 2}, angle: 0, want: 1},
+		{name: "zero angle off axis", surface: svgFilterVector3{x: 0.01, z: 2}, angle: 0, want: 0},
+		{name: "180 degrees forward hemisphere", surface: svgFilterVector3{x: 1, z: 0.01}, angle: 180, want: math.Pow(0.01/math.Sqrt(1.0001), 2)},
+		{name: "180 degrees does not illuminate behind source", surface: svgFilterVector3{z: -2}, angle: 180, want: 0},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			angle := test.angle
+			got, err := svgFilterSpotLightFactor(light, target, test.surface, 2, &angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got-test.want) > 1e-12 {
+				t.Fatalf("spot factor = %.15f, want %.15f", got, test.want)
+			}
+		})
+	}
+}
