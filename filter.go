@@ -900,7 +900,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
-			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
+			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e}}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
