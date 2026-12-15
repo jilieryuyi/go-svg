@@ -215,3 +215,11 @@ Added `filter_blend_explicit_subregion_render_test.go`: two full-filter-region n
 Normative basis: Filter Effects §9.4 states that the primitive subregion is a hard clip on the primitive result, and §9.5 defines feBlend. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
 
 Status: **Implemented — unverified**. The regression is committed to `main`; focused/full Go execution and independent-renderer comparison remain outstanding.
+
+L44 — feBlend non-positive primitive subregions (2026-12-15)
+
+Added `filter_blend_nonpositive_subregion_test.go` with render-level cases for zero and negative width and height. Each fixture uses otherwise valid named inputs and verifies the primitive contributes transparent output when its declared subregion is disabled.
+
+Normative basis: Filter Effects §9.2 and §9.4: a negative or zero primitive-subregion width or height disables the primitive effect, producing transparent black; see https://www.w3.org/TR/filter-effects-1/#CommonAttributes.
+
+Status: **Implemented — unverified**. The test is committed to `main`; focused/full Go execution and reference-renderer comparison remain pending. Next: test intersection of primitive and filter regions, including boundary pixels.
