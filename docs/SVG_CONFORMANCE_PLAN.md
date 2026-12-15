@@ -2315,3 +2315,18 @@ Added `filter_drop_shadow_color_space_test.go`: public Render compares transluce
 Status: Authored; execution and independent renderer comparison pending.
 
 Next L187: deterministic feDiffuseLighting and feSpecularLighting color-space pixel oracles. L188: verify no-effect exceptions feOffset, feImage, feTile, and feFlood and refresh the color-space matrix.
+
+
+### L187 — lighting color-space pixel coverage (2026-12-16)
+
+Strengthened `filter_lighting_color_interpolation_pipeline_test.go` for both lighting primitives with non-gray `#804020` lighting-color fixtures. Assertions cover channel ordering plus diffuse opacity and specular alpha/premultiplication semantics. Source audit confirms height normals use alpha-derived height and geometric light data, while lighting-color channels follow the selected interpolation space.
+
+Status: authored, not executed; independent renderer comparison pending.
+
+### L188 — no-effect color-interpolation exceptions (2026-12-16)
+
+Added `filter_color_interpolation_no_effect_exceptions_test.go`: public Render requires byte-identical output under sRGB and linearRGB for feFlood, feImage internal-fragment input, and feTile. L182 covers feOffset.
+
+Status: authored, not executed; independent renderer comparison pending.
+
+Next L189: audit conversion boundaries, in-place conversions, and temporary-surface lifecycle for every implemented primitive. L190: reconcile the matrix with Filter Effects §10 and record measured status only from executed tests and reference-renderer evidence.
