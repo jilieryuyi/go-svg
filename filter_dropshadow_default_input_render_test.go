@@ -56,8 +56,8 @@ func TestSVGFilterDropShadowAfterPrimitiveOmittedInputMatchesCurrent(t *testing.
 		return append([]byte(nil), img.Pix...)
 	}
 	omitted := render("")
-	explicit := render("CURRENT")
+	explicit := render("paint")
 	if !bytes.Equal(omitted, explicit) {
-		t.Fatal("feDropShadow after a prior primitive with omitted in differs from explicit CURRENT")
+		t.Fatal("feDropShadow after a prior primitive with omitted in differs from explicit previous result")
 	}
 }
