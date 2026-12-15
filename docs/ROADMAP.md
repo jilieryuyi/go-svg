@@ -3470,3 +3470,6 @@ L144 fractional tile-period regression (2026-12-15): added a non-integer 2.5-uni
 
 
 L144 transformed fractional-period increment (2026-12-15): added a scale(2 1) Pattern transform regression over a fractional 2.5-unit source period, with absolute painted/gap samples across multiple repeats. Next: rotation/shear clipping and per-host Marker absolute coordinates, followed by focused/full Go tests, vet, and named independent-renderer comparison. No runtime pass claimed; L144 remains OPEN.
+
+
+L144 rotated Pattern lattice increment (2026-12-15): added a quarter-turn `patternTransform` fixture with absolute painted-band and transparent-gap samples over an 8×8 viewport, including tiles intersecting the viewport from outside its left edge. Next: verify arbitrary-angle and fractional-period clipping, then establish Marker per-instance absolute coordinates across all four unit combinations; execute focused/full Go tests, vet, and independent renderer comparison. No runtime pass claimed; L144 remains OPEN.
