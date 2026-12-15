@@ -14,6 +14,7 @@ func TestParseCSSColorFunctionAdditionalPredefinedSpaces(t *testing.T) {
 		{"missing RGB components resolve to zero", "color(display-p3-linear none 0.5 none)", color.NRGBA{G:191, A:255}},
 		{"missing alpha resolves to zero", "color(xyz-d65 0.9504559271 1 1.08905775 / none)", color.NRGBA{}},
 		{"ProPhoto RGB mixed reference", "color(prophoto-rgb 0.5 0.25 0.75)", color.NRGBA{R:158, G:52, B:215, A:255}},
+		{"CSS Color 4 ProPhoto reference vector", "color(prophoto-rgb 0.36589 0.41717 0.31333)", color.NRGBA{R:106, G:128, B:93, A:255}},
 		{"XYZ D50 reference white", "color(xyz-d50 0.96422 1 0.82521)", color.NRGBA{R:255, G:255, B:255, A:255}},
 		{"XYZ D65 reference white", "color(xyz-d65 0.9504559271 1 1.08905775)", color.NRGBA{R:255, G:255, B:255, A:255}},
 		{"XYZ alias is D65", "color(xyz 0.9504559271 1 1.08905775)", color.NRGBA{R:255, G:255, B:255, A:255}},
