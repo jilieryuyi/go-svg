@@ -4496,3 +4496,14 @@ Next: L147 audits two-axis convolution precision and intermediate quantization; 
 Added `filter_gaussian_blur_2d_precision_test.go` to compare anisotropic two-axis impulse output against the separable normalized kernel product across a non-zero-origin surface. The test allows a one-level byte quantization tolerance and checks premultiplied-channel invariants. No production changes are justified without executing the regression and comparing against an independent renderer; both checks remain pending.
 
 Next: L148 transparent/semi-transparent edge cases; L149 public-render filter primitive subregion clipping.
+
+
+### L148 progress — transparent Gaussian blur edges
+
+Added `filter_gaussian_blur_transparent_edge_test.go` for semi-transparent red impulse behavior, no transparent-color fringes, and premultiplied channel bounds. A separate defensive fixture checks that zero-alpha storage cannot leak hidden RGB values; it is documented as hardening coverage for invalid storage, not normative SVG input. Tests remain unexecuted.
+
+### L149 progress — public-render primitive clipping
+
+Added `filter_gaussian_blur_primitive_region_render_test.go` using the public `Render` API. It constrains a blur primitive to a single-pixel subregion and checks that no output escapes that region. Tests and independent-renderer comparison remain pending.
+
+Next: L150 filter-region/primitive-region interactions, fractional and negative bounds, then L151 deviation/resource-limit audit.
