@@ -2057,3 +2057,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_active_frame_transition_test.go` to simulate a nested `new` Background frame becoming active from inside a tile builder while the ancestor generation remains unchanged.
 - The in-flight tile must be rejected and its temporary-pixel reservation rolled back; the completed ancestor cache entry must remain intact and become reusable after the nested frame exits.
 - This complements the existing generation-transition test: it covers frame identity changes independently of generation changes. Runtime execution, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — unavailable nearest nested Background scope isolation (2026-12-15)
+
+- Added `pattern_context_unavailable_nested_background_test.go` to exercise the real contextual Pattern cache while an available ancestor `new` frame is suspended by an unavailable nearer `new` frame.
+- The test verifies Background lookup does not fall through to the ancestor snapshot, the no-Background tile has a distinct cache identity, and the ancestor tile is reusable after the nested scope exits.
+- Final ancestor scope restoration must release both contextual cache entries and all temporary-pixel reservations. The test is authored but not runtime-verified; Phase C remains OPEN.
