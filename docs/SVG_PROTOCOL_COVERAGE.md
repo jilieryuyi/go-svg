@@ -182,3 +182,6 @@ Lighting coverage update (2026-12-15): added a transformed Sobel boundary matrix
 
 
 Lighting transform coverage update (2026-12-15): expanded the transformed Sobel boundary matrix with non-cardinal 30°/45° rotations and rotated anisotropic-scale/reflection combinations. These cases complement quarter-turn transforms and shears, ensuring the test inventory includes arbitrary-angle orientation rather than only axis-swapping rotations. Tests remain source-level until executed; renderer comparison is still required.
+
+
+Lighting subregion update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting fixtures with fractional primitive region x=2.25, y=1.5, width=3.5, height=4.25. The assertions verify the renderer's documented conservative integer raster bounds (floor minima, ceil maxima) and transparent pixels outside the subregion. Both lighting primitives are exercised independently; execution and independent renderer comparison remain pending.
