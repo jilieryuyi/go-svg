@@ -4084,3 +4084,10 @@ Committed directly to `main`; execution and renderer parity remain outstanding.
 Added a public-`Render` regression for an alternating same-document `feImage`/`<use>` chain at exactly `maxSVGReferenceDepth`. This now pairs with the over-limit public-render rejection and direct preflight exact-boundary acceptance, checking both sides of the depth budget at the validator and rendering layers.
 
 Committed directly to `main`; tests remain unverified pending local Go execution. Next continue with render-error recovery and nested SVG viewport/viewBox transform combinations.
+
+ 
+### L105 progress — public Render recovery after nested feImage failure (2026-12-16)
+
+Added a public API regression that forces a nested same-document `feImage` render error, then verifies a subsequent independent `Render` call still produces the expected pixels. Existing helper tests continue to cover reference-key cleanup on error and panic.
+
+Committed directly to `main`; execution remains unverified. Next focus: nested SVG viewport/viewBox/transform combinations and same-render sibling recovery where a deterministic fragment-local failure can be isolated.
