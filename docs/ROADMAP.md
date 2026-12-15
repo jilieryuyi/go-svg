@@ -1232,3 +1232,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_three_level_feimage_alternating_inputs_test.go` to exercise a three-level internal-fragment `feImage` chain: the innermost Filter reads `BackgroundAlpha`, the middle Filter reads `BackgroundImage`, and the outer Filter reads `BackgroundAlpha` again.
 - The paired control disables only the innermost backdrop read. Every output pixel must remain non-transparent, and the nested-read result must have lower alpha than the control. This checks that alternating backdrop input materialization across nested reference levels does not lose the inner filter's effect or collapse the caller's snapshot chain.
 - Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Three-level combined-backdrop failure cleanup (2026-12-15)
+
+- Added `background_three_level_feimage_combined_failure_cleanup_test.go`. An outer Filter references a middle target through `feImage`; the middle Filter references an inner target; the innermost Filter consumes `BackgroundAlpha` and `BackgroundImage` in consecutive primitives before a later primitive exhausts the shared temporary-surface budget.
+- The failure assertions preserve the caller destination and backdrop pixels, restore the original active background, release all temporary pixel reservations, and clear both Filter and feImage recursion stacks. Removing the deliberate failing primitive must then allow a successful retry with the same budget and scopes.
+- This is source-level regression coverage only. Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
