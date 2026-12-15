@@ -960,3 +960,16 @@ Status: **Implemented — unverified**. Go execution and full SVG/browser compar
 
 Next:
 - Add end-to-end transformed SVG coverage and compare with a named/versioned browser renderer.
+
+
+## L96 — sheared SVG SourceGraphic alpha-step Lighting render (2026-12-15)
+
+Added `filter_lighting_alpha_step_sheared_svg_render_test.go`:
+- Builds a spatial alpha discontinuity from adjacent SVG rectangles with distinct opacity.
+- Runs both diffuse and specular Lighting against `SourceGraphic` on a group transformed by fractional translation and shear.
+- Checks conservative target clipping, Lighting alpha invariants, and multiple output colors across the step.
+
+Status: **Implemented — unverified**. The fixture has not been executed and has no independent browser pixel comparison yet; exact fractional edge values remain intentionally unspecified.
+
+Next:
+- Run focused Go tests, then compare against a recorded browser renderer/version and documented tolerance.
