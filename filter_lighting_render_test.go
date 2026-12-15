@@ -74,3 +74,24 @@ func TestSVGFilterDiffuseLightingUsesPointLight(t *testing.T) {
 		t.Fatalf("point-lit center pixel = %v, want an opaque illuminated pixel", dst.Pix[i:i+4])
 	}
 }
+
+func TestSVGFilterDiffuseLightingRendersThroughFilterPipeline(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light">
+			<feDiffuseLighting surfaceScale="1" diffuseConstant="1" lighting-color="#ff8040">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect x="1" y="1" width="6" height="6" fill="#102030" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render diffuse-lighting filter: %v", err)
+	}
+	pixel := got.RGBAAt(4, 4)
+	if pixel.R != 255 || pixel.G < 126 || pixel.G > 130 || pixel.B < 62 || pixel.B > 66 || pixel.A != 255 {
+		t.Fatalf("diffuse-lit center pixel = %#v, want opaque #ff8040", pixel)
+	}
+}
