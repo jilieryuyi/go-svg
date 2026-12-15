@@ -322,6 +322,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			mergeNodes := 0
 			for _, child := range primitive.children {
+				if child.name == "title" || child.name == "desc" || child.name == "metadata" {
+					continue
+				}
 				if child.name != "feMergeNode" {
 					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
 				}
@@ -984,6 +987,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			mergeNodes:=0
 			for _,child:=range p.children {
+				if child.name=="title" || child.name=="desc" || child.name=="metadata" { continue }
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=current
@@ -2508,6 +2512,9 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 	var functions [4]componentTransferFunction
 	indexes := map[string]int{"feFuncR":0, "feFuncG":1, "feFuncB":2, "feFuncA":3}
 	for _, child := range primitive.children {
+		if child.name == "title" || child.name == "desc" || child.name == "metadata" {
+			continue
+		}
 		index, ok := indexes[child.name]
 		if !ok { return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name) }
 		// Filter Effects specifies that the last transfer function of a
@@ -2522,8 +2529,10 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 }
 
 func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, error) {
-	if len(node.children) != 0 {
-		return componentTransferFunction{}, fmt.Errorf("SVG %s must not contain child elements", node.name)
+	for _, child := range node.children {
+		if child.name != "title" && child.name != "desc" && child.name != "metadata" {
+			return componentTransferFunction{}, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, node.name, child.name)
+		}
 	}
 	fn := componentTransferFunction{kind: strings.TrimSpace(node.attrs["type"]), slope:1, amplitude:1, exponent:1}
 	if fn.kind == "" { fn.kind = "identity" }
