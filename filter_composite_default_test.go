@@ -60,3 +60,45 @@ func TestSVGFilterCompositeArithmeticDefaultsCoefficientsToZero(t *testing.T) {
 		t.Fatal("omitted arithmetic coefficients must default to zero")
 	}
 }
+
+func TestSVGFilterCompositeDefaultInputMatchesSourceGraphic(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttribute := ""
+		if input != "" {
+			inputAttribute = ` in="` + input + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite` + inputAttribute + ` in2="backdrop"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(input=%q): %v", input, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("SourceGraphic")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted first-primitive feComposite in must default to SourceGraphic")
+	}
+}
+
+func TestSVGFilterCompositeRequiresSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feComposite operator="over"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err == nil {
+		t.Fatal("feComposite without required in2 must be rejected")
+	}
+}
