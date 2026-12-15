@@ -2656,6 +2656,20 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	}
 	s:=styleFor(n,parent)
+	// An isolated accumulate container has two distinct compositing roles:
+	// descendants need a live, incrementally updated backdrop snapshot, while
+	// the container's completed result (including its own opacity/filter/mask/
+	// clip) is published to the enclosing snapshot only once. Keep a private
+	// copy for descendant filters so the container's post-render effects do
+	// not contaminate their BackgroundImage/BackgroundAlpha inputs.
+	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
+		backgroundContainerIsolated(n, parent) && nearestBackgroundNewFrame(budget) != nil {
+		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
+		if snapshotErr != nil {
+			return snapshotErr
+		}
+		defer restoreSnapshot()
+	}
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
 	case "svg","g":
@@ -2769,6 +2783,25 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	return nil
 }
 
+// backgroundContainerIsolated reports whether a container's completed
+// contents are composited as an isolated layer after its children are rendered.
+func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
+	if n == nil || (n.name != "g" && n.name != "svg") {
+		return false
+	}
+	if styleFor(n, parent).opacity < 1 {
+		return true
+	}
+	for _, property := range []string{"clip-path", "mask", "filter"} {
+		value := strings.TrimSpace(nodeProperty(n, property))
+		if value != "" && !strings.EqualFold(value, "none") &&
+			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+			return true
+		}
+	}
+	return false
+}
+
 // renderNodeWithBackgroundCapture establishes the child-compositing boundary
 // used by active enable-background:new scopes. A child is rendered offscreen
 // and published to the visible destination and the nearest background owner
@@ -2781,14 +2814,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		if valueErr != nil {
 			return valueErr
 		}
-		style := styleFor(n, parent)
-		hasActiveEffect := func(property string) bool {
-			value := strings.TrimSpace(nodeProperty(n, property))
-			return value != "" && !strings.EqualFold(value, "none") &&
-				!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset")
-		}
-		isolated := style.opacity < 1 || hasActiveEffect("clip-path") ||
-			hasActiveEffect("mask") || hasActiveEffect("filter")
+		isolated := backgroundContainerIsolated(n, parent)
 		// A non-isolated accumulate container does not create a new backdrop
 		// boundary. Let its children publish one by one so later siblings can
 		// observe earlier siblings through BackgroundImage/BackgroundAlpha.
