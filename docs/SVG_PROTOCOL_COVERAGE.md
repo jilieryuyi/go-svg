@@ -986,3 +986,13 @@ Status: **Implemented — unverified**. No Go test execution or independent brow
 
 Next:
 - Execute the fixture and extend the same semantic checks to specular Lighting and named intermediate inputs.
+
+
+## L98 — Specular Lighting alpha-only and named intermediate input semantics (2026-12-15)
+
+Added `filter_lighting_specular_alpha_input_equivalence_render_test.go`:
+- Checks specular Lighting ignores RGB changes when alpha is unchanged.
+- Checks equivalent output for `SourceGraphic`, `SourceAlpha`, and a named identity-alpha intermediate.
+- Uses complete pixel-buffer equality rather than a single sample.
+
+Status: **Implemented — unverified**. Execution and independent renderer comparison are pending.
