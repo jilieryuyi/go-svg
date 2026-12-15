@@ -2241,3 +2241,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Extended `background_nested_mask_feimage_failure_restores_caller_test.go`: after a late failure in nested Mask/feImage Filter rendering, the original Background surface is cleared in place before retrying the same graph.
 - The successful retry must reflect the new transparent backdrop rather than reuse a stale BackgroundAlpha snapshot from the failed invocation; caller scope and nested stacks must remain intact. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — Pattern cache retry after accumulate publication and build failure (2026-12-15)
+
+- Added a focused cache regression proving that a real Background accumulate contribution published during contextual Pattern tile construction advances the snapshot generation, invalidates stale tiles even when the builder subsequently fails, and allows a retry to rasterize the updated backdrop.
+- The test also checks immutable old-tile contents and complete temporary-pixel reclamation. Runtime validation remains pending; Phase C remains OPEN.
