@@ -3117,3 +3117,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added corresponding SpecularLighting coverage, including visible-output and premultiplied-channel assertions.
 - Status: **Implemented — unverified**; tests are committed but not executed.
 - Next: add end-to-end SourceAlpha/named-result × color-space combinations for PointLight and DistantLight, then run the full Lighting suite and independent reference corpus.
+
+
+### SVG protocol coverage — L64: end-to-end Lighting input/color-space equivalence (2026-12-15)
+
+- Added full-pipeline DiffuseLighting and SpecularLighting tests crossing SourceGraphic, SourceAlpha, and named intermediate `height-map` with sRGB and linearRGB.
+- Each color-space case requires visible output and exact center-pixel equivalence among the three input forms for equivalent alpha fields.
+- Status: **Implemented — unverified**; tests are committed but not executed.
+- Next: extend to PointLight/SpotLight and non-uniform alpha fields, then run the focused/full Go and independent-renderer suites.
