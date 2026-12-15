@@ -4507,3 +4507,14 @@ Added `filter_gaussian_blur_transparent_edge_test.go` for semi-transparent red i
 Added `filter_gaussian_blur_primitive_region_render_test.go` using the public `Render` API. It constrains a blur primitive to a single-pixel subregion and checks that no output escapes that region. Tests and independent-renderer comparison remain pending.
 
 Next: L150 filter-region/primitive-region interactions, fractional and negative bounds, then L151 deviation/resource-limit audit.
+
+
+### L150 progress — fractional and negative primitive clipping
+
+Added `filter_gaussian_blur_fractional_region_render_test.go`, covering negative/fractional user-space bounds and the floor/ceil rasterization clipped to the viewport via public `Render`.
+
+### L151 progress — deviation resource boundary
+
+Added `filter_gaussian_blur_deviation_limit_test.go`: the current implementation accepts sigma 64 and rejects larger per-axis values, including a large finite input. This 64 cap is an implementation resource guard, not a normative SVG limit. Execution is pending.
+
+L148–L151 Gaussian edge, region, and resource-boundary fixtures are authored; none are reported as executed. Next L152 consolidates the conformance matrix and prioritizes the next filter primitive based on remaining normative gaps.
