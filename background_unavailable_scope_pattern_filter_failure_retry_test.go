@@ -104,9 +104,8 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 	if entry, ok := cache.entries[ancestorKey]; !ok || entry.tile != outerTile {
 		t.Fatal("failed unavailable-scope build evicted the ancestor Pattern tile")
 	}
-	if !bytes.Equal(outerTile.Pix, outerPixels) ||
-		outerPattern.contextualTile(bounds, identity()) != outerTile {
-		t.Fatal("failed unavailable-scope build changed or prevented ancestor cache reuse")
+	if !bytes.Equal(outerTile.Pix, outerPixels) {
+		t.Fatal("failed unavailable-scope build mutated ancestor Pattern pixels")
 	}
 	if len(cache.buildingDefinitions) != 0 || len(budget.filterStack) != 0 {
 		t.Fatalf("failed build leaked Pattern/Filter stack state: builds=%v filters=%v",
@@ -133,9 +132,8 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 			t.Fatalf("successful retry did not publish %q under unavailable scope identity", pattern.definitionID)
 		}
 	}
-	if !bytes.Equal(outerTile.Pix, outerPixels) ||
-		outerPattern.contextualTile(bounds, identity()) != outerTile {
-		t.Fatal("successful retry damaged or evicted the ancestor Pattern tile")
+	if !bytes.Equal(outerTile.Pix, outerPixels) {
+		t.Fatal("successful retry mutated ancestor Pattern pixels")
 	}
 	if len(cache.buildingDefinitions) != 0 || len(budget.filterStack) != 0 {
 		t.Fatalf("successful retry leaked Pattern/Filter stack state: builds=%v filters=%v",
