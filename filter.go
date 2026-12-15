@@ -167,20 +167,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		// SVG filter primitives are empty elements except for the explicitly
 		// structured feMerge and feComponentTransfer containers.
-		if primitive.name != "feMerge" && primitive.name != "feComponentTransfer" && len(primitive.children) != 0 {
+		if primitive.name != "feMerge" && primitive.name != "feComponentTransfer" && primitive.name != "feDiffuseLighting" && primitive.name != "feSpecularLighting" && len(primitive.children) != 0 {
 			return fmt.Errorf("%w: filter primitive %s must not contain child elements", ErrUnsupportedElement, primitive.name)
 		}
 		switch primitive.name {
 		case "title", "desc", "metadata", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
 			"feImage", "feTile", "feDisplacementMap", "feDropShadow", "feTurbulence",
 			"feConvolveMatrix", "feMorphology", "feOffset", "feFlood", "feBlend",
-			"feComposite", "feMerge":
+			"feComposite", "feMerge", "feDiffuseLighting", "feSpecularLighting":
 		default:
 			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
 		}
 		// Validate nested primitive structure before an empty region can skip
 		// execution-time checks.
 		switch primitive.name {
+		case "feDiffuseLighting", "feSpecularLighting":
+			if _, err := parseSVGFilterLighting(primitive); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feGaussianBlur", "feDropShadow":
 			if _, _, err := parseFilterDeviation(primitive.attrs["stdDeviation"]); err != nil {
 				return err
