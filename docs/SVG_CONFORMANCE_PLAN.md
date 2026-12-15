@@ -2534,3 +2534,13 @@ Added `filter_turbulence_filter_region_intersection_render_test.go`. The partial
 Status: authored and committed, not executed. Reference-renderer comparison remains pending. L207 does not close turbulence acceptance; named-result invalid/forward-reference behavior and broader region boundary cases remain open.
 
 Next L208: test turbulence named-result references including forward/unresolved names and empty named results, and compare the region propagation rules against the normative input-subregion model.
+
+
+
+### L208 — turbulence named-result reference and empty-subregion behavior (2026-12-16)
+
+Added `filter_turbulence_named_result_reference_render_test.go`. A public-Render fixture compares a direct fractalNoise result with downstream identity arithmetic composites that reference either a not-yet-defined result (forward reference) or a missing result; both must fall back to the current preceding result. A second fixture creates an explicitly empty named result with a zero-width feFlood and feeds it to feGaussianBlur; the empty input subregion must remain empty rather than widening to the filter region.
+
+Status: committed, not executed. These are regression assertions for the current implementation's reference/subregion model, not a claim of full named-result conformance. Browser/reference-renderer comparison pending.
+
+Next L209: add normative multi-input subregion union cases (including mixed empty/non-empty inputs), and audit result-name whitespace/keyword handling and display:none result propagation.
