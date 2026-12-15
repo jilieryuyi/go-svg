@@ -1592,3 +1592,6 @@ Acceptance: render-level paired fixtures, complete pixel-buffer comparisons, foc
 
 
 L144 implementation follow-up (2026-12-15): added `pattern_marker_context_transform_render_test.go` with paired full-pixel-buffer comparisons for context-fill and context-stroke. Each fixture compares an href-derived Pattern whose `patternTransform` is explicitly overridden against an equivalent standalone Pattern definition. This is a focused userSpaceOnUse transform/inheritance regression only; objectBoundingBox host-frame coverage, multiple distinct host bounds, runtime Go execution, and independent renderer comparison remain outstanding. Status: **Regression-authored — unverified**.
+
+
+L144 follow-up (2026-12-15): expanded `pattern_marker_context_transform_render_test.go` with non-degenerate rectangular host geometry and href-derived `objectBoundingBox` Pattern cases for both context-fill and context-stroke. The tests compare complete output pixel buffers against equivalent explicit Pattern definitions. This improves coverage of the host-bounds path but does not yet test two distinct host bounds in one document or independent renderer parity. All L144 fixtures remain unexecuted/unverified.
