@@ -1610,3 +1610,6 @@ L144 transform reset coverage (2026-12-15): added multi-host objectBoundingBox M
 
 
 L144 transform observability follow-up (2026-12-15): added four negative-control regressions to ensure the href-derived `patternTransform` override and explicit `patternTransform="none"` reset produce pixel output different from simply inheriting the base Pattern transform. Both context-fill and context-stroke are covered. These tests complement, but do not replace, derived-versus-explicit equivalence checks. They remain unexecuted; coordinate-specific assertions and independent renderer comparison are still required.
+
+
+L144 userSpaceOnUse transformed-host follow-up (2026-12-15): added paired context-fill/context-stroke regressions using href-derived userSpaceOnUse Pattern definitions across two differently sized hosts nested under a non-identity group transform. The base Pattern has non-zero x/y, non-square tile dimensions, and a transform overridden by the derived Pattern. Each derived output is compared with an equivalent explicit definition and checks for visible expected-color pixels. Regression-authored — unverified; this remains an equivalence/non-vacuity check, not an absolute spatial oracle.
