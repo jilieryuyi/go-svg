@@ -2142,3 +2142,12 @@ Audited supported filter dispatch against `filterPrimitiveInputRegion`. Added `f
 The existing `feBlend` dual-input union control remains in place. No production change was justified by source inspection. Status: Implemented — unverified; Go tests and independent renderer comparison remain pending.
 
 Next L166: matrix-test input-independent and dual-input primitive region behavior, including omitted and explicit input combinations, before proceeding to the next uncovered Filter Effects normative contract.
+
+
+### L166 — input-independent and dual-input filter region matrix (2026-12-16)
+
+Added `filter_primitive_region_family_matrix_test.go`. Input-independent `feFlood`, `feImage`, `feTurbulence`, and `feTile` are checked to use the filter region regardless of stray `in`/`in2` attributes. Dual-input `feBlend`, `feComposite`, and `feDisplacementMap` are tested with both inputs explicit, either input omitted, and both omitted. The expected default is the union of the effective input regions, with omitted slots resolving to CURRENT.
+
+No production change was warranted by source inspection. Status: Implemented — unverified; Go execution and independent renderer comparison remain pending.
+
+Next L167: audit `feMerge` region aggregation for child-node input defaults, empty named results, and unresolved/forward references, with descriptive or inert children excluded from input aggregation.
