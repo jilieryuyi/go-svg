@@ -3654,3 +3654,8 @@ Removed the duplicated trailing block from `filter.go` that contained 20 repeate
 ### L59 — feBlend numerical semantics follow-up (2026-12-16)
 
 Added direct no-composite mixing-formula assertions for normal and multiply with unequal alpha, disjoint input-bounds checks for both compositing paths, and color-interpolation-filters resolution checks for omitted/initial/auto/sRGB/linearRGB. Default is linearRGB; auto deterministically selects linearRGB. The W3C no-composite definition explicitly separates blend mixing from Source Over alpha compositing. Status: committed; Go formatting, compilation, and tests remain unverified.
+
+
+### L60 — feComposite operator and coefficient regression matrix (2026-12-16)
+
+Added unequal-alpha Porter–Duff reference factors for over/in/out/atop/xor/lighter, arithmetic component formula and clamp vectors, and SVG-number grammar coverage for k1–k4 coefficient parsing. The implementation already supports all seven Filter Effects Level 1 operators; this increment adds focused regression tests rather than claiming new operator support. Status: committed; execution and independent renderer comparison are pending.
