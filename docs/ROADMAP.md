@@ -1685,3 +1685,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a budget-boundary regression that allows the outer feImage surface and nested SourceGraphic, then forces allocation of the nested BackgroundAlpha snapshot to fail.
 - Verify transactional output, temporary-surface release, restoration of caller background/reference stacks, and successful retry after capacity recovery. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+### Nested feImage BackgroundImage-first partial allocation rollback (2026-12-15)
+
+- Added a nested Filter regression that successfully reads BackgroundImage and allocates its first primitive result, then fails while materializing BackgroundAlpha under a precise temporary-surface budget.
+- Check rollback of outer/nested reservations, caller backdrop/context, reference stacks, and destination pixels, followed by a successful retry after capacity recovery. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
