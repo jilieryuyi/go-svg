@@ -3923,3 +3923,14 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative basis: Filter Effects Level 1 §9.15 identifies feImage presentation attributes, including fill-opacity, stroke, and stroke-width, and specifies use-element behavior for same-document referenced resources (https://www.w3.org/TR/filter-effects-1/#feImageElement).
 - Status: two public Render regression tests and roadmap update committed to main. Go test/vet and independent renderer comparison remain unexecuted.
 - Next: determine the exact processing behavior for `display:none` on a filter primitive from the SVG/CSS rendering model before changing the primitive graph; then continue with host opacity/group compositing, symbol references, nested viewport behavior, and recursive resource budgets. Do not conflate display:none on the referenced target (covered in L98) with display:none on the feImage primitive itself.
+
+ 
+### L100 — feImage display processing and disabled filter primitives (2026-12-16)
+
+- SVG 2 rendering model states that `display:none` removes normally-rendered elements and descendants from the rendering tree, while display:none does not prevent a resource from being referenced. Filter Effects Level 1 lists `display` among feImage presentation attributes.
+- Applied this to filter-primitive execution: a primitive with computed `display:none` is skipped, contributes no result, and leaves the preceding filter input as the current result. Its resource is not rendered.
+- Added a public Render regression: a blue `feFlood` result remains the filter output when a following same-document `feImage` has `display:none`.
+- Validation remains strict for the primitive's syntax and references; this change only affects execution-tree participation.
+- Normative references: SVG 2 Rendering Model §3.2.3 (https://www.w3.org/TR/SVG/render.html) and Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement).
+- Status: implementation and regression test committed to main; Go tests/vet and independent renderer comparison remain unexecuted.
+- Next: distinguish feImage's non-inherited `opacity` from inherited paint properties during referenced-subtree compositing; then test symbol and nested viewport instancing.
