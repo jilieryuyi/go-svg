@@ -2836,3 +2836,11 @@ L32 progress update (2026-12-15): expanded the independent Lighting corpus with 
 
 
 L32 progress update (2026-12-15): completed the light-source/primitive reference matrix at fixture level. Added DiffuseLighting PointLight and SpotLight cases; together with the existing DiffuseLighting DistantLight and SpecularLighting Distant/Point/Spot cases, the corpus now has at least one standalone reference input for every combination of the two lighting primitives and three light-source types. This is fixture coverage only: run librsvg comparisons, inspect differences, and verify test execution before acceptance.
+
+
+### L33 Affine anisotropic Lighting reference fixture (2026-12-15)
+
+- Added a standalone DiffuseLighting reference SVG combining fractional anisotropic `kernelUnitLength`, objectBoundingBox filter/primitive units, a fractional primitive region, PointLight, linearRGB, and a translated/rotated/skewed target.
+- Registered the fixture in `scripts/compare-filter-lighting-reference.sh` and documented its coverage in the reference corpus README.
+- Validation remains pending: the script has not been executed, so no librsvg pixel agreement is claimed. The fixture is intended to expose transform/kernel sampling and primitive-region edge differences.
+- Next: add a matching SpecularLighting fixture, then run the entire corpus with Go and librsvg installed. Analyze alpha bounds and RGBA channel errors separately; execute focused lighting tests and the full Go suite when a working Go environment is available. Continue directly on main; do not alter CI workflows.
