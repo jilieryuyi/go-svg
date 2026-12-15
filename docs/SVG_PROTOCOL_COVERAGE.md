@@ -1753,3 +1753,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — unresolved named-result fallback (2026-12-16)
 
 Fixed default primitive-region calculation to match filter input lookup: unresolved/forward named-result references now contribute the current previous-primitive region instead of being omitted from the input union. Defined empty named results remain empty and do not trigger fallback. `filter_unresolved_named_input_region_test.go` covers both `feBlend` input positions, `feMergeNode`, and the defined-empty control case. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — forward-reference blend region rendering (2026-12-16)
+
+Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward-referenced `feBlend` primary input with an omitted primary input. The fixture uses separated current and named-result primitive subregions and keeps the blend output alive after the later result declaration, checking that unresolved input fallback and default-region union agree at render level. Existing unresolved-input lighting and tile render tests were inspected and not duplicated. Test is authored but not executed; no global SVG coverage percentage is inferred.
