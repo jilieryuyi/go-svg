@@ -3692,6 +3692,40 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		rx, ry = math.Ceil(rx), math.Ceil(ry)
 		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
+	case "feConvolveMatrix":
+		_, columns, rows, _, _, targetX, targetY, edgeMode, _, err := parseConvolveMatrix(primitive)
+		if err != nil { return image.Rectangle{}, false, err }
+		if edgeMode != "none" {
+			// wrap and duplicate can read from the opposite/far edge of the
+			// entire input surface, so they have no local finite dependency.
+			return image.Rectangle{}, false, nil
+		}
+		unitX, unitY, _, err := parseConvolveKernelUnitLength(primitive)
+		if err != nil { return image.Rectangle{}, false, err }
+		stepXX, stepXY := transform.a*unitX, transform.b*unitX
+		stepYX, stepYY := transform.c*unitY, transform.d*unitY
+		minX, maxX, minY, maxY := 0.0, 0.0, 0.0, 0.0
+		for _, kx := range []int{0, columns-1} {
+			for _, ky := range []int{0, rows-1} {
+				dx := float64(kx-targetX)*stepXX + float64(ky-targetY)*stepYX
+				dy := float64(kx-targetX)*stepXY + float64(ky-targetY)*stepYY
+				if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) { return image.Rectangle{}, false, nil }
+				minX, maxX = math.Min(minX, dx), math.Max(maxX, dx)
+				minY, maxY = math.Min(minY, dy), math.Max(maxY, dy)
+			}
+		}
+		// Kernel samples use bilinear interpolation when kernelUnitLength
+		// produces fractional positions. One extra source pixel on each
+		// side safely covers that interpolation footprint.
+		return expand(math.Max(math.Abs(minX), math.Abs(maxX))+1,
+			math.Max(math.Abs(minY), math.Abs(maxY))+1)
+	case "feDisplacementMap":
+		scale, _, _, err := parseDisplacementMap(primitive, output)
+		if err != nil { return image.Rectangle{}, false, err }
+		// Channel values are in [0,255], so displacement is bounded by
+		// +/- scale/2. Bilinear source sampling needs a one-pixel fringe.
+		radius := math.Ceil(math.Abs(scale)/2) + 1
+		return expand(radius, radius)
 	default:
 		// Multi-input, image-generating, and sampling primitives need
 		// dependency-graph-aware analysis; do not guess a finite bound.
