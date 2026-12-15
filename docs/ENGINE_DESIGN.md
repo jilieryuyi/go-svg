@@ -98,7 +98,7 @@ Implementation sequence completed for the initial mixed-coordinate path:
 The remaining work is broader conformance coverage, especially nested viewport combinations, inheritance of tile geometry/transforms, tile-edge clipping, and cache invalidation/rollback under adversarial inputs.
 
 
-`feTurbulence` uses deterministic, independently seeded gradient-noise generators for all four RGBA channels, with bounded octave accumulation for the SVG `turbulence` and `fractalNoise` modes. Generated RGB values are premultiplied by the independently generated alpha channel before entering the renderer's RGBA surfaces. The implementation validates frequency, seed, octave count, and stitch mode inputs.
+`feTurbulence` uses deterministic, independently seeded gradient-noise generators for all four RGBA channels, with bounded octave accumulation for the SVG `turbulence` and `fractalNoise` modes. Its permutation shuffle now uses the SVG Park–Miller random-number recurrence and seed normalization. This is an intermediate conformance step: per-channel normalized gradient-vector generation, a single continuous random stream across channels, the full lattice selector, and the specified noise interpolation are still outstanding. Generated RGB values are premultiplied by the independently generated alpha channel before entering the renderer's RGBA surfaces. The implementation validates frequency, seed, octave count, and stitch mode inputs.
 
 
 `feDisplacementMap` samples a source surface at channel-derived displaced coordinates from a second input. Channel selection is independently configurable for X and Y, sampling is bilinear, out-of-bounds pixels are transparent, and scale is bounded relative to the viewport.
