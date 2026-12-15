@@ -129,3 +129,7 @@ Next: L201 independent audit of feTurbulence PRNG, channel gradient tables, inte
 L201 update (2026-12-16): audited production PRNG initialization, four-channel gradient generation, shared lattice shuffle, cubic Perlin interpolation, and octave/channel ordering against Filter Effects Level 1 §9.21. Added `filter_turbulence_w3c_reference_test.go`, an independent reference implementation using direct Park–Miller multiplication/modulus and separate table/noise functions. It compares all 514 extended lattice and gradient entries and multiple Perlin sample coordinates for four channels and five seeds. No production change was indicated by source comparison. Test authored but not executed; independent browser renderer comparison remains pending.
 
 Next: independent stitched sampling oracle and output accumulation / premultiplied RGBA comparisons.
+
+
+
+L202 update (2026-12-16): extended the independent W3C reference test with separately implemented nearest-relative stitch-frequency adjustment and stitched lattice lookup. Compares all four channels across five octave periods for non-square dimensions, non-zero tile origin, and non-integral X/Y base frequencies, including per-octave wrap recurrence. Authored but not executed; final RGBA and browser renderer comparisons remain pending.
