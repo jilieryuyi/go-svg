@@ -4133,3 +4133,10 @@ The test and documentation changes are committed directly to `main`; execution r
 Added `nested_svg_preserve_aspect_ratio_render_test.go`. Public-render pixel checks cover all nine `preserveAspectRatio` alignments for both `meet` and `slice`, using a non-zero viewBox origin and a non-square nested viewport. The `meet` cases assert horizontal alignment and letterbox boundaries; the `slice` cases assert vertical alignment and crop boundaries.
 
 The regression is committed directly to `main`. It is authored but unverified: local Go execution and independent SVG renderer comparison remain outstanding. This is targeted nested-viewport evidence only; it does not establish global SVG conformance or a coverage percentage.
+
+
+## Nested SVG viewport coverage — default and degenerate cases (2026-12-16)
+
+The L105 regression file now also checks default `xMidYMid meet` equivalence, `none` ignoring the optional `meet`/`slice` token, `preserveAspectRatio` being ignored without a `viewBox`, and zero-width/zero-height nested viewports producing no painted pixels.
+
+These are authored regression cases, not executed results. The implementation still requires local Go validation and comparison with an independent SVG renderer before acceptance.
