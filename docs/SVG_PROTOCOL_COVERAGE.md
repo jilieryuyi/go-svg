@@ -2221,3 +2221,12 @@ Optimized `engine.go` to limit mask-region coverage and final masked compositing
 The Mask target and mask intermediates now allocate only the clipped transformed region rectangle, preserving its non-zero device-space origin. Added `mask_region_user_space_bounded_surface_render_test.go` for non-zero-origin inside/outside pixel checks and `mask_region_user_space_benchmark_test.go` for a 512×512 canvas with a 16×16 mask and allocation reporting.
 
 The benchmark and tests are committed but not run. No measured performance claim or independent renderer parity result is available yet.
+
+
+
+
+### Rotated/skewed bounded Mask with nested SVG viewport (L255, 2026-12-16)
+
+Added a public-render equivalence regression for nested translate/rotate and skew transforms versus a single composed matrix. The Mask content contains a nested SVG viewport with opacity, exercising descendant rendering on a bounded intermediate surface with a non-zero origin.
+
+Test source is committed but has not been executed. Filter/clip descendant parity and independent renderer comparisons remain open.
