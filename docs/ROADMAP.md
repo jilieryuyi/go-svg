@@ -2833,3 +2833,6 @@ L32 progress update (2026-12-15): added an independent-renderer comparison corpu
 
 
 L32 progress update (2026-12-15): expanded the independent Lighting corpus with a SpotLight fixture. It uses a named `feFlood` input and explicitly sets x/width while inheriting y/height, under a translated target; the reference script now renders all three light-source families across the corpus (distant, point, spot). Next obtain actual librsvg output and inspect channel/alpha differences. Do not mark this stage accepted from fixture presence alone.
+
+
+L32 progress update (2026-12-15): completed the light-source/primitive reference matrix at fixture level. Added DiffuseLighting PointLight and SpotLight cases; together with the existing DiffuseLighting DistantLight and SpecularLighting Distant/Point/Spot cases, the corpus now has at least one standalone reference input for every combination of the two lighting primitives and three light-source types. This is fixture coverage only: run librsvg comparisons, inspect differences, and verify test execution before acceptance.
