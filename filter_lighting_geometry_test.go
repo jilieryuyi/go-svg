@@ -264,3 +264,33 @@ func TestSVGFilterSpotLightPixelFactorWithoutConeUsesCenterSample(t *testing.T) 
 		t.Fatalf("unbounded spot pixel factor = %.15f, want center sample %.15f", got, want)
 	}
 }
+
+ 
+func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtEdges(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			setLightingAlpha(src, x, y, uint8(x*20+y*30))
+		}
+	}
+	// SVG 1.1's Sobel tables produce a factor of two for a linear ramp:
+	// FACTOR=1/4 and the interior Sobel weights sum to eight samples.
+	dx := 2 * 2 * 20.0 / 255
+	dy := 2 * 2 * 30.0 / 255
+	want, ok := (svgFilterVector3{x: dx, y: dy, z: 1}).normalized()
+	if !ok { t.Fatal("failed to normalize expected normal") }
+	positions := []struct{name string; x,y int}{
+		{"top-left",0,0}, {"top",2,0}, {"top-right",4,0},
+		{"left",0,2}, {"interior",2,2}, {"right",4,2},
+		{"bottom-left",0,4}, {"bottom",2,4}, {"bottom-right",4,4},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, matrix{a:1,d:1})
+			if err != nil { t.Fatal(err) }
+			if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at %s = %+v, want Sobel plane normal %+v", position.name, got, want)
+			}
+		})
+	}
+}
