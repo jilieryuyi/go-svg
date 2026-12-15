@@ -989,3 +989,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added an SVG-level regression combining BackgroundAlpha-driven `feComposite` output with an alpha mask and ClipPath intersection.
 - Verifies the visible result is constrained to the shared region and retains the backdrop-derived alpha. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### BackgroundAlpha source-alpha multiplication
+
+- Added a real SVG Filter regression where both SourceGraphic and BackgroundAlpha have half opacity.
+- Checks the resulting alpha is approximately one quarter (64/255), covering the multiplicative interaction between source and backdrop coverage. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
