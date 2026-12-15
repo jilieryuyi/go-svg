@@ -1628,3 +1628,14 @@ The earlier parser correction accepted `none meet` and `none slice` for nested/r
 Normative reference: SVG 2 §8.7 states that the optional meetOrSlice value is ignored when align is `none`: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
 
 **Status: implementation and regressions committed; unverified.** Go tests and independent-renderer comparisons have not run. Next inspect image `defer` compatibility separately: SVG 2 removes `defer`, while SVG 1.1 defines special referenced-content behavior for image elements; do not silently claim that legacy behavior is fully implemented.
+
+
+### L105 follow-up — legacy `defer` boundary and raster fallback (2026-12-16)
+
+Audited the legacy SVG 1.1 `defer` prefix against SVG 2. SVG 2 removes this keyword; SVG 1.1 gives it special meaning only for an `image` referencing content that itself exposes `preserveAspectRatio`. For raster sources, the referenced resource has no such SVG attribute, so the referencing image's alignment is processed normally with `defer` ignored. For non-image contexts such as `feImage`, SVG 1.1 likewise says the prefix is ignored.
+
+The current embedded-image decoder supports PNG/JPEG/GIF data URIs only; external resources and embedded SVG data are not supported. Therefore the legacy branch where an image inherits `preserveAspectRatio` from a referenced SVG is **not implemented** and is not claimed as covered. Added pixel-buffer equivalence tests proving raster `image` and `feImage` output is unchanged by the legacy prefix.
+
+Normative references: SVG 1.1 §7.8 and image processing https://www.w3.org/TR/SVG11/single-page.html; SVG 2 change record (removal of `defer`) https://www.w3.org/TR/2026/CR-SVG2-20261006/changes.html.
+
+**Status: raster compatibility tests committed; unverified.** Implementing referenced SVG resources requires a separate safe resource/render pipeline and must not be simulated by merely stripping the prefix.
