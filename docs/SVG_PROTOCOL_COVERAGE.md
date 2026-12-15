@@ -89,3 +89,6 @@ Lighting regression follow-up (2026-12-15): the specular point-light path now ha
 
 
 Lighting resource-safety follow-up (2026-12-15): both diffuse and specular lighting now preflight affine invertibility before raster writes. Added destination-atomicity regressions proving a singular transform returns an error without modifying any output byte. This improves invalid-geometry handling but remains source-level evidence; lighting conformance acceptance is still pending runtime and reference-renderer validation.
+
+
+Lighting safety update (2026-12-15): diffuse and specular renderers now preflight surface scale, kernel units, and spotlight focus/cone/target geometry before raster writes. Four new output-sentinel regressions cover invalid surface scale and spotlight focus exponent in both paths, verifying failure does not partially alter the destination. Source-level coverage only; runtime and independent-renderer validation remain outstanding.
