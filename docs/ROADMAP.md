@@ -1530,3 +1530,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added helper-level regressions proving `feColorMatrix` unpremultiplies source RGB before matrix evaluation and premultiplies the transformed RGB by the matrix-produced alpha.
 - Cover alpha reduction on a semi-transparent pixel and transparent input with non-zero RGB matrix offsets, which must remain transparent.
 - Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
+
+
+### feComponentTransfer table/discrete alpha boundaries (2026-12-15)
+
+- Added pixel-level coverage for table and discrete transfer functions applied to alpha, including the table interpolation segment and the discrete upper bucket.
+- Assert that RGB remains straight-color-equivalent and is re-premultiplied using the mapped alpha; pin byte rounding for both cases.
+- Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
