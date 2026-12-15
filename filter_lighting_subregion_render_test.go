@@ -59,3 +59,64 @@ func TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion(t *testi
 		}
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingPreservesFractionalPrimitiveRegionBounds(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feDiffuseLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" diffuseConstant="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render diffuse lighting with fractional primitive region: %v", err)
+	}
+	// The transformed floating-point region [2.25,5.75) × [1.5,5.75)
+	// is conservatively raster-bounded with floor(min) and ceil(max).
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 6 && y >= 1 && y < 6
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside fractional diffuse subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside fractional diffuse subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingPreservesFractionalPrimitiveRegionBounds(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with fractional primitive region: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 6 && y >= 1 && y < 6
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside fractional specular subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside fractional specular subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
