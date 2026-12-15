@@ -76,6 +76,7 @@ compare_fixture testdata/filter-lighting-reference/diffuse-spot-transformed.svg 
 compare_fixture testdata/filter-lighting-reference/specular-transformed.svg 112 80
 compare_fixture testdata/filter-lighting-reference/spot-named-input-partial-region.svg 120 88
 compare_fixture testdata/filter-lighting-reference/diffuse-affine-anisotropic-kernel.svg 128 96
+compare_fixture testdata/filter-lighting-reference/specular-affine-anisotropic-kernel.svg 128 96
 
 if [[ "$mismatches" -ne 0 ]]; then
   echo
