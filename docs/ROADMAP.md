@@ -2759,3 +2759,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added direct tests for outward rounding of fractional primitive-region bounds and clipping of negative/right-overflowing regions.
 - Remaining: render-level fractional edge coverage under translation/rotation/shear, and independent renderer comparison. Keep conservative allocation bounds distinct from actual pixel-coverage semantics.
+
+
+### Sobel edge coverage follow-up (2026-12-15)
+
+- Added full 2D Sobel corner/edge/interior checks using a non-zero, partly negative source origin. This specifically exercises image-coordinate addressing at every edge class.
+- Remaining: affine-transformed stencils at source boundaries, fractional primitive-region render edges, and independent SVG renderer comparisons.
