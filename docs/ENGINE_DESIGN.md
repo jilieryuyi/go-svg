@@ -156,3 +156,6 @@ Color-space regression tests cover `feTurbulence`'s inherited `color-interpolati
 
 
 Document-level `feTurbulence` tests render the same SVG under different filter and primitive `color-interpolation-filters` declarations. They verify default `linearRGB`, filter-level inheritance, primitive overrides in both directions, and the `inherit` keyword, while confirming that the final rendered pixels differ between sRGB and linearRGB.
+
+
+The `feTurbulence` color-interpolation regression suite also checks inheritance from the outer SVG root and an intermediate group, equivalence with an explicit filter-level declaration, primitive-level `inherit`, and a primitive `linearRGB` override. These are end-to-end rendered-pixel comparisons; they complement the filter/primitive lookup and color-space conversion unit tests. The fixtures are committed source coverage and remain unverified until the Go test suite is executed.
