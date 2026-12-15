@@ -37,18 +37,18 @@ func TestConvertFilterSurfaceColorSpacePreservesArithmeticRGBAboveAlpha(t *testi
 	destination := image.NewRGBA(source.Bounds())
 	// Arithmetic feComposite is component-wise: RGB is intentionally greater
 	// than alpha and must not be premultiplied/clamped before color conversion.
-	copy(source.Pix, []byte{128, 96, 80, 64})
+	copy(source.Pix, []byte{160, 144, 136, 128})
 
 	convertFilterSurfaceColorSpace(destination, source, true)
 	if destination.Pix[0] <= destination.Pix[3] {
 		t.Errorf("linear red %d was clamped to alpha %d", destination.Pix[0], destination.Pix[3])
 	}
-	if destination.Pix[3] != 64 {
-		t.Errorf("linear alpha = %d, want unchanged 64", destination.Pix[3])
+	if destination.Pix[3] != 128 {
+		t.Errorf("linear alpha = %d, want unchanged 128", destination.Pix[3])
 	}
 
 	convertFilterSurfaceColorSpace(destination, destination, false)
-	for channel, expected := range []uint8{128, 96, 80} {
+	for channel, expected := range []uint8{160, 144, 136} {
 		if got := destination.Pix[channel]; got != expected {
 			delta := int(got) - int(expected)
 			if delta < -1 || delta > 1 {
