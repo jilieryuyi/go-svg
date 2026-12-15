@@ -1453,3 +1453,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end RGBA seam test that renders a non-zero-origin 16×16 stitch tile plus its far-edge samples, using four octaves and a fixed seed.
 - Compares every pixel on the right edge with the left edge and every pixel on the bottom edge with the top edge, after channel mapping and alpha premultiplication.
 - This extends the existing scalar-noise periodicity checks to the complete rendered image. Independent renderer comparisons and color-interpolation conformance remain outstanding; Phase C remains OPEN.
+
+
+### feTurbulence filter color-space regression coverage (2026-12-15)
+
+- Added coverage for `color-interpolation-filters` resolution on `feTurbulence`, including the default `linearRGB`, primitive override, filter inheritance, `inherit`, `initial`, and deterministic `auto` behavior.
+- Added sRGB/linearRGB surface-conversion checks for known transfer-function values, alpha preservation, in-place conversion with premultiplied partial alpha, quantized round-trip tolerance, and zero-alpha clearing.
+- These tests cover the color-space helpers and property resolution. Full SVG document rendering comparisons against an independent renderer remain outstanding; Phase C remains OPEN.
