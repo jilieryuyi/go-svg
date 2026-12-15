@@ -5387,3 +5387,12 @@ Added `mask_region_user_space_bounded_filter_influence_render_test.go` covering 
 The L258 destination-sized intermediate fallback remains in place for Filter-containing Mask subtrees. Audit conclusion: deriving a smaller safe surface requires backward dependency analysis across primitive inputs, named results, explicit subregions, multi-input unions, and nested Filter references; a simple blur-radius/offset estimate is not sound for arbitrary filter graphs. No unsafe allocation optimization was introduced.
 
 Status: tests and documentation committed directly to `main`; execution and independent renderer parity are pending. L260 will define primitive-by-primitive dependency expansion and implement conservative backward region propagation only for cases whose bounds can be proven safe.
+
+
+## SVG protocol increment — L260 conservative Filter input-bound analysis
+
+Added a conservative backward-bound helper for feOffset, feGaussianBlur, and feMorphology. Offset analysis handles signed/fractional vectors and affine transforms; blur support matches the renderer's finite `ceil(3σ)` kernel; morphology support rounds radii outward. Unit tests cover positive/negative/fractional offsets, rotation, blur, morphology, invalid values, and explicit unsupported results for primitives not yet analyzed.
+
+This is analysis groundwork only: it is not connected to Mask allocation. Unsupported primitives return `ok=false`, and the destination-sized Filter fallback from L258 remains the correctness baseline until named-result graphs, multi-input dependencies, primitive subregions, and filter-region clipping are modeled.
+
+Status: source and tests committed directly to `main`; Go test execution remains pending. L261 will extend analysis to convolution/displacement and dependency graph traversal.
