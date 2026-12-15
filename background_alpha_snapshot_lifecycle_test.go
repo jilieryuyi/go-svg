@@ -11,7 +11,6 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 	backdrop := image.NewRGBA(bounds)
 	backdrop.SetRGBA(2, 3, color.RGBA{R: 255, A: 64})
 	backdrop.SetRGBA(3, 4, color.RGBA{B: 255, A: 192})
-	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
 	budget := &temporarySurfaceBudget{}
 
 	first, releaseFirst, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
