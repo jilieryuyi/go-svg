@@ -1589,3 +1589,6 @@ Scope:
 - Preserve deterministic external-IRI rejection/fallback; do not add network loading.
 
 Acceptance: render-level paired fixtures, complete pixel-buffer comparisons, focused/full Go tests and vet, plus named independent renderer comparison. Status: **Planned**; no implementation or execution is claimed by this plan entry.
+
+
+L144 implementation follow-up (2026-12-15): added `pattern_marker_context_transform_render_test.go` with paired full-pixel-buffer comparisons for context-fill and context-stroke. Each fixture compares an href-derived Pattern whose `patternTransform` is explicitly overridden against an equivalent standalone Pattern definition. This is a focused userSpaceOnUse transform/inheritance regression only; objectBoundingBox host-frame coverage, multiple distinct host bounds, runtime Go execution, and independent renderer comparison remain outstanding. Status: **Regression-authored — unverified**.
