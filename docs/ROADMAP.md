@@ -3382,3 +3382,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L124 (2026-12-15): added nested-use recursive context-fill inheritance regression, complementing L123's context-stroke case. Status: **Regression-authored — unverified**; focused/full execution and independent renderer comparison pending.
 
 - L125 (2026-12-15): added nested context-fill userSpaceOnUse Gradient and Pattern coordinate regressions, checking that nested-use forwarding preserves the outer context frame. Status: **Regression-authored — unverified**.
+
+- L126 (2026-12-15): added nested context-stroke userSpaceOnUse Gradient and Pattern coordinate regressions, complementing L125's context-fill cases. Status: **Regression-authored — unverified**.
