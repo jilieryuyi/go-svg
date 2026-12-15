@@ -149,3 +149,58 @@ func TestPatternContextCacheCloseClearsEveryFastPathOwner(t *testing.T) {
 		t.Fatal("repeated cache close changed the fully released state")
 	}
 }
+
+
+func TestOlderPatternContextCacheCloseDoesNotClearNewerFastPathOwner(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "cache-owner-switch",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+
+	firstTile := pattern.contextualTile(bounds, identity())
+	if firstTile == nil {
+		t.Fatal("first render tile build failed")
+	}
+	firstCache := budget.patternContexts
+	if firstCache == nil || pattern.lastContextCache != firstCache {
+		t.Fatal("Pattern did not register the first cache as its fast-path owner")
+	}
+
+	// Simulate the same long-lived Pattern being sampled by a subsequent
+	// render operation before the previous cache's deferred close runs.
+	budget.patternContexts = nil
+	secondTile := pattern.contextualTile(bounds, identity())
+	if secondTile == nil || secondTile == firstTile {
+		t.Fatal("second render did not build an independent tile")
+	}
+	secondCache := budget.patternContexts
+	if secondCache == nil || secondCache == firstCache || pattern.lastContextCache != secondCache {
+		t.Fatal("Pattern fast path did not transfer to the newer render cache")
+	}
+	if budget.usedPixels != 32 {
+		t.Fatalf("two live render caches reserved %d pixels, want 32", budget.usedPixels)
+	}
+
+	firstCache.close()
+	if pattern.lastContextTile != secondTile || !pattern.lastContextValid ||
+		pattern.lastContextCache != secondCache {
+		t.Fatal("closing the older cache cleared or replaced the newer fast-path owner")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("closing older cache left %d reserved pixels, want 16", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || budget.usedPixels != 0 {
+		t.Fatal("closing the current cache did not clear its fast path and release all pixels")
+	}
+}
