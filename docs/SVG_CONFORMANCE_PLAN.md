@@ -2330,3 +2330,10 @@ Added `filter_color_interpolation_no_effect_exceptions_test.go`: public Render r
 Status: authored, not executed; independent renderer comparison pending.
 
 Next L189: audit conversion boundaries, in-place conversions, and temporary-surface lifecycle for every implemented primitive. L190: reconcile the matrix with Filter Effects §10 and record measured status only from executed tests and reference-renderer evidence.
+
+
+### L189 — color-space conversion boundary and scratch-lifecycle audit (2026-12-16)
+
+Reviewed conversion and ownership paths for single-input, multi-input, displacement, merge, drop-shadow, lighting, and normative no-effect primitives. No additional source defect was identified in this pass. The review is static only; allocation-failure paths and color-space pixel tests remain unexecuted.
+
+Next L190: reconcile the primitive matrix against Filter Effects §10 and distinguish authored, executed, and independently compared coverage.
