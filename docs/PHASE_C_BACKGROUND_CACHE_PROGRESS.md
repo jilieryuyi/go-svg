@@ -196,3 +196,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression checks that each frame receives a distinct tile, the unavailable frame does not inherit an available sibling's snapshot, and each scope exit immediately clears its tile, fast-path references, and temporary-pixel reservation.
 - Final render-cache shutdown must leave no Pattern state or reserved pixels. Committed directly to `main` as `d787d5a3faeafa30f87a18e66412d5752ed1dda8`.
 - Runtime Go tests, `go vet`, race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Nested Background snapshot allocation failure and retry
+
+- Added `background_nested_snapshot_allocation_failure_retry_test.go` with `TestNestedBackgroundSnapshotAllocationFailureCanRetry`.
+- The regression builds an owner Background surface and an outer snapshot, exhausts the remaining temporary-pixel budget, and verifies a nested snapshot allocation failure leaves the outer frame and its pixels unchanged.
+- After releasing the artificial budget pressure, the same nested snapshot operation must succeed and copy the current outer snapshot contents. Both nested restore paths must reinstate their parent frames and release every temporary-pixel reservation.
+- Committed directly to `main` as `c0958bb4cd4bf49680a403a20650cefa140aea66`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
