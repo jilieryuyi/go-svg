@@ -1364,3 +1364,12 @@ Added `nested_use_context_fill_inheritance_render_test.go`:
 - Two descendant rectangles use `context-fill`; both sampled interiors must resolve to opaque red.
 
 Status: **Regression-authored — unverified**. Complements L123's stroke-side recursion case; does not prove general recursive paint-server references or transform inheritance.
+
+
+## L125 — nested context-fill paint-server coordinate continuity (2026-12-15)
+
+Added `nested_use_context_fill_paint_server_coordinates_render_test.go`:
+- Nested `<use>` forwards an outer `userSpaceOnUse` Gradient through `context-fill`; a transformed leaf must retain the outer `<use>` coordinate frame.
+- The equivalent Pattern case samples a phase that must remain transparent; rebasing through the leaf translation would incorrectly paint red.
+
+Status: **Regression-authored — unverified**. These cases extend L124's solid-paint recursion check to both SVG paint-server families. They do not establish the full context-fill/stroke × Gradient/Pattern × units matrix.
