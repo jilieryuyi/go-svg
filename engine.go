@@ -305,6 +305,72 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	}
 }
 
+// pushBackgroundSnapshot creates an isolated, budgeted working copy of the
+// nearest enabled backdrop. It is used while rendering the children of an
+// isolated accumulate container: child filters observe prior siblings, but
+// the container's own post-render effects are not written into that snapshot.
+func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) (func(), error) {
+	if b == nil {
+		return func() {}, nil
+	}
+	owner := nearestBackgroundNewFrame(b)
+	if owner == nil || !owner.available {
+		return func() {}, nil
+	}
+	if err := b.ensureBackgroundSurface(bounds); err != nil {
+		return nil, err
+	}
+	owner = nearestBackgroundNewFrame(b)
+	if owner == nil || owner.surface == nil {
+		return nil, errors.New("SVG background snapshot source is unavailable")
+	}
+	surface, release, err := b.allocate(bounds)
+	if err != nil {
+		return nil, err
+	}
+	copyBounds := bounds.Intersect(owner.surface.Bounds()).Intersect(surface.Bounds())
+	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
+		for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
+			si, di := owner.surface.PixOffset(x, y), surface.PixOffset(x, y)
+			copy(surface.Pix[di:di+4], owner.surface.Pix[si:si+4])
+		}
+	}
+	previous := b.background
+	snapshot := &backgroundContext{
+		parent: previous,
+		generation: owner.generation,
+		mode: enableBackgroundNew,
+		region: owner.region,
+		hasRegion: owner.hasRegion,
+		value: b.currentEnableBackground(),
+		surface: surface,
+		release: release,
+		available: owner.available,
+		regionTransform: owner.regionTransform,
+		regionInverse: owner.regionInverse,
+		regionDeviceBounds: owner.regionDeviceBounds,
+		regionMapped: owner.regionMapped,
+		regionEmpty: owner.regionEmpty,
+	}
+	b.background = snapshot
+	restored := false
+	return func() {
+		if b.background != snapshot || restored {
+			return
+		}
+		restored = true
+		if cache := b.patternContexts; cache != nil {
+			cache.invalidateBackgroundFrame(snapshot)
+		}
+		if snapshot.release != nil {
+			snapshot.release()
+			snapshot.release = nil
+			snapshot.surface = nil
+		}
+		b.background = previous
+	}, nil
+}
+
 // ensureBackgroundSurface lazily creates the destination-sized canvas
 // owned by the nearest new scope. Filter-input availability is independent of
 // canvas ownership: an unavailable new scope still owns its child-paint buffer.
