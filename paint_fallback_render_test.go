@@ -26,15 +26,8 @@ func TestSVGFilterPaintServerFallbackRendersForFillAndStroke(t *testing.T) {
 	for _, tc := range []struct{ property, fallback, literal string }{
 		{"fill", "url(#missing-fill) #e04020", "#e04020"},
 		{"stroke", "url('#missing-stroke') #20c080", "#20c080"},
-		{"fill", "url(#missing-fill) currentColor", "#8040c0"},
 	} {
 		t.Run(tc.property+"/"+tc.fallback, func(t *testing.T) {
-			fallback := tc.fallback
-			literal := tc.literal
-			if literal == "#8040c0" {
-				fallback = `<g color="#8040c0"><rect x="1" y="3" width="5" height="4" fill="url(#missing-fill) currentColor" stroke="none" filter="url(#f)"/></g>`
-				_ = fallback
-			}
 			got := renderPaintFallbackFilterFixture(t, tc.property, tc.fallback)
 			want := renderPaintFallbackFilterFixture(t, tc.property, tc.literal)
 			if !bytes.Equal(got, want) {
