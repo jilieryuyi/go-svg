@@ -67,7 +67,7 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 
 - L1 parser/content-model validation has an initial implementation: both lighting primitive names are recognized during filter preflight; exactly-one light-source structure, descriptive child handling, numeric defaults/ranges, lighting color, and kernel-unit validation are checked before filter-region execution.
 - Added focused parser tests for all three light-source types and malformed structures/values. These tests have been committed but have not yet been executed in a local Go environment; L1 is therefore implemented but not accepted.
-- L2 now has reusable alpha-height sampling, central-difference surface-normal generation, distant/point light direction vectors, and spot-light angular attenuation helpers. Focused unit tests cover flat/ramp height maps, invalid samples, normalized directions, and spot cone behavior.
+- L2 now has reusable alpha-height sampling, central-difference surface-normal generation, distant/point light direction vectors, and spot-light angular attenuation helpers. The raster paths now sample along transformed kernel vectors and convert the height gradient with the affine inverse transpose, rather than approximating non-uniform scale using independent axis magnitudes. Focused unit tests cover flat/ramp height maps, invalid samples, normalized directions, and spot cone behavior.
 - The geometry helpers are now connected to the filter raster pipeline for `feDiffuseLighting`. The first diffuse renderer uses the alpha height map and supports distant, point, and spot light direction/cone evaluation. Focused source-level tests cover a flat surface, a back-facing opaque-black sample, point and spot lighting, sRGB versus linearRGB evaluation, and end-to-end filter dispatch.
 - This implementation has not yet been executed locally or compared with an independent renderer. L2/L3 are implementation-in-progress, not accepted; L4 specular execution and L5 safety/conformance remain pending.
 
@@ -92,3 +92,12 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 - Output is stored premultiplied; alpha is the maximum straight-color component. A zero specular constant produces transparent output.
 - Connected `feSpecularLighting` to the filter primitive execution path and added focused direct-renderer and full-`Render` tests.
 - These tests are committed but not run. Numerical behavior and color/alpha semantics still require independent SVG renderer comparison; L4 remains open.
+
+
+### Affine lighting-normal correction (2026-12-15)
+
+- Replaced the axis-magnitude kernel approximation in both lighting raster paths with a full affine-aware surface-normal calculation.
+- Bilinearly samples the alpha height field along the two transformed user-space kernel vectors; samples outside the input bounds contribute transparent black.
+- Converts the user-space height gradient to device-space using the inverse transpose of the affine linear transform. This correctly accounts for rotation, shear, non-uniform scale, and reflection; singular transforms fail deterministically.
+- Added regression coverage for a sheared transform whose expected device-space normal has no Y component, plus singular-transform rejection.
+- This is source-level implementation only; Go execution and independent renderer comparison remain pending.
