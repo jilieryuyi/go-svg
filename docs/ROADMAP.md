@@ -958,3 +958,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened the five-mode BackgroundImage/BackgroundAlpha matrix to compare default, explicit linearRGB, and explicit sRGB renders.
 - Each mode must match linearRGB and differ from sRGB, ensuring the fixture actually detects accidental fallback to encoded-channel blending.
 - Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### backdrop feBlend primitive color-space override
+
+- Added coverage for primitive-level `color-interpolation-filters` precedence over the containing filter declaration in both directions (sRGB over linearRGB and linearRGB over sRGB).
+- The fixture also asserts that the two interpolation spaces produce different rendered pixels, so precedence assertions cannot pass on indistinguishable output.
+- Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
