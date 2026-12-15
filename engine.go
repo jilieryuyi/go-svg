@@ -933,7 +933,9 @@ func parseColor(s string) color.Color {
    if name=="hwb" { return nil }
    var ok bool;alpha,ok=parseCSSAlpha(fields[3]);if !ok{return nil};fields=fields[:3]
   }
-  if len(fields)!=3{return nil}
+  if name=="color" {
+   if len(fields)!=4 { return nil }
+  } else if len(fields)!=3 { return nil }
   if name=="rgb"||name=="rgba" {
    vals:=[3]uint8{};for j,v:=range fields {n,ok:=parseRGBChannel(v);if !ok{return nil};vals[j]=n};return color.NRGBA{R:vals[0],G:vals[1],B:vals[2],A:uint8(clampUnit(alpha)*255+0.5)}
   }
