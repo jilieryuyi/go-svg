@@ -2030,3 +2030,24 @@ Added `filter_gaussian_blur_fractional_region_render_test.go`. The public-render
 Added `filter_gaussian_blur_deviation_limit_test.go` to exercise the public `Render` boundary: deviation 64 is the current accepted implementation limit, while 64.0001, 65, and a very large finite value must fail with the explicit blur-deviation limit error. This is an implementation resource-safety cap, not an SVG normative maximum. The implementation currently checks each axis independently against 64 before allocating blur surfaces. Runtime execution remains pending.
 
 L148–L151 coverage is now authored. Next L152 consolidates the Gaussian Blur conformance matrix, separating normative behavior, implementation hardening, resource caps, and remaining unverified behavior. After the matrix, proceed to the next SVG filter primitive with the largest uncovered normative surface.
+
+
+### L152 — Gaussian Blur conformance matrix and next-phase selection (2026-12-16)
+
+The Gaussian Blur workstream now has authored coverage across the following dimensions. “Authored” means a fixture exists; it does not imply the test has been executed or compared with a reference renderer.
+
+| Dimension | Current coverage | Status / qualification |
+|---|---|---|
+| `stdDeviation` syntax and defaults | empty, one/two values, comma/space separators, exponent, malformed and negative values | Authored |
+| Kernel properties | finite nonnegative weights, symmetry, normalization, zero-sigma identity | Authored |
+| Sampling | one-axis and anisotropic two-axis impulse responses, non-zero origins, support edges | Authored; two-axis assertion formatting repaired |
+| Alpha | premultiplied channels, semi-transparent impulse, transparent-color fringe prevention | Authored; malformed zero-alpha/nonzero-RGB storage is hardening only |
+| Color interpolation | sRGB versus linearRGB blur output | Authored |
+| Primitive subregion | one-pixel region, fractional/negative bounds, viewport clipping | Authored through public `Render` |
+| Resource guard | per-axis deviation 64 accepted, values above 64 rejected | Authored; 64 is an implementation cap, not a normative SVG limit |
+| Filter-region interaction | dedicated Gaussian-specific combination matrix | Gap remains |
+| Independent implementation comparison | browser/reference-renderer pixel comparison | Not performed |
+| Execution | Go test suite | Not run in this work session |
+
+This matrix is a coverage inventory, not a claim of 100% SVG conformance. The next Gaussian-specific closure should cover the filter-level region intersecting an explicit primitive subregion, including disjoint and partially overlapping cases. Then begin L153 on `feConvolveMatrix` edge-mode, kernel-unit-length, and preserveAlpha interactions, selected because the primitive has a broad standards surface and existing focused tests can be extended rather than duplicating already mature Gaussian coverage.
+
