@@ -206,3 +206,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added a focused regression matrix combining fractional anisotropic `kernelUnitLength` with rotation, non-uniform scale, shear, and reflection.
 - The planar alpha-ramp fixture checks the analytically expected normal after transformed kernel sampling and inverse-transpose conversion, extending the existing isolated shear and scale cases.
 - This closes a source-level test-matrix gap only. Run the focused test and compare equivalent SVG fixtures with an independent renderer before accepting the behavior; L5 remains open.
+
+
+### L8 surface-normal orientation correction (2026-12-15)
+
+- Fixed a double sign inversion in Sobel and singleton-dimension normal construction. For an alpha height field that rises toward +X/+Y, the normal now points toward -X/-Y with positive Z, matching the SVG lighting surface normal convention.
+- Updated the edge/corner and singleton analytical expectations and retained the affine inverse-transpose regression coverage.
+- The correction is source-reviewed but not runtime-verified. Execute focused lighting tests, the complete Go suite, vet/race checks, and independent-renderer fixtures before closing L5.
