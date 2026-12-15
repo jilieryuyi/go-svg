@@ -28,7 +28,6 @@ func TestSVGConvolvePrimitiveRegionIntersectsFilterRegion(t *testing.T) {
 			for y := 0; y < 7; y++ {
 				for x := 0; x < 7; x++ {
 					got := img.RGBAAt(x, y)
-					inside := x >= 0 && x < 7 && y >= 0 && y < 7
 					// The primitive's expected intersection is checked at a known
 					// interior sample; all other pixels outside that intersection
 					// must remain transparent.
@@ -39,7 +38,6 @@ func TestSVGConvolvePrimitiveRegionIntersectsFilterRegion(t *testing.T) {
 					} else if got.A != 0 {
 						t.Errorf("pixel outside primitive/filter intersection (%d,%d) = %#v, want transparent", x, y, got)
 					}
-					_ = inside
 				}
 			}
 			got := img.RGBAAt(tc.insideX, tc.insideY)
