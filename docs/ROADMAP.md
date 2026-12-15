@@ -1560,3 +1560,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Covered SVG defaults, the valid zero exponent boundary (including zero input), and rejection of negative exponents, non-finite parameters, and values beyond the configured numeric bound.
 - Added a rendered-pixel helper regression applying distinct gamma functions independently to R, G, and B while preserving alpha.
 - No runtime Go test execution or independent SVG renderer comparison has been performed in this environment; Phase C remains OPEN.
+
+### feComponentTransfer table, discrete, and linear coverage (2026-12-15)
+
+- Added table-function interpolation checks at endpoints and intermediate positions, plus the single-entry constant-table case.
+- Added discrete-function interval-boundary checks, including the final input endpoint, to guard floor-based bucket selection.
+- Added linear slope/intercept calculations and default-parameter identity coverage.
+- These are focused unit regressions only; Go test execution and independent renderer comparison remain pending. Phase C remains OPEN.
