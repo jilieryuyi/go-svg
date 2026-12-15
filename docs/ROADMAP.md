@@ -2083,3 +2083,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Updated the nested Pattern/Filter failure-retry cache assertion to include the new `backgroundScope` key field, preserving its explicit check that the ancestor cache entry survives a nested failure.
 - Clarified the cache-key contract in `pattern.go`: nearest-scope identity remains relevant even when the nearest Background input is unavailable and transparent.
 - The new and adjusted tests are committed but have not been run locally; Phase C remains OPEN pending runtime tests, vet/race, and renderer comparison.
+
+
+### Phase C — Pattern-content Filter isolation in unavailable nested Background scopes (2026-12-15)
+
+- Added `background_unavailable_nested_pattern_filter_isolation_test.go`, an end-to-end SVG regression where an outer available `new` scope paints a red backdrop, an inner unavailable `new` scope paints a Pattern, and the Pattern's own Filter reads both `BackgroundImage` and `BackgroundAlpha`.
+- The expected output preserves the outer red pixels: Pattern-content Filter evaluation must see the unavailable nearest scope as transparent and must not fall through to the ancestor backdrop.
+- This complements the direct cache-identity tests with traversal, Pattern rasterization, and Filter-input integration coverage. The test is committed but not runtime-verified; Phase C remains OPEN.
