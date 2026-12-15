@@ -2771,3 +2771,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added non-zero-origin, full-boundary Sobel checks under an affine shear. All corners, edges, and an interior point are compared against the analytic device-space plane normal.
 - Remaining: rotation/reflection and anisotropic kernel-unit boundary matrices; end-to-end fractional primitive-region rendering; independent renderer comparison.
+
+
+### Anisotropic Sobel boundary matrix (2026-12-15)
+
+- Added non-zero-origin Sobel edge/corner coverage for fractional isotropic and anisotropic kernelUnitLength values.
+- Next high-risk gap: rotation/reflection can orient stencil axes differently from device-space image edges, while edge coefficient selection currently classifies device-space bounds. Audit and add a regression before changing the implementation; then cover complete fractional primitive-region rendering.
