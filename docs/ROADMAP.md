@@ -3835,3 +3835,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added Render regressions for `feMergeNode`, `feFuncR`, and rejection of an unrelated unsupported nested filter primitive.
 - Status: committed, Go tests/vet and independent renderer comparison unverified.
 - Next: audit permitted nested content for remaining filter primitives, then `feComponentTransfer` numeric overflow/clamping and transparent-pixel cases.
+
+
+### SVG protocol coverage — L91: simple filter primitive animation children (2026-12-16)
+
+- Accept `animate` and `set` as inert children on ordinary/simple filter primitives, as specified by Filter Effects Level 1.
+- Keep structured primitive content models constrained: direct animation children remain rejected on `feMerge` and `feComponentTransfer`; lighting retains its light-source structure.
+- Added Render regressions for `feFlood` and negative cases for `feMerge` / `feComponentTransfer`.
+- Status: committed; Go tests/vet and independent renderer comparison unverified.
+- Next: finish structured primitive child-model audit, then test `feComponentTransfer` numeric edge cases.
