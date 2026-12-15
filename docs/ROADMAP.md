@@ -1049,3 +1049,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_contained_child_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationKeepsContainedChildRegion`.
 - The child explicit region `[1,2) × [0,1)` is fully contained by its parent's `[0,3) × [0,1)` region. The outer consumer verifies that only the child pixel receives the nested contribution, parent-only pixels retain the seeded backdrop, and pixels outside the parent region remain unavailable.
 - This complements the partial-overlap case by checking the opposite containment relation. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Disjoint nested BackgroundAlpha parent/child regions (2026-12-15)
+
+- Added `background_nested_alpha_disjoint_parent_child_regions_test.go` with `TestNestedBackgroundAlphaPublicationDoesNotCrossDisjointRegions`.
+- The parent region `[0,1) × [0,1)` and child region `[2,3) × [0,1)` are disjoint. The nested scope must not import ancestor backdrop pixels, and its filtered contribution must not become visible through the parent snapshot. A later outer sibling verifies that only the original parent-region backdrop remains available.
+- Together with the partial-overlap and child-contained cases, this covers the three basic axis-aligned parent/child region relations. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
