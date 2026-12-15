@@ -1316,3 +1316,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_filter_inputs_unavailable_scope_test.go` with an end-to-end filter that consumes only `BackgroundImage` and `BackgroundAlpha` when no `enable-background:new` scope is active.
 - The rendered target must remain fully transparent, pinning the SVG 1.1 transparent-black fallback and ensuring backdrop-only input planning does not allocate or expose SourceGraphic.
 - Added a direct source-planning assertion for the same backdrop-only graph. Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+ 
+### C4 unavailable nested new scope through accumulate (2026-12-15)
+
+- Added `background_unavailable_nested_accumulate_filter_isolation_test.go` with an end-to-end fixture: an available outer `new` backdrop, an unavailable inner `new` region, and an intervening `accumulate` group whose Filter reads both BackgroundImage and BackgroundAlpha.
+- The outer red backdrop must remain unchanged. This verifies that accumulate traversal does not bypass the nearest unavailable new scope and expose an ancestor snapshot.
+- Added a scope-selection unit assertion for the same topology. Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
