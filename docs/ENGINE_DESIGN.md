@@ -144,3 +144,6 @@ The octave accumulator follows the SVG reference without dividing by the sum of 
 
 
 The turbulence tests pin deterministic reference vectors for seed 17: selected shuffled-lattice entries, representative normalized gradients from each RGBA channel, and `noise2` output at a fractional coordinate. These regression vectors guard the random-stream consumption and channel sampling sequence; independent renderer pixel comparisons remain a separate conformance task.
+
+
+The turbulence regression suite also pins complete rendered RGBA pixels for both `turbulence` and `fractalNoise` with a fixed seed, anisotropic base frequencies, and multiple octaves. The expected values include the renderer's premultiplied-alpha storage representation; they are regression fixtures rather than independent cross-renderer conformance evidence.
