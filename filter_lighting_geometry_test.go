@@ -754,3 +754,49 @@ func TestSVGFilterDistantLightDirectionHandlesExtremeAnisotropicAndShearedTransf
 		})
 	}
 }
+
+
+func TestSVGFilterPointLightDirectionPreservesAdjacentLargeCoordinates(t *testing.T) {
+	surfaceX := 1e308
+	lightX := math.Nextafter(surfaceX, math.Inf(1))
+	direction, distance, ok := svgFilterPointLightDirection(
+		svgFilterVector3{x: lightX, y: -2e307, z: 3e307},
+		svgFilterVector3{x: surfaceX, y: -2e307, z: 3e307},
+	)
+	if !ok {
+		t.Fatal("adjacent representable finite coordinates must retain their non-zero direction")
+	}
+	if direction.x < 1-1e-12 || math.Abs(direction.y) > 1e-12 || math.Abs(direction.z) > 1e-12 {
+		t.Fatalf("direction = %+v, want +X", direction)
+	}
+	wantDistance := lightX - surfaceX
+	if math.Abs(distance/wantDistance-1) > 1e-12 {
+		t.Fatalf("distance = %g, want %g", distance, wantDistance)
+	}
+}
+
+func TestSVGFilterSpotLightFactorIsInvariantAcrossCoordinateScales(t *testing.T) {
+	baseLight := svgFilterVector3{}
+	baseTarget := svgFilterVector3{x: 0, y: 0, z: 10}
+	baseSurface := svgFilterVector3{x: 3, y: 0, z: 4}
+	want, err := svgFilterSpotLightFactor(baseLight, baseTarget, baseSurface, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			multiply := func(v svgFilterVector3) svgFilterVector3 {
+				return svgFilterVector3{x: v.x * scale, y: v.y * scale, z: v.z * scale}
+			}
+			got, err := svgFilterSpotLightFactor(
+				multiply(baseLight), multiply(baseTarget), multiply(baseSurface), 3, nil,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got-want) > 1e-12 {
+				t.Fatalf("spot factor at scale %g = %.17g, want %.17g", scale, got, want)
+			}
+		})
+	}
+}
