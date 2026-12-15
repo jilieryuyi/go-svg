@@ -1693,3 +1693,6 @@ L144 test refinement (2026-12-15): the Marker fixture now uses a rectangular con
 
 
 L144 mixed-unit regression increment (2026-12-15): added two-host Marker context-fill/context-stroke coverage for both mixed patternUnits/patternContentUnits directions. Each marker region must contain both red Pattern paint and transparent tile-gap pixels. This closes a missing mixed-mode instance-presence/gap test slice but does not yet establish exact absolute tile phase; test execution and independent renderer validation remain outstanding.
+
+
+L144 host declaration-order regression (2026-12-15): added eight raster-equivalence subtests spanning all four Pattern tile/content coordinate combinations and both context paint channels. Each compares two non-overlapping host paths rendered in forward and reversed DOM order to detect accidental shared contextual state. This checks order independence only; absolute mixed-unit band/gap phase and clipping controls remain outstanding. Not executed; L144 remains OPEN.
