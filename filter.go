@@ -1877,8 +1877,8 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	if cfg.stitch {
 		stitch.width = int(frequencyX*float64(tile.Dx()) + 0.5)
 		stitch.height = int(frequencyY*float64(tile.Dy()) + 0.5)
-		stitch.wrapX = turbulencePerlinN + stitch.width
-		stitch.wrapY = turbulencePerlinN + stitch.height
+		stitch.wrapX = int(float64(tile.Min.X)*frequencyX + turbulencePerlinN + float64(stitch.width))
+		stitch.wrapY = int(float64(tile.Min.Y)*frequencyY + turbulencePerlinN + float64(stitch.height))
 	}
 	for octave := 0; octave < cfg.octaves; octave++ {
 		var octaveStitch *turbulenceStitchInfo
@@ -1912,10 +1912,6 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 				for octave := 0; octave < cfg.octaves; octave++ {
 					o := octaveConfigs[octave]
 					sampleX, sampleY := float64(x), float64(y)
-					if cfg.stitch {
-						sampleX = float64(x - tile.Min.X)
-						sampleY = float64(y - tile.Min.Y)
-					}
 					var octaveStitch *turbulenceStitchInfo
 					if cfg.stitch {
 						octaveStitch = &o.stitch
