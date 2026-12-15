@@ -1493,3 +1493,10 @@ Added `filter_feimage_nested_svg_omitted_dimensions_render_test.go`. The referen
 Extended `filter_image_cycle_test.go` with a mixed reference graph: a feImage fragment reaches another node through `<use>`, and that node's feImage points back to the active fragment. The expected result is deterministic cycle rejection during filter-reference validation, rather than unbounded recursive rendering.
 
 **Status: test committed, unverified.** Existing cycle validation tracks active feImage IDs and use IDs together; this fixture records that cross-mechanism contract. The Go test has not been executed.
+
+
+### L105 implementation checkpoint — repeated acyclic feImage fragment references (2026-12-16)
+
+Added `filter_feimage_repeated_fragment_render_test.go`. Two sibling `feImage` primitives reference the same same-document fragment and are merged at distinct x positions. The public `Render` pixel oracle checks both outputs, guarding against an active-reference entry leaking from the first completed fragment render into the second.
+
+**Status: test committed, unverified.** This checks normal-path reference-stack cleanup and repeated acyclic reuse; it does not replace the separate mixed-chain depth-boundary and error-unwind tests. Go tests, vet, and independent renderer comparison remain outstanding.
