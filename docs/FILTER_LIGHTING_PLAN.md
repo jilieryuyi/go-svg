@@ -515,3 +515,11 @@ Next implementation/verification slice:
 - Current implementation stores named surfaces in a per-invocation map and uses exact string keys; regression coverage is now recorded.
 - Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
 - Next: nested filter execution through feImage, backdrop frame isolation, and extended result-chain ordering.
+
+### Nested feImage result isolation — protocol inventory L74 (2026-12-15)
+
+- Added nested-rendering coverage for DiffuseLighting and SpecularLighting.
+- A filter applied to an feImage fragment must have an independent named-result namespace.
+- Nested execution must not replace or corrupt the outer filter's already-produced named surfaces.
+- Status: **Implemented — unverified**; no Go execution or external renderer comparison is claimed.
+- Next: BackgroundImage/BackgroundAlpha scope under nested rendering, deeper feImage nesting, and FillPaint/StrokePaint alpha.
