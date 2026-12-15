@@ -1709,3 +1709,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_unavailable_fallback_late_failure_retry_test.go`: a Filter first consumes BackgroundImage and BackgroundAlpha with no active new scope, then fails on a later unresolved named input.
 - The regression checks transactional destination behavior, release of the shared transparent fallback and primitive/source surfaces, restoration of the caller's pixel-budget baseline and Filter recursion stack, and successful retry after repairing only the invalid input.
 - This extends fallback cache coverage from successful repeated reads to late-error cleanup. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### feMerge unavailable backdrop fallback late-failure recovery (2026-12-15)
+
+- Added `background_feMerge_unavailable_fallback_late_failure_retry_test.go`: an initial `feMerge` consumes both unavailable backdrop inputs and publishes a named result before a later primitive fails on an unresolved input.
+- Checks that the merge surface and shared transparent fallback are released on failure, destination pixels remain transactional, the caller's pixel-budget baseline and Filter stack are restored, and the graph can be retried with the same budget after fixing only the later input.
+- This closes a path-specific error-cleanup coverage gap for `feMerge`; it does not close Filter Background Inputs Phase C. Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding.
