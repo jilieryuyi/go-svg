@@ -3304,3 +3304,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 
 - L85 follow-up: external/relative paint IRIs are preserved as unresolved references so SVG2 fallback colors remain available when the renderer cannot load the external resource; parser cases cover relative and absolute IRIs.
+
+
+### SVG protocol coverage — L86: Paint fallback with href inheritance and reference cycles (2026-12-15)
+
+- Added full-render comparisons for multi-level inherited Gradient and Pattern servers with fallback colors; resolved servers must win.
+- Added cyclic Gradient and Pattern reference cases; unresolved servers must select their explicit fallback.
+- Pixel buffers are compared against equivalent baseline documents.
+- Status: **Implemented — unverified**; Go test execution and independent renderer comparison have not been run.
+- Next: cover Lighting FillPaint/StrokePaint fallback with inherited and cyclic servers; then nested Use/context-paint and external IRI integration.
