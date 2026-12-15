@@ -197,5 +197,5 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 ### L7 fractional and anisotropic kernel-unit sampling (2026-12-15)
 
 - Added regression coverage for `kernelUnitLength` as a single fractional value and as a two-axis anisotropic pair; parser results must preserve the specified axis values.
-- Added planar-alpha-height tests comparing surface normals across fractional and non-integer kernel spacings, including non-uniform affine scale. Bilinear sampling should preserve the analytic planar gradient and the inverse-transpose transform should yield the same device-space normal.
+- Added planar-alpha-height tests comparing surface normals across fractional and non-integer kernel spacings, including non-uniform affine scale. Bilinear sampling should preserve the analytic planar gradient; under affine scale, the expected user-space gradient must scale with the transform and the inverse-transpose mapping must produce the corresponding normal.
 - This is source-level coverage only until the Go test suite and an independent SVG renderer comparison can be run. Continue auditing the normative Sobel edge kernels and sampling semantics.
