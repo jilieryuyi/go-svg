@@ -809,3 +809,17 @@ Next:
 - Compare equivalent fixtures against an independent browser renderer before changing any rounding behavior.
 - Continue lighting input/output region overlap tests.
 
+## L85 — lighting input disjoint from primitive output (2026-12-15)
+
+Added `filter_lighting_disjoint_input_region_render_test.go`:
+- Exercises both `feDiffuseLighting` and `feSpecularLighting`.
+- The named `feFlood` height-map result is confined to a left-hand subregion, while the lighting primitive output region is a separate, non-overlapping right-hand subregion.
+- Verifies that the lighting result is clipped to its own primitive output region and that samples outside the named input bounds behave as transparent height-field samples (flat surface), producing the expected opaque light under a top-facing distant light.
+
+Status: **Implemented — unverified**. The Go tests have not been executed and the fixture has not been compared against an independent browser renderer. This test records current expected behavior, not an independently confirmed conformance result.
+
+Next:
+- Add partial-overlap and input-larger-than-output lighting cases for both lighting primitives.
+- Exercise negative/fractional and transformed input bounds.
+- Compare lighting height-field edge samples with browser reference output.
+
