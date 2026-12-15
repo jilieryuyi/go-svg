@@ -1941,3 +1941,16 @@ The renderer now exposes an internal `renderTreeWithBudget` entry point for rend
 `image` now accepts base64 `data:image/svg+xml` resources. The SVG is parsed as a separate document and rendered through the shared-budget renderer. Child document IDs/gradients/patterns/viewport/background remain isolated; temporary pixels and aggregate embedded-source bytes are budgeted. The child root `preserveAspectRatio` is treated as `none`; its intrinsic aspect ratio controls a bounded raster (maximum side 1024), with the target image rectangle used when the child has no intrinsic ratio.
 
 Nested `image` and `feImage` elements are rejected to enforce the current secure-static boundary. External URLs and filesystem references remain unsupported. DTD/directives are rejected by the XML parser. Tests cover successful rendering, intrinsic sizing precedence, ignored root `preserveAspectRatio`, target-viewport fallback sizing, the `drawSVGImage` path, pixel output, release, malformed XML, nested `image`/`feImage` rejection, and byte-budget overflow. They are present but have not been run. This is partial embedded SVG support, not full SVG secure-mode conformance.
+
+
+## SVG protocol increment — embedded SVG resource cleanup (L105, 2026-12-16)
+
+Added `embedded_svg_resource_cleanup_test.go` to check embedded SVG resource accounting at both failure and success boundaries:
+
+- malformed child XML releases the reserved source bytes and unwinds the active-reference stack;
+- nested `image` and `feImage` rejection leaves no source-byte, pixel, or reference-stack reservation behind;
+- raster pixel-budget exhaustion restores the caller's prior pixel count and releases source-byte/depth state;
+- successful decoding releases source bytes and the reference stack after rasterization, while retaining the raster pixel reservation until the caller invokes the release callback;
+- repeated release does not underflow the temporary-pixel accounting.
+
+Status: tests committed directly to `main`, but not executed. These are lifecycle regression assertions, not independent-renderer evidence or a claim of full embedded-resource conformance. External URL/filesystem resolution and nested image/feImage inside embedded SVG remain intentionally rejected.
