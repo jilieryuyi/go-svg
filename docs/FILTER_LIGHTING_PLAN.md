@@ -8,10 +8,10 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 
 ## Current repository state
 
-- The filter preflight allowlist currently does not accept either lighting primitive.
-- There is no lighting execution branch in the filter primitive dispatcher.
-- The renderer therefore rejects lighting primitives instead of silently producing an incorrect image.
-- No light-source implementation or lighting-specific regression suite is currently present.
+- Filter preflight accepts both lighting primitives and validates their content model and bounded numeric attributes.
+- Shared alpha-height, surface-normal, and distant/point/spot light geometry helpers are implemented.
+- `feDiffuseLighting` now has an initial raster execution path for all three light-source types, including transformed light coordinates, kernel-unit scaling, spot cone attenuation, linearRGB light-color handling, opaque output, and primitive-region clipping through the shared filter pipeline.
+- `feSpecularLighting` remains parse-only and is still rejected at execution until L4 is implemented. Local Go execution and independent-renderer comparison remain outstanding.
 
 ## Design constraints
 
@@ -68,13 +68,14 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 - L1 parser/content-model validation has an initial implementation: both lighting primitive names are recognized during filter preflight; exactly-one light-source structure, descriptive child handling, numeric defaults/ranges, lighting color, and kernel-unit validation are checked before filter-region execution.
 - Added focused parser tests for all three light-source types and malformed structures/values. These tests have been committed but have not yet been executed in a local Go environment; L1 is therefore implemented but not accepted.
 - L2 now has reusable alpha-height sampling, central-difference surface-normal generation, distant/point light direction vectors, and spot-light angular attenuation helpers. Focused unit tests cover flat/ramp height maps, invalid samples, normalized directions, and spot cone behavior.
-- These geometry helpers are not yet connected to the filter raster pipeline. Light evaluation and raster execution are not implemented. Valid lighting primitives still do not produce lighting output; L2 integration and L3-L5 remain pending.
+- The geometry helpers are now connected to the filter raster pipeline for `feDiffuseLighting`. The first diffuse renderer uses the alpha height map and supports distant, point, and spot light direction/cone evaluation. Focused source-level tests cover a flat surface, a back-facing opaque-black sample, point lighting, and end-to-end filter dispatch.
+- This implementation has not yet been executed locally or compared with an independent renderer. L2/L3 are implementation-in-progress, not accepted; L4 specular execution and L5 safety/conformance remain pending.
 
 ## Acceptance checklist
 
 - [ ] L1 parser/content-model validation complete and locally verified.
-- [ ] L2 shared light and normal calculations complete.
-- [ ] L3 diffuse lighting complete.
+- [ ] L2 shared light and normal calculations integrated and locally verified.
+- [ ] L3 diffuse lighting complete and independently compared.
 - [ ] L4 specular lighting complete.
 - [ ] L5 resource, fuzz, and renderer comparison complete.
 - [ ] Documentation records actual supported behavior and known differences.
