@@ -388,3 +388,79 @@ func TestRenderTurbulenceStitchTileRGBASeams(t *testing.T) {
 		}
 	}
 }
+
+
+func TestTurbulenceFilterColorInterpolation(t *testing.T) {
+	filter := &svgNode{name: "filter"}
+	primitive := &svgNode{name: "feTurbulence", attrs: map[string]string{}}
+	tests := []struct {
+		name string
+		primitiveValue string
+		filterValue string
+		want string
+	}{
+		{name: "default is linearRGB", want: "linearRGB"},
+		{name: "primitive sRGB overrides filter", primitiveValue: "sRGB", filterValue: "linearRGB", want: "sRGB"},
+		{name: "filter sRGB is inherited", filterValue: "sRGB", want: "sRGB"},
+		{name: "inherit falls through to filter", primitiveValue: "inherit", filterValue: "sRGB", want: "sRGB"},
+		{name: "initial resets to linearRGB", primitiveValue: "initial", filterValue: "sRGB", want: "linearRGB"},
+		{name: "auto selects deterministic linearRGB", primitiveValue: "auto", want: "linearRGB"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive.attrs["color-interpolation-filters"] = tt.primitiveValue
+			filter.attrs = map[string]string{"color-interpolation-filters": tt.filterValue}
+			got, err := filterColorInterpolation(primitive, filter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Fatalf("filterColorInterpolation() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFilterSurfaceColorSpaceConversion(t *testing.T) {
+	t.Run("sRGB to linearRGB converts straight color and preserves alpha", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.SetRGBA(0, 0, color.RGBA{R: 128, G: 64, B: 188, A: 255})
+		dst := image.NewRGBA(src.Bounds())
+		convertFilterSurfaceColorSpace(dst, src, true)
+		got := dst.RGBAAt(0, 0)
+		want := color.RGBA{R: 55, G: 13, B: 128, A: 255}
+		if got != want {
+			t.Fatalf("linearRGB pixel = %#v, want %#v", got, want)
+		}
+		if source := src.RGBAAt(0, 0); source != (color.RGBA{R: 128, G: 64, B: 188, A: 255}) {
+			t.Fatalf("out-of-place conversion modified source: %#v", source)
+		}
+	})
+
+	t.Run("premultiplied partial alpha round trips within quantization", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{64, 32, 94, 128}
+		convertFilterSurfaceColorSpace(src, src, true)
+		linear := src.RGBAAt(0, 0)
+		if linear != (color.RGBA{R: 27, G: 7, B: 64, A: 128}) {
+			t.Fatalf("in-place linearRGB pixel = %#v, want {27 7 64 128}", linear)
+		}
+		convertFilterSurfaceColorSpace(src, src, false)
+		roundTrip := src.RGBAAt(0, 0)
+		want := color.RGBA{R: 64, G: 32, B: 94, A: 128}
+		if roundTrip.A != want.A || absInt(int(roundTrip.R)-int(want.R)) > 1 ||
+			absInt(int(roundTrip.G)-int(want.G)) > 1 || absInt(int(roundTrip.B)-int(want.B)) > 1 {
+			t.Fatalf("sRGB round trip = %#v, want approximately %#v", roundTrip, want)
+		}
+	})
+
+	t.Run("zero alpha clears color channels", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		dst := image.NewRGBA(src.Bounds())
+		dst.Pix = []uint8{90, 80, 70, 60}
+		convertFilterSurfaceColorSpace(dst, src, true)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+			t.Fatalf("zero-alpha conversion = %#v, want transparent black", got)
+		}
+	})
+}
