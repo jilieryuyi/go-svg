@@ -33,7 +33,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		<rect id="pattern-backdrop" x="0" y="0" width="8" height="8"
 			fill="url(#ancestor-pattern)"/>
 		<svg id="nested-target" x="0" y="0" width="8" height="8"
-			transform="translate(1 0) rotate(90 2 2)" overflow="hidden" enable-background="new"
+			transform="translate(1 0) rotate(90 2 2)" overflow="visible" enable-background="new"
 			filter="url(#nested-filter)">
 			<rect x="0" y="0" width="4" height="8" fill="url(#context-pattern)"/>
 			<rect x="4" y="0" width="4" height="8" fill="url(#second-context-pattern)"/>
@@ -97,12 +97,12 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 
 	// The two nested Pattern tiles are deliberately one pixel each. Their
-	// transient peak plus SourceGraphic and the nested Background surface fits
-	// within this headroom. After the child scope exits, SourceGraphic and the
-	// first Filter primitive output fit, but materializing BackgroundAlpha for
-	// the second primitive exceeds the remaining budget. The child scope must
+	// transient peak (SourceGraphic, child Background surface, capture layer,
+	// and both tiles) fits within this headroom. After the child scope exits,
+	// SourceGraphic, the first Filter output, and BackgroundAlpha fit; the
+	// second Filter output exceeds the remaining budget. The child scope must
 	// release both Pattern tiles before Filter evaluation reaches that point.
-	baseline := maxTemporarySurfacePixels - 10*int64(bounds.Dx()*bounds.Dy())/4
+	baseline := maxTemporarySurfacePixels - 7*int64(bounds.Dx()*bounds.Dy())/2
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
