@@ -4412,3 +4412,10 @@ Next: L135 covers inputs with differing bounds/origins and mismatched source/map
 Added helper-level tests for source and displacement-map images with non-zero, differing origins and extents. They verify absolute-coordinate map lookup, displaced source sampling, and transparent behavior outside each input's independent bounds. Inspection found no production-code change necessary. Test execution and external renderer comparison remain pending.
 
 Next: L136 covers fractional diagonal offsets, four-neighbor interpolation, transparent corners, and exact channel rounding.
+
+
+### L136 progress — diagonal fractional displacement (2026-12-16)
+
+Added tests for simultaneous half-pixel X/Y displacement. They assert equal four-neighbor bilinear blending with exact 8-bit rounding, and one-quarter color/alpha contribution when the other three neighbors are outside the source bounds. Test execution and independent-renderer comparison remain pending.
+
+Next: L137 investigates channel extraction and unpremultiplication precision for partially transparent displacement-map pixels, including 8-bit rounding boundaries.
