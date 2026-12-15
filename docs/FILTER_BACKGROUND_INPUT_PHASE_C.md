@@ -1032,3 +1032,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Three repeated late Filter failures must leave only the ancestor cache entry/fast-path owner, preserve the exact ancestor Background surface and Pattern tile pixels, keep the destination transactional, and restore filter/mask/use/clip stacks.
 - After pressure is released, the same Filter must complete successfully while still preserving the ancestor cache. Exiting the ancestor scope then releases its final tile; final cache close must be idempotent.
 - This is source-level coverage only. The deterministic budget threshold and one-pixel tile sizing have not yet been confirmed by Go execution in this environment. Run the focused test and adjust the threshold if runtime accounting differs; then run the full suite, `go vet`, and independent SVG 1.1 pixel comparison. Phase C remains OPEN.
+
+
+#### Follow-up source review: budget retry and owner isolation
+
+- Corrected the pressure lifecycle: the test now explicitly releases the synthetic reservation before the successful retry and defers the idempotent release for failure cleanup.
+- The ancestor backdrop now uses its own contextual Pattern definition, distinct from the two child definitions. This avoids conflating one `svgPattern` object's last-context fast path with two different Background owners.
+- Added a successful no-Filter warm-up through the same nested viewport. It verifies that the child Patterns actually paint visible pixels, then checks that scope exit evicts their cache entries/fast-path owners while preserving the separate ancestor entry and its reserved Background surface.
+- Budget ordering is now documented against the actual Filter input sequence: SourceGraphic and the first primitive output fit; materializing BackgroundAlpha for the second primitive exceeds the deliberately constrained budget after the child scope has exited.
+- Still requires focused Go execution to validate actual allocation accounting and output; no runtime pass is claimed.
