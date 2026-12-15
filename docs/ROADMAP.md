@@ -4168,3 +4168,10 @@ Implementation committed to `main`; test execution remains pending.
 Aligned image and feImage handling with the SVG 2 rule for `align=none`: optional `meet`/`slice` tokens are accepted and ignored. Pattern valid-form coverage now includes `none meet` and `none slice`; image and feImage have pixel-buffer equivalence regressions proving both forms match `none`.
 
 Status: committed to `main`; execution and independent renderer comparison pending. Separate audit item: legacy SVG 1.1 `defer` semantics for image references versus SVG 2's removal of the keyword.
+
+
+## L105 — legacy preserveAspectRatio defer scope (2026-12-16)
+
+Recorded the compatibility boundary: SVG 2 removes `defer`; SVG 1.1 defines special inheritance only for an `image` referencing SVG content with its own `preserveAspectRatio`. The current image decoder only supports embedded PNG/JPEG/GIF data URIs, so that SVG-reference inheritance case remains unsupported. Raster image and feImage behavior is tested for pixel equivalence between prefixed and unprefixed forms; SVG 1.1 requires the prefix to be ignored for raster fallback and non-image contexts.
+
+Status: regression tests committed, execution pending. Do not count SVG-reference `defer` inheritance as covered.
