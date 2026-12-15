@@ -187,3 +187,12 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression reuses one contextual Pattern definition at root scope and in two sequential unavailable `enable-background:new` sibling scopes. It verifies each sibling receives a distinct tile even though both have no available Background snapshot, each sibling's teardown evicts only its own tile, and the root tile remains reusable between and after siblings.
 - Final render-cache shutdown checks that all entries, fast-path owners, and temporary-pixel reservations are released.
 - Committed directly to `main` as `7880119c5c4785a530b9a941b08ed1b08e66669f`. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Mixed-availability sibling Background scopes and Pattern cache ownership
+
+- Added `pattern_context_mixed_availability_sibling_scopes_test.go` with `TestContextualPatternSeparatesAvailableAndUnavailableSiblingScopes`.
+- The same contextual Pattern definition is rendered in three sequential sibling `enable-background:new` frames: an available Background frame, an unavailable frame with no Background snapshot, and another available frame.
+- The regression checks that each frame receives a distinct tile, the unavailable frame does not inherit an available sibling's snapshot, and each scope exit immediately clears its tile, fast-path references, and temporary-pixel reservation.
+- Final render-cache shutdown must leave no Pattern state or reserved pixels. Committed directly to `main` as `d787d5a3faeafa30f87a18e66412d5752ed1dda8`.
+- Runtime Go tests, `go vet`, race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
