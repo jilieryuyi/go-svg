@@ -733,3 +733,21 @@ Next:
 - Exercise primitive subregion clipping at fractional and partially out-of-bounds edges while using named inputs.
 - Verify nested filter/defs style scope and primitive-local `color` overrides for `currentColor`.
 - Continue malformed color values, empty regions, and resource-boundary coverage.
+
+
+## L66 — Non-uniform named Lighting input with primitive clipping (2026-12-15)
+
+Added `filter_lighting_named_nonuniform_height_subregion_render_test.go` to exercise the filter graph rather than only flat-field fixtures:
+- `feTurbulence` creates a deterministic, spatially varying RGBA source; Lighting consumes it through the named `height-field` result.
+- Both `feDiffuseLighting` and `feSpecularLighting` are tested with explicit primitive subregions.
+- Pixels outside the primitive subregion must remain transparent.
+- Diffuse output alpha is checked as fully opaque; specular output alpha is checked against max(R,G,B).
+- Multiple distinct in-region RGBA values are required to guard against accidentally flattening the alpha-derived height field.
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next L67:
+- Add fractional and partially out-of-filter-bounds primitive subregions over named non-uniform inputs.
+- Exercise transparent alpha holes and sharp alpha transitions in the named height field.
+- Compare named-result Lighting against equivalent implicit-input pipelines where the graph semantics permit.
+- Revisit nested `defs`/filter color scope and primitive-local `color` overrides.
