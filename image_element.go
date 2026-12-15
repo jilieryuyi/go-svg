@@ -65,6 +65,38 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	return img, release, nil
 }
 
+// svgIntrinsicAspectRatio returns the SVG 2 intrinsic aspect ratio for an
+// embedded SVG root. Absolute width and height take precedence; otherwise a
+// valid viewBox supplies the ratio. Percentage and auto dimensions are not
+// intrinsic dimensions. A false result means the resource has no intrinsic
+// aspect ratio and the referencing image must fill its positioning rectangle.
+func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
+	if root == nil {
+		return 0, false
+	}
+	width, hasWidth := root.attrs["width"]
+	height, hasHeight := root.attrs["height"]
+	if hasWidth && hasHeight {
+		w := number(width, math.NaN())
+		h := number(height, math.NaN())
+		if w > 0 && h > 0 && finiteMatrixValue(w) && finiteMatrixValue(h) {
+			ratio := w / h
+			if ratio > 0 && finiteMatrixValue(ratio) {
+				return ratio, true
+			}
+		}
+	}
+	_, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(root.attrs["viewBox"])
+	if err != nil || !hasViewBox || viewWidth <= 0 || viewHeight <= 0 {
+		return 0, false
+	}
+	ratio := viewWidth / viewHeight
+	if ratio <= 0 || !finiteMatrixValue(ratio) {
+		return 0, false
+	}
+	return ratio, true
+}
+
 // validatePreserveAspectRatio checks image viewport metadata before decoding the
 // embedded payload, so malformed attributes cannot trigger expensive decoding.
 // SVG permits meetOrSlice with align=none; that optional value is ignored.
