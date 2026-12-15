@@ -28,6 +28,22 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 			</svg>`,
 		},
 		{
+			name: "background image filter",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs>
+					<filter id="read-prior-image">
+						<feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"/>
+					</filter>
+				</defs>
+				<g enable-background="new">
+					<g enable-background="accumulate" opacity="0.5">
+						<rect width="2" height="2" fill="red" opacity="0.5"/>
+						<rect width="2" height="2" fill="blue" filter="url(#read-prior-image)"/>
+					</g>
+				</g>
+			</svg>`,
+		},
+		{
 			name: "equivalent explicit child opacity",
 			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 				<g>
@@ -49,12 +65,20 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 			rendered = append(rendered, append([]byte(nil), dst.Pix...))
 		})
 	}
-	if len(rendered) != 2 {
-		t.Fatalf("rendered %d fixtures, want 2", len(rendered))
+	if len(rendered) != 3 {
+		t.Fatalf("rendered %d fixtures, want 3", len(rendered))
 	}
-	for i := range rendered[0] {
-		if rendered[0][i] != rendered[1][i] {
-			t.Fatalf("BackgroundAlpha nested accumulate output differs from explicit-opacity reference at byte %d: got %d, want %d", i, rendered[0][i], rendered[1][i])
+	for _, actual := range []struct {
+		name string
+		pix  []byte
+	}{
+		{name: "BackgroundAlpha", pix: rendered[0]},
+		{name: "BackgroundImage", pix: rendered[1]},
+	} {
+		for i := range actual.pix {
+			if actual.pix[i] != rendered[2][i] {
+				t.Fatalf("%s nested accumulate output differs from explicit-opacity reference at byte %d: got %d, want %d", actual.name, i, actual.pix[i], rendered[2][i])
+			}
 		}
 	}
 }

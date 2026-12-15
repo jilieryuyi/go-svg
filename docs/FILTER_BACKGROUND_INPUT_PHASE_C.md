@@ -1133,3 +1133,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened `TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop`: instead of checking only nonzero red/blue thresholds, it now compares every destination pixel byte against an equivalent fixture where the child Filter's BackgroundAlpha result is represented by an explicit 0.5 child opacity.
 - This differential assertion checks both that the preceding sibling contributes to the private accumulate snapshot and that the nested group's opacity remains a post-render group effect. It is a deterministic reference comparison rather than an inferred channel threshold.
 - Runtime execution remains pending in this environment; this source change is not a test-pass claim. Phase C remains OPEN.
+
+
+### C3 nested accumulate dual backdrop exact-pixel reference (2026-12-15)
+
+- Extended the nested accumulate differential fixture to cover both `BackgroundAlpha` and `BackgroundImage`.
+- The BackgroundImage variant uses `feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"`, so the filtered blue child must reproduce the preceding half-alpha red sibling's color and alpha. Both actual variants are compared byte-for-byte against the explicit-opacity reference.
+- This is source-level test coverage only until run under Go 1.23; Phase C remains OPEN.
