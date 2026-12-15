@@ -3872,3 +3872,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - No production change was justified by source inspection in this increment; this is regression coverage, not a conformance acceptance claim.
 - Status: committed source/tests/docs; Go execution, vet, and independent-renderer comparison remain unverified.
 - Next: audit feComponentTransfer defaults and duplicate channel functions against SVG 1.1 Filter Effects, then add end-to-end Render fixtures for table/discrete and alpha transfer, including color-interpolation-filters behavior.
+
+
+### L95 — end-to-end component-transfer render oracles (2026-12-16)
+
+- Added public Render pixel assertions for table interpolation and discrete-bin selection using explicit sRGB filter interpolation and analytically derived byte expectations.
+- Added integration coverage for omitted transfer types and unspecified channels defaulting to identity, plus repeated same-channel function elements where the final occurrence must win (SVG 1.1 Second Edition, feComponentTransfer processing rules).
+- Added an alpha-channel integration oracle verifying that transfer is evaluated on non-premultiplied color and the output is premultiplied once using the transferred alpha.
+- Status: committed regression tests only; no Go test/vet execution or independent renderer run is available here. The exact pixel expectations remain unverified until executed.
+- Next: run focused tests when a Go toolchain is available; continue the primitive-by-primitive SVG 1.1 Filter Effects audit, starting with feImage URI/resource rules and feMerge child/input behavior, then reconcile supported filter modes and limits against the normative module.
