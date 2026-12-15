@@ -264,3 +264,40 @@ func TestSVGFilterFeImageExplicitEmptyHrefOverridesXLinkHref(t *testing.T) {
 		t.Fatal("explicit empty href must take precedence over xlink:href and fail closed")
 	}
 }
+
+
+func TestSVGFilterFeImageFragmentInheritsFeImageFill(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<g id="source"><rect x="1" y="1" width="3" height="3"/></g>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" fill="#ff0000"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("fragment inherited fill = %#v, want opaque red from feImage host", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentInheritsFeImageVisibility(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" visibility="hidden"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.A != 0 {
+		t.Fatalf("hidden feImage fragment pixel = %#v, want transparent", got)
+	}
+}
