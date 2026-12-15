@@ -202,3 +202,18 @@ func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
 		t.Fatal("expected invalid focus exponent to be rejected")
 	}
 }
+
+ 
+func TestSVGFilterSpotLightSupportsWideLimitingCone(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	surface := svgFilterVector3{x: 100, y: 0, z: 0}
+	angle := 120.0
+	factor, err := svgFilterSpotLightFactor(light, target, surface, 1, &angle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor <= 0 {
+		t.Fatalf("wide 120-degree cone factor = %v, want positive forward-hemisphere illumination", factor)
+	}
+}
