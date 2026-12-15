@@ -977,3 +977,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added an SVG-level regression applying `feComposite operator="in"` with BackgroundAlpha over transparent, partially covered, and opaque backdrop pixels.
 - The fixture checks final composited alpha across all three coverage levels, complementing the lower-level alpha-only surface extraction test. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### BackgroundImage blend transparency integration
+
+- Added an SVG-level normal-feBlend regression using BackgroundImage and BackgroundAlpha over transparent, partially covered, and opaque backdrop pixels.
+- Verifies transparency preservation and color identity across the three coverage levels. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
