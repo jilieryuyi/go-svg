@@ -1488,3 +1488,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected the execution path so every color-sensitive primitive resolves `color-interpolation-filters` with the inherited value from the filter definition tree, matching the preflight validation path.
 - Added a rendered integration regression chaining `feTurbulence` into `feDisplacementMap`. It compares inherited definition-tree sRGB against an equivalent explicit filter-level sRGB while the filtered target declares conflicting linearRGB.
 - Runtime Go test execution and independent renderer pixel comparisons remain outstanding. Phase C remains OPEN.
+
+
+### feTurbulence → feDisplacementMap interpolation-space discrimination (2026-12-15)
+
+- Strengthened the combined primitive regression with non-uniform source artwork so displacement changes are observable in the rendered output.
+- Compare inherited and explicit filter-definition `sRGB` and `linearRGB` in both cases while the filtered target declares the opposite value; assert each inherited result matches its equivalent filter-level declaration and that the two color spaces produce different pixels.
+- Runtime Go test execution and independent renderer comparison remain outstanding. Phase C remains OPEN.
