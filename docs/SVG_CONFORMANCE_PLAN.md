@@ -2019,3 +2019,14 @@ Added `filter_gaussian_blur_transparent_edge_test.go`. The first regression blur
 Added `filter_gaussian_blur_primitive_region_render_test.go`. It renders a full red source through a Gaussian blur whose primitive subregion is exactly one pixel, then verifies only that output pixel survives and all pixels outside the primitive region remain transparent. This exercises the public SVG `Render` path rather than only the internal convolution helper. Test execution and independent renderer comparison remain pending.
 
 Next: L150 adds public-render coverage for filter region versus primitive region interactions, fractional and negative subregion coordinates, and edge pixels; L151 audits standard-deviation/resource-limit behavior and documents implementation caps separately from normative SVG requirements.
+
+
+### L150 — fractional, negative, and viewport-clipped blur primitive regions (2026-12-16)
+
+Added `filter_gaussian_blur_fractional_region_render_test.go`. The public-render fixture uses a primitive rectangle at `[-1.5, 1.75) × [1.25, 3.75)` in a 6×6 viewport. It asserts the expected floor/ceil rasterization and viewport clipping, with no pixels outside the clipped region. This complements L149's one-pixel integral subregion test. Runtime execution and independent-renderer comparison remain pending.
+
+### L151 — Gaussian blur deviation resource boundary (2026-12-16)
+
+Added `filter_gaussian_blur_deviation_limit_test.go` to exercise the public `Render` boundary: deviation 64 is the current accepted implementation limit, while 64.0001, 65, and a very large finite value must fail with the explicit blur-deviation limit error. This is an implementation resource-safety cap, not an SVG normative maximum. The implementation currently checks each axis independently against 64 before allocating blur surfaces. Runtime execution remains pending.
+
+L148–L151 coverage is now authored. Next L152 consolidates the Gaussian Blur conformance matrix, separating normative behavior, implementation hardening, resource caps, and remaining unverified behavior. After the matrix, proceed to the next SVG filter primitive with the largest uncovered normative surface.
