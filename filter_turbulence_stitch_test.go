@@ -13,6 +13,7 @@ func TestStitchedTurbulenceFrequencyUsesIntegerTilePeriods(t *testing.T) {
 		want    float64
 	}{
 		{name: "round down", freq: 0.21, extent: 10, want: 0.2},
+		{name: "relative threshold chooses upper frequency", freq: 0.247, extent: 10, want: 0.3},
 		{name: "round up", freq: 0.29, extent: 10, want: 0.3},
 		{name: "minimum one cycle", freq: 0.001, extent: 10, want: 0.1},
 		{name: "zero frequency", freq: 0, extent: 10, want: 0},
