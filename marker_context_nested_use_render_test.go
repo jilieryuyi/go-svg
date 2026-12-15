@@ -374,7 +374,7 @@ func TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer(t *testing.T
 			<pattern id="context-pattern" patternUnits="objectBoundingBox"
 				patternContentUnits="objectBoundingBox" x="0" y="0"
 				width="0.5" height="1">
-				<rect x="0" y="0" width="1" height="1" fill="red"/>
+				<rect x="0" y="0" width="0.25" height="1" fill="red"/>
 			</pattern>
 			<g id="pattern-context-shapes">
 				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
@@ -394,7 +394,7 @@ func TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer(t *testing.T
 	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 240 {
 		t.Fatalf("left context Pattern pixel = %#v, want opaque red", left)
 	}
-	if right.R < 200 || right.G > 30 || right.B > 30 || right.A < 240 {
-		t.Fatalf("right context Pattern pixel = %#v, want opaque red", right)
+	if right.A > 20 {
+		t.Fatalf("right context Pattern pixel = %#v, want transparent area outside the shared-frame tile content", right)
 	}
 }
