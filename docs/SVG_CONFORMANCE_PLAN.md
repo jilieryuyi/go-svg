@@ -1451,3 +1451,9 @@ Added `filter_feimage_context_paint_render_test.go` with a public `Render` pixel
 Extended `filter_feimage_context_paint_render_test.go` with a public `Render` pixel oracle for `context-stroke` crossing a same-document `feImage` reference inside a nested `use` instance. The fixture uses a stroked referenced rectangle and checks opaque blue output at interior stroke pixels. This complements the previously committed context-fill case.
 
 **Status: test committed, unverified.** Neither test has been run in this environment. The tests establish regression intent, not conformance credit. Next inspect execution results locally, then add referenced nested-`svg` viewport cases for explicit/omitted dimensions, viewBox alignment, and overflow clipping.
+
+### L105 implementation checkpoint — referenced nested SVG viewBox (2026-12-16)
+
+Added `filter_feimage_nested_svg_viewport_render_test.go`. The public Render fixture references a nested `svg` fragment with an explicit 8×8 viewport and a 2:1 viewBox using `xMidYMid meet`; it checks painted content in the fitted viewport and transparent letterbox rows. This isolates the referenced fragment's own viewBox mapping from raster-image preserveAspectRatio handling.
+
+**Status: test committed, unverified.** The Go test suite has not been run here. This fixture does not yet cover omitted dimensions, overflow clipping, percentage lengths, or transformed nested viewports. Those remain separate acceptance items.
