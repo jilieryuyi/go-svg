@@ -2859,3 +2859,9 @@ The affine anisotropic lighting reference fixture pair has been authored and reg
 L35 progress update (2026-12-15): added parser tests asserting SVG lighting primitive defaults and light-source defaults, including the default one-unit kernel spacing and white lighting color. Added a separate optional-attribute regression proving that omitted limitingConeAngle is not equivalent to explicit 0°, and that explicit 0°/180° boundaries are accepted. Tests are committed but not executed. Lighting remains unaccepted pending focused/full Go validation and actual reference-corpus comparison.
 
 L35 progress update (2026-12-15): parser tests now cover kernelUnitLength's one-value expansion to both axes and the two-value comma/whitespace forms, in addition to primitive/light defaults and optional spotlight cone semantics. No test execution is claimed.
+
+## Phase 2 — SVG 1.1 Filter Effects primitive contracts (L36, 2026-12-15)
+
+The next implementation slice is a primitive-by-primitive contract audit, beginning with feBlend's normative default mode. Added a rendering equivalence regression comparing omitted mode with explicit mode="normal". The SVG protocol inventory and conformance plan now track L36 and the remaining primitive queue.
+
+Status: source-level test and plan committed; Go execution and independent-renderer comparison are not claimed. Continue directly on main. The next narrow slices are feComposite and feOffset defaults, then the remaining primitive input/default/region/color-space/resource contracts. Keep GitHub Actions runner-allocation failures waived as requested without changing workflow definitions. Do not publish a global SVG coverage percentage until the S0 denominator and exclusions are fixed.
