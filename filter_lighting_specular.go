@@ -70,6 +70,10 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 		}
 	}
 
+	// Snapshot before the first destination write so overlapping source/output
+	// pixel storage cannot corrupt subsequent neighborhood height samples.
+	src = cloneSVGFilterLightingSource(src)
+
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	viewer := svgFilterVector3{z: 1}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
