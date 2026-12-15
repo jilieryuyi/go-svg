@@ -2017,3 +2017,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_pattern_filter_failure_retry_cache_test.go` to exercise a nested contextual Pattern build failure caused by an unsupported Filter primitive while an ancestor Pattern cache entry remains live.
 - The regression repairs the nested Filter and retries against the same cache/Background frames, then verifies that inner-scope teardown releases only nested entries and leaves the ancestor tile reusable.
 - Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — nested Pattern partial parent failure and completed-child reuse (2026-12-15)
+
+- Added `background_nested_pattern_parent_partial_failure_test.go`: a nested Pattern tile completes in an inner Background scope, then a later unsupported parent content node aborts the parent tile build.
+- The regression checks that the child entry survives the parent failure, is reused on parent retry, and that inner-scope unwind evicts both nested entries without disturbing the outer scope.
+- Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
