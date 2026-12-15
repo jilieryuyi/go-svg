@@ -2223,3 +2223,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_feMerge_feComposite_feBlend_background_chain_test.go` to exercise BackgroundImage and BackgroundAlpha across a `feMerge` → `feComposite` → `feBlend` pipeline.
 - The final blend's implicit primary input is compared byte-for-byte with an explicit reference to the prior named composite result; both backdrop inputs are resolved repeatedly across primitive boundaries. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — dual Background refresh across sibling Filter scopes (2026-12-15)
+
+- Added `background_dual_input_filter_sibling_scope_refresh_test.go`. The same Filter reads both BackgroundAlpha and BackgroundImage in sibling `enable-background:new` scopes with different backdrops.
+- Forward and reverse sibling traversal must produce identical pixels, while each scope must produce a distinct nontransparent result. This covers per-invocation snapshot refresh outside the contextual Pattern path. Runtime validation remains pending; Phase C remains OPEN.
