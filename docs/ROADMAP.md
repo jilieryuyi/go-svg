@@ -5110,3 +5110,12 @@ Added `color_css4_numeric_boundary_test.go` for HSL hue unit equivalence and wra
 Status: implementation, tests, and docs committed directly to `main`; Go execution and independent WPT/browser comparison remain pending.
 
 Next L231: audit Lab/LCH/OKLab/OKLCH percentage scaling, negative chroma, lightness clamping, powerless/missing hue, finite-number rejection, and gamut clipping versus mapping against CSS Color 4 reference vectors.
+
+
+## SVG protocol increment — Lab-family numeric semantics (L231, 2026-12-16)
+
+Added `color_css4_lab_numeric_semantics_test.go` to pin Lab/LCH/OKLab/OKLCH percentage scaling, lower/upper lightness clamping, negative chroma clamping, missing/powerless hue handling, and non-finite rejection. Source audit found the component scales and boundary handling already aligned with the intended static-color semantics; no further production change was made in this slice.
+
+Status: tests and documentation committed directly to `main`; Go execution and independent CSS Color 4/WPT comparison remain pending.
+
+Next L232: verify Lab-family conversion and out-of-sRGB behavior with independently grounded reference vectors, distinguishing required conversion/clipping from perceptual gamut mapping, and add public-Render pixel regressions.
