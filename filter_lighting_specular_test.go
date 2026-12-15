@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"image/color"
 	"bytes"
 	"image"
 	"math"
@@ -645,5 +646,22 @@ func TestSVGFilterSpecularLightingUsesNonUniformAlphaHeightThroughFilterPipeline
 			if left.A == 0 && right.A == 0 { t.Fatalf("%s produced no lighting output on the non-uniform alpha surface", light.name) }
 			if left == right { t.Fatalf("%s output did not respond to the non-uniform alpha-derived surface normal: left=%#v right=%#v", light.name, left, right) }
 		})
+	}
+}
+
+func TestSVGFilterSpecularLightingHonorsPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+			<feSpecularLighting x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+		</filter></defs><rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil { t.Fatalf("Render lighting primitive subregion: %v", err) }
+	inside := got.RGBAAt(3, 3)
+	if inside.A == 0 || (inside.R == 0 && inside.G == 0 && inside.B == 0) { t.Fatalf("inside primitive subregion = %#v, want visible lighting", inside) }
+	for _, point := range []struct{x,y int}{{1,1},{6,3},{3,6}} {
+		pixel := got.RGBAAt(point.x, point.y)
+		if pixel != (color.RGBA{}) { t.Fatalf("pixel outside lighting subregion at (%d,%d) = %#v, want transparent", point.x, point.y, pixel) }
 	}
 }
