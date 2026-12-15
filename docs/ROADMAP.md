@@ -2526,3 +2526,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_lighting_geometry_test.go` for flat and ramp alpha maps, invalid normal parameters, light vectors, coincident point-light samples, and spot cone cutoff.
 - Corrected L1 descriptive-content handling: nested metadata XML is allowed and ignored, while light-source elements remain structurally constrained.
 - Geometry helpers are not yet wired into the filter renderer. No lighting pixel output is claimed. Local Go tests remain unexecuted.
+
+
+### SVG Filter lighting — initial diffuse raster path (2026-12-15)
+
+- Connected the shared alpha-height and light-vector helpers to the filter primitive dispatcher for `feDiffuseLighting`.
+- Added a bounded per-pixel Lambertian diffuse evaluator for distant, point, and spot lights; maps light positions/directions through the target affine transform, scales kernel-unit spacing per transformed axis, applies spot focus/cone attenuation, and handles the effective `linearRGB` / `sRGB` interpolation space.
+- Diffuse output is opaque, including black samples where the normal faces away from the light. Source RGB is not used as the height field; only input alpha contributes to surface normals.
+- Added direct raster regressions for flat surfaces, back-facing samples, and point lights, plus an end-to-end `Render` fixture exercising filter dispatch and lighting color.
+- This is source-level progress only. Local `go test ./...`, `go vet ./...`, race/fuzz checks, and independent SVG renderer comparison have not been run. `feSpecularLighting` remains parse-only. Lighting L1-L3 and Filter Background Inputs Phase C remain open.
