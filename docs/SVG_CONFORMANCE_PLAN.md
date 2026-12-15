@@ -2472,3 +2472,13 @@ No production change was made in this slice: source inspection found the current
 Status: independent reference test committed; Go execution and browser/reference-renderer comparison pending.
 
 Next L202: extend the independent oracle to stitched sampling, including non-zero tile origin, non-integral frequencies after normative nearest-relative adjustment, each octave's evolving wrap values, and the right/bottom lattice-edge copy semantics. Then independently compare channel accumulation and final 8-bit premultiplied output for both turbulence and fractalNoise.
+
+
+
+### L202 — independent W3C stitchTiles and octave-wrap oracle (2026-12-16)
+
+Extended `filter_turbulence_w3c_reference_test.go` with a separate implementation of the normative nearest-relative base-frequency adjustment and stitched Perlin lattice lookup. The new test uses a non-zero tile origin, non-square tile dimensions, non-integral X/Y frequencies, four independent channels, and five octave periods. It compares production stitched sampling against the independent reference at multiple points, while evolving width, height, and wrap thresholds according to the W3C recurrence after each octave.
+
+Status: reference test committed; Go execution and browser/reference-renderer comparison pending. This verifies the internal lattice sampling path, but not yet final rendered RGBA pixels or browser rasterization behavior.
+
+Next L203: build an independent full-channel octave accumulator and final 8-bit mapping oracle for both turbulence and fractalNoise. Compare unpremultiplied channel values, alpha generation, premultiplied storage, and sRGB/linearRGB conversion through public Render. Keep reference math separate from production helpers.
