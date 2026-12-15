@@ -158,8 +158,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 			// contribution before returning an error). Reclaim the now-stale
 			// generation immediately instead of retaining its tiles until the
 			// next successful cache lookup or render shutdown.
-			if activeBackgroundFrame(budget) == key.background &&
-				key.background != nil && key.background.generation != key.backgroundGeneration {
+			if key.background != nil && key.background.generation != key.backgroundGeneration {
 				c.invalidateBackgroundGeneration(key.background, key.background.generation)
 			}
 			return nil, false
@@ -179,8 +178,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 			// build start must also be reclaimed immediately. Do not invalidate
 			// when a different frame merely became active: the ancestor cache
 			// remains live until its own scope exits.
-			if activeBackgroundFrame(budget) == key.background &&
-				key.background != nil && key.background.generation != key.backgroundGeneration {
+			if key.background != nil && key.background.generation != key.backgroundGeneration {
 				c.invalidateBackgroundGeneration(key.background, key.background.generation)
 			}
 			return nil, false
