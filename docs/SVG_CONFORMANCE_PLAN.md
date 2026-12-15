@@ -1542,3 +1542,10 @@ Added `TestNestedSVGPercentageSizeUsesParentViewBoxDimensions`. It checks percen
 Added `TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit`. This complements the direct validator boundary test by constructing the same alternating `<use>`/`feImage` chain and sending it through public `Render`, asserting success at exactly `maxSVGReferenceDepth`. The over-limit case continues to assert `ErrDocumentTooComplex` through public `Render`.
 
 **Status: regression test committed, unverified.** The exact-boundary public render, over-limit public render, and direct preflight acceptance tests must all be executed together to establish parity.
+
+ 
+### L105 implementation checkpoint — public Render recovery after nested feImage failure (2026-12-16)
+
+Added `TestRenderRecoversAfterNestedFeImageRenderError` to `filter_feimage_reference_stack_test.go`. The test first renders a same-document `feImage` fragment containing an invalid nested SVG transform and requires an error, then invokes public `Render` again with a valid SVG and checks the resulting pixel. This supplements the lower-level defer/unwind tests with a public API follow-up invocation.
+
+**Status: regression test committed, unverified.** It verifies recovery across public calls; it does not replace the internal reference-stack cleanup tests or prove same-render sibling retry semantics.
