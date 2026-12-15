@@ -592,3 +592,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope` verifies that an unavailable nearest `enable-background="new"` frame shadows an otherwise available outer new frame. Both nearest-frame selection and active-frame rejection are asserted, preventing accidental ancestor fallback for BackgroundImage/BackgroundAlpha. Runtime execution remains pending.
+
+
+- `TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope` verifies that an inner accumulate frame does not hide an unavailable middle new scope or permit fallback to an available outer scope. `TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs` records that both background filter input kinds share the same nearest-scope resolver. Runtime execution remains pending.
