@@ -1522,3 +1522,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The caller filter's `feImage` references an SVG group whose own filter reads BackgroundAlpha inside an explicitly empty nested `enable-background="new"` scope. The caller has an available opaque red backdrop.
 - The expected final image remains red: the nested target's nearest unavailable new scope must yield transparent BackgroundAlpha rather than falling through to the caller's available backdrop. This tests scope isolation across the SVG-fragment rendering boundary, not an `in` input on `feImage` itself.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 unavailable nested BackgroundImage and BackgroundAlpha inside an feImage target (2026-12-15)
+
+- Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha` to `background_filter_inputs_test.go`.
+- The referenced SVG target applies two sequential `feComposite operator="in"` operations, first reading BackgroundImage and then BackgroundAlpha, while its nearest `enable-background="new"` region is explicitly empty.
+- The caller has an available opaque red backdrop. The final output must remain red, proving the nested target cannot borrow either caller backdrop input across the feImage SVG-fragment boundary.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
