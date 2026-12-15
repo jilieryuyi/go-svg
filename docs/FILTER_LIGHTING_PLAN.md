@@ -63,9 +63,15 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 - Run focused tests, `go test ./...`, `go vet ./...`, and race checks in a complete Go environment.
 - Update the protocol inventory only after implementation and acceptance evidence exists.
 
+## Current implementation progress (2026-12-15)
+
+- L1 parser/content-model validation has an initial implementation: both lighting primitive names are recognized during filter preflight; exactly-one light-source structure, descriptive child handling, numeric defaults/ranges, lighting color, and kernel-unit validation are checked before filter-region execution.
+- Added focused parser tests for all three light-source types and malformed structures/values. These tests have been committed but have not yet been executed in a local Go environment; L1 is therefore implemented but not accepted.
+- Light evaluation and raster execution are not implemented. Valid lighting primitives still do not produce lighting output; L2-L5 remain pending.
+
 ## Acceptance checklist
 
-- [ ] L1 parser/content-model validation complete.
+- [ ] L1 parser/content-model validation complete and locally verified.
 - [ ] L2 shared light and normal calculations complete.
 - [ ] L3 diffuse lighting complete.
 - [ ] L4 specular lighting complete.
