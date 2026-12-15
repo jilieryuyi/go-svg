@@ -2510,3 +2510,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added [FILTER_LIGHTING_PLAN.md](FILTER_LIGHTING_PLAN.md) defining L1-L5 delivery: content-model validation, shared alpha-height/normal and light-source calculations, diffuse lighting, specular lighting, and resource/conformance acceptance.
 - Updated [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md) to link the plan. No lighting feature is marked implemented. Filter Background Inputs Phase C remains independently open.
 - Normative baseline is SVG 1.1 Second Edition Filter Effects sections 15.8, 15.14, and 15.22. Runtime tests and independent-renderer comparison remain required before acceptance.
+
+
+### SVG Filter lighting L1 implementation (2026-12-15)
+
+- Added `filter_lighting_parse.go`: validates `feDiffuseLighting` / `feSpecularLighting`, descriptive children, exactly one supported light-source child, defaults, numeric bounds, `lighting-color`, and `kernelUnitLength`.
+- Wired lighting primitive preflight into `filter.go`, including validation before empty-region execution can bypass it.
+- Added `filter_lighting_parse_test.go` covering distant/point/spot light parsing and malformed/missing/duplicate/unknown child and numeric cases.
+- This is L1 implementation progress only. Local Go tests have not been run; valid lighting primitives still lack raster execution. See `FILTER_LIGHTING_PLAN.md` for remaining L1-L5 work.
