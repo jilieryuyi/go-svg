@@ -838,3 +838,18 @@ Next:
 - Add an end-to-end SVG fixture with a narrow alpha step and sheared target, then capture Chromium output for the same source.
 - Verify the mapping from device pixel centers to height-field sample coordinates under the full affine inverse transform.
 - Keep exact pixel tolerances evidence-based; do not alter implementation rounding from this unit fixture alone.
+
+
+## L73 — End-to-end SVG alpha step under shear (2026-12-15)
+
+Added `filter_lighting_alpha_step_sheared_svg_render_test.go`:
+- Creates a two-level source alpha field from adjacent SVG rectangles with different opacity values.
+- Applies diffuse and specular Lighting to `SourceGraphic` under a fractional translation plus shear.
+- Checks conservative transformed-target clipping, diffuse/specular output alpha invariants, and distinct lighting responses across the alpha discontinuity.
+
+Status: **Implemented — unverified**. The SVG fixture is committed on `main`; Go execution and browser-reference comparison have not been performed. The current assertions deliberately avoid exact edge-pixel values.
+
+Next:
+- Execute focused tests and diagnose fixture/parser issues before adding more assertions.
+- Capture the same SVG in a named/versioned independent browser renderer and compare stable interior and edge pixels.
+- Verify that the group SourceGraphic alpha is preserved through the filter input pipeline.
