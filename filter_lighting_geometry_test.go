@@ -217,3 +217,28 @@ func TestSVGFilterSpotLightSupportsWideLimitingCone(t *testing.T) {
 		t.Fatalf("wide 120-degree cone factor = %v, want positive forward-hemisphere illumination", factor)
 	}
 }
+
+ 
+func TestSVGFilterSpotLightPixelFactorAntialiasesConeBoundary(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	light := svgFilterVector3{x: 2.5, y: 2.5, z: 10}
+	target := svgFilterVector3{x: 2.5, y: 2.5, z: 0}
+	cone := 2.0
+	factor, err := svgFilterSpotLightPixelFactor(src, 2, 2, 1, light, target, 1, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor <= 0 || factor >= 1 {
+		t.Fatalf("partially covered pixel spotlight factor = %v, want fractional coverage", factor)
+	}
+	outside, err := svgFilterSpotLightPixelFactor(src, 3, 2, 1, light, target, 1, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outside != 0 {
+		t.Fatalf("fully outside pixel spotlight factor = %v, want 0", outside)
+	}
+}
