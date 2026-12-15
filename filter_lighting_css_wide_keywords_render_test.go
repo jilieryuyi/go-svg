@@ -72,3 +72,13 @@ func TestSVGFilterLightingColorAcceptsCSSColorFunction(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterLightingAcceptsLabColorFunctions(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, input := range []string{"lab(100% 0 0)", "lch(100% 0 120)", "oklab(1 0 0)", "oklch(100% 0 240)"} {
+			got := renderLightingPropertyFixture(t, primitive, input, "", "")
+			want := renderLightingPropertyFixture(t, primitive, "#ffffff", "", "")
+			if !bytes.Equal(got, want) { t.Errorf("%s %s = %v, white = %v", primitive, input, got, want) }
+		}
+	}
+}
