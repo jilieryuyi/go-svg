@@ -1405,3 +1405,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_linear_rgb_named_result_backdrop_chain_test.go`. A preceding `feComposite` materializes a named result from `SourceGraphic` and `BackgroundAlpha`; a following linearRGB `feMerge` alternates that named result with `BackgroundImage` and `BackgroundAlpha`.
 - The exact seven-surface budget accounts for SourceGraphic, the two feComposite linearRGB conversion inputs, the composite output, one lazy BackgroundAlpha snapshot, the merge output, and one reusable merge conversion scratch. It guards against re-materializing the backdrop alpha snapshot or allocating per-node merge scratch, while checking caller backdrop immutability and budget/recursion cleanup.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 linearRGB feMerge named-result lifetime across later primitives (2026-12-15)
+
+- Added `background_feMerge_named_results_survive_linear_rgb_followup_test.go`. The graph creates `alpha-derived` from `SourceGraphic` and `BackgroundAlpha`, stores a linearRGB `feMerge` output as `merged-backdrop`, then reads both named results in a later `feComposite`.
+- The regression exercises named-result lifetime across the merge color-space conversion boundary: the later primitive must still resolve both the pre-merge alpha-derived surface and the merge output. It checks nontransparent/nonblack output and confirms linearRGB changes the rendered chain relative to sRGB.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
