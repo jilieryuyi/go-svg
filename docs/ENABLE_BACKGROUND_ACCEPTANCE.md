@@ -335,3 +335,8 @@ The next development action is validation-environment setup and evidence collect
 - Fixed `pushBackgroundScope` restore closures to be one-shot. Previously, an explicit restore followed by a deferred second invocation could overwrite a newer active nested scope with the older scope's parent pointer.
 - Added `TestPushBackgroundScopeRestoreIsOneShot`: it allocates and releases an outer Background surface, pushes a newer scope, invokes the old restore closure again, and asserts the newer scope remains active before normal cleanup.
 - This is a source-reviewed fix and regression test; compilation and runtime execution remain pending because the available local Go toolchain is 1.23.2 while go.mod requires Go 1.27.0. Phase C remains OPEN.
+### Stack-ordered Background scope restoration (2026-12-15)
+
+- Extended the restore-closure hardening: a restore attempted while a child frame is active now leaves the parent frame and its owned surface untouched. The closure remains eligible to restore once the child has exited; successful restoration remains one-shot.
+- Added `TestPushBackgroundScopeRestoreWaitsForChildScope`, using an inner accumulate frame that shares the outer `new` frame's surface. It verifies an out-of-order parent restore neither pops the child nor releases the shared surface, then verifies normal child/parent unwinding releases the reservation.
+- Runtime validation remains pending; Phase C stays OPEN.
