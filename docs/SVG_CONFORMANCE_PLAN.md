@@ -3229,3 +3229,14 @@ This is a scale/translation vector, not rotation coverage. Source inspection sho
 Go execution and independent renderer parity remain pending.
 
 Next L249: add a rotation-specific reference vector to expose whether region clipping is incorrectly widened to an axis-aligned bounding box; if confirmed, replace rectangular approximation with point-in-transformed-region coverage while preserving clipping bounds as an optimization. Add fractional edge samples and retain the scale regression.
+
+
+### L249 — rotated userSpaceOnUse mask region quadrilateral (2026-12-16)
+
+Added `mask_region_user_space_rotation_quadrilateral_render_test.go` to distinguish the true rotated mask-region quadrilateral from its axis-aligned bounding box. The vector checks one sample inside the rotated region and another sample that lies inside the AABB but outside the quadrilateral.
+
+The regression exposed a real production issue: the renderer previously used only the transformed region's AABB for pixel inclusion, which could leak mask coverage into the corners outside a rotated/skewed region. Updated `engine.go` to invert the composed region matrix and test each candidate pixel center in normalized region coordinates. The AABB remains only a cheap rejection/iteration bound; singular or non-finite transforms safely produce no region coverage.
+
+L249 implementation and regression source are committed, but Go execution and independent renderer comparison remain pending. Fractional boundary antialiasing and rotation parity are not yet established.
+
+Next L250: add fractional transformed-region edge vectors and nested transform composition; review pixel-center inclusion versus SVG edge coverage and implement coverage antialiasing if reference output requires it. Add rotated non-square regions and skew where supported.
