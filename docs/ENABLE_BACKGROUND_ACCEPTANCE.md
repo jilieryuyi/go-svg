@@ -577,3 +577,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_nested_alpha_composed_rotation_shear_publication_test.go` combines nested parent publication with a rotation-plus-shear affine transform. The explicit unit region maps to a parallelogram, and a later outer sibling checks that only the included device-pixel center receives the nested contribution. Runtime execution and independent-renderer parity remain pending.
+
+
+- `background_nested_alpha_parent_child_region_intersection_test.go` covers partially overlapping explicit parent and child background regions. The nested filter reads the seeded parent backdrop only in the overlap, and the later outer sibling verifies the child contribution is published through the parent region boundary. Runtime execution and independent-renderer parity remain pending.
