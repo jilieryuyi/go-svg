@@ -2876,3 +2876,27 @@ Added `gradient_current_color_cascade_render_test.go`:
 Status: source audit and regression tests committed directly to `main`; no additional production change was indicated. Go execution and independent browser/WPT comparison remain outstanding.
 
 Next L228: reconcile the CSS Color 4 implementation inventory with the normative color syntax/value model: named colors, alpha hex, legacy/modern rgb()/hsl(), hwb(), color(), Lab/LCH/OKLab/OKLCH, missing components, relative colors, device-CMYK, and system colors. Separate parser coverage from actual rendering/gamut-mapping semantics and prioritize the next end-to-end gap rather than expanding parser-only tests.
+
+
+### L228 — CSS Color 4 missing components in modern RGB/HSL/HWB syntax (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4, §4.1 and §4.4](https://www.w3.org/TR/2026/CRD-css-color-4-20261009/). Modern space-separated color functions permit `none` for any color component; for direct rendering and conversion, a missing component behaves as zero in that component's unit. Legacy comma-separated rgb()/rgba()/hsl()/hsla() syntax is the exception and cannot express missing components.
+
+Concrete gap found in `engine.go`:
+- `parseColorComponent` already mapped `none` to zero for `color()` and Lab-family functions.
+- `parseRGBChannel`, `parsePercent`, and `parseHue` rejected `none`, so modern `rgb()`, `hsl()`, and `hwb()` values were incorrectly rejected.
+- The parser normalized commas before checking grammar, so a targeted legacy-syntax guard was required to avoid accidentally allowing `none` in comma-separated legacy RGB/HSL.
+
+Production fix:
+- Treat `none` as zero in RGB channel, percentage, and hue component parsing.
+- Reject `none` when RGB/HSL uses legacy comma-separated syntax.
+- Preserve existing slash-alpha `none` handling (zero alpha), range clamping, hue normalization, and modern function parsing.
+
+Added `color_css4_missing_components_render_test.go`:
+- parser-level expected values for missing RGB, HSL, and HWB components and missing alpha;
+- rejection tests for legacy comma-separated rgb/rgba/hsl/hsla with `none`;
+- public-`Render` pixel equivalence against explicit zero-component colors for rgb(), hsl(), hwb(), and color(srgb).
+
+Status: production fix and tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain outstanding. The renderer intentionally collapses missing-component metadata to zero for static rendering; color interpolation/serialization semantics are not thereby implemented.
+
+Next L229: audit CSS Color 4 modern versus legacy function grammar more broadly: reject mixed comma/space/slash forms, validate alpha placement and channel-type constraints, and compare RGB/HSL/HWB parser acceptance against the current WPT valid/invalid color tests. Fix only reproducible grammar mismatches and add parser plus public-render regressions.
