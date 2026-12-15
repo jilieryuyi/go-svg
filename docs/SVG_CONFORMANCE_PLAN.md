@@ -2639,3 +2639,27 @@ Other audited properties: `lighting-color` already has dedicated rendering cover
 Status: production fix, two public-`Render` pixel tests, and this plan update committed directly to `main`. Go tests and external renderer comparison remain unexecuted in this environment.
 
 Next L215: extend the same property audit to `flood-color` color grammar (including currentColor and CSS color forms), `lighting-color` computed color resolution, and inherited `color-interpolation-filters` through ancestor groups. Verify the existing tests against the exact inheritance boundaries before changing code. Then inspect `image-rendering` and transform applicability independently rather than treating every presentation attribute as an active filter operation parameter.
+
+### L215 — currentColor resolution for flood primitives (2026-12-16)
+
+Normative reference: [Filter Effects Level 1 §9.13 and §11.5](https://www.w3.org/TR/filter-effects-1/). The `flood-color` and `lighting-color` properties accept CSS `<color>`, including `currentColor`; `flood-color` applies to `feFlood` and `feDropShadow`, while `lighting-color` applies to the two lighting primitives. Both are non-inherited properties. `currentColor` itself resolves through the computed `color` property on the element where the property is used.
+
+The audit found a concrete implementation gap: flood primitives validated and rendered `flood-color` with `parseColor`, which does not resolve the `currentColor` keyword. The renderer already has `parsePaintColor(value, current)` and `inheritedSVGStyleForNode`; lighting primitives already resolve `currentColor` using the definition-tree style context.
+
+Production fix in `filter.go`:
+
+- Route `feFlood` and `feDropShadow` flood-color validation through `parsePaintColor` using the primitive's computed/inherited `currentColor`.
+- Apply the same resolution in the runtime raster paths, not only preflight validation.
+- Preserve the default black value when the property is omitted.
+
+Added `filter_flood_current_color_render_test.go`:
+
+- `TestSVGFeFloodResolvesCurrentColor`: compares currentColor with the equivalent inherited literal color.
+- `TestSVGFeDropShadowResolvesCurrentColor`: covers the drop-shadow primitive runtime path.
+- `TestSVGFeFloodCurrentColorUsesFilterDefinitionTreeNotReferencingElement`: ensures currentColor comes from the filter definition's ancestor style context, not the referencing graphics element's color.
+
+The audit confirms `lighting-color` already has explicit currentColor resolution, CSS-wide keyword handling, inline style override tests, and color-interpolation tests. `color-interpolation-filters` is inherited through the filter/primitive chain and has unit coverage for filter style, primitive override, and ancestor inheritance. Stylesheet selector cascade is still not implemented by the inspected style resolver.
+
+Status: production change, three public-`Render` tests, and this plan entry committed directly to `main`. Go tests and external renderer comparison have not been run in this environment.
+
+Next L216: inspect CSS-wide keyword handling for non-inherited filter color properties (`flood-color` and `lighting-color`), test explicit `inherit` versus `initial`/`unset`, and broaden flood/lighting color parsing against CSS Color 4 forms supported by the renderer. In parallel, audit whether `image-rendering` has any defined effect on filter primitives and whether transform handling is limited to filter geometry/light coordinates rather than primitive style properties.
