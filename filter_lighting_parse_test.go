@@ -153,7 +153,7 @@ func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
 			if _, exists := got.light.values["limitingConeAngle"]; exists {
 				t.Error("omitted limitingConeAngle must remain absent, not become an explicit zero-degree cone")
 			}
-			if tc.wantKind == "feDiffuseLighting" {
+			if tc.primitive.name == "feDiffuseLighting" {
 				if got.diffuseConstant != 1 {
 					t.Errorf("diffuseConstant default = %v, want 1", got.diffuseConstant)
 				}
