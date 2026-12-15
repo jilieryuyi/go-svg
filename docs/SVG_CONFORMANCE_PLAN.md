@@ -1060,3 +1060,6 @@ L88 nested paint-server coordinate follow-up (2026-12-15): added `TestNestedUseC
 
 
 L88 nested context-stroke paint-server follow-up (2026-12-15): added `TestNestedUseContextStrokeUserSpaceGradientKeepsOuterUseCoordinates` and `TestNestedUseContextStrokeUserSpacePatternKeepsOuterUseCoordinates`. These mirror the fill-side L125 cases for the stroke channel: an outer `<use>` supplies a userSpaceOnUse paint server, an intermediate `<use>` forwards it through `stroke="context-stroke"`, and transformed leaf geometry consumes it. The Gradient checks the expected blue region; the Pattern checks a transparent phase that would become red if rebased through the leaf transform. Regression-authored — unverified.
+
+
+L88 nested objectBoundingBox context-paint follow-up (2026-12-15): added `TestNestedUseContextFillObjectBoundingBoxPatternUsesOuterInstanceBounds` and `TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds`. Each uses an outer `<use>` paint-server context forwarded through an intermediate nested `<use>`; two separated leaf shapes distinguish the shared outer-instance object bounding box from per-leaf rebasing. Both cases remain regression-authored — unverified.
