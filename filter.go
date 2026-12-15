@@ -404,7 +404,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if href == "" {
 				href = strings.TrimSpace(primitive.attrs["xlink:href"])
 			}
-			if strings.HasPrefix(href, "data:") {
+			if isSVGDataURI(href) {
 				_, release, decodeErr := decodeFilterImageDataURI(href, budget)
 				if decodeErr != nil {
 					return decodeErr
