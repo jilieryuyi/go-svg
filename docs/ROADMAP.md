@@ -3502,3 +3502,6 @@ Next implementation/test slice:
 5. Keep test status **Regression-authored — unverified** until focused tests, `go test ./...`, `go vet ./...`, and a named independent renderer comparison have actually run. Do not infer a global SVG conformance percentage from this work.
 
 No production behavior is declared accepted by this plan entry. Continue directly on `main`; leave the GitHub Actions runner-allocation issue waived without modifying the workflow.
+
+
+- L144 implementation increment (2026-12-15): added `pattern_marker_context_tile_phase_render_test.go`. The new paired context-fill/context-stroke regressions use an objectBoundingBox Pattern with a deliberately partial painted band and assert absolute per-host marker pixels in both the painted band and the following transparent tile gap. The context-stroke fixture narrows the source stroke so the sampled pixels isolate marker paint. Status: **Regression-authored — unverified**; expected coordinates have been derived from the fixture's host bounds and marker placement but still require focused Go execution and independent renderer confirmation. Next: validate these coordinates, then extend equivalent absolute band/gap oracles to userSpaceOnUse and both mixed coordinate modes, including transformed hosts and clipping.
