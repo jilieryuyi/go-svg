@@ -14,7 +14,7 @@ func TestNestedUseContextStrokeRecursivelyInheritsOuterPaint(t *testing.T) {
 		<defs>
 			<g id="nested-context-stroke-shapes">
 				<rect x="0" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="2"/>
-				<rect x="6" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
+				<rect x="6" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="2"/>
 			</g>
 			<g id="outer-context-stroke-instance">
 				<use href="#nested-context-stroke-shapes" stroke="context-stroke"/>
