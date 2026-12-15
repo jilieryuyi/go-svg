@@ -609,3 +609,13 @@ Next implementation/verification slice:
 - Exercises both DiffuseLighting and SpecularLighting with full pixel-buffer comparisons.
 - Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
 - Next: inspect and test SVG2 paint fallback tokenization separately; then combine pattern alpha holes with clip/mask and transformed paint-server coordinates.
+
+
+### Pattern paint alpha holes composed with clip, masks, and transforms — L84 (2026-12-15)
+
+- Added `filter_lighting_pattern_clip_mask_render_test.go`.
+- Covers FillPaint pattern transparency with clip-path and alpha mask; StrokePaint pattern transparency with luminance mask.
+- Adds combined clip + alpha mask and a transformed pattern using patternTransform.
+- Compares complete pixel buffers against SourceGraphic for both DiffuseLighting and SpecularLighting.
+- Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
+- Next: audit SVG2 paint fallback parsing and its invalid/missing-server boundary behavior, then expand patternTransform matrix coverage.
