@@ -4578,3 +4578,14 @@ Added `filter_result_redefinition_render_test.go`. The public-`Render` fixture a
 Normative basis: Filter Effects defines repeated result names as legal; a reference resolves to the closest preceding processing node with that result. Forward references remain invalid/unresolved and are handled by the renderer's documented fallback policy. Source review found the sequential result map already implements closest-preceding resolution, so this slice adds a public regression rather than changing production code. Test execution and independent-renderer comparison remain pending.
 
 Next L162: audit single-input primitives' treatment of irrelevant `in2`, omitted `in` defaults, and unresolved/forward references across representative primitive families. L163: cover explicitly named empty result subregions end-to-end, ensuring downstream primitives do not widen them to the current input region.
+
+
+### L161 audit correction — repeated result names already covered
+
+A repository-history audit found that L89 already added end-to-end coverage for duplicate `result` names selecting the closest preceding definition. The extra L161 test initially drafted for that same behavior was therefore removed rather than retaining duplicate coverage. No new conformance claim is based on that removed fixture. L161 is treated as an audit checkpoint; subsequent work moves to a distinct uncovered input-region contract.
+
+### L162 progress — single-input primitives ignore irrelevant in2
+
+Added `filter_primitive_input_region_in2_test.go`. The helper-level regression gives a single-input `feOffset` a narrow named `in` region plus an irrelevant `in2="SourceGraphic"`; the resolved region must remain narrow. A two-input `feBlend` control verifies that both declared input regions are still unioned. Source inspection confirms the resolver distinguishes actual two-input primitives from single-input primitives. Tests are authored, not executed; no production change was necessary.
+
+Next L163: public-render coverage for an explicitly named empty result passed to a downstream single-input primitive, including a distracting irrelevant `in2`, to prove the empty region remains empty end-to-end. Then resume the remaining per-primitive Filter Effects audit.
