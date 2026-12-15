@@ -110,3 +110,6 @@ Lighting temporary-surface accounting update (2026-12-15): DiffuseLighting and S
 
 
 Lighting protocol coverage update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting tests that consume a preceding named `feFlood` result via `in` and constrain output with explicit primitive `x/y/width/height`. Assertions cover expected lit pixels inside the subregion and transparent output outside. Go tests have not been run in this environment.
+
+
+Lighting sampling coverage update (2026-12-15): added parser checks for single-value and anisotropic two-value fractional `kernelUnitLength`, plus surface-normal regressions using fractional/non-integer X/Y sampling distances and non-uniform affine scale. The tests assert that a planar alpha height field retains the same normalized device-space normal. Runtime execution and independent renderer comparison remain pending.
