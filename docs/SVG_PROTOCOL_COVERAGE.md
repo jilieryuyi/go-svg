@@ -2004,3 +2004,12 @@ Added a regression case combining object-relative percentage bounds with a non-u
 ### feImage transformed region follow-up
 
 Corrected the combined non-uniform-scale/skew expected bounds using all four corners, and added a 90-degree rotation case for object-relative percentage subregions. These remain geometry-level tests; runtime verification is pending.
+
+
+### feImage objectBoundingBox range coverage (L111, 2026-12-16)
+
+Added filter_feimage_object_bbox_out_of_range_test.go with a public-Render regression for negative and greater-than-100% feImage primitive-region values under primitiveUnits="objectBoundingBox". The fixture verifies that x/y/width/height are interpreted as unrestricted fractions of the target bounding box and that the resulting raster is clipped by the filter region rather than clamped to the unit box.
+
+Normative basis: SVG 2 Coordinate Systems §8.11 states that objectBoundingBox values may be less than zero or greater than one: https://www.w3.org/TR/SVG/coords.html#ObjectBoundingBoxUnits.
+
+Status: authored and committed to main; Go execution and independent-renderer comparison are pending. This is one range-boundary regression, not complete feImage or SVG protocol coverage.
