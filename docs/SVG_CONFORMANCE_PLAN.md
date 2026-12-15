@@ -2278,3 +2278,12 @@ Created [FILTER_EFFECTS_GAP_MATRIX.md](FILTER_EFFECTS_GAP_MATRIX.md). The invent
 No global coverage percentage is claimed. A defensible denominator and profile, executed Go tests, and independent renderer comparisons remain outstanding.
 
 Next L182: audit color-interpolation-filters per primitive and per input/output surface, then add missing tests based on that matrix.
+
+
+### L182 — color-interpolation-filters applicability audit: feOffset (2026-12-16)
+
+Filter Effects Module Level 1 §10 explicitly excludes feOffset, feImage, feTile, and feFlood from color-interpolation-filters effects. Source audit found feOffset incorrectly converted fractional-offset inputs to linearRGB before resampling. Removed that conversion; fractional geometric sampling now operates directly on the input channels. Added `filter_offset_ignores_color_interpolation_test.go` to compare public-`Render` output for fractional offsets under sRGB and linearRGB.
+
+Status: Source correction and regression test committed; Go execution and independent renderer comparison pending. The remaining L183 work is the per-primitive applicability matrix, especially feDisplacementMap's in2-only rule and per-input treatment for multi-input primitives.
+
+Next L183: document and test the applicability matrix for color-sensitive operations and all inputs.
