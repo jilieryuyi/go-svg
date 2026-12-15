@@ -20,7 +20,7 @@ func markerPatternPhaseFixture(units string) *svgPattern {
 	return &svgPattern{
 		x: 0, y: 0, width: width, height: 1,
 		scaleX: scaleX, scaleY: 1,
-		units: units, transform: matrix{a: 1, d: 1},
+		units: units, transform: matrix{a: 1, d: 1}, opacity: 1,
 		tile: tile,
 	}
 }
