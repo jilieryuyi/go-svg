@@ -1767,3 +1767,10 @@ Status: geometry-level regression authored and committed directly to `main`; Go 
 Extended `filter_primitive_object_bbox_out_of_range_transform_test.go` with a partial-attribute case: only `x` is explicit, while `y`, `width`, and `height` inherit a device-space input subregion. The target uses a quarter-turn affine transform, and the inherited input region extends beyond the target object box. The expected rectangle checks inverse mapping through both target and objectBoundingBox transforms before applying the explicit component.
 
 Status: geometry-level regression authored and committed directly to `main`; Go execution remains pending. Next: add public-Render pixel fixtures for transformed out-of-range `feImage`, then exercise default-region propagation across named results and multiple filter primitives.
+
+
+### L114 — public Render coverage for transformed out-of-range feImage (2026-12-16)
+
+Added `filter_feimage_object_bbox_rotated_render_test.go`. This public-`Render` fixture embeds a two-color SVG data URI, applies `primitiveUnits="objectBoundingBox"` with negative offsets and extents above 100%, and rotates the filtered target by a quarter turn. It checks final source-color placement and transparent pixels outside the expanded primitive region.
+
+Status: end-to-end regression authored and committed directly to `main`; Go execution and reference-renderer comparison remain pending. Next: add skew and non-uniform-scale public-render variants, then cover named-result and multi-primitive region propagation.
