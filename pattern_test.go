@@ -2506,3 +2506,66 @@ func TestSharedPatternKeepsTileRenderingIsolatedAcrossTargets(t *testing.T) {
 		}
 	}
 }
+
+
+// A negative, fractional pattern origin must preserve the tile phase at the
+// viewport edge. The first tile begins half a user unit before x=0; its
+// two-unit painted half therefore covers pixel centers x=.5 and 1.5, while
+// the following two-unit tile gap remains transparent.
+func TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4" viewBox="0 0 10 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="-0.5" y="-0.5" width="4" height="4">
+				<rect x="0" y="0" width="2" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="10" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, x := range []int{0, 1, 4, 5, 8, 9} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("painted tile sample x=%d = %#v, want opaque red", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("tile-gap sample x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
+
+// The pattern's rightmost partial tile is clipped by the painted viewport;
+// content must not wrap or leak beyond the SVG viewport boundary.
+func TestUserSpacePatternRightViewportBoundaryClipsPartialTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4" viewBox="0 0 9 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="3" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="9" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, x := range []int{0, 1, 2, 4, 5, 6, 8} {
+		got := img.RGBAAt(x, 2)
+		if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+			t.Errorf("painted tile sample x=%d = %#v, want opaque blue", x, got)
+		}
+	}
+	for _, x := range []int{3, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("tile-gap sample x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
