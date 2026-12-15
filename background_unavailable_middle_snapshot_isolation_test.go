@@ -8,7 +8,7 @@ import (
 
 func TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope(t *testing.T) {
 	outerSurface := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	outerSurface.SetRGBA(0, 0, colorRGBA(40, 80, 120, 160))
+	outerSurface.SetRGBA(0, 0, color.RGBA{R: 40, G: 80, B: 120, A: 160})
 	outer := &backgroundContext{
 		mode: enableBackgroundNew,
 		available: true,
@@ -43,6 +43,3 @@ func TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope(t *testing.
 	}
 }
 
-func colorRGBA(r, g, b, a uint8) color.RGBA {
-	return color.RGBA{R: r, G: g, B: b, A: a}
-}
