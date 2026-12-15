@@ -682,6 +682,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
+			alphaReleaseIndex := len(auxiliaryReleases)
 			alphaSurface, releaseAlpha, e := allocateAuxiliarySurface()
 			if e != nil { release(); return e }
 			for y := in1.Bounds().Min.Y; y < in1.Bounds().Max.Y; y++ {
@@ -708,6 +709,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// pixel back into the original allocation.
 			oldRelease := release
 			out, release = alphaSurface, releaseAlpha
+			// The auxiliary alpha surface becomes the primitive output. Remove
+			// its callback from the auxiliary cleanup list and transfer ownership
+			// to the primitive's pending/output release path.
+			auxiliaryReleases = append(auxiliaryReleases[:alphaReleaseIndex], auxiliaryReleases[alphaReleaseIndex+1:]...)
+			pendingRelease = releaseAlpha
 			oldRelease()
 			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
 				for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
