@@ -599,3 +599,13 @@ Next implementation/verification slice:
 - Exercises DiffuseLighting and SpecularLighting with full pixel-buffer comparisons.
 - Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
 - Next: test paint built-ins through clip-path, mask, and affine target transforms; audit SVG2 paint fallback parsing against the normative grammar.
+
+
+### Lighting paint built-ins with clip-path and masks — protocol inventory L83 (2026-12-15)
+
+- Added `filter_lighting_paint_clip_mask_render_test.go`.
+- Compares FillPaint/StrokePaint Lighting results with SourceGraphic for matching effective paint alpha after clip-path and mask processing.
+- Covers clip-path, alpha mask, luminance mask, combined clip-plus-mask, and a transformed masked stroke.
+- Exercises both DiffuseLighting and SpecularLighting with full pixel-buffer comparisons.
+- Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
+- Next: inspect and test SVG2 paint fallback tokenization separately; then combine pattern alpha holes with clip/mask and transformed paint-server coordinates.
