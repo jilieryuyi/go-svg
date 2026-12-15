@@ -1035,3 +1035,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_composed_rotation_shear_publication_test.go` with `TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion`.
 - Combines nested parent publication with a composed rotation-plus-shear affine transform and an explicit unit background region. The transformed region is a parallelogram; a later outer sibling must observe the nested alpha contribution only at the device pixel whose center maps inside that parallelogram.
 - This complements the existing standalone composed-region geometry test and shear-only nested-SVG integration test by exercising the complete nested publication lifecycle. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nested BackgroundAlpha parent/child region intersection (2026-12-15)
+
+- Added `background_nested_alpha_parent_child_region_intersection_test.go` with `TestNestedBackgroundAlphaPublicationIntersectsParentAndChildRegions`.
+- Gives the parent scope region `[0,2) × [0,1)` and the nested scope region `[1,3) × [0,1)`. The child can consume the seeded parent backdrop only in their overlap; its completed contribution is then published through the parent's own region boundary.
+- A later outer sibling checks the updated alpha in the overlap, the unchanged parent alpha in the parent-only area, and absence of parent BackgroundAlpha outside the parent region. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
