@@ -930,3 +930,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Current repository tree contains 553 Go files: 16 production files and 537 test files. All 16 production files were reviewed for known post-1.23 APIs; targeted repository searches for Go 1.24+ standard-library and testing additions returned no matches.
 - CI setup is version-file based (`go-version-file: go.mod`) and therefore follows the new Go 1.23.0 minimum.
 - This is not a compile result for the 537 test files. Go 1.23.2 test execution, vet, race checks, and independent renderer comparisons remain unexecuted due to unavailable repository checkout/network access.
+
+
+#### Transformed Marker host Pattern context isolation (2026-12-15)
+
+- Added `pattern_marker_context_transformed_host_render_test.go`.
+- Exercises two disjoint Marker hosts under translation plus non-uniform x-scale, all four Pattern tile/content coordinate combinations, and both `context-fill` and `context-stroke`.
+- Reverses host declaration order and compares the complete output raster; separately checks each transformed Marker viewport for painted Pattern samples and transparent tile gaps.
+- This is transformed-host/cache-isolation coverage, not yet an absolute phase oracle for the mixed-unit combinations. Focused/full Go execution, vet, and independent-renderer comparison remain required. Status: regression-authored — unverified.
