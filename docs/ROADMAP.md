@@ -3664,3 +3664,8 @@ Added unequal-alpha Porter–Duff reference factors for over/in/out/atop/xor/lig
 ### L61 — feComposite arithmetic color-space integration (2026-12-16)
 
 Added an SVG pixel test distinguishing arithmetic interpolation in sRGB (mid-gray plus black at equal weights, expected about 64) from linearRGB (expected about 92), and verifying that an omitted color-interpolation-filters value uses the linearRGB default. This tests the integration path, not just the low-level arithmetic helper. Status: committed; execution and independent renderer comparison remain pending.
+
+
+### L62 — filter color-space arithmetic edge preservation (2026-12-16)
+
+Added transfer-function tests for nonzero RGB at zero alpha and for arithmetic `feComposite` RGB values above alpha. The checks cover sRGB/linearRGB conversion in both directions, unchanged alpha, and in-place conversion. This protects filter chains where arithmetic results are not constrained by the premultiplied RGB≤alpha invariant. Status: committed; execution and renderer comparison pending.
