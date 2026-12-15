@@ -739,3 +739,11 @@ The next development action is validation-environment setup and evidence collect
 - The outer `enable-background="new"` scope captures a half-alpha red backdrop. Its Filter evaluates two `feImage` references to the same target group; the referenced group opens its own `enable-background="new"` scope, paints an opaque white backdrop, and runs an inner Filter that reads `BackgroundAlpha`.
 - After both nested evaluations, the outer Filter reads `BackgroundAlpha` again. The expected approximately 192 final alpha distinguishes the restored outer half-alpha snapshot from a leaked/reused nested opaque snapshot.
 - Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Repeated nested feImage references with both backdrop inputs (2026-12-15)
+
+- Added `background_repeated_nested_feimage_dual_inputs_isolation_test.go` with `TestRepeatedNestedFeImageDualBackdropReadsRemainIsolated`.
+- The same target is rendered by two consecutive `feImage` primitives. The target opens its own `enable-background="new"` scope and its Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
+- The two intermediate images are compared with `feComposite operator="xor"`. Equivalent nested renders must cancel to transparency; neither render may mutate or contaminate the caller's half-alpha red backdrop.
+- This complements the caller-scope restoration regression by checking repeatability of the nested dual-input render itself. Go execution and reference-renderer comparison remain pending; Phase C remains OPEN.
