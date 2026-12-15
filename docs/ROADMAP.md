@@ -4254,3 +4254,10 @@ Committed directly to main. Execution and independent renderer parity remain unv
 Added a geometry-level regression for objectBoundingBox primitive regions with negative offsets and dimensions above 100%, composed with exact quarter-turn and skew target matrices. Expected device-space rectangles check the transformed expanded bounds. The test is committed directly to `main`; execution remains pending.
 
 Next: add full public-Render pixel fixtures for rotated/skewed out-of-range feImage regions, then cover partial primitive-region defaults inherited from transformed input subregions. GitHub Actions failures remain non-blocking for development, but local test execution and renderer parity must be recorded separately.
+
+
+### L113 progress — transformed primitive input defaults (2026-12-16)
+
+Extended the transformed objectBoundingBox regression suite to cover partial primitive attributes. With only x specified, omitted y/width/height inherit an input subregion mapped back from device space through the target's quarter-turn transform and objectBoundingBox coordinates. The input region extends beyond the target box. The test is committed to `main`; execution remains pending.
+
+Next: add public-Render pixel fixtures for transformed out-of-range feImage regions, then verify default propagation across named filter results and multi-primitive chains.
