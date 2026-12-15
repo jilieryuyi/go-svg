@@ -3302,3 +3302,10 @@ The benchmark has been added but not executed; no measured allocation or latency
 Added `mask_region_user_space_bounded_nested_viewport_render_test.go`. The public `Render` regression compares a nested translate/rotate plus skew transform against its equivalent composed matrix while the mask content includes a nested SVG viewport with opacity. This specifically exercises rendering descendants into the non-zero-origin bounded mask intermediate.
 
 The L254 large-canvas/small-mask benchmark remains unexecuted; Go tests and independent renderer parity are still pending. L256: add bounded-surface cases combining nested clipPath and filter descendants, then validate clipping and filter expansion at region edges before considering further allocation changes.
+
+
+### L256 — nested ClipPath + Filter inside bounded Mask (2026-12-16)
+
+Added `mask_region_user_space_bounded_clip_filter_render_test.go`. The public `Render` regression places a filtered rectangle inside a clipped group within a small, non-zero-origin userSpaceOnUse Mask. It checks that the shifted filtered content remains clipped to the ClipPath and that pixels beyond the Mask region remain transparent.
+
+No production changes were made in this increment: the existing bounded destinations are passed through the ClipPath and Filter render paths, and this test records the expected interaction. Go test execution and independent renderer parity remain pending. L257: add rotated/fractional region-edge cases for the same nested ClipPath/Filter combination, inspect filter expansion behavior at the Mask boundary, and add a regression for nested filter output that reaches the edge.
