@@ -5378,3 +5378,12 @@ A source audit identified that allocating Mask intermediates only to the final M
 Added `mask_region_user_space_bounded_filter_expansion_render_test.go`, which shifts a clipped source pixel from immediately outside a userSpaceOnUse Mask into the Mask region. Updated `engine.go` to detect Filter descendants on the target or Mask content and conservatively allocate destination-sized intermediates for those cases. Filter-free Mask subtrees retain the bounded-region allocation optimization.
 
 Status: source and test committed directly to `main`; Go execution and independent renderer parity remain pending. The Filter fallback is intentionally conservative and may use more memory; L259 will investigate calculating safe Filter influence bounds for offsets, blur, morphology, and nested Filter chains before reintroducing bounded intermediates for filtered Masks.
+
+
+## SVG protocol increment — L259 Filter influence coverage and safe-bound audit
+
+Added `mask_region_user_space_bounded_filter_influence_render_test.go` covering GaussianBlur, Morphology dilation, and nested feOffset Filter chains that move/spread clipped source pixels from outside a bounded Mask region into its visible interior. The tests also assert no output escapes the final Mask region.
+
+The L258 destination-sized intermediate fallback remains in place for Filter-containing Mask subtrees. Audit conclusion: deriving a smaller safe surface requires backward dependency analysis across primitive inputs, named results, explicit subregions, multi-input unions, and nested Filter references; a simple blur-radius/offset estimate is not sound for arbitrary filter graphs. No unsafe allocation optimization was introduced.
+
+Status: tests and documentation committed directly to `main`; execution and independent renderer parity are pending. L260 will define primitive-by-primitive dependency expansion and implement conservative backward region propagation only for cases whose bounds can be proven safe.
