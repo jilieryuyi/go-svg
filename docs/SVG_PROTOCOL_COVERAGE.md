@@ -2106,3 +2106,10 @@ Expanded `color()` parsing with `display-p3-linear`, `prophoto-rgb`, `xyz-d50`, 
 Added `color_css4_additional_spaces_test.go` for linear Display-P3, ProPhoto RGB output and transfer toe, D50/D65 white points, XYZ aliasing, alpha, clipping, and malformed/unsupported values.
 
 Evidence status: implementation and regression tests committed directly to `main`; test execution and independent renderer comparison remain pending. Output is still reduced to clipped 8-bit sRGB, so this increment is not full CSS Color 4 color-management conformance. System colors and missing-component metadata remain open.
+
+
+### CSS Color 4 missing components in direct rendering (L127, 2026-12-16)
+
+Aligned concrete color parsing with CSS Color 4 §4.4: explicit `none` RGB/XYZ components resolve to zero for direct rendering, and modern slash alpha `/ none` resolves to zero opacity. Legacy comma-separated `rgba(..., none)` remains invalid. Added coverage in `color_css4_additional_spaces_test.go`.
+
+Evidence status: code and tests committed; Go execution and WPT/reference-renderer comparison remain pending. Missing-component metadata is not preserved for interpolation/serialization, and system colors remain unsupported pending an explicit color-scheme context.
