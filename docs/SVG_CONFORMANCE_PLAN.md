@@ -937,3 +937,16 @@ Status: **Implemented — unverified**. Go execution and independent browser com
 Next:
 - Run focused transform fixtures and verify non-empty point/spot highlights.
 - Add direct assertions for transformed spot axis and limiting-cone boundary positions, then compare against a reference renderer.
+
+
+## L87 — Nested Use and contextual paint integration (2026-12-15)
+
+Planned conformance slice following the L86 SVG2 paint fallback work.
+
+- Context channels: `context-fill` and `context-stroke` must remain associated with the marker host when marker content instantiates local `use` references.
+- Instance topology: direct use, nested use, repeated sibling instances, cyclic references, and reference-depth boundary.
+- Paint inputs: solid colors, inherited Gradient servers, inherited Pattern servers, unresolved local servers with fallback, and external/relative IRIs with explicit fallback.
+- Oracles: compare full RGBA buffers against equivalent marker fixtures that inline the same referenced geometry; check sibling isolation after each instance.
+- Boundary: external resource loading is intentionally unsupported; tests must verify deterministic unresolved-reference/fallback handling rather than imply network support.
+
+Acceptance remains pending focused/full Go execution and independent SVG renderer comparison. No global SVG conformance percentage is inferred from this slice.
