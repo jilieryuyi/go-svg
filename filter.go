@@ -58,6 +58,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 		inputs := filterPrimitiveInputValues(primitive)
 		if first {
 			first = false
+			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 && strings.TrimSpace(inputs[1]) == "" {
+				// The second input of a first two-input primitive defaults to
+				// SourceGraphic just like its primary input.
+				return true
+			}
 			if primitive.name == "feMerge" {
 				// Each feMergeNode has its own default input. Any omitted node
 				// input on the first primitive therefore requires SourceGraphic.
