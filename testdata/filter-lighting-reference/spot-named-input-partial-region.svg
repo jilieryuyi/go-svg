@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="88">
+  <rect width="120" height="88" fill="#252525"/>
+  <defs>
+    <filter id="spot" x="0" y="0" width="120" height="88"
+            filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+            color-interpolation-filters="linearRGB">
+      <feFlood flood-color="white" x="28" y="22" width="52" height="42" result="height"/>
+      <feSpecularLighting in="height" x="34" width="40"
+                          surfaceScale="3.5" specularConstant="1"
+                          specularExponent="12" lighting-color="#ffe0a0">
+        <feSpotLight x="54" y="10" z="42"
+                     pointsAtX="54" pointsAtY="43" pointsAtZ="0"
+                     specularExponent="5" limitingConeAngle="65"/>
+      </feSpecularLighting>
+    </filter>
+  </defs>
+  <g transform="translate(3 2)">
+    <rect x="18" y="12" width="88" height="64" rx="8"
+          fill="#ffffff" filter="url(#spot)"/>
+  </g>
+</svg>
