@@ -14,7 +14,7 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
 	budget := &temporarySurfaceBudget{}
 
-	first, releaseFirst, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	first, releaseFirst, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
 		t.Fatalf("first BackgroundAlpha snapshot: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 
 	// A second materialization after release must observe the updated source,
 	// while the first retained snapshot above remained immutable.
-	second, releaseSecond, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	second, releaseSecond, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
 		t.Fatalf("second BackgroundAlpha snapshot: %v", err)
 	}
