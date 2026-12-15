@@ -539,3 +539,12 @@ Next implementation/verification slice:
 - Uses full pixel-buffer equivalence across the viewport.
 - Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
 - Next: Lighting under unavailable nearest-new scopes and transformed/fractional region boundaries.
+
+
+### Lighting unavailable nearest-new scope — protocol inventory L77 (2026-12-15)
+
+- Added `background_lighting_unavailable_nearest_new_scope_test.go` for DiffuseLighting and SpecularLighting.
+- Evaluates an `feImage`-referenced target while an ancestor `enable-background="new"` frame is available but the nearest nested `new` frame has an empty explicit region.
+- The control render omits the referenced target Filter; the filtered render must preserve the caller's outer red backdrop, proving Lighting does not fall through to an available ancestor frame.
+- Status: **Implemented — unverified**; focused Go execution and independent SVG 1.1 renderer comparison remain pending.
+- Next: add transformed and fractional explicit-region boundaries for both Lighting primitives, including negative origins and partial viewport intersection; then audit FillPaint/StrokePaint alpha interactions.
