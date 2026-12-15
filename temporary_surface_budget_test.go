@@ -205,3 +205,42 @@ func TestEmbeddedSVGReferenceStackEnforcesDepthLimit(t *testing.T) {
 		t.Fatalf("stack after full unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
 	}
 }
+
+
+func TestRenderTreeWithBudgetIsolatesDocumentStateAndSharesAccounting(t *testing.T) {
+	background := &backgroundContext{}
+	budget := &temporarySurfaceBudget{
+		usedEmbeddedSVGBytes: 23,
+		viewportWidth: 33, viewportHeight: 44,
+		viewportOriginX: 5, viewportOriginY: 6,
+		background: background,
+	}
+	releasePixels, err := budget.reservePixels(7)
+	if err != nil { t.Fatal(err) }
+	defer releasePixels()
+	root := &svgNode{
+		name: "svg",
+		attrs: map[string]string{"viewBox": "0 0 10 10"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "10", "height": "10", "fill": "#ff0000"},
+		}},
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render with shared budget: %v", err)
+	}
+	if budget.usedPixels != 7 || budget.usedEmbeddedSVGBytes != 23 {
+		t.Fatalf("shared accounting changed: pixels=%d bytes=%d", budget.usedPixels, budget.usedEmbeddedSVGBytes)
+	}
+	if budget.viewportWidth != 33 || budget.viewportHeight != 44 ||
+		budget.viewportOriginX != 5 || budget.viewportOriginY != 6 {
+		t.Fatalf("parent viewport was not restored: %+v", budget)
+	}
+	if budget.background != background {
+		t.Fatal("parent background scope was not restored")
+	}
+	if got := dst.RGBAAt(5, 5); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 {
+		t.Fatalf("rendered child document pixel = %#v, want opaque red", got)
+	}
+}
