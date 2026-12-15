@@ -850,3 +850,16 @@ Next:
 - Cover negative/fractional and transformed input bounds.
 - Compare boundary height-field samples independently.
 
+## L88 — directional lighting input/output overlap (2026-12-15)
+
+Added `filter_lighting_directional_overlap_region_render_test.go`:
+- Exercises diffuse and specular lighting.
+- Covers the named input extending beyond the output's left/top edges and a second case extending beyond its right/bottom edges.
+- Verifies the lighting result remains opaque across the complete declared output rectangle and transparent outside it.
+
+Status: **Implemented — unverified**. Go tests and independent browser-reference comparisons remain pending.
+
+Next:
+- Add negative and fractional input origins, then transformed input bounds.
+- Compare height-field sampling near clipped input edges against browser output.
+
