@@ -3698,3 +3698,7 @@ Added `filter_primitive_region_union_override_empty_render_test.go` with three S
 ### L69 — feBlend and feMerge named-input subregion unions (2026-12-16)
 
 Added `filter_blend_merge_named_input_region_render_test.go`. The `feBlend` fixture combines disjoint named red and blue `feFlood` results using normal blending; the `feMerge` fixture merges the same disjoint named results through separate `feMergeNode` children. Both assert visible output only in the two input subregions and transparency in the gap. These are SVG regression oracles, not executed test results. Next: cover omitted/default `feMergeNode in`, mixed named/current inputs, then run focused Filter Effects tests and independent renderer comparisons.
+
+### L70 — default CURRENT inputs for feMergeNode and feBlend (2026-12-16)
+
+Added `filter_default_current_input_region_render_test.go`. The first fixture feeds `feMerge` with one explicit named input and one `feMergeNode` without `in`, asserting that the omitted input contributes the immediately preceding blue result's region. The second fixture gives `feBlend` only `in2`, asserting that omitted `in` resolves to the current blue result while the named second input contributes the separated red region. Both use pixel assertions for the two disjoint regions and transparent gap. Regression-authored only; tests have not been executed. Next: cover both blend inputs omitted, multiple omitted merge nodes, then execute focused Filter Effects tests and compare with an independent renderer.
