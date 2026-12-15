@@ -129,6 +129,36 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	return tile, true
 }
 
+// invalidateBackgroundFrame releases cache entries whose key depends on a
+// Background scope that has just ended. A Pattern fast path must not retain
+// that scope (or its ancestor chain) beyond the scope's lifetime.
+func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext) {
+	if c == nil || frame == nil {
+		return
+	}
+	for key, entry := range c.entries {
+		if key.background != frame {
+			continue
+		}
+		if entry.release != nil {
+			entry.release()
+		}
+		c.pixels -= entry.pixels
+		delete(c.entries, key)
+	}
+	for pattern := range c.fastPatterns {
+		if pattern == nil || pattern.lastContextCache != c || pattern.lastContextBackground != frame {
+			continue
+		}
+		pattern.lastContextTile = nil
+		pattern.lastContextValid = false
+		pattern.lastContextCache = nil
+		pattern.lastContextBackground = nil
+		pattern.lastContextBackgroundGeneration = 0
+		delete(c.fastPatterns, pattern)
+	}
+}
+
 func (c *patternContextCache) close() {
 	if c == nil {
 		return
