@@ -2567,3 +2567,15 @@ No production code change was justified by this audit: the current execution pat
 Status: test fixtures authored and committed; local Go execution and independent renderer comparison pending. Existing L209 union fixtures remain complementary; no Filter Effects acceptance claim is made.
 
 Next L211: audit filter primitive result-name lexical constraints and whitespace normalization against the normative XML/SVG attribute definitions; test reserved standard input keywords as result names, empty/duplicate result values, and CSS cascade/inherited display behavior. Then continue the remaining primitive-specific conformance matrix, prioritizing gaps with normative behavior but no public-Render evidence.
+
+### L211 — reserved input keyword precedence and result-name normalization (2026-12-16)
+
+Reviewed the filter input resolver and result publication path. Input names are trimmed before resolution; reserved inputs (`SourceGraphic`, `SourceAlpha`, backdrop and paint inputs) are resolved before the named-result map. Named results are published only for non-empty trimmed `result` values. This means a result cannot shadow a standard input keyword, even if its raw attribute includes surrounding whitespace.
+
+Added `filter_result_reserved_keyword_precedence_render_test.go`: a red flood publishes a result whose value is whitespace-padded `SourceGraphic`; a subsequent merge references whitespace-padded `SourceGraphic` and must receive the target's lime SourceGraphic, not the red named result.
+
+Scope note: this is a behavior test for reserved-input precedence and whitespace normalization, not an assertion that `result` must satisfy XML NCName syntax. The attribute's normative type/lexical constraints must be established from the applicable SVG/Filter Effects specification before adding rejection behavior; do not impose an XML identifier restriction by assumption. Existing tests cover empty result publication and duplicate-name redefinition; additional cascade/display-tree cases remain open.
+
+Status: one public-`Render` regression fixture committed; Go execution and reference-renderer comparison pending. No production code change was warranted by this audit.
+
+Next L212: inspect the normative SVG/CSS rendering-tree behavior for `display:none` on a filter element versus an individual primitive, including stylesheet and inline-style declarations. Add tests for filter-level suppression and primitive-level suppression using both presentation attributes and CSS declarations; verify skipped primitives do not publish result names and that following primitives resolve inputs as specified. Continue the broader Filter Effects primitive matrix afterward.
