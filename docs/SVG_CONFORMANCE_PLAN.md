@@ -1393,3 +1393,10 @@ Filter Effects Level 1 permits `script` elements in the content models of filter
 Added public `Render` regressions for script nodes in `feComponentTransfer`, `feFuncR`, `feMerge`, and `feMergeNode`, plus a parser-level test that still rejects an unrelated invalid child element. Normative reference: [Filter Effects Module Level 1 — feComponentTransfer and feMerge content models](https://www.w3.org/TR/filter-effects-1/).
 
 Status: **Implemented — unverified**. The code and tests are committed on `main`; Go tests, vet, and renderer comparisons have not been run. Next: continue `feMergeNode` input-resolution/default and ordered compositing audit, then close remaining `feComponentTransfer` numerical and color-space boundaries.
+
+
+## L89 — feMerge input resolution and duplicate result names (2026-12-16)
+
+Audited the `feMerge` execution path against Filter Effects Level 1: merge nodes are composited bottom-to-top in document order, omitted inputs use the current previous-primitive image (or SourceGraphic when first), and named results are resolved from the closest preceding result definition. Added end-to-end `Render` regressions for an unresolved first-node input, a forward reference falling back to the preceding primitive, and duplicate result names selecting the closest preceding definition. Existing coverage already exercises ordered alpha compositing, omitted node input, subregion propagation, and linearRGB/sRGB behavior.
+
+Status: **Tests added — unverified**. No implementation change was made because the current lookup/result map and merge loop appear to implement these rules; runtime verification is still required. Next: check `feMergeNode` permitted child content (`animate`/`set` alongside script/descriptive nodes) and audit `feComponentTransfer` function attributes, table boundaries, and alpha handling.
