@@ -5362,3 +5362,10 @@ Added a Render-level equivalence test for rotated/skewed target transforms and a
 ## SVG protocol increment — L256 nested ClipPath + Filter in bounded Mask
 
 Added a public Render test for an feOffset-filtered rectangle inside a ClipPath group within a non-zero-origin bounded Mask. This validates the interaction of reduced intermediate surfaces with nested clipping and filter rendering at the source level. L257 will extend this to rotated/fractional region edges and filter expansion at Mask boundaries. Tests remain unexecuted.
+
+
+## SVG protocol increment — L257 fractional transformed bounded Mask with ClipPath + Filter
+
+Added `mask_region_user_space_bounded_fractional_clip_filter_render_test.go`. The Render-level fixture compares nested translate/rotate and skew with an equivalent composed matrix while exercising a fractional userSpaceOnUse Mask region containing a ClipPath and feOffset Filter. It asserts both partial-alpha transformed edge coverage and opaque interior output.
+
+Status: test source committed directly to `main`; execution and independent renderer parity remain pending. L258 will audit filter input/output extents at bounded Mask edges, including source content just outside the final Mask region that may be shifted or blurred into it. Do not reduce the bounded intermediate further until this ordering is verified.
