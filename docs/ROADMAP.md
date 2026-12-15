@@ -1579,3 +1579,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end Render regression where feComponentTransfer publishes a named result, an intervening feFlood changes the current result, and feColorMatrix explicitly reads the earlier named output through `in`.
 - The pixel assertion verifies the color matrix consumes the referenced transformed pixels rather than the immediately preceding flood output.
 - The test and roadmap are committed; runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
+
+### Repeated SourceAlpha and SourceGraphic references (2026-12-15)
+
+- Added an end-to-end Render regression that snapshots SourceAlpha into a named result, changes the current filter output with feFlood, then repeatedly composites the original SourceGraphic against the saved alpha snapshot.
+- The final pixel assertion checks that explicit source inputs and the named result remain stable across intervening primitives, preserving the expected quarter-alpha red output.
+- Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
