@@ -4940,3 +4940,13 @@ Added `filter_turbulence_output_reference_test.go`. It independently accumulates
 Status: test committed; not executed; independent browser/reference-renderer comparison pending.
 
 Next L204: add fixed-pixel public-Render fixtures for both noise types and partial alpha in sRGB/linearRGB. Derive expectations from the independent oracle and inspect the filter color-space pipeline for duplicate or missing conversion and premultiplication errors.
+
+
+
+### L204 — feTurbulence linearRGB/partial-alpha conversion oracle
+
+Added `filter_turbulence_colorspace_reference_test.go`. Both turbulence and fractalNoise outputs are checked against the independent W3C pixel oracle, then the production linear-to-sRGB surface conversion is compared pixel by pixel with a separately implemented transfer curve and premultiplied-alpha calculation. Generated alpha is preserved, and partial-alpha pixels are included. Existing public Render tests cover sRGB/linearRGB selection, defaults and inheritance.
+
+Status: test committed; not executed; independent browser/reference-renderer comparison pending.
+
+Next L205: independent public-Render output checks with primitive subregion clipping and final compositing; only change production code if a reproducible mismatch is found.
