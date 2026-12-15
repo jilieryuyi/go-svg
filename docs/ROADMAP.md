@@ -2359,8 +2359,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Covers entries keyed by an exited Background frame and entries keyed only by the exited new-scope identity (including unavailable Background input). Both must release exactly once, and Pattern fast-path references to either identity must be cleared.
 - A parent-scope entry and its fast path must remain live with their pixel reservation intact; repeating invalidation must not double-release or disturb the surviving parent cache. Runtime Go execution remains pending; Phase C remains OPEN.
 
-### Phase C — Background Generation invalidation preserves current and unrelated Pattern cache entries (2026-12-15)
 
-- Added `pattern_context_cache_background_generation_invalidation_test.go` with `TestPatternContextCacheGenerationInvalidationPreservesCurrentAndOtherScopes`.
-- Seeds stale and current generations for one Background frame alongside parent and unrelated-frame entries. Invalidating the stale generation must release only the stale entry and clear only its Pattern fast path.
-- Verifies the current generation, parent scope, and unrelated frame retain their tiles and pixel reservations, and repeated invalidation does not double-release. Runtime Go execution remains pending; Phase C remains OPEN.
+
+### Phase C — Pattern cache generation reclamation during builder panic unwind (2026-12-15)
+
+- Fixed `patternContextCache.getOrBuild` so its unpublished-allocation defer also invalidates older entries and Pattern fast paths when a builder panics after advancing the owning Background generation.
+- Added `pattern_context_cache_panic_generation_transition_test.go` with `TestPatternCacheReclaimsStaleGenerationWhenBuildPanicsAfterAdvance`. It verifies panic propagation, temporary reservation rollback, stale cache/fast-path reclamation, and successful retry with the current generation.
+- Removed a newly added standalone generation-invalidation fixture after repository review found existing tests already cover current/stale generation isolation, repeated accumulation, and successful/failed build transitions. Runtime Go execution remains pending; Phase C remains OPEN.
