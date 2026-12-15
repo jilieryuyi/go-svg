@@ -1008,3 +1008,6 @@ Status: **Implementation-authored — unverified**. No Go tests or independent r
 
 
 L87 follow-up regression additions (2026-12-15): added `TestUseContextFillObjectBoundingBoxGradientIncludesReferencedRootTransform` and `TestUseContextStrokeObjectBoundingBoxGradientUsesWholeInstanceBounds`. Together with the instance-wide fill test, these exercise referenced-root translation and the stroke paint path. Status remains **Regression-authored — unverified**; test execution and independent renderer comparison remain outstanding.
+
+
+L87 nested-use follow-up (2026-12-15): added `TestNestedUseContextFillEstablishesItsOwnInstanceFrame` for a nested use with an explicit Gradient, and adjusted context-frame propagation so a computed fill/stroke that is itself context-derived retains its originating frame instead of being unconditionally rebased to the nested instance. This distinction is required when nested use inherits `context-fill` / `context-stroke` from an outer context. Status: **Implementation-authored and regression-authored — unverified**; the focused suite has not been executed. Continue with a discriminating nested inherited-context fixture and Pattern coordinate-space cases before considering this path stable.
