@@ -1516,3 +1516,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a rendered multi-primitive regression in which a flood-generated map is transformed by `feColorMatrix`, then by an R-channel gamma `feComponentTransfer`, and finally consumed by `feDisplacementMap`.
 - Verify inherited definition-tree `sRGB` and `linearRGB` against equivalent explicit filter declarations while the target declares the opposite value; assert the two color-space results differ.
 - Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
+
+
+### feComponentTransfer alpha and premultiplied output (2026-12-15)
+
+- Added helper-level regressions proving RGB is unpremultiplied before component transfer and re-premultiplied using the independently transformed alpha.
+- Cover alpha reduction on a semi-transparent pixel and transparent-input behavior when RGB transfer functions have non-zero offsets.
+- Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
