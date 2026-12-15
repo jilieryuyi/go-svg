@@ -508,3 +508,11 @@ The next development action is validation-environment setup and evidence collect
 - Strengthened `background_blend_default_linear_rgb_modes_test.go`: each of the five supported blend modes now renders three variants (undeclared default, explicit linearRGB, explicit sRGB).
 - Requires the default to equal explicit linearRGB and differ from explicit sRGB for every mode. This prevents a false-positive fixture where the test data accidentally produces identical output in both spaces.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### backdrop feBlend primitive color-space override (2026-12-15)
+
+- Added `background_blend_primitive_color_interpolation_override_test.go`.
+- Verifies a primitive-level sRGB declaration overrides a filter-level linearRGB declaration, and a primitive-level linearRGB declaration overrides filter-level sRGB.
+- Requires the fixture to produce distinct sRGB and linearRGB pixels, preventing a vacuous precedence check.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
