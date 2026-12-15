@@ -3818,3 +3818,11 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative reference: https://www.w3.org/TR/filter-effects-1/ (feComponentTransfer / feMerge content models).
 - Status: committed; Go execution, vet, and independent renderer comparison remain unverified.
 - Next: `feMergeNode` default/invalid input resolution and compositing order, then remaining `feComponentTransfer` numerical and color-space boundaries.
+
+
+### SVG protocol coverage — L89: feMerge input resolution regressions (2026-12-16)
+
+- Added end-to-end checks for unresolved first-node input falling back to SourceGraphic, forward result references falling back to the preceding primitive output, and duplicate `result` names selecting the closest preceding definition.
+- Existing tests cover bottom-to-top ordered compositing, omitted node input, input subregions, and linearRGB/sRGB behavior; this round adds missing named-reference cases.
+- No implementation change was needed based on source inspection; test execution remains unverified.
+- Next: inspect `feMergeNode` child content model (`animate`, `set`, `script`, descriptive nodes), then continue `feComponentTransfer` numerical and alpha coverage.
