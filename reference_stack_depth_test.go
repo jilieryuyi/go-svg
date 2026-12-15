@@ -28,16 +28,25 @@ func TestActiveSVGReferenceDepthHandlesNilAndEmptyStacks(t *testing.T) {
 
 func TestActiveSVGReferenceDepthCountsNestedMechanismsTowardLimit(t *testing.T) {
 	budget := &temporarySurfaceBudget{
-		maskStack:   map[string]bool{"mask": true},
-		filterStack: map[string]bool{"filter": true},
+		maskStack:   make(map[string]bool),
+		filterStack: make(map[string]bool),
 	}
-	useStack := map[string]bool{"use": true, "feImage:fragment": true}
-	clipStack := map[string]bool{"clip": true}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		switch i % 4 {
+		case 0:
+			useStack[string(rune('a'+i))] = true
+		case 1:
+			clipStack[string(rune('a'+i))] = true
+		case 2:
+			budget.maskStack[string(rune('a'+i))] = true
+		case 3:
+			budget.filterStack[string(rune('a'+i))] = true
+		}
+	}
 
-	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != 5 {
-		t.Fatalf("combined reference depth = %d, want 5", got)
-	}
-	if activeSVGReferenceDepth(useStack, clipStack, budget) < maxSVGReferenceDepth {
-		t.Fatalf("test setup must represent a depth that contributes toward the %d limit", maxSVGReferenceDepth)
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth {
+		t.Fatalf("combined reference depth = %d, want %d", got, maxSVGReferenceDepth)
 	}
 }
