@@ -44,16 +44,47 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 // parseSVGFilterLighting validates the lighting primitive content model and
 // numeric attributes before either raster execution or empty-region handling.
 
+func isSVGFilterLightingColorWideKeyword(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "inherit", "initial", "unset":
+		return true
+	default:
+		return false
+	}
+}
+
+func computedSVGFilterLightingColor(node *svgNode) string {
+	if node == nil {
+		return "white"
+	}
+	value, specified := styleProperty(node, "lighting-color")
+	if !specified {
+		return "white" // lighting-color is not inherited.
+	}
+	value = strings.TrimSpace(value)
+	switch strings.ToLower(value) {
+	case "initial", "unset":
+		return "white"
+	case "inherit":
+		return computedSVGFilterLightingColor(node.parent)
+	case "currentcolor":
+		current := inheritedSVGStyleForNode(node).currentColor
+		if current == nil { current = color.Black }
+		resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
+		return fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
+	default:
+		return value
+	}
+}
+
 func resolveSVGFilterLightingColor(primitive *svgNode, parameters *svgFilterLightingParameters) error {
-	if primitive == nil || parameters == nil || !strings.EqualFold(parameters.lightingColor, "currentColor") {
+	if primitive == nil || parameters == nil {
 		return nil
 	}
-	current := inheritedSVGStyleForNode(primitive).currentColor
-	if current == nil {
-		current = color.Black
+	parameters.lightingColor = computedSVGFilterLightingColor(primitive)
+	if parseColor(parameters.lightingColor) == nil {
+		return fmt.Errorf("invalid SVG lighting-color %q", parameters.lightingColor)
 	}
-	resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
-	parameters.lightingColor = fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
 	return nil
 }
 
@@ -96,7 +127,7 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 
 	result.lightingColor = strings.TrimSpace(nodeProperty(primitive, "lighting-color"))
 	if result.lightingColor == "" { result.lightingColor = "white" }
-	if !strings.EqualFold(result.lightingColor, "currentColor") && parseColor(result.lightingColor) == nil {
+	if !isSVGFilterLightingColorWideKeyword(result.lightingColor) && !strings.EqualFold(result.lightingColor, "currentColor") && parseColor(result.lightingColor) == nil {
 		return result, fmt.Errorf("invalid SVG lighting-color %q", result.lightingColor)
 	}
 
