@@ -28,7 +28,7 @@ func TestDisplacementMapUsesAbsoluteCoordinatesAcrossDifferentBounds(t *testing.
 		{
 			name:       "source starts one pixel to the right",
 			sourceRect: image.Rect(11, 20, 14, 22),
-			mapRect:    image.Rect(10, 20, 13, 21),
+			mapRect:    image.Rect(10, 20, 13, 22),
 			mapColor:   color.RGBA{R: 255, G: 128, A: 255},
 			want: []color.RGBA{
 				{R: 255, A: 255},
