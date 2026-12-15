@@ -3271,3 +3271,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added unresolved paint-server fallback alpha equivalence checks.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: clip-path, mask, and affine transform integration for paint built-ins; verify SVG2 paint fallback parsing.
+
+
+### SVG protocol coverage — L83: Lighting paint built-ins with clip-path and masks (2026-12-15)
+
+- Added clip-path and alpha/luminance mask cases for FillPaint and StrokePaint Lighting inputs.
+- Added combined clip/mask and transformed masked-stroke cases.
+- Both Lighting primitives are checked against SourceGraphic using complete pixel buffers.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: audit SVG2 paint fallback tokenization; then test pattern holes with clip/mask and transformed paint-server coordinate systems.
