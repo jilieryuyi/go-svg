@@ -1591,3 +1591,10 @@ Added `TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments`, covering al
 Added `nested_svg_preserve_aspect_ratio_render_test.go` with public `Render` pixel oracles for all nine legal x/y alignments under both `meet` and `slice`. The off-center rectangle makes alignment observable: `meet` checks left/center/right letterbox placement and viewport edges; `slice` checks top/center/bottom crop boundaries. The fixture uses a non-zero-origin viewBox and a non-square nested viewport.
 
 **Status: test committed, unverified.** The Go suite has not been executed in this environment and no independent renderer comparison is claimed. Next: inspect the remaining nested viewport normative cases (including invalid/degenerate viewBox dimensions, overflow behavior, and transform ordering), then continue feImage reference/resource cleanup coverage.
+
+
+### L105 follow-up — nested SVG default and degenerate viewport semantics (2026-12-16)
+
+Extended `nested_svg_preserve_aspect_ratio_render_test.go` with public-render equivalence checks for the default `xMidYMid meet` behavior, the rule that `meetOrSlice` is ignored when alignment is `none`, and the rule that `preserveAspectRatio` has no effect when the same element has no `viewBox`. Added zero-width and zero-height nested viewport cases requiring no painted output.
+
+**Status: tests committed, unverified.** These cases are based on SVG 2 Coordinate Systems §§8.6–8.8. Local Go execution and independent-renderer comparison remain outstanding; if a zero-size case fails, inspect the viewport establishment/clip path before changing the shared viewBox transform helper.
