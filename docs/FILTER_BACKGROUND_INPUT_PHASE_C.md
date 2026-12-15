@@ -1190,3 +1190,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a resource-budget failure regression for a Filter that first consumes `BackgroundImage` and then fails while allocating a later primitive output.
 - The test verifies temporary-pixel accounting and filter-reference stack cleanup after failure, mutates the backdrop within the same scope, retries the Filter, and asserts the retry renders the new backdrop color rather than stale invocation state.
 - This complements the existing BackgroundAlpha failure/retry refresh test. Source-level coverage only; runtime execution remains pending. Phase C remains OPEN.
+
+
+### C4 BackgroundImage failure transaction assertions (2026-12-15)
+
+- Strengthened the BackgroundImage failure/retry regression to snapshot the destination and caller backdrop before the injected temporary-surface budget failure.
+- The test now asserts that failure leaves destination pixels, immutable backdrop pixels, and the active background-context pointer unchanged; the successful retry must preserve the same caller-owned backdrop/context while rendering the refreshed color.
+- This adds explicit transaction-boundary assertions alongside the existing temporary-pixel and recursion-stack cleanup checks. Runtime execution remains pending; Phase C remains OPEN.
