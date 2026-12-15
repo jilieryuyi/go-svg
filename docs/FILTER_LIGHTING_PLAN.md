@@ -558,3 +558,13 @@ Next implementation/verification slice:
 - Uses a user-space filter and primitive region extending beyond the viewport to exercise clipping at the viewport edge.
 - Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
 - Next: apply affine transforms to the scope owner and test transformed backdrop-region mapping; then cover FillPaint/StrokePaint alpha.
+
+
+### Lighting affine-transformed backdrop region — protocol inventory L79 (2026-12-15)
+
+- Added `filter_lighting_background_affine_transform_render_test.go`.
+- Covers translation, non-uniform scaling, rotation, and a general affine matrix including shear and translation.
+- Exercises DiffuseLighting and SpecularLighting with both BackgroundImage and BackgroundAlpha inputs.
+- Compares each transformed backdrop-derived height field against an equivalent filter-local half-alpha flood under the same group transform.
+- Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
+- Next: verify transform-list ordering and nested transformed scope composition, then cover FillPaint/StrokePaint alpha.
