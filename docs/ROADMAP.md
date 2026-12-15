@@ -5185,3 +5185,14 @@ Added `color_css4_local_minde_boundary_test.go` for alpha/endpoints, in-gamut id
 Status: implementation, tests, and docs committed directly to `main`; Go test execution and WPT/browser comparison remain pending. L238 will focus on executing/validating reference vectors and probing numerical thresholds.
 
 Next L238: validate against CSS Color 4 examples and WPT, including just-below/at/above JND and epsilon, near-neutral values, extreme valid channels, and alpha compositing.
+
+
+## SVG protocol increment — Local-MINDE numerical robustness tests (L238, 2026-12-16)
+
+Expanded `color_css4_gamut_mapping_render_test.go` with a 729-point out-of-range RGB cube sweep, bounded-output checks, exact idempotence checks, near-neutral inputs, and extreme finite values. Also hardened the in-gamut reference assertion against short buffers.
+
+The CSS Color 4 Local-MINDE algorithm's initial and iterative clipped-color comparisons use ΔEOK, JND 0.02, and epsilon 0.0001. Normative source: [CSS Color 4 §14.2](https://www.w3.org/TR/2026/CRD-css-color-4-20261020/#binary-search-gamut-mapping).
+
+Status: tests and docs committed directly to `main`; not executed in this environment. No passing-test claim is made. L239 will prioritize executable Go validation and independent reference comparison.
+
+Next L239: run Go tests, compare color.js/Coloraide reference outputs, add SVG-level alpha-compositing vectors, and address observed discrepancies.
