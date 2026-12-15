@@ -1788,3 +1788,10 @@ Status: regression authored and committed directly to `main`; Go execution and i
 Added `filter_feimage_object_bbox_nonuniform_scale_render_test.go`. The fixture applies independent x/y scale factors to the filtered target while retaining negative objectBoundingBox offsets and extents greater than 100%. Pixel assertions cover both embedded source colors and transparent samples outside the transformed primitive region.
 
 Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison remain pending. The affine public-render matrix now includes quarter-turn rotation, skew, and non-uniform scale. Next focus: named result subregion inheritance/redefinition and multi-primitive region propagation.
+
+
+### L117 — named result redefinition and subregion replacement (2026-12-16)
+
+Added `filter_named_result_redefinition_subregion_render_test.go`. Two `feFlood` primitives deliberately reuse the same `result` identifier with disjoint primitive subregions and different colors. A downstream `feColorMatrix` consumes that identifier; assertions require the latest definition's pixels and subregion to replace the earlier definition. The fixture uses sRGB explicitly to keep the expected color deterministic.
+
+Status: regression authored and committed directly to `main`; execution and independent-renderer comparison remain pending. Next: exercise named results as the two inputs to `feComposite`, `feBlend`, and `feTile`, including distinct source subregions.
