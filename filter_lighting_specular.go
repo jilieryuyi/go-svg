@@ -14,8 +14,8 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 	if dst == nil || src == nil {
 		return fmt.Errorf("SVG specular lighting requires input and output surfaces")
 	}
-	if !transform.finite() {
-		return fmt.Errorf("invalid SVG specular-lighting transform")
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		return err
 	}
 	parsed := parseColor(parameters.lightingColor)
 	if parsed == nil {
