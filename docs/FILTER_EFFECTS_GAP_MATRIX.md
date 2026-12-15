@@ -1,0 +1,50 @@
+# Filter Effects conformance gap inventory
+
+Date: 2026-12-16
+
+Status vocabulary:
+- **Authored**: focused source or render tests exist in the repository; this is not evidence that they pass.
+- **Partial audit**: selected behavior has been inspected and/or tested, but the complete normative contract is not closed.
+- **Open**: a systematic primitive-level contract matrix is still required.
+- **Unverified**: Go execution and independent renderer comparison have not been completed.
+
+This inventory is a work queue, not a conformance percentage. The project has not yet established a complete normative denominator, version profile, optional-feature policy, or unsupported-feature accounting needed to claim 100%.
+
+| Primitive / feature | Known authored coverage in current work | Remaining contract gaps / next checks | Status |
+|---|---|---|---|
+| feBlend | Defaults, modes, premultiplied bounds, region/input matrices | Full mode × color-space pixel oracle; malformed values; chained inputs and independent renderer | Partial audit; unverified |
+| feColorMatrix | Existing matrix/type coverage | Full values grammar, saturation, alpha handling, color-space and region matrix | Open |
+| feComponentTransfer | Function types, table grammar, repeated channel function behavior | Full per-type boundary matrix, empty/short tables, color-space and alpha cases | Open |
+| feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining | Full Porter-Duff/arithmetic edge matrix, invalid input matrix, renderer comparison | Partial audit; unverified |
+| feConvolveMatrix | Kernel grammar, edge modes, target, preserveAlpha, kernelUnitLength, region and chaining | Full order/kernel/divisor/bias cross-product and reference-render comparison | Partial audit; unverified |
+| feDiffuseLighting | Existing parser/lighting source coverage | Normative lighting equation, surfaceScale, kernelUnitLength, lighting-color and region pixel oracles | Open |
+| feDisplacementMap | Input bounds, map bounds, channel unpremultiplication, fractional sampling, primitive clip | Complete channel-selector × scale × color-space matrix; filter/primitive intersection and renderer comparison | Partial audit; unverified |
+| Lighting children | DistantLight, PointLight, SpotLight parser validation | Lighting geometry and attenuation reference-pixel coverage | Open |
+| feDropShadow | Existing render/parser coverage | Complete expansion equivalence to primitive chain; subregion, color-space and edge matrix | Open |
+| feFlood | Region overrides, empty/zero-area subregion | Flood opacity/color inheritance, invalid values, color-space and region combinations | Partial audit; unverified |
+| feGaussianBlur | Deviation grammar, kernel invariants, sampling, color space, alpha, region clipping | Executed tests and renderer comparison; remaining edge/intermediate precision questions | Partial audit; unverified |
+| feImage | Existing href/resource and placement coverage | External resource/security profile, preserveAspectRatio, input-independent region, color space | Open |
+| feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition | Full node order, duplicate references, invalid/forward refs, cross-primitive region matrix | Partial audit; unverified |
+| feMorphology | Finite-surface edges, SourceAlpha, primitive region | Radius grammar/precision, 2D neighborhood matrix, infinite/periodic input semantics, renderer comparison | Partial audit; unverified |
+| feOffset | Existing defaults and offset behavior | Fractional offsets, negative offsets, input/primitive region intersection, color-space and alpha | Open |
+| feSpecularLighting | Existing parser/lighting source coverage | Normative lighting equation, specularExponent, lights, color-space and pixel oracle | Open |
+| feTile | Input-region selection, periodic copy, empty input clearing | Non-origin/negative-coordinate phase, named-result and filter-region combinations, renderer comparison | Partial audit; unverified |
+| feTurbulence | Existing parameter/parser coverage | Stitching, fractalNoise/turbulence, seed/octaves, color-space, region and reference image oracle | Open |
+
+## Cross-cutting contracts
+
+1. Filter primitive input defaults and named-result resolution: selected families covered; a complete per-primitive matrix is still required.
+2. Filter region versus primitive subregion: focused cases exist for several primitives; full intersection matrix remains open.
+3. color-interpolation-filters: do not infer complete support from one primitive's tests; build an explicit per-primitive matrix.
+4. SVG 1.1 background inputs (BackgroundImage, BackgroundAlpha): track as a separate compatibility slice, including actual background capture semantics.
+5. Invalid/unsupported inputs and implementation resource caps: distinguish normative invalidity from deliberate safety limits.
+6. Resource allocation, overflow, cleanup, and maximum surface dimensions: audit each primitive and failure path.
+7. Rendering acceptance: every pixel-sensitive row requires successful Go execution and at least one independent SVG renderer comparison.
+
+## Priority queue
+
+- P0: execute all authored filter tests and fix compile/runtime failures; preserve CI as non-blocking if its unrelated environment remains broken.
+- P1: close color-interpolation-filters and filter-region × primitive-subregion matrices across all implemented primitives.
+- P2: complete morphology/feTile periodic and infinite-extent semantics; displacement and convolution boundary reference cases.
+- P3: complete turbulence, lighting, feImage external-resource, and SVG 1.1 background-input acceptance.
+- P4: define the complete SVG conformance denominator/profile and publish a measured percentage only after executed evidence is available.
