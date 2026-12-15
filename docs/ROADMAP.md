@@ -3461,3 +3461,6 @@ L144 transform-order extension (2026-12-15): added skewX-plus-translation non-co
 
 
 L144 tile-boundary increment (2026-12-15): added negative fractional Pattern-origin phase checks and right-viewport partial-tile clipping checks in `pattern_test.go`, with explicit painted and transparent sample coordinates. Next extend to transformed viewport clipping and fractional tile dimensions, then run focused Go tests/vet and compare with a named independent renderer. This is test coverage only; no runtime pass is claimed. Keep L144 OPEN.
+
+
+L144 fractional tile-period increment (2026-12-15): added explicit pixel-center samples for a 2.5-unit Pattern period to detect per-tile integer rounding drift; edge pixels are excluded to keep antialiasing separate from phase assertions. Next: transformed fractional periods and rotated/scaled viewport clipping, then focused Go tests/vet and independent renderer comparison. No passing test status is claimed; L144 remains OPEN.
