@@ -1103,3 +1103,7 @@ L88 Pattern Context Paint phase (2026-12-15): added `use_context_paint_pattern_f
 
 
 L88 Pattern transform and nested href follow-up (2026-12-15): added `use_context_paint_pattern_transform_nested_href_render_test.go`. The new cases route a translated/scaled Pattern through both context-fill and context-stroke, then route an href-derived nested Pattern inside another Pattern through context-fill. Pixel checks cover painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**. Mixed Pattern coordinate modes and Pattern content that itself consumes Context Paint remain open; run focused/full Go tests and independent renderer comparisons before acceptance.
+
+
+
+L88 mixed Pattern coordinate-mode follow-up (2026-12-15): added `use_context_paint_pattern_mixed_units_render_test.go`. The new regressions cover objectBoundingBox tile units with userSpaceOnUse content through context-fill, and userSpaceOnUse tile units with objectBoundingBox content through context-stroke. Pixel assertions include repeat boundaries and transparent gaps. Status: **Regression-authored — unverified**; exact rendering behavior must be confirmed by running the focused Go tests.
