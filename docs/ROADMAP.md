@@ -1553,3 +1553,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Supports comma-wsp, whitespace, adjacent signed values, exponent notation, and leading-decimal numbers while rejecting malformed separators, non-SVG whitespace, excessive values, and more than 20 entries.
 - Preserved the empty-value defaults for matrix, saturate, and hueRotate modes.
 - Added focused valid/invalid list regressions and default-value coverage. Runtime Go test execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### feComponentTransfer gamma function coverage (2026-12-15)
+
+- Added direct function-level regressions for gamma amplitude/exponent/offset calculations, including zero and unit input boundaries.
+- Covered SVG defaults, the valid zero exponent boundary (including zero input), and rejection of negative exponents, non-finite parameters, and values beyond the configured numeric bound.
+- Added a rendered-pixel helper regression applying distinct gamma functions independently to R, G, and B while preserving alpha.
+- No runtime Go test execution or independent SVG renderer comparison has been performed in this environment; Phase C remains OPEN.
