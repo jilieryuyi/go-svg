@@ -305,3 +305,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added a SpotLight angular-factor scale-invariance regression. Light, target, and surface coordinates are uniformly scaled by 1e-300 and 1e300; the angular attenuation must remain unchanged.
 - These tests cover geometry helper semantics, not the complete CTM point-coordinate mapping or end-to-end raster output. Go execution and independent renderer comparison remain pending; L5 is not accepted.
 - Next: audit affine point mapping and Z-coordinate handling in both diffuse/specular dispatch, then add renderer-level fixtures for transformed PointLight and SpotLight.
+
+
+### L20 End-to-end affine PointLight/SpotLight rendering checks (2026-12-15)
+
+- Added diffuse-lighting render equivalence cases for PointLight and SpotLight under quarter-turn rotation, reflection, and combined shear/non-uniform scale. Each transformed user-space light is compared against the equivalent device-space light rendered with the identity transform.
+- Added the same matrix of render-level equivalence checks to SpecularLighting, including transformation of both SpotLight source and pointsAt target while retaining their independent Z coordinates.
+- These are focused center-pixel equivalence tests over an opaque flat height field. They do not establish full SVG filter primitive conformance or renderer interoperability. Go execution remains pending.
+- Next: extend the matrix to non-zero source bounds, translated filter regions, and non-flat alpha height fields; then run focused Go tests and reference-renderer comparisons.
