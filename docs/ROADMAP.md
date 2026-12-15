@@ -1585,3 +1585,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end Render regression that snapshots SourceAlpha into a named result, changes the current filter output with feFlood, then repeatedly composites the original SourceGraphic against the saved alpha snapshot.
 - The final pixel assertion checks that explicit source inputs and the named result remain stable across intervening primitives, preserving the expected quarter-alpha red output.
 - Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
+
+### Transparent named layers in feMerge (2026-12-15)
+
+- Added an end-to-end sRGB Render regression that merges two half-transparent named flood results followed by a fully transparent named result.
+- The assertion checks the premultiplied output channels and alpha, ensuring a transparent final merge node leaves the preceding composite unchanged.
+- Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
