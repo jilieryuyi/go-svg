@@ -941,3 +941,29 @@ func TestUnavailableNestedNewScopeCompositeDoesNotReadAncestorBackgroundAlpha(t 
 	}
 }
 
+func TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="merge-alpha-backdrop">
+		<feMerge>
+			<feMergeNode in="SourceGraphic"/>
+			<feMergeNode in="BackgroundAlpha"/>
+		</feMerge>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#merge-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render merge with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want blue %#v; unavailable BackgroundAlpha must not expose opaque ancestor alpha", x, got, want)
+		}
+	}
+}
+
