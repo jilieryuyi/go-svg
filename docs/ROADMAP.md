@@ -5030,3 +5030,12 @@ Added `color_css4_system_color_style_test.go` after tracing the unsupported syst
 Status: tests and documentation committed directly to `main`; Go execution and browser/WPT comparison remain pending. System-color resolution remains unsupported without an explicit color-scheme environment.
 
 Next L223: audit `currentColor` across SVG paint, filter flood colors, lighting, SVG2 paint-server fallbacks, and nested/inherited style contexts; add end-to-end expected-pixel regressions for any uncovered consumers.
+
+
+## SVG protocol increment — currentColor in SVG 2 paint-server fallbacks (L223, 2026-12-16)
+
+Added `filter_paint_current_color_fallback_render_test.go` to verify unresolved SVG2 paint-server fallbacks using `currentColor` through both `FillPaint` and `StrokePaint` filter inputs. Each public-Render result is compared byte-for-byte with the equivalent explicit inherited color fallback. Existing currentColor tests for ordinary geometry, flood/drop-shadow, lighting, and lighting paint fallbacks were reviewed to avoid duplicate coverage.
+
+Status: committed to `main`; tests and independent renderer comparison have not been executed. No production code change in this slice.
+
+Next L224: audit currentColor inheritance through gradients, patterns, markers, masks, clip paths, `use` instance trees, and nested SVG viewports; add only uncovered cross-boundary pixel tests and make source-backed fixes where needed.
