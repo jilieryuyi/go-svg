@@ -2268,3 +2268,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_nested_frame_ancestor_generation_test.go`. A contextual Pattern build begins against an ancestor frame, then a nested `new` frame becomes active while the ancestor generation advances.
 - The build must be rejected because the active scope changed, and the ancestor's now-stale cache entry, fast-path owner, and temporary-pixel reservation must still be reclaimed immediately. After nested-scope unwind, a retry against the ancestor's current generation must succeed.
 - Fixed both failed-builder and successful-builder rejection paths to invalidate whenever the keyed frame's generation changed, even if a different nested frame is currently active. A mere active-frame transition without an ancestor generation change still leaves the ancestor cache intact. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — failed nested Pattern build also reclaims a changed ancestor generation (2026-12-15)
+
+- Added `pattern_context_cache_nested_frame_ancestor_generation_failure_test.go` to exercise the complementary error-return path: an ancestor generation advances, a nested `new` frame becomes active, and the Pattern builder then returns an error.
+- The stale ancestor tile, fast-path owner, and pixel reservation must be reclaimed despite the nested frame remaining active. After unwinding to the ancestor, a current-generation retry must succeed and cache shutdown must release the final reservation. Runtime Go validation remains pending; Phase C remains OPEN.
