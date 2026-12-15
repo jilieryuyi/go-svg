@@ -1700,3 +1700,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Two sequential sibling `new` scopes deliberately begin at the same generation and request the same Pattern definition and raster bounds. Their frame identity must still produce distinct cache entries and tiles.
 - Leaving either sibling must release only that sibling's tile and fast-path owner. The root frame's cache entry, tile, generation, and fast path must remain reusable across both sibling traversals. Final cleanup verifies all reservations are released.
 - This adds sibling-scope coverage alongside the existing nested-scope and repeated-generation tests. Phase C remains OPEN; runtime Go validation is pending.
+
+
+### C3 static Pattern definition ownership across nested feImage Filter failure and retry (2026-12-15)
+
+- Added `background_feimage_static_pattern_definition_lifecycle_test.go` with `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition`.
+- Builds a pre-rasterized static Pattern definition, then renders an internal-fragment `feImage` target whose source uses that Pattern and whose nested Filter first fails on an injected unsupported primitive. The same target graph is repaired and retried without rebuilding or releasing the Pattern definitions.
+- Asserts the static tile and its pixel reservation remain owned across the nested failure and successful retry, recursion stacks unwind, contextual-cache close does not release static Pattern pixels, and the Pattern definition release finally returns the budget to zero.
+- Source-level regression coverage only. Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
