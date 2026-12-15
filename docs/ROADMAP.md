@@ -1659,3 +1659,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
 - Exercises explicit `feMergeNode in="BackgroundAlpha"` resolution inside an unavailable nearest new scope; transparent-black fallback must not expose a more distant opaque ancestor.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+### Mixed unavailable backdrop inputs in feMerge (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundImageOrAlpha`, combining SourceGraphic, BackgroundImage, and BackgroundAlpha nodes in one merge under an unavailable nested new scope.
+- Confirms the combined multi-node path must not expose the more distant opaque ancestor through either backdrop input. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
