@@ -63,7 +63,7 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
 		{"distant elevation range", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"91"})), "elevation"},
 		{"spot exponent range", lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", map[string]string{"specularExponent":"0"})), "specularExponent"},
-		{"spot cone range", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"91"})), "limitingConeAngle"},
+		{"spot cone range", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"181"})), "limitingConeAngle"},
 		{"non-finite coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"NaN"})), "invalid SVG"},
 		{"non-SVG hexadecimal number", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"0x1p2"})), "invalid SVG"},
 	}
@@ -80,5 +80,17 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 func TestParseSVGFilterLightingRequiresLightingPrimitive(t *testing.T) {
 	if _, err := parseSVGFilterLighting(lightingNode("feOffset", nil)); err == nil {
 		t.Fatal("expected non-lighting primitive to be rejected")
+	}
+}
+
+ 
+func TestParseSVGFilterLightingAcceptsWideSpotCone(t *testing.T) {
+	got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+		lightingNode("feSpotLight", map[string]string{"limitingConeAngle": "120"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if angle := got.light.values["limitingConeAngle"]; angle != 120 {
+		t.Fatalf("limitingConeAngle = %v, want 120", angle)
 	}
 }
