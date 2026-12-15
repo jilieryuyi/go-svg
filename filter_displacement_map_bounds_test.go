@@ -80,7 +80,6 @@ func TestDisplacementMapTreatsNonzeroOriginOutsideSourceAsTransparent(t *testing
 	mapImage := image.NewRGBA(image.Rect(5, 7, 7, 8))
 	for x := 5; x < 7; x++ {
 		mapImage.SetRGBA(x, 7, color.RGBA{R: 255, G: 128, A: 255})
-		mapImage.SetRGBA(x, 8, color.RGBA{R: 255, G: 128, A: 255})
 	}
 
 	dst := image.NewRGBA(image.Rect(4, 7, 7, 8))
