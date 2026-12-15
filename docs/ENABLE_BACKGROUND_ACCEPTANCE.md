@@ -501,3 +501,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_blend_default_linear_rgb_modes_test.go` with a table-driven rendered regression for all five supported feBlend modes: normal, multiply, screen, darken, and lighten.
 - For each mode, the test compares the undeclared default against explicit `color-interpolation-filters="linearRGB"` while consuming both BackgroundImage and BackgroundAlpha.
 - This extends the default-space check beyond the existing multiply-only fixture. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### backdrop feBlend mode matrix distinguishes interpolation spaces (2026-12-15)
+
+- Strengthened `background_blend_default_linear_rgb_modes_test.go`: each of the five supported blend modes now renders three variants (undeclared default, explicit linearRGB, explicit sRGB).
+- Requires the default to equal explicit linearRGB and differ from explicit sRGB for every mode. This prevents a false-positive fixture where the test data accidentally produces identical output in both spaces.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
