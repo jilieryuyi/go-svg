@@ -1095,3 +1095,7 @@ L88 multilevel transform-order follow-up (2026-12-15): added `nested_use_context
 
 
 L88 cyclic paint-server follow-up (2026-12-15): added `context_paint_cyclic_gradient_fallback_render_test.go` with paired context-fill/context-stroke cases. Both use a two-node cyclic Gradient href chain and assert that the explicit solid fallback is painted through the context-paint channel when the referenced paint server cannot resolve. Status: **Regression-authored — unverified**. Verify focused/full Go tests and compare behavior with a standards-conformant renderer before closing this edge case.
+
+
+
+L88 Pattern Context Paint phase (2026-12-15): added `use_context_paint_pattern_fill_stroke_render_test.go` with paired `context-fill` and `context-stroke` tests whose outer `<use>` supplies a userSpaceOnUse Pattern paint server. These regressions cover paint-server type handoff from the Use context into the referenced shadow tree, complementing the Gradient transform/fallback matrix. Status: **Regression-authored — unverified**. Next: cover mixed patternUnits/patternContentUnits, Pattern transform, and nested Pattern href in the Context Paint channel; then verify all tests locally and against an independent renderer.
