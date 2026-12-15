@@ -154,3 +154,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - After repairing only the nested Filter, the same Pattern definitions and cache must successfully publish child and parent tiles keyed to the unavailable scope identity, even though there is no active Background snapshot.
 - Unwinding the unavailable scope must reclaim only its nested cache entries and fast-path owners, preserve ancestor reuse, and release all remaining resources at final teardown.
 - Committed directly to `main`; runtime Go tests, vet/race checks, and independent renderer comparison have not been performed. Phase C remains OPEN.
+
+
+## Failed Pattern build after Background generation advance
+
+- Updated `patternContextCache.getOrBuild` so an error-returning tile builder cannot leave older-generation cache entries and Pattern fast-path owners resident after it has advanced the same active Background frame.
+- Reclamation is deliberately conditional on the original frame still being active. A failed build that entered a different nested frame must not evict a suspended ancestor's still-valid cache.
+- Added `pattern_context_cache_failed_build_generation_transition_test.go`: a build advances the frame generation and then returns an error; the test checks immediate removal of old entries/fast paths, release of both old and unpublished tile reservations, and a successful retry using the current generation.
+- Committed directly to `main`. Runtime Go tests, vet/race checks, and independent renderer comparison have not been performed; Phase C remains OPEN.
