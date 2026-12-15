@@ -1704,3 +1704,10 @@ Added `embedded_svg_resource_cleanup_test.go` to verify render-scoped accounting
 Added regressions for case-insensitive `image/svg+xml` media types with MIME parameters before the `;base64` marker, malformed base64 payloads, and percent-encoded (non-base64) SVG data URIs. The tests also assert that rejected payloads do not retain source-byte, pixel, or active-reference reservations. The accepted form remains deliberately constrained to base64 data URIs; this increment does not broaden resource loading.
 
 **Status: tests committed, unverified.** Go execution and independent-renderer comparison remain outstanding.
+
+
+### L105 implementation — embedded SVG documents as Filter Effects feImage sources (2026-12-16)
+
+The filter image data-URI decoder now recognizes `image/svg+xml` and delegates to the existing isolated embedded-document rasterizer. This enables SVG data-URI sources for `feImage` while retaining the embedded-document security boundary: base64-only source encoding, bounded decoded bytes and raster pixels, independent document state, and rejection of nested `image`/`feImage` references and external resource loading. Validation of invisible filter regions also parses/rasterizes the SVG source before accepting it.
+
+Added `filter_feimage_embedded_svg_test.go` for direct decode/pixel output, resource release, validation acceptance, nested-image rejection, and a full `Render` integration case. Tests are authored but have not been run. Follow-up: ensure the rasterizer's fallback intrinsic ratio uses the actual feImage primitive subregion rather than the current neutral 1:1 decode fallback; then add explicit filter-region sizing and malformed embedded XML tests.
