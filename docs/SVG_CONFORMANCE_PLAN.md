@@ -1083,3 +1083,7 @@ L88 fallback regression progress (2026-12-15): added `context_paint_reference_fa
 
 
 L88 non-commuting affine follow-up (2026-12-15): added `nested_use_context_paint_noncommuting_affine_render_test.go` with paired context-fill/context-stroke cases. A userSpaceOnUse Gradient is forwarded through an intermediate nested `<use>`; the outer instance applies `translate(10 1) rotate(90)`, mapping the gradient axis onto the rendered vertical axis. Endpoint samples distinguish preservation of the outer use coordinate frame from accidental rebasing to leaf-local coordinates. Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required. Next: add skew/reflection and nested transform-order coverage, then audit invalid/cyclic paint-server references.
+
+
+
+L88 skew/reflection follow-up (2026-12-15): added `nested_use_context_paint_skew_reflection_render_test.go` with nested-use regressions for a skewX(30) context-fill Gradient and a reflected scale(-1 1) context-stroke Gradient. The cases sample opposite ends of the userSpaceOnUse gradient in the transformed output to detect accidental coordinate-frame rebasing or loss of orientation. Status: **Regression-authored — unverified**; test execution and reference-renderer comparison remain required. Next: cover nested transform composition order (including transforms on both the wrapper and nested use), then inspect paint-server fallback/cycle resolution.
