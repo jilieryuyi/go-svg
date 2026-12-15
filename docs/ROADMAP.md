@@ -1972,3 +1972,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 ### Phase C — sibling Background Pattern cache isolation (2026-12-15)
 
 - Added regression coverage for sequential sibling `new` scopes with identical initial generations and Pattern raster inputs. Scope teardown must invalidate only the exiting sibling's cache and fast path while preserving the root frame's reusable cache. Phase C remains open.
+
+
+### Phase C — shared contextual Pattern across sibling backdrop snapshots (2026-12-15)
+
+- Added `background_shared_contextual_pattern_sibling_snapshot_test.go` with `TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot`.
+- The end-to-end SVG fixture reuses one contextual Pattern definition in two sibling `enable-background:new` scopes whose prior backdrop alpha differs. Pattern child content applies a Filter that reads `BackgroundAlpha`; pixel assertions distinguish each sibling's own snapshot.
+- This complements synthetic cache-identity and fast-path lifecycle tests with renderer-level Pattern/Filter/Background integration coverage.
+- Source regression is committed, but runtime Go execution and independent renderer comparison remain pending. Phase C remains OPEN.
