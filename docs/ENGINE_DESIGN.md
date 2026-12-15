@@ -159,3 +159,6 @@ Document-level `feTurbulence` tests render the same SVG under different filter a
 
 
 The `feTurbulence` color-interpolation regression suite also checks inheritance from the outer SVG root and an intermediate group, equivalence with an explicit filter-level declaration, primitive-level `inherit`, and a primitive `linearRGB` override. These are end-to-end rendered-pixel comparisons; they complement the filter/primitive lookup and color-space conversion unit tests. The fixtures are committed source coverage and remain unverified until the Go test suite is executed.
+
+
+CSS presentation coverage for `feTurbulence` now includes rendered-pixel checks for `color-interpolation-filters` declared in `style` attributes at the SVG root, group, filter, and primitive levels. A separate case checks primitive CSS override precedence over inherited group CSS. These fixtures compare against presentation-attribute output and are committed but not runtime-verified in this environment.
