@@ -41,7 +41,7 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 		for x := requestedBounds.Min.X; x < requestedBounds.Max.X; x++ {
 			got := alpha.RGBAAt(x, y)
 			want := color.RGBA{}
-			if backdropBounds := backdrop.Bounds(); image.Pt(x, y).In(backdropBounds) {
+			if image.Pt(x, y).In(backdrop.Bounds()) {
 				want = color.RGBA{A: backdrop.RGBAAt(x, y).A}
 			}
 			if got != want {
@@ -76,7 +76,11 @@ func TestMakeBackgroundAlphaSurfaceWithDisjointOffsetBoundsIsTransparent(t *test
 		t.Fatalf("make disjoint BackgroundAlpha surface: %v", err)
 	}
 	released := false
-	defer func() { if !released { release() } }()
+	defer func() {
+		if !released {
+			release()
+		}
+	}()
 
 	for y := requestedBounds.Min.Y; y < requestedBounds.Max.Y; y++ {
 		for x := requestedBounds.Min.X; x < requestedBounds.Max.X; x++ {
