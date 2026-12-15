@@ -659,3 +659,11 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_new_accumulate_new_accumulate_feimage_dual_inputs_test.go` to combine the existing `new → accumulate → new → accumulate` publication chain with a nested `feImage` whose referenced content reads both `BackgroundImage` and `BackgroundAlpha`.
 - A later ancestor Filter observes the completed contribution. The paired control disables only the referenced content's dual-backdrop Filter; assertions require a changed result inside the nested scope and identical pixels outside it.
 - This closes a specific cross-product gap between mixed-scope publication coverage and nested-feImage dual-input coverage. Go execution and independent SVG reference-renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Mixed-scope nested feImage failure recovery (2026-12-15)
+
+- Added `background_mixed_new_accumulate_feimage_outer_failure_cleanup_test.go` to exercise a three-level nested `feImage` chain while caller-owned Background frames are nested as `new → accumulate → new → accumulate`.
+- The inner Filter consumes both `BackgroundAlpha` and `BackgroundImage`; the complete nested chain is allowed to finish before the outer Filter's final primitive allocation is forced over the shared temporary-pixel limit.
+- The test checks destination and caller backdrop preservation, temporary-pixel baseline, recursion-stack cleanup, restoration to the exact innermost caller-owned frame, a successful retry with the same scope chain, and exact parent restoration while unwinding all three scopes.
+- This is regression coverage only; Go tests have not been executed in this environment. Phase C remains OPEN.
