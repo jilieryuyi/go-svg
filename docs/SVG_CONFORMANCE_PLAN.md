@@ -771,3 +771,23 @@ Next L68:
 - Add transparent alpha holes and sharp alpha transitions to the Lighting height input.
 - Compare output clipping and edge samples for both diffuse and specular primitives.
 - Continue filter style scope and malformed-value coverage.
+
+
+## L68 — Transparent height holes and clipped Lighting subregions (2026-12-15)
+
+Added `filter_lighting_transparent_height_holes_clipped_region_render_test.go`:
+- `feTurbulence` produces a deterministic named source.
+- `feComponentTransfer` applies a discrete alpha transfer to create sharp transparent/opaque height-field transitions.
+- Both Lighting primitives consume the named `height-cutout` result.
+- The explicit primitive subregion begins outside the filter's top-left bounds and is clipped to the filter region.
+- Tests check transparent pixels outside the clipped output, diffuse alpha=255, specular alpha=max(R,G,B), and non-uniform in-region RGBA output.
+
+Commit: `6f7671bc`.
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next L69:
+- Add a named-input height-field with a narrow alpha edge crossing a fractional primitive subregion boundary.
+- Verify fractional subregion clipping and sampling do not leak into neighboring pixels.
+- Add the corresponding diffuse/specular paired cases and inspect edge behavior against existing alpha-height sampling coverage.
+- Continue malformed CSS color values and empty filter/primitive regions.
