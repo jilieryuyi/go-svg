@@ -1189,3 +1189,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The table-driven test independently selects R, G, B, and A for both displacement axes. Each case uses a map pixel whose selected channel is zero and verifies the resulting negative half-scale vector samples the expected opaque source pixel.
 - The alpha case uses a fully transparent map pixel, while RGB cases retain opaque alpha; this exercises selector dispatch and channel interpretation separately from the transparent-map boundary fixture.
 - Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Semi-transparent feDisplacementMap RGB channels (2026-12-15)
+
+- Added `TestDisplacementMapUnpremultipliesSemiTransparentRGBChannels` to verify that a half-alpha white map pixel is unpremultiplied before R/G channel selection.
+- The fixture uses premultiplied RGBA storage values (128, 128, 128, 128). Correct recovery produces full-intensity RGB channels and a positive one-pixel displacement on both axes; using stored premultiplied values directly would sample a different source location.
+- This is source-level regression coverage; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
