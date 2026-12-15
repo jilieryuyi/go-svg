@@ -2082,3 +2082,8 @@ Added `filter_merge_named_input_union_subregion_render_test.go`. Two named input
 ### Chained named-result subregion propagation (L122, 2026-12-16)
 
 Added `filter_named_subregion_primitive_chain_render_test.go`. A bounded named result passes through two `feColorMatrix` primitives with new result names, then participates in a two-input composite. The output checks that its original subregion is propagated through each stage and included in the final union. Execution and reference-renderer parity remain pending.
+
+
+### Explicitly empty named result (L123, 2026-12-16)
+
+Added `filter_empty_named_result_no_current_fallback_render_test.go`. A zero-width `feFlood` defines an empty named result; later primitives move `CURRENT` to a visibly different region before `feComposite` consumes the empty result and a separate named input. The expected output excludes the intervening current region. This covers the semantic difference between a defined empty result and an unresolved result reference.
