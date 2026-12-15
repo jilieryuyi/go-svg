@@ -31,3 +31,29 @@ func TestFeCompositeNamedEmptyInputDoesNotWidenOtherNamedSubregion(t *testing.T)
 		t.Fatalf("pixel outside non-empty input region = %#v, want transparent", got)
 	}
 }
+
+func TestFeCompositeInputRegionIsOperatorIndependent(t *testing.T) {
+	operators := []string{"over", "in", "out", "atop", "xor", "arithmetic"}
+	narrow := image.Rect(0, 0, 1, 1)
+	for _, operator := range operators {
+		t.Run(operator, func(t *testing.T) {
+			primitive := &svgNode{
+				name: "feComposite",
+				attrs: map[string]string{
+					"in": "narrow",
+					"in2": "empty",
+					"operator": operator,
+				},
+			}
+			got := filterPrimitiveInputRegion(
+				primitive,
+				image.Rect(0, 0, 2, 1),
+				image.Rect(0, 0, 2, 1),
+				map[string]image.Rectangle{"narrow": narrow, "empty": {}},
+			)
+			if got != narrow {
+				t.Fatalf("operator %q input region = %v, want %v", operator, got, narrow)
+			}
+		})
+	}
+}
