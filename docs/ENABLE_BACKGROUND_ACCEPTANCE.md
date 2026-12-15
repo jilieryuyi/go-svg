@@ -589,3 +589,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - `background_three_level_nested_alpha_ancestor_region_test.go` adds a three-level root/middle/leaf nested-scope case. Its staggered explicit regions require the leaf contribution to survive both ancestor publication boundaries only at their common intersection; neighboring root-region pixels and the pixel outside the root region are checked separately. Runtime execution and independent-renderer parity remain pending.
+
+
+- `TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope` verifies that an unavailable nearest `enable-background="new"` frame shadows an otherwise available outer new frame. Both nearest-frame selection and active-frame rejection are asserted, preventing accidental ancestor fallback for BackgroundImage/BackgroundAlpha. Runtime execution remains pending.
