@@ -69,3 +69,51 @@ func TestRenderFeImageWithEmbeddedSVGDataURI(t *testing.T) {
 		t.Fatalf("rendered feImage pixel = %#v, want opaque blue", got)
 	}
 }
+
+func TestDecodeFilterImageDataURIUsesPrimitiveRegionForSVGWithoutIntrinsicRatio(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="purple"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURIForRegion(uri, budget, 8, 4)
+	if err != nil {
+		t.Fatalf("decodeFilterImageDataURIForRegion() error = %v", err)
+	}
+	defer release()
+	bounds := img.Bounds()
+	if bounds.Dx() != 1024 || bounds.Dy() != 512 {
+		t.Fatalf("embedded SVG raster bounds = %v, want 1024x512 from 8x4 primitive region", bounds)
+	}
+}
+
+func TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="100%" height="100%" fill="orange"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	img, release, err := decodeFilterImageDataURIForRegion(uri, &temporarySurfaceBudget{}, 8, 4)
+	if err != nil {
+		t.Fatalf("decodeFilterImageDataURIForRegion() error = %v", err)
+	}
+	defer release()
+	if got := img.Bounds(); got.Dx() != 1024 || got.Dy() != 683 {
+		t.Fatalf("intrinsic SVG raster bounds = %v, want approximately 3:2 (1024x683)", got)
+	}
+}
+
+func TestRenderFeImageWithoutIntrinsicRatioUsesPrimitiveRegion(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#0066ff"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><filter id="f" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse">
+			<feImage href="` + uri + `" x="0" y="0" width="8" height="4" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect width="8" height="4" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() with intrinsic-ratio-free feImage SVG: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 20 || got.G > 120 || got.A < 240 {
+		t.Fatalf("rendered feImage pixel = %#v, want opaque blue", got)
+	}
+}
+
