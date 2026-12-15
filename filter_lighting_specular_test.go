@@ -391,3 +391,24 @@ func TestSVGFilterSpecularLightingLinearRGBUsesLinearLightColor(t *testing.T) {
 		t.Fatalf("linearRGB premultiplied channel = %d, want approximately %d for alpha %d", linear.Pix[li], wantPremultiplied, linear.Pix[li+3])
 	}
 }
+
+
+func TestSVGFilterSpecularPointLightHasNoDistanceAttenuation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(z float64) []byte {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": z}},
+		}
+		if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		i := dst.PixOffset(1, 1)
+		return append([]byte(nil), dst.Pix[i:i+4]...)
+	}
+	near, far := render(10), render(20)
+	if string(near) != string(far) {
+		t.Fatalf("point-light specular output changed with distance along the same ray: near=%v far=%v", near, far)
+	}
+}
