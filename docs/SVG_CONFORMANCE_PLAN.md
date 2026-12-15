@@ -3295,3 +3295,10 @@ Changed the userSpaceOnUse Mask path in `engine.go` to allocate both the target 
 Added `mask_region_user_space_bounded_surface_render_test.go` to verify inside/outside pixels for a small mask whose origin is non-zero on a 64×48 canvas. Added `mask_region_user_space_benchmark_test.go` for a repeatable 512×512 canvas / 16×16 mask benchmark with allocation reporting.
 
 The benchmark has been added but not executed; no measured allocation or latency improvement is claimed. Go tests and independent renderer parity remain pending. Next L255: cover rotated/skewed bounded surfaces with fractional origins, exercise nested clip/filter content against the reduced destination bounds, and compare benchmark allocations with a recorded baseline.
+
+
+### L255 — rotated/skewed bounded surfaces with nested SVG viewport (2026-12-16)
+
+Added `mask_region_user_space_bounded_nested_viewport_render_test.go`. The public `Render` regression compares a nested translate/rotate plus skew transform against its equivalent composed matrix while the mask content includes a nested SVG viewport with opacity. This specifically exercises rendering descendants into the non-zero-origin bounded mask intermediate.
+
+The L254 large-canvas/small-mask benchmark remains unexecuted; Go tests and independent renderer parity are still pending. L256: add bounded-surface cases combining nested clipPath and filter descendants, then validate clipping and filter expansion at region edges before considering further allocation changes.
