@@ -1766,3 +1766,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## Filter Effects protocol increment — feDisplacementMap forward-reference input fallback (2026-12-16)
 
 `filter_unresolved_named_input_region_displacement_test.go` adds a direct region-union assertion and an SVG-level forward-reference-versus-omitted-input render comparison for `feDisplacementMap`. It verifies that unresolved primary input fallback uses CURRENT while the named secondary input's subregion remains part of the default primitive region. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — feTile forward-reference and empty-result semantics (2026-12-16)
+
+`filter_tile_forward_reference_test.go` covers unresolved `feTile in` fallback to CURRENT at both the region-helper and rendered-pixel levels. It also locks in the important distinction that a defined named result with an empty region remains empty rather than falling back. Tests are authored but not executed; no global SVG coverage percentage is inferred.
