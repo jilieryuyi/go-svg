@@ -2160,3 +2160,12 @@ Added `filter_merge_input_region_matrix_test.go`. The helper-level matrix verifi
 Status: Implemented — unverified. Go execution and independent renderer comparison remain pending.
 
 Next L168: add public-`Render` coverage that validates merge-node subregion aggregation and empty named results through actual compositing, then continue the primitive-by-primitive Filter Effects conformance audit.
+
+
+### L168 — public-render feMerge empty-node region oracle (2026-12-16)
+
+Added `filter_merge_empty_named_node_region_render_test.go`. The test creates an empty named flood result and a separate non-empty blue result, then merges both by name. Public-render assertions require transparent pixels outside the non-empty node bounds and opaque blue pixels inside. This verifies empty named-result handling and merge-node union/compositing end-to-end.
+
+Status: Implemented — unverified. Go execution and independent renderer comparison remain outstanding.
+
+Next L169: audit explicit primitive subregion defaults and output bounds for blur, convolution, morphology, and displacement-map primitives, then add targeted boundary tests for any uncovered extension/clipping semantics.
