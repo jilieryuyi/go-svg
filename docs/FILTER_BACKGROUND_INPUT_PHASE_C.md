@@ -1461,3 +1461,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended `background_feComposite_named_empty_input_region_test.go` with four dependency cases: `feBlend` and `feDisplacementMap` each combine a narrow named first input with `BackgroundImage` or `BackgroundAlpha` as the second input.
 - The expected input region is the full filter region because the backdrop inputs are modeled as available across that region; the narrow named input must not incorrectly clip away backdrop dependencies.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 unavailable BackgroundAlpha outside an enabled new scope (2026-12-15)
+
+- Added `TestFilterBackgroundAlphaOutsideNewScopeIsTransparent` to `background_filter_inputs_test.go`.
+- The integration regression applies `feComposite` with `operator="in"` and `BackgroundAlpha` outside any enabled `enable-background="new"` scope. Every output pixel must remain transparent, confirming the unavailable backdrop-alpha input behaves as transparent black/zero alpha rather than borrowing the current destination.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
