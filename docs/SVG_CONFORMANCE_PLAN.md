@@ -2833,3 +2833,16 @@ Source audit also confirmed pattern content and marker descendants already recei
 Status: production fix, regression tests, and documentation committed directly to `main`; Go tests and independent renderer comparisons remain outstanding. Do not mark these tests passed until executed.
 
 Next L225: audit currentColor in `use` instance/shadow trees and nested SVG viewport boundaries, including referenced definition ancestry versus instance ancestry. Add focused expected-pixel tests for the winning inheritance source and correct any source-backed divergence.
+
+
+### L225 — currentColor across use instances and nested SVG viewports (2026-12-16)
+
+Audited the rendering context in `engine.go`: a `use` instance is rendered with the computed style of the `use` element as the referenced subtree's parent context; nested `svg` descendants continue through the ordinary inherited style path while the viewport state is pushed/restored independently.
+
+Added `use_nested_svg_current_color_render_test.go`:
+- A referenced shape is placed under a differently colored definition ancestor, while the `use` instance has its own `color`; the instance's `currentColor` must match the use-element computed color, not leak the referenced source ancestor's color.
+- A nested SVG viewport child using `currentColor` must match the equivalent explicit inherited color across the viewport boundary.
+
+Status: source audit and public-Render regressions committed directly to `main`; tests and independent browser/WPT comparison remain unexecuted. This is a targeted inheritance slice, not complete use-shadow-tree or nested-viewport conformance.
+
+Next L226: audit CSS `color` inheritance and currentColor behavior through gradient/pattern href template chains, including a referencing paint host with a different color from the definition tree; verify whether inherited stop/content values are computed at definition time and remain stable across multiple paint hosts. Add multi-host expected-pixel regressions for both linearGradient and pattern templates.
