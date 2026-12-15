@@ -38,10 +38,10 @@ func TestNestedMaskFeImageLateFailureRestoresCallerBackgroundForRetry(t *testing
 		"width": "2", "height": "2", "fill": "white", "filter": "url(#mask-feimage-filter)",
 	}}}}
 	nestedTarget := &svgNode{name: "rect", attrs: map[string]string{
-		"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner-filter)",
+		"width": "2", "height": "2", "fill": "lime",
 	}}
 	maskFeImageTarget := &svgNode{name: "rect", attrs: map[string]string{
-		"width": "2", "height": "2", "fill": "blue",
+		"width": "2", "height": "2", "fill": "blue", "filter": "url(#inner-filter)",
 	}}
 	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
 		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
@@ -69,14 +69,13 @@ func TestNestedMaskFeImageLateFailureRestoresCallerBackgroundForRetry(t *testing
 	nestedTarget.attrs["mask"] = "url(#outer-mask)"
 	root := &svgNode{name: "svg"}
 	gradients := map[string]*svgGradient{}
-	patterns, releasePatterns := buildPatterns(root, gradients, ids, &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2})
-	defer releasePatterns()
-
 	budget := &temporarySurfaceBudget{
 		background: background,
 		filterStack: make(map[string]bool),
 		viewportWidth: 2, viewportHeight: 2,
 	}
+	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+	defer releasePatterns()
 	dst := image.NewRGBA(bounds)
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
 	base := svgStyle{
