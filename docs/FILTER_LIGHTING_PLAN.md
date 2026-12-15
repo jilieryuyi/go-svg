@@ -290,3 +290,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The common scale includes the untouched Z component, preserving its ratio to transformed X/Y. This avoids overflow for very large finite CTMs and underflow for very small invertible CTMs without changing the direction semantics.
 - Added regressions for uniform affine scales of 1e-300 and 1e300, including explicit checks that the Z component remains dominant for tiny XY transforms and negligible for huge XY transforms.
 - Source-level change and tests are committed. Local Go execution and independent-renderer comparison remain pending; L5 acceptance remains open.
+
+
+### L18 follow-up: anisotropic, sheared, and near-singular DistantLight matrices (2026-12-15)
+
+- Added table-driven DistantLight transform regressions for an extreme anisotropic scale (1e300 × 1e-20), large and small sheared reflections, and a near-singular matrix with a representable non-zero normalized determinant.
+- Each case asserts successful conversion, finite components, and unit-length output. This extends the uniform extreme-scale coverage; it does not replace analytic output-vector checks or independent renderer comparison.
+- Tests are committed but have not been executed. Continue with exact expected-direction assertions, PointLight/SpotLight transformed-coordinate range auditing, and runtime/reference-renderer validation. L5 remains open.
