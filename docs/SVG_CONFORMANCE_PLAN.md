@@ -422,3 +422,20 @@ Next acceptance criteria:
 - Transformed input bounds and edge sampling.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L50 — negative fractional named-input bounds for lighting (2026-12-15)
+
+Added `filter_lighting_negative_fractional_input_origin_render_test.go` for diffuse and specular lighting. Cases cover negative fractional x, negative fractional y, and both origins negative, with fractional width and height.
+
+Acceptance assertions:
+- The primitive's explicit positive output subregion remains the output clip.
+- Negative/fractional named-input bounds do not expand the lighting output outside that subregion.
+- The cases exercise clipping where the source input begins outside the filter region.
+
+Acceptance status: **Implemented — unverified**. Run focused Go tests and compare clipped edge samples and alpha against an independent browser renderer before treating the expectations as normative.
+
+Next acceptance criteria:
+- Fractional input/output overlap boundaries.
+- Transforms on the input-producing primitive, not only the filtered target.
+- Height-field edge sampling comparisons.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
