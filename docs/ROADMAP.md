@@ -1285,6 +1285,15 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### Filter primitive output-surface unwind protection (2026-12-15)
+
+- Each Filter primitive now runs inside a scoped error boundary with a deferred release guard for its output surface. If primitive execution returns an error or panics after allocating the output but before committing it to the filter's shared release list, the pending output reservation is released.
+- Successful primitive outputs are transferred to the filter invocation's existing reverse-order release list; its existing deferred cleanup continues to own committed intermediate results.
+- The guard uses the budget's idempotent release closures, so existing explicit cleanup paths remain safe when an error is returned.
+- This closes the gap between allocation and the end-of-primitive registration point, including same-document `feImage` rendering and other primitive operations.
+- Go tests have not been executed in this environment. Phase C remains OPEN.
+
+
 ### Combined SVG reference-depth enforcement (2026-12-15)
 
 - Runtime reference entry now uses one combined active-depth count across `<use>`, same-document `feImage`, ClipPath, Mask, and Filter. The per-kind maps remain separate for cycle detection and scoped cleanup, but they can no longer each consume the full depth allowance independently.
