@@ -4205,3 +4205,10 @@ Committed directly to `main`; tests remain unexecuted.
 Extended the `feImage` data-URI path to accept `image/svg+xml` through the shared secure embedded-SVG decoder. Existing PNG/JPEG/GIF decoding remains unchanged. Embedded SVG continues to use isolated document state and shared resource budgets, and nested image references/external resource loading remain disabled. Added decoder, validator, rejection, cleanup, and full-render integration tests in `filter_feimage_embedded_svg_test.go`.
 
 Committed directly to `main`; tests have not been executed. Next: pass the actual primitive subregion dimensions into the embedded SVG decoder for no-intrinsic-ratio sizing, and test invalid XML and region-specific sizing.
+
+
+### L105 progress — feImage SVG primitive-region sizing (2026-12-16)
+
+The embedded SVG decoder now receives the actual `feImage` primitive subregion width/height for fallback aspect-ratio selection. Intrinsic width/height and viewBox ratios still take precedence. Added direct sizing and full-render tests for both ratio-less and intrinsically sized SVG documents. The standalone decoder wrapper retains its prior neutral fallback for non-render call sites.
+
+Committed directly to `main`; test execution remains pending.
