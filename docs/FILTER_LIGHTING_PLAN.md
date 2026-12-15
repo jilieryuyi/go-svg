@@ -274,3 +274,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The inverse-transpose normal is constructed without forming the raw determinant. For small normalized determinants, the equivalent direction is scaled by the determinant magnitude before normalization, avoiding overflow in near-singular cases.
 - Added regressions for uniform scales of 1e-200 and 1e200, a small nonzero determinant, and a near-singular normal whose unscaled inverse would overflow.
 - Tests are committed but not executed. Continue with transformed DistantLight direction fixtures and independent renderer comparison.
+
+
+### L17 DistantLight affine direction semantics (2026-12-15)
+
+- Centralized DistantLight direction mapping in a shared helper used by both diffuse and specular renderers.
+- The affine linear matrix transforms the direction's X/Y components; translation is excluded, and Z remains independent of the 2D transform before final normalization.
+- Added rotation, reflection, non-uniform scale/shear, and translation-invariance regressions.
+- Runtime Go tests and independent renderer comparison remain pending.
