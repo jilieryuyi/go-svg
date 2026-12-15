@@ -380,3 +380,9 @@ The next development action is validation-environment setup and evidence collect
 
 
 - Added first-primitive `feMerge` default-input coverage: an omitted `feMergeNode in` alongside explicit `BackgroundAlpha` must use `SourceGraphic`, and source-surface planning must distinguish this from backdrop-only merge graphs. Runtime execution and independent renderer comparison remain pending.
+
+
+### feBlend dual backdrop inputs (2026-12-15)
+
+- Added `background_blend_two_input_regression_test.go` to cover simultaneous `BackgroundImage` and `BackgroundAlpha` inputs, plus source-surface planning for backdrop-only versus explicit SourceGraphic blend inputs.
+- This adds a dedicated feBlend case alongside existing BackgroundAlpha feComposite and feMerge coverage. Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
