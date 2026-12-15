@@ -960,3 +960,11 @@ Added `marker_context_nested_use_render_test.go`:
 - Tests use explicit sampled-pixel assertions and are intended to complement the direct marker context-paint tests.
 
 Status: **Regression-authored — unverified**. Go execution, full-suite validation, and independent SVG renderer comparison remain pending. Remaining L87 coverage: Gradient-backed context paints, repeated sibling instance isolation, cyclic/depth-limited references, and external/relative IRI fallback boundaries.
+
+
+### L87 implementation update
+
+- Updated `engine.go` so each local `use` instance passes a contextual-paint frame derived from the computed fill/stroke of that `use` element, including the associated paint-server references. Nested instances repeat the operation at their own use boundary.
+- Added direct `use` and nested `use` tests for `context-fill` / `context-stroke`, plus marker-host solid and Pattern paint propagation through nested use chains.
+- Normative basis: SVG 2 defines the context element for elements in a use-instantiated subtree as the corresponding `use` element, and says context paint retains paint-server coordinate-space/bounding-box behavior from that context element. See https://www.w3.org/TR/SVG/latest/painting.html#SpecifyingPaint.
+- Status: **Implemented — unverified**. Runtime tests and independent renderer comparisons remain pending. Remaining L87 cases: Gradient paint, sibling-instance isolation, cycles/depth limits, and external/relative IRI fallback boundaries.
