@@ -2681,3 +2681,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added diffuse and specular regressions proving that moving a point light along the same ray does not introduce distance falloff into the lighting result.
 - This guards against accidentally applying physical inverse-square attenuation to SVG filter lighting. Runtime and reference-renderer verification remain pending.
+
+
+### Scale-safe lighting vector normalization (2026-12-15)
+
+- Lighting vector length now uses overflow/underflow-resistant `math.Hypot` calculations, and direction normalization no longer discards nonzero vectors solely because their magnitude is below a fixed epsilon.
+- Added tiny- and large-coordinate point-light direction regression cases. Runtime verification remains pending.
