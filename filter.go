@@ -684,6 +684,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feImage":
+			// opacity is a non-inherited compositing property on the feImage
+			// primitive. Keep it off the referenced subtree and apply it once
+			// to the completed primitive surface below.
+			primitiveOpacity := 1.0
+			if raw, ok := styleProperty(p, "opacity"); ok {
+				primitiveOpacity = parseOpacity(raw, 1)
+			}
 			href := filterImageHref(p.attrs)
 			if strings.HasPrefix(href, "data:") {
 				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURI(href, budget)
@@ -706,12 +713,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
 				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 				renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
-					// A same-document feImage reference is rendered with use-element semantics:
+						// A same-document feImage reference is rendered with use-element semantics:
 					// referenced content inherits presentation properties from the feImage host,
-					// not from the referenced element's original DOM parent.
-					return renderNode(out, target, styleFor(p, parent), m, gradients, patterns, ids, useStack, clipStack, budget)
+					// not from the referenced element's original DOM parent. opacity is not
+					// inherited; it is composited once on the resulting feImage surface.
+					fragmentStyle := styleFor(p, parent)
+					fragmentStyle.opacity = 1
+					return renderNode(out, target, fragmentStyle, m, gradients, patterns, ids, useStack, clipStack, budget)
 				})
 				if renderErr != nil { return renderErr }
+			}
+			if primitiveOpacity < 1 {
+				if primitiveOpacity < 0 { primitiveOpacity = 0 }
+				for i := 0; i < len(out.Pix); i += 4 {
+					out.Pix[i] = uint8(math.Round(float64(out.Pix[i]) * primitiveOpacity))
+					out.Pix[i+1] = uint8(math.Round(float64(out.Pix[i+1]) * primitiveOpacity))
+					out.Pix[i+2] = uint8(math.Round(float64(out.Pix[i+2]) * primitiveOpacity))
+					out.Pix[i+3] = uint8(math.Round(float64(out.Pix[i+3]) * primitiveOpacity))
+				}
 			}
 		case "feTile":
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
