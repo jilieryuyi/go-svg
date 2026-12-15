@@ -1663,3 +1663,6 @@ L144 transformed fractional-period increment (2026-12-15): added `TestUserSpaceP
 
 
 L144 rotated-lattice clipping increment (2026-12-15): added `TestUserSpacePatternQuarterTurnClipsTransformedTileLattice`. A 90-degree `patternTransform` rotates the full 4×4 user-space tile lattice; explicit purple/transparent samples across two repeats check the viewport intersection of tiles whose transformed origins extend beyond the left edge. Regression authored but unexecuted; rotated fractional periods, arbitrary-angle clipping, Go test/vet, and independent renderer comparison remain pending. L144 remains OPEN.
+
+
+L144 shear-lattice increment (2026-12-15): added `TestUserSpacePatternSkewTransformsTileLatticeAndGaps`. The `skewX(45)` fixture checks painted and transparent samples across eight rows using the inverse-mapped lattice coordinate `u=x-y`, distinguishing a sheared repeat lattice from content-only shear or axis-aligned repetition. This is a regression oracle authored but not executed; arbitrary-angle shear, combined shear/rotation with fractional periods, focused/full Go tests, vet, and independent renderer comparison remain pending. L144 remains OPEN.
