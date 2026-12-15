@@ -1529,3 +1529,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The referenced SVG target applies two sequential `feComposite operator="in"` operations, first reading BackgroundImage and then BackgroundAlpha, while its nearest `enable-background="new"` region is explicitly empty.
 - The caller has an available opaque red backdrop. The final output must remain red, proving the nested target cannot borrow either caller backdrop input across the feImage SVG-fragment boundary.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 caller backdrop snapshot after nested feImage and subsequent primitives (2026-12-15)
+
+- Added `TestNestedFeImageFollowupPrimitivesKeepCallerBackdropSnapshot` to `background_filter_inputs_test.go`.
+- The caller filter evaluates a nested `feImage` target whose own filter reads BackgroundAlpha, then continues with two caller-side `feComposite` primitives that read BackgroundImage and BackgroundAlpha in sequence.
+- The expected final alpha is approximately 144, derived from the nested half-alpha image and the caller's original half-alpha backdrop inputs. This verifies that nested fragment evaluation does not replace the caller's pinned backdrop snapshot before later primitives execute.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
