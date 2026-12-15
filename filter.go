@@ -2481,10 +2481,23 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 // by tableValues. In addition to comma-wsp, SVG permits adjacent numbers when
 // the following number begins with an explicit sign (for example, "0.2-0.4").
 func parseComponentTransferTableValues(raw string) ([]float64, error) {
+	values, err := parseSVGFilterNumberList(raw, 256)
+	if err != nil {
+		return nil, err
+	}
+	if len(values) == 0 {
+		return nil, fmt.Errorf("value list is empty")
+	}
+	return values, nil
+}
+
+// parseSVGFilterNumberList parses an SVG comma-wsp number list, including
+// adjacent signed numbers. maxCount bounds allocations and parser work.
+func parseSVGFilterNumberList(raw string, maxCount int) ([]float64, error) {
 	values := make([]float64, 0, 8)
 	offset := skipSVGWhitespace(raw, 0)
 	if offset == len(raw) {
-		return nil, fmt.Errorf("value list is empty")
+		return values, nil
 	}
 	for {
 		value, next, err := parseSVGNumberAt(raw, offset)
@@ -2492,11 +2505,11 @@ func parseComponentTransferTableValues(raw string) ([]float64, error) {
 			return nil, fmt.Errorf("invalid SVG number at byte %d", offset)
 		}
 		if math.Abs(value) > 16 {
-			return nil, fmt.Errorf("table value exceeds limit")
+			return nil, fmt.Errorf("SVG filter number exceeds limit")
 		}
 		values = append(values, value)
-		if len(values) > 256 {
-			return nil, fmt.Errorf("table value count exceeds limit")
+		if len(values) > maxCount {
+			return nil, fmt.Errorf("SVG filter number count exceeds limit")
 		}
 
 		offset = next
@@ -2565,13 +2578,9 @@ func applyComponentTransfer(dst, src *image.RGBA, functions [4]componentTransfer
 // primitive. Values are kept as floats until pixel processing to avoid
 // repeated quantization.
 func parseColorMatrixValues(mode, raw string) ([]float64, error) {
-	fields := strings.Fields(strings.ReplaceAll(strings.TrimSpace(raw), ",", " "))
-	values := make([]float64, len(fields))
-	for i, field := range fields {
-		v, err := parseFilterNumber(field, 0)
-		if err != nil { return nil, err }
-		if math.Abs(v) > 16 { return nil, fmt.Errorf("SVG feColorMatrix value exceeds limit") }
-		values[i] = v
+	values, err := parseSVGFilterNumberList(raw, 20)
+	if err != nil {
+		return nil, fmt.Errorf("SVG feColorMatrix values: %w", err)
 	}
 	switch mode {
 	case "matrix":
