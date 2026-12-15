@@ -1356,3 +1356,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_alpha_partial_input_allocation_rollback_test.go`: the first primitive successfully materializes `SourceAlpha` and publishes an intermediate result, while a later primitive fails when lazily allocating `BackgroundAlpha` because the shared temporary-pixel budget is exhausted.
 - The regression checks that the Filter destination remains transactional, all earlier invocation-owned allocations return to the original budget baseline, the pinned backdrop and caller context remain unchanged, and the same graph succeeds after capacity is restored.
 - This complements the existing BackgroundAlpha-first allocation failure and late-primitive failure cases by exercising rollback after a different lazily allocated input has already succeeded. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 reverse-order partial Filter input allocation rollback (2026-12-15)
+
+- Added `background_alpha_source_input_allocation_rollback_test.go`: the first primitive successfully materializes and consumes `BackgroundAlpha`; a later primitive then fails while lazily allocating `SourceAlpha` because the temporary-pixel budget is exhausted.
+- The regression verifies that the earlier cached BackgroundAlpha snapshot is released together with the other invocation-owned surfaces, the destination remains transactional, the caller backdrop and Filter scope remain unchanged, and the unchanged graph succeeds after budget recovery.
+- This covers the reverse allocation order of the preceding partial-input rollback regression. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
