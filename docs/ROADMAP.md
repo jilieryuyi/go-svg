@@ -2193,3 +2193,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_alpha_repeated_feBlend_named_result_chain_test.go` to compare repeated `BackgroundAlpha` reads across a three-stage `feBlend` named-result chain with a control that materializes one named alpha snapshot and reuses it.
 - Covers semi-transparent and fully transparent backdrops, multiple blend modes, constrained temporary-pixel accounting, and filter-stack cleanup. Runtime validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — repeated dual Background inputs in sRGB feMerge (2026-12-15)
+
+- Added `background_feMerge_repeated_dual_background_snapshot_budget_test.go` to alternate `BackgroundImage` and `BackgroundAlpha` twice in one sRGB `feMerge`.
+- A constrained temporary-pixel budget verifies that repeated alpha nodes reuse one lazy snapshot while image nodes borrow the immutable backdrop; backdrop integrity, budget restoration, and recursion cleanup are also checked. Runtime validation remains pending; Phase C remains OPEN.
