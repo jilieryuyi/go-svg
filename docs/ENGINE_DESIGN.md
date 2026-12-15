@@ -141,3 +141,6 @@ The octave accumulator follows the SVG reference without dividing by the sum of 
 
 
 `feTurbulence` `baseFrequency` is parsed as an SVG number-optional-number pair rather than by splitting on whitespace and commas. This preserves adjacent signed-number syntax and exponent notation while rejecting malformed list separators and trailing values.
+
+
+The turbulence tests pin deterministic reference vectors for seed 17: selected shuffled-lattice entries, representative normalized gradients from each RGBA channel, and `noise2` output at a fractional coordinate. These regression vectors guard the random-stream consumption and channel sampling sequence; independent renderer pixel comparisons remain a separate conformance task.
