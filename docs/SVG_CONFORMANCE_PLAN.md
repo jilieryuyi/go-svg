@@ -3309,3 +3309,10 @@ The L254 large-canvas/small-mask benchmark remains unexecuted; Go tests and inde
 Added `mask_region_user_space_bounded_clip_filter_render_test.go`. The public `Render` regression places a filtered rectangle inside a clipped group within a small, non-zero-origin userSpaceOnUse Mask. It checks that the shifted filtered content remains clipped to the ClipPath and that pixels beyond the Mask region remain transparent.
 
 No production changes were made in this increment: the existing bounded destinations are passed through the ClipPath and Filter render paths, and this test records the expected interaction. Go test execution and independent renderer parity remain pending. L257: add rotated/fractional region-edge cases for the same nested ClipPath/Filter combination, inspect filter expansion behavior at the Mask boundary, and add a regression for nested filter output that reaches the edge.
+
+
+### L257 — fractional transformed Mask edges with nested ClipPath and Filter (2026-12-16)
+
+Added `mask_region_user_space_bounded_fractional_clip_filter_render_test.go`. The public-render regression compares nested translate/rotate plus skew against the equivalent composed affine matrix while a fractional userSpaceOnUse Mask contains both a ClipPath and an offset Filter. It also requires partial-alpha edge pixels and opaque interior pixels, so transform equivalence alone cannot pass with an entirely empty result.
+
+Status: **Implemented — unverified**. The fixture is authored but not executed; no independent browser/reference-renderer comparison is claimed. L258 will inspect Filter primitive input/output expansion at bounded Mask edges, especially whether source pixels outside the final Mask region can contribute to filtered pixels inside it, and add a focused regression before changing allocation bounds.
