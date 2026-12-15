@@ -2104,3 +2104,14 @@ Added `filter_result_redefinition_render_test.go` using public `Render`. The fix
 Normative basis: Filter Effects Module Level 1, filter primitive `result` attribute. The existing execution loop updates the result-name map as primitives complete, which is consistent with closest-preceding lookup; no production change was warranted by this audit. Status: Implemented — unverified. Go execution and independent renderer comparison have not been performed.
 
 Next L162: cover irrelevant `in2` on single-input primitives, omitted `in` behavior, and unresolved/forward references across representative primitive families. L163: add public-render coverage for explicitly named empty result subregions and downstream clipping.
+
+
+### L161 audit correction — duplicate result-name behavior already covered
+
+Repository-history review found that L89 already includes an end-to-end regression for repeated `result` names resolving to the closest preceding definition. The redundant test drafted during L161 was removed; it is not part of the conformance evidence. No additional implementation change is claimed for this already-covered behavior.
+
+### L162 — single-input primitive ignores irrelevant in2 during region resolution (2026-12-16)
+
+Added `filter_primitive_input_region_in2_test.go`. A single-input `feOffset` with a narrow named `in` and irrelevant `in2="SourceGraphic"` must retain only the named input region. A `feBlend` control confirms the two real input slots still produce a union. Source inspection found the existing resolver already follows this distinction, so the change is regression-only. Status: Implemented — unverified; Go execution and independent-renderer comparison remain pending.
+
+Next L163: verify through public `Render` that a defined empty named result remains empty when consumed by a single-input primitive, even if an irrelevant `in2` names a non-empty source.
