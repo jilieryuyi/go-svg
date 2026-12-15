@@ -996,3 +996,12 @@ Added `filter_lighting_specular_alpha_input_equivalence_render_test.go`:
 - Uses complete pixel-buffer equality rather than a single sample.
 
 Status: **Implemented — unverified**. Execution and independent renderer comparison are pending.
+
+
+## L99 — Point/spot Lighting alpha height inputs (2026-12-15)
+
+Added `filter_lighting_point_spot_alpha_input_render_test.go`:
+- Covers specular point and spot light sources with SourceGraphic and SourceAlpha inputs.
+- Checks RGB independence and full-buffer equivalence of the two standard source inputs.
+
+Status: **Implemented — unverified**. Output visibility, execution, and independent renderer comparison are pending.
