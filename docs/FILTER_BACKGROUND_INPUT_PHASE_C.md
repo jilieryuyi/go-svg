@@ -1154,3 +1154,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added an SVG render regression that feeds `BackgroundAlpha` into `feDisplacementMap in2` and selects the alpha channel with `xChannelSelector="A"`.
 - The output is compared against a `SourceAlpha` control render. The fixture paints spatially varying backdrop alpha (half-transparent and opaque regions), so the two map inputs should drive different displacement vectors and produce different output pixels.
 - This exercises input resolution through the real Filter graph, not just the shared input-slot scanner. Runtime execution remains pending under Go 1.23; Phase C remains OPEN.
+
+
+### C4 end-to-end BackgroundImage displacement input (2026-12-15)
+
+- Added a pixel-level SVG regression that feeds `BackgroundImage` into `feDisplacementMap in2`, selecting the backdrop red and green channels for the displacement vectors.
+- The fixture paints spatially distinct red and lime backdrop regions before a blue filtered target, then compares the rendered output byte-for-byte against a `SourceGraphic` displacement-map control. This complements the existing `BackgroundAlpha` / alpha-channel displacement test and exercises color-channel lookup through the real filter graph.
+- Corrected the shared test file's missing standard-library `bytes` import, required by the existing BackgroundAlpha differential assertion and the new BackgroundImage comparison.
+- These are source-level regression additions only. Runtime Go execution, full-suite/vet/race checks, and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
