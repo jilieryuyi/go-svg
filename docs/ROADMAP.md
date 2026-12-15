@@ -3881,3 +3881,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added an alpha-channel integration oracle verifying that transfer is evaluated on non-premultiplied color and the output is premultiplied once using the transferred alpha.
 - Status: committed regression tests only; no Go test/vet execution or independent renderer run is available here. The exact pixel expectations remain unverified until executed.
 - Next: run focused tests when a Go toolchain is available; continue the primitive-by-primitive SVG 1.1 Filter Effects audit, starting with feImage URI/resource rules and feMerge child/input behavior, then reconcile supported filter modes and limits against the normative module.
+
+
+### L96 — feImage URI precedence and permitted child content (2026-12-16)
+
+- Normative audit against SVG 1.1 Second Edition §15.18 and Filter Effects Level 1 §9.15 found two gaps in the static content/URL handling.
+- `feImage` permits `animateTransform` children in addition to `animate` and `set`. The preflight validator now accepts `animateTransform` as inert content only for `feImage`; its timeline is not evaluated. A Render regression verifies the static referenced pixels remain unchanged, and an unrelated `animateMotion` child remains rejected.
+- When both `href` and `xlink:href` are present, `href` takes precedence based on attribute presence, not whether its value is non-empty. Centralized href selection now preserves that rule in preflight validation, empty-region payload validation, raster execution, and reference-cycle traversal. An explicitly empty `href` therefore cannot silently fall back to `xlink:href`; a regression verifies fail-closed behavior under this renderer's supported-resource profile.
+- Normative references: SVG 1.1 Second Edition §15.18 (https://www.w3.org/TR/SVG11/filters.html#feImage) and Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement).
+- Status: implementation, tests, and documentation committed to main; local Go tests/vet and independent-renderer comparison remain unverified. External URI fetching remains intentionally unsupported.
+- Next: audit same-document target rendering against use-element semantics (especially referenced elements with inherited styles, display/visibility, and nested viewport behavior), then check feImage's SVG 2 content-model additions without weakening the SVG 1.1 profile.
