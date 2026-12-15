@@ -170,3 +170,6 @@ Filter primitive region update (2026-12-15): added tests for fractional x/y/widt
 
 
 Lighting geometry update (2026-12-15): expanded the normative Sobel edge/corner matrix to a non-zero-origin source rectangle `(-3,5)-(2,10)`. All nine positions are checked against the same planar-ramp normal. This supplements the existing zero-origin edge tests and offset-origin singleton tests; transformed edge stencils and external renderer comparisons remain open.
+
+
+Lighting geometry update (2026-12-15): added a nine-position Sobel edge/corner matrix using a non-zero-origin alpha plane and a mild affine shear. The expected normal is the analytic device-space plane normal, checking that transformed stencil offsets and inverse-transpose conversion agree at image boundaries as well as in the interior. Rotation/reflection and anisotropic kernel-unit edge cases remain open; Go tests have not been executed.
