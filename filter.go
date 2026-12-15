@@ -1492,7 +1492,7 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		align != "xMinYMid" && align != "xMidYMid" && align != "xMaxYMid" &&
 		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align) }
 	if mode != "meet" && mode != "slice" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode) }
-	if align == "none" && len(fields) > 1 { return fmt.Errorf("SVG feImage preserveAspectRatio none cannot specify a meet or slice mode") }
+	// The optional meetOrSlice token is ignored when align is none.
 
 	// Invalid presentation attributes must be rejected even when there is
 	// nothing to paint. Avoid alias-copy work and scale calculations for
