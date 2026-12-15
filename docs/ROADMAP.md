@@ -2421,3 +2421,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_linear_rgb_chained_primitive_budget_test.go` with `TestSVGFilterLinearRGBChainedPrimitivesRollbackWhenSecondOutputAllocationFails`.
 - The two-Primitive fixture keeps SourceGraphic and the first Primitive result live while the second Primitive allocates its linearRGB input conversion. The constrained budget then rejects the second output Surface.
 - The regression checks whole-Filter budget rollback, recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — linearRGB feBlend second-input allocation rollback (2026-12-15)
+
+- Added `filter_blend_second_input_allocation_failure_test.go` with `TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFails`.
+- The constrained 2×2 fixture allows SourceGraphic and the first `feBlend` linearRGB input conversion to fit, then rejects the second converted input allocation.
+- The regression checks temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
