@@ -33,6 +33,9 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
 	}
 	mediaType = strings.ToLower(mediaType)
+	if mediaType == "image/svg+xml" {
+		return nil, nil, errors.New("embedded SVG image references are not supported")
+	}
 	if mediaType != "image/png" && mediaType != "image/jpeg" && mediaType != "image/gif" {
 		return nil, nil, fmt.Errorf("unsupported SVG image data MIME type %q", mediaType)
 	}
