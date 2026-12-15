@@ -2064,3 +2064,12 @@ Evidence status: authored and committed; Go execution and independent renderer p
 Added `filter_composite_named_input_union_subregion_render_test.go`. Distinct named `feFlood` results occupy disjoint rectangles and feed `feComposite` as `in` and `in2`. The resulting output must retain both rectangles, demonstrating that the default primitive subregion is the union of the two input subregions rather than only the most recent input's bounds.
 
 Evidence status: public-render fixture authored and committed; test execution and independent-renderer parity remain pending.
+
+
+### feBlend multi-input default region union (L119, 2026-12-16)
+
+Added `filter_blend_named_input_union_subregion_render_test.go`. Two named inputs occupy disjoint regions and feed `feBlend`; expected pixels in both regions are retained while the exterior remains transparent. This provides public-render coverage parallel to the `feComposite` union case.
+
+### feTile named input source subregion (L120, 2026-12-16)
+
+Added `filter_tile_named_result_subregion_render_test.go`. `feTile` consumes a named one-pixel result while a later named result occupies a different location and has a different color. The repeated output must use the selected named result, not the latest current surface. Execution and renderer parity remain pending.
