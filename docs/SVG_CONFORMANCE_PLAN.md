@@ -1612,3 +1612,10 @@ Added public-render regressions for negative and zero `viewBox` width/height. Pe
 Fixed `parseViewBox` and its root/nested rendering consumers. A negative width or height now makes the viewBox absent rather than returning a fatal parse error; a zero width or height remains a present viewBox and suppresses rendering of the affected root or nested SVG element. Added root-level regressions in `engine_viewport_test.go`; the previously committed nested regressions now exercise the same shared parser and nested viewport path.
 
 **Status: implementation and tests committed, unverified.** The Go test suite has not been executed here. Next: validate default and negative-viewBox fallback with the Go suite, then compare the root/nested behavior with an independent SVG renderer. Keep malformed viewBox syntax as an explicit parse error unless the relevant SVG parsing rule requires recovery.
+
+
+### L105 follow-up — preserveAspectRatio none optional token (2026-12-16)
+
+Corrected `parsePreserveAspectRatio`: when alignment is `none`, a syntactically valid optional `meet` or `slice` token is accepted and ignored, as required by SVG 2 §8.7. Invalid mode tokens remain errors. The public-render equivalence regressions added earlier for `none`, `none meet`, and `none slice` now directly cover this behavior.
+
+Normative reference: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute. **Status: implementation committed; tests remain unexecuted.**
