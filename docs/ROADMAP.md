@@ -4228,3 +4228,7 @@ Added an end-to-end regression test for embedded SVG `feImage` using percentage 
 ### L107 progress — negative feImage subregions (2026-12-16)
 
 Added `svgFilterPrimitiveRegion` regression cases for negative integer offsets, negative fractional edges, filter-region intersection, and negative viewport coordinates. This increment adds tests only; no implementation behavior is claimed to have changed. Execution is pending.
+
+### L108 progress — fractional percentage bounds
+
+Added a regression case for non-integer percentage `x/y/width/height` values in `userSpaceOnUse`, validating viewport-axis resolution and outward integer rounding. No renderer implementation changed in this increment; tests remain unexecuted.
