@@ -509,6 +509,8 @@ func TestSVGFilterFeImageSymbolUseCycleIsBounded(t *testing.T) {
 		</defs>
 		<rect width="10" height="10" fill="red" filter="url(#f)"/>
 	</svg>`
-	_, err := Render([]byte(source), Options{Width: 10, Height: 10})
-	if err == nil { t.Fatal("Render() error = nil, want cyclic or bounded SVG reference error") }
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v; cyclic use content should be safely suppressed", err) }
+	got := color.RGBAModel.Convert(img.At(4, 4)).(color.RGBA)
+	if got.A != 0 { t.Fatalf("cyclic symbol use pixel = %#v, want transparent", got) }
 }
