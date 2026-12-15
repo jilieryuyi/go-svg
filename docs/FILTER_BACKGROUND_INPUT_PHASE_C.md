@@ -1260,3 +1260,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `filter_tile_clipped_source_region_test.go` for source regions extending beyond the allocated source surface on all sides, including negative-coordinate bounds.
 - The tests assert that tiling uses only the intersection with the available source image, keeps a stable modulo phase from the clipped region origin, and never samples outside the source bounds.
 - This extends the earlier non-zero-origin/negative-destination and empty-source tests. Runtime execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 first-primitive feMerge default SourceGraphic with backdrop inputs (2026-12-15)
+
+- Added `background_feMerge_default_source_input_test.go` to cover a first-primitive `feMerge` that mixes an explicit `BackgroundAlpha` node with an omitted `in` node.
+- The omitted node must resolve to `SourceGraphic` when there is no preceding primitive. The integration assertion checks the exact composited pixel, while helper-level cases verify that source rendering is required for this mixed graph but can be skipped when every first-primitive merge node explicitly consumes backdrop inputs.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
