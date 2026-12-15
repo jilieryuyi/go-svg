@@ -269,6 +269,12 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Updated the regression to assert the actual ownership model: no published entries and zero cache pixels after a builder panic; a successful retry publishes one entry with the expected budget reservation; closing the cache releases the reservation.
 - This is a source-level consistency fix. No Go test command was executed in this environment; Phase C remains OPEN.
 
+### Pattern cache ownership assertions aligned with current implementation (2026-12-15)
+
+- A broader static scan of Pattern cache regression files found stale references to `patternContextCache.releases` in eight additional tests. The current cache stores each release callback directly in its `patternContextEntry`; there is no separate `releases` slice.
+- Updated the affected cache lifecycle, bounds, build-retry, nested-failure, multi-pattern Background/Mask, transformed nested-SVG, and nested Pattern retry tests to assert the actual entry map and pixel-budget state instead of the removed slice.
+- These were source-level test compile blockers. No Go test command has been executed; Phase C remains OPEN pending a compatible Go toolchain, repository checkout, and independent renderer comparison.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
