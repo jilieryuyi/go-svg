@@ -1,6 +1,10 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"strings"
+	"testing"
+)
 
 func TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
@@ -19,7 +23,8 @@ func TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion(t *testing.T) 
 		</defs>
 	</svg>`
 
-	img, err := Render([]byte(source), Options{Width: 6, Height: 4})
+	img := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	_, _, err := renderDocument(strings.NewReader(source), img)
 	if err != nil {
 		t.Fatalf("Render feMerge with omitted node input: %v", err)
 	}
