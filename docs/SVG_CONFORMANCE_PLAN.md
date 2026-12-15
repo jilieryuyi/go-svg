@@ -1123,3 +1123,10 @@ L88 Pattern content Context Paint follow-up (2026-12-15): added `use_context_pai
 
 
 L88 Marker Context Paint with inherited Pattern follow-up (2026-12-15): added `pattern_marker_context_href_render_test.go`. Paired marker-end cases use an href-derived Pattern as the host fill or stroke and consume it inside the marker through context-fill/context-stroke. Status: **Regression-authored — unverified**; focused Go execution and reference-renderer comparison remain required.
+
+
+## S0 continuation — clause-level audit of contextual paint-server coordinate frames (2026-12-15)
+
+The current Pattern/Marker and Pattern/Use context-paint fixture sequence has expanded, but remains **Implemented — unverified**. The next focused audit slice is the coordinate-frame contract when an href-derived Pattern is passed from a marker host into marker content. Keep the host element's paint-server reference, object-bounding-box frame, user-space transform, and marker-local geometry distinct. Do not treat solid-color/Gradient fixtures or a successful parser path as proof of Pattern coordinate conformance.
+
+Acceptance for this slice: paired href-derived versus equivalent explicit Pattern fixtures; both context-fill and context-stroke; Pattern transform inheritance/override; objectBoundingBox and userSpaceOnUse; nontrivial host bounds; complete pixel-buffer comparison; no sibling marker state leakage; focused/full Go execution; and comparison with a named independent SVG renderer. External IRIs remain excluded and must not trigger network access. This work does not establish a global SVG coverage percentage.
