@@ -1,0 +1,39 @@
+package svg2image
+
+import (
+	"image"
+	"strings"
+	"testing"
+)
+
+func TestFeBlendBackgroundInputsHonorLinearRGBInterpolation(t *testing.T) {
+	render := func(t *testing.T, colorSpace string) [4]uint8 {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="blend-linear-backdrop" color-interpolation-filters="` + colorSpace + `">
+					<feBlend in="BackgroundImage" in2="BackgroundAlpha" mode="multiply"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="#e08030" opacity="0.6"/>
+				<rect width="2" height="2" fill="blue" filter="url(#blend-linear-backdrop)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feBlend with %s backdrop inputs: %v", colorSpace, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	srgb := render(t, "sRGB")
+	linear := render(t, "linearRGB")
+	if srgb[3] == 0 || linear[3] == 0 {
+		t.Fatalf("feBlend backdrop output unexpectedly transparent: sRGB=%v linearRGB=%v", srgb, linear)
+	}
+	if srgb == linear {
+		t.Fatalf("feBlend ignored color-interpolation-filters for backdrop inputs: both outputs=%v", srgb)
+	}
+}
