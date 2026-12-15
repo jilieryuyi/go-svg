@@ -1375,3 +1375,12 @@ Added a shared same-document fragment decoder using URL path-unescape semantics 
 Normative references: [SVG 2 URL reference processing](https://www.w3.org/TR/SVG2/linking.html) describes same-document URL references and fragment processing; [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) defines URI scheme syntax and case-insensitive scheme comparison.
 
 Status: **Implemented — unverified**. Code and tests are committed to `main`; focused/full Go tests, vet, and independent renderer comparisons remain outstanding. External-document loading and advanced SVG fragment selector forms remain outside the current renderer profile. Next: verify the decoded-fragment behavior with end-to-end feImage rendering and audit `feMergeNode`/`feComponentTransfer` content and attribute semantics.
+
+
+## L87 — feImage encoded-fragment end-to-end rendering and URI fast-path consistency (2026-12-16)
+
+Extended the L86 helper-level URI coverage through the public `Render` pipeline. New render regressions reference a non-ASCII XML ID through its UTF-8 percent-encoded fragment (`#caf%C3%A9`) and a separate ID containing a literal plus (`#icon+name`), asserting actual output pixels and transparency outside the referenced content. This guards against accidentally using form-decoding semantics for URL fragments.
+
+A follow-up path audit found that the empty-filter-region validation branch still used a case-sensitive `data:` prefix check even though normal feImage preflight and execution had moved to the shared case-insensitive predicate. Replaced that remaining check and changed the corrupt-payload/empty-region regression to use uppercase `DATA:` so the fast path is covered too. The shared decoder already normalizes the header before MIME parsing.
+
+Status: **Implemented — unverified**. Tests and implementation are committed to `main`; no Go test, vet, or independent renderer execution is claimed. Next: complete a broader `feImage` URI/fragment matrix (including malformed and percent-encoded delimiters, duplicate IDs, and same-document target categories), then audit `feMergeNode` and `feComponentTransfer` against normative content models and attribute semantics.
