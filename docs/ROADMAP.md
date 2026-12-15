@@ -3316,3 +3316,24 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 
 - L86 follow-up: added DiffuseLighting/SpecularLighting FillPaint/StrokePaint comparisons for cyclic fallback servers and successfully inherited Gradient/Pattern servers.
+
+
+### SVG protocol coverage — L87: nested Use and contextual paint integration (2026-12-15)
+
+**Plan first; implementation is the next action.** L86's Lighting paint-server fallback matrix has been extended to inherited and cyclic Gradient/Pattern references. The next focused slice closes the interaction boundary between SVG2 contextual paint and local `use` instances, rather than repeating standalone marker context-paint cases.
+
+Scope:
+- Exercise `context-fill` and `context-stroke` inside marker content that instantiates local `use` references, including nested `use` chains.
+- Cover literal colors and resolved Gradient/Pattern paints as the marker host's context paint; compare complete output buffers with equivalent direct marker geometry.
+- Verify that an instance's own explicit `fill`/`stroke` does not accidentally replace the marker host context paint, while explicit child declarations and inherited declarations retain their specified precedence.
+- Cover missing, cyclic, and depth-limited local `use` references without leaking context state into sibling instances or later markers.
+- Keep external paint-server IRIs explicitly unresolved: network retrieval remains out of scope. Verify that local fragment references are distinguished from relative/absolute external IRIs and that SVG2 fallback behavior remains deterministic.
+- Add resource-boundary coverage for repeated nested instances and ensure reference-depth limits remain enforced.
+
+Acceptance:
+- Add focused render-level regression tests with full pixel-buffer comparisons and paired direct-geometry controls.
+- Confirm local fragment behavior and explicit external-resource rejection/fallback boundaries against SVG 2 paint and Use semantics.
+- Run focused Go tests, the full suite, vet, and independent renderer comparisons when a local Go/runtime environment is available.
+- Until those gates run, label the work **Implemented — unverified**; do not publish a global SVG percentage.
+
+Status: **Planned**. Start with a minimal marker → use → referenced path fixture for both contextual channels, then expand to paint-server and nested-instance matrices.
