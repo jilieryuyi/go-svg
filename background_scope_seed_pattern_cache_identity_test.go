@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"testing"
@@ -32,6 +33,16 @@ func TestPatternContextKeyChangesWhenNestedBackgroundScopeIsSeeded(t *testing.T)
 	}
 
 	beforeSeed := key()
+	cache := &patternContextCache{}
+	firstTile, ok := cache.getOrBuild(beforeSeed, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(0, 0, color.RGBA{R: 220, A: 255})
+		return nil
+	})
+	if !ok || firstTile == nil {
+		t.Fatal("failed to build Pattern tile for the unseeded Background scope")
+	}
+	firstPixels := append([]byte(nil), firstTile.Pix...)
+
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(1, 1, color.RGBA{B: 96, A: 192})
 	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
@@ -54,6 +65,23 @@ func TestPatternContextKeyChangesWhenNestedBackgroundScopeIsSeeded(t *testing.T)
 	}
 	if again := key(); again != afterSeed {
 		t.Fatal("unchanged seeded Background scope did not retain stable Pattern cache identity")
+	}
+	secondTile, ok := cache.getOrBuild(afterSeed, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(0, 0, color.RGBA{B: 220, A: 255})
+		return nil
+	})
+	if !ok || secondTile == nil || secondTile == firstTile {
+		t.Fatal("seeded Background scope reused the unseeded Pattern cache tile")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 12 || budget.usedPixels != 18 {
+		t.Fatalf("seed transition cache accounting: entries=%d cachePixels=%d reserved=%d, want 2/12/18",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if bytes.Equal(firstTile.Pix, secondTile.Pix) {
+		t.Fatal("seeded and unseeded Pattern cache entries unexpectedly share pixel content")
+	}
+	if !bytes.Equal(firstTile.Pix, firstPixels) {
+		t.Fatal("building the seeded-scope tile mutated the unseeded-scope cached image")
 	}
 
 	budget.closePatternContextCache()
