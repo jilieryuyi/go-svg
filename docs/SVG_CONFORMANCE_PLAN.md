@@ -3343,3 +3343,17 @@ Added `filterPrimitiveRequiredInputBounds` in `filter.go` and focused unit tests
 The helper is intentionally not wired into Mask intermediate allocation yet. Correct integration must also reverse-walk primitive result references, named results, multi-input unions, explicit primitive subregions, and filter-region clipping. The L258 destination-sized fallback remains unchanged, so this increment does not trade correctness for memory reduction.
 
 Status: helper and unit-test sources committed directly to `main`; **unverified** pending Go test execution. L261 will extend dependency analysis for feConvolveMatrix and feDisplacementMap, then model input/result graph traversal and explicit subregion clipping before any production allocation changes.
+
+
+### L261 — convolution and displacement dependency bounds (2026-12-16)
+
+Extended `filterPrimitiveRequiredInputBounds` with conservative primary-input bounds for feConvolveMatrix and feDisplacementMap.
+
+- Convolution analyzes kernel dimensions, targetX/targetY, kernelUnitLength, and the active affine linear transform. It includes a one-pixel sampling fringe for fractional bilinear kernel positions. `edgeMode=wrap` and `edgeMode=duplicate` deliberately remain unsupported because their source dependency can span the entire input surface; only `edgeMode=none` has a local bound.
+- Displacement bounds the SourceGraphic input by half the absolute scale plus a one-pixel bilinear sampling fringe. Its map input is sampled at output coordinates, exposed separately by `filterPrimitiveSecondaryInputBounds` as exactly the requested output rectangle.
+
+Added unit tests for odd/even kernel geometry, fractional kernelUnitLength under rotation, global convolution edge modes, positive/negative/fractional displacement scales, invalid values, and the secondary map input.
+
+This remains analysis-only and is not wired into Mask allocation. Filter graph traversal, named results, primitive subregions, and filter-region clipping are still required before a smaller allocation can be proven safe. Destination-sized Filter fallback remains unchanged.
+
+Status: implementation and test sources committed directly to `main`; **unverified** pending Go test execution. L262 will add feDropShadow's union of direct and blurred/offset dependencies, then introduce a reverse traversal model for primitive result inputs and named results without reducing allocations yet.
