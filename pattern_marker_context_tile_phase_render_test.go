@@ -105,3 +105,97 @@ func TestUserSpacePatternMarkerContextStrokeUsesPerHostAbsoluteBandAndGap(t *tes
 	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host userSpace context-stroke band")
 	assertMarkerPatternSample(t, pixels, 24, 21, 9, false, "second host userSpace context-stroke gap")
 }
+
+
+// renderMixedUnitMarkerPattern exercises one of the two mixed Pattern
+// coordinate systems while keeping both marker instances fully on-canvas.
+// The caller selects the context-paint channel through hostPaint.
+func renderMixedUnitMarkerPattern(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertMarkerRegionHasPaintAndGap(t *testing.T, pixels []byte, width, x0, y0, x1, y1 int, label string) {
+	t.Helper()
+	painted, transparent := false, false
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			offset := (y*width + x) * 4
+			if offset < 0 || offset+4 > len(pixels) {
+				continue
+			}
+			if pixels[offset+3] == 0 {
+				transparent = true
+			} else if pixels[offset] > 240 && pixels[offset+1] < 20 && pixels[offset+2] < 20 {
+				painted = true
+			}
+		}
+	}
+	if !painted || !transparent {
+		t.Fatalf("%s: marker region painted=%v transparent=%v, want both Pattern band and tile gap", label, painted, transparent)
+	}
+}
+
+func TestMixedPatternUnitsMarkerContextFillHasPerHostPaintAndGap(t *testing.T) {
+	tests := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pixels := renderMixedUnitMarkerPattern(t, tt.patternUnits, tt.contentUnits, tt.tile, tt.content, `fill="url(#paint)" stroke="none"`)
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 6, 3, 10, 7, "first host mixed-unit context-fill")
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 18, 7, 22, 11, "second host mixed-unit context-fill")
+		})
+	}
+}
+
+func TestMixedPatternUnitsMarkerContextStrokeHasPerHostPaintAndGap(t *testing.T) {
+	tests := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pixels := renderMixedUnitMarkerPattern(t, tt.patternUnits, tt.contentUnits, tt.tile, tt.content, `fill="none" stroke="url(#paint)" stroke-width=".5"`)
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 6, 3, 10, 7, "first host mixed-unit context-stroke")
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 18, 7, 22, 11, "second host mixed-unit context-stroke")
+		})
+	}
+}
