@@ -477,3 +477,38 @@ func TestSVGFilterFeImageSymbolFragmentEstablishesViewport(t *testing.T) {
 		if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent outside symbol viewport", point, got) }
 	}
 }
+
+func TestSVGFilterFeImageSymbolFragmentRendersNestedUse(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="shape" width="2" height="2" fill="#ff0000"/>
+			<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<use href="#shape"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(4, 4)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("symbol nested use pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageSymbolUseCycleIsBounded(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<symbol id="source" viewBox="0 0 2 2"><use href="#source"/></symbol>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="red" filter="url(#f)"/>
+	</svg>`
+	_, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err == nil { t.Fatal("Render() error = nil, want cyclic or bounded SVG reference error") }
+}
