@@ -181,3 +181,17 @@ L39 — feBlend formula and premultiplied-boundary tests (2026-12-15):
 - Important scope distinction: feComposite arithmetic computes channels independently and can create RGB > alpha values, but Filter Effects 1's general model assumes filter primitive inputs are premultiplied RGBA. Do not use invalid premultiplied samples as evidence that feBlend must preserve arithmetic's out-of-bound channels. Any behavior for that cross-primitive edge case needs specification and independent-renderer evidence before changing implementation.
 - Reference: [Filter Effects 1, filter primitive model and feBlend](https://www.w3.org/TR/filter-effects-1/#feBlendElement).
 - Status: tests and docs committed, not executed. Independent renderer comparison remains pending.
+
+
+L39 corrective follow-up (2026-12-15): corrected the premultiplied-boundary fixture so every feBlend test input satisfies the filter primitive premultiplied-RGBA input model. The earlier boundary test used red=255 with alpha=32, which was an invalid premultiplied sample and therefore could not establish normative feBlend behavior. Replaced it with a five-mode matrix over transparent, opaque, partially transparent, and disjoint-alpha valid samples; each output is checked for RGB <= alpha. This is a test-quality correction, not a renderer behavior change. Focused/full Go execution and independent-renderer comparison remain pending.
+
+## L40 — feBlend input, region, and color-space contract (2026-12-15)
+
+Next narrow Filter Effects contract slice:
+- Verify omitted primary `in` defaults to SourceGraphic for the first primitive and to the immediately preceding primitive result thereafter; verify required `in2` rejection and named-result resolution.
+- Audit default primitive subregion behavior against both input extents and filter-region clipping, including disjoint input bounds.
+- Exercise `color-interpolation-filters` default linearRGB and explicit sRGB with independent expected-pixel calculations; keep blend-mode formula tests distinct from color-space conversion tests.
+- Add SVG-level integration cases for named results and chained feBlend operations, plus malformed/unsupported input and bounded allocation paths.
+- Compare canonical outputs with an independent renderer, recording renderer version and pixel/alpha tolerances.
+
+Acceptance remains blocked until focused and full Go tests are actually executed and reference-renderer differences are reviewed. Do not infer acceptance from fixture presence. Keep the SVG 1.1 five-mode set distinct from any future SVG 2 blend-mode extensions.
