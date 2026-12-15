@@ -2733,3 +2733,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added regression coverage for near-coincident PointLight coordinates at the high end of float64 and SpotLight angular attenuation under extreme uniform coordinate scaling.
 - Keep this distinct from affine CTM mapping coverage: transformed light and target positions in the render dispatch still require end-to-end tests under rotation, shear, reflection, and large finite translations.
 - Next: add raster-level equivalence tests for PointLight/SpotLight transformed coordinates and explicit Z preservation, then run focused/full Go tests and independent SVG renderer fixtures when available. CI infrastructure failures remain temporarily waived.
+
+
+### Lighting follow-up — affine PointLight/SpotLight render equivalence (2026-12-15)
+
+- Added diffuse and specular render tests covering PointLight and SpotLight under rotation, reflection, and shear/non-uniform scaling. SpotLight tests transform both the source and target coordinates while preserving Z.
+- Next: expand to non-flat alpha height maps and non-zero-origin image bounds, then verify filter-region behavior and compare output with an independent SVG implementation. Do not mark the lighting protocol complete until those checks and the Go test suite are executed.
