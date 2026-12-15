@@ -163,3 +163,18 @@ func TestSVGFilterCompositeArithmeticRejectsNonFiniteCoefficients(t *testing.T) 
 		})
 	}
 }
+
+func TestSVGFilterCompositeLighterOperatorIsAccepted(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+			<feComposite in="SourceGraphic" in2="backdrop" operator="lighter"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err != nil {
+		t.Fatalf("SVG2 feComposite operator=lighter must be accepted: %v", err)
+	}
+}
