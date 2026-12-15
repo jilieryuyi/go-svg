@@ -42,7 +42,7 @@ func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			dst.SetRGBA(0, 0, color.RGBA{B: 73, A: 255})
 			before := append([]byte(nil), dst.Pix...)
-			baseline := maxTemporarySurfacePixels - 7
+			baseline := maxTemporarySurfacePixels - 12
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
