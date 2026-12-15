@@ -173,3 +173,6 @@ Lighting geometry update (2026-12-15): expanded the normative Sobel edge/corner 
 
 
 Lighting geometry update (2026-12-15): added a nine-position Sobel edge/corner matrix using a non-zero-origin alpha plane and a mild affine shear. The expected normal is the analytic device-space plane normal, checking that transformed stencil offsets and inverse-transpose conversion agree at image boundaries as well as in the interior. Rotation/reflection and anisotropic kernel-unit edge cases remain open; Go tests have not been executed.
+
+
+Lighting coverage update (2026-12-15): added all-nine-position edge/corner tests for fractional isotropic and anisotropic kernelUnitLength values on a non-zero-origin planar alpha field. The matrix checks the analytic normal across 0.5×0.5, 0.5×1.75, and 1.25×2.5 stencil spacing. This is axis-aligned transform coverage; transformed edge-table selection under rotation/reflection remains open.
