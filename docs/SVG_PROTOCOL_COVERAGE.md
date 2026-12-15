@@ -947,3 +947,16 @@ Status: **Implemented — unverified**. No Go execution or independent renderer 
 Next:
 - Add a deterministic narrow alpha step across a fractional sheared boundary.
 - Record browser/version and compare edge pixels with a documented tolerance.
+
+
+## L95 — deterministic alpha-step fractional Lighting samples (2026-12-15)
+
+Added `filter_lighting_alpha_step_sheared_fractional_sampling_test.go`:
+- Uses a hand-authored sharp alpha discontinuity instead of turbulence.
+- Checks bilinear height values at fractional samples on both sides of, and across, the alpha step.
+- Sample coordinates represent device positions mapped through an inverse shear; the expected values are calculated from the source alpha values and interpolation weights.
+
+Status: **Implemented — unverified**. Go execution and full SVG/browser comparison remain pending. This is a focused sampler regression, not proof of complete sheared SVG rendering conformance.
+
+Next:
+- Add end-to-end transformed SVG coverage and compare with a named/versioned browser renderer.
