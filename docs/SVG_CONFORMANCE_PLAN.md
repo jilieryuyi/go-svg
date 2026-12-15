@@ -968,3 +968,8 @@ Status: **Regression-authored — unverified**. Go execution, full-suite validat
 - Added direct `use` and nested `use` tests for `context-fill` / `context-stroke`, plus marker-host solid and Pattern paint propagation through nested use chains.
 - Normative basis: SVG 2 defines the context element for elements in a use-instantiated subtree as the corresponding `use` element, and says context paint retains paint-server coordinate-space/bounding-box behavior from that context element. See https://www.w3.org/TR/SVG/latest/painting.html#SpecifyingPaint.
 - Status: **Implemented — unverified**. Runtime tests and independent renderer comparisons remain pending. Remaining L87 cases: Gradient paint, sibling-instance isolation, cycles/depth limits, and external/relative IRI fallback boundaries.
+
+
+### L87 known limitation discovered during source review
+
+The new use-instance frame currently carries the computed context paint value/reference, but does not yet carry the context element's geometry bounding box and coordinate transform. SVG 2 requires context paint server references to use the context element's coordinate space and bounding box. The existing Pattern fixtures use uniform user-space tiles and cannot detect this mismatch. Add objectBoundingBox Gradient/Pattern and non-uniform user-space Pattern fixtures before considering L87 accepted; then extend the style/context representation to preserve context geometry and transform.
