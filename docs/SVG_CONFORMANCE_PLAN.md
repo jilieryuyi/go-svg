@@ -195,3 +195,6 @@ Next narrow Filter Effects contract slice:
 - Compare canonical outputs with an independent renderer, recording renderer version and pixel/alpha tolerances.
 
 Acceptance remains blocked until focused and full Go tests are actually executed and reference-renderer differences are reviewed. Do not infer acceptance from fixture presence. Keep the SVG 1.1 five-mode set distinct from any future SVG 2 blend-mode extensions.
+
+
+L40 progress update (2026-12-15): added `filter_blend_contract_test.go` with render-equivalence checks for omitted `in` on the first feBlend (SourceGraphic) and after a prior primitive (the previous result), plus rejection of missing required `in2`. Added direct default-subregion tests proving feBlend unions both named input regions and includes the current previous-result region when `in` is omitted, clipping the union to the filter region. These fixtures are authored and committed but have not been executed. Explicit color-interpolation coverage, end-to-end disjoint-region pixel checks, and independent-renderer comparisons remain open; L40 is not accepted.
