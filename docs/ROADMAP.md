@@ -1481,3 +1481,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added parent links to parsed SVG nodes and resolve inherited filter interpolation from the filter definition's own ancestor chain, rather than from the filtered target element.
 - Carry the computed inherited `color-interpolation-filters` value through the filter pipeline while preserving primitive-level and filter-level overrides, including CSS `style` declarations.
 - Added rendered-pixel regression coverage proving target-element styles do not leak into filter definitions and `defs` ancestor styles are inherited. Runtime Go test execution and independent renderer comparisons remain outstanding. Phase C remains OPEN.
+
+
+### Filter execution color-space inheritance consistency (2026-12-15)
+
+- Corrected the execution path so every color-sensitive primitive resolves `color-interpolation-filters` with the inherited value from the filter definition tree, matching the preflight validation path.
+- Added a rendered integration regression chaining `feTurbulence` into `feDisplacementMap`. It compares inherited definition-tree sRGB against an equivalent explicit filter-level sRGB while the filtered target declares conflicting linearRGB.
+- Runtime Go test execution and independent renderer pixel comparisons remain outstanding. Phase C remains OPEN.
