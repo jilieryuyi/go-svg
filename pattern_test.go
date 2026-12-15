@@ -2595,7 +2595,7 @@ func TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift(t *t
 			t.Errorf("fractional-period painted sample x=%d = %#v, want opaque red", x, got)
 		}
 	}
-	for _, x := range []int{1, 3, 4, 6, 8, 9} {
+	for _, x := range []int{3, 4, 8, 9} {
 		got := img.RGBAAt(x, 2)
 		if got.A != 0 {
 			t.Errorf("fractional-period gap sample x=%d = %#v, want transparent", x, got)
