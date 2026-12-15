@@ -1,0 +1,61 @@
+package svg2image
+
+import "testing"
+
+// renderMarkerContextPatternViewportClip paints an oversized marker child with
+// the host's Pattern paint. The marker viewBox is the clipping viewport; the
+// painted child extends two units beyond each horizontal edge.
+func renderMarkerContextPatternViewportClip(t *testing.T, hostPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
+	defaultOverflow := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "")
+	explicitHidden := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, `overflow="hidden"`)
+	if !bytes.Equal(defaultOverflow, explicitHidden) {
+		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-fill Pattern")
+	}
+	foundRed := false
+	for y := 1; y < 5; y++ {
+		for x := 3; x < 7; x++ {
+			o := (y*12 + x) * 4
+			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
+				foundRed = true
+			}
+		}
+	}
+	if !foundRed {
+		t.Fatal("context-fill Pattern produced no red pixels inside the Marker viewBox")
+	}
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 1}, {6, 5}} {
+		o := (p[1]*12 + p[0]) * 4
+		if defaultOverflow[o+3] != 0 {
+			t.Fatalf("context-fill Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
+		}
+	}
+}
+
+func TestMarkerContextStrokePatternIsClippedToMarkerViewBox(t *testing.T) {
+	defaultOverflow := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "")
+	explicitHidden := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, `overflow="hidden"`)
+	if !bytes.Equal(defaultOverflow, explicitHidden) {
+		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-stroke Pattern")
+	}
+}
