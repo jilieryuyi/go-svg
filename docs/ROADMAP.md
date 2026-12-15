@@ -1758,3 +1758,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a second regression for consecutive references to the same nested target, where its own new scope runs a Filter that consumes both BackgroundAlpha and BackgroundImage.
 - The two feImage results are XOR-composited: equivalent isolated renders should cancel, leaving the caller's original backdrop unchanged. This tests both repeatability and isolation of nested snapshots across repeated references.
 - Local Go execution and SVG 1.1 reference-renderer comparison remain pending. Filter Background Inputs Phase C remains OPEN.
+
+
+### Nested feImage sibling Filters consume separate backdrop inputs (2026-12-15)
+
+- Added a referenced target with one new backdrop scope and two sibling filtered children. One child Filter reads BackgroundAlpha; the other independently reads BackgroundImage.
+- Two consecutive feImage references to that target are XOR-compared. Identical nested rendering should cancel while preserving the caller's original half-alpha backdrop, covering consistency across multiple Filter invocations inside one referenced target.
+- Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Filter Background Inputs Phase C remains OPEN.
