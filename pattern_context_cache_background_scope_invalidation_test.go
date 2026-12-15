@@ -41,12 +41,16 @@ func TestPatternContextCacheInvalidatesOnlyExitedBackgroundScope(t *testing.T) {
 	})
 
 	newPattern := func(frame, scope *backgroundContext) *svgPattern {
+		var generation uint64
+		if frame != nil {
+			generation = frame.generation
+		}
 		p := &svgPattern{
 			lastContextTile: image.NewRGBA(image.Rect(0, 0, 1, 1)),
 			lastContextValid: true,
 			lastContextCache: cache,
 			lastContextBackground: frame,
-			lastContextBackgroundGeneration: frame.generation,
+			lastContextBackgroundGeneration: generation,
 			lastContextBackgroundScope: scope,
 		}
 		cache.fastPatterns[p] = struct{}{}
