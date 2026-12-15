@@ -84,3 +84,50 @@ func TestSVGFilterDescriptiveOnlyFeMergeStillRequiresMergeNode(t *testing.T) {
 		t.Fatal("expected feMerge without feMergeNode to remain invalid")
 	}
 }
+
+
+func TestSVGFilterPrimitiveDescriptiveChildrenDoNotChangePixels(t *testing.T) {
+	tests := []struct {
+		name, primitive, attributes string
+	}{
+		{name: "flood", primitive: "feFlood", attributes: `flood-color="#204060"`},
+		{name: "offset", primitive: "feOffset", attributes: `dx="1" dy="0"`},
+		{name: "blur", primitive: "feGaussianBlur", attributes: `stdDeviation="0"`},
+		{name: "image", primitive: "feImage", attributes: `href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII="`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			render := func(children string) []byte {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="f"><` + test.primitive + " " + test.attributes + `>` + children + `</` + test.primitive + `></filter></defs>
+					<rect width="8" height="8" fill="#804080" filter="url(#f)"/>
+				</svg>`
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				img, err := Render([]byte(svg), opts)
+				if err != nil {
+					t.Fatalf("Render with descriptive children: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			plain := render("")
+			descriptive := render(`<title>Primitive title</title><desc>Primitive description</desc><metadata><rdf:RDF xmlns:rdf="urn:rdf"><rdf:Description><custom>opaque metadata</custom></rdf:Description></rdf:RDF></metadata>`)
+			if !bytes.Equal(plain, descriptive) {
+				t.Fatal("descriptive children changed filter primitive pixels")
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveStillRejectsUnsupportedChildren(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f"><feFlood flood-color="red"><animate attributeName="flood-opacity" from="0" to="1"/></feFlood></filter></defs>
+		<rect width="4" height="4" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	if _, err := Render([]byte(svg), opts); err == nil {
+		t.Fatal("expected unsupported dynamic child to remain rejected")
+	}
+}
