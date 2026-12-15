@@ -182,3 +182,26 @@ func TestSVGFilterDiffuseLightingAppliesSpotLightLimitingCone(t *testing.T) {
 		t.Fatalf("outside-cone spot sample = %v, want opaque black", adjacent[:4])
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingRejectsSingularTransformBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix {
+		dst.Pix[i] = 0x5a
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	singular := matrix{a: 1, b: 2, c: 2, d: 4}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, singular, "sRGB"); err == nil {
+		t.Fatal("expected singular lighting transform to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x5a {
+			t.Fatalf("destination byte %d changed to %d after transform validation failed", i, value)
+		}
+	}
+}
