@@ -406,3 +406,17 @@ Next:
 - Review and test feBlend `no-composite` attribute parsing against the exact normative grammar, including whitespace and case handling.
 - Audit the five blend modes at end-to-end SVG level for partially transparent and fully opaque inputs.
 - Then begin the feComposite operator matrix (over, in, out, atop, xor, lighter, arithmetic), checking defaults, alpha edges, and named-result chaining.
+
+
+## L59 — feBlend no-composite exact keyword parsing (2026-12-15)
+
+Updated the `feBlend` dispatch to match the literal `no-composite` value exactly instead of trimming surrounding whitespace. Added `filter_blend_no_composite_keyword_test.go` covering leading/trailing whitespace, mixed/upper case, and an unknown keyword; each non-exact value must retain the normal Source Over path.
+
+Normative basis: Filter Effects Module Level 1 §9.5 defines the attribute value as the literal `no-composite` and describes the no-alpha-compositing behavior for that attribute value (https://www.w3.org/TR/filter-effects-1/#element-attrdef-feBlend-no-composite).
+
+Status: **Implemented — unverified**. Tests are committed but have not been executed. Independent browser comparison remains outstanding.
+
+Next:
+- Verify empty and omitted attribute behavior alongside exact keyword acceptance.
+- Complete the feBlend end-to-end blend-mode/alpha matrix.
+- Begin feComposite operator coverage after the feBlend contract cases are closed.
