@@ -24,6 +24,22 @@ func renderMultiHostMarkerPatternFixture(t *testing.T, patternDefinition, paintA
 	return append([]byte(nil), img.Pix...)
 }
 
+
+func assertPatternPixelsHaveColor(t *testing.T, pixels []byte, red, green, blue uint8, label string) {
+	t.Helper()
+	found := false
+	for i := 0; i+3 < len(pixels); i += 4 {
+		r, g, b, a := pixels[i], pixels[i+1], pixels[i+2], pixels[i+3]
+		if a > 0 && r == red && g == green && b == blue {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("%s: expected at least one opaque pixel with RGBA(%d,%d,%d,255)", label, red, green, blue)
+	}
+}
+
 func TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds(t *testing.T) {
 	derived := renderMultiHostMarkerPatternFixture(t,
 		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>
@@ -32,6 +48,8 @@ func TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds(t *tes
 	explicit := renderMultiHostMarkerPatternFixture(t,
 		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
 		`fill="url(#derived)" stroke="none"`)
+	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "context-fill derived Pattern")
+	assertPatternPixelsHaveColor(t, explicit, 255, 0, 0, "context-fill explicit Pattern")
 	if !bytes.Equal(derived, explicit) {
 		t.Fatal("href-derived objectBoundingBox Pattern leaked host bounds across marker instances (context-fill)")
 	}
@@ -45,6 +63,8 @@ func TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds(t *t
 	explicit := renderMultiHostMarkerPatternFixture(t,
 		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "context-stroke derived Pattern")
+	assertPatternPixelsHaveColor(t, explicit, 0, 0, 255, "context-stroke explicit Pattern")
 	if !bytes.Equal(derived, explicit) {
 		t.Fatal("href-derived objectBoundingBox Pattern leaked host bounds across marker instances (context-stroke)")
 	}
