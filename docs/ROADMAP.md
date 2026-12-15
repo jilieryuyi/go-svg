@@ -3973,3 +3973,18 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Code audit confirms the current symbol clone retains the symbol's viewBox and preserveAspectRatio while the feImage primitive supplies the viewport geometry. The primitive's own preserveAspectRatio is separately validated and remains the raster-image fitting input; this pass does not claim all fragment-reference sizing rules are fully conformant.
 - Status: regression and roadmap committed. Go tests/vet and independent renderer comparison have not been run.
 - Next: verify the normative distinction between feImage's image viewport and referenced SVG fragment viewport, then add tests for context-fill/context-stroke, nested SVG transforms, and reference-depth boundary behavior before changing production mapping.
+
+
+### L105 — feImage context paint, nested viewport, and reference-budget audit plan (2026-12-16)
+
+This increment closes the L104 planning checkpoint and defines the next implementation slice. It deliberately separates normative behavior from the current renderer's use-like shortcut; no support claim is made until the following evidence is committed.
+
+- **Context paint:** trace context-fill / context-stroke from the feImage referencing element through the referenced fragment and any nested use instances. Verify which context element supplies the paint, whether paint opacity participates, and how unresolved context paint is handled. Add positive and negative pixel fixtures before changing the paint resolver.
+- **Nested SVG viewport:** cover referenced svg and symbol roots with x/y, explicit and omitted width/height, viewBox, preserveAspectRatio, overflow clipping, and nested transforms. Keep feImage's outer primitive subregion separate from the referenced fragment's own viewport.
+- **Reference accounting:** exercise mixed feImage → use → feImage chains at the configured depth boundary, direct and indirect cycles, and repeated non-cyclic references. Confirm every acquired reference-stack entry is released on errors and early returns.
+- **Host presentation:** check inherited color, fill/stroke, visibility, and paint opacity against the host's own non-inherited opacity; retain the L101 rule that group opacity is applied once to the completed referenced surface.
+- **Validation order:** add malformed viewport and wrong-target-type cases to prove preflight and execution agree and fail closed without leaking temporary-surface budget.
+
+**Acceptance sequence:** cite the exact SVG 1.1 / SVG 2 / Filter Effects clauses for each behavior; add focused helper tests and public Render pixel oracles; run focused and full Go tests plus go vet; then compare representative fixtures against a named independent renderer. Keep all evidence states distinct. The current environment has not executed these gates, so this plan does not promote earlier work beyond its recorded status.
+
+Next after L105: use the audit results to implement only confirmed mismatches, then resume the broader primitive-by-primitive Filter Effects inventory.
