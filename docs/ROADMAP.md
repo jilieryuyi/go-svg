@@ -5258,3 +5258,12 @@ L244 adds `mask_type_presentation_style_cascade_render_test.go` with public-rend
 Scope is deliberately narrow: the current style resolver checks inline declarations before presentation attributes. Do not describe this as full CSS stylesheet cascade support.
 
 Next L245 covers mask-type inheritance/CSS-wide keyword behavior and mask region boundaries, including negative offsets and oversized extents for both objectBoundingBox and userSpaceOnUse. Continue direct commits on `main`; GitHub Actions infrastructure failures remain non-blocking and must not be reported as passing validation.
+
+
+
+
+## Active SVG conformance increment — L245 source coverage added; L246 next
+
+L245 adds `mask_region_negative_oversized_bounds_render_test.go` for negative and greater-than-100% objectBoundingBox mask region values, plus a userSpaceOnUse region that clips part of a target at its explicit boundary. This is public-render test source, not a verified pass.
+
+Next L246 broadens region geometry to percentage bases on non-square viewports, transformed targets, fractional boundaries, and defaulted region attributes. Continue documenting test execution and external renderer comparison as pending until actually performed.
