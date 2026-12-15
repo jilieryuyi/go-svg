@@ -1988,3 +1988,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The fixture shares one contextual Pattern definition across sibling `enable-background:new` scopes with different backdrop colors. Pattern content uses a Filter reading `BackgroundImage`; pixel assertions distinguish the per-scope snapshots.
 - This complements the sibling `BackgroundAlpha` regression by covering the full backdrop image input.
 - Source regression committed directly to `main`. Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — shared Pattern dual backdrop inputs across sibling scopes (2026-12-15)
+
+- Added `background_shared_contextual_pattern_dual_inputs_sibling_test.go` with `TestSharedContextualPatternRefreshesBothBackdropInputsAcrossSiblings`.
+- The same contextual Pattern definition is rendered in sibling Background scopes with distinct backdrop colors and alpha values; Pattern content's Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
+- Forward and reverse sibling traversal must produce identical pixels, while the two targets must retain distinct backdrop-dependent results.
+- Source regression committed directly to `main`. Runtime validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
