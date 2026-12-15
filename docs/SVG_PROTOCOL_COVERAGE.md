@@ -1468,3 +1468,15 @@ Added `nested_use_context_paint_skew_reflection_render_test.go`:
 The tests pass a userSpaceOnUse Gradient through a nested `<use>` and apply skewX(30) or horizontal reflection at the outer instance. Pixel samples at opposite ends of the transformed geometry check that the context paint retains its coordinate frame and orientation.
 
 Status: **Regression-authored — unverified**. Nested wrapper-plus-use transform composition order and paint-server fallback/cycle resolution remain open; focused/full Go execution and independent renderer comparison are still required.
+
+
+
+## L135 — multilevel nested-use transform order for Context Paint (2026-12-15)
+
+Added `nested_use_context_paint_multilevel_transform_order_render_test.go`:
+- `TestNestedUseContextFillPreservesMultilevelTransformOrder`
+- `TestNestedUseContextStrokePreservesMultilevelTransformOrder`
+
+The outer use applies translation and rotation, the referenced wrapper applies skew, and an inner use applies scale. The tests sample both ends of the transformed geometry to verify that the context Gradient stays in the outer context-element frame while all descendant transforms compose into geometry placement.
+
+Status: **Regression-authored — unverified**. Paint-server invalid/cyclic-reference behavior, focused/full Go execution, and independent renderer comparison remain open.
