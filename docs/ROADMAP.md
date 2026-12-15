@@ -2391,3 +2391,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_merge_linear_rgb_scratch_budget_test.go` with `TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails`.
 - The 2×2 fixture uses a single `feMergeNode` under `linearRGB`. A constrained shared budget permits the merge output allocation but rejects its additional converted-input scratch Surface.
 - The regression checks temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity on failure, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+### Phase C — linearRGB single-input primitive scratch rollback (2026-12-15)
+
+- Added `filter_linear_rgb_single_input_scratch_budget_test.go` with table-driven coverage for `feColorMatrix` and `feComponentTransfer`.
+- The constrained 2×2 fixture is intended to let each primitive's linearRGB input-conversion Surface allocate, then reject the primitive output allocation. It checks temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and an sRGB retry under the same budget.
+- This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
