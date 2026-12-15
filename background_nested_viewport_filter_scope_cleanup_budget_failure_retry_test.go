@@ -64,6 +64,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	}
 	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
 	defer releasePatterns()
+	patternBasePixels := budget.usedPixels
 	base := svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
 		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
@@ -183,8 +184,9 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	}
 	releasePressure()
 	ancestorPixels := int64(bounds.Dx() * bounds.Dy())
-	if budget.usedPixels != cache.pixels+ancestorPixels {
-		t.Fatalf("budget after pressure release = %d, want ancestor surface plus cache reservations %d", budget.usedPixels, cache.pixels+ancestorPixels)
+	wantRetainedPixels := patternBasePixels + cache.pixels + ancestorPixels
+	if budget.usedPixels != wantRetainedPixels {
+		t.Fatalf("budget after pressure release = %d, want static Pattern, ancestor surface, and cache reservations %d", budget.usedPixels, wantRetainedPixels)
 	}
 	if err := render(); err != nil {
 		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
@@ -196,8 +198,8 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
 		t.Fatal("successful retry mutated the outer contextual Pattern tile")
 	}
-	if budget.usedPixels != cache.pixels+ancestorPixels {
-		t.Fatalf("budget after successful retry = %d, want retained ancestor surface and cache pixels %d", budget.usedPixels, cache.pixels+ancestorPixels)
+	if budget.usedPixels != wantRetainedPixels {
+		t.Fatalf("budget after successful retry = %d, want retained static Pattern, ancestor surface, and cache pixels %d", budget.usedPixels, wantRetainedPixels)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
 		t.Fatal("successful retry changed caller Background context or backdrop")
@@ -215,6 +217,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		t.Fatalf("ancestor scope exit retained cache owners: entries=%d owners=%d", len(cache.entries), len(cache.fastPatterns))
 	}
 	budget.closePatternContextCache()
+	releasePatterns()
 	if budget.usedPixels != 0 || budget.patternContexts != nil ||
 		len(cache.entries) != 0 {
 		t.Fatalf("closing render cache leaked resources: budget=%d cache=%v entries=%d",
