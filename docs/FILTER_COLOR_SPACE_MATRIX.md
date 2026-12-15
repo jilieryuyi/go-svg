@@ -96,3 +96,9 @@ Evidence status:
 - Independent renderer comparisons: outstanding.
 
 No SVG or Filter Effects coverage percentage is claimed. The project still needs a defined normative feature denominator/profile and executed test evidence before a 100% claim is meaningful.
+
+
+
+## L195 cross-primitive named-result/subregion regression (2026-12-16)
+
+Added `filter_color_matrix_component_transfer_subregion_render_test.go`. The fixture runs feColorMatrix in linearRGB with an explicit subregion and named result, then consumes that result with feComponentTransfer under a second explicit subregion. The subregions overlap at exactly one pixel; the oracle checks the expected transformed pixel there and transparency elsewhere. This covers the interaction between per-primitive selected-space conversion, named-result storage, and primitive output clipping. The regression is authored but not executed; independent renderer comparison remains pending.
