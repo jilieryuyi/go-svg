@@ -2765,3 +2765,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added full 2D Sobel corner/edge/interior checks using a non-zero, partly negative source origin. This specifically exercises image-coordinate addressing at every edge class.
 - Remaining: affine-transformed stencils at source boundaries, fractional primitive-region render edges, and independent SVG renderer comparisons.
+
+
+### Affine Sobel boundary follow-up (2026-12-15)
+
+- Added non-zero-origin, full-boundary Sobel checks under an affine shear. All corners, edges, and an interior point are compared against the analytic device-space plane normal.
+- Remaining: rotation/reflection and anisotropic kernel-unit boundary matrices; end-to-end fractional primitive-region rendering; independent renderer comparison.
