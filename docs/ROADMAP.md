@@ -1181,3 +1181,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test exercises both a fully transparent map pixel inside the map bounds and a destination pixel outside the map image bounds. In both cases the selected zero-valued channels produce the expected negative half-scale displacement, sampling the opaque source pixel one position to the left.
 - This isolates the transparent-map contract in `displacementMapRGBA` from SVG primitive-region clipping and covers the implementation's explicit transparent-outside-bounds behavior.
 - Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### feDisplacementMap channel selector coverage (2026-12-15)
+
+- Added `TestDisplacementMapSupportsEachChannelSelector` to the filter render regression suite.
+- The table-driven test independently selects R, G, B, and A for both displacement axes. Each case uses a map pixel whose selected channel is zero and verifies the resulting negative half-scale vector samples the expected opaque source pixel.
+- The alpha case uses a fully transparent map pixel, while RGB cases retain opaque alpha; this exercises selector dispatch and channel interpretation separately from the transparent-map boundary fixture.
+- Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
