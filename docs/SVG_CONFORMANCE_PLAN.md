@@ -1666,3 +1666,13 @@ Added svgIntrinsicAspectRatio as a standalone SVG 2 sizing primitive for a parse
 - zero/negative viewBox extents, malformed viewBox values, absent sizing metadata, and nil roots produce no intrinsic ratio.
 
 This helper is groundwork only: embedded SVG parsing and image rendering remain unsupported, and the helper is not yet wired into drawSVGImage. The behavior follows SVG 2 §8.12. Tests are committed but not executed.
+
+
+### L105 implementation slice — shared embedded SVG resource guards (2026-12-16)
+
+The existing render-scoped temporary-surface budget now also has groundwork for embedded SVG subresources:
+- cumulative embedded source-byte reservation (16 MiB per render), with idempotent release;
+- per-resource active-reference tracking for cycle rejection;
+- a separate maximum embedded-SVG nesting depth of 16, with idempotent stack unwind.
+
+Unit tests cover aggregate byte exhaustion/release, repeated-resource cycles, depth exhaustion, and cleanup. These guards are not yet called by the image decoder because embedded SVG parsing/rendering remains disabled. Next: introduce an internal render entry point accepting the existing resource budget, then wire byte reservation and reference-stack entry around secure child-document parsing. Keep external network and filesystem resolution disabled.
