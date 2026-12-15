@@ -95,3 +95,40 @@ func TestSVGFilterPartialMergeRegionInheritsNamedInputUnion(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterPartialCompositeRegionInheritsNamedInputUnion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="top"/>
+				<feFlood flood-color="blue" x="5" y="3" width="2" height="2" result="bottom"/>
+				<feComposite in="top" in2="bottom" operator="over" width="6"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-composite)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("top composite input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 5 && x < 7 && y >= 3 && y < 5:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("bottom composite input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside partial composite region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
