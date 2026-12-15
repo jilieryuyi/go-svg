@@ -102,3 +102,37 @@ func TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit(t *testing.T) {
 		t.Fatalf("validateFilterImageReferenceCycles() error = %v, want success at exact depth %d", err, maxSVGReferenceDepth)
 	}
 }
+
+
+// The exact-boundary chain must also survive the complete public rendering
+// path, not merely the preflight validator.
+func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		source.WriteString(`<g id="mixed-render-boundary-`)
+		source.WriteString(strconv.Itoa(i))
+		source.WriteString(`">`)
+		if i+1 < maxSVGReferenceDepth {
+			if i%2 == 0 {
+				source.WriteString(`<use href="#mixed-render-boundary-`)
+			} else {
+				source.WriteString(`<feImage href="#mixed-render-boundary-`)
+			}
+			source.WriteString(strconv.Itoa(i + 1))
+			if i%2 == 0 {
+				source.WriteString(`"/>`)
+			} else {
+				source.WriteString(`" x="0" y="0" width="4" height="4"/>`)
+			}
+		} else {
+			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
+		}
+		source.WriteString(`</g>`)
+	}
+	source.WriteString(`<filter id="mixed-render-boundary-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-0" x="0" y="0" width="4" height="4"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#mixed-render-boundary-filter)"/></svg>`)
+
+	if _, err := Render([]byte(source.String()), Options{Width: 4, Height: 4}); err != nil {
+		t.Fatalf("Render() error = %v, want success at exact mixed reference depth %d", err, maxSVGReferenceDepth)
+	}
+}
