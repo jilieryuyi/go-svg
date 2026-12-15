@@ -140,3 +140,6 @@ Lighting coordinate-overflow coverage update (2026-12-15): PointLight and Spotli
 
 
 Affine lighting coordinate coverage update (2026-12-15): DiffuseLighting and SpecularLighting now have paired PointLight/SpotLight tests under a combined affine transform (non-uniform scale, shear, translation). Transformed renders are compared pixel-for-pixel with identity renders using equivalent device-space light and target coordinates. Tests are committed but not yet executed.
+
+
+Lighting transform numeric-range update (2026-12-15): affine normal transforms now normalize the linear matrix before checking its determinant, removing the scale-dependent 1e-12 cutoff and avoiding raw determinant overflow/underflow. Inverse-transpose normal construction also scales the direction before normalization for near-singular matrices. Regression cases cover 1e-200, 1e200 and a near-singular determinant. Go tests remain unexecuted.
