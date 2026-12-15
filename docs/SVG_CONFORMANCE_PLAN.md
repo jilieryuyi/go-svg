@@ -1722,3 +1722,7 @@ Added tests for a no-intrinsic-ratio 8:4 region (expecting a 2:1 working raster)
 ### L105 follow-up — feImage preserveAspectRatio modes (2026-12-16)
 
 Added direct regression coverage for `drawFilterRaster`'s default `xMidYMid meet`, centered `slice`, non-uniform `none`, and `xMinYMin meet` alignment behavior, including transparent letterboxing and crop/fill sampling. Added invalid alignment/mode/token rejection cases. These tests exercise raster placement independently of embedded-SVG parsing. Test execution remains pending.
+
+### L105 follow-up — feImage primitive subregion clipping (2026-12-16)
+
+Added focused raster-placement tests for non-origin primitive rectangles, subregions extending beyond the destination viewport, preservation of destination pixels outside the clipped subregion, and empty/zero-area regions. The tests exercise the shared `drawFilterRaster` path used by data-URI and same-document `feImage` sources. Test execution remains pending.
