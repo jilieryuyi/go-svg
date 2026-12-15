@@ -420,3 +420,18 @@ Next:
 - Verify empty and omitted attribute behavior alongside exact keyword acceptance.
 - Complete the feBlend end-to-end blend-mode/alpha matrix.
 - Begin feComposite operator coverage after the feBlend contract cases are closed.
+
+
+## L60 — feComposite operator formula matrix (2026-12-15)
+
+Started the next Filter Effects primitive audit with `filter_composite_operator_matrix_test.go`. The direct surface tests cover all six Porter-Duff operators implemented by feComposite (`over`, `in`, `out`, `atop`, `xor`, `lighter`) using partially transparent premultiplied inputs, plus an arithmetic component-wise sum case with independent alpha clamping.
+
+Normative basis: Filter Effects Module Level 1 §9.8 and Compositing and Blending Level 1 (https://www.w3.org/TR/filter-effects-1/#feCompositeElement and https://www.w3.org/TR/compositing-1/#porterduffcompositing).
+
+Status: **Implemented — unverified**. The new tests have not been executed. The matrix is an initial operator contract slice, not full feComposite coverage.
+
+Next:
+- Add end-to-end SVG tests for feComposite default `over`, explicit operators, and invalid operator handling.
+- Expand arithmetic coverage across k1–k4, negative values, and channel clamping.
+- Cover alpha-zero inputs and named-result chaining.
+- Resume the remaining feBlend end-to-end alpha/color-space matrix after this initial feComposite audit slice.
