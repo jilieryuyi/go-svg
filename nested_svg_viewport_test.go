@@ -575,3 +575,57 @@ func TestNestedSVGOwnTransformComposesWithViewBoxSlice(t *testing.T) {
 		}
 	}
 }
+
+
+func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments(t *testing.T) {
+	alignments := []string{
+		"xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax",
+	}
+	for _, mode := range []string{"meet", "slice"} {
+		for _, align := range alignments {
+			t.Run(align+"/"+mode, func(t *testing.T) {
+				n := &svgNode{
+					name: "svg",
+					attrs: map[string]string{
+						"x": "20", "y": "30",
+						"width": "40", "height": "20",
+						"viewBox": "2 3 10 10",
+						"preserveAspectRatio": align + " " + mode,
+					},
+				}
+				got, visible, err := nestedSVGViewportMatrix(n, identity(), 100, 100, 100, 100)
+				if err != nil {
+					t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
+				}
+				if !visible {
+					t.Fatal("nestedSVGViewportMatrix() visible = false, want true")
+				}
+				scale, offsetX, offsetY := 2.0, 0.0, 0.0
+				if mode == "slice" {
+					scale = 4
+					if strings.HasSuffix(align, "YMid") {
+						offsetY = -10
+					} else if strings.HasSuffix(align, "YMax") {
+						offsetY = -20
+					}
+				} else {
+					if strings.HasPrefix(align, "xMid") {
+						offsetX = 10
+					} else if strings.HasPrefix(align, "xMax") {
+						offsetX = 20
+					}
+				}
+				want := matrix{
+					a: scale, d: scale,
+					e: 20 + offsetX - 2*scale,
+					f: 30 + offsetY - 3*scale,
+				}
+				if got != want {
+					t.Fatalf("nestedSVGViewportMatrix() = %#v, want %#v", got, want)
+				}
+			})
+		}
+	}
+}
