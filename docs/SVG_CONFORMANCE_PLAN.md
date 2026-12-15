@@ -677,3 +677,26 @@ Next:
 - Verify inherited CSS color declarations, style order, and CSS color function forms on lighting primitives.
 - Add named filter-result input and primitive subregion interaction cases with non-uniform/transparent alpha fields, beyond existing flat-field coverage.
 - Continue malformed property values, empty-region behavior, and resource-boundary checks.
+
+
+## L64 — Resolve currentColor for Lighting primitives (2026-12-15)
+
+Implemented end-to-end `currentColor` resolution for `lighting-color`:
+- `parseSVGFilterLighting` now accepts the CSS-wide `currentColor` keyword instead of rejecting it as an unknown literal color.
+- A resolver obtains the primitive's computed `color` through the existing inherited SVG style chain, including ancestor `color` and inline style declarations, then resolves the value to an RGB color before raster execution.
+- Both `feDiffuseLighting` and `feSpecularLighting` use the resolved value in the actual filter pipeline.
+
+Added `filter_lighting_current_color_render_test.go`, comparing currentColor rendering with the equivalent explicit inherited RGB color for both primitives, including an inline style declaration that sets `color` and `lighting-color`.
+
+Commits:
+- Production parsing/resolution: `228be294`
+- Filter execution integration: `473c0dd0`
+- Render regression tests: `7c7a239b`
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next:
+- Cover CSS-wide values (`inherit`, `initial`, `unset`) on `lighting-color` and ensure style declaration priority over presentation attributes.
+- Verify parent color inheritance through nested `defs`/filter structures and primitive-local `color` overrides.
+- Add named filter-result input and non-flat alpha/subregion combinations for both Lighting primitives.
+- Continue malformed values, empty-region behavior, and resource-boundary checks.
