@@ -1338,3 +1338,16 @@ These tests target the conversion boundary used before and after `feComposite` a
 ## L63 — arithmetic transparent-RGB named chain through feColorMatrix (2026-12-16)
 
 Added an SVG-level integration regression that creates a zero-alpha/nonzero-RGB result with arithmetic `feComposite`, passes that named result through an identity `feColorMatrix` under `linearRGB`, then consumes it in a second arithmetic composite. The assertions check that the downstream result remains visible, retains the red contribution, and stays within the primitive region. This complements the L62 helper-level transfer tests by exercising allocation, named-result lookup, color-space conversion, and subsequent primitive consumption together. Status: **committed, execution unverified**.
+
+
+## L84 — descriptive content model across filter primitives (2026-12-16)
+
+The Filter Effects Level 1 element definitions permit descriptive children (`title`, `desc`, and `metadata`) on filter primitives, not only on the top-level `filter`, `feMerge`, `feComponentTransfer`, and lighting containers. The previous generic preflight rejected every child element for most primitives, even when the child was descriptive and should not affect rendering.
+
+Updated filter preflight to ignore descriptive children on all supported filter primitives while continuing to reject unsupported executable/dynamic children. `metadata` payloads remain opaque, and `feMergeNode` now accepts descriptive children without changing merge-node ordering or the requirement for at least one actual `feMergeNode`.
+
+Added render-level pixel-equivalence regressions for `feFlood`, `feOffset`, and `feGaussianBlur`, plus a negative test proving that an `animate` child remains rejected by this static renderer. Existing component-transfer, merge, and lighting descriptive-child tests remain in place.
+
+Normative reference: [Filter Effects Module Level 1 — filter primitive content models](https://www.w3.org/TR/filter-effects-1/).
+
+Status: **Implemented — unverified**. The source and tests are committed to `main`; no Go test, vet, or independent-renderer result is claimed. Next: complete a per-primitive content-model/attribute audit against the normative inventory, starting with `feImage`, `feMergeNode`, and `feComponentTransfer` child ordering and version-specific differences. Record only concrete mismatches, then execute focused and full Go validation when a Go environment is available.
