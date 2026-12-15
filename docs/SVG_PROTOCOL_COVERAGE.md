@@ -1892,3 +1892,12 @@ Status: implementation and regression tests committed directly to `main`; Go exe
 The parser now accepts `none meet` and `none slice` and ignores the optional mode, rather than rejecting these syntactically valid forms. Invalid mode tokens continue to be rejected. SVG 2 §8.7 explicitly states that the optional meetOrSlice value is ignored for `none`: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
 
 Status: implementation committed directly to `main`; regression tests exist but have not been executed.
+
+
+## SVG protocol increment — preserveAspectRatio none semantics across image/feImage/Pattern (2026-12-16)
+
+The optional meetOrSlice token is now consistently ignored for `align=none` in root/nested SVG, image, feImage and Pattern processing. Added image and feImage pixel-equivalence tests for `none meet` and `none slice`; Pattern validation tests now classify those values as valid.
+
+Normative basis: SVG 2 §8.7 https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
+
+Status: code, tests and docs committed directly to `main`; Go execution and reference-renderer comparison remain outstanding. The legacy `defer` keyword remains a separate compatibility audit item.
