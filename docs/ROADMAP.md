@@ -3191,3 +3191,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Updated the existing feTile unknown-input test to reflect the same normative fallback.
 - Status: **Implemented — unverified**; tests have not been run.
 - Next: Lighting-specific backdrop scope, paint-server alpha, and transform/clip integration.
+
+### SVG protocol coverage — L73: Lighting result name scope (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting coverage for case-sensitive result identifiers and per-filter-invocation result isolation.
+- The tests compare unresolved references with omitted-input defaults rather than asserting a hard-coded pixel color.
+- Status: **Implemented — unverified**; tests not run.
+- Next: nested feImage-triggered filter isolation and longer mixed-primitive result chains.
