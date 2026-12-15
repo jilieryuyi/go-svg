@@ -3056,3 +3056,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added visible-highlight assertions to prevent empty-output equivalence false positives.
 - Added named identity-alpha intermediate comparisons for point and spot lights.
 - Status: **Implemented — unverified**; run focused tests and compare spot cone and point-light output against an independent renderer.
+
+
+### SVG protocol coverage — L56 follow-up: Diffuse Point/Spot Lighting (2026-12-15)
+
+- Extended point/spot alpha-input coverage from specular to diffuse Lighting.
+- Added visible-output checks so input-equivalence assertions cannot silently pass on empty images.
+- Status: **Implemented — unverified**; next verify transformed light coordinates and spot-cone boundary semantics.
