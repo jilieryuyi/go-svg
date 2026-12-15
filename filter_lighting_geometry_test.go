@@ -844,3 +844,55 @@ func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtNonZeroOriginEdges(t *
 		})
 	}
 }
+
+
+func TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-4, 3, 5, 12)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 12.0, 17.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := alphaX*float64(x-bounds.Min.X) + alphaY*float64(y-bounds.Min.Y)
+			setLightingAlpha(src, x, y, uint8(alpha))
+		}
+	}
+	// A mild shear exercises both affine kernel basis vectors without
+	// collapsing the edge/corner support onto a different image boundary.
+	transform := matrix{a: 1, b: 0, c: 0.2, d: 1}
+	gradientX, gradientY := alphaX/255, alphaY/255
+	du := 2 * (gradientX*transform.a + gradientY*transform.b)
+	dv := 2 * (gradientX*transform.c + gradientY*transform.d)
+	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected device-space normal")
+	}
+	_ = du
+	_ = dv
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 7},
+		{"interior", 0, 7},
+		{"right", bounds.Max.X - 1, 7},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 0.01 ||
+				math.Abs(got.y-want.y) > 0.01 ||
+				math.Abs(got.z-want.z) > 0.01 {
+				t.Fatalf("affine normal at (%d,%d) = %+v, want device-space plane normal %+v", position.x, position.y, got, want)
+			}
+		})
+	}
+}
