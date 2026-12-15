@@ -1150,3 +1150,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestSVGFilterPartialMergeRegionInheritsNamedInputUnion` to `filter_primitive_partial_union_render_test.go`.
 - Two named `feFlood` results occupy disjoint positions and feed `feMerge`; only primitive `x` is explicit. Pixel-level assertions verify omitted `y`, `width`, and `height` inherit the bounding union of all `feMergeNode` inputs, including their separated vertical extents.
 - This adds full-renderer coverage for partial primitive-region defaults on the structured multi-input `feMerge` path. Source-level regression only; runtime Go tests and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Partial feComposite primitive-region inheritance (2026-12-15)
+
+- Added `TestSVGFilterPartialCompositeRegionInheritsNamedInputUnion` alongside the partial blend and merge integration fixtures.
+- Two disjoint named `feFlood` results feed `feComposite operator="over"`; only `width` is explicit. Pixel assertions check both source islands and require transparency elsewhere, exercising inherited x/y/height bounds from the union of both inputs.
+- This covers the two-input composite execution path independently of blend and structured merge. The test is committed as source-level evidence only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
