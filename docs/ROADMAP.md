@@ -3787,4 +3787,4 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added a one-pixel PNG pixel-equivalence regression and malformed-escape/no-reservation regression.
 - Normative basis: RFC 2397 Sections 2–3 (https://www.rfc-editor.org/rfc/rfc2397/).
 - Status: implementation, tests, and docs committed; local Go execution, `go vet`, and independent renderer comparison remain unverified. External resource resolution remains outside the current supported profile.
-- Next: audit `feImage` MIME parameter and fragment-resource semantics, then `feMergeNode` and `feComponentTransfer` content models and attribute defaults.
+- Next: audit `feImage` fragment-resource semantics and remaining data-URI grammar edge cases, then `feMergeNode` and `feComponentTransfer` content models and attribute defaults.
