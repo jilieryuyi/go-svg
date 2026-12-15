@@ -1871,3 +1871,10 @@ Status: regression authored and committed directly to `main`; Go execution and i
 Extended `nested_svg_preserve_aspect_ratio_render_test.go` with complete pixel-buffer equivalence checks for default `xMidYMid meet`, `preserveAspectRatio="none"` ignoring `meet`/`slice`, and `preserveAspectRatio` being ignored when no `viewBox` is present. Added transparent-output checks for nested SVG viewports with zero width or zero height.
 
 Status: authored and committed directly to `main`; local Go execution and independent renderer comparison remain pending. No global SVG coverage percentage is inferred.
+
+
+## Nested SVG viewport protocol increment — viewBox negative/zero extent semantics (2026-12-16)
+
+Added public `Render` tests for negative and zero `viewBox` width/height. Negative extents must cause the `viewBox` to be treated as absent, while zero extents disable rendering of the nested SVG element. These semantics follow SVG 2 Coordinate Systems §8.6: https://www.w3.org/TR/SVG/coords.html#ViewBoxAttribute.
+
+Status: tests authored and committed directly to `main`; local execution and independent-renderer comparison remain pending. No global SVG coverage percentage is inferred.
