@@ -1967,3 +1967,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 ### Phase C — repeated Pattern generation reclamation (2026-12-15)
 
 - Added three-generation `accumulate` publication coverage to ensure stale contextual Pattern tiles, fast-path owners, and pixel reservations are reclaimed on every generation transition while the newest tile survives scope restoration. Phase C remains open.
+
+
+### Phase C — sibling Background Pattern cache isolation (2026-12-15)
+
+- Added regression coverage for sequential sibling `new` scopes with identical initial generations and Pattern raster inputs. Scope teardown must invalidate only the exiting sibling's cache and fast path while preserving the root frame's reusable cache. Phase C remains open.
