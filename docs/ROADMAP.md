@@ -3449,3 +3449,9 @@ Next implementation slice:
 
 No implementation or runtime pass is implied by this plan update. Continue on main; do not wait for GitHub Actions runner allocation, and do not weaken the workflow.
 L144 implementation increment (2026-12-15): added an absolute objectBoundingBox Pattern transform-order fixture using non-uniform scale plus translation in both non-commuting list orders. The fixture checks the expected painted and transparent x-coordinates for each order, rather than only comparing equivalent outputs. It is a paint-server transform regression oracle; it does not yet close the separate per-host Marker context-paint coordinate gap. Test execution remains pending.
+
+### L144 implementation increment — Marker context paint transform-list order (2026-12-15)
+
+Added `pattern_marker_context_transform_order_render_test.go` with non-commuting Pattern transform-list cases (`translate(1 0) scale(2 1)` versus `scale(2 1) translate(1 0)`) for both Marker `context-fill` and `context-stroke`. The fixtures retain the transformed multi-host context and assert both visible paint and differing output between transform orders.
+
+This improves transform-order observability but does not establish the normative absolute tile phase at each marker instance. L144 remains OPEN. Next: add marker-only per-host painted/transparent sample coordinates and tile-gap controls across all four `patternUnits`/`patternContentUnits` combinations; then execute focused/full Go tests and vet and compare with a named independent renderer. Status: **Regression-authored — unverified**.
