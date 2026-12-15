@@ -281,3 +281,10 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Added `background_feMerge_dual_background_then_default_input_test.go` with `TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult`.
 - The fixture first produces a named `alpha-gated` result using `BackgroundAlpha`, then reads `BackgroundImage` and `BackgroundAlpha` in the same `feMerge`, followed by a node with omitted `in`. Its output is compared byte-for-byte with a control fixture where that final node explicitly names `alpha-gated`.
 - This covers the interaction between the pinned dual-background lookup path and SVG's default `feMergeNode` input behavior. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Dual Background snapshot reuse across feMerge and feComposite
+
+- Added `background_feMerge_then_feComposite_background_alpha_test.go` with `TestFeMergeDualBackgroundSnapshotIsSharedWithFollowingFeComposite`.
+- The filter first consumes both background inputs in a named `feMerge`, then consumes `BackgroundAlpha` again as `feComposite in2`. The composite's omitted primary input is compared byte-for-byte with an explicit reference to the named merge result.
+- This covers snapshot lifetime and default-primary-input behavior across primitive boundaries, not only within one merge. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
