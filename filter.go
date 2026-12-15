@@ -1090,7 +1090,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			var mergeInputScratch *image.RGBA
 			if colorSpace == "linearRGB" {
 				mergeInputScratch, _, err = allocateAuxiliarySurface()
-				if err != nil { return err }
+				if err != nil {
+					release()
+					return err
+				}
 			}
 			mergeNodes:=0
 			for _,child:=range p.children {
