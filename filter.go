@@ -16,6 +16,20 @@ import (
 
 // isSVGDescriptiveElement reports the SVG descriptive elements that do not
 // participate in static filter evaluation.
+// svgSameDocumentFragmentID decodes the fragment component of a
+// fragment-only URL reference. URL fragments are percent-encoded URI data;
+// matching the raw spelling against XML IDs breaks non-ASCII identifiers.
+func svgSameDocumentFragmentID(href string) (string, bool) {
+	if !strings.HasPrefix(href, "#") || len(href) == 1 {
+		return "", false
+	}
+	id, err := url.PathUnescape(href[1:])
+	if err != nil || id == "" {
+		return "", false
+	}
+	return id, true
+}
+
 func isSVGDescriptiveElement(name string) bool {
 	switch name {
 	case "title", "desc", "metadata":
@@ -332,7 +346,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if err := validateFilterImageDataURI(href); err != nil {
 					return err
 				}			case strings.HasPrefix(href, "#") && len(href) > 1:
-				if ids[strings.TrimPrefix(href, "#")] == nil {
+				id, validFragment := svgSameDocumentFragmentID(href)
+				if !validFragment {
+					return fmt.Errorf("invalid SVG feImage fragment reference %q", href)
+				}
+				if ids[id] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
 			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
@@ -642,8 +660,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				releaseDecoded()
 			} else {
-				if !strings.HasPrefix(href, "#") || len(href) < 2 { return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI") }
-				id := strings.TrimPrefix(href, "#")
+				id, validFragment := svgSameDocumentFragmentID(href)
+				if !validFragment { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
 				target := ids[id]
 				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
 				if useStack == nil { useStack = make(map[string]bool) }
@@ -1533,8 +1551,7 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		if node.name == "feImage" || node.name == "use" {
 			href := strings.TrimSpace(node.attrs["href"])
 			if href == "" { href = strings.TrimSpace(node.attrs["xlink:href"]) }
-			if strings.HasPrefix(href, "#") && len(href) > 1 {
-				id := strings.TrimPrefix(href, "#")
+			if id, validFragment := svgSameDocumentFragmentID(href); validFragment {
 				if node.name == "feImage" {
 					if err := visitID(id); err != nil { return err }
 				} else if target := ids[id]; target != nil && !activeUse[id] {
