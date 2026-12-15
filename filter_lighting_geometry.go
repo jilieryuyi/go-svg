@@ -31,12 +31,15 @@ func (v svgFilterVector3) dot(other svgFilterVector3) float64 {
 }
 
 func (v svgFilterVector3) length() float64 {
-	return math.Sqrt(v.dot(v))
+	return math.Hypot(math.Hypot(v.x, v.y), v.z)
 }
 
 func (v svgFilterVector3) normalized() (svgFilterVector3, bool) {
 	length := v.length()
-	if !finiteMatrixValue(length) || length <= 1e-12 {
+	// Only the exact zero vector has no direction. A fixed epsilon incorrectly
+	// rejects valid SVG light vectors at very small coordinate scales, while
+	// the scaled Hypot implementation avoids overflow for large finite values.
+	if !finiteMatrixValue(length) || length == 0 {
 		return svgFilterVector3{}, false
 	}
 	return svgFilterVector3{x: v.x / length, y: v.y / length, z: v.z / length}, true
