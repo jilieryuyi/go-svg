@@ -1607,3 +1607,6 @@ L144 objectBoundingBox Pattern transform override follow-up (2026-12-15): extend
 
 
 L144 transform reset coverage (2026-12-15): added multi-host objectBoundingBox Marker Context Paint regressions for href-derived Pattern `patternTransform="none"` overriding a non-identity transform inherited from the base Pattern. Both context-fill (red) and context-stroke (blue) compare against equivalent explicit definitions and require visible expected-color pixels. This covers the explicit reset case in addition to non-identity derived overrides. Tests are authored but not executed; exact spatial pixel oracle and independent renderer comparison remain outstanding.
+
+
+L144 transform observability follow-up (2026-12-15): added four negative-control regressions to ensure the href-derived `patternTransform` override and explicit `patternTransform="none"` reset produce pixel output different from simply inheriting the base Pattern transform. Both context-fill and context-stroke are covered. These tests complement, but do not replace, derived-versus-explicit equivalence checks. They remain unexecuted; coordinate-specific assertions and independent renderer comparison are still required.
