@@ -1956,3 +1956,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added failure/retry coverage for nested snapshot allocation after an `accumulate` child has published into an outer private snapshot.
 - The regression checks preservation of the published pixels, generation, active stack, and Pattern cache ownership across budget exhaustion, then verifies a successful retry captures the same published backdrop and releases all resources on unwind. Phase C remains open pending runtime validation and independent renderer comparison.
+
+
+### Phase C — Pattern cache invalidation on accumulate generation change (2026-12-15)
+
+- Added a lifecycle regression for replacing a Pattern cache tile after an `accumulate` publication advances its owning Background generation.
+- Coverage includes stale entry reclamation, fast-path invalidation, current-generation tile retention across scope restore, and final pixel-budget cleanup. Phase C remains open.
