@@ -1797,3 +1797,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The referenced target opens a new backdrop scope. Its first sibling Filter publishes a blue contribution through `feMerge`; the next sibling Filter tiles `BackgroundImage` across the filter region.
 - A paired render omits the publishing sibling. The captured pixel must gain both alpha and blue contribution when the publisher is present, checking that `feTile` consumes the refreshed nested backdrop rather than a stale snapshot or the previous primitive's region.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Nested feImage sibling feTile BackgroundAlpha progression (2026-12-15)
+
+- Added `background_nested_feimage_sibling_fetile_background_alpha_progression_test.go` with `TestNestedFeImageSiblingFeTileReadsPublishedBackgroundAlpha`.
+- The nested target opens a new backdrop scope. A first sibling Filter publishes a blue contribution through `feMerge`; the following sibling tiles `BackgroundAlpha` and uses that named tile result as the alpha mask for its green SourceGraphic.
+- A paired render omits the publisher. The captured pixel must gain both alpha and green contribution when the publisher is present, covering the alpha-only feTile path against the refreshed nested backdrop.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
