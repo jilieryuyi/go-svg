@@ -4440,3 +4440,10 @@ Next: test fractional source sampling and output encoding under linearRGB, then 
 Added `filter_displacement_map_source_color_space_test.go`. It compares sRGB and linearRGB displacement maps that generate equivalent half-pixel offsets, and verifies that sampling an opaque red/blue source edge yields the same sRGB midpoint in both cases. This protects the SVG Filter Effects rule that color-interpolation-filters affects `in2` only; `in` remains premultiplied and in its existing color space. No production change was required by this audit.
 
 Next: continue auditing bilinear source sampling at exact centers and fractional boundaries, with transparent neighbors and non-zero source origins. Test execution and independent-renderer comparison remain pending.
+
+
+### L140 progress — bilinear sampling coordinate and edge precision (2026-12-16)
+
+Added `filter_bilinear_sampling_precision_test.go` for exact pixel centers, adjacent float64 coordinates around a center, negative/non-zero source origins, and a half-pixel sample outside a source edge. The edge assertion verifies premultiplied color and alpha are reduced together by the transparent neighbor. No production change was needed.
+
+Next: test transparent colored texels, rectangular/non-zero source bounds, and extreme finite sample coordinates for safe coordinate conversion and bounded memory access. Go execution and independent-renderer comparison remain pending.
