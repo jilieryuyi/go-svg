@@ -944,3 +944,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 ### default linearRGB backdrop feBlend behavior
 
 - Added a rendered regression proving that a backdrop-only feBlend with no color-interpolation-filters declaration matches explicit linearRGB and differs from explicit sRGB. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### default linearRGB backdrop feBlend mode matrix
+
+- Added a rendered table-driven regression covering all five supported feBlend modes with BackgroundImage and BackgroundAlpha inputs.
+- Each mode requires the undeclared default to match explicit linearRGB. This broadens the prior multiply-only default check without changing Phase C scope.
+- Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
