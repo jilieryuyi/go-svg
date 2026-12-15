@@ -131,3 +131,6 @@ Lighting color-space coverage update (2026-12-15): added a specular-lighting reg
 
 
 Point-light protocol coverage update (2026-12-15): added paired DiffuseLighting and SpecularLighting tests comparing point lights at different distances along the same ray. Both assert identical output, guarding SVG filter lighting against non-normative inverse-square attenuation. Tests remain unexecuted; independent renderer comparison is outstanding.
+
+
+Lighting vector numeric-range coverage update (2026-12-15): 3D vector length now uses nested `math.Hypot` to avoid avoidable square overflow/underflow. Normalization rejects only the exact zero vector rather than applying a scale-dependent epsilon, with point-light tests covering very small and very large finite coordinate magnitudes. Tests have not yet been executed.
