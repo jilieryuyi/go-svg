@@ -1289,3 +1289,16 @@ Normative reference: https://www.w3.org/TR/compositing-1/#blending.
 ### L57 follow-up — Complete standard blend-mode keyword set
 
 A final keyword audit found that `overlay` was the remaining standard blend mode not yet represented in the implementation. Added the W3C Overlay formula (equivalent to Hard Light with source/backdrop roles exchanged), wired it into both compositing paths and validators, and added formula, pixel-bound, and SVG acceptance coverage. The standard 16-mode feBlend keyword set is now represented in dispatch and validation. Status remains **implemented — unverified** pending Go test execution and independent renderer comparisons.
+
+
+## L58 — feBlend alpha/color-space matrix and source integrity (2026-12-16)
+
+Removed an accidentally duplicated trailing implementation block from `filter.go`, including the orphaned tail of a second `parseFilterNumber` body and duplicate declarations for 20 filter helpers. Kept the complete first implementation, including the newly added 16-mode blend dispatch. A source-level declaration scan now reports no duplicate function names in `filter.go`.
+
+Added `filter_blend_modes_matrix_test.go`:
+- all 16 blend modes across ordinary compositing and `no-composite`;
+- source/backdrop alpha combinations covering transparent, half-transparent, and opaque boundaries;
+- premultiplied RGB channel bounds and expected output-alpha checks;
+- SVG-level integration matrix across `sRGB` and `linearRGB`, three source/backdrop opacity pairs, and both compositing paths.
+
+Status: **Committed — execution unverified**. The GitHub file was re-read and duplicate declarations were checked textually. Go formatting, compilation, and test execution have not been run in this environment.
