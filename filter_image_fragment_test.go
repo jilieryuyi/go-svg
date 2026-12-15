@@ -215,3 +215,38 @@ func TestSVGFilterFeImageRendersFragmentWithLiteralPlus(t *testing.T) {
 		t.Fatalf("plus fragment center pixel = %#v, want opaque green", got)
 	}
 }
+
+
+func TestSVGFilterFeImageAcceptsInertAnimateTransform(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="0" y="0" width="10" height="10" preserveAspectRatio="none">
+					<animateTransform attributeName="transform" type="translate" from="0 0" to="5 5" dur="1s"/>
+				</feImage>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() rejected permitted inert feImage animateTransform child: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("static feImage result = %#v, want unanimated opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><rect id="source" width="3" height="3" fill="red"/>
+			<filter id="f"><feImage href="#source"><animateMotion dur="1s"/></feImage></filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 10, Height: 10}); err == nil {
+		t.Fatal("feImage animateMotion child should remain unsupported")
+	}
+}
