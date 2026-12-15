@@ -4098,3 +4098,10 @@ Committed directly to `main`; execution remains unverified. Next focus: nested S
 Added an exact affine-matrix regression combining parent translation/non-uniform scale with nested SVG placement and non-zero-origin `viewBox` mapping using `preserveAspectRatio="none"`. This complements existing pixel-level clipping and alignment cases.
 
 Committed directly to `main`; execution remains unverified. Next: add full-render coverage for the nested SVG element's own transform combined with viewBox mapping, then revisit same-render sibling recovery for failed feImage fragments.
+
+ 
+### L105 progress — nested SVG transform plus viewBox public rendering (2026-12-16)
+
+Added a public-`Render` pixel regression combining nested SVG `transform="translate(...)"`, x/y placement, non-zero-origin `viewBox`, `preserveAspectRatio="none"`, and clipping at the nested viewport boundaries. This extends the prior exact affine-matrix helper test to the complete rendering path.
+
+Committed directly to `main`; execution and reference-renderer parity remain unverified. Next: cover the nested transform with `meet`/`slice` alignment and continue investigating same-render sibling `feImage` recovery.
