@@ -354,3 +354,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The test verifies that affine-mapped Sobel kernel offsets and inverse-transpose normal conversion recover the same device-space plane normal at all nine positions.
 - This supplements the identity-transform offset-origin matrix and the existing interior affine inverse-transpose test. It is a synthetic geometry regression, not an external renderer conformance result.
 - Next: extend affine boundary coverage to rotation/reflection and non-unit anisotropic kernelUnitLength, then verify primitive subregion edge pixels through the complete filter graph.
+
+
+### L26 Anisotropic Sobel edge spacing on offset-origin surfaces (2026-12-15)
+
+- Added a nine-position corner/edge/interior matrix for a planar alpha field on `image.Rect(-5, 4, 6, 15)`.
+- Exercises fractional isotropic (`0.5 × 0.5`), fractional anisotropic (`0.5 × 1.75`), and non-integer anisotropic (`1.25 × 2.5`) kernelUnitLength values at all boundaries.
+- The analytic plane normal is invariant across stencil spacing; tolerance accounts for 8-bit alpha quantization and bilinear interpolation.
+- This remains axis-aligned transform coverage. Rotation/reflection require a separate audit because the current edge-table selection is based on device-space image edges while stencil axes are transformed.
