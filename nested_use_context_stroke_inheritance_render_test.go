@@ -13,7 +13,7 @@ func TestNestedUseContextStrokeRecursivelyInheritsOuterPaint(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
 		<defs>
 			<g id="nested-context-stroke-shapes">
-				<rect x="0" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
+				<rect x="0" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="2"/>
 				<rect x="6" y="1" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
 			</g>
 			<g id="outer-context-stroke-instance">
