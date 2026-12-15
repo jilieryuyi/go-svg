@@ -1502,6 +1502,49 @@ func parsePaintColor(value string,current color.Color) color.Color {
 	return parseColor(value)
 }
 
+// parseSVGPaintReference parses the SVG2 paint-server form
+// "url(<local-fragment> [<color>|none]?)". The boolean reports whether the
+// value is a syntactically valid paint-server declaration; a nil fallback is
+// intentionally distinct from an invalid declaration because omitted/none
+// fallback paints are transparent when the referenced server cannot resolve.
+func parseSVGPaintReference(raw string, current color.Color) (reference string, fallback color.Color, valid bool) {
+	value := strings.TrimSpace(raw)
+	if len(value) < 6 || !strings.EqualFold(value[:4], "url(") {
+		return "", nil, false
+	}
+	close := strings.IndexByte(value[4:], ')')
+	if close < 0 {
+		return "", nil, false
+	}
+	close += 4
+	target := strings.TrimSpace(value[4:close])
+	if len(target) >= 2 && ((target[0] == '\\'' && target[len(target)-1] == '\\'') ||
+		(target[0] == '"' && target[len(target)-1] == '"')) {
+		target = target[1:len(target)-1]
+	} else if strings.ContainsAny(target, " \\t\\r\\n\\f\\\"'") {
+		return "", nil, false
+	}
+	if len(target) < 2 || target[0] != '#' || strings.ContainsAny(target[1:], " \\t\\r\\n\\f") {
+		return "", nil, false
+	}
+	reference = target[1:]
+	if reference == "" {
+		return "", nil, false
+	}
+	rest := strings.TrimSpace(value[close+1:])
+	if rest == "" {
+		return reference, nil, true
+	}
+	if strings.EqualFold(rest, "none") {
+		return reference, nil, true
+	}
+	fallback = parsePaintColor(rest, current)
+	if fallback == nil {
+		return "", nil, false
+	}
+	return reference, fallback, true
+}
+
 // parseOpacity accepts the number and percentage forms defined for SVG/CSS
 // opacity properties. Other values retain the caller's fallback.
 func parseOpacity(raw string, fallback float64) float64 {
@@ -1555,8 +1598,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case strings.EqualFold(v, "initial"):
 			s.fill, s.fillRef = color.Black, ""
 		default:
-			s.fillRef = parseGradientReference(v)
-			if s.fillRef == "" { s.fill = parsePaintColor(v, s.currentColor) }
+			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
+				s.fillRef, s.fill = reference, fallback
+			} else if reference := parseGradientReference(v); reference != "" {
+				s.fillRef, s.fill = reference, nil
+			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
+				s.fillRef, s.fill = "", parsed
+			}
 		}
 	}
 	if v, ok := property("stroke"); ok {
@@ -1570,8 +1618,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case strings.EqualFold(v, "initial"):
 			s.stroke, s.strokeRef = nil, ""
 		default:
-			s.strokeRef = parseGradientReference(v)
-			if s.strokeRef == "" { s.stroke = parsePaintColor(v, s.currentColor) }
+			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
+				s.strokeRef, s.stroke = reference, fallback
+			} else if reference := parseGradientReference(v); reference != "" {
+				s.strokeRef, s.stroke = reference, nil
+			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
+				s.strokeRef, s.stroke = "", parsed
+			}
 		}
 	}
 	if v, ok := property("vector-effect"); ok {
