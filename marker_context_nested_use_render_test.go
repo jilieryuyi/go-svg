@@ -338,7 +338,7 @@ func TestNestedUseInheritedContextFillRetainsOuterGradientFrame(t *testing.T) {
 		<defs>
 			<linearGradient id="outer-frame-gradient">
 				<stop offset="0" stop-color="red"/>
-				<stop offset="1" stop-color="blue"/>
+				<stop offset="0.25" stop-color="blue"/>
 			</linearGradient>
 			<g id="nested-pieces">
 				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
