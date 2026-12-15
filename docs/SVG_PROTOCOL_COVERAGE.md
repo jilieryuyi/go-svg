@@ -394,3 +394,15 @@ Next:
 - Add explicit end-to-end cases for disjoint and partially overlapping primitive input regions, including zero-alpha source pixels.
 - Confirm parsing behavior for `no-composite` keyword casing and whitespace against the normative grammar; do not assume trimming/case folding without spec support.
 - Once the feBlend contract is sufficiently closed, move to feComposite and continue the Filter Effects primitive audit.
+
+
+## L58 — feBlend no-composite disjoint and transparent-source regions (2026-12-15)
+
+Added `filter_blend_no_composite_region_edge_render_test.go` with end-to-end SVG render cases for disjoint source/backdrop regions and a fully transparent source overlapping an opaque backdrop. The disjoint case asserts that the source-only pixel remains while backdrop-only pixels do not contribute; the transparent-source case asserts that backdrop color does not create output alpha.
+
+Status: **Implemented — unverified**. The regression cases are committed but have not been executed; independent browser comparison remains outstanding.
+
+Next:
+- Review and test feBlend `no-composite` attribute parsing against the exact normative grammar, including whitespace and case handling.
+- Audit the five blend modes at end-to-end SVG level for partially transparent and fully opaque inputs.
+- Then begin the feComposite operator matrix (over, in, out, atop, xor, lighter, arithmetic), checking defaults, alpha edges, and named-result chaining.
