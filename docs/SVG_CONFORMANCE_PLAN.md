@@ -566,3 +566,22 @@ Next acceptance criteria:
 - Add transformed fractional-edge cases that distinguish user-space kernel spacing from device-space raster sampling.
 - Audit Lighting color-interpolation and input-subregion interactions, then continue primitive parameter/default and resource-boundary coverage.
 - Keep CI workflow files unchanged during the temporary CI waiver.
+
+
+## L59 — fractional anisotropic Lighting normal kernels (2026-12-15)
+
+Added `filter_lighting_fractional_anisotropic_kernel_normal_test.go`. A non-zero-origin planar alpha height field is sampled at all four corners, all four edges, and an interior point. Each location compares the surface normal produced by fractional anisotropic kernel units (0.65, 1.35) with the unit-kernel result.
+
+Acceptance assertions:
+- Bilinear sampling at fractional kernel offsets preserves the constant gradient of a planar alpha field.
+- Different X/Y kernel distances do not introduce a spurious normal component.
+- The same invariant holds at corners, edges, and interior positions.
+- Non-zero image origins do not affect the sampling footprint.
+
+Acceptance status: **Implemented — unverified**. This is a metamorphic numerical regression, not an independent browser conformance result. Execute the focused Go test and compare representative edge/corner fixtures with a browser renderer.
+
+Next acceptance criteria:
+- Add non-planar height fields with independently computed fractional bilinear samples and expected normals.
+- Exercise fractional anisotropic kernels under rotation, non-uniform scale, and shear; verify inverse-transpose normal mapping.
+- Audit Lighting color-interpolation and input-subregion interactions, then continue primitive parameter/default and resource-boundary coverage.
+- Keep CI workflow files unchanged during the temporary CI waiver.
