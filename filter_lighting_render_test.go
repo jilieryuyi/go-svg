@@ -864,3 +864,28 @@ func TestSVGFilterDiffuseLightingPipelineInputAndColorSpaceMatrix(t *testing.T) 
 		}
 	}
 }
+
+func TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline(t *testing.T) {
+	lights := []struct { name string; markup string }{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="45"/>`},
+		{name: "point", markup: `<fePointLight x="6" y="4" z="12"/>`},
+		{name: "spot", markup: `<feSpotLight x="6" y="4" z="12" pointsAtX="6" pointsAtY="4" pointsAtZ="0" specularExponent="1" limitingConeAngle="90"/>`},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><linearGradient id="alpha-ramp" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0" stop-color="white" stop-opacity="0.05"/><stop offset="1" stop-color="white" stop-opacity="1"/>
+				</linearGradient><filter id="light" color-interpolation-filters="linearRGB">
+					<feDiffuseLighting in="SourceGraphic" surfaceScale="2" diffuseConstant="1" lighting-color="white">` + light.markup + `</feDiffuseLighting>
+				</filter></defs><rect x="0" y="0" width="12" height="8" fill="url(#alpha-ramp)" filter="url(#light)"/>
+			</svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
+			got, err := Render(source, opts)
+			if err != nil { t.Fatalf("Render non-uniform alpha height with %s: %v", light.name, err) }
+			left, right := got.RGBAAt(2, 4), got.RGBAAt(9, 4)
+			if left.A == 0 && right.A == 0 { t.Fatalf("%s produced no lighting output on the non-uniform alpha surface", light.name) }
+			if left == right { t.Fatalf("%s output did not respond to the non-uniform alpha-derived surface normal: left=%#v right=%#v", light.name, left, right) }
+		})
+	}
+}
