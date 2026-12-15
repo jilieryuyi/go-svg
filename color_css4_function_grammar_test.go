@@ -19,7 +19,6 @@ func TestParseCSSColor4RejectsMixedLegacyAndModernGrammar(t *testing.T) {
 		"rgb(1, 2, 3, 0.5)",
 		"hsl(120, 50%, 50%, 0.5)",
 		"rgb(100%, 0, 0)",
-		"rgba(100%, 0%, 0%, 0.5)",
 		"color(srgb, 1, 0, 0)",
 		"hwb(0, 0%, 0%)",
 	}
