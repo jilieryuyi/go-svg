@@ -3334,3 +3334,12 @@ Added `mask_region_user_space_bounded_filter_influence_render_test.go` with publ
 The audit retains the conservative destination-sized intermediate fallback introduced in L258 for any Mask target/content subtree containing a Filter. A generally safe smaller allocation requires backward propagation of required input regions through every primitive's input graph, named results, explicit primitive subregions, filter region, and nested filter references. A simple maximum-offset/blur-radius estimate is not sufficient: named inputs and multi-input primitives can widen dependencies, while each primitive's own subregion clips its output. No speculative bound reduction is made in this increment.
 
 Status: regression sources and audit plan committed; **unverified** pending Go test execution and independent renderer comparison. L260 will map primitive dependency expansion rules (offset, Gaussian blur, morphology, convolution, displacement, lighting, merge, and named results) and introduce a conservative region-analysis helper only where the dependency can be proven safe. Destination-sized fallback remains the correctness baseline.
+
+
+### L260 — conservative Filter primitive input-bound analysis foundation (2026-12-16)
+
+Added `filterPrimitiveRequiredInputBounds` in `filter.go` and focused unit tests in `filter_primitive_required_input_bounds_test.go`. The helper computes backward-required device-space input bounds for the currently provable single-input geometric primitives: feOffset (including signed/fractional and affine-transformed vectors), feGaussianBlur (using the renderer's ceil(3σ) kernel support), and feMorphology (outward-rounded support radii). It returns an explicit unsupported result for primitives whose dependency graph or sampling semantics are not yet modeled, rather than guessing.
+
+The helper is intentionally not wired into Mask intermediate allocation yet. Correct integration must also reverse-walk primitive result references, named results, multi-input unions, explicit primitive subregions, and filter-region clipping. The L258 destination-sized fallback remains unchanged, so this increment does not trade correctness for memory reduction.
+
+Status: helper and unit-test sources committed directly to `main`; **unverified** pending Go test execution. L261 will extend dependency analysis for feConvolveMatrix and feDisplacementMap, then model input/result graph traversal and explicit subregion clipping before any production allocation changes.
