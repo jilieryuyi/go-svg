@@ -1674,18 +1674,95 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 	}
 }
 
-func parseTurbulence(node *svgNode,bounds image.Rectangle)(turbulenceConfig,error){
-	fields:=strings.Fields(strings.ReplaceAll(strings.TrimSpace(node.attrs["baseFrequency"]),","," "))
-	if len(fields)>2{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")};if len(fields)==0{fields=[]string{"0"}}
-	fx,err:=strconv.ParseFloat(fields[0],64);if err!=nil||math.IsNaN(fx)||math.IsInf(fx,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}
-	fy:=fx;if len(fields)==2{fy,err=strconv.ParseFloat(fields[1],64);if err!=nil||math.IsNaN(fy)||math.IsInf(fy,0){return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence baseFrequency")}}
-	if fx<0||fy<0||fx>4||fy>4{return turbulenceConfig{},fmt.Errorf("SVG feTurbulence baseFrequency outside supported range")}
-	octaves:=1;if raw:=strings.TrimSpace(node.attrs["numOctaves"]);raw!=""{octaves,err=strconv.Atoi(raw);if err!=nil||octaves<1||octaves>8{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence numOctaves")}}
-	seed:=float64(0);if raw:=strings.TrimSpace(node.attrs["seed"]);raw!=""{seed,err=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(seed)||math.IsInf(seed,0)||math.Abs(seed)>1e9{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence seed")}}
-	typeName:=strings.TrimSpace(node.attrs["type"]);if typeName==""{typeName="turbulence"};if typeName!="turbulence"&&typeName!="fractalNoise"{return turbulenceConfig{},fmt.Errorf("unsupported SVG feTurbulence type %q",typeName)}
-	stitch:=strings.TrimSpace(node.attrs["stitchTiles"]);if stitch!=""&&stitch!="stitch"&&stitch!="noStitch"{return turbulenceConfig{},fmt.Errorf("invalid SVG feTurbulence stitchTiles")}
-	if bounds.Empty(){return turbulenceConfig{},fmt.Errorf("empty SVG feTurbulence bounds")}
-	return turbulenceConfig{frequencyX: fx, frequencyY: fy, octaves: octaves, seed: int64(seed), fractal: typeName == "fractalNoise"}, nil
+func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
+	invalid := func() (float64, float64, error) {
+		return 0, 0, fmt.Errorf("invalid SVG feTurbulence baseFrequency")
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, 0, nil
+	}
+	first, offset, err := parseSVGNumberAt(raw, 0)
+	if err != nil {
+		return invalid()
+	}
+	separatorStart := offset
+	for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		offset++
+	}
+	if offset == len(raw) {
+		return first, first, nil
+	}
+	if raw[offset] == ',' {
+		offset++
+		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			offset++
+		}
+		if offset == len(raw) || raw[offset] == ',' {
+			return invalid()
+		}
+	} else if offset == separatorStart && raw[offset] != '+' && raw[offset] != '-' {
+		return invalid()
+	}
+	second, end, err := parseSVGNumberAt(raw, offset)
+	if err != nil {
+		return invalid()
+	}
+	for end < len(raw) && isSVGWhitespace(raw[end]) {
+		end++
+	}
+	if end != len(raw) {
+		return invalid()
+	}
+	return first, second, nil
+}
+
+func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
+	fx, fy, err := parseTurbulenceBaseFrequency(node.attrs["baseFrequency"])
+	if err != nil {
+		return turbulenceConfig{}, err
+	}
+	if math.IsNaN(fx) || math.IsInf(fx, 0) || math.IsNaN(fy) || math.IsInf(fy, 0) {
+		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence baseFrequency")
+	}
+	if fx < 0 || fy < 0 || fx > 4 || fy > 4 {
+		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence baseFrequency outside supported range")
+	}
+	octaves := 1
+	if raw := strings.TrimSpace(node.attrs["numOctaves"]); raw != "" {
+		octaves, err = strconv.Atoi(raw)
+		if err != nil || octaves < 1 || octaves > 8 {
+			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence numOctaves")
+		}
+	}
+	seed := float64(0)
+	if raw := strings.TrimSpace(node.attrs["seed"]); raw != "" {
+		seed, err = strconv.ParseFloat(raw, 64)
+		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) || math.Abs(seed) > 1e9 {
+			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence seed")
+		}
+	}
+	typeName := strings.TrimSpace(node.attrs["type"])
+	if typeName == "" {
+		typeName = "turbulence"
+	}
+	if typeName != "turbulence" && typeName != "fractalNoise" {
+		return turbulenceConfig{}, fmt.Errorf("unsupported SVG feTurbulence type %q", typeName)
+	}
+	stitch := strings.TrimSpace(node.attrs["stitchTiles"])
+	if stitch != "" && stitch != "stitch" && stitch != "noStitch" {
+		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence stitchTiles")
+	}
+	if bounds.Empty() {
+		return turbulenceConfig{}, fmt.Errorf("empty SVG feTurbulence bounds")
+	}
+	return turbulenceConfig{
+		frequencyX: fx,
+		frequencyY: fy,
+		octaves:    octaves,
+		seed:       int64(seed),
+		fractal:    typeName == "fractalNoise",
+	}, nil
 }
 const (
 	turbulenceRandomModulus int64 = 2147483647
