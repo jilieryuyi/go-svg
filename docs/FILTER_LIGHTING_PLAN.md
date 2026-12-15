@@ -395,3 +395,18 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 
 L35 follow-up (2026-12-15): expanded kernelUnitLength parser coverage for a single value (which must populate both axes), comma-separated anisotropic values, and whitespace-separated anisotropic values. This verifies the SVG number-optional-number parsing path; tests remain unexecuted and lighting acceptance remains open.
+
+
+### Lighting transform follow-up — protocol inventory L58–L61 (2026-12-15)
+
+- L58 adds full-pipeline DiffuseLighting and SpecularLighting coverage for a transformed SpotLight axis and narrow limiting-cone boundary, comparing nested and composed transforms and requiring visible, partially covered output.
+- L59 adds full-pipeline DistantLight coverage for nested rotation/reflection plus shear, again comparing against the equivalent composed matrix.
+- L60 adds an analytical DiffuseLighting check for affine-transformed DistantLight direction, the retained Z component, expected flat-surface intensity, and translation invariance.
+- L61 adds the corresponding SpecularLighting half-vector, highlight-alpha, and premultiplied-RGB calculation, plus translation invariance.
+- All four items are source-level regression additions only. They have not been run; no independent renderer comparison or Lighting acceptance is claimed.
+
+Next implementation/verification slice:
+1. Audit DistantLight azimuth/elevation defaults and legal boundary values through parser and raster paths.
+2. Cross the lighting input matrix (SourceGraphic, SourceAlpha, named results) with effective sRGB/linearRGB, both lighting primitives, and all three light-source types; avoid duplicating existing equivalent cases.
+3. Execute focused tests, go test ./..., go vet ./..., race checks, and the existing versioned librsvg fixture corpus in a provisioned Go environment.
+4. Record exact commands, toolchain/renderer versions, pixel/alpha differences, and accepted tolerances. Keep L1–L5 acceptance open until this evidence exists.
