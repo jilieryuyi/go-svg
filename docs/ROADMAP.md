@@ -3995,3 +3995,10 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 - Added the paired `context-stroke` regression using a stroked referenced fragment and blue context stroke.
 - Both cases are committed on `main`; neither has been executed here, so they remain unverified and do not increase the verified conformance percentage.
 - Next: verify both pixel oracles in the Go test environment, then add nested SVG viewport/overflow coverage before modifying renderer behavior.
+
+### L105 progress — nested SVG fragment viewport oracle (2026-12-16)
+
+- Added a public Render regression for feImage referencing a nested SVG fragment with explicit viewport dimensions, a 2:1 viewBox, and xMidYMid meet alignment.
+- The oracle checks both the painted center and transparent letterbox rows, separating SVG viewport fitting from raster feImage fitting.
+- Test committed on main; execution and independent renderer comparison remain unverified.
+- Next: cover overflow clipping and omitted/percentage dimensions, then exercise nested transforms and mixed reference-depth limits.
