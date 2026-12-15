@@ -1744,3 +1744,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a regression crossing unavailable-scope shadowing with nested feImage rendering: an available outer red backdrop is shadowed by an unavailable nearest new scope, and a referenced target's nested filter requests both backdrop inputs.
 - The filtered nested feImage must not reveal the outer ancestor backdrop; a control without the nested target filter distinguishes transparent fallback from a broken/empty feImage reference.
 - This extends direct-filter unavailable-scope tests into the nested feImage evaluation path. Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Repeated nested feImage new-scope snapshot restoration (2026-12-15)
+
+- Added a repeated-reference regression in which an outer half-alpha backdrop Filter evaluates the same feImage target twice; the referenced target opens an independent new scope with an opaque backdrop and reads BackgroundAlpha internally.
+- The caller then consumes BackgroundAlpha after the nested renders. Its expected output checks that nested scope teardown restores the caller's original snapshot rather than leaving the nested opaque snapshot active or cached for the next reference.
+- Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding; Filter Background Inputs Phase C remains OPEN.
