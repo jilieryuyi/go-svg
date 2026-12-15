@@ -23,7 +23,7 @@ func TestSVGDisplacementMapColorInterpolationAppliesToIn2(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Render(%s): %v", colorSpace, err)
 		}
-		return append([]byte(nil), img.(*image.RGBA).Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 
 	sRGB := render("sRGB")
