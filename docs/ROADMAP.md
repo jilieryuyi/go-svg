@@ -2640,3 +2640,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added coverage for fractional and anisotropic `kernelUnitLength` parsing and sampling, including non-uniform affine transforms.
 - The planar height-field regression checks that bilinear neighborhood sampling preserves the analytic gradient across fractional kernel spacings and applies the expected gradient scaling under non-uniform affine transforms.
 - Go tests and independent renderer comparison remain outstanding; this milestone is coverage work, not a conformance pass.
+
+
+### Lighting affine kernel conformance follow-up (2026-12-15)
+
+- Added `filter_lighting_affine_kernel_regression_test.go` to exercise fractional anisotropic `kernelUnitLength` under rotation, non-uniform scale, shear, and reflection in one focused matrix.
+- The fixture uses a planar alpha height field with an analytic normal and verifies that transformed kernel sampling plus inverse-transpose conversion recovers the expected device-space normal.
+- This is source-level regression coverage only. No local Go test or independent-renderer result is claimed; Filter Lighting L5 acceptance remains open.
