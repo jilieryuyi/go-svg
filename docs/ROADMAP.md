@@ -5119,3 +5119,14 @@ Added `color_css4_lab_numeric_semantics_test.go` to pin Lab/LCH/OKLab/OKLCH perc
 Status: tests and documentation committed directly to `main`; Go execution and independent CSS Color 4/WPT comparison remain pending.
 
 Next L232: verify Lab-family conversion and out-of-sRGB behavior with independently grounded reference vectors, distinguishing required conversion/clipping from perceptual gamut mapping, and add public-Render pixel regressions.
+
+
+## SVG protocol increment — CSS Color 4 Lab/XYZ reference vectors (L232, 2026-12-16)
+
+Added `color_css4_lab_xyz_reference_render_test.go` using CSS Color 4's published equivalent representations of `#7654CD`: hex, RGB percentages, Lab, XYZ D50, and XYZ D65. Public-`Render` assertions require the expected sRGB pixel and matching full pixel buffers. Added the specification's D50 and D65 XYZ white reference vectors as white-pixel tests.
+
+This confirms a normative in-gamut conversion baseline without claiming wide-gamut preservation. The current 8-bit NRGBA output necessarily clips channels outside sRGB; perceptual gamut mapping and wide-gamut output are separate future capabilities.
+
+Status: reference tests and docs committed directly to `main`; Go test execution remains pending. No production code change was needed for this reference vector.
+
+Next L233: audit wide-gamut conversion and clipping boundaries across display-p3, A98-RGB, Rec.2020, ProPhoto RGB, and XYZ, with independent matrix/transfer-function checks and final sRGB clipping tests.
