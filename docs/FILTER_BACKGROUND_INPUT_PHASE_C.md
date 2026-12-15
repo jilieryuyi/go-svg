@@ -1642,3 +1642,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The fixture references a rotated nested SVG viewport through `feImage`; that target owns an explicit `enable-background:new` region and an inner Filter that reads BackgroundImage.
 - A caller-side Filter then consumes the nested image together with its own BackgroundAlpha. The regression compares the nested-read and control renders: caller snapshot alpha must remain identical at every pixel, while the nested explicit-region read must visibly affect the referenced image.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Snapshot copy enforces explicit Background region (2026-12-15)
+
+- Source audit found that `pushBackgroundSnapshot` copied the entire owner surface even when the owner had an explicit `enable-background:new` region. Snapshot metadata retained the region transform, but pixels outside that region were still physically present in the private surface. This relied on every downstream consumer reapplying the region predicate and weakened the isolation boundary.
+- Updated snapshot copying to skip owner pixels for which `backgroundPixelInRegion` is false. Regionless snapshots retain the existing full-surface copy behavior.
+- Added `background_snapshot_explicit_region_copy_test.go` with `TestBackgroundSnapshotCopiesOnlyPixelsInsideExplicitRegion`. The test deliberately poisons the owner surface outside the declared region and verifies the snapshot contains only in-region pixels, then checks restoration and complete temporary-pixel cleanup.
+- The source change and regression are committed; local Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
