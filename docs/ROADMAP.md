@@ -1349,3 +1349,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_background_generation_test.go` to build a contextual tile, advance the same Background frame through `accumulateBackgroundSurface`, and verify the next lookup replaces the tile without increasing cache entries or temporary-pixel usage. A second regression verifies eviction is limited to the changed frame and preserves current-generation entries and unrelated Background frames.
 - Added a failure-path regression that advances a Background frame, forces the replacement Pattern builder to fail, and verifies stale-generation entries and fast-path references are still retired, the failed replacement releases its reservation, and a same-generation retry can subsequently succeed.
 - This addresses cache-slot and temporary-surface accumulation across repeated Background updates, including failed rebuilds. The regressions are authored but have not been executed locally; `go test ./...`, `go vet ./...`, and independent SVG renderer comparison remain outstanding. Phase C and Pattern acceptance remain OPEN.
+
+
+### Filter auxiliary allocation failure rollback (2026-12-15)
+
+- Added a focused regression for a primitive that successfully registers one auxiliary surface and then fails to allocate its next surface because the shared temporary-pixel budget is exhausted.
+- The test verifies that the rejected allocation returns no release callback, does not append a phantom cleanup entry, and that the primitive-scope cleanup releases the earlier reservation while preserving the pre-existing budget usage.
+- This complements the existing injected-error and panic cleanup cases by exercising the actual allocation-failure boundary. The regression is committed directly to `main`; local Go execution remains outstanding. Phase C remains OPEN.
