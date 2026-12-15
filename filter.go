@@ -3029,8 +3029,17 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 				dst.Pix[di+ch] = filterByte(mixed*255)
 			}
 			dst.Pix[di+3] = filterByte((aa+ba-aa*ba)*255)
-			alpha := dst.Pix[di+3]
-			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > alpha { dst.Pix[di+ch] = alpha } }
+			// Porter-Duff operations preserve premultiplied-alpha validity.
+			// Arithmetic is defined component-wise and clamps each RGBA channel
+			// independently to [0, 1]; do not additionally clamp RGB to alpha.
+			if op != "arithmetic" {
+				alpha := dst.Pix[di+3]
+				for ch := 0; ch < 3; ch++ {
+					if dst.Pix[di+ch] > alpha {
+						dst.Pix[di+ch] = alpha
+					}
+				}
+			}
 		}
 	}
 }
