@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"fmt"
+	"image/color"
 	"math"
 	"strings"
 )
@@ -42,6 +43,20 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 
 // parseSVGFilterLighting validates the lighting primitive content model and
 // numeric attributes before either raster execution or empty-region handling.
+
+func resolveSVGFilterLightingColor(primitive *svgNode, parameters *svgFilterLightingParameters) error {
+	if primitive == nil || parameters == nil || !strings.EqualFold(parameters.lightingColor, "currentColor") {
+		return nil
+	}
+	current := inheritedSVGStyleForNode(primitive).currentColor
+	if current == nil {
+		current = color.Black
+	}
+	resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
+	parameters.lightingColor = fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
+	return nil
+}
+
 func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, error) {
 	var result svgFilterLightingParameters
 	if primitive == nil || (primitive.name != "feDiffuseLighting" && primitive.name != "feSpecularLighting") {
@@ -81,7 +96,7 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 
 	result.lightingColor = strings.TrimSpace(nodeProperty(primitive, "lighting-color"))
 	if result.lightingColor == "" { result.lightingColor = "white" }
-	if parseColor(result.lightingColor) == nil {
+	if !strings.EqualFold(result.lightingColor, "currentColor") && parseColor(result.lightingColor) == nil {
 		return result, fmt.Errorf("invalid SVG lighting-color %q", result.lightingColor)
 	}
 
