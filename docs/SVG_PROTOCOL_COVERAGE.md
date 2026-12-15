@@ -2185,3 +2185,12 @@ Evidence status: production change and public-render regression committed. Test 
 Added `mask_region_user_space_fractional_edge_coverage_render_test.go`. Pixel checks cover fully included/excluded locations and fractional boundary pixels at approximately 3/4 alpha. Updated `engine.go` to use a 4×4 subpixel grid, inverse-transforming sample points into the normalized mask region and multiplying mask alpha by estimated pixel coverage.
 
 Scope limitation: fixed-grid supersampling is approximate; analytical coverage, reference-renderer parity, nested transforms, and performance measurement remain outstanding. Tests are committed but not executed.
+
+
+
+
+### Nested transforms and rotated non-square userSpaceOnUse mask regions (L251, 2026-12-16)
+
+Added `mask_region_user_space_nested_transform_render_test.go` for ancestor-plus-target translation composition and `mask_region_user_space_rotated_non_square_render_test.go` for a rotated 8×3 region with an AABB-versus-quadrilateral distinction.
+
+Updated `engine.go` to use the shared scale-normalized affine inverse helper for subpixel region membership instead of a duplicated direct determinant formula. This is source-level coverage only; test execution, independent renderer parity, skew, and performance measurements remain pending.
