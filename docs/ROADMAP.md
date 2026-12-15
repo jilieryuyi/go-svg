@@ -1356,3 +1356,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a focused regression for a primitive that successfully registers one auxiliary surface and then fails to allocate its next surface because the shared temporary-pixel budget is exhausted.
 - The test verifies that the rejected allocation returns no release callback, does not append a phantom cleanup entry, and that the primitive-scope cleanup releases the earlier reservation while preserving the pre-existing budget usage.
 - This complements the existing injected-error and panic cleanup cases by exercising the actual allocation-failure boundary. The regression is committed directly to `main`; local Go execution remains outstanding. Phase C remains OPEN.
+
+
+### feMerge filter color-space semantics (2026-12-15)
+
+- Corrected `feMerge` to resolve `color-interpolation-filters` using the same primitive-over-filter inheritance rules as the other color-processing Filter primitives. The default is `linearRGB`; an explicit `sRGB` declaration remains supported.
+- In linearRGB mode, each merge input is converted into a reusable, budget-accounted scratch surface before source-over compositing; the merged output is converted back to the renderer's stored sRGB representation. The scratch surface is released with the primitive's auxiliary-resource cleanup on success or failure.
+- Added `filter_merge_color_interpolation_test.go` to compare the undeclared default against explicit linearRGB and sRGB using overlapping translucent flood layers, and to verify invalid interpolation values are rejected even for an empty Filter region.
+- The implementation and regression are committed directly to `main`. Go runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
