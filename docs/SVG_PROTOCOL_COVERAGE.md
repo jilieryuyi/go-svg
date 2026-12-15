@@ -194,3 +194,6 @@ Lighting affine primitive-region update (2026-12-15): added end-to-end DiffuseLi
 
 
 Lighting input-subregion inheritance update (2026-12-15): added render-level DiffuseLighting and SpecularLighting fixtures with all four primitive-region attributes omitted. Both explicit named input (in="height") and implicit current input inherit a preceding feFlood's objectBoundingBox subregion through a translated target. The assertions verify the inherited device-space region and transparent output outside it. Independent renderer comparison and executable test validation remain outstanding.
+
+
+Lighting partial-default inheritance update (2026-12-15): added DiffuseLighting and SpecularLighting render matrices where only selected primitive-region components are explicit (x, y, width, height, and paired x/width or y/height). Omitted components inherit the corresponding bounds from a named objectBoundingBox input after target translation. These cases specifically exercise inverse mapping of the device-space input subregion rather than the all-components-omitted fast path. Execution and independent renderer comparison remain pending.
