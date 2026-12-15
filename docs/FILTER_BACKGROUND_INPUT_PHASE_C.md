@@ -1023,3 +1023,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - This covers nested source traversal error cleanup and retry; the preceding dual-background viewport test separately covers late Filter allocation failure/retry with two Pattern definitions. The two tests together exercise both failure boundaries without conflating their ownership lifetimes.
 - Source-level review only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: combine nested child-scope invalidation with a late Filter primitive allocation failure in one fixture, then compare successful output pixels against an independent SVG 1.1 renderer.
+
+
+### C3 nested viewport late Filter allocation failure releases child Pattern cache (2026-12-15)
+
+- Added `background_nested_viewport_filter_scope_cleanup_budget_failure_retry_test.go`, combining a real nested SVG viewport, `enable-background="new"`, two distinct contextual Pattern definitions, and a dual-background Filter.
+- An ancestor Background frame owns a completed contextual Pattern tile. The nested viewport's SourceGraphic builds two deliberately tiny Pattern tiles; the shared budget is arranged so this transient source-render peak fits, but the later Filter primitive output allocation fails after the nested viewport scope has exited.
+- Three repeated late Filter failures must leave only the ancestor cache entry/fast-path owner, preserve the exact ancestor Background surface and Pattern tile pixels, keep the destination transactional, and restore filter/mask/use/clip stacks.
+- After pressure is released, the same Filter must complete successfully while still preserving the ancestor cache. Exiting the ancestor scope then releases its final tile; final cache close must be idempotent.
+- This is source-level coverage only. The deterministic budget threshold and one-pixel tile sizing have not yet been confirmed by Go execution in this environment. Run the focused test and adjust the threshold if runtime accounting differs; then run the full suite, `go vet`, and independent SVG 1.1 pixel comparison. Phase C remains OPEN.
