@@ -155,3 +155,6 @@ DistantLight affine matrix coverage update (2026-12-15): added regression cases 
 
 
 Point/spot coordinate numeric-range update (2026-12-15): added a near-coincident PointLight case using adjacent float64 values around 1e308, plus SpotLight angular-factor invariance checks at uniform coordinate scales 1e-300 and 1e300. These exercise overflow-safe vector subtraction and normalized angular geometry. They do not yet prove end-to-end CTM mapping or raster conformance; runtime tests and reference-renderer comparison remain outstanding.
+
+
+Affine lighting render update (2026-12-15): added render-level PointLight and SpotLight coordinate equivalence checks to both DiffuseLighting and SpecularLighting. Rotation, reflection, and shear combined with non-uniform scaling are compared with equivalent device-space light positions and targets. Current assertions focus on the center pixel of a flat opaque fixture; broader non-flat, non-zero-origin, filter-region and cross-renderer cases remain outstanding.
