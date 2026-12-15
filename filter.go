@@ -573,6 +573,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
+		// display:none removes a renderable filter primitive from the rendering tree;
+		// it contributes no result and leaves the preceding filter input unchanged.
+		if strings.EqualFold(nodeProperty(p,"display"),"none") { continue }
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
