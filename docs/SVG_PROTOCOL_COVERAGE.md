@@ -1504,3 +1504,16 @@ Added `use_context_paint_pattern_fill_stroke_render_test.go`:
 Each test supplies a userSpaceOnUse Pattern from the outer `<use>` and consumes it in the referenced geometry using `context-fill` or `context-stroke`. Pixel assertions verify that Pattern paint-server references, not only solid colors and Gradients, survive the context-paint handoff.
 
 Status: **Regression-authored — unverified**. Mixed coordinate modes, Pattern transforms, nested Pattern href through Context Paint, focused/full Go execution, and independent renderer comparison remain open.
+
+
+
+## L138 — transformed and href-derived nested Pattern through Context Paint (2026-12-15)
+
+Added `use_context_paint_pattern_transform_nested_href_render_test.go`:
+- `TestUseContextFillPatternTransformUsesPatternCoordinateFrame`
+- `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame`
+- `TestUseContextFillPatternResolvesHrefDerivedNestedPattern`
+
+The first two tests supply a translated/scaled userSpaceOnUse Pattern through the outer `<use>`, checking painted stripes and transparent gaps for context-fill and context-stroke. The third uses an href-derived nested Pattern as content of the outer Pattern and passes that outer paint through context-fill.
+
+Status: **Regression-authored — unverified**. Mixed coordinate modes and Pattern content that itself consumes Context Paint remain open; focused/full Go execution and independent renderer comparison are required.
