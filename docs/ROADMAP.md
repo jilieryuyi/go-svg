@@ -5247,3 +5247,14 @@ L243 adds public-render tests for filter output combined with alpha masking and 
 L243 is **implemented but unverified**: no local Go test result or independent renderer comparison is claimed. Continue directly on `main`; GitHub Actions runner-allocation failures remain waived as requested and must not be represented as passing checks.
 
 Next L244 focuses on the CSS `mask-type` presentation property: parser and cascade behavior, inherited alpha/luminance mode, attribute/style precedence, and public-render override vectors. In parallel, audit mask region defaults, negative/oversized regions, and mask content units. Preserve explicit unsupported status for features that cannot be implemented or verified.
+
+
+
+
+## Active SVG conformance increment — L244 source coverage added; L245 next
+
+L244 adds `mask_type_presentation_style_cascade_render_test.go` with public-render checks for the `mask-type` presentation attribute and inline-style precedence in both alpha/luminance directions. This is source-level coverage only; Go execution and independent renderer parity are pending.
+
+Scope is deliberately narrow: the current style resolver checks inline declarations before presentation attributes. Do not describe this as full CSS stylesheet cascade support.
+
+Next L245 covers mask-type inheritance/CSS-wide keyword behavior and mask region boundaries, including negative offsets and oversized extents for both objectBoundingBox and userSpaceOnUse. Continue direct commits on `main`; GitHub Actions infrastructure failures remain non-blocking and must not be reported as passing validation.
