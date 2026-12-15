@@ -4220,3 +4220,7 @@ Expanded feImage regression coverage across `meet`, `slice`, `none`, explicit al
 ### L105 progress — feImage offset and clipping cases (2026-12-16)
 
 Expanded regression coverage for offset primitive subregions, viewport clipping at right/bottom edges, clearing only the effective subregion, and empty/out-of-bounds regions. No production behavior was changed in this increment; the current clipping behavior is now covered by targeted tests. Tests have not been executed.
+
+### L106 progress — objectBoundingBox feImage percentages (2026-12-16)
+
+Added an end-to-end regression test for embedded SVG `feImage` using percentage primitive bounds in objectBoundingBox units. It checks the subregion's expected colored pixels and transparent exterior. No production code changed; test execution is pending.
