@@ -1285,6 +1285,13 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### SVG use reference-stack cleanup on abnormal unwind (2026-12-15)
+
+- Centralized reference-stack lifetime management in `renderWithSVGReferenceStack` and reused it for same-document `feImage` fragment rendering and `use` element instantiation.
+- `use` references now remove their recursion key through deferred cleanup even when nested rendering panics, while preserving any caller-owned outer reference keys.
+- Added focused tests for error, panic, and successful completion, including preservation of an outer stack entry. Go tests have not been executed in this environment; Phase C remains OPEN.
+
+
 ### Nested feImage reference cleanup on abnormal unwind (2026-12-15)
 
 - Refactored same-document `feImage` fragment rendering through `renderFeImageFragment`. The helper scopes the recursion-stack key to the nested render and releases the newly allocated output surface if rendering returns an error or panics; successful output remains owned by the Filter pipeline.
