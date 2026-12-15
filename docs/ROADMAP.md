@@ -4063,3 +4063,10 @@ Committed directly to `main`; tests remain unverified. Next extend coverage from
 Extended `filter_feimage_reference_depth_test.go` with an alternating same-document `feImage`/ `<use>` chain that exceeds the shared reference-depth limit. The public `Render` assertion expects `ErrDocumentTooComplex`, exercising the combined preflight accounting rather than isolated stack counts.
 
 Committed directly to `main`; execution remains unverified. Next verify exact-limit behavior and public-render recovery after nested fragment errors, then move to non-zero parent `viewBox` percentage origins.
+
+ 
+### L105 progress — exact mixed-reference depth boundary (2026-12-16)
+
+Added a direct preflight-validator regression proving that an alternating same-document `feImage`/`<use>` chain at exactly `maxSVGReferenceDepth` is accepted. Together with the public-`Render` over-limit case, this defines both sides of the shared depth boundary.
+
+The test is committed directly to `main`, but remains unverified until Go tests can be executed. Next: add public-render recovery coverage and extend non-zero parent-`viewBox` percentage cases.
