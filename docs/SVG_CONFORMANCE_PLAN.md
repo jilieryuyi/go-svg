@@ -343,3 +343,15 @@ Next acceptance criteria:
 - Lighting inputs that are disjoint from, partially overlap, and extend beyond the primitive output subregion.
 - Keep CI workflows unchanged during the requested temporary CI waiver.
 
+## L45 — feTile fractional named-input bounds (2026-12-15)
+
+Added `filter_tile_fractional_named_input_render_test.go`. Two `feFlood` primitives use fractional origins and fractional dimensions; their merged named result forms a sparse three-pixel raster pattern that is repeated by `feTile`. Assertions verify red/transparent/blue phase across the rendered output.
+
+Acceptance status: **Implemented — unverified**. The fixture documents the renderer's expected rasterized bounds but has not been executed or compared with an independent browser. Do not treat its rounding expectations as normative confirmation until that comparison is complete.
+
+Next acceptance criteria:
+- Negative fractional origins and fractional vertical extents, including filter-region clipping.
+- Transformed fractional bounds and stable repeat phase.
+- Lighting input regions disjoint from, partially overlapping, and larger than primitive output regions.
+- Preserve CI workflow files unchanged during the temporary CI waiver.
+
