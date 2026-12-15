@@ -5225,3 +5225,14 @@ Added `stroke_opacity_inheritance_render_test.go` with full-pixel-buffer public 
 Status: tests and docs committed directly to `main`; not executed locally. No production code change in this increment. The next work moves to opacity interaction with masks, filters, and clipping, including luminance/alpha mask edge cases.
 
 Next L242: add partial-alpha mask reference vectors, group opacity with mask/filter/clip, and filter interpolation-space checks.
+
+
+## SVG protocol increment — mask luminance and group opacity composition (L242, 2026-12-16)
+
+Added `mask_luminance_opacity_compositing_render_test.go` with Render pixel checks for alpha-mask independence from color luminance, black luminance yielding zero coverage, half-opacity sRGB gray luminance linearization, and group opacity combined with half-alpha masking. The group overlap case expects children to be composited first, followed by one-time group opacity and mask coverage (about 25% final alpha).
+
+Source audit found the current mask path unpremultiplies mask RGB, linearizes sRGB channels, computes Rec.709 luminance, multiplies by mask alpha, and applies the resulting coverage to the isolated target layer. Group opacity is applied through a separate completed group surface. No production change was made without an observed discrepancy.
+
+Status: tests and docs committed directly to `main`; Go tests have not been run locally. Values remain unverified. CI remains non-blocking under the project instruction.
+
+Next L243: test Filter + Mask + ClipPath combinations with partial alpha and inspect filter interpolation space (linearRGB versus sRGB) against independent reference output.
