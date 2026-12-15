@@ -1091,3 +1091,7 @@ L88 skew/reflection follow-up (2026-12-15): added `nested_use_context_paint_skew
 
 
 L88 multilevel transform-order follow-up (2026-12-15): added `nested_use_context_paint_multilevel_transform_order_render_test.go` with paired fill/stroke cases. The outer use rotates and translates the instance; its referenced wrapper adds a skew; an inner use adds a scale before the leaf geometry consumes context paint. Endpoint samples assert that the gradient remains anchored to the outer context element while descendant transforms affect geometry composition only. Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required. Next: audit cyclic and invalid paint-server references in the Context Paint path and reconcile any unsupported behavior with the SVG paint fallback rules.
+
+
+
+L88 cyclic paint-server follow-up (2026-12-15): added `context_paint_cyclic_gradient_fallback_render_test.go` with paired context-fill/context-stroke cases. Both use a two-node cyclic Gradient href chain and assert that the explicit solid fallback is painted through the context-paint channel when the referenced paint server cannot resolve. Status: **Regression-authored — unverified**. Verify focused/full Go tests and compare behavior with a standards-conformant renderer before closing this edge case.
