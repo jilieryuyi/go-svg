@@ -1650,3 +1650,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Updated snapshot copying to skip owner pixels for which `backgroundPixelInRegion` is false. Regionless snapshots retain the existing full-surface copy behavior.
 - Added `background_snapshot_explicit_region_copy_test.go` with `TestBackgroundSnapshotCopiesOnlyPixelsInsideExplicitRegion`. The test deliberately poisons the owner surface outside the declared region and verifies the snapshot contains only in-region pixels, then checks restoration and complete temporary-pixel cleanup.
 - The source change and regression are committed; local Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Nested snapshots reapply transformed explicit-region clipping (2026-12-15)
+
+- Added `background_nested_snapshot_transformed_region_isolation_test.go` with `TestNestedBackgroundSnapshotsReapplyTransformedExplicitRegion`.
+- The regression configures a rotated explicit Background region, creates an outer private snapshot, then deliberately poisons the outer snapshot outside that region before creating a second nested snapshot. The inner snapshot must still contain only pixels accepted by the inherited transformed region.
+- It also checks region transform/inverse/device-bound metadata at both snapshot levels, stack restoration order, and complete temporary-surface cleanup. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
