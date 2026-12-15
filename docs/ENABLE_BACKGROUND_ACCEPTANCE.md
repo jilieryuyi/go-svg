@@ -558,3 +558,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_alpha_sibling_snapshot_progression_test.go`.
 - Renders the same SVG fixture with zero through three completed filtered siblings, checking the visible alpha progression (approximately 128, 192, 240, and 255).
 - This turns the previous final-state-only multi-stage check into stage-by-stage assertions, making stale BackgroundAlpha snapshots easier to localize. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nested BackgroundAlpha scope publication (2026-12-15)
+
+- Added `background_nested_alpha_scope_parent_publication_test.go`.
+- Exercises a nested `enable-background="new"` scope seeded from a partially transparent ancestor, applies a half-alpha BackgroundAlpha-filtered contribution inside it, then checks that a later outer sibling observes the nested scope's completed contribution.
+- The final alpha is expected near 220; a stale outer snapshot would produce a materially lower result near 192. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
