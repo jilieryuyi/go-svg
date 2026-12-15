@@ -15,7 +15,7 @@ func TestParseSVGPaintReferenceFallbackGrammar(t *testing.T) {
 		wantValid bool
 	}{
 		{name: "color fallback", input: "url(#paint) red", wantRef: "paint", want: color.NRGBA{R: 255, A: 255}, wantValid: true},
-		{name: "quoted double URL and currentColor", input: `url("#paint") currentColor`, wantRef: "paint", want: current.(color.NRGBA), wantValid: true},
+		{name: "quoted double URL and currentColor", input: `url("#paint") currentColor`, wantRef: "paint", want: current, wantValid: true},
 		{name: "quoted single URL and functional color", input: `url('#paint') rgb(0 128 255 / 50%)`, wantRef: "paint", want: color.NRGBA{G: 128, B: 255, A: 128}, wantValid: true},
 		{name: "none fallback", input: "url(#paint) none", wantRef: "paint", wantValid: true},
 		{name: "omitted fallback", input: "url(#paint)", wantRef: "paint", wantValid: true},
