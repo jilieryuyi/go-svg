@@ -793,3 +793,19 @@ Next:
 - Cross-check the same cases with a browser implementation and confirm whether clipping occurs at the primitive result boundary or tile sampling boundary.
 - Continue lighting input-region overlap cases and the clause-linked Filter Effects matrix.
 
+## L84 — feTile fractional named-input bounds (2026-12-15)
+
+Added `filter_tile_fractional_named_input_render_test.go`:
+- Builds a named `feMerge` pattern from two narrow `feFlood` results with fractional origins and fractional dimensions.
+- The merged source has a three-pixel rasterized horizontal period: opaque red, transparent gap, opaque blue.
+- `feTile` repeats that pattern across the filter output; pixel assertions verify the repeat phase and the fractional subregion's rasterized extent.
+
+The fixture specifically exercises fractional primitive bounds feeding a named result and then the tile sampling region. It does not yet validate transformed fractional bounds or an independent browser's rasterization choices.
+
+Status: **Implemented — unverified**. Go tests and browser-reference comparison have not been executed.
+
+Next:
+- Add negative fractional origins and fractional vertical extents, including clipping at the filter boundary.
+- Compare equivalent fixtures against an independent browser renderer before changing any rounding behavior.
+- Continue lighting input/output region overlap tests.
+
