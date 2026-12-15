@@ -1456,3 +1456,15 @@ Added `nested_use_context_paint_noncommuting_affine_render_test.go`:
 Both forward a userSpaceOnUse Gradient through an intermediate nested `<use>`. The outer instance combines translation and rotation; endpoint pixels sample the gradient after its axis is rotated into the vertical direction. These cases extend the prior scale/translation coverage to a non-commuting affine transform.
 
 Status: **Regression-authored — unverified**. Skew/reflection, deeper transform-order combinations, focused/full Go execution, and independent renderer comparison remain open.
+
+
+
+## L134 — skew and reflection Context Paint transforms (2026-12-15)
+
+Added `nested_use_context_paint_skew_reflection_render_test.go`:
+- `TestNestedUseContextFillGradientPreservesSkewedOuterFrame`
+- `TestNestedUseContextStrokeGradientPreservesReflectedOuterFrame`
+
+The tests pass a userSpaceOnUse Gradient through a nested `<use>` and apply skewX(30) or horizontal reflection at the outer instance. Pixel samples at opposite ends of the transformed geometry check that the context paint retains its coordinate frame and orientation.
+
+Status: **Regression-authored — unverified**. Nested wrapper-plus-use transform composition order and paint-server fallback/cycle resolution remain open; focused/full Go execution and independent renderer comparison are still required.
