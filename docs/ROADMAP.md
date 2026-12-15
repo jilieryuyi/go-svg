@@ -2474,3 +2474,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The constrained 2×2 budget permits SourceGraphic, the converted linearRGB input, and the primitive output, then rejects the additional scratch surface required by a two-axis Gaussian blur.
 - The test verifies both live allocations are rolled back, temporary-pixel accounting returns to baseline, Filter recursion state unwinds, and the destination remains unchanged. An sRGB retry under the same budget must succeed using only the blur scratch surface.
 - Source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — linearRGB single-input primitives and morphology scratch rollback (2026-12-15)
+
+- Added filter_linear_rgb_single_input_allocation_failure_test.go covering feColorMatrix, feComponentTransfer, and feConvolveMatrix when their converted input has been allocated but primitive output allocation fails. Each case checks budget rollback, Filter stack cleanup, destination atomicity, and same-budget sRGB retry.
+- Added filter_morphology_linear_rgb_scratch_allocation_failure_test.go covering feMorphology when SourceGraphic, converted input, and primitive output fit but its additional two-axis scratch surface cannot be allocated. The test checks all reservations are rolled back and the sRGB retry succeeds with the same budget.
+- These are source-level regression tests; no Go test was executed. Phase C remains OPEN.
