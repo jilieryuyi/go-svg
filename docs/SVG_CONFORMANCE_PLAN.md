@@ -3218,3 +3218,14 @@ Added `mask_region_user_space_target_translation_render_test.go`. A target recta
 Source inspection confirms the mask path composes the incoming transform with the target transform for the region matrix, and separately composes the same target transform for mask content. This is one translation vector only; scale, rotation, nested transforms, and transformed percentage bases remain open. Go execution and independent browser/reference rendering remain pending.
 
 Next L248: add non-uniform scale and rotation vectors for userSpaceOnUse mask regions, then inspect fractional transformed bounds and outward rounding at device-pixel edges. Include nested transform composition and explicitly document any unsupported transform combinations.
+
+
+### L248 — userSpaceOnUse mask region with non-uniform target scale (2026-12-16)
+
+Added `mask_region_user_space_nonuniform_scale_render_test.go`. A finite userSpaceOnUse mask region is applied to a target with translation plus non-uniform scale. Pixel checks cover the transformed overlap, clipping beyond the transformed region, and absence at the original untransformed source position.
+
+This is a scale/translation vector, not rotation coverage. Source inspection shows the current region is transformed by mapping its four corners and reducing them to an axis-aligned device-space rectangle. That approach requires a separate rotation conformance check because a rotated region's true quadrilateral is not equivalent to its axis-aligned bounding box. Rotation geometry must not be claimed conformant until fixed or proven equivalent for the applicable SVG processing model.
+
+Go execution and independent renderer parity remain pending.
+
+Next L249: add a rotation-specific reference vector to expose whether region clipping is incorrectly widened to an axis-aligned bounding box; if confirmed, replace rectangular approximation with point-in-transformed-region coverage while preserving clipping bounds as an optimization. Add fractional edge samples and retain the scale regression.
