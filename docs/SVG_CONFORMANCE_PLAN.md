@@ -1400,3 +1400,12 @@ Status: **Implemented — unverified**. The code and tests are committed on `mai
 Audited the `feMerge` execution path against Filter Effects Level 1: merge nodes are composited bottom-to-top in document order, omitted inputs use the current previous-primitive image (or SourceGraphic when first), and named results are resolved from the closest preceding result definition. Added end-to-end `Render` regressions for an unresolved first-node input, a forward reference falling back to the preceding primitive, and duplicate result names selecting the closest preceding definition. Existing coverage already exercises ordered alpha compositing, omitted node input, subregion propagation, and linearRGB/sRGB behavior.
 
 Status: **Tests added — unverified**. No implementation change was made because the current lookup/result map and merge loop appear to implement these rules; runtime verification is still required. Next: check `feMergeNode` permitted child content (`animate`/`set` alongside script/descriptive nodes) and audit `feComponentTransfer` function attributes, table boundaries, and alpha handling.
+
+
+## L90 — feMergeNode and transfer-function animation content (2026-12-16)
+
+The Filter Effects Level 1 content models explicitly allow `animate`, `script`, and `set` children inside `feMergeNode` and transfer-function elements (`feFuncR/G/B/A`), in addition to descriptive elements. The previous shared child validator accepted script/descriptive nodes but rejected the two animation element names. Added a dedicated `isSVGFilterAnimationChildElement` predicate for these nested content models. Animation nodes are accepted but remain inert: this static renderer does not sample a timeline or mutate attributes.
+
+Added end-to-end Render regressions proving `animate` and `set` children are accepted inside `feMergeNode` and `feFuncR`, that static attributes still determine output, and that an unsupported nested filter primitive remains rejected. The `feMerge` and `feComponentTransfer` parent content models remain separately constrained; this change does not broaden their direct children.
+
+Normative reference: [Filter Effects Module Level 1 — feFuncR and feMergeNode content models](https://www.w3.org/TR/filter-effects-1/). Status: **Implemented — unverified**. Go tests, vet, and renderer comparison have not been run. Next: audit animation children on remaining filter primitive content models, then close `feComponentTransfer` numeric overflow, clamping, and transparent-pixel behavior.
