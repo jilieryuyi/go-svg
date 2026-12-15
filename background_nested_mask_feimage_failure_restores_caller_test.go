@@ -97,18 +97,33 @@ func TestNestedMaskFeImageLateFailureRestoresCallerBackgroundForRetry(t *testing
 		t.Fatalf("scope state after nested failure: filter=%v use=%v clip=%v mask=%v", budget.filterStack, useStack, clipStack, budget.maskStack)
 	}
 
+	// Change the caller's existing surface in place before retrying. The
+	// failed nested invocation must not leave a cached BackgroundAlpha snapshot
+	// that survives into the next outer Filter evaluation.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{})
+		}
+	}
+	if bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatal("test setup did not mutate the caller's Background surface before retry")
+	}
+
 	innerFilter.children = innerFilter.children[:2]
 	dst = image.NewRGBA(bounds)
 	if err := applySVGFilter(dst, target, base, identity(), gradients, patterns, ids, useStack, clipStack, budget, "outer-filter"); err != nil {
 		t.Fatalf("nested Mask feImage retry = %v", err)
 	}
-	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
-		t.Fatal("nested Mask feImage retry changed caller Background scope or pixels")
+	if budget.background != background {
+		t.Fatal("nested Mask feImage retry changed caller Background scope")
+	}
+	if !bytes.Equal(backdrop.Pix, make([]byte, len(backdrop.Pix))) {
+		t.Fatal("nested Mask feImage retry mutated the updated caller Background surface")
 	}
 	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || len(budget.maskStack) != 0 {
 		t.Fatalf("scope state after retry: filter=%v use=%v clip=%v mask=%v", budget.filterStack, useStack, clipStack, budget.maskStack)
 	}
-	if got := dst.RGBAAt(0, 0).A; got == 0 {
-		t.Fatal("nested Mask feImage retry produced no visible output")
+	if !bytes.Equal(dst.Pix, make([]byte, len(dst.Pix))) {
+		t.Fatalf("nested Mask feImage retry reused the failed invocation's stale BackgroundAlpha snapshot: output=%v, want transparent after caller backdrop was cleared", dst.Pix)
 	}
 }
