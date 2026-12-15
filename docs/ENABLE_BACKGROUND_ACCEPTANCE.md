@@ -325,3 +325,8 @@ The next development action is validation-environment setup and evidence collect
 
 - A deeper multiline review found additional duplicate cache-entry predicates in the Pattern cache tests and stale expected-value suffixes in failure diagnostics after the earlier deduplication. Removed the repeated predicates and aligned the diagnostic expectations with the remaining three accounting values.
 - This remains a source review only. The local container has Go 1.23.2 while the module requires Go 1.27.0, and no repository checkout is mounted there. Do not infer test success from the cleanup; Phase C remains OPEN.
+### Background scope / Pattern cache integration regression (2026-12-15)
+
+- Added `TestBackgroundScopeRestoreInvalidatesOnlyItsPatternCacheEntries` to exercise the real `pushBackgroundScope` restore closure rather than calling cache invalidation directly.
+- The test models outer and inner Background scopes, cached Pattern tiles, fast-path owners, and an allocated inner Background surface. It checks that leaving the inner scope releases only inner reservations and clears only inner fast-path references, while preserving the outer tile and owner; final render cleanup must release the remaining resources.
+- Source-level review only: this test has not been compiled or executed because the available container is Go 1.23.2 and the module requires Go 1.27.0. Phase C remains OPEN.
