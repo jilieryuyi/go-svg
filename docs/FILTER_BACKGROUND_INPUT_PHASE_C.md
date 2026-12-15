@@ -1497,3 +1497,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
 - The fixture enters an empty-region nested `enable-background="new"` scope and blends a blue SourceGraphic with `BackgroundAlpha` using multiply. Transparent-black fallback must preserve blue; incorrectly reading the opaque ancestor's alpha-only surface would turn the result black.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 unavailable nested BackgroundAlpha in feComposite (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeCompositeDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- The SVG-level fixture applies `feComposite operator="in"` with `BackgroundAlpha` as the second input inside an empty-region nested `enable-background="new"` scope. The expected output is the untouched outer red backdrop; any blue contribution would indicate an incorrect fallback to the opaque ancestor alpha.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
