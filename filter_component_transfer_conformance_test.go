@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -123,5 +124,58 @@ func TestApplyComponentTransferNearTransparentPremultipliedPixels(t *testing.T) 
 	}
 	if got[0] > got[3] {
 		t.Fatalf("premultiplied invariant violated: %v", got[:4])
+	}
+}
+
+
+func renderComponentTransferFixture(t *testing.T, filterBody, fill string) color.RGBA {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f" color-interpolation-filters="sRGB">` + filterBody + `</filter></defs><rect width="8" height="8" fill="` + fill + `" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img.RGBAAt(4, 4)
+}
+
+func TestRenderComponentTransferTableAndDiscreteExactSamples(t *testing.T) {
+	tests := []struct {
+		name, function string
+		want uint8
+	}{
+		{"table interpolation", `<feFuncR type="table" tableValues="0 0.25 1"/>`, 65},
+		{"discrete upper half", `<feFuncR type="discrete" tableValues="0 0.25 0.75 1"/>`, 191},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := renderComponentTransferFixture(t, `<feComponentTransfer>`+test.function+`</feComponentTransfer>`, "#800000")
+			if got.R != test.want || got.G != 0 || got.B != 0 || got.A != 255 {
+				t.Fatalf("rendered component transfer = %#v, want RGBA(%d,0,0,255)", got, test.want)
+			}
+		})
+	}
+}
+
+func TestRenderComponentTransferDefaultsAndLastDuplicateWin(t *testing.T) {
+	t.Run("omitted type and channels are identity", func(t *testing.T) {
+		got := renderComponentTransferFixture(t, `<feComponentTransfer><feFuncR/></feComponentTransfer>`, "#804020")
+		if got.R != 128 || got.G != 64 || got.B != 32 || got.A != 255 {
+			t.Fatalf("identity defaults = %#v, want RGBA(128,64,32,255)", got)
+		}
+	})
+	t.Run("last duplicate channel function wins", func(t *testing.T) {
+		got := renderComponentTransferFixture(t, `<feComponentTransfer><feFuncR type="linear" slope="0" intercept="0"/><feFuncR type="linear" slope="0" intercept="0.75"/></feComponentTransfer>`, "#800000")
+		if got.R != 191 || got.G != 0 || got.B != 0 || got.A != 255 {
+			t.Fatalf("duplicate transfer functions = %#v, want RGBA(191,0,0,255)", got)
+		}
+	})
+}
+
+func TestRenderComponentTransferAlphaPremultipliesAfterTransfer(t *testing.T) {
+	got := renderComponentTransferFixture(t, `<feComponentTransfer><feFuncA type="linear" slope="0" intercept="0.5"/></feComponentTransfer>`, "#ff0000")
+	if got.R != 128 || got.G != 0 || got.B != 0 || got.A != 128 {
+		t.Fatalf("alpha transfer output = %#v, want premultiplied RGBA(128,0,0,128)", got)
 	}
 }
