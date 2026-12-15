@@ -5348,3 +5348,10 @@ Go test execution, external renderer parity, and benchmarks remain pending. L254
 L254 reduces temporary Mask target/mask surfaces from full destination bounds to the clipped transformed mask-region rectangle, retaining non-zero image origins. Added a public-render regression for a small non-zero-origin region and a reproducible large-canvas/small-mask benchmark with allocation reporting.
 
 Benchmark execution, Go test execution, and reference-renderer parity remain pending. L255 will stress fractional rotated/skewed origins and nested clip/filter descendants against bounded surfaces, then capture baseline-versus-current allocations and latency.
+
+
+
+
+## SVG protocol increment — L255 nested viewport on bounded Mask
+
+Added a Render-level equivalence test for rotated/skewed target transforms and a nested SVG viewport inside Mask content. This extends non-zero-origin bounded-surface coverage to nested viewport and group-opacity rendering. L256 will exercise nested ClipPath and Filter descendants, with particular attention to filter expansion and clipping at the bounded region boundary. Tests remain unexecuted.
