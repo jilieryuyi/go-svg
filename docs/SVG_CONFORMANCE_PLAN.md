@@ -853,3 +853,18 @@ Next:
 - Execute focused tests and diagnose fixture/parser issues before adding more assertions.
 - Capture the same SVG in a named/versioned independent browser renderer and compare stable interior and edge pixels.
 - Verify that the group SourceGraphic alpha is preserved through the filter input pipeline.
+
+
+## L74 — Lighting SourceGraphic/SourceAlpha height equivalence (2026-12-15)
+
+Added `filter_lighting_source_alpha_equivalence_render_test.go`:
+- Renders diffuse Lighting from both `SourceGraphic` and `SourceAlpha` using the same partially transparent geometry.
+- Changes only source RGB (red versus blue) while retaining identical alpha and geometry, then compares complete rendered pixel buffers.
+- Compares `SourceGraphic` and `SourceAlpha` outputs for the same source, checking the SVG Lighting rule that the input alpha channel supplies the height field.
+
+Status: **Implemented — unverified**. The end-to-end tests are committed on `main`; focused Go execution and independent renderer comparison remain pending.
+
+Next:
+- Run the new equivalence tests and investigate any mismatch in SourceAlpha construction or filter input resolution.
+- Add the equivalent RGB-independence assertion for specular Lighting and non-sRGB filter color interpolation.
+- Continue validating alpha input semantics across named results and primitive subregions.
