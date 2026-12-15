@@ -1808,3 +1808,12 @@ Added focused regressions for table interpolation endpoints/interior values, dis
 ## Component-transfer render integration (L95, 2026-12-16)
 
 Added public Render pixel oracles for table interpolation, discrete-bin selection, omitted type and omitted-channel identity defaults, last-occurrence-wins behavior for duplicate channel functions, and alpha transfer with re-premultiplication. The fixtures select sRGB filter interpolation so expected channel values can be calculated directly from the SVG transfer equations. These tests are committed but have not been executed or compared with an independent renderer; do not count them as accepted conformance evidence until that validation is recorded.
+
+
+### SVG protocol coverage — L96: feImage href precedence and child content (2026-12-16)
+
+- Added support for inert `animateTransform` children on `feImage`, as permitted by SVG 1.1 §15.18 / Filter Effects Level 1 §9.15. Static rendering does not evaluate animation. `animateMotion` remains unsupported.
+- Corrected `href` / `xlink:href` precedence to depend on whether `href` is present, not whether it contains a non-empty string. The shared selector is used consistently by validation, empty-region checks, execution, and reference-cycle traversal.
+- Added Render regressions for accepted inert `animateTransform`, rejection of an unrelated animation child, and explicit empty `href` overriding a valid `xlink:href`.
+- Normative references: https://www.w3.org/TR/SVG11/filters.html#feImage and https://www.w3.org/TR/filter-effects-1/#feImageElement.
+- Status: source/tests/docs committed; Go execution, vet, and independent-renderer comparison remain outstanding. External resource loading is intentionally unsupported.
