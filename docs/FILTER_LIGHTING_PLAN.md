@@ -11,7 +11,7 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 - Filter preflight accepts both lighting primitives and validates their content model and bounded numeric attributes.
 - Shared alpha-height, surface-normal, and distant/point/spot light geometry helpers are implemented.
 - `feDiffuseLighting` now has an initial raster execution path for all three light-source types, including transformed light coordinates, kernel-unit scaling, spot cone attenuation, linearRGB light-color handling, opaque output, and primitive-region clipping through the shared filter pipeline.
-- `feSpecularLighting` remains parse-only and is still rejected at execution until L4 is implemented. Local Go execution and independent-renderer comparison remain outstanding.
+- `feSpecularLighting` now has an initial Phong-style raster path wired into the filter graph. It evaluates the half-vector highlight, spot attenuation, exponent and constant, emits premultiplied highlight pixels with alpha equal to the maximum straight-color component, and supports the three light-source types. Local Go execution and independent-renderer comparison remain outstanding.
 
 ## Design constraints
 
@@ -76,10 +76,19 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 - [ ] L1 parser/content-model validation complete and locally verified.
 - [ ] L2 shared light and normal calculations integrated and locally verified.
 - [ ] L3 diffuse lighting complete and independently compared.
-- [ ] L4 specular lighting complete.
+- [ ] L4 specular lighting complete and independently verified.
 - [ ] L5 resource, fuzz, and renderer comparison complete.
 - [ ] Documentation records actual supported behavior and known differences.
 
 ## Explicit non-goals
 
 This plan does not add animation, DOM scripting, external resource fetching, or browser runtime behavior. It does not claim full SVG 2 conformance. Lighting support is not considered complete merely because the elements parse.
+
+
+### L4 initial specular renderer (2026-12-15)
+
+- Added a Phong-style half-vector highlight evaluator for distant, point, and spot light sources.
+- Applied `specularConstant`, `specularExponent`, light color, spot focus/cone attenuation, transformed light coordinates, kernel-unit scaling, and effective `sRGB` / `linearRGB` conversion.
+- Output is stored premultiplied; alpha is the maximum straight-color component. A zero specular constant produces transparent output.
+- Connected `feSpecularLighting` to the filter primitive execution path and added focused direct-renderer and full-`Render` tests.
+- These tests are committed but not run. Numerical behavior and color/alpha semantics still require independent SVG renderer comparison; L4 remains open.
