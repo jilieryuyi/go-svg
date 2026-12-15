@@ -247,6 +247,14 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Added a fully disjoint case to verify that a valid BackgroundAlpha snapshot remains transparent while still following the requested surface bounds and budget lifecycle.
 - These are source-level regression assertions only. Focused Go execution and independent SVG 1.1 renderer comparison remain pending; do not mark Phase C accepted.
 
+
+### BackgroundAlpha source row-stride handling (2026-12-15)
+
+- Added `background_alpha_surface_stride_test.go` using a non-zero-origin RGBA backdrop with padded rows.
+- The regression checks all alpha samples across multiple rows, confirms RGB bytes and row padding in the source remain unchanged, and verifies the full destination reservation is released.
+- This specifically exercises source reads through `image.RGBA.PixOffset` rather than assuming tightly packed rows.
+- Source-level coverage only; focused Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
