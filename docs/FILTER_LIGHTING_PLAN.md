@@ -471,3 +471,12 @@ Next implementation/verification slice:
 - Covers partial intersection and fully disjoint filter-region/primitive-subregion geometry.
 - Status: **Implemented — unverified**; no Go execution or independent renderer comparison is claimed.
 - Next: test negative/fractional primitive boundaries under outer clipping and audit invalid/forward named-result resolution.
+
+
+### Fractional/negative Lighting region intersection — protocol inventory L69 (2026-12-15)
+
+- Added a combined primitive/filter clipping case for both Lighting primitives.
+- Primitive subregion includes a negative X origin and fractional bounds; the outer filter region is also fractional.
+- Checks visible pixels within the conservative rasterized intersection and transparency outside it.
+- Status: **Implemented — unverified**; execution and independent renderer validation remain pending.
+- Next: audit duplicate, missing, and forward named-result behavior, then cover result reuse after intervening filter primitives.
