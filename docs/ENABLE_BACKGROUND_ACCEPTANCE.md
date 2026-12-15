@@ -565,3 +565,6 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_nested_alpha_scope_parent_publication_test.go`.
 - Exercises a nested `enable-background="new"` scope seeded from a partially transparent ancestor, applies a half-alpha BackgroundAlpha-filtered contribution inside it, then checks that a later outer sibling observes the nested scope's completed contribution.
 - The final alpha is expected near 220; a stale outer snapshot would produce a materially lower result near 192. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+- `background_nested_alpha_region_publication_test.go` covers a nested region-bearing `new` scope publishing a BackgroundAlpha-filtered contribution to its parent. A later outer sibling must observe the updated alpha only inside the explicit region and the original parent alpha outside it; runtime execution and independent-renderer parity remain pending.
