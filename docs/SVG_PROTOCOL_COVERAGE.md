@@ -176,3 +176,6 @@ Lighting geometry update (2026-12-15): added a nine-position Sobel edge/corner m
 
 
 Lighting coverage update (2026-12-15): added all-nine-position edge/corner tests for fractional isotropic and anisotropic kernelUnitLength values on a non-zero-origin planar alpha field. The matrix checks the analytic normal across 0.5×0.5, 0.5×1.75, and 1.25×2.5 stencil spacing. This is axis-aligned transform coverage; transformed edge-table selection under rotation/reflection remains open.
+
+
+Lighting coverage update (2026-12-15): added a transformed Sobel boundary matrix over all nine source positions on a non-zero-origin alpha plane. The matrix combines quarter-turn rotation, horizontal/vertical reflection, rotated reflection, and shear with fractional isotropic and anisotropic kernelUnitLength values. The assertions compare each sampled normal with the analytic planar-height normal. This is source-level regression coverage only; local Go execution and independent renderer comparison remain outstanding.
