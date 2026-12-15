@@ -4808,3 +4808,14 @@ Reconciled `docs/FILTER_COLOR_SPACE_MATRIX.md` against Filter Effects Module Lev
 No protocol coverage percentage is claimed: the full SVG conformance denominator is not yet established and the new tests have not been executed. Status labels are source-audited, authored, executed, and reference-verified; the new regressions currently reach authored only.
 
 Next L191: focus on the highest-risk uncovered filter branches—feBlend blend modes, feComposite Porter-Duff/arithmetic operators, and feColorMatrix/feComponentTransfer transfer boundaries—adding small public-Render cases with independent expected pixels. Keep the CI issue deferred as requested.
+
+
+### L191 — feBlend all-mode public-Render pixel matrix (2026-12-16)
+
+Audited existing coverage: all 16 modes already had formula-level or acceptance tests, with additional separable/non-separable equation tests, alpha bounds, no-composite paths, color-space selection, and input/region cases. The remaining weakness was that the full mode list lacked a single public-`Render` expected-pixel oracle; many existing end-to-end cases only asserted successful rendering.
+
+Added `filter_blend_public_render_pixel_matrix_test.go`. It renders each of the 16 modes with named opaque source/backdrop results in sRGB and checks fixed expected RGBA values derived from the W3C blend equations. This exercises SVG parsing, input/result resolution, primitive dispatch, blend/composite execution, and final output in one test.
+
+Status: authored and committed; not executed; independent renderer comparison pending. No feBlend conformance claim is promoted to verified.
+
+Next L192: add public-Render expected-pixel coverage for every feComposite operator (over, in, out, atop, xor, lighter, arithmetic), including translucent overlap, disjoint regions, and arithmetic coefficients. Continue directly on main and leave unrelated CI failures deferred.
