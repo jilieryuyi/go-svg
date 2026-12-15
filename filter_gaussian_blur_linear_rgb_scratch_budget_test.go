@@ -70,3 +70,68 @@ func TestSVGFilterGaussianBlurReleasesLinearRGBInputAndOutputWhenScratchAllocati
 		t.Fatal("sRGB GaussianBlur retry produced a transparent output pixel")
 	}
 }
+
+func TestSVGFilterGaussianBlurOneAxisReleasesLinearRGBInputWhenOutputAllocationFails(t *testing.T) {
+	for _, deviation := range []string{"1 0", "0 1"} {
+		t.Run(deviation, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+					"color-interpolation-filters": "linearRGB",
+				},
+				children: []*svgNode{{
+					name: "feGaussianBlur",
+					attrs: map[string]string{"stdDeviation": deviation},
+				}},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst.SetRGBA(0, 0, color.RGBA{G: 61, A: 255})
+			before := append([]byte(nil), dst.Pix...)
+
+			// SourceGraphic and the linearRGB input conversion fit; the
+			// primitive output allocation must fail. One-axis blur itself
+			// requires no additional Gaussian scratch Surface.
+			baseline := maxTemporarySurfacePixels - 8
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			ids := map[string]*svgNode{"one-axis-gaussian": filter}
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("linearRGB one-axis blur output allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after failed one-axis blur = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after failed one-axis blur = %v, want empty", budget.filterStack)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination changed after one-axis blur output allocation failure")
+			}
+
+			filter.attrs["color-interpolation-filters"] = "sRGB"
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian"); err != nil {
+				t.Fatalf("sRGB one-axis blur retry after allocation failure = %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after one-axis retry = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after one-axis retry = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatal("sRGB one-axis blur retry produced a transparent output pixel")
+			}
+		})
+	}
+}
