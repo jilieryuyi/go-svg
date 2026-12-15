@@ -101,6 +101,7 @@ func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
 
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
+	inheritedInterpolation := styleFor(n, parent).colorInterpolationFilters
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
 	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
 	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
@@ -184,7 +185,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, _, err := parseFilterDeviation(primitive.attrs["stdDeviation"]); err != nil {
 				return err
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feColorMatrix":
@@ -193,7 +194,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
 				return err
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feDisplacementMap":
@@ -203,7 +204,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
 				return err
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feConvolveMatrix":
@@ -211,21 +212,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 			if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feTurbulence":
 			if _, err := parseTurbulence(primitive, dst.Bounds()); err != nil {
 				return err
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feComponentTransfer":
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feFlood":
@@ -240,7 +241,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
 			}
 			if strings.TrimSpace(primitive.attrs["in2"]) == "" { return fmt.Errorf("SVG feBlend requires in2") }
-			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feComposite":
 			operator := strings.TrimSpace(primitive.attrs["operator"])
 			if operator == "" { operator = "over" }
@@ -255,7 +256,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if math.Abs(value) > 16 { return fmt.Errorf("SVG feComposite coefficient exceeds limit") }
 				}
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feMorphology":
 			rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
 			if err != nil { return err }
@@ -263,7 +264,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			operator := strings.TrimSpace(primitive.attrs["operator"])
 			if operator == "" { operator = "erode" }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
-			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feDropShadow":
 			dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
 			if err != nil { return err }
@@ -281,7 +282,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodOpacity, err := parseFilterNumber(nodeProperty(primitive, "flood-opacity"), 1)
 			if err != nil { return err }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
-			if _, err := filterColorInterpolation(primitive, filter); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feOffset":
 			dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
 			if err != nil { return err }
@@ -290,7 +291,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 		case "feImage":
@@ -312,7 +313,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
-			if _, err := filterColorInterpolation(primitive, filter); err != nil {
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
 			mergeNodes := 0
@@ -2988,7 +2989,7 @@ func mergeFilterSurface(dst, src *image.RGBA) {
 
 // filterColorInterpolation resolves the inherited color-interpolation-filters
 // setting. SVG defaults filter primitives to linearRGB.
-func filterColorInterpolation(primitive, filter *svgNode) (string, error) {
+func filterColorInterpolation(primitive, filter *svgNode, inherited ...string) (string, error) {
 	for _, node := range []*svgNode{primitive, filter} {
 		if node == nil { continue }
 		value := strings.TrimSpace(nodeProperty(node, "color-interpolation-filters"))
@@ -3004,6 +3005,19 @@ func filterColorInterpolation(primitive, filter *svgNode) (string, error) {
 			return "sRGB", nil
 		default:
 			return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
+		}
+	}
+	if len(inherited) > 0 {
+		value := strings.TrimSpace(inherited[0])
+		if value != "" && !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
+			switch strings.ToLower(value) {
+			case "initial", "linearrgb", "auto":
+				return "linearRGB", nil
+			case "srgb":
+				return "sRGB", nil
+			default:
+				return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
+			}
 		}
 	}
 	return "linearRGB", nil
