@@ -361,3 +361,6 @@ The next development action is validation-environment setup and evidence collect
 
 - Added `background_image_tile_input_region_test.go`. The fixture narrows an earlier named intermediate, then uses `feTile in="BackgroundImage"` and verifies the built-in input retains the complete filter-region source tile.
 - This is source-level regression coverage only. Run the focused test and full Go validation, then compare the fixture with an independent SVG 1.1 renderer before marking the behavior accepted. Phase C remains OPEN.
+
+
+- Added `background_alpha_tile_input_region_test.go` alongside `background_image_tile_input_region_test.go`. Both built-in backdrop inputs now have focused `feTile` regressions proving that their source tile uses the full filter region even when the preceding primitive has a narrower subregion. These are source-level fixtures only; runtime and independent SVG 1.1 renderer checks remain pending.
