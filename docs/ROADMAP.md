@@ -3482,3 +3482,6 @@ L144 fractional-period shear increment (2026-12-15): added a skewX(45) Pattern r
 
 
 L144 marker-instance validation increment (2026-12-15): added region-scoped pixel assertions for both host marker instances, separately covering context-fill and context-stroke with objectBoundingBox Pattern paint. This strengthens multi-host coverage beyond global color presence. Remaining: exact expected painted and transparent tile-gap coordinates per marker, all four pattern unit combinations, focused/full Go tests, vet, and named independent renderer comparison. No runtime pass claimed.
+
+
+L144 validation increment (2026-12-15): added transparent exterior control samples for each of the two marker instances, for both context-fill and context-stroke objectBoundingBox Pattern cases. This guards against paint leaking beyond host/marker geometry; it does not yet prove the internal repeated-tile gap phase. Next: derive and assert exact per-instance painted and transparent samples, then cover the remaining coordinate-unit combinations and run Go tests/vet plus an independent renderer.
