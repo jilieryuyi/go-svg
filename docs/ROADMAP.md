@@ -3049,3 +3049,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 - Added SourceGraphic/SourceAlpha equivalence and RGB-independence fixtures for specular point and spot lights.
 - Status: **Implemented — unverified**. Next validate non-empty highlight output, named intermediate inputs, and transformed light coordinates.
+
+
+### SVG protocol coverage — L55 follow-up: Point/spot Lighting fixture validity (2026-12-15)
+
+- Added visible-highlight assertions to prevent empty-output equivalence false positives.
+- Added named identity-alpha intermediate comparisons for point and spot lights.
+- Status: **Implemented — unverified**; run focused tests and compare spot cone and point-light output against an independent renderer.
