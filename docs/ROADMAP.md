@@ -2397,3 +2397,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_linear_rgb_single_input_scratch_budget_test.go` with table-driven coverage for `feColorMatrix` and `feComponentTransfer`.
 - The constrained 2×2 fixture is intended to let each primitive's linearRGB input-conversion Surface allocate, then reject the primitive output allocation. It checks temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and an sRGB retry under the same budget.
 - This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+### Phase C — linearRGB GaussianBlur two-axis scratch allocation rollback (2026-12-15)
+
+- Added `filter_gaussian_blur_linear_rgb_scratch_budget_test.go` with `TestSVGFilterGaussianBlurReleasesLinearRGBInputAndOutputWhenScratchAllocationFails`.
+- The 2×2 two-axis blur fixture constrains the budget so SourceGraphic, the linearRGB-converted input, and primitive output fit, while the additional Gaussian scratch Surface fails allocation.
+- The regression checks rollback of both already allocated Surfaces, recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
