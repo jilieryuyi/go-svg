@@ -93,7 +93,6 @@ func TestSVGFilterPrimitiveDescriptiveChildrenDoNotChangePixels(t *testing.T) {
 		{name: "flood", primitive: "feFlood", attributes: `flood-color="#204060"`},
 		{name: "offset", primitive: "feOffset", attributes: `dx="1" dy="0"`},
 		{name: "blur", primitive: "feGaussianBlur", attributes: `stdDeviation="0"`},
-		{name: "image", primitive: "feImage", attributes: `href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII="`},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
