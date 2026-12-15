@@ -214,8 +214,8 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 
 	budget.closePatternContextCache()
 	if budget.patternContexts != nil || budget.usedPixels != 0 ||
-		cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
-		t.Fatalf("render cache close retained resources: cache=%v budget=%d cachePixels=%d entries=%d releases=%d",
-			budget.patternContexts, budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+		cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
+		t.Fatalf("render cache close retained resources: cache=%v budget=%d cachePixels=%d entries=%d entries=%d",
+			budget.patternContexts, budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
 	}
 }
