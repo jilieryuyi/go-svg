@@ -125,3 +125,6 @@ Lighting protocol correction (2026-12-15): diffuse and specular coefficient prod
 
 
 Spotlight protocol test update (2026-12-15): added analytical tests for limiting cone angles of 0° and 180°, covering on-axis/off-axis behavior, forward-hemisphere restriction, and focus exponent attenuation. These tests extend source-level boundary coverage; they do not certify the pixel-level antialiasing approximation or runtime behavior.
+
+
+Lighting color-space coverage update (2026-12-15): added a specular-lighting regression comparing sRGB and linearRGB for a mid-gray lighting color under a nontrivial half-vector. The test checks the expected larger encoded linearRGB highlight and premultiplied channel. This complements existing diffuse coverage; it does not yet certify end-to-end color-space conversion across the complete filter graph.
