@@ -909,3 +909,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a two-stage feBlend regression: the first stage writes a named backdrop-derived result, and the second consumes it alongside `BackgroundAlpha`.
 - Covers both rendered output and SourceGraphic allocation planning for the named-result chain. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feBlend linearRGB backdrop interpolation regression (2026-12-15)
+
+- Added coverage comparing backdrop-only feBlend output under sRGB and linearRGB interpolation, ensuring BackgroundImage/BackgroundAlpha inputs flow through the configured color-space conversion path.
+- Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
