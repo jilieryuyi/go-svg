@@ -2950,8 +2950,19 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			useContext.contextFillBounds, useContext.contextFillTransform = contextBounds, contextFrameTransform
-			useContext.contextStrokeBounds, useContext.contextStrokeTransform = contextBounds, contextFrameTransform
+			if s.fillPaintContext {
+				// The computed paint may itself be context-fill/context-stroke
+				// inherited from an enclosing use. Preserve that originating
+				// paint-server frame instead of rebasing it to this nested use.
+				useContext.contextFillBounds, useContext.contextFillTransform = s.fillPaintBounds, s.fillPaintTransform
+			} else {
+				useContext.contextFillBounds, useContext.contextFillTransform = contextBounds, contextFrameTransform
+			}
+			if s.strokePaintContext {
+				useContext.contextStrokeBounds, useContext.contextStrokeTransform = s.strokePaintBounds, s.strokePaintTransform
+			} else {
+				useContext.contextStrokeBounds, useContext.contextStrokeTransform = contextBounds, contextFrameTransform
+			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
 			})
