@@ -3639,3 +3639,8 @@ Implemented and wired six additional modes into both regular and `no-composite` 
 ### L57 — Non-separable feBlend modes (2026-12-16)
 
 Implemented hue, saturation, color, and luminosity with W3C Lum/Sat/ClipColor/SetLum/SetSat helpers. Both standard compositing and no-composite pixel paths are wired, and both primitive-time and execution-time validation recognize all four keywords. Added direct formula vectors, achromatic/boundary checks, pixel-path parity, and SVG acceptance tests. Status: committed, unverified pending Go execution and external-renderer comparisons. Next: exercise all ten blend modes through SVG fixtures in sRGB and linearRGB, expand alpha/bounds matrices, and compare against a standards-based renderer.
+
+
+### L57 follow-up — Overlay keyword closure
+
+Added the missing standard `overlay` mode using the W3C Hard Light role-reversal formula. Both normal and no-composite execution paths plus validation accept it; formula and SVG acceptance tests were added. All standard feBlend mode keywords are now represented in code. Verification is still pending.
