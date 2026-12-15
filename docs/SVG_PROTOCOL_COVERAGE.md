@@ -1757,3 +1757,8 @@ Fixed default primitive-region calculation to match filter input lookup: unresol
 ## Filter Effects protocol increment — forward-reference blend region rendering (2026-12-16)
 
 Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward-referenced `feBlend` primary input with an omitted primary input. The fixture uses separated current and named-result primitive subregions and keeps the blend output alive after the later result declaration, checking that unresolved input fallback and default-region union agree at render level. Existing unresolved-input lighting and tile render tests were inspected and not duplicated. Test is authored but not executed; no global SVG coverage percentage is inferred.
+
+
+## Filter Effects protocol increment — forward-reference fallback for feMergeNode and feComposite (2026-12-16)
+
+`filter_unresolved_named_input_region_additional_render_test.go` adds SVG-level comparisons between unresolved forward references and omitted inputs for `feMergeNode` and `feComposite`. The fixtures preserve the preceding current result and a disjoint named result, then define the referenced name later; complete pixel-buffer equality is required. This guards consistency between input lookup fallback and default primitive-subregion union. Tests are authored but not executed; no global SVG coverage percentage is inferred.
