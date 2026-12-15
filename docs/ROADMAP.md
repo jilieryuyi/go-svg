@@ -1839,3 +1839,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
 
 - Extended the nested Pattern generation/scope-unwind regression to invoke the outer scope's restore closure while the child scope is still active. The test requires this out-of-order restore attempt to leave the child frame, both cache entries, and all reservations untouched; the same outer closure must then successfully restore after the child exits.
+
+
+### Background snapshot restore across nested new scope (2026-12-15)
+
+- Added `background_snapshot_restore_nested_scope_test.go` with `TestBackgroundSnapshotRestoreWaitsForNestedNewScope`.
+- The test creates an owner backdrop, a private snapshot frame, and then a normal nested `enable-background:new` frame. It invokes the snapshot restore closure while the child frame is active and verifies that all three frame/surface ownership relationships and the temporary-pixel reservation remain unchanged.
+- After restoring the child, the same snapshot closure must restore the owner and release only the snapshot surface; the final owner restore must release the remaining reservation. This complements the existing snapshot-within-snapshot out-of-order restore case.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
