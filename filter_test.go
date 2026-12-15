@@ -444,6 +444,51 @@ func TestSVGFilterFloodDefaultsToBlack(t *testing.T) {
 	if got.R>5||got.G>5||got.B>5||got.A<240{t.Fatalf("default flood result = %#v, want opaque black",got)}
 }
 
+func TestFilterPrimitiveInputValuesFollowConsumedSlots(t *testing.T) {
+	cases := []struct {
+		name string
+		primitive *svgNode
+		want []string
+	}{
+		{name: "flood ignores input attributes", primitive: &svgNode{name: "feFlood", attrs: map[string]string{"in": "BackgroundAlpha", "in2": "SourceGraphic"}}},
+		{name: "image ignores input attributes", primitive: &svgNode{name: "feImage", attrs: map[string]string{"in": "BackgroundImage"}}},
+		{name: "turbulence ignores input attributes", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"in": "SourceGraphic"}}},
+		{name: "single input primitive", primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "BackgroundImage", "in2": "BackgroundAlpha"}}, want: []string{"BackgroundImage"}},
+		{name: "two input primitive", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha"}}, want: []string{"SourceGraphic", "BackgroundAlpha"}},
+		{name: "merge node inputs only", primitive: &svgNode{name: "feMerge", attrs: map[string]string{"in": "BackgroundImage"}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}}, {name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}}}}, want: []string{"BackgroundAlpha", "SourceGraphic"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterPrimitiveInputValues(tc.primitive); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("filterPrimitiveInputValues() = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"in": "BackgroundAlpha", "flood-color": "lime"}},
+	}}
+	node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+	backdrop := image.NewRGBA(dst.Bounds())
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 4,
+		background: &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop},
+	}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	if err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("input-independent feFlood should not allocate BackgroundAlpha: %v", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-4; got != want {
+		t.Fatalf("temporary pixel budget after filter = %d, want %d", got, want)
+	}
+	if got := dst.RGBAAt(0, 0); got.G < 240 || got.A < 240 {
+		t.Fatalf("feFlood output = %#v, want opaque lime", got)
+	}
+}
+
 func TestSVGFilterGaussianScratchSurfaceUsesTemporaryBudget(t *testing.T) {
 	dst:=image.NewRGBA(image.Rect(0,0,2,2))
 	filter:=&svgNode{name:"filter",attrs:map[string]string{"id":"f"},children:[]*svgNode{{name:"feGaussianBlur",attrs:map[string]string{"stdDeviation":"1"}}}}

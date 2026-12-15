@@ -2884,25 +2884,8 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 			return false
 		}
 		for _, primitive := range filter.children {
-			switch primitive.name {
-			case "feFlood", "feImage", "feTurbulence":
-				// These primitives generate their input independently; stray
-				// in/in2 attributes do not make them backdrop consumers.
-				continue
-			case "feMerge":
-				// feMerge reads inputs only from its feMergeNode children.
-				for _, child := range primitive.children {
-					if child.name == "feMergeNode" && isBackgroundInput(child.attrs["in"]) {
-						return true
-					}
-				}
-			case "feBlend", "feComposite", "feDisplacementMap":
-				if isBackgroundInput(primitive.attrs["in"]) || isBackgroundInput(primitive.attrs["in2"]) {
-					return true
-				}
-			default:
-				// Other supported filter primitives consume only their in slot.
-				if isBackgroundInput(primitive.attrs["in"]) {
+			for _, input := range filterPrimitiveInputValues(primitive) {
+				if isBackgroundInput(input) {
 					return true
 				}
 			}

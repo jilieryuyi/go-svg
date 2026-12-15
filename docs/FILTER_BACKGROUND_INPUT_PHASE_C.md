@@ -1107,3 +1107,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - This prevents irrelevant attributes from triggering a private Background snapshot and consuming temporary-pixel budget. Added table-driven regressions for input-independent primitives, ignored `in2` on a single-input primitive, and ignored primitive-level inputs on `feMerge`.
 - Committed directly to `main`: [cc7524c](https://github.com/jilieryuyi/svg2image/commit/cc7524c2f9bbedebeae5cfc0d655412d4066f513).
 - Static diff review completed. Runtime Go tests remain unexecuted: Go 1.23.2 is installed, but `git ls-remote` still fails because this execution environment cannot resolve `github.com`. Phase C remains OPEN.
+
+
+### C3 unify filter input-slot semantics across discovery and execution (2026-12-15)
+
+- Follow-up review found that backdrop discovery had been corrected to ignore irrelevant `in` / `in2` attributes, but the filter evaluator still resolved `in` for every primitive before dispatch. That could materialize `BackgroundAlpha` for an input-independent primitive such as `feFlood`, despite that primitive not consuming the slot. SourceGraphic detection and input validation also inspected irrelevant attributes.
+- Added shared `filterPrimitiveInputValues` / `filterPrimitiveUsesPrimaryInput` rules and reused them for descendant backdrop detection, SourceGraphic allocation, input validation, and primary-input lookup. `feMerge` now uses only `feMergeNode in`; two-input primitives use both slots; input-independent primitives use neither.
+- Added table-driven slot coverage and a temporary-pixel-budget regression proving a `feFlood in="BackgroundAlpha"` does not allocate the unused BackgroundAlpha surface. Added a corresponding `feMerge` scanner regression.
+- Static diff review completed. Runtime Go execution remains pending; do not treat source review as test success. Phase C remains OPEN.

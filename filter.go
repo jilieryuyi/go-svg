@@ -12,33 +12,63 @@ import (
 	"strings"
 )
 
+// filterPrimitiveInputValues returns only the input slots consumed by a
+// supported SVG filter primitive. Keeping this rule shared prevents backdrop
+// discovery, source allocation, validation, and execution from disagreeing.
+func filterPrimitiveInputValues(primitive *svgNode) []string {
+	if primitive == nil {
+		return nil
+	}
+	switch primitive.name {
+	case "feFlood", "feImage", "feTurbulence":
+		return nil
+	case "feMerge":
+		inputs := make([]string, 0, len(primitive.children))
+		for _, child := range primitive.children {
+			if child.name == "feMergeNode" {
+				inputs = append(inputs, child.attrs["in"])
+			}
+		}
+		return inputs
+	case "feBlend", "feComposite", "feDisplacementMap":
+		return []string{primitive.attrs["in"], primitive.attrs["in2"]}
+	default:
+		return []string{primitive.attrs["in"]}
+	}
+}
+
+func filterPrimitiveUsesPrimaryInput(primitive *svgNode) bool {
+	if primitive == nil {
+		return false
+	}
+	switch primitive.name {
+	case "feFlood", "feImage", "feMerge", "feTurbulence":
+		return false
+	default:
+		return true
+	}
+}
+
 func filterNeedsSourceGraphic(filter *svgNode) bool {
 	first := true
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" { continue }
+		if primitive.name == "title" || primitive.name == "desc" {
+			continue
+		}
+		inputs := filterPrimitiveInputValues(primitive)
 		if first {
 			first = false
-			switch primitive.name {
-			case "feFlood", "feImage", "feTurbulence":
-			case "feMerge":
-				for _, child := range primitive.children {
-					if child.name != "feMergeNode" { continue }
-					input := strings.TrimSpace(child.attrs["in"])
-					if input == "" || input == "SourceGraphic" || input == "SourceAlpha" { return true }
+			if len(inputs) > 0 {
+				input := strings.TrimSpace(inputs[0])
+				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" {
+					return true
 				}
-			default:
-				input := strings.TrimSpace(primitive.attrs["in"])
-				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" { return true }
 			}
 		}
-		for _, key := range []string{"in", "in2"} {
-			input := strings.TrimSpace(primitive.attrs[key])
-			if input == "SourceGraphic" || input == "SourceAlpha" { return true }
-		}
-		if primitive.name == "feMerge" {
-			for _, child := range primitive.children {
-				input := strings.TrimSpace(child.attrs["in"])
-				if input == "SourceGraphic" || input == "SourceAlpha" { return true }
+		for _, raw := range inputs {
+			input := strings.TrimSpace(raw)
+			if input == "SourceGraphic" || input == "SourceAlpha" {
+				return true
 			}
 		}
 	}
@@ -272,18 +302,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
 			}
 		}
-		for _, key := range []string{"in", "in2"} {
-			input := strings.TrimSpace(primitive.attrs[key])
+		for _, rawInput := range filterPrimitiveInputValues(primitive) {
+			input := strings.TrimSpace(rawInput)
 			if input != "" && !availableMergeInputs[input] {
 				return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
-			}
-		}
-		if primitive.name == "feMerge" {
-			for _, child := range primitive.children {
-				input := strings.TrimSpace(child.attrs["in"])
-				if input != "" && !availableMergeInputs[input] {
-					return fmt.Errorf("unsupported or unresolved SVG filter input %q", input)
-				}
 			}
 		}
 		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
