@@ -31,8 +31,8 @@ func TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion(t *
 		for x := 0; x < 6; x++ {
 			got := dst.RGBAAt(x, y)
 			if x >= 2 && x < 4 && y >= 1 && y < 3 {
-				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
-					t.Errorf("first feMerge output at (%d,%d) = %#v, want opaque blue SourceGraphic contribution", x, y, got)
+				if got.B < 100 || got.R < 100 || got.G > 15 || got.A < 240 {
+					t.Errorf("first feMerge output at (%d,%d) = %#v, want opaque blend of SourceGraphic and BackgroundImage", x, y, got)
 				}
 				continue
 			}
