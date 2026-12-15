@@ -123,3 +123,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 
 
 - Follow-up: post-build publication validation now rechecks the nearest Background scope identity as well as the available snapshot and generation. Added `pattern_context_cache_unavailable_scope_transition_test.go` to cover a build that moves between two unavailable `new` scopes while the active snapshot remains nil; the in-flight tile must be discarded and its reservation rolled back.
+
+
+### Phase C — nested unavailable Background scopes and cache-key fixture alignment (2026-12-15)
+
+- Added `pattern_context_nested_unavailable_background_scopes_test.go`: two nested unavailable `new` scopes must receive distinct Pattern tiles; leaving the inner scope releases only its tile and restores the outer fast path; leaving the outer scope releases all remaining resources.
+- Updated the nested Pattern/Filter failure-retry cache assertion to include the new `backgroundScope` key field, preserving its explicit check that the ancestor cache entry survives a nested failure.
+- Clarified the cache-key contract in `pattern.go`: nearest-scope identity remains relevant even when the nearest Background input is unavailable and transparent.
+- The new and adjusted tests are committed but have not been run locally; Phase C remains OPEN pending runtime tests, vet/race, and renderer comparison.
