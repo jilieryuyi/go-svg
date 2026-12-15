@@ -507,3 +507,66 @@ func TestSVGFilterTurbulenceColorInterpolationInheritsSVGAncestors(t *testing.T)
 		t.Fatal("primitive linearRGB should override inherited SVG root sRGB")
 	}
 }
+
+
+func TestSVGFilterTurbulenceColorInterpolationStyleAttribute(t *testing.T) {
+	render := func(svgStyle, groupStyle, filterStyle, primitiveStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + svgStyle + `">
+			<g style="` + groupStyle + `">
+				<defs><filter id="noise" style="` + filterStyle + `">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29" style="` + primitiveStyle + `"/>
+				</filter></defs>
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	presentationAttribute := func() []byte {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" color-interpolation-filters="sRGB">
+			<defs><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"/></filter></defs>
+			<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	want := presentationAttribute()
+	cases := []struct {
+		name string
+		svgStyle, groupStyle, filterStyle, primitiveStyle string
+	}{
+		{name: "root style", svgStyle: "color-interpolation-filters: sRGB"},
+		{name: "group style", groupStyle: "color-interpolation-filters: sRGB"},
+		{name: "filter style", filterStyle: "color-interpolation-filters: sRGB"},
+		{name: "primitive style", primitiveStyle: "color-interpolation-filters: sRGB"},
+		{name: "primitive style overrides inherited group", groupStyle: "color-interpolation-filters: sRGB", primitiveStyle: "color-interpolation-filters: linearRGB"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.svgStyle, tt.groupStyle, tt.filterStyle, tt.primitiveStyle)
+			if tt.name == "primitive style overrides inherited group" {
+				defaultLinear := render("", "", "", "")
+				if !bytes.Equal(got, defaultLinear) {
+					t.Fatal("primitive style linearRGB should override inherited group sRGB")
+				}
+				return
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatal("style attribute color-interpolation-filters should match presentation-attribute sRGB output")
+			}
+		})
+	}
+}
