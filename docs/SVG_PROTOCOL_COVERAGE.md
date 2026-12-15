@@ -699,3 +699,27 @@ Next:
 - Verify filter primitive subregion union/default behavior for mixed standard and named inputs.
 - Continue feBlend blend-mode pixel matrices and feComposite arithmetic coefficient coverage.
 - Run focused Go tests and independent renderer comparisons before accepting these cases.
+
+
+## L79 — Single-input and feMergeNode default input audit (2026-12-15)
+
+Added `filter_single_input_primitive_default_inputs_render_test.go` with implicit-versus-explicit pixel equivalence checks for:
+- `feColorMatrix`
+- `feComponentTransfer`
+- `feGaussianBlur`
+- `feMorphology`
+- `feOffset`
+- `feConvolveMatrix`
+
+Each primitive is exercised as the first filter primitive (omitted `in` must resolve to `SourceGraphic`) and after a named `feFlood` result (omitted `in` must resolve to the immediately preceding primitive output).
+
+The same file adds first-primitive and subsequent-primitive `feMergeNode` omitted-`in` comparisons against explicit `SourceGraphic` and the preceding named result respectively.
+
+The shared default rule for `in` is specified by Filter Effects Level 1: the first primitive uses SourceGraphic, while subsequent primitives use the preceding primitive's result when `in` is omitted. See https://www.w3.org/TR/filter-effects-1/#attrdef-filter-primitive-in. The `feMergeNode` input is likewise an `in` reference within this filter input model.
+
+Status: **Implemented — unverified**. The regression cases have been committed, but Go tests and independent browser-renderer comparisons have not been run. Existing implementation paths were audited; this stage adds equivalence coverage without changing renderer behavior.
+
+Next:
+- Audit the input semantics of less-common supported primitives, especially `feTile`, lighting primitives, `feDropShadow`, and `feImage` (which has distinct resource semantics).
+- Add subregion tests where omitted inputs resolve to SourceGraphic versus a preceding named result, ensuring default input resolution and input-region unions remain aligned.
+- Continue protocol coverage for unsupported or partially supported Filter Effects attributes and error handling.
