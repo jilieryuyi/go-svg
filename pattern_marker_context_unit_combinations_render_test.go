@@ -35,7 +35,7 @@ func renderMarkerPatternUnitCombination(t *testing.T, hostPaint, markerPaint, pa
 				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
 			</marker>
 		</defs>
-		<path d="M2 2 L6 2 L6 6" ` + hostPaint + ` marker-end="url(#m)"/>
+		<path d="M2 2 L6 2 L6 6 Z" ` + hostPaint + ` marker-end="url(#m)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 16, Height: 12})
 	if err != nil {
