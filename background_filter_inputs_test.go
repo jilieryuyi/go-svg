@@ -658,3 +658,37 @@ func TestFilterDisplacementMapConsumesBackgroundImageColorChannels(t *testing.T)
 		t.Fatal("no output pixel changed when displacement map input switched to BackgroundImage")
 	}
 }
+
+
+func TestFilterDisplacementMapDefaultsPrimaryInputWithBackgroundImageMap(t *testing.T) {
+	render := func(t *testing.T, primaryInput string) *image.RGBA {
+		t.Helper()
+		inputAttribute := ""
+		if primaryInput != "" {
+			inputAttribute = `in="` + primaryInput + `" `
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs><filter id="backdrop-displacement">
+				<feDisplacementMap ` + inputAttribute + `in2="BackgroundImage"
+					scale="2" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red"/>
+				<rect x="2" y="0" width="2" height="3" fill="lime"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with primary input %q: %v", primaryInput, err)
+		}
+		return dst
+	}
+
+	implicitSourceGraphic := render(t, "")
+	explicitSourceGraphic := render(t, "SourceGraphic")
+	if !bytes.Equal(implicitSourceGraphic.Pix, explicitSourceGraphic.Pix) {
+		t.Fatal("omitted feDisplacementMap in did not default to SourceGraphic when in2 is BackgroundImage")
+	}
+}
