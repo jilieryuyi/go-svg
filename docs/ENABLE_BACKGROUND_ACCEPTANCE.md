@@ -827,3 +827,5 @@ The next development action is validation-environment setup and evidence collect
 - The test builds a contextual Pattern tile in an outer `enableBackground:new` frame, enters a nested new frame, builds a second tile, publishes a backdrop contribution to advance the child frame generation, and requires the child Pattern to rebuild rather than reuse its stale tile.
 - On nested-scope exit, the child-generation tile and child backdrop must be released, the child Pattern fast path must be cleared, and the exact outer Pattern tile must remain reusable. Final root-scope unwind must return all temporary pixel and cache accounting to zero.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+- Extended the nested Pattern generation/scope-unwind regression to invoke the outer scope's restore closure while the child scope is still active. The test requires this out-of-order restore attempt to leave the child frame, both cache entries, and all reservations untouched; the same outer closure must then successfully restore after the child exits.
