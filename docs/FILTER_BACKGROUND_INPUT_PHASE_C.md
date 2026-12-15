@@ -1585,3 +1585,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_snapshot_restore_pattern_cache_lifecycle_test.go` with `TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit`.
 - The regression creates owner, private snapshot, and nested-new Background surfaces alongside contextual Pattern cache tiles keyed to each frame. An out-of-order snapshot restore must leave all live entries and reservations untouched; unwinding the nested-new frame invalidates only its entry, while the snapshot entry remains reusable until the snapshot itself exits.
 - Final render-cache close and owner-scope restoration must release every remaining tile and surface. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Snapshot allocation failure preserves owner Pattern cache (2026-12-15)
+
+- Added `background_snapshot_allocation_failure_pattern_cache_retry_test.go` with `TestBackgroundSnapshotAllocationFailurePreservesOwnerPatternCacheForRetry`.
+- The test establishes an owner Background surface and a contextual Pattern cache entry, forces the next snapshot allocation over the temporary-pixel limit, and verifies the failed attempt leaves the owner frame, cache tile, fast-path references, and reservation unchanged.
+- It then retries with the real reservation baseline, verifies the snapshot can be created and restored without disturbing the owner cache, and checks final cleanup returns all reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
