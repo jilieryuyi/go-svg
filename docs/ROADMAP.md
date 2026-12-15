@@ -5339,3 +5339,12 @@ Test execution and independent renderer comparison remain pending. L253 will foc
 L253 adds a public-render equivalence test for non-commuting nested translate/rotate/skew transforms and restricts mask coverage plus final compositing loops to the clipped transformed mask-region rectangle. This reduces CPU pixel-loop work but does not yet reduce full-size intermediate surface allocation.
 
 Go test execution, external renderer parity, and benchmarks remain pending. L254 will cover mixed rotate/skew with nested viewports, investigate safe bounded intermediate surfaces, and add reproducible performance measurements.
+
+
+
+
+## SVG protocol increment — L254 bounded mask intermediates
+
+L254 reduces temporary Mask target/mask surfaces from full destination bounds to the clipped transformed mask-region rectangle, retaining non-zero image origins. Added a public-render regression for a small non-zero-origin region and a reproducible large-canvas/small-mask benchmark with allocation reporting.
+
+Benchmark execution, Go test execution, and reference-renderer parity remain pending. L255 will stress fractional rotated/skewed origins and nested clip/filter descendants against bounded surfaces, then capture baseline-versus-current allocations and latency.
