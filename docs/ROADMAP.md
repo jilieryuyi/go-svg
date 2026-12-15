@@ -863,3 +863,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Confirmed `.github/workflows/go.yml` uses `actions/setup-go@v5` with `go-version-file: go.mod`; it now resolves the declared Go 1.23.0 minimum.
 - The GitHub connector can read repository files and metadata but does not provide a source checkout or remote shell/Codespaces creation path in this session. The container cannot resolve `github.com`, so local execution remains unavailable.
 - Next action remains to establish a checkout-capable execution environment and run the exact focused/full/vet/race gates. Do not expand feature scope or mark Phase C accepted before runtime and independent-renderer evidence exists.
+
+
+### C3 nested-container backdrop correction (2026-12-15)
+
+- A clause-level SVG 1.1 §15.6 review identified a missing case: descendant filters inside a nested `enable-background:accumulate` container must see earlier siblings within that container, while the container's own opacity/filter/mask/clip effects remain post-render effects.
+- Added a budgeted private snapshot for containers whose descendants reference `BackgroundImage` or `BackgroundAlpha`, with transactional publication to the enclosing backdrop after successful completion. Added a focused pixel regression.
+- Runtime execution and independent renderer parity are still required; this does not close Phase C.
