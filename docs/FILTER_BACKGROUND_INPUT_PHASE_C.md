@@ -1543,3 +1543,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The budget boundary permits the outer `feImage` output and nested `SourceGraphic`, but rejects allocation of the nested Filter's `BackgroundAlpha` snapshot itself. This isolates an earlier failure point than the existing late-primitive cleanup cases.
 - The regression checks destination transactionality, release of outer and nested temporary surfaces, restoration of the caller background and reference stacks, and a successful retry after restoring capacity.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 nested feImage BackgroundImage-first partial input allocation rollback (2026-12-15)
+
+- Added `TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry`.
+- The nested Filter first consumes the caller's pinned `BackgroundImage` in an `feBlend`, successfully producing its first primitive output. The following `feComposite` requests `BackgroundAlpha`; the temporary-pixel budget is set so this alpha snapshot allocation fails at that point.
+- The regression verifies transactional destination behavior, release of the outer feImage/nested Filter reservations, restoration of the caller background and reference stacks, backdrop immutability, and successful retry using the same graph after restoring capacity.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
