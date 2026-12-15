@@ -1392,3 +1392,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected `stitchTiles="stitch"` base-frequency selection to compare relative changes against the lower and upper integer-cycle candidates, as required by Filter Effects 1 §9.21. The previous implementation compared absolute cycle distances, which can select the wrong candidate near the threshold.
 - Added a regression at frequency `0.247` over a 10-unit tile: the specification's relative comparison selects `0.3`, whereas nearest-absolute rounding selects `0.2`.
 - This is a targeted stitching correction only. The broader Perlin implementation still differs from the specification's Park–Miller PRNG, per-channel normalized gradient vectors, and lattice-selector algorithm; full algorithm conformance remains open. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feTurbulence Park–Miller seed and permutation foundation (2026-12-15)
+
+- Replaced the non-standard xorshift-based permutation shuffle with the SVG Filter Effects Park–Miller generator using Schrage's overflow-safe recurrence (a=16807, m=2147483647, q=127773, r=2836).
+- Added SVG seed normalization after the existing truncation-toward-zero step: non-positive seeds are remapped into the generator's valid positive range and oversized values are capped.
+- Added regression coverage for the published 10,000th-value vector (1043618065), zero/negative/extreme seed normalization, deterministic seed behavior, and the duplicated permutation-table tail.
+- This is an incremental conformance foundation, not full feTurbulence conformance. The renderer still uses its simplified hash-gradient noise function and initializes channels from separate derived seeds; SVG's normalized per-channel gradient tables, one continuous random stream, exact lattice selector, and noise interpolation remain follow-up work.
+- Source and tests were committed directly to main. Local Go test execution and independent SVG reference-renderer comparison remain pending; Phase C remains OPEN.
