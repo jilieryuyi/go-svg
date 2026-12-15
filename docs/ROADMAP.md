@@ -1165,3 +1165,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The displacement source and displacement-map image are separate named results with disjoint subregions. The primitive specifies only `x`; omitted `y`, `width`, and `height` inherit the bounding union of both inputs.
 - A zero displacement scale keeps the source pixels deterministic while the map input still participates in primitive-region derivation. Pixel assertions ensure the source result is preserved and no pixels leak outside it.
 - This is committed source-level regression coverage only; Go test execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Non-zero feDisplacementMap sampling inside a partial primitive region (2026-12-15)
+
+- Added `TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion` to the displacement-map render regressions.
+- The source and map inputs overlap; an opaque white map with `scale=2` shifts source sampling by one pixel. The primitive explicitly narrows its x/width while inheriting y/height from the input union.
+- Pixel assertions require the shifted source color only inside the one-column primitive region and transparency everywhere else. This distinguishes real displacement sampling from the earlier zero-scale region-inheritance fixture and verifies final primitive clipping.
+- Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
