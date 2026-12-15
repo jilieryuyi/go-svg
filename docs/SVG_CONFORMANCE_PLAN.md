@@ -1742,3 +1742,7 @@ Added a `userSpaceOnUse` `feImage` region test using fractional percentage value
 ### L109 — transformed objectBoundingBox primitive regions (2026-12-16)
 
 Added a geometry-level regression test for an `objectBoundingBox` `feImage` subregion under a combined non-uniform scale, skew, and translation matrix. The expected device-space bounds verify four-corner transformation and outward pixel rounding. Test execution remains pending.
+
+### L110 — rotation and transformed-bound correction (2026-12-16)
+
+Corrected the expected device-space bounds in the combined non-uniform-scale/skew test after checking all four transformed corners. Added a quarter-turn rotation case for an `objectBoundingBox` `feImage` subregion, including outward rounding. Execution remains pending.
