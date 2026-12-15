@@ -1710,12 +1710,23 @@ func turbulenceNoise(x,y float64,p *[512]uint8, periodX, periodY int)float64{
 	return lerp(lerp(grad(aa,xf,yf),grad(ba,xf-1,yf),u),lerp(grad(ab,xf,yf-1),grad(bb,xf-1,yf-1),u),v)*0.5+0.5
 }
 func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
-	if frequency<=0 || extent<=0 { return frequency }
-	cycles:=frequency*float64(extent)
-	low,high:=math.Floor(cycles),math.Ceil(cycles)
-	if cycles-low > high-cycles { cycles=high } else { cycles=low }
-	if cycles<1 { cycles=1 }
-	return cycles/float64(extent)
+	if frequency <= 0 || extent <= 0 {
+		return frequency
+	}
+	cycles := frequency * float64(extent)
+	low, high := math.Floor(cycles), math.Ceil(cycles)
+	// SVG chooses the candidate requiring the smaller relative frequency
+	// change, not the candidate with the smaller absolute cycle difference.
+	// A zero low candidate cannot be selected for a positive frequency.
+	if low > 0 && frequency/(low/float64(extent)) < (high/float64(extent))/frequency {
+		cycles = low
+	} else {
+		cycles = high
+	}
+	if cycles < 1 {
+		cycles = 1
+	}
+	return cycles / float64(extent)
 }
 func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	bounds := dst.Bounds()
