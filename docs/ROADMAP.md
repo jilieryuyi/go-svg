@@ -1409,4 +1409,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Gradient vectors are generated from two successive random values, reject the zero vector and vectors outside the unit circle, then normalize accepted vectors to unit length. This follows the Filter Effects reference initialization sequence.
 - Added the 514-entry lookup storage and mirrored extension required by the two-dimensional lattice selector, and switched the noise lookup from hash-derived axis gradients to channel-specific normalized gradient dot products.
 - Added deterministic table, seed separation, unit-vector, nonzero-vector, lattice-range, and mirrored-table regression coverage.
+
+- Corrected octave accumulation to consume the signed Perlin result directly: `turbulence` accumulates its absolute value, while `fractalNoise` accumulates the signed value and maps the normalized sum from [-1, 1] to [0, 1].
 - Remaining conformance work includes exact stitch wrap-boundary handling, Perlin coordinate offset/selector semantics, and cross-checking pixel output against independent SVG implementations. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
