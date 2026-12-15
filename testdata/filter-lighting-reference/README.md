@@ -9,6 +9,7 @@ These standalone SVG files are intended for comparison against an independent SV
 | `diffuse-spot-transformed.svg` | `feDiffuseLighting` with SpotLight, named `feFlood` height input, partial primitive-region attributes, linearRGB, and a transformed target. |
 | `specular-transformed.svg` | `feSpecularLighting`, blurred SourceAlpha height input, userSpaceOnUse primitive region with viewport percentages, point light, sRGB, transformed target. |
 | `spot-named-input-partial-region.svg` | `feSpecularLighting` with SpotLight, a named `feFlood` height input, explicitly supplied x/width and inherited y/height bounds, linearRGB, and a translated target. |
+| `diffuse-affine-anisotropic-kernel.svg` | `feDiffuseLighting` with PointLight, fractional anisotropic `kernelUnitLength`, objectBoundingBox primitive units, linearRGB, and a target combining translation, rotation, and skew. |
 
 ## Reproducible comparison
 
