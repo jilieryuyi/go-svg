@@ -15,7 +15,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | feBlend | Defaults, all 16 modes, separable/non-separable equations, premultiplied bounds, region/input matrices, public-Render mode acceptance | Execute new all-16-mode public-Render expected-pixel matrix; complete mode × color-space/alpha matrix, malformed values, chained inputs, and independent renderer | Authored; unverified |
 | feColorMatrix | Existing matrix/type coverage | Full values grammar, saturation, alpha handling, color-space and region matrix | Open |
 | feComponentTransfer | Function types, table grammar, repeated channel function behavior | Full per-type boundary matrix, empty/short tables, color-space and alpha cases | Open |
-| feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining | Full Porter-Duff/arithmetic edge matrix, invalid input matrix, renderer comparison | Partial audit; unverified |
+| feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining; public-Render operator matrix authored | Execute all-operator pixel oracle; extend arithmetic coefficient and translucent/disjoint cross-product; independent renderer comparison | Authored; unverified |
 | feConvolveMatrix | Kernel grammar, edge modes, target, preserveAlpha, kernelUnitLength, region and chaining | Full order/kernel/divisor/bias cross-product and reference-render comparison | Partial audit; unverified |
 | feDiffuseLighting | Existing parser/lighting source coverage | Normative lighting equation, surfaceScale, kernelUnitLength, lighting-color and region pixel oracles | Open |
 | feDisplacementMap | Input/map bounds, channel unpremultiplication, fractional sampling, primitive clip, in2-only color-space regression authored | Complete channel-selector × scale matrix; execute tests and compare reference renderer | Partial audit; unverified |
@@ -72,3 +72,6 @@ L190 update (2026-12-16): reconciled the color-space applicability matrix agains
 
 
 L191 update (2026-12-16): added `filter_blend_public_render_pixel_matrix_test.go`, which renders all 16 SVG feBlend modes through the public Render API and checks fixed sRGB output pixels for opaque named source/backdrop inputs. Existing formula-level tests cover separable and non-separable equations, and existing render tests cover acceptance, alpha, color-space, no-composite, and region behavior. The new expected-pixel test is authored but unexecuted; independent renderer comparison remains pending.
+
+
+L192 update (2026-12-16): added `filter_composite_public_render_pixel_matrix_test.go` for over, in, out, atop, xor, lighter, and arithmetic. The public-Render fixture uses two half-transparent named flood inputs and checks fixed RGBA output, including a nontrivial four-coefficient arithmetic equation. Existing tests remain responsible for disjoint regions, transparent/opaque boundaries, and arithmetic clamping. New test authored but not executed; independent renderer comparison pending.
