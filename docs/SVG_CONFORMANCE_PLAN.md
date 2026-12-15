@@ -1439,3 +1439,9 @@ The next clause-level slice follows the L104 symbol preserveAspectRatio regressi
 5. Add malformed viewport and wrong-target-type negatives and verify preflight/execution consistency and temporary-pixel-budget release.
 
 **Status: Planned.** No implementation or conformance credit is claimed by this planning entry. Each behavior must be tied to the applicable SVG 1.1, SVG 2, or Filter Effects normative text, followed by focused tests, full Go tests, go vet, and independent-renderer pixel comparison.
+
+### L105 implementation checkpoint — feImage context paint regression (2026-12-16)
+
+Added `filter_feimage_context_paint_render_test.go` with a public `Render` pixel regression for a same-document `feImage` fragment whose `context-fill` is reached through a nested `use` instance. The test is intended to pin context-paint propagation across the feImage reference boundary and guard against resolving the paint from the referenced node's original `<defs>` ancestry.
+
+**Status: test committed, unverified.** The test has not been executed in this environment. If it fails, inspect the context-fill/context-stroke fields established by `use` instance creation and the `fragmentStyle` passed by the feImage renderer; do not weaken the pixel oracle without checking the applicable SVG context-paint semantics. Next: add the corresponding `context-stroke` case and explicit viewport/overflow fixtures.
