@@ -263,6 +263,12 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - After releasing synthetic pressure, the same materialization must succeed, reserve exactly the requested pixels, and release them back to zero.
 - Source-level regression only; focused Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
 
+### Pattern cache panic regression consistency (2026-12-15)
+
+- Source review found that `pattern_context_cache_panic_test.go` asserted `cache.releases`, a field that does not exist in the current `patternContextCache` implementation. This was a test compile blocker independent of the deferred CI runner issue.
+- Updated the regression to assert the actual ownership model: no published entries and zero cache pixels after a builder panic; a successful retry publishes one entry with the expected budget reservation; closing the cache releases the reservation.
+- This is a source-level consistency fix. No Go test command was executed in this environment; Phase C remains OPEN.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
