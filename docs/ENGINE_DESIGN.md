@@ -150,3 +150,6 @@ The turbulence regression suite also pins complete rendered RGBA pixels for both
 
 
 An end-to-end stitch regression renders a 16×16 tile at a non-zero origin with four octaves, then compares the rendered premultiplied RGBA samples at opposite horizontal and vertical tile boundaries. This complements scalar Perlin periodicity checks by exercising the complete channel accumulation and output path.
+
+
+Color-space regression tests cover `feTurbulence`'s inherited `color-interpolation-filters` resolution and the premultiplied surface conversion between sRGB and linearRGB. They pin representative transfer-function values, verify alpha preservation and transparent-pixel clearing, and allow one byte of round-trip error for partial-alpha quantization. These helper-level tests do not replace full-document comparisons with an independent SVG renderer.
