@@ -822,3 +822,19 @@ Next L72:
 - Add a narrow, hand-authored alpha step crossing a fractional sheared edge so edge samples can be calculated independently of turbulence.
 - Establish browser-reference output for the same fixture and document renderer/version and pixel tolerance.
 - Continue SVG Filter Effects attribute and region semantics matrix; retain explicit unverified status until execution.
+
+
+## L72 — Hand-authored alpha step at sheared fractional samples (2026-12-15)
+
+Added `filter_lighting_alpha_step_sheared_fractional_sampling_test.go`:
+- Builds a deterministic two-row alpha height map with a sharp transparent-to-opaque step.
+- Samples at fractional pixel-edge coordinates that represent positions mapped through an inverse shear.
+- Asserts independently calculated bilinear heights on the transparent side, at quarter/mid/three-quarter positions across the discontinuity, and on the opaque side.
+- Uses the existing alpha-height sampler directly, keeping this test independent of turbulence and SVG rasterization noise.
+
+Status: **Implemented — unverified**. The test is committed on `main`; no Go execution or independent browser comparison is claimed. It validates the alpha interpolation primitive, not the complete transformed filter pipeline.
+
+Next:
+- Add an end-to-end SVG fixture with a narrow alpha step and sheared target, then capture Chromium output for the same source.
+- Verify the mapping from device pixel centers to height-field sample coordinates under the full affine inverse transform.
+- Keep exact pixel tolerances evidence-based; do not alter implementation rounding from this unit fixture alone.
