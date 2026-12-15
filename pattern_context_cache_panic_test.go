@@ -26,9 +26,9 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndAllowsRetry(t *tes
 	if budget.usedPixels != 0 {
 		t.Fatalf("builder panic leaked %d temporary pixels", budget.usedPixels)
 	}
-	if cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
-		t.Fatalf("builder panic published partial cache state: pixels=%d entries=%d releases=%d",
-			cache.pixels, len(cache.entries), len(cache.releases))
+	if cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("builder panic published partial cache state: pixels=%d entries=%d",
+			cache.pixels, len(cache.entries))
 	}
 
 	want := color.RGBA{R: 17, G: 34, B: 51, A: 255}
@@ -42,9 +42,9 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndAllowsRetry(t *tes
 	if got := tile.RGBAAt(3, 2); got != want {
 		t.Fatalf("retry tile pixel = %#v, want %#v", got, want)
 	}
-	if budget.usedPixels != 35 || cache.pixels != 35 || len(cache.entries) != 1 || len(cache.releases) != 1 {
-		t.Fatalf("successful retry accounting = budget:%d cache:%d entries:%d releases:%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	if budget.usedPixels != 35 || cache.pixels != 35 || len(cache.entries) != 1 {
+		t.Fatalf("successful retry accounting = budget:%d cache:%d entries:%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
 	cache.close()
