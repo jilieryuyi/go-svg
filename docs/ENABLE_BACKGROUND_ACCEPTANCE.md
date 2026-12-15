@@ -374,3 +374,6 @@ The next development action is validation-environment setup and evidence collect
 
 
 - Added `filter_tile_surface_bounds_test.go` to cover `feTile` pixel mapping with non-zero source origins and negative destination coordinates, plus clearing a destination when the clipped source region is empty. These are source-level regression cases; runtime and independent-renderer validation remain outstanding.
+
+
+- Added `filter_tile_clipped_source_region_test.go` to cover partially out-of-bounds tile source rectangles, including negative-coordinate surfaces. Expected pixels are derived from the clipped source bounds and verify stable 2D repetition without out-of-bounds reads. Runtime execution and independent renderer comparison remain pending.
