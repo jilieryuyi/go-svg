@@ -937,6 +937,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feSpecularLighting":
 			parameters, parseErr := parseSVGFilterLighting(p)
 			if parseErr != nil { return parseErr }
+			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
 			out, release, err = allocatePrimitiveSurface()
@@ -954,6 +955,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feDiffuseLighting":
 			parameters, parseErr := parseSVGFilterLighting(p)
 			if parseErr != nil { return parseErr }
+			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
 			out, release, err = allocatePrimitiveSurface()
