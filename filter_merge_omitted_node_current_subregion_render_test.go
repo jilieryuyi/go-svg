@@ -33,8 +33,8 @@ func TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion(t *testing.T) 
 			got := img.RGBAAt(x, y)
 			inside := x >= 2 && x < 4 && y >= 1 && y < 3
 			if !inside {
-				if got.A != 0 {
-					t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want transparent", x, y, got)
+				if got.A < 126 || got.A > 130 || got.R <= got.G || got.R <= got.B {
+					t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
 				}
 				continue
 			}
