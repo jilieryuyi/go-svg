@@ -432,3 +432,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_snapshot_restore_is_one_shot_test.go` with `TestBackgroundSnapshotRestoreIsOneShotAcrossNewerScope`.
 - The regression restores a private snapshot, opens a newer Background scope, and invokes the old snapshot restore closure again. It verifies that the newer scope remains active and temporary-pixel accounting is unchanged, then confirms normal cleanup restores the original owner.
 - This complements the nested LIFO/out-of-order restore cases by checking stale-closure safety after a successful restore. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### feBlend dual-backdrop input ordering (2026-12-15)
+
+- Added `background_blend_dual_input_order_test.go` with `TestFeBlendPreservesBackgroundImageAndAlphaInputOrder`.
+- Renders the same backdrop-derived feBlend graph with `BackgroundImage` and `BackgroundAlpha` in opposite input positions, then checks that the resulting pixels preserve the input-order distinction and remain non-transparent.
+- This complements the existing dual-input presence/source-planning test by covering rendered input ordering. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
