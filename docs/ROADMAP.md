@@ -3101,3 +3101,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Verifies full-output invariance under large affine translations.
 - Status: **Implemented — unverified**; execution and independent renderer comparison remain outstanding.
 - Next: audit DistantLight defaults/angle boundaries and the combined filter input/color-space matrix, then continue the remaining Filter Effects primitives.
+
+
+### SVG protocol coverage — L62: DistantLight angle semantics (2026-12-15)
+
+- Added parser coverage for negative/multi-turn azimuth and both elevation endpoints.
+- Added geometry checks for azimuth periodicity and the vertical directions at -90°/+90° elevation.
+- Status: **Implemented — unverified**; execution remains pending.
+- Next: finish the combined input/color-interpolation matrix across lighting primitives and light sources, then run the Lighting and independent-renderer suites.
