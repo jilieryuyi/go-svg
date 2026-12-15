@@ -3476,3 +3476,6 @@ L144 rotated Pattern lattice increment (2026-12-15): added a quarter-turn `patte
 
 
 L144 shear Pattern lattice increment (2026-12-15): added a skewX(45) userSpaceOnUse fixture with row-varying painted/gap coordinates over multiple tile rows. It targets the transformed repeat lattice, not only transformed child geometry. Next: combine shear/rotation with fractional periods and clipping, then finish per-host Marker absolute coordinate assertions across all four unit combinations; run focused/full Go tests, vet, and independent renderer comparison. No test pass claimed; L144 remains OPEN.
+
+
+L144 fractional-period shear increment (2026-12-15): added a skewX(45) Pattern regression combining a 2.5-unit tile period with a 1.5-unit painted span and row-based absolute pixel samples. This extends shear coverage beyond integral periods. Next: cover combined rotation/shear and viewport clipping, then complete Marker per-host absolute coordinate oracles across all four Pattern unit combinations. Focused/full Go tests, vet, and named independent renderer comparison remain outstanding; no pass claimed.
