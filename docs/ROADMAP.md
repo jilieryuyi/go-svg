@@ -2205,3 +2205,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_feMerge_repeated_dual_background_late_failure_retry_test.go` to exercise repeated `BackgroundImage`/`BackgroundAlpha` reads in one `feMerge`, followed by a forced later `feBlend` allocation failure.
 - Covers destination atomicity, backdrop immutability, temporary-surface rollback, filter-stack cleanup, and retry with the same graph. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — feMerge default input after dual Background reads (2026-12-15)
+
+- Added `background_feMerge_dual_background_then_default_input_test.go` to compare an omitted `feMergeNode in` with an explicit reference to the previous named primitive result, after BackgroundImage and BackgroundAlpha have both been consumed in the same merge.
+- This protects default-input semantics alongside dual-background snapshot reuse. Runtime validation remains pending; Phase C remains OPEN.
