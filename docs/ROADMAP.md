@@ -3564,3 +3564,10 @@ This adds transformed mixed-unit periodicity and non-empty paint checks, but is 
 Added `pattern_marker_context_transformed_href_mixed_units_render_test.go`. For both mixed coordinate combinations and both Marker context-paint channels, it compares complete render buffers when the host references the base Pattern directly versus an attribute-free two-level href chain. The Pattern includes a negative fractional origin and is rendered through a composed translate/rotate/skew/non-uniform-scale host transform. This checks that inherited Pattern coordinate/content attributes and child content remain equivalent through the end-to-end Marker context-paint path.
 
 This is an inheritance-equivalence regression, not an independent absolute phase oracle. Exact per-host transformed band/gap samples, clipping-edge controls, focused/full Go execution, vet, race checks, and independent renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — nearest Pattern transform inheritance in transformed Marker context paint (2026-12-15)
+
+Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go` with a second render matrix for nearest-definition `patternTransform` selection. The base Pattern declares `translate(1 0)`; its middle href-derived definition overrides this with `translate(2 0)`; the leaf inherits the middle value. For both mixed coordinate modes and both Marker context-paint channels, the complete raster is compared against a direct Pattern fixture using the effective middle transform.
+
+This specifically tests that `patternTransform` inheritance/override resolution remains correct through the transformed Marker context-paint path. It is still an equivalence oracle rather than an absolute per-host phase oracle. Exact mixed-unit band/gap samples and viewport clipping-edge controls remain next; all Go execution, vet, race, and independent-renderer gates remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
