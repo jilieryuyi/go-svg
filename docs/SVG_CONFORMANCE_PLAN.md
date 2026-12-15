@@ -153,3 +153,10 @@ L37 — preserve arithmetic output through color-space conversion (2026-12-15):
 - Added `TestFilterColorSpaceConversionPreservesArithmeticRGBAboveAlpha`, verifying above-alpha output survives linearRGB-to-sRGB conversion, alpha remains unchanged, and a round trip approximately recovers the source channel.
 - Normative basis: Filter Effects requires premultiplied RGBA inputs, component-wise arithmetic with [0,1] result clamping, and linearRGB as the initial filter interpolation space. See https://www.w3.org/TR/filter-effects-1/#feCompositeElement and https://www.w3.org/TR/filter-effects-1/#ColorInterpolationFiltersProperty.
 - Status: source and regression test committed, not executed. Independent renderer comparison remains required; inspect zero-alpha/nonzero-color arithmetic behavior separately before sign-off.
+
+L37 — preserve zero-alpha arithmetic channels across color-space conversion (2026-12-15):
+- A component-wise arithmetic result may have RGB > 0 while alpha = 0. The former conversion helper cleared the whole pixel, losing data that a subsequent feComposite arithmetic operation can consume.
+- For alpha-zero samples, use the stored premultiplied component as the unassociated component for transfer-function conversion; do not multiply by alpha (which is zero). Preserve alpha exactly.
+- Added `TestFilterColorSpaceConversionPreservesZeroAlphaArithmeticRGB` to verify sRGB-to-linear conversion and round-trip recovery of RGB while alpha remains zero.
+- Related references: Filter Effects describes premultiplied filter inputs and component-wise arithmetic ([Filter Effects 1](https://www.w3.org/TR/filter-effects-1/#feCompositeElement)); CSS Color 4 describes zero-alpha unpremultiplication by retaining the premultiplied value ([CSS Color 4 §13.4](https://www.w3.org/TR/css-color-4/#interpolating-with-alpha)).
+- Status: source and regression test committed, not executed. The exact interaction with chained SVG filter primitives must still be compared with independent renderers before conformance sign-off.
