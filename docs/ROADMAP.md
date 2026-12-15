@@ -2502,3 +2502,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a focused regression proving descriptive `metadata` before the first `feMerge` does not consume the first-primitive position or change an omitted `feMergeNode in` default from `SourceGraphic`.
 - Recorded the source-level test in [FILTER_BACKGROUND_INPUT_PHASE_C.md](FILTER_BACKGROUND_INPUT_PHASE_C.md). Phase C remains open pending local Go execution, full-suite/vet validation, and independent SVG renderer comparison.
+
+
+### SVG Filter lighting implementation plan (2026-12-15)
+
+- Audited the current Filter Effects preflight and execution dispatcher: `feDiffuseLighting`, `feSpecularLighting`, and their light-source children are not implemented; unsupported content is rejected rather than rendered inaccurately.
+- Added [FILTER_LIGHTING_PLAN.md](FILTER_LIGHTING_PLAN.md) defining L1-L5 delivery: content-model validation, shared alpha-height/normal and light-source calculations, diffuse lighting, specular lighting, and resource/conformance acceptance.
+- Updated [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md) to link the plan. No lighting feature is marked implemented. Filter Background Inputs Phase C remains independently open.
+- Normative baseline is SVG 1.1 Second Edition Filter Effects sections 15.8, 15.14, and 15.22. Runtime tests and independent-renderer comparison remain required before acceptance.
