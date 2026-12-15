@@ -595,6 +595,7 @@ func TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG(t *testing.T) {
 	if img == nil || release == nil { t.Fatalf("decodeEmbeddedSVGImage returned image %v and release %v", img, release) }
 	if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 512 { t.Fatalf("embedded SVG raster bounds = %v, want 2:1 1024x512 working raster", img.Bounds()) }
 	if got := color.RGBAModel.Convert(img.At(512, 256)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG pixel = %#v, want opaque red", got) }
+	if got := color.RGBAModel.Convert(img.At(128, 256)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG root preserveAspectRatio was not ignored: pixel = %#v, want opaque red", got) }
 	release()
 	if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 { t.Fatalf("resource budget leaked: bytes=%d pixels=%d", budget.usedEmbeddedSVGBytes, budget.usedPixels) }
 }
