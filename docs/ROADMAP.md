@@ -3714,3 +3714,10 @@ Fixed a mismatch between filter pixel-input resolution and default primitive-sub
 ### L73 — forward-reference blend region rendering (2026-12-16)
 
 Added `filter_unresolved_named_input_region_render_test.go` to compare a `feBlend` whose primary input is a not-yet-defined result name against the same primitive with the primary `in` omitted. The fixture gives the preceding current result and the earlier named secondary result separated primitive subregions, then preserves the blend output across the later result definition. This exercises rendered fallback and region-union behavior together rather than only checking the geometry helper. Existing lighting and tile tests already cover unresolved-input pixel fallback in their respective primitive paths, so this increment targets the two-input blend interaction. Tests are authored but not executed. Next: add equivalent rendered coverage for unresolved `feMergeNode` and `feDisplacementMap`/`feComposite` paths where region union differs, after checking existing fixtures for overlap.
+
+
+### L74 — forward-reference input fallback for feMergeNode and feComposite (2026-12-16)
+
+Added `filter_unresolved_named_input_region_additional_render_test.go` with two SVG-level metamorphic regressions. The `feMergeNode` case compares a forward-referenced `in` value with an omitted `in`; the `feComposite` case does the same for its primary `in` while retaining a named secondary input. Both fixtures use separated current/named input subregions and preserve the result across a later declaration of the formerly unresolved name. Pixel buffers must match, checking that the raster lookup fallback and default primitive-region union agree.
+
+Status: regression-authored — unverified. No Go execution, vet, race, or independent-renderer result is claimed. Next: add the corresponding forward-reference regression for `feDisplacementMap`, then audit remaining two-input and nested-input primitives for pixel/region fallback parity. After that, execute the focused Filter Effects suite and compare representative cases with a named independent renderer.
