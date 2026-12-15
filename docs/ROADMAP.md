@@ -2105,3 +2105,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The regression keeps an ancestor `new` Background snapshot and Pattern tile live while a nearer `new` scope is unavailable. A nested Pattern Filter fails first; neither the incomplete parent nor child tile may be published, and the ancestor cache/pixels must remain unchanged.
 - After repairing the Filter, the same nested definitions must publish both tiles under the unavailable scope identity (with no active Background snapshot). Exiting that scope must reclaim both nested entries and fast-path owners while preserving ancestor reuse; final unwind releases all reservations.
 - The test is committed directly to `main`. It has not been run locally; Phase C remains OPEN pending Go tests, vet/race checks, and renderer comparison.
+
+
+### Phase C — reclaim stale Pattern generation after a failed tile build (2026-12-15)
+
+- Hardened `patternContextCache.getOrBuild`: when a tile builder returns an error after the same active Background frame has advanced generation, the cache now immediately invalidates entries and fast paths from the obsolete generation. The unpublished tile reservation is still released by the existing deferred cleanup.
+- Added `pattern_context_cache_failed_build_generation_transition_test.go` to cover a builder that publishes a new Background generation and then fails. It verifies immediate stale-entry/owner reclamation, zero leaked temporary pixels, and successful retry under the new generation.
+- The implementation and regression are committed directly to `main`. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending; Phase C remains OPEN.
