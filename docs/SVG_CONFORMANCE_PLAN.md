@@ -1363,4 +1363,4 @@ Added a real one-pixel PNG regression encoded entirely as `%xx`, including pixel
 
 Normative reference: [RFC 2397, Sections 2–3](https://www.rfc-editor.org/rfc/rfc2397/), which defines both `data:[<mediatype>][;base64],<data>` and percent-encoded octets when `;base64` is absent.
 
-Status: **Implemented — unverified**. Changes are committed to `main`; Go tests, vet, and independent renderer comparison have not been run. Next: audit `feImage` URI parsing for MIME parameters and SVG fragment-resource semantics, then continue `feMergeNode` and `feComponentTransfer` content-model/attribute coverage.
+Status: **Implemented — unverified**. Changes are committed to `main`; Go tests, vet, and independent renderer comparison have not been run. Next: audit `feImage` fragment-resource semantics and remaining data-URI grammar edge cases, then continue `feMergeNode` and `feComponentTransfer` content-model/attribute coverage.
