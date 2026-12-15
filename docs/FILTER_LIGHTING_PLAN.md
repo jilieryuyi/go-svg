@@ -170,3 +170,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added diffuse and specular tests using source and destination as horizontally shifted subimages of the same backing RGBA image. These cases exercise partial memory overlap, non-zero destination bounds, and parent-image row stride rather than only exact in-place aliasing.
 - Each test compares the shared-storage render against an independent-source reference over the destination/source intersection.
 - Runtime execution remains pending. Snapshot allocation policy and broader resource limits remain open.
+
+
+### L5 snapshot bounds and stride regression (2026-12-15)
+
+- Added a focused snapshot-helper test using a non-zero-origin parent RGBA image and a bounded subimage. It verifies that the clone preserves the exact logical rectangle and every RGBA sample while producing a compact independent stride.
+- Existing overlapping-subimage tests cover inherited parent stride and shifted source/destination rectangles. The helper is therefore now exercised with both non-zero origins and non-compact source rows.
+- Resource accounting is not yet wired into the direct lighting renderer signatures. The repository's temporary-surface budget is owned by the filter execution pipeline; adding a safe budget-aware lighting snapshot requires plumbing that budget through the primitive dispatch rather than inventing an untracked local limit. Keep this as an explicit follow-up before L5 acceptance.
