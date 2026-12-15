@@ -1621,3 +1621,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end regression for BackgroundImage and BackgroundAlpha reads beneath an unavailable nested `enable-background:new` scope with an intervening `accumulate` group.
 - Asserted that the outer backdrop remains unchanged and that active-scope selection does not fall through to the available ancestor.
 - Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
+
+ 
+### Shared Filter dual backdrop-input isolation (2026-12-15)
+
+- Added a Render regression reusing one Filter definition across sibling `enable-background:new` scopes with distinct backdrop alpha values.
+- The Filter reads BackgroundAlpha and BackgroundImage in the same primitive chain; the test repeats in reversed sibling order to detect cross-scope stale snapshot reuse.
+- Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
