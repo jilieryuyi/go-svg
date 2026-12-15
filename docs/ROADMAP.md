@@ -2598,3 +2598,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Hardened both lighting renderers against invalid internal/direct-call inputs: transformed point/spot light positions must be finite; diffuse/specular constants must be finite and non-negative; specular exponent must be finite and in [1, 128].
 - Added atomicity regressions for NaN coefficients and NaN/Inf point-light coordinates. This complements parser-level validation and prevents malformed in-memory parameters from silently producing empty or partially written output.
 - L5 remains open pending executable Go test results, full-suite/vet/race checks, resource-allocation strategy, and independent SVG renderer comparison.
+
+
+### Lighting source/destination aliasing follow-up (2026-12-15)
+
+- Added a source snapshot before raster writes in both lighting paths to guarantee stable alpha-height sampling under exact or partial source/destination memory overlap.
+- Added diffuse and specular in-place rendering regressions with varying alpha height fields and point lights.
+- The correctness-first snapshot introduces an additional surface allocation; evaluate bounded allocation/resource policy and run Go tests before treating this safety item as accepted. Filter Lighting L5 remains open.
