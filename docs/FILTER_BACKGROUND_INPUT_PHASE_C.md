@@ -1302,3 +1302,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `filter_primitive_background_input_region_test.go` to exercise BackgroundImage/BackgroundAlpha region semantics across feBlend, feComposite, feDisplacementMap, and feMerge.
 - The cases combine a full-filter backdrop input with a small or explicitly empty named-result subregion and assert that the primitive input union still covers the filter region. This protects against accidentally narrowing backdrop reads to the named result's bounds.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 nested backdrop snapshot copy-on-write coverage (2026-12-15)
+
+- Added `background_nested_snapshot_copy_on_write_test.go` to exercise nested `pushBackgroundSnapshot` lifetimes directly.
+- The regression checks that each nested snapshot owns an independent surface, copies the currently active parent snapshot (not a stale ancestor), and does not mutate its parent or original owner.
+- It also checks strict LIFO restoration, one-shot restore behavior, and temporary-pixel-budget recovery after both nested snapshots are released.
+- Runtime Go execution remains pending; Phase C remains OPEN.
