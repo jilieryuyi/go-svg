@@ -800,3 +800,47 @@ func TestSVGFilterSpotLightFactorIsInvariantAcrossCoordinateScales(t *testing.T)
 		})
 	}
 }
+
+
+func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-3, 5, 2, 10)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8((x-bounds.Min.X)*20+(y-bounds.Min.Y)*30))
+		}
+	}
+	dx := 2 * 2 * 20.0 / 255
+	dy := 2 * 2 * 30.0 / 255
+	want, ok := (svgFilterVector3{x: dx, y: dy, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected normal")
+	}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 7},
+		{"interior", -1, 7},
+		{"right", bounds.Max.X - 1, 7},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, identity())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at (%d,%d) = %+v, want %+v", position.x, position.y, got, want)
+			}
+		})
+	}
+}
