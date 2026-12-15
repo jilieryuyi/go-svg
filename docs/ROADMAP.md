@@ -1863,3 +1863,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test creates an owner and private snapshot, then nests an `enable-background:accumulate` frame followed by an independently allocated `enable-background:new` frame. It attempts the same snapshot restore while both descendants are active, after only the `new` descendant exits, and finally after the accumulate descendant exits.
 - Each intermediate state checks frame identity, shared versus private surface ownership, and exact temporary-pixel reservations. The final unwind must release every allocation and restore the original owner.
 - Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Pattern cache lifetime during deferred snapshot restoration (2026-12-15)
+
+- Added `background_snapshot_restore_pattern_cache_lifecycle_test.go` with `TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit`.
+- The regression creates owner, private snapshot, and nested-new Background surfaces alongside contextual Pattern cache tiles keyed to each frame. An out-of-order snapshot restore must leave all live entries and reservations untouched; unwinding the nested-new frame invalidates only its entry, while the snapshot entry remains reusable until the snapshot itself exits.
+- Final render-cache close and owner-scope restoration must release every remaining tile and surface. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
