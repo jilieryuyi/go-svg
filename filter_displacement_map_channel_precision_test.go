@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"fmt"
 	"image/color"
 	"testing"
 )
@@ -80,5 +81,57 @@ func TestDisplacementMapAlphaSelectorKeepsPremultipliedAlphaValue(t *testing.T) 
 	// The A selector reads 128 directly; it is not unpremultiplied.
 	if got := dst.RGBAAt(1, 0); got != (color.RGBA{G: 254, B: 1, A: 255}) {
 		t.Fatalf("alpha channel selection = %#v, want green sample from near-neutral G and A selector", got)
+	}
+}
+
+
+func TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection(t *testing.T) {
+	newSource := func() *image.RGBA {
+		source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		for y := 0; y < 2; y++ {
+			source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+			source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+			source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+		}
+		return source
+	}
+
+	t.Run("sRGB map channel", func(t *testing.T) {
+		mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		for y := 0; y < 2; y++ {
+			for x := 0; x < 3; x++ {
+				mapImage.SetRGBA(x, y, color.RGBA{R: 128, G: 128, B: 128, A: 255})
+			}
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		displacementMapRGBA(dst, newSource(), mapImage, 2, 0, 1)
+		got := dst.RGBAAt(1, 0)
+		if got.G < 250 || got.R > 2 || got.B > 2 || got.A < 250 {
+			t.Fatalf("sRGB map sample = %#v, want the near-neutral green source pixel", got)
+		}
+	})
+
+	for _, alpha := range []uint8{255, 128} {
+		t.Run(fmt.Sprintf("linearRGB map channel alpha=%d", alpha), func(t *testing.T) {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
+				}
+			}
+			linearMap := image.NewRGBA(mapImage.Bounds())
+			convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+
+			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			displacementMapRGBA(dst, newSource(), linearMap, 2, 0, 1)
+			got := dst.RGBAAt(1, 0)
+			// 128/255 sRGB converts to about 0.216 linear light. With
+			// scale=2 this samples about 0.568px to the left of x=1,
+			// blending the red and green source pixels in premultiplied space.
+			if got.R < 140 || got.R > 150 || got.G < 105 || got.G > 115 ||
+				got.B > 2 || got.A < 250 {
+				t.Fatalf("linearRGB map sample = %#v, want an opaque red/green blend near (145,110)", got)
+			}
+		})
 	}
 }
