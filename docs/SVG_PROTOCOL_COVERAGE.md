@@ -116,3 +116,6 @@ Lighting sampling coverage update (2026-12-15): added parser checks for single-v
 
 
 Lighting regression inventory update (2026-12-15): `filter_lighting_affine_kernel_regression_test.go` adds a planar-height analytic check for fractional anisotropic kernel spacing under rotation, non-uniform scale, shear, and reflection. This improves source-level coverage of SVG 1.1 §15.14 transformed sampling; it does not change the lighting acceptance status. Local execution and independent-renderer comparison remain required.
+
+
+Lighting protocol correction (2026-12-15): the Sobel and degenerate-singleton normal paths now preserve the SVG height-field orientation `(-dH/dx, -dH/dy, 1)`; a double sign inversion that illuminated rising ramps from the wrong normal direction was corrected. Analytical edge/corner and singleton expectations were aligned, and the affine fractional-kernel regression remains part of the source-level matrix. Runtime execution and independent-renderer acceptance remain outstanding.
