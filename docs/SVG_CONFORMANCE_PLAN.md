@@ -1994,3 +1994,10 @@ Next phase L145: begin a focused `feGaussianBlur` conformance pass. First invent
 Added `filter_gaussian_blur_conformance_test.go` for empty/default deviation, one- and two-axis values, comma/whitespace separators, signed exponent syntax, negative values, malformed pairs, trailing tokens, and non-finite input. The same file checks that generated Gaussian kernels have positive odd lengths, finite nonnegative weights, symmetry, unit normalization, and the identity kernel at zero deviation. Added `filter_gaussian_blur_sampling_test.go` for zero-deviation identity on non-zero bounds and premultiplied-alpha preservation during convolution, including a sample outside kernel support. Tests are authored and committed; execution and independent-renderer comparison remain pending.
 
 Next: L146 audits `color-interpolation-filters` for Gaussian blur and whether horizontal/vertical intermediate quantization causes avoidable 8-bit loss. Add sRGB/linearRGB fixtures, transparent colored edges, and two-axis convolution comparisons before making any production change.
+
+
+### L146 — Gaussian blur color-interpolation-filters (2026-12-16)
+
+Added `filter_gaussian_blur_color_space_test.go`. It blurs a hard black/white edge in encoded sRGB and in linear-light RGB (using the same premultiplied surface conversion path as the filter pipeline), then verifies the linearRGB midpoint is brighter while preserving neutral channels and full opacity. This establishes a focused regression for the color-space distinction used by `feGaussianBlur`. The implementation already converts the input surface to linearRGB before convolution and converts the output back afterward; no production change was justified by this audit. Test execution and independent-browser rendering comparison remain pending.
+
+Next: L147 will examine two-axis convolution and intermediate 8-bit quantization, including whether the separable horizontal pass loses precision before the vertical pass. Then exercise transparent colored pixels and filter-region clipping through public SVG rendering.
