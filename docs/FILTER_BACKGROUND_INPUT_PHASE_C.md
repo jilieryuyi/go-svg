@@ -1634,3 +1634,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The fixture configures a rotated, translated explicit `enable-background:new` region, publishes a full-surface foreground layer, and verifies that only pixel centers inside the transformed user-space region enter the owner backdrop.
 - It then pushes a private snapshot and checks that the snapshot retains the exact region transform, inverse, clipped device bounds, and pixel-membership behavior, while preserving the already-published alpha pixels.
 - The test also verifies snapshot restoration and complete temporary-surface budget cleanup. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Transformed nested feImage with explicit Background region (2026-12-15)
+
+- Added `background_transformed_nested_feimage_explicit_region_snapshot_test.go` with `TestTransformedNestedFeImageExplicitBackgroundRegionPreservesCallerSnapshot`.
+- The fixture references a rotated nested SVG viewport through `feImage`; that target owns an explicit `enable-background:new` region and an inner Filter that reads BackgroundImage.
+- A caller-side Filter then consumes the nested image together with its own BackgroundAlpha. The regression compares the nested-read and control renders: caller snapshot alpha must remain identical at every pixel, while the nested explicit-region read must visibly affect the referenced image.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
