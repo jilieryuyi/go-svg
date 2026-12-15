@@ -2494,3 +2494,13 @@ This closes a gap between the previous L201/L202 internal-noise oracle (which st
 Status: test committed; Go execution and independent browser/reference-renderer comparison pending.
 
 Next L204: add public-Render fixed-pixel fixtures for both turbulence and fractalNoise with partial-alpha output in sRGB and linearRGB, deriving expected pixels from the independent reference oracle rather than current implementation output. Audit whether the renderer's filter-surface color-space conversion is applied to feTurbulence's generated color values exactly once, and whether conversion preserves the premultiplied-alpha invariant.
+
+
+
+### L204 — feTurbulence linearRGB conversion with partial alpha (2026-12-16)
+
+Added `filter_turbulence_colorspace_reference_test.go`. For both turbulence and fractalNoise, it derives every linearRGB RGBA pixel from the independent W3C oracle, then independently applies the sRGB transfer curve to unassociated RGB and re-premultiplies using the unchanged generated alpha. It compares the production linear-to-sRGB filter-surface conversion pixel by pixel, including partial-alpha samples. Existing public-Render integration tests continue to cover default linearRGB, explicit sRGB, inheritance and primitive overrides.
+
+Status: test committed; Go execution and browser/reference-renderer comparison pending.
+
+Next L205: add independent fixed-output checks through public Render, including filter primitive subregion clipping and output compositing. Investigate any renderer integration mismatch before changing production code; preserve the current conversion path unless a reproducible standards discrepancy is demonstrated.
