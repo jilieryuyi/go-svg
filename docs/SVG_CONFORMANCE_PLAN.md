@@ -1409,3 +1409,10 @@ The Filter Effects Level 1 content models explicitly allow `animate`, `script`, 
 Added end-to-end Render regressions proving `animate` and `set` children are accepted inside `feMergeNode` and `feFuncR`, that static attributes still determine output, and that an unsupported nested filter primitive remains rejected. The `feMerge` and `feComponentTransfer` parent content models remain separately constrained; this change does not broaden their direct children.
 
 Normative reference: [Filter Effects Module Level 1 — feFuncR and feMergeNode content models](https://www.w3.org/TR/filter-effects-1/). Status: **Implemented — unverified**. Go tests, vet, and renderer comparison have not been run. Next: audit animation children on remaining filter primitive content models, then close `feComponentTransfer` numeric overflow, clamping, and transparent-pixel behavior.
+
+
+## L91 — simple filter primitive animation content (2026-12-16)
+
+The Filter Effects Level 1 content models permit descriptive elements, `animate`, `script`, and `set` as children of ordinary/simple filter primitives (for example `feGaussianBlur`, `feFlood`, and `feTile`). The prior shared structural preflight accepted descriptive/script children but rejected `animate` and `set` on these primitives. Updated preflight to accept these two names only on non-structured primitives. Structured content models remain narrow: `feMerge` does not gain direct `animate`/`set`; `feComponentTransfer` still requires its `feFunc*` children; lighting primitives retain their light-source model. Animation remains inert and static attributes determine output.
+
+Added end-to-end tests for a static `feFlood` with `animate`/`set` children, and negative tests ensuring direct animation children remain rejected on `feMerge` and `feComponentTransfer`. Status: **Implemented — unverified** (Go test/vet and renderer comparison not run). Next: inspect every structured primitive's child model, especially lighting and `feComponentTransfer`, then audit numeric transfer-function edge cases.
