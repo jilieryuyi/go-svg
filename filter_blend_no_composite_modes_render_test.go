@@ -26,9 +26,9 @@ func TestSVGBlendNoCompositeRenderModes(t *testing.T) {
 			for y := 0; y < 3; y++ {
 				for x := 0; x < 5; x++ {
 					got := img.RGBAAt(x, y)
-					if y == 1 && x >= 1 && x < 3 {
+					if y == 1 && x >= 1 && x < 4 {
 						want := [4]uint8{128, 0, 0, 128}
-						if x == 2 {
+						if x >= 2 {
 							want = tc.want
 						}
 						values := [4]uint8{got.R, got.G, got.B, got.A}
