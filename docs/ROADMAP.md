@@ -4970,3 +4970,13 @@ Added `filter_turbulence_subregion_composite_render_test.go`: a public-Render fi
 Status: committed, not executed; independent browser/reference-renderer comparison pending.
 
 Next L207: test filter-region × primitive-subregion intersection (including partial and empty intersections) and turbulence named-result resolution/fallback behavior.
+
+
+
+### L207 — feTurbulence filter and primitive region intersection
+
+Added `filter_turbulence_filter_region_intersection_render_test.go`: one public-Render fixture verifies exact pixel output within the intersection of non-origin filter and primitive regions against the independent oracle, and transparency outside it; another verifies a disjoint intersection yields a fully transparent result.
+
+Status: committed, not executed; browser/reference-renderer comparison pending.
+
+Next L208: verify turbulence named-result references, forward/unresolved names, empty named results, and input-subregion propagation.
