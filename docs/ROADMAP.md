@@ -2865,3 +2865,6 @@ L35 progress update (2026-12-15): parser tests now cover kernelUnitLength's one-
 The next implementation slice is a primitive-by-primitive contract audit, beginning with feBlend's normative default mode. Added a rendering equivalence regression comparing omitted mode with explicit mode="normal". The SVG protocol inventory and conformance plan now track L36 and the remaining primitive queue.
 
 Status: source-level test and plan committed; Go execution and independent-renderer comparison are not claimed. Continue directly on main. The next narrow slices are feComposite and feOffset defaults, then the remaining primitive input/default/region/color-space/resource contracts. Keep GitHub Actions runner-allocation failures waived as requested without changing workflow definitions. Do not publish a global SVG coverage percentage until the S0 denominator and exclusions are fixed.
+
+
+L36 progress update (2026-12-15): added render-equivalence regressions for feBlend's default normal mode and feOffset's default zero dx/dy. These are authored source-level checks only; no local Go execution or independent-renderer result is claimed. The next contract slice is feComposite's default over operator and zero-valued arithmetic coefficients.
