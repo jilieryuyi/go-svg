@@ -494,3 +494,16 @@ Next:
 - Add partially transparent disjoint-input expectations for Porter-Duff operators, including alpha preservation.
 - Add overlapping edge pixels to distinguish the operators' full factor equations from their disjoint-region behavior.
 - Continue SVG-level invalid-operator and malformed coefficient validation coverage.
+
+
+## L65 — feComposite partially transparent disjoint-input rendering (2026-12-15)
+
+Added `filter_composite_disjoint_alpha_render_test.go`. The SVG-level matrix uses separate named source/backdrop regions with 50% and 25% opacity and checks the source-only/backdrop-only pixels for `over`, `in`, `out`, `atop`, `xor`, and the SVG 2 `lighter` extension. It also verifies that pixels outside the union remain transparent. This extends L64 beyond opaque-only inputs and makes alpha preservation observable through the full filter pipeline.
+
+Status: **Implemented — unverified**. The test is committed directly to `main`; local Go execution and independent renderer comparison have not been performed.
+
+Next:
+- Add overlapping partially transparent pixels to distinguish the complete Porter-Duff factor equations from disjoint-region behavior.
+- Add SVG-level named-result chaining and transparent/zero-alpha edge cases for feComposite.
+- Compare representative arithmetic and Porter-Duff fixtures with an independent renderer; keep each mismatch as a focused regression.
+- Continue the remaining Filter Effects primitive contract matrix. Do not mark feComposite accepted until local Go tests and reference-renderer evidence are recorded.
