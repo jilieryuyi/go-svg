@@ -292,9 +292,9 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				after = svgFilterAlphaHeightAt(src, cx+transform.a*kernelUnitX, cy+transform.b*kernelUnitX, 1)
 			}
 			if x == bounds.Min.X || x == bounds.Max.X-1 {
-				if x == bounds.Min.X { du = -surfaceScale*(after-center)/distance } else { du = -surfaceScale*(center-before)/distance }
+				if x == bounds.Min.X { du = surfaceScale*(after-center)/distance } else { du = surfaceScale*(center-before)/distance }
 			} else {
-				du = -surfaceScale*(after-before)/(2*distance)
+				du = surfaceScale*(after-before)/(2*distance)
 			}
 		}
 		if height > 1 {
@@ -307,9 +307,9 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				after = svgFilterAlphaHeightAt(src, cx+transform.c*kernelUnitY, cy+transform.d*kernelUnitY, 1)
 			}
 			if y == bounds.Min.Y || y == bounds.Max.Y-1 {
-				if y == bounds.Min.Y { dv = -surfaceScale*(after-center)/distance } else { dv = -surfaceScale*(center-before)/distance }
+				if y == bounds.Min.Y { dv = surfaceScale*(after-center)/distance } else { dv = surfaceScale*(center-before)/distance }
 			} else {
-				dv = -surfaceScale*(after-before)/(2*distance)
+				dv = surfaceScale*(after-before)/(2*distance)
 			}
 		}
 		gx := (transform.d*du-transform.b*dv)/determinant
@@ -378,8 +378,8 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 			sumY += ky[row][col] * alpha
 		}
 	}
-	du := -surfaceScale * factorX * sumX
-	dv := -surfaceScale * factorY * sumY
+	du := surfaceScale * factorX * sumX
+	dv := surfaceScale * factorY * sumY
 
 	// Convert the user-space height gradient to device space with the
 	// inverse transpose of the affine linear transform.
