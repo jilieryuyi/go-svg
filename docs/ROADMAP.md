@@ -3093,3 +3093,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Checks the expected pixel intensity from the transformed Z component and proves large translation changes do not affect the directional light.
 - Status: **Implemented — unverified**; the test is committed but has not run.
 - Next: add the matching SpecularLighting analytic half-vector/alpha check, then run focused and independent-renderer validation.
+
+
+### SVG protocol coverage — L61: analytical SpecularLighting half-vector (2026-12-15)
+
+- Added an analytical specular renderer test for the affine-transformed DistantLight direction, viewer half-vector, highlight alpha, and premultiplied RGB.
+- Verifies full-output invariance under large affine translations.
+- Status: **Implemented — unverified**; execution and independent renderer comparison remain outstanding.
+- Next: audit DistantLight defaults/angle boundaries and the combined filter input/color-space matrix, then continue the remaining Filter Effects primitives.
