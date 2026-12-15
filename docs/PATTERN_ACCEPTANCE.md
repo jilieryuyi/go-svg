@@ -938,3 +938,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Exercises two disjoint Marker hosts under translation plus non-uniform x-scale, all four Pattern tile/content coordinate combinations, and both `context-fill` and `context-stroke`.
 - Reverses host declaration order and compares the complete output raster; separately checks each transformed Marker viewport for painted Pattern samples and transparent tile gaps.
 - This is transformed-host/cache-isolation coverage, not yet an absolute phase oracle for the mixed-unit combinations. Focused/full Go execution, vet, and independent-renderer comparison remain required. Status: regression-authored — unverified.
+
+
+#### Absolute affine Pattern phase sampler oracle (2026-12-15)
+
+- Added `pattern_marker_context_absolute_phase_test.go`.
+- Tests exact opaque-band and transparent-gap sample locations for `userSpaceOnUse` and `objectBoundingBox` coordinate modes.
+- Composes a rotated/sheared, non-uniform host transform with a non-commuting Pattern transform; the object-bounding-box case also uses a non-origin target bounding box.
+- These tests directly verify Pattern sampler coordinate inversion and phase. They are not end-to-end Marker context-paint tests; rendered Marker fixtures for mixed units and both context channels remain required. Focused/full Go execution, vet, and independent renderer comparison remain pending. Status: regression-authored — unverified.
