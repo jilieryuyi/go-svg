@@ -398,8 +398,15 @@ func TestSVGFilterSurfaceNormalSupportsFractionalAnisotropicKernelUnits(t *testi
 			if i == 0 {
 				reference = got
 			}
-			if math.Abs(got.x-reference.x) > 0.01 || math.Abs(got.y-reference.y) > 0.01 || math.Abs(got.z-reference.z) > 0.01 {
-				t.Fatalf("normal = %+v, want fractional-kernel reference %+v", got, reference)
+			want := reference
+			if test.transform.a != 1 || test.transform.d != 1 {
+				// A device-space ramp has a correspondingly steeper
+				// user-space gradient under scale. The inverse-transpose
+				// mapping must preserve that expected scale dependence.
+				want, _ = (svgFilterVector3{x: reference.x / reference.z * test.transform.a, y: reference.y / reference.z * test.transform.d, z: 1}).normalized()
+			}
+			if math.Abs(got.x-want.x) > 0.01 || math.Abs(got.y-want.y) > 0.01 || math.Abs(got.z-want.z) > 0.01 {
+				t.Fatalf("normal = %+v, want analytic affine normal %+v", got, want)
 			}
 			if math.Abs(got.length()-1) > 1e-12 {
 				t.Fatalf("normal length = %v, want 1", got.length())
