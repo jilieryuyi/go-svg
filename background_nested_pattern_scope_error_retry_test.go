@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"strings"
@@ -108,13 +109,20 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 			t.Fatalf("failed nested source attempt %d leaked child resources or damaged ancestor cache: entries=%d owners=%d cachePixels=%d reserved=%d",
 				attempt, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
 		}
-		if cache.entriesForTest(outerTile) == false {
+		ancestorTileFound := false
+		for _, entry := range cache.entries {
+			if entry.tile == outerTile {
+				ancestorTileFound = true
+				break
+			}
+		}
+		if !ancestorTileFound {
 			t.Fatalf("failed nested source attempt %d removed ancestor Pattern tile", attempt)
 		}
 		if outerPattern.contextualTile(target, identity()) != outerTile {
 			t.Fatalf("failed nested source attempt %d failed to reuse ancestor Pattern tile", attempt)
 		}
-		if !equalBytesForTest(outerTile.Pix, outerPixels) {
+		if !bytes.Equal(outerTile.Pix, outerPixels) {
 			t.Fatalf("failed nested source attempt %d mutated ancestor Pattern pixels", attempt)
 		}
 		if len(budget.filterStack) != 0 {
@@ -133,13 +141,13 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 		t.Fatal("successful nested source retry changed ancestor Background ownership")
 	}
 	if len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
-		cache.entriesForTest(outerTile) == false || cache.pixels != 4 ||
+		!func() bool { for _, entry := range cache.entries { if entry.tile == outerTile { return true } }; return false }() || cache.pixels != 4 ||
 		budget.usedPixels != 20 {
 		t.Fatalf("successful nested source retry retained child cache resources: entries=%d owners=%d cachePixels=%d reserved=%d",
 			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
 	}
 	if outerPattern.contextualTile(target, identity()) != outerTile ||
-		!equalBytesForTest(outerTile.Pix, outerPixels) {
+		!bytes.Equal(outerTile.Pix, outerPixels) {
 		t.Fatal("successful nested source retry did not preserve ancestor Pattern tile")
 	}
 
