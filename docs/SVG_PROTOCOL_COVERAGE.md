@@ -35,7 +35,7 @@ Do not publish a single coverage percentage until the supported specification ed
 ## Immediate protocol-level corrections
 
 - SVG filter content permits descriptive children including `title`, `desc`, and `metadata`. These nodes do not participate in the filter primitive graph and must not alter the first primitive's default input or rendered output.
-- The filter traversal now skips `metadata` consistently during source-input discovery, primitive validation, and execution. `filter_metadata_content_test.go` compares rendered output with and without metadata, including metadata before and between primitives.
+- The filter traversal now skips `metadata` consistently during source-input discovery, primitive validation, and execution. `filter_metadata_content_test.go` compares rendered output with and without metadata, including metadata before, between, and after primitives, plus metadata before a first-primitive `feMerge` with an omitted `feMergeNode in` defaulting to `SourceGraphic`.
 
 ## Priority sequence
 
