@@ -1657,3 +1657,6 @@ L144 fractional-period increment (2026-12-15): added `TestUserSpacePatternFracti
 
 
 L144 fractional-period regression (2026-12-15): added `TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift` using a 2.5-user-unit tile period and a 1.5-unit painted span. Interior pixel-center samples check successive tile starts and transparent gaps while deliberately excluding fractional edge pixels, separating phase drift from antialiasing. This remains authored but unexecuted; fractional-edge coverage and independent renderer comparison are still pending. L144 remains OPEN.
+
+
+L144 transformed fractional-period increment (2026-12-15): added `TestUserSpacePatternTransformScalesFractionalTilePeriod`, applying `patternTransform="scale(2 1)"` to a 2.5-unit tile period and 1.5-unit painted span. It asserts explicit painted and transparent interior samples across three transformed repeats, checking that the complete tile lattice scales coherently. Regression authored but unexecuted; transformed clipping under rotation/shear and independent renderer comparison remain pending. L144 remains OPEN.
