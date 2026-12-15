@@ -430,3 +430,42 @@ func TestSVGFilterFeImageFragmentDisplayNonePrimitiveIsSkipped(t *testing.T) {
 		t.Fatalf("display:none feImage output = %#v, want preceding blue result unchanged", got)
 	}
 }
+
+func TestSVGFilterFeImageOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<g id="source">
+				<rect x="1" y="1" width="4" height="4" fill="#ff0000"/>
+				<rect x="3" y="1" width="4" height="4" fill="#ff0000"/>
+			</g>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" opacity="0.5"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(4, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("feImage group opacity pixel = %#v, want red with approximately 50%% alpha after one group composite", got)
+	}
+}
+
+func TestSVGFilterFeImageOpacityAppliesToDataImage(t *testing.T) {
+	// A tiny opaque SVG raster is embedded as a data URI; primitive opacity
+	// must apply to raster and same-document fragment inputs alike.
+	const dataURI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='2' height='2' fill='red'/%3E%3C/svg%3E"
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+			<feImage href="` + dataURI + `" opacity="0.5"/>
+		</filter></defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("feImage data opacity pixel = %#v, want red with approximately 50%% alpha", got)
+	}
+}
