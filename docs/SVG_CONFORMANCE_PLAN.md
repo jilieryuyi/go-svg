@@ -1197,3 +1197,6 @@ L144 incremental coverage update (2026-12-15): added userSpaceOnUse Pattern regr
 
 
 L144 incremental update (2026-12-15): fractional userSpaceOnUse tile-period coverage now includes a 2.5-unit period with a 1.5-unit painted span and stable interior pixel samples. The test intentionally avoids tile-edge pixels, leaving fractional-edge antialiasing as a separate conformance item. Execution and independent renderer evidence are still required; status remains Regression-authored — unverified.
+
+
+L144 incremental update (2026-12-15): Pattern phase coverage now includes a fractional 2.5-unit tile period and a 1.5-unit painted span, checked at interior pixel centers over multiple repeats. Fractional edge antialiasing remains a separate test concern. The regression is unexecuted and needs independent renderer evidence; L144 remains OPEN.
