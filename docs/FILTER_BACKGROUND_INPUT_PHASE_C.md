@@ -1213,3 +1213,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The test uses an exact temporary-pixel budget for SourceGraphic, one per-invocation BackgroundAlpha materialization, and three primitive outputs. It therefore guards against accidentally allocating/copying BackgroundImage on repeated primitive lookups while also exercising interleaved dual-input use.
 - It checks the expected twice-alpha-gated output, caller backdrop immutability, background-context identity, and complete temporary-budget restoration.
 - Runtime execution remains pending; Phase C remains OPEN.
+
+
+### C4 Unavailable nested new-scope dual-input isolation (2026-12-15)
+
+- Added an integration regression with an available outer `enable-background="new"` backdrop and a nearer nested `enable-background="new"` scope whose region is invalid/unavailable.
+- Separate child Filters read `BackgroundAlpha` and `BackgroundImage`. Both must receive transparent black from the nearest unavailable scope rather than falling through to the outer red backdrop.
+- The final pixels must remain the untouched outer backdrop, proving that both input types honor nearest-scope isolation at the renderer integration level (beyond the existing active-frame unit test).
+- Runtime execution remains pending; Phase C remains OPEN.
