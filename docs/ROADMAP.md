@@ -5285,3 +5285,12 @@ Next L247 covers userSpaceOnUse mask regions under translated, scaled, and rotat
 L247 adds `mask_region_user_space_target_translation_render_test.go` to exercise a finite userSpaceOnUse mask region with a translated target. Pixel assertions distinguish transformed output from the original source position and check the region boundary.
 
 L247 is committed test source only; runtime execution and external renderer parity remain pending. Next L248 adds non-uniform scaling and rotation, nested transforms, and fractional device-space region boundaries.
+
+
+
+
+## Active SVG conformance increment — L248 source coverage added; L249 next
+
+L248 adds `mask_region_user_space_nonuniform_scale_render_test.go`, checking a finite userSpaceOnUse mask region on a translated, non-uniformly scaled target. Source inspection identified a rotation risk: the current transformed region is reduced to an axis-aligned device-space rectangle.
+
+Next L249 adds a rotation-specific regression to determine whether that approximation exposes pixels outside the actual transformed region; if so, correct the geometry using inverse-transform point inclusion and keep the AABB only as a raster iteration bound. Runtime tests and independent renderer parity remain pending.
