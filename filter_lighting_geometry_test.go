@@ -464,3 +464,42 @@ func TestSVGFilterSpotLightLimitingConeExtremeAngles(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterPointLightDirectionNormalizesExtremeFiniteDistances(t *testing.T) {
+	tests := []struct {
+		name string
+		light, surface svgFilterVector3
+		wantDistance float64
+		want svgFilterVector3
+	}{
+		{
+			name: "very small nonzero vector",
+			light: svgFilterVector3{x: 1e-15, y: 2e-15, z: 2e-15},
+			surface: svgFilterVector3{},
+			wantDistance: 3e-15,
+			want: svgFilterVector3{x: 1.0 / 3, y: 2.0 / 3, z: 2.0 / 3},
+		},
+		{
+			name: "very large finite vector",
+			light: svgFilterVector3{x: 1e200, y: 2e200, z: 2e200},
+			surface: svgFilterVector3{},
+			wantDistance: 3e200,
+			want: svgFilterVector3{x: 1.0 / 3, y: 2.0 / 3, z: 2.0 / 3},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			direction, distance, ok := svgFilterPointLightDirection(test.light, test.surface)
+			if !ok { t.Fatal("expected finite nonzero light vector to have a direction") }
+			if math.Abs(distance/test.wantDistance-1) > 1e-12 {
+				t.Fatalf("distance = %g, want approximately %g", distance, test.wantDistance)
+			}
+			if math.Abs(direction.x-test.want.x) > 1e-12 ||
+				math.Abs(direction.y-test.want.y) > 1e-12 ||
+				math.Abs(direction.z-test.want.z) > 1e-12 {
+				t.Fatalf("direction = %+v, want %+v", direction, test.want)
+			}
+		})
+	}
+}
