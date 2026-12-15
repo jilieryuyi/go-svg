@@ -632,3 +632,7 @@ Next implementation/verification slice:
 - Existing Lighting fallback regression cases now exercise the corrected style parser as well.
 - Status: **Implemented — unverified**; Go tests and independent SVG renderer comparison remain pending.
 - Next: verify successful paint-server resolution takes precedence over fallback; extend fallback behavior to pattern/gradient reference cycles and Lighting's full-pixel output.
+
+
+- Follow-up coverage: `filter_lighting_paint_fallback_current_color_render_test.go` compares FillPaint/StrokePaint `currentColor` fallbacks against SourceGraphic for both Lighting primitives.
+- Follow-up coverage: parser tests verify resolved gradient/pattern servers override fallback colors, while unresolved `none` fallback remains transparent.
