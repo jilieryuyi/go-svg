@@ -931,3 +931,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened `background_scope_seed_pattern_cache_identity_test.go` to build and retain a Pattern cache tile using the nested Background scope's pre-seed key, seed that scope from its ancestor plus the current destination, and then build another tile using the post-seed key.
 - The regression now requires distinct cache entries and tile objects across the generation transition, checks the expected cache/surface pixel reservations, and verifies that creating the post-seed tile leaves the pre-seed tile's pixel buffer unchanged.
 - This connects Background generation identity to actual cache-entry isolation rather than checking key inequality alone. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 render-cache close clears Pattern fast-path image references (2026-12-15)
+
+- Added render-cache ownership tracking for Pattern objects that publish a contextual tile into the per-Pattern fast path.
+- `patternContextCache.close` now clears each registered Pattern's cached tile pointer, validity flag, cache pointer, and Background frame pointer before releasing tile reservations. This prevents a long-lived Pattern object from retaining the backing image of a closed render after the budget has been returned.
+- Extended `pattern_context_cache_lifetime_test.go` to assert that the fast-path references and cache owner registry are empty after both render-cache closes, while preserving the existing cross-render rebuild and pixel-immutability checks. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
