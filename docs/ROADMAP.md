@@ -1119,3 +1119,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_feimage_narrow_alpha_region_test.go` to cover a nested Filter whose BackgroundAlpha primitive region is narrower than the outer Filter region.
 - The right-hand outer pixels are compared against a control without the nested Filter, ensuring nested materialization bounds do not leak into or clip the caller's full-region backdrop snapshot.
 - Acceptance documentation updated. Go test execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Strengthen nested alpha region regression (2026-12-15)
+
+- Tightened `background_nested_feimage_narrow_alpha_region_test.go`: it now checks both preservation outside the nested primitive region (right column matches the no-inner-filter control) and an observable effect inside the nested region (left column differs from that control).
+- This guards against a vacuous region-isolation assertion. Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
