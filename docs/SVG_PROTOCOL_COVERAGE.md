@@ -355,3 +355,18 @@ Added `filter_blend_no_composite_alpha_edge_test.go` for transparent source, tra
 Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10 (https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula).
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
+
+
+## L55 — feBlend no-composite default values (2026-12-15)
+
+Added `filter_blend_no_composite_default_test.go` to assert that both an omitted `no-composite` attribute and an explicitly empty value retain the default Source Over compositing behavior. The fixture uses translucent red/blue inputs and checks the expected premultiplied overlap pixel.
+
+Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10 (https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula).
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
+
+Next feBlend audit slice:
+- Verify the normative keyword is accepted exactly and that case/whitespace variants follow the specification's keyword parsing rules.
+- Add a complete five-mode × alpha-edge matrix for no-composite, including fully opaque and partially transparent source/backdrop combinations.
+- Add named-result chaining and primitive/filter-region interaction coverage for no-composite.
+- After the feBlend contract matrix is complete, move to the next SVG 1.1 Filter Effects primitive contract rather than treating the current five blend modes as complete filter coverage.
