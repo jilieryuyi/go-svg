@@ -1962,3 +1962,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a lifecycle regression for replacing a Pattern cache tile after an `accumulate` publication advances its owning Background generation.
 - Coverage includes stale entry reclamation, fast-path invalidation, current-generation tile retention across scope restore, and final pixel-budget cleanup. Phase C remains open.
+
+
+### Phase C — repeated Pattern generation reclamation (2026-12-15)
+
+- Added three-generation `accumulate` publication coverage to ensure stale contextual Pattern tiles, fast-path owners, and pixel reservations are reclaimed on every generation transition while the newest tile survives scope restoration. Phase C remains open.
