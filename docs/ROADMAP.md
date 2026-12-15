@@ -4525,3 +4525,14 @@ L148–L151 Gaussian edge, region, and resource-boundary fixtures are authored; 
 Consolidated the authored Gaussian Blur dimensions: deviation grammar, kernel invariants, sampling precision, alpha behavior, color interpolation, primitive subregions, and the implementation-only sigma cap. The matrix explicitly separates authored coverage from executed tests and reference-renderer comparisons; neither execution nor independent comparison is claimed.
 
 Next: close the Gaussian filter-region × primitive-region intersection gap, then start L153 on `feConvolveMatrix` edgeMode, kernelUnitLength, and preserveAlpha interactions.
+
+
+### L153 progress — Gaussian region intersection
+
+Added `filter_gaussian_blur_filter_region_intersection_render_test.go` for partial overlap and disjoint filter-level/primitive-level regions through public `Render`. The effective area must be the intersection; tests remain unexecuted.
+
+### L154 progress — convolution edgeMode × preserveAlpha
+
+Added `filter_convolve_edge_mode_preserve_alpha_matrix_test.go` to cover `duplicate`, `wrap`, and `none` with `preserveAlpha=false/true`, asserting that preserveAlpha keeps source alpha while RGB convolution is unchanged. Execution pending.
+
+Next: L155 public-render kernelUnitLength × edgeMode interactions, then L156 non-square kernels, explicit targets, and divisor behavior.
