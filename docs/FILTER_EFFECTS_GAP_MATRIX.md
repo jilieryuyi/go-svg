@@ -139,3 +139,9 @@ L202 update (2026-12-16): extended the independent W3C reference test with separ
 L203 update (2026-12-16): added `filter_turbulence_output_reference_test.go`. An independent W3C reference now compares final per-channel octave accumulation, turbulence/fractalNoise mapping, 8-bit clamp/rounding, and RGB premultiplication by generated alpha for every pixel in a non-origin image rectangle. Covers both turbulence types and four channels. This complements the L201 PRNG/table/noise oracle and L202 stitch oracle. Test authored but not executed; browser/reference-renderer comparison pending.
 
 Next: public-Render fixed-pixel sRGB/linearRGB fixtures with partial alpha, using the independent output oracle.
+
+
+
+L204 update (2026-12-16): added `filter_turbulence_colorspace_reference_test.go`. For both turbulence types, every generated linearRGB pixel is checked against the independent L203 oracle; conversion to sRGB is then compared against a separately expressed transfer curve that unpremultiplies/re-premultiplies RGB while preserving generated alpha, including partial transparency. Existing public Render tests cover interpolation mode selection and inheritance. Test authored but not executed; browser/reference-renderer comparison pending.
+
+Next: independent public-Render pixel checks including primitive subregion clipping and compositing.
