@@ -20,11 +20,7 @@ func renderMarkerPatternContextFixture(t *testing.T, patternDefinition, hostPain
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	var out bytes.Buffer
-	if err := encodePNG(&out, img); err != nil {
-		t.Fatalf("encodePNG() error = %v", err)
-	}
-	return out.Bytes()
+	return append([]byte(nil), img.Pix...)
 }
 
 func TestHrefDerivedPatternTransformFlowsIntoMarkerContextFill(t *testing.T) {
