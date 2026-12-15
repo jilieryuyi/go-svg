@@ -3799,3 +3799,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative basis: SVG 2 URL reference processing (https://www.w3.org/TR/SVG2/linking.html) and RFC 3986 (https://www.rfc-editor.org/rfc/rfc3986).
 - Status: committed, execution and independent-renderer comparison unverified. External-document loading and advanced fragment selectors remain outside the current profile.
 - Next: end-to-end encoded-fragment rendering test, then `feMergeNode` and `feComponentTransfer` content-model/attribute audit.
+
+
+### SVG protocol coverage — L87: feImage encoded-fragment rendering (2026-12-16)
+
+- Added public `Render` integration regressions for a UTF-8 percent-encoded fragment ID and a literal-plus fragment ID; assertions inspect rendered pixels and transparent exterior pixels.
+- Audited the empty-filter-region fast path and replaced its last case-sensitive `data:` prefix check with the shared case-insensitive URI-scheme predicate.
+- Updated the corrupt-data/empty-region regression to use uppercase `DATA:` to exercise that fast path.
+- Status: committed, but Go execution, vet, and independent renderer comparison remain unverified.
+- Next: broaden feImage URI/fragment negative and target-category coverage, then move to `feMergeNode` and `feComponentTransfer` normative audits.
