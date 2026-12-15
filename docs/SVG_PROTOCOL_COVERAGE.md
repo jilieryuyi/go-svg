@@ -1517,3 +1517,15 @@ Added `use_context_paint_pattern_transform_nested_href_render_test.go`:
 The first two tests supply a translated/scaled userSpaceOnUse Pattern through the outer `<use>`, checking painted stripes and transparent gaps for context-fill and context-stroke. The third uses an href-derived nested Pattern as content of the outer Pattern and passes that outer paint through context-fill.
 
 Status: **Regression-authored — unverified**. Mixed coordinate modes and Pattern content that itself consumes Context Paint remain open; focused/full Go execution and independent renderer comparison are required.
+
+
+
+## L139 — mixed Pattern coordinate modes through Context Paint (2026-12-15)
+
+Added `use_context_paint_pattern_mixed_units_render_test.go`:
+- `TestUseContextFillPatternObjectBBoxTileUserSpaceContent`: objectBoundingBox tile coordinates with userSpaceOnUse content, supplied by the outer Use as context-fill.
+- `TestUseContextStrokePatternUserSpaceTileObjectBBoxContent`: userSpaceOnUse tile coordinates with objectBoundingBox content, supplied by the outer Use as context-stroke.
+
+Both tests assert repeated stripe locations and transparent tile gaps.
+
+Status: **Regression-authored — unverified**. Do not count this area as accepted until focused Go tests and renderer comparisons confirm the pixel expectations.
