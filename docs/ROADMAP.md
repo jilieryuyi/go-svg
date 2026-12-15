@@ -1716,3 +1716,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_feMerge_unavailable_fallback_late_failure_retry_test.go`: an initial `feMerge` consumes both unavailable backdrop inputs and publishes a named result before a later primitive fails on an unresolved input.
 - Checks that the merge surface and shared transparent fallback are released on failure, destination pixels remain transactional, the caller's pixel-budget baseline and Filter stack are restored, and the graph can be retried with the same budget after fixing only the later input.
 - This closes a path-specific error-cleanup coverage gap for `feMerge`; it does not close Filter Background Inputs Phase C. Runtime Go validation and independent SVG 1.1 renderer comparison remain outstanding.
+
+
+### Unavailable backdrop feMerge linearRGB fallback allocation boundary (2026-12-15)
+
+- Added `background_feMerge_unavailable_linear_rgb_fallback_budget_test.go` to combine unavailable `BackgroundImage` / `BackgroundAlpha` lookups, repeated merge nodes, and linearRGB conversion under an exact temporary-pixel allowance.
+- The test permits only the merge result, a single shared transparent fallback, and the reusable linearRGB scratch surface. This complements the existing sRGB fallback reuse test and active-backdrop linearRGB merge tests, while checking transparent-black pixels and full budget/stack cleanup.
+- This is a focused source-level coverage increment, not Phase C completion; Go execution and independent renderer comparison remain outstanding.
