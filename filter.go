@@ -1706,6 +1706,17 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 }
 
 func validateFilterImageDataURI(uri string) error {
+	if comma := strings.IndexByte(uri, ','); comma >= 0 {
+		header := strings.ToLower(uri[:comma])
+		mediaTypeHeader := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
+		if mediaType, _, err := mime.ParseMediaType(mediaTypeHeader); err == nil && mediaType == "image/svg+xml" {
+			img, release, decodeErr := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 1, 1)
+			if release != nil { release() }
+			if decodeErr != nil { return fmt.Errorf("decode SVG feImage document: %w", decodeErr) }
+			if img == nil { return fmt.Errorf("decode SVG feImage document returned no image") }
+			return nil
+		}
+	}
 	_, _, err := inspectFilterImageDataURI(uri)
 	return err
 }
@@ -1713,6 +1724,15 @@ func validateFilterImageDataURI(uri string) error {
 func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, fmt.Errorf("nil temporary surface budget for SVG feImage")
+	}
+	if comma := strings.IndexByte(uri, ','); comma >= 0 {
+		header := strings.ToLower(uri[:comma])
+		mediaTypeHeader := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
+		if mediaType, _, err := mime.ParseMediaType(mediaTypeHeader); err == nil && mediaType == "image/svg+xml" {
+			img, release, decodeErr := decodeEmbeddedSVGImage(uri, budget, 1, 1)
+			if decodeErr != nil { return nil, nil, fmt.Errorf("decode SVG feImage document: %w", decodeErr) }
+			return img, release, nil
+		}
 	}
 	data, cfg, err := inspectFilterImageDataURI(uri)
 	if err != nil {
