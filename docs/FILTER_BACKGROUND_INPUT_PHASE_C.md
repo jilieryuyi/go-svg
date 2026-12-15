@@ -1295,3 +1295,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_composite_arithmetic_regression_test.go` for arithmetic `feComposite` with `BackgroundImage` and `BackgroundAlpha`, using the identity coefficient set `k2=1` to copy the first input.
 - The render fixture checks that the copied result is the red backdrop, not the filtered element's blue SourceGraphic. A helper-level assertion confirms that this backdrop-only arithmetic graph does not require SourceGraphic.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 backdrop input-region union regression coverage (2026-12-15)
+
+- Added `filter_primitive_background_input_region_test.go` to exercise BackgroundImage/BackgroundAlpha region semantics across feBlend, feComposite, feDisplacementMap, and feMerge.
+- The cases combine a full-filter backdrop input with a small or explicitly empty named-result subregion and assert that the primitive input union still covers the filter region. This protects against accidentally narrowing backdrop reads to the named result's bounds.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
