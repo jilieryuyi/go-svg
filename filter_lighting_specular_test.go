@@ -69,7 +69,7 @@ func TestSVGFilterSpecularLightingRendersThroughFilterPipeline(t *testing.T) {
 	got, err := Render(source, opts)
 	if err != nil { t.Fatalf("Render specular-lighting filter: %v", err) }
 	pixel := got.RGBAAt(4, 4)
-	if pixel.R < 62 || pixel.R > 66 || pixel.G < 30 || pixel.G > 34 || pixel.B < 14 || pixel.B > 18 || pixel.A < 62 || pixel.A > 66 {
-		t.Fatalf("specular-lit center pixel = %#v, want approximately straight #402010 at alpha 64", pixel)
+	if pixel.R < 15 || pixel.R > 17 || pixel.G < 7 || pixel.G > 9 || pixel.B < 3 || pixel.B > 5 || pixel.A < 62 || pixel.A > 66 {
+		t.Fatalf("specular-lit center pixel = %#v, want premultiplied approximately [16 8 4] at alpha 64", pixel)
 	}
 }
