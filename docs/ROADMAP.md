@@ -3585,3 +3585,10 @@ Together with the previous middle-level override case, this exercises both inter
 Added `TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow` to `pattern_marker_context_viewport_clip_render_test.go`. The matrix combines both mixed Pattern coordinate modes, both Marker context-paint channels, an attribute-free href-derived Pattern, and a host transform containing translation, rotation, skew, and non-uniform scale. For each case, the full raster under default Marker overflow must equal explicit `overflow="hidden"`, while `overflow="visible"` must produce a different raster.
 
 This adds a combined regression for href-resolved mixed-unit Pattern paint under transformed Marker viewport clipping. The visible-vs-hidden difference is a whole-raster control, not yet a coordinate-specific exterior edge oracle. Exact per-host absolute phase samples, focused/full Go execution, vet, race, and independent-renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — Pattern transform href precedence under transformed Marker clipping (2026-12-15)
+
+Added `TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow` to `pattern_marker_context_viewport_clip_render_test.go`. The test combines both mixed Pattern coordinate modes, `context-fill` and `context-stroke`, a three-level href chain with `patternTransform` values at base/middle/leaf, and a transformed Marker host with an oversized child. It compares the direct effective leaf transform with the inherited chain under `overflow="hidden"`, checks default overflow against hidden, and requires visible overflow to change the raster.
+
+This closes a useful integration gap between transform inheritance and viewport overflow behavior, but still does not provide absolute per-host phase samples or exact exterior-edge pixel coordinates. Focused/full Go tests, vet, race, and independent renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
