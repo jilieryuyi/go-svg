@@ -160,3 +160,10 @@ L37 — preserve zero-alpha arithmetic channels across color-space conversion (2
 - Added `TestFilterColorSpaceConversionPreservesZeroAlphaArithmeticRGB` to verify sRGB-to-linear conversion and round-trip recovery of RGB while alpha remains zero.
 - Related references: Filter Effects describes premultiplied filter inputs and component-wise arithmetic ([Filter Effects 1](https://www.w3.org/TR/filter-effects-1/#feCompositeElement)); CSS Color 4 describes zero-alpha unpremultiplication by retaining the premultiplied value ([CSS Color 4 §13.4](https://www.w3.org/TR/css-color-4/#interpolating-with-alpha)).
 - Status: source and regression test committed, not executed. The exact interaction with chained SVG filter primitives must still be compared with independent renderers before conformance sign-off.
+
+L37 — chained feComposite arithmetic data-flow coverage (2026-12-15):
+- Added `TestSVGFilterCompositeArithmeticPreservesZeroAlphaRGBForNextPrimitive`, an end-to-end SVG test with two arithmetic primitives.
+- Primitive 1 produces nonzero red with zero alpha; primitive 2 reads the named result and makes the preserved red visible by adding a constant. Assertions cover final alpha and red-vs-green separation.
+- Exercises named result lookup, intermediate surface retention, default linearRGB conversion in both directions, and subsequent primitive consumption—not just the color conversion helper in isolation.
+- CSS Color 4 §13.4 specifies that un-premultiplication of a zero-alpha premultiplied value yields the premultiplied value itself (https://www.w3.org/TR/css-color-4/#interpolating-with-alpha); use this as supporting color-space handling guidance, while SVG Filter Effects remains the primary source for feComposite arithmetic semantics.
+- Status: integration test authored and committed, not executed. Verify actual pixel output and compare at least one independent SVG renderer before conformance sign-off.
