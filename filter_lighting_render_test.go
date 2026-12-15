@@ -205,3 +205,41 @@ func TestSVGFilterDiffuseLightingRejectsSingularTransformBeforeMutatingOutput(t 
 		}
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingRejectsInvalidSamplingBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: -1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected negative surfaceScale to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
+
+func TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 0, "y": 0, "z": 10, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+			"specularExponent": 0,
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected invalid spotlight exponent to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
