@@ -1749,3 +1749,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — repeated default CURRENT inputs (2026-12-16)
 
 `filter_default_current_input_region_unit_test.go` adds direct geometry assertions for `feBlend` with both inputs omitted, `feMerge` with multiple omitted `feMergeNode in` attributes, and a mixed current-plus-named merge input union. The checks isolate default-input region resolution from raster compositing. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — unresolved named-result fallback (2026-12-16)
+
+Fixed default primitive-region calculation to match filter input lookup: unresolved/forward named-result references now contribute the current previous-primitive region instead of being omitted from the input union. Defined empty named results remain empty and do not trigger fallback. `filter_unresolved_named_input_region_test.go` covers both `feBlend` input positions, `feMergeNode`, and the defined-empty control case. Tests are authored but not executed; no global SVG coverage percentage is inferred.
