@@ -2922,3 +2922,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Next stage: test input-region unions and primitive-subregion clipping for `feTile` and Lighting when implicit SourceGraphic and named-result regions differ; then continue the remaining Filter Effects primitive contract matrix.
 - Preserve direct development on `main`, standard-library-only dependencies, bounded resource behavior, and the temporary CI waiver. Do not alter workflows to mask runner allocation failures.
 
+### SVG protocol coverage — L37 follow-up: special input/subregion interactions (2026-12-15)
+
+- Added pixel-equivalence regressions for `feTile` and both lighting primitives when omitted `in` resolves to a preceding named `feFlood` result with a smaller, offset primitive subregion.
+- The tile fixture independently offsets/enlarges the tile output region to exercise input reference-region selection versus output clipping.
+- Status: **Implemented — unverified**. Tests committed on `main`; Go execution and browser-reference comparison remain pending.
+- Next: cover disjoint/partial-overlap/fractional input regions and transformed lighting subregions, then consolidate primitive input-region union and clipping rules into a clause-linked acceptance matrix.
+
