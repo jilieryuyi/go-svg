@@ -1615,3 +1615,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end backdrop-only `feComposite` regression that consumes `BackgroundImage` and `BackgroundAlpha` without any active `enable-background:new` scope.
 - Assert that the target remains transparent black and that source planning does not allocate SourceGraphic for this graph.
 - Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
+ 
+### Unavailable nested backdrop scope through accumulate (2026-12-15)
+
+- Added an end-to-end regression for BackgroundImage and BackgroundAlpha reads beneath an unavailable nested `enable-background:new` scope with an intervening `accumulate` group.
+- Asserted that the outer backdrop remains unchanged and that active-scope selection does not fall through to the available ancestor.
+- Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
