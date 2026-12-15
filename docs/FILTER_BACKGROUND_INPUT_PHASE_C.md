@@ -1454,3 +1454,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended `background_feComposite_named_empty_input_region_test.go` with direct input-region coverage for `feBlend` and `feDisplacementMap`: a narrow named input combined with an explicitly empty named input must remain narrow.
 - The cases distinguish a known empty named result from an unresolved name. A known empty reference is still a resolved dependency and can produce an empty union; when every reference is unresolved, the existing current-region fallback is retained.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 backdrop inputs in feBlend/feDisplacementMap region unions (2026-12-15)
+
+- Extended `background_feComposite_named_empty_input_region_test.go` with four dependency cases: `feBlend` and `feDisplacementMap` each combine a narrow named first input with `BackgroundImage` or `BackgroundAlpha` as the second input.
+- The expected input region is the full filter region because the backdrop inputs are modeled as available across that region; the narrow named input must not incorrectly clip away backdrop dependencies.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
