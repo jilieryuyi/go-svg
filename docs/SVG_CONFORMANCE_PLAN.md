@@ -3130,3 +3130,17 @@ This locks down the SVG distinction between inherited paint opacity and non-inhe
 Execution status: tests are committed but not run locally. No Go pass claim is made. The production renderer was not changed because the inspected group isolation and child opacity reset paths are consistent with the expected distinction; the new tests are intended to guard that behavior.
 
 Next L241: add stroke-opacity inheritance/override pixel vectors, then audit mask luminance alpha interaction, group opacity combined with filter/mask/clip, and color-interpolation-filters boundaries. Validate with local Go tests and independent SVG renderer comparisons when available.
+
+
+### L241 — Stroke opacity inheritance and independent paint channels (2026-12-16)
+
+Added `stroke_opacity_inheritance_render_test.go` with public `Render` pixel comparisons:
+- Group-inherited `stroke-opacity` is compared with explicit child values, including a child override from 0.5 to 1.
+- Pixel alpha checks distinguish inherited half-opacity strokes from the opaque overridden stroke.
+- A shape with both fill and stroke verifies `fill-opacity` and `stroke-opacity` affect their respective paint operations independently; each channel is compared against a fill-only or stroke-only rendering.
+
+This complements L240's inherited fill-opacity coverage. Source inspection confirms style inheritance carries the two opacity properties separately; these tests target observable rendering and override behavior.
+
+Execution status: tests and documentation committed, but Go tests have not been run locally. No passing-test claim is made. No production implementation change was made in this increment.
+
+Next L242: test opacity through mask/filter/clip combinations, especially mask luminance versus alpha and group opacity application order. Add boundary vectors for partially transparent mask colors and verify filter color-interpolation-filters behavior against reference pixels.
