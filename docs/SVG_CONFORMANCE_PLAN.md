@@ -2084,3 +2084,14 @@ Added `filter_convolve_resource_preserve_alpha_matrix_test.go` with parser cases
 The same test file adds a partially-transparent, non-zero-origin 3×2 convolution case with an explicit off-center target and divisor 2. It asserts that RGB comes from the selected neighboring sample and is divided, while output alpha remains the destination pixel's original alpha. Execution and external renderer comparison remain pending.
 
 Next L159: public-render tests for convolution primitive subregions intersecting filter regions, including non-square kernels and edge modes. L160: audit input/output selection and chaining behavior for consecutive filter primitives before expanding to the next SVG filter primitive family.
+
+
+### L159 — feConvolveMatrix primitive/filter region intersection (2026-12-16)
+
+Added `filter_convolve_filter_region_intersection_render_test.go`. Public `Render` fixtures use explicit `filterUnits=userSpaceOnUse` and `primitiveUnits=userSpaceOnUse` regions to cover a partially overlapping primitive region and a fully disjoint primitive region. The identity convolution isolates clipping semantics from kernel math. Assertions check non-transparent pixels only inside the effective intersection and transparency outside it. Execution and cross-renderer comparison remain pending.
+
+### L160 — feConvolveMatrix named-result chaining (2026-12-16)
+
+Added `filter_convolve_named_result_chain_render_test.go`. A convolution result is named, an intervening `feFlood` changes the current result, and a later convolution explicitly reads the earlier named result. The rendered center pixel must remain red, proving the named convolution surface is reused rather than the intervening blue flood. Execution remains pending.
+
+Next L161: audit SVG Filter Effects primitive input defaults and named-result behavior across every supported single-input primitive, with special attention to `in`, `in2`, omitted inputs, result redefinition, and empty subregions. Then prioritize remaining SVG filter primitives and document unsupported features separately from implemented behavior.
