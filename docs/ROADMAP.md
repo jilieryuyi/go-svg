@@ -2295,3 +2295,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `pattern_context_cache_unavailable_scope_lifecycle_test.go` with `TestPatternCacheCloseClearsFastPathBeforeUnavailableScopeUnwinds`.
 - This models render teardown ordering: the render-scoped Pattern cache closes while the unavailable root Background scope is still active, before its deferred scope restore runs. The test requires the Pattern fast path to release its tile reference and all pixel reservations without changing the active Background frame.
 - This specifically verifies the cache-close path independently of per-frame invalidation. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — cache teardown followed by deferred Background scope restoration (2026-12-15)
+
+- Added `pattern_context_cache_close_before_scope_restore_test.go` with `TestPatternCacheCloseThenBackgroundScopeRestoreIsSafe`.
+- The test uses the production `pushBackgroundScope` restore closure for an unavailable root `new` scope, creates a Pattern tile owned by that scope, closes the render-scoped cache first, and only then invokes the deferred scope restore, matching `renderTree` teardown order.
+- It verifies cache close clears the Pattern fast path and pixel reservation, scope restoration tolerates the already-closed cache, and a repeated cache close does not double-release accounting. Runtime Go validation remains pending; Phase C remains OPEN.
