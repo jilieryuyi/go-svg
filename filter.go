@@ -1769,27 +1769,43 @@ func newTurbulenceNoiseTable(seed int64) turbulenceNoiseTable {
 	return table
 }
 
-func turbulenceNoise(x, y float64, table *turbulenceNoiseTable, channel, periodX, periodY int) float64 {
-	floorX, floorY := math.Floor(x), math.Floor(y)
-	wrap := func(v, period int) int {
-		if period <= 0 {
-			return v & 255
+type turbulenceStitchInfo struct {
+	width  int
+	height int
+	wrapX  int
+	wrapY  int
+}
+
+// turbulenceNoise follows the SVG Filter Effects noise2 lookup. Coordinates
+// are offset by PerlinN before integer lattice selection; stitch information
+// wraps lattice points at the tile boundary rather than applying modulo to
+// pixel coordinates.
+func turbulenceNoise(x, y float64, table *turbulenceNoiseTable, channel int, stitch *turbulenceStitchInfo) float64 {
+	tx, ty := x+turbulencePerlinN, y+turbulencePerlinN
+	bx0, by0 := int(tx), int(ty)
+	bx1, by1 := bx0+1, by0+1
+	rx0, ry0 := tx-float64(bx0), ty-float64(by0)
+	rx1, ry1 := rx0-1, ry0-1
+
+	if stitch != nil {
+		if bx0 >= stitch.wrapX {
+			bx0 -= stitch.width
 		}
-		v %= period
-		if v < 0 {
-			v += period
+		if bx1 >= stitch.wrapX {
+			bx1 -= stitch.width
 		}
-		return v
+		if by0 >= stitch.wrapY {
+			by0 -= stitch.height
+		}
+		if by1 >= stitch.wrapY {
+			by1 -= stitch.height
+		}
 	}
-	xi := wrap(int(floorX), periodX)
-	yi := wrap(int(floorY), periodY)
-	xi1 := wrap(xi+1, periodX)
-	yi1 := wrap(yi+1, periodY)
-	xf, yf := x-floorX, y-floorY
-	fade := func(t float64) float64 { return t * t * (3 - 2*t) }
-	lerp := func(t, a, b float64) float64 { return a + t*(b-a) }
-	bx0, bx1 := xi&255, xi1&255
-	by0, by1 := yi&255, yi1&255
+	bx0 &= 255
+	bx1 &= 255
+	by0 &= 255
+	by1 &= 255
+
 	i := table.lattice[bx0]
 	j := table.lattice[bx1]
 	b00 := table.lattice[i+by0]
@@ -1800,14 +1816,15 @@ func turbulenceNoise(x, y float64, table *turbulenceNoiseTable, channel, periodX
 		g := table.gradients[channel][index]
 		return dx*g.x + dy*g.y
 	}
-	rx1, ry1 := xf-1, yf-1
-	u := gradientDot(b00, xf, yf)
-	v := gradientDot(b10, rx1, yf)
-	a := lerp(fade(xf), u, v)
-	u = gradientDot(b01, xf, ry1)
+	fade := func(t float64) float64 { return t * t * (3 - 2*t) }
+	lerp := func(t, a, b float64) float64 { return a + t*(b-a) }
+	u := gradientDot(b00, rx0, ry0)
+	v := gradientDot(b10, rx1, ry0)
+	a := lerp(fade(rx0), u, v)
+	u = gradientDot(b01, rx0, ry1)
 	v = gradientDot(b11, rx1, ry1)
-	b := lerp(fade(xf), u, v)
-	return lerp(fade(yf), a, b)
+	b := lerp(fade(rx0), u, v)
+	return lerp(fade(ry0), a, b)
 }
 func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	if frequency <= 0 || extent <= 0 {
@@ -1851,29 +1868,39 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	type octaveConfig struct {
 		frequencyX float64
 		frequencyY float64
-		periodX    int
-		periodY    int
-		amplitude  float64
+		stitch      turbulenceStitchInfo
+		amplitude   float64
 	}
 	var octaveConfigs [8]octaveConfig
 	amplitude, totalAmplitude := 1.0, 0.0
+	stitch := turbulenceStitchInfo{}
+	if cfg.stitch {
+		stitch.width = int(frequencyX*float64(tile.Dx()) + 0.5)
+		stitch.height = int(frequencyY*float64(tile.Dy()) + 0.5)
+		stitch.wrapX = turbulencePerlinN + stitch.width
+		stitch.wrapY = turbulencePerlinN + stitch.height
+	}
 	for octave := 0; octave < cfg.octaves; octave++ {
-		periodX, periodY := 0, 0
+		var octaveStitch *turbulenceStitchInfo
 		if cfg.stitch {
-			periodX = int(math.Round(frequencyX * float64(tile.Dx())))
-			periodY = int(math.Round(frequencyY * float64(tile.Dy())))
+			octaveStitch = &stitch
 		}
 		octaveConfigs[octave] = octaveConfig{
 			frequencyX: frequencyX,
 			frequencyY: frequencyY,
-			periodX:    periodX,
-			periodY:    periodY,
+			stitch:     stitch,
 			amplitude:  amplitude,
 		}
 		totalAmplitude += amplitude
 		amplitude *= 0.5
 		frequencyX *= 2
 		frequencyY *= 2
+		if octaveStitch != nil {
+			stitch.width *= 2
+			stitch.height *= 2
+			stitch.wrapX = 2*stitch.wrapX - turbulencePerlinN
+			stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
+		}
 	}
 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
@@ -1889,13 +1916,16 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 						sampleX = float64(x - tile.Min.X)
 						sampleY = float64(y - tile.Min.Y)
 					}
+					var octaveStitch *turbulenceStitchInfo
+					if cfg.stitch {
+						octaveStitch = &o.stitch
+					}
 					noise := turbulenceNoise(
 						sampleX*o.frequencyX,
 						sampleY*o.frequencyY,
 						&table,
 						channel,
-						o.periodX,
-						o.periodY,
+						octaveStitch,
 					)
 					if !cfg.fractal {
 						noise = math.Abs(noise)
