@@ -188,3 +188,6 @@ Lighting subregion update (2026-12-15): added end-to-end DiffuseLighting and Spe
 
 
 Lighting primitiveUnits update (2026-12-15): added render-level DiffuseLighting and SpecularLighting matrices for objectBoundingBox fractional coordinates, objectBoundingBox percentage coordinates, and userSpaceOnUse viewport-relative percentages. Each case asserts the expected clipped raster rectangle and transparent output outside it. The objectBoundingBox fixtures use a non-origin target rectangle so normalized primitive coordinates must be mapped through the target geometry bounds. Tests are committed but execution and independent renderer comparison remain pending.
+
+
+Lighting affine primitive-region update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting tests using primitiveUnits=objectBoundingBox under target translation, quarter-turn rotation, non-uniform scale, shear, and fractional translation. The fixtures assert the transformed conservative raster bounds and transparent pixels outside them. This extends the earlier untransformed objectBoundingBox/percentage matrix; omitted-component inheritance and independent renderer comparisons remain open. Test execution is pending.
