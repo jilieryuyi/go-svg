@@ -1069,3 +1069,6 @@ L88 nested objectBoundingBox Gradient follow-up (2026-12-15): added paired conte
 
 
 L88 affine context-paint follow-up (2026-12-15): added `nested_use_context_paint_transform_composition_render_test.go`. The context-fill and context-stroke cases combine `<use x/y>` placement with a non-unit scale on the referencing `<use>`, then forward the paint through an intermediate nested `<use>`. Both remain regression-authored — unverified.
+
+
+L88 sibling-instance isolation follow-up (2026-12-15): added `sibling_use_context_paint_isolation_render_test.go` with paired sibling `<use>` cases. Each instance forwards its own computed red or blue context paint through a nested `<use>`; the samples assert that one instance cannot inherit the sibling's paint. Regression-authored — unverified.
