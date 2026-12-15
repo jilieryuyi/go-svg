@@ -3526,3 +3526,6 @@ L144 transformed-host overflow increment (2026-12-15): added rotated, non-unifor
 
 
 L144 Pattern-gap/Marker-viewport interaction (2026-12-15): added context-fill and context-stroke regressions that scan only pixels strictly inside the Marker viewBox and require both opaque Pattern-band pixels and transparent tile-gap pixels to survive Marker viewport clipping. This guards against implementations that clip the Pattern layer correctly but accidentally fill or discard its repeated transparent gaps. Source-only until focused Go tests run; L144 remains OPEN. Next: add transformed-host absolute phase/gap oracles and mixed-unit phase probes.
+
+
+L144 viewport sample-coordinate audit (2026-12-15): source review of `nestedSVGViewportMatrix` and Marker placement established that the marker viewport is translated to the host endpoint (3,3), spanning user-space [3,7) × [3,7) in the untransformed fixture. Corrected all interior band/gap scans to pixel rows 3–6 and moved exterior alpha controls to rows 2 and 7. Earlier rows 1–4 included pixels outside the viewport and could falsely satisfy the tile-gap assertion; this is now corrected. The test suite remains unexecuted, so color phase and raster behavior are still unverified.
