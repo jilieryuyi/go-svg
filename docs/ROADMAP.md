@@ -2533,5 +2533,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Connected the shared alpha-height and light-vector helpers to the filter primitive dispatcher for `feDiffuseLighting`.
 - Added a bounded per-pixel Lambertian diffuse evaluator for distant, point, and spot lights; maps light positions/directions through the target affine transform, scales kernel-unit spacing per transformed axis, applies spot focus/cone attenuation, and handles the effective `linearRGB` / `sRGB` interpolation space.
 - Diffuse output is opaque, including black samples where the normal faces away from the light. Source RGB is not used as the height field; only input alpha contributes to surface normals.
-- Added direct raster regressions for flat surfaces, back-facing samples, and point lights, plus an end-to-end `Render` fixture exercising filter dispatch and lighting color.
+- Added direct raster regressions for flat surfaces, back-facing samples, point and spot lights, and sRGB versus linearRGB output, plus an end-to-end `Render` fixture exercising filter dispatch and lighting color.
 - This is source-level progress only. Local `go test ./...`, `go vet ./...`, race/fuzz checks, and independent SVG renderer comparison have not been run. `feSpecularLighting` remains parse-only. Lighting L1-L3 and Filter Background Inputs Phase C remain open.
