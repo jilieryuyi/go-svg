@@ -1384,3 +1384,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_linear_rgb_scratch_allocation_rollback_test.go` to force the `feMerge` linearRGB per-node conversion scratch allocation to fail after SourceGraphic, BackgroundAlpha, and the merge output have already been allocated.
 - The test asserts invocation-owned allocations are all released, the destination remains transactional, caller backdrop/filter state is unchanged, and retry succeeds after restoring the temporary-surface budget.
 - This specifically exercises the auxiliary-surface allocation immediately after the merge output allocation, complementing failures during later feMergeNode input lookup. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 linearRGB feMerge node-limit rollback (2026-12-15)
+
+- Added `background_feMerge_linear_rgb_node_limit_rollback_test.go` to exercise the 33rd-node complexity rejection after the linearRGB merge output and reusable conversion scratch have been allocated.
+- The regression checks that the merge output, SourceGraphic, and auxiliary conversion surface are released, the destination and recursion state remain unchanged, and the same graph succeeds when reduced to the supported 32-node limit.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
