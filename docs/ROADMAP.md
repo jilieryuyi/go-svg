@@ -3901,3 +3901,15 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative references: Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement), SVG 1.1 Second Edition use-element style inheritance (https://www.w3.org/TR/SVG11/struct.html#UseElement), and SVG 2 rendering rules for referenced elements (https://www.w3.org/TR/SVG/render.html#VisibilityAndDisplayProperties).
 - Status: implementation/tests/docs committed to main; Go tests/vet and independent renderer comparison remain unverified. This increment addresses inherited presentation properties, not full CSS cascade/shadow-tree semantics.
 - Next: add tests for referenced target's own explicit style overriding feImage inherited style, visibility visible override, display:none reference behavior, and inherited currentColor; then review use instance transforms and symbol/nested viewport semantics before moving to feMerge.
+
+
+### L98 — feImage fragment style cascade and visibility (2026-12-16)
+
+- Extended the public Render regression suite for same-document fragment references.
+- Verified the target element's explicit fill overrides the inherited fill from feImage.
+- Verified a referenced descendant with visibility="visible" can override inherited visibility="hidden" from feImage.
+- Verified a referenced target with display="none" produces no pixels, while the feImage reference remains valid.
+- Verified currentColor on the referenced element resolves using the inherited color from feImage.
+- No production change was needed in this increment: the L97 inherited-style handoff and existing styleFor / renderNode behavior cover these cases.
+- Status: four additional public Render tests and this roadmap update committed to main. Go tests/vet and independent renderer comparison have not been run.
+- Next: audit feImage host-level display handling and inherited properties beyond paint/visibility, then validate symbol/use-like instancing, nested SVG viewport behavior, and reference-cycle/budget boundaries. Do not infer complete CSS/shadow-tree conformance from these focused tests.
