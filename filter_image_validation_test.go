@@ -61,7 +61,7 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 		t.Fatal("generated PNG has no image data")
 	}
 	data[idat+4] ^= 0xff
-	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	uri := "DATA:image/png;base64," + base64.StdEncoding.EncodeToString(data)
 
 	filter := &svgNode{
 		name: "filter",
