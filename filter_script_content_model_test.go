@@ -24,8 +24,8 @@ func TestSVGFilterComponentTransferAcceptsInertScriptElements(t *testing.T) {
 		t.Fatalf("Render() with inert feComponentTransfer script children: %v", err)
 	}
 	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
-	if got.R < 62 || got.R > 66 || got.G < 126 || got.G > 130 || got.B < 126 || got.B > 130 {
-		t.Fatalf("component-transfer pixel = %#v, want approximately (64,128,128,255)", got)
+	if got.R < 62 || got.R > 66 || got.G < 62 || got.G > 66 || got.B < 126 || got.B > 130 || got.A < 250 {
+		t.Fatalf("component-transfer pixel = %#v, want approximately (64,64,128,255)", got)
 	}
 }
 
