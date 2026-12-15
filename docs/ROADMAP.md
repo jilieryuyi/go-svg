@@ -2047,3 +2047,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_suspended_ancestor_test.go` to verify that a cache key created for an ancestor Background frame is rejected while a nested `new` frame is active.
 - The regression also verifies the rejection is non-destructive: the suspended ancestor's tile reservation and fast-path owner remain intact, and the same tile becomes reusable after the nested scope exits.
 - Final render-cache close and owner-scope restoration must release all resources. The test is authored but not runtime-verified; Phase C remains OPEN.
+
+
+- Follow-up refinement: generation/frame validation is applied against an actually active render frame. Synthetic cache-only tests that intentionally model several detached frames can still exercise per-frame invalidation, while a real tile builder with a detached non-nil Background key is rejected. This preserves the focused cache test contract without weakening render-time publication checks.
