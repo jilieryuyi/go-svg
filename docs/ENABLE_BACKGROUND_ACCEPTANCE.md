@@ -523,3 +523,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_alpha_transparency_levels_test.go`.
 - Exercises a non-zero-origin backdrop with transparent, partially covered, and fully opaque pixels. It verifies BackgroundAlpha emits alpha-only black at each level (0, 96, and 255), strips source RGB, and accounts for exactly one derived surface reservation.
 - Source-level regression only; runtime Go tests and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### BackgroundAlpha composite-in transparency integration (2026-12-15)
+
+- Added `background_alpha_composite_transparency_integration_test.go`.
+- Exercises one SVG-level `feComposite operator="in"` over transparent, half-alpha, and opaque backdrop pixels, checking the resulting composited alpha at each location (0, 192, and 255).
+- This complements the direct alpha-surface extraction matrix with a real Filter graph and visible sibling compositing. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
