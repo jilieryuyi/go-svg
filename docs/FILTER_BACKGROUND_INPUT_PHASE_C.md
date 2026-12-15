@@ -1246,3 +1246,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Built-in inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`) resolve against the full filter region; named results preserve their producing primitive's subregion; omitted inputs retain the current-result region.
 - Added `filter_tile_input_region_test.go` covering all six built-ins, omitted/whitespace inputs, named-result lookup and trimming, and the fallback for an unresolved name. This complements the BackgroundImage/BackgroundAlpha pixel-level feTile integration fixtures.
 - Runtime Go execution remains pending; Phase C remains OPEN.
+
+
+### C3 feTile surface bounds and empty-source coverage (2026-12-15)
+
+- Added `filter_tile_surface_bounds_test.go` for non-zero source bounds tiled across a destination with negative coordinates. Pixel expectations verify that horizontal and vertical modulo phases remain anchored to the source-region origin.
+- Added an empty-source-region case proving that `feTile` clears every destination pixel to transparent instead of retaining stale surface contents.
+- These tests complement the source-region selection matrix and the BackgroundImage/BackgroundAlpha integration cases. Runtime execution remains pending; Phase C remains OPEN.
