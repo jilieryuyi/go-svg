@@ -108,7 +108,6 @@ func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, t
 	if int64(rasterWidth) > maxTemporarySurfacePixels/int64(rasterHeight) { return nil, nil, ErrTemporaryPixelLimit }
 	releasePixels, err := budget.reservePixels(int64(rasterWidth)*int64(rasterHeight))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG raster exceeds temporary pixel budget: %w", err) }
-	defer releasePixels()
 	raster := image.NewRGBA(image.Rect(0, 0, rasterWidth, rasterHeight))
 	// SVG 2 treats preserveAspectRatio on an SVG document embedded by image
 	// as none; do not let the child document letterbox within its raster.
@@ -116,8 +115,8 @@ func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, t
 	root.attrs["preserveAspectRatio"] = "none"
 	_, _, renderErr := renderTreeWithBudget(root, raster, budget)
 	if hadPAR { root.attrs["preserveAspectRatio"] = originalPAR } else { delete(root.attrs, "preserveAspectRatio") }
-	if renderErr != nil { return nil, nil, fmt.Errorf("render embedded SVG document: %w", renderErr) }
-	return raster, func(){}, nil
+	if renderErr != nil { releasePixels(); return nil, nil, fmt.Errorf("render embedded SVG document: %w", renderErr) }
+	return raster, releasePixels, nil
 }
 
 // svgIntrinsicAspectRatio returns the SVG 2 intrinsic aspect ratio for an
