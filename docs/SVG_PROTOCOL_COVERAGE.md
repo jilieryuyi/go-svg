@@ -152,3 +152,6 @@ Lighting numeric-range update (2026-12-15): DistantLight affine mapping now norm
 
 
 DistantLight affine matrix coverage update (2026-12-15): added regression cases for extreme anisotropic scale, large/small sheared reflections, and a near-singular but representable determinant. Current assertions cover acceptance, finiteness, and unit normalization. Runtime execution and independent SVG renderer comparison remain pending; these cases do not establish full affine conformance.
+
+
+Point/spot coordinate numeric-range update (2026-12-15): added a near-coincident PointLight case using adjacent float64 values around 1e308, plus SpotLight angular-factor invariance checks at uniform coordinate scales 1e-300 and 1e300. These exercise overflow-safe vector subtraction and normalized angular geometry. They do not yet prove end-to-end CTM mapping or raster conformance; runtime tests and reference-renderer comparison remain outstanding.
