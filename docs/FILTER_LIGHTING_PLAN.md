@@ -113,3 +113,8 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 ### Spotlight attenuation verification (2026-12-15)
 
 - Spotlight follow-up: added exact limiting-cone boundary and focus-exponent unit tests, invalid target/focus rejection tests, and a diffuse raster regression proving that a zero-degree cone illuminates only the on-axis sample. Corrected the lighting parser comment to reflect its preflight and raster role. These are committed source-level regressions; runtime execution remains pending.
+
+
+### Spotlight cone range correction (2026-12-15)
+
+- Normative spot-light cone audit (SVG 1.1 §15.8.4): `limitingConeAngle` is an angle in degrees, and the spec's cone test is based on `-L·S < cos(angle)`; it does not impose the implementation's former 90-degree ceiling. The parser and geometry evaluator now accept angles through 180 degrees while still excluding the rear hemisphere. Added parser and geometry regressions for 120 degrees, updated the invalid upper-bound case to 181 degrees, and added a specular-lighting raster regression for cone clipping. The specification recommends smoothing/anti-aliasing at the cone boundary; current raster path still uses a hard threshold, so boundary smoothing remains an explicit conformance gap.
