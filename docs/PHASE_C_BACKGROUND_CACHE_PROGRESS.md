@@ -204,3 +204,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression builds an owner Background surface and an outer snapshot, exhausts the remaining temporary-pixel budget, and verifies a nested snapshot allocation failure leaves the outer frame and its pixels unchanged.
 - After releasing the artificial budget pressure, the same nested snapshot operation must succeed and copy the current outer snapshot contents. Both nested restore paths must reinstate their parent frames and release every temporary-pixel reservation.
 - Committed directly to `main` as `c0958bb4cd4bf49680a403a20650cefa140aea66`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Keep caller BackgroundImage and BackgroundAlpha paired across nested feImage rendering
+
+- Added `background_nested_feimage_pins_caller_background_pair_test.go` with `TestNestedFeImageCannotSplitCallerBackgroundImageAndAlphaFrames`.
+- The outer Filter first resolves `BackgroundImage`, then renders a transformed nested `feImage` whose content Filter independently reads `BackgroundImage`, and only afterward resolves the caller's `BackgroundAlpha`.
+- The regression compares nested backdrop-read and baseline renders. The nested Filter must affect its own transformed feImage pixels without changing the caller's alpha input or splitting the caller's two Background inputs across frames.
+- Committed directly to `main` as `8639c1b6122b03bd44c1881353557d8bedfb6eab`. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
