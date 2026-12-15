@@ -1282,3 +1282,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_mixed_scope_feimage_failure_pattern_cache_test.go`. It creates live contextual Pattern tiles in an ancestor `new` scope and a nested `new` scope separated by `accumulate`, then injects an unsupported primitive inside a referenced nested feImage Filter.
 - The regression checks that the failed nested evaluation preserves the exact active Background frame, recursion-stack cleanup, both live cache entries and their pixel accounting, and reuse of both ancestor and active-scope tiles. It then unwinds the nested scopes and verifies only the exited scope's cache resources are released while the ancestor entry remains reusable.
 - This complements the mixed-scope failure test by checking Pattern cache ownership and fast-path invalidation, not only Surface and temporary-pixel cleanup. Go tests have not been executed in this environment; Phase C remains OPEN.
+
+
+
+### Pattern cache eviction after Background snapshot generation changes (2026-12-15)
+
+- Updated `patternContextCache.getOrBuild` to retire entries for the same Background frame when their snapshot generation is stale. Retiring an entry releases its temporary-surface reservation and cache pixel accounting before a replacement tile is built.
+- Stale Pattern fast-path references for that frame are cleared at the same time, preventing a long-lived Pattern object from retaining a tile from an obsolete snapshot.
+- Added `pattern_context_background_generation_test.go` to build a contextual tile, advance the same Background frame through `accumulateBackgroundSurface`, and verify the next lookup replaces the tile without increasing cache entries or temporary-pixel usage.
+- This addresses cache-slot and temporary-surface accumulation across repeated Background updates. The regression is authored but has not been executed locally; `go test ./...`, `go vet ./...`, and independent SVG renderer comparison remain outstanding. Phase C and Pattern acceptance remain OPEN.
