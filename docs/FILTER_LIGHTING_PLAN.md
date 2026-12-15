@@ -548,3 +548,13 @@ Next implementation/verification slice:
 - The control render omits the referenced target Filter; the filtered render must preserve the caller's outer red backdrop, proving Lighting does not fall through to an available ancestor frame.
 - Status: **Implemented — unverified**; focused Go execution and independent SVG 1.1 renderer comparison remain pending.
 - Next: add transformed and fractional explicit-region boundaries for both Lighting primitives, including negative origins and partial viewport intersection; then audit FillPaint/StrokePaint alpha interactions.
+
+
+### Lighting fractional negative backdrop region — protocol inventory L78 (2026-12-15)
+
+- Added `filter_lighting_background_fractional_negative_region_render_test.go`.
+- Covers DiffuseLighting and SpecularLighting with both BackgroundImage and BackgroundAlpha as height-map inputs.
+- Compares the explicit `enable-background="new -1.5 0.5 5.25 3.5"` region against an equivalent half-alpha flood using identical fractional/negative bounds.
+- Uses a user-space filter and primitive region extending beyond the viewport to exercise clipping at the viewport edge.
+- Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
+- Next: apply affine transforms to the scope owner and test transformed backdrop-region mapping; then cover FillPaint/StrokePaint alpha.
