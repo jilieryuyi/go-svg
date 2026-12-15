@@ -4184,3 +4184,10 @@ Added an explicit `image/svg+xml` rejection message and a regression ensuring un
 Next implementation slice is a shared render-scoped resource context before enabling SVG-in-SVG: cumulative byte/pixel/surface/depth limits, recursion/cycle detection, isolated child-document IDs, and correct SVG 2 root `preserveAspectRatio` override plus referencing-image viewport fitting. Legacy SVG 1.1 `defer` must be a separately gated compatibility behavior, not silently mixed into SVG 2 semantics.
 
 Status: boundary and tests committed; test execution pending.
+
+
+### L105 progress — embedded SVG resource cleanup (2026-12-16)
+
+Added `embedded_svg_resource_cleanup_test.go` for the secure embedded-SVG decoder's failure and success lifecycles. The matrix checks cleanup after malformed XML, nested `image`/`feImage` rejection, and temporary-pixel-budget exhaustion; it also verifies that successful decode releases source-byte and reference-stack state immediately but retains raster pixels until the returned release callback is invoked.
+
+Committed directly to `main`. Tests are authored but not executed. Next: exercise MIME parameter and malformed-base64 boundaries for `image/svg+xml`, then audit the separate filter `feImage` data-URI path and document any intentionally unsupported resource forms.
