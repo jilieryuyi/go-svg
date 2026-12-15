@@ -1410,9 +1410,18 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added the 514-entry lookup storage and mirrored extension required by the two-dimensional lattice selector, and switched the noise lookup from hash-derived axis gradients to channel-specific normalized gradient dot products.
 - Added deterministic table, seed separation, unit-vector, nonzero-vector, lattice-range, and mirrored-table regression coverage.
 
-- Corrected octave accumulation to consume the signed Perlin result directly: `turbulence` accumulates its absolute value, while `fractalNoise` accumulates the signed value and maps the normalized sum from [-1, 1] to [0, 1].
+- Corrected octave accumulation to consume the signed Perlin result directly: `turbulence` accumulates absolute noise and `fractalNoise` accumulates signed noise. The accumulated sum is not divided by the sum of octave amplitudes; final channel conversion applies the SVG mappings (`sum` for turbulence and `sum * 0.5 + 0.5` for fractal noise), then clamps to the byte range.
 - Implemented stitch-mode base-frequency adjustment before octave setup: the renderer selects an integer number of cycles across each primitive-tile axis using the smaller relative frequency change, then doubles those adjusted frequencies for successive octaves. Added table-driven tests for exact, lower/upper candidate, minimum-positive, zero, and empty-extent cases.
 - Replaced modulo-based pixel wrapping with the specification's Perlin lattice algorithm: coordinates receive the `PerlinN` offset, lattice indices are adjusted against `nWrapX`/`nWrapY`, and the tile's `nWidth`/`nHeight` are subtracted before the 256-entry mask.
 - Stitch metadata now includes the tile origin in its wrap thresholds. Each octave doubles the stitch dimensions and updates wrap thresholds as `2 * wrap - PerlinN`, matching the reference algorithm. Added seam-equivalence tests for both axes, all four channels, and non-zero tile origins.
 - Pixel-level comparison against independent renderers remains pending.
 - Remaining conformance work includes exact stitch wrap-boundary handling, Perlin coordinate offset/selector semantics, and cross-checking pixel output against independent SVG implementations. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feTurbulence stitch lattice and octave output mapping (2026-12-15)
+
+- Implemented the reference `noise2` lattice-coordinate path, including the `PerlinN` offset, `nWrapX`/`nWrapY` threshold checks, and subtraction of the stitch width/height before the lattice mask.
+- Stitch wrap thresholds include the primitive tile origin. Each octave doubles the stitch dimensions and updates wrap thresholds with `2 * wrap - PerlinN`.
+- Added tests for horizontal and vertical seam equality, all four color channels, non-zero tile origins, and octave stitch-state progression.
+- Corrected output mapping after inspecting the normative algorithm: octave sums are not normalized by total amplitude. `turbulence` maps the absolute-noise sum directly; `fractalNoise` maps the signed sum with `sum * 0.5 + 0.5`. Final byte conversion performs clamping.
+- Phase C remains OPEN pending runtime tests and independent reference-renderer pixel comparisons.
