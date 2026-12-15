@@ -34,12 +34,13 @@ func TestNestedSnapshotFromAccumulateChildCapturesPublishedRegionContribution(t 
 		regionValid: true,
 	})
 	accumulate := budget.background
+	generationBeforePublish := outer.generation
 	layer := image.NewRGBA(bounds)
 	layer.SetRGBA(2, 0, color.RGBA{R: 210, G: 30, B: 40, A: 255})
 	layer.SetRGBA(0, 0, color.RGBA{B: 255, A: 255}) // outside the transformed region
 	budget.accumulateBackgroundSurface(layer, 1)
-	if outer.generation == 0 {
-		t.Fatal("published accumulate contribution did not advance the owning snapshot generation")
+	if outer.generation != generationBeforePublish+1 {
+		t.Fatalf("owning snapshot generation after accumulate publication = %d, want %d", outer.generation, generationBeforePublish+1)
 	}
 	publishedGeneration := outer.generation
 	if got := outer.surface.RGBAAt(2, 0); got != (color.RGBA{R: 210, G: 30, B: 40, A: 255}) {
