@@ -1746,3 +1746,10 @@ Added a geometry-level regression test for an `objectBoundingBox` `feImage` subr
 ### L110 — rotation and transformed-bound correction (2026-12-16)
 
 Corrected the expected device-space bounds in the combined non-uniform-scale/skew test after checking all four transformed corners. Added a quarter-turn rotation case for an `objectBoundingBox` `feImage` subregion, including outward rounding. Execution remains pending.
+
+
+### L111 — feImage objectBoundingBox values outside the unit interval (2026-12-16)
+
+SVG 2 objectBoundingBox coordinates are not clamped to [0,1]: negative fractions and values greater than one are valid. Added an end-to-end feImage regression using x="-25%", y="-50%", width="150%", and height="200%" with primitiveUnits="objectBoundingBox". The test checks the expanded region, source raster placement, and clipping at the filter region boundary.
+
+Status: test authored and committed directly to main; execution and independent renderer comparison remain pending. This closes one value-range gap only; L111 does not claim complete transformed objectBoundingBox or feImage conformance. Next: add transformed end-to-end cases that combine out-of-range values with rotation/skew and verify the final pixel bounds, then continue primitive-default and cross-primitive region interactions.
