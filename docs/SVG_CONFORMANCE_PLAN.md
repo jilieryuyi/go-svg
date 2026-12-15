@@ -2663,3 +2663,26 @@ The audit confirms `lighting-color` already has explicit currentColor resolution
 Status: production change, three public-`Render` tests, and this plan entry committed directly to `main`. Go tests and external renderer comparison have not been run in this environment.
 
 Next L216: inspect CSS-wide keyword handling for non-inherited filter color properties (`flood-color` and `lighting-color`), test explicit `inherit` versus `initial`/`unset`, and broaden flood/lighting color parsing against CSS Color 4 forms supported by the renderer. In parallel, audit whether `image-rendering` has any defined effect on filter primitives and whether transform handling is limited to filter geometry/light coordinates rather than primitive style properties.
+
+### L216 — flood-color CSS-wide keywords and computed-value resolution (2026-12-16)
+
+Normative review: [Filter Effects Level 1 §3 and §9.13.1](https://www.w3.org/TR/filter-effects-1/#FloodColorProperty). The module states that all properties it defines accept `inherit`; `flood-color` has initial value black, applies to `feFlood` and `feDropShadow`, and is non-inherited. CSS-wide `initial` and `unset` therefore resolve to black, while explicit `inherit` takes the parent's computed value. The property accepts CSS `<color>`, including `currentColor`.
+
+Audit finding: flood primitive code previously passed the raw property text directly to the color parser. It handled ordinary colors and `currentColor`, but rejected the CSS-wide keywords rather than computing their values.
+
+Production changes:
+
+- Added `computedSVGFilterFloodColor` in `filter_lighting_parse.go` to resolve `inherit`, `initial`, `unset`, `currentColor`, and the initial black value.
+- Routed `feFlood` and `feDropShadow` preflight validation and runtime rendering through the computed color resolver.
+- Explicit `inherit` follows the definition tree; it does not inherit from the graphics element that references the filter.
+
+Added `filter_flood_css_wide_keywords_render_test.go`:
+
+- `TestSVGFilterFloodColorCSSWideKeywords`: covers inherit/initial/unset for both flood primitive types.
+- `TestSVGFilterFloodColorInlineStyleOverridesPresentationAttribute`: verifies inline declaration precedence over the presentation attribute.
+
+Important scope limitation: CSS `revert` and `revert-layer` require cascade-origin/layer information. The current resolver only sees inline declarations and presentation attributes, not a complete stylesheet cascade, so these keywords are not claimed as implemented. This is tracked separately rather than incorrectly treating them as synonyms for `initial`.
+
+Status: production fix, two public-`Render` test functions (with both primitive subcases), and this plan entry committed directly to `main`. Go tests and browser/reference-renderer comparison remain unexecuted.
+
+Next L217: audit and implement the remaining CSS-wide color keywords with source-aware cascade behavior where possible; inspect CSS Color 4 forms supported by `parseColor` (modern `rgb()`, `hsl()`, `hwb()`, Lab/LCH and color spaces) and compare flood/lighting parser coverage. Then inspect `image-rendering` and `transform` only against properties that the Filter Effects and SVG specifications actually define for filter primitives.
