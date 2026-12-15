@@ -4796,6 +4796,15 @@ Next L189: audit color-space conversion boundaries and temporary surface ownersh
 
 Audited the per-primitive conversion branches in `filter.go` and the diffuse/specular lighting renderers. Single-input operations use separate converted surfaces and convert results back; multi-input operations convert each participating input; feMerge reuses scratch storage per node; displacement converts in2 only; drop shadow converts source and generated shadow for composition; lighting-color conversion is isolated from alpha-derived height/normal calculations. The four normative no-effect primitives have no selected-space conversion in their execution branches.
 
-No production change was justified by source inspection. This is not runtime verification: allocation-failure execution, focused Go tests, and independent renderer comparison remain outstanding.
+Found and fixed one resource-lifecycle defect during the audit: feMerge now releases its output surface if allocation of the linearRGB per-node scratch surface fails. This is a source-level cleanup fix; allocation-failure execution, focused Go tests, and independent renderer comparison remain outstanding.
 
 Next L190: reconcile the applicability matrix with Filter Effects §10, remove stale acceptance bullets, and publish only evidence-backed status.
+
+
+### L190 — Filter Effects §10 matrix reconciliation (2026-12-16)
+
+Reconciled `docs/FILTER_COLOR_SPACE_MATRIX.md` against Filter Effects Module Level 1 §10 and the primitive-specific rules. Removed stale acceptance bullets that requested tests already authored in L184–L188. The matrix now separates source-audited behavior from authored-but-unexecuted regressions and records remaining gaps for mode/type boundary coverage and independent renderer comparisons.
+
+No protocol coverage percentage is claimed: the full SVG conformance denominator is not yet established and the new tests have not been executed. Status labels are source-audited, authored, executed, and reference-verified; the new regressions currently reach authored only.
+
+Next L191: focus on the highest-risk uncovered filter branches—feBlend blend modes, feComposite Porter-Duff/arithmetic operators, and feColorMatrix/feComponentTransfer transfer boundaries—adding small public-Render cases with independent expected pixels. Keep the CI issue deferred as requested.
