@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"testing"
 )
 
@@ -74,19 +75,34 @@ func TestSetupTurbulenceSeed(t *testing.T) {
 	}
 }
 
-func TestTurbulencePermutationIsDeterministicAndSeeded(t *testing.T) {
-	first := turbulencePermutation(17)
-	second := turbulencePermutation(17)
-	other := turbulencePermutation(18)
+func TestTurbulenceNoiseTableIsDeterministicAndSeeded(t *testing.T) {
+	first := newTurbulenceNoiseTable(17)
+	second := newTurbulenceNoiseTable(17)
+	other := newTurbulenceNoiseTable(18)
 	if first != second {
-		t.Fatal("same seed produced different turbulence permutations")
+		t.Fatal("same seed produced different turbulence tables")
 	}
 	if first == other {
-		t.Fatal("different seeds produced the same turbulence permutation")
+		t.Fatal("different seeds produced the same turbulence table")
 	}
 	for i := 0; i < 256; i++ {
-		if first[i] != first[i+256] {
-			t.Fatalf("permutation extension differs at index %d", i)
+		if first.lattice[i] < 0 || first.lattice[i] >= 256 {
+			t.Fatalf("lattice selector[%d] = %d, outside [0, 255]", i, first.lattice[i])
+		}
+		if first.lattice[i] != first.lattice[i+256] {
+			t.Fatalf("lattice selector extension differs at index %d", i)
+		}
+		for channel := 0; channel < 4; channel++ {
+			g := first.gradients[channel][i]
+			if g.x == 0 && g.y == 0 {
+				t.Fatalf("channel %d gradient %d is zero", channel, i)
+			}
+			if length := math.Hypot(g.x, g.y); math.Abs(length-1) > 1e-12 {
+				t.Fatalf("channel %d gradient %d has length %g, want 1", channel, i, length)
+			}
+			if first.gradients[channel][i] != first.gradients[channel][i+256] {
+				t.Fatalf("channel %d gradient extension differs at index %d", channel, i)
+			}
 		}
 	}
 }
