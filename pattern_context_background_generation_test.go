@@ -82,10 +82,14 @@ func TestPatternContextGenerationEvictionIsScopedToFrameAndPreservesCurrentGener
 		{definitionID: "b-old", background: frameB, backgroundGeneration: 1},
 		{definitionID: "no-background"},
 	}
+	cache.entries = make(map[patternContextKey]patternContextEntry, len(keys))
 	for _, key := range keys {
-		if _, ok := cache.getOrAllocate(key, bounds, budget); !ok {
-			t.Fatalf("failed to allocate cache entry %q", key.definitionID)
+		tile, release, err := budget.allocate(bounds)
+		if err != nil {
+			t.Fatalf("failed to allocate cache entry %q: %v", key.definitionID, err)
 		}
+		cache.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: 4, release: release}
+		cache.pixels += 4
 	}
 
 	staleA := &svgPattern{lastContextCache: cache, lastContextBackground: frameA, lastContextBackgroundGeneration: 1, lastContextValid: true, lastContextTile: image.NewRGBA(bounds)}
