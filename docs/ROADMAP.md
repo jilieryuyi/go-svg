@@ -2496,3 +2496,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Fixed Filter Effects descriptive-content handling: SVG filter-level `metadata` is now ignored consistently during default-input discovery, preflight validation, and primitive execution, alongside `title` and `desc`.
 - Added `filter_metadata_content_test.go`, which compares the rendered pixels of a filter with and without metadata placed before and after a primitive, and checks the expected `feOffset` result.
 - This is source-level coverage only. Local Go tests/vet and independent renderer comparison have not been run. Continue the active Filter Background Inputs Phase C plan; do not start production Text rendering before the Pattern acceptance entry gate is met.
+
+
+### Filter metadata / first-primitive feMerge default-input regression (2026-12-15)
+
+- Added a focused regression proving descriptive `metadata` before the first `feMerge` does not consume the first-primitive position or change an omitted `feMergeNode in` default from `SourceGraphic`.
+- Recorded the source-level test in [FILTER_BACKGROUND_INPUT_PHASE_C.md](FILTER_BACKGROUND_INPUT_PHASE_C.md). Phase C remains open pending local Go execution, full-suite/vet validation, and independent SVG renderer comparison.
