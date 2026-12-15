@@ -3043,3 +3043,9 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 - Added specular Lighting tests for RGB independence and equivalence among SourceGraphic, SourceAlpha, and a named identity-alpha intermediate.
 - Status: **Implemented — unverified**; run the diffuse/specular input matrix and extend to color-interpolation and additional light-source variants.
+
+
+### SVG protocol coverage — L54 follow-up: Point/spot Lighting alpha inputs (2026-12-15)
+
+- Added SourceGraphic/SourceAlpha equivalence and RGB-independence fixtures for specular point and spot lights.
+- Status: **Implemented — unverified**. Next validate non-empty highlight output, named intermediate inputs, and transformed light coordinates.
