@@ -57,3 +57,62 @@ func TestFeCompositeInputRegionIsOperatorIndependent(t *testing.T) {
 		})
 	}
 }
+
+func TestTwoInputPrimitiveRegionsPreserveEmptyAndUnknownReferences(t *testing.T) {
+	current := image.Rect(0, 0, 2, 1)
+	filterRegion := current
+	narrow := image.Rect(0, 0, 1, 1)
+	tests := []struct {
+		name string
+		primitive string
+		in string
+		in2 string
+		named map[string]image.Rectangle
+		want image.Rectangle
+	}{
+		{
+			name: "blend empty second input",
+			primitive: "feBlend",
+			in: "narrow",
+			in2: "empty",
+			named: map[string]image.Rectangle{"narrow": narrow, "empty": {}},
+			want: narrow,
+		},
+		{
+			name: "displacement map empty second input",
+			primitive: "feDisplacementMap",
+			in: "narrow",
+			in2: "empty",
+			named: map[string]image.Rectangle{"narrow": narrow, "empty": {}},
+			want: narrow,
+		},
+		{
+			name: "empty named input is not treated as missing",
+			primitive: "feBlend",
+			in: "empty",
+			in2: "missing",
+			named: map[string]image.Rectangle{"empty": {}},
+			want: image.Rectangle{},
+		},
+		{
+			name: "unresolved names retain current fallback",
+			primitive: "feDisplacementMap",
+			in: "missing-a",
+			in2: "missing-b",
+			named: map[string]image.Rectangle{},
+			want: current,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: tt.primitive,
+				attrs: map[string]string{"in": tt.in, "in2": tt.in2},
+			}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, tt.named)
+			if got != tt.want {
+				t.Fatalf("%s input region = %v, want %v", tt.primitive, got, tt.want)
+			}
+		})
+	}
+}
