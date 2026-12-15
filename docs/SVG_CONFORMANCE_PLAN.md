@@ -1247,3 +1247,6 @@ L144 incremental update (2026-12-15): added `pattern_marker_context_viewport_per
 
 
 L144 incremental update (2026-12-15): added `pattern_marker_context_nested_viewport_percentage_origin_test.go`. Within a nested SVG using `viewBox="10 20 12 12"`, the test compares userSpaceOnUse Pattern `x="25%"` against the resolved user-space length `x="3"`, and `y="50%"` against `y="6"`, independently and together. Both Marker context-fill and context-stroke are covered with full pixel-buffer comparisons and a visible-paint guard. This isolates nested viewBox extent handling from the root viewport case; it is still a metamorphic equivalence test, not an independent renderer oracle. Regression-authored — unverified; L144 remains OPEN pending Go execution and independent renderer comparison.
+
+
+L144 incremental update (2026-12-15): extended `pattern_marker_context_nested_viewport_percentage_origin_test.go` with negative and fractional nested-viewBox percentage coordinates: `x="-10%"` versus `x="-1.2"`, `y="12.5%"` versus `y="1.5"`, and their combination. Both context-paint channels remain covered. These cases extend percentage parsing/equivalence coverage but do not establish an absolute device-pixel oracle or independent renderer agreement. Regression-authored — unverified; L144 remains OPEN.
