@@ -64,7 +64,8 @@ type patternContextEntry struct {
 }
 
 // patternContextCache owns target-specific tiles for one render operation.
-// Entries are immutable after insertion and released together at document end.
+// Entries are immutable after insertion and released when their Background scope
+// ends or when the render operation closes.
 type patternContextCache struct {
 	entries map[patternContextKey]patternContextEntry
 	buildingDefinitions map[string]bool
