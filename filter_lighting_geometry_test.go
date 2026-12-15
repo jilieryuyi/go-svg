@@ -242,3 +242,25 @@ func TestSVGFilterSpotLightPixelFactorAntialiasesConeBoundary(t *testing.T) {
 		t.Fatalf("fully outside pixel spotlight factor = %v, want 0", outside)
 	}
 }
+
+ 
+func TestSVGFilterSpotLightPixelFactorWithoutConeUsesCenterSample(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	light := svgFilterVector3{x: 0.5, y: 0.5, z: 4}
+	target := svgFilterVector3{x: 0.5, y: 0.5, z: 0}
+	surface := svgFilterVector3{x: 1.5, y: 1.5, z: 1}
+	want, err := svgFilterSpotLightFactor(light, target, surface, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := svgFilterSpotLightPixelFactor(src, 1, 1, 1, light, target, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(got-want) > 1e-12 {
+		t.Fatalf("unbounded spot pixel factor = %.15f, want center sample %.15f", got, want)
+	}
+}
