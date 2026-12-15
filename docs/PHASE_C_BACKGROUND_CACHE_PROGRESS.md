@@ -38,3 +38,12 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Pixel assertions require the Pattern build in each sibling to observe its own backdrop image, not a tile rasterized against the other sibling's snapshot.
 - Committed directly to `main` as `f5aeb890afa390aab58cd11f8ea7d34b477d1363`.
 - Runtime Go execution and independent renderer comparison remain pending; this source-level regression is not a passing test result.
+
+
+## Shared contextual Pattern with both backdrop inputs across sibling scopes
+
+- Added `background_shared_contextual_pattern_dual_inputs_sibling_test.go` with `TestSharedContextualPatternRefreshesBothBackdropInputsAcrossSiblings`.
+- One contextual Pattern definition is reused by sibling `enable-background:new` scopes with different backdrop colors and alpha values. Its child Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
+- The regression renders the siblings in both traversal orders, requires pixel-identical output for each order, and checks that the two scopes produce distinct backdrop-dependent results.
+- Committed directly to `main` as `a529b29e0dd3369d54714eca93dd1f90efcf831b`.
+- This remains source-level coverage only. Runtime Go tests, `go vet`, race checks, and independent renderer comparison have not been performed.
