@@ -2385,3 +2385,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_dropshadow_one_axis_budget_test.go` with `TestSVGFilterDropShadowOneAxisBlurFitsWithoutScratchSurface`.
 - The regression exercises both horizontal (`stdDeviation="1 0"`) and vertical (`stdDeviation="0 1"`) blur under an exact 12-pixel allowance for a 2×2 filter. SourceGraphic, the initial primitive output, and the alpha surface account for the peak; either one-axis Gaussian path writes directly to the output and must not reserve the extra scratch surface used by the two-axis path.
 - The test checks successful rendering, nontransparent output, recursion-stack cleanup, and restoration of the shared temporary-pixel baseline. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+### Phase C — linearRGB feMerge scratch allocation rollback (2026-12-15)
+
+- Added `filter_merge_linear_rgb_scratch_budget_test.go` with `TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails`.
+- The 2×2 fixture uses a single `feMergeNode` under `linearRGB`. A constrained shared budget permits the merge output allocation but rejects its additional converted-input scratch Surface.
+- The regression checks temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity on failure, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
