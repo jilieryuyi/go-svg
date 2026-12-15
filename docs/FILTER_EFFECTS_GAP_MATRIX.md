@@ -105,3 +105,9 @@ Next: L197 feMorphology normative semantics and public-Render pixel-oracle audit
 L197 update (2026-12-16): audited existing feMorphology tests for defaults, independent radii, 2D behavior, alpha/source-alpha handling, transparent gaps, edge behavior, RGBA reference comparisons, color-space handling, and scratch allocation failure. Added `filter_morphology_primitive_subregion_render_test.go` to cover explicit primitive clipping after dilation expands the input. The public-Render oracle requires only the 1×1 explicit primitive subregion to remain visible. Authored but not executed; independent renderer comparison pending.
 
 Next: L198 feTurbulence normative algorithm and deterministic public-Render pixel audit.
+
+
+
+L198 update (2026-12-16): normative Filter Effects Level 1 §9.21 audit found that 8-bit output may clamp numOctaves to 9, while the implementation accepted only 1–8 and allocated eight octave slots. Updated the parser limit and octave configuration capacity to 9. Added `filter_turbulence_nine_octaves_render_test.go` to verify parser acceptance, public-Render pixel difference from eight octaves, and deterministic nine-octave output. Authored but not executed; independent renderer comparison pending.
+
+Remaining feTurbulence audit: numeric-domain restrictions for baseFrequency and seed, safe large-value handling, and public-Render coverage of SVG attribute defaults and stitchTiles behavior.
