@@ -701,3 +701,35 @@ Next:
 - Verify parent color inheritance through nested `defs`/filter structures and primitive-local `color` overrides.
 - Add named filter-result input and non-flat alpha/subregion combinations for both Lighting primitives.
 - Continue malformed values, empty-region behavior, and resource-boundary checks.
+
+
+## L65 — Lighting-color CSS-wide values and cascade (2026-12-15)
+
+Corrected Lighting property computation according to Filter Effects:
+- `lighting-color` is non-inherited and has initial value `white`.
+- An unspecified value, `initial`, or `unset` computes to white.
+- Explicit `inherit` reads the immediate parent's computed `lighting-color`; it does not search arbitrarily up the ancestor chain.
+- `currentColor` resolves against the `color` property on the Lighting primitive.
+- Inline CSS declarations take precedence over the corresponding presentation attribute through the shared `styleProperty` cascade lookup.
+
+Production change:
+- `filter_lighting_parse.go` accepts `inherit`, `initial`, and `unset` during preflight parsing, then resolves the computed value before raster execution.
+- Both Lighting primitives use the same computed-value resolver.
+
+Added `filter_lighting_css_wide_keywords_render_test.go`:
+- Render comparisons for `inherit`, `initial`, and `unset` on both diffuse and specular Lighting.
+- Explicit inherited value supplied by the immediate filter parent.
+- CSS declaration overriding a conflicting presentation attribute for both primitives.
+
+Commits:
+- Computed-value handling: `70ccf21a`
+- CSS-wide keyword and cascade render tests: `b8709582`
+- Corrected the inheritance fixture to place the declaration on the immediate filter parent: `300af4e6`
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next:
+- Add named filter-result input cases with non-uniform and transparent alpha height fields for both Lighting primitives.
+- Exercise primitive subregion clipping at fractional and partially out-of-bounds edges while using named inputs.
+- Verify nested filter/defs style scope and primitive-local `color` overrides for `currentColor`.
+- Continue malformed color values, empty regions, and resource-boundary coverage.
