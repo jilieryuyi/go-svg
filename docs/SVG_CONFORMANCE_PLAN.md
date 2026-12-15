@@ -1861,3 +1861,10 @@ Next: L127 will cover a non-zero displacement with a controlled map and explicit
 Added `filter_displacement_map_nonzero_sampling_test.go` with direct pixel-level coverage for positive and negative red-channel displacement and alpha-channel selection. Fixtures use repeated source rows and a one-row map so the orthogonal channel's neutral midpoint does not create an edge-fringe artifact. The assertions verify the SVG sampling direction (destination samples source at destination plus the channel-derived displacement) and transparent output when the sample exits the source bounds. Go execution and independent-renderer comparison remain pending.
 
 Next: extend the matrix to G/B channel selection, partially transparent map pixels (unpremultiplication), and exact neutral-channel behavior; then add a public `Render` fixture for the validated non-zero case.
+
+
+### L127 follow-up — displacement source color-space conformance (2026-12-16)
+
+W3C Filter Effects Level 1 specifies that `color-interpolation-filters` applies to the `in2` displacement-map input; the displaced `in` source image remains in its current color space. Corrected the `feDisplacementMap` execution path to convert only the map surface to linearRGB when requested, leaving the source surface and output samples untouched. Added `filter_displacement_map_source_color_space_render_test.go`, which checks an sRGB black/white midpoint remains near 128 under `color-interpolation-filters="linearRGB"` (rather than being incorrectly interpolated in linear light and converted back near 188).
+
+Go execution and independent-renderer comparison remain pending. Next: L128 covers all channel selectors, partially transparent map pixels, and public-render sampling behavior.
