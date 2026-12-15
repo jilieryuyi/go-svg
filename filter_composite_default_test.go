@@ -70,7 +70,6 @@ func TestSVGFilterCompositeDefaultInputMatchesSourceGraphic(t *testing.T) {
 		}
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f">
-				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
 				<feComposite` + inputAttribute + ` in2="backdrop"/>
 			</filter></defs>
 			<rect width="8" height="8" fill="red" filter="url(#f)"/>
@@ -130,5 +129,19 @@ func TestSVGFilterCompositeDefaultInputUsesPreviousPrimitiveResult(t *testing.T)
 	explicit := render("backdrop")
 	if !bytes.Equal(omitted, explicit) {
 		t.Fatal("omitted feComposite in after a primitive must default to its previous result")
+	}
+}
+
+func TestSVGFilterCompositeArithmeticAcceptsLargeFiniteCoefficients(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k4="20"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err != nil {
+		t.Fatalf("finite arithmetic coefficient outside an arbitrary implementation range must be accepted: %v", err)
 	}
 }
