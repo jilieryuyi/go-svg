@@ -3934,3 +3934,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative references: SVG 2 Rendering Model §3.2.3 (https://www.w3.org/TR/SVG/render.html) and Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement).
 - Status: implementation and regression test committed to main; Go tests/vet and independent renderer comparison remain unexecuted.
 - Next: distinguish feImage's non-inherited `opacity` from inherited paint properties during referenced-subtree compositing; then test symbol and nested viewport instancing.
+
+
+### L101 — feImage opacity compositing (2026-12-16)
+
+- Corrected the distinction between inherited paint properties and the non-inherited `opacity` property on feImage.
+- Same-document referenced content continues to inherit fill/stroke/visibility properties from the feImage host, but its render context now resets opacity to 1. The feImage opacity is applied once to the completed primitive surface, avoiding per-child opacity multiplication for referenced groups.
+- The opacity adjustment is applied after either raster data decoding or same-document fragment rendering, so the primitive-level compositing rule is shared by both source paths.
+- Added a public Render regression with two overlapping opaque rectangles inside a referenced group. At the overlap, the expected alpha is approximately 50%, proving opacity is applied once to the group result rather than independently to each child.
+- Status: implementation, regression, and documentation committed to main. Tests/vet and independent renderer comparison remain unexecuted.
+- Next: audit symbol references. SVG use-element shadow-tree instancing and symbol viewport behavior require careful distinction from simply calling renderNode on the referenced DOM node. Then revisit nested SVG viewport edge cases and reference-budget limits.
