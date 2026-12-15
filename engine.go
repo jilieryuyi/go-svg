@@ -955,7 +955,8 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 		if name == "oklch" { chromaScale = 0.4 }
 		chroma, valid := parseCSSLabComponent(fields[1], chromaScale); if !valid { return nil }
 		chroma = math.Max(0, chroma)
-		hue, valid := parseHue(fields[2]); if !valid { return nil }
+		hue := 0.0
+		if !strings.EqualFold(fields[2], "none") { var valid bool; hue, valid = parseHue(fields[2]); if !valid { return nil } }
 		radians := hue * 2 * math.Pi
 		a, b = chroma*math.Cos(radians), chroma*math.Sin(radians)
 	}
@@ -1017,7 +1018,7 @@ func parseColor(s string) color.Color {
   body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
   alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
   if slash>=0 {if slash+1>=len(fields)||slash+2!=len(fields){return nil};var ok bool;alpha,ok=parseCSSAlpha(fields[slash+1]);if !ok{return nil};fields=fields[:slash]}
-  if slash<0 && len(fields)==4 && name!="color" {
+  if slash<0 && len(fields)==4 && name!="color" && name!="lab" && name!="lch" && name!="oklab" && name!="oklch" {
    if name=="hwb" { return nil }
    var ok bool;alpha,ok=parseCSSAlpha(fields[3]);if !ok{return nil};fields=fields[:3]
   }
