@@ -193,3 +193,34 @@ func TestSVGFilterTileUsesLatestDuplicateResultAndSubregion(t *testing.T) {
   }
  }
 }
+
+func TestSVGFilterDisplacementMapPartialRegionInheritsBothNamedInputs(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="partial-displace" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="source"/>
+				<feFlood flood-color="white" x="5" y="3" width="2" height="2" result="map"/>
+				<feDisplacementMap in="source" in2="map" scale="0" x="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="green" filter="url(#partial-displace)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			insideSource := x >= 1 && x < 3 && y >= 1 && y < 3
+			if insideSource {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("displacement source pixel at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside named source output at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
