@@ -64,9 +64,9 @@ func TestCompositeFilterSurfacesPorterDuffUnequalAlphaMatrix(t *testing.T) {
 		fb float64
 	}{
 		{name: "over", fa: 1, fb: 1 - 0.25},
-		{name: "in", fa: 0.25, fb: 0},
-		{name: "out", fa: 1 - 0.25, fb: 0},
-		{name: "atop", fa: 0.25, fb: 1 - 0.5},
+		{name: "in", fa: 0.5, fb: 0},
+		{name: "out", fa: 0.5, fb: 0},
+		{name: "atop", fa: 0.5, fb: 1 - 0.25},
 		{name: "xor", fa: 1 - 0.5, fb: 1 - 0.25},
 		{name: "lighter", fa: 1, fb: 1},
 	}
