@@ -82,3 +82,16 @@ Acceptance:
 5. Only close L144 when runtime results and independent-renderer comparisons are recorded; otherwise keep it open.
 
 This is regression coverage, not a claim that the renderer or the new test currently passes. GitHub CI remains outside this development pass as requested.
+
+
+## Next focused increment: start-marker reverse-orientation rendering
+
+The angle-unit raster comparison is now present, but `auto-start-reverse` still needs an integration-level assertion independent of the orientation helper's unit tests. The next small increment will compare a start marker using `orient="auto-start-reverse"` against the equivalent explicit 180-degree orientation on a straight path whose initial tangent is +x.
+
+Acceptance:
+1. Both fixtures render without error.
+2. Their complete RGBA rasters are identical.
+3. The test exercises `marker-start` placement, not only `marker-end`.
+4. Keep L144 open until the corrected contextual Pattern transform oracles and multi-host objectBoundingBox probes have been executed and checked against a named independent renderer/version.
+
+This is a planned regression assertion, not a test result or a conformance claim.
