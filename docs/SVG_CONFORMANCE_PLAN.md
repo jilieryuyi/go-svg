@@ -2552,3 +2552,18 @@ Added `filter_multi_input_subregion_union_render_test.go` with two public-`Rende
 Status: test fixtures authored and committed; local Go execution and independent-renderer comparison pending. These tests extend the L208 single-empty-input case to multi-input region union; they do not close the broader Filter Effects named-result/subregion audit.
 
 Next L210: audit `feMerge` input ordering and repeated inputs, including empty inputs interleaved with multiple non-empty results; then review result-name token handling (whitespace, reserved source keywords, duplicate names) and `display:none` propagation against the normative Filter Effects input/result model.
+
+### L210 — feMerge ordering/repeated inputs and display:none result propagation (2026-12-16)
+
+Audited the existing merge regression suite before adding cases. Existing fixtures already cover document-order source-over compositing with partial alpha (`filter_merge_ordered_alpha_subregion_render_test.go`), unresolved and forward references plus closest-preceding duplicate result names (`filter_merge_input_resolution_render_test.go`), empty named nodes, omitted node inputs, and named-input subregion union. The implementation iterates `feMergeNode` children in document order and calls the source-over surface compositor for each node; it does not deduplicate repeated names.
+
+Added two focused public-`Render` tests:
+
+- `filter_merge_repeated_input_render_test.go`: compares one versus two references to the same 50%-alpha named input. The repeated node must composite a second time (alpha approximately 192 rather than 128), proving that input multiplicity is significant.
+- `filter_display_none_result_propagation_render_test.go`: places a blue `feFlood display="none"` between a preceding red result and an `feMerge` reference to the hidden result name. The hidden primitive must neither publish a result nor replace the current input; the unresolved reference therefore falls back to the preceding red result.
+
+No production code change was justified by this audit: the current execution path already processes merge nodes sequentially, trims result names at publication, and skips `display:none` primitives before they can update current/result maps. The new tests are regression coverage for those behaviors, not independent proof of all CSS cascade or XML-name lexical rules.
+
+Status: test fixtures authored and committed; local Go execution and independent renderer comparison pending. Existing L209 union fixtures remain complementary; no Filter Effects acceptance claim is made.
+
+Next L211: audit filter primitive result-name lexical constraints and whitespace normalization against the normative XML/SVG attribute definitions; test reserved standard input keywords as result names, empty/duplicate result values, and CSS cascade/inherited display behavior. Then continue the remaining primitive-specific conformance matrix, prioritizing gaps with normative behavior but no public-Render evidence.
