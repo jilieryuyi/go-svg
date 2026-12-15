@@ -70,7 +70,6 @@ type patternContextCache struct {
 	buildingDefinitions map[string]bool
 	fastPatterns map[*svgPattern]struct{}
 	pixels int
-	releases []func()
 }
 
 func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget) (*image.RGBA, bool) {
@@ -124,7 +123,6 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}
 	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
 	c.pixels += pixels
-	c.releases = append(c.releases, release)
 	published = true
 	return tile, true
 }
@@ -175,13 +173,14 @@ func (c *patternContextCache) close() {
 			pattern.lastContextBackgroundGeneration = 0
 		}
 	}
-	for _, release := range c.releases {
-		release()
+	for _, entry := range c.entries {
+		if entry.release != nil {
+			entry.release()
+		}
 	}
 	c.entries = nil
 	c.buildingDefinitions = nil
 	c.fastPatterns = nil
-	c.releases = nil
 	c.pixels = 0
 }
 
