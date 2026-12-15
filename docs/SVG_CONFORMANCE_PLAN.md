@@ -2900,3 +2900,28 @@ Added `color_css4_missing_components_render_test.go`:
 Status: production fix and tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain outstanding. The renderer intentionally collapses missing-component metadata to zero for static rendering; color interpolation/serialization semantics are not thereby implemented.
 
 Next L229: audit CSS Color 4 modern versus legacy function grammar more broadly: reject mixed comma/space/slash forms, validate alpha placement and channel-type constraints, and compare RGB/HSL/HWB parser acceptance against the current WPT valid/invalid color tests. Fix only reproducible grammar mismatches and add parser plus public-render regressions.
+
+
+### L229 — strict CSS Color 4 modern/legacy RGB, HSL, and HWB grammar (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4, §4.1.1–4.1.2](https://www.w3.org/TR/2026/CRD-css-color-4-20261201/). Modern syntax uses whitespace-separated channels and optional slash alpha; legacy syntax is comma-separated, is limited to rgb[a]/hsl[a], uses a distinct alpha argument for rgba()/hsla(), disallows `none`, and requires RGB channels to be uniformly numbers or uniformly percentages.
+
+Concrete parser gap:
+- The previous implementation replaced commas with spaces before validating syntax. This accepted invalid mixed comma/space forms and comma-plus-slash alpha.
+- It accepted a fourth bare component as alpha for `rgb()`/`hsl()`, and accepted mixed percentage/number channels in legacy RGB.
+- Legacy `rgb()`/`hsl()` and `rgba()`/`hsla()` parameter counts were not distinguished.
+
+Production fix in `engine.go`:
+- Parse legacy comma syntax as comma-delimited single-token arguments, separate from modern whitespace/slash syntax.
+- Require exactly three legacy arguments for rgb()/hsl() and four for rgba()/hsla().
+- Reject slash alpha in legacy syntax, reject bare fourth modern channels, and reject comma syntax for HWB, color(), Lab, LCH, OKLab, and OKLCH.
+- Enforce consistent number-versus-percentage types for legacy RGB channels; preserve percentage alpha and modern slash-alpha `none`.
+- Keep modern mixed number/percentage RGB channels valid.
+
+Added `color_css4_function_grammar_test.go`:
+- rejects mixed comma/space/slash forms, invalid alpha placement, incorrect function arity, mixed legacy RGB channel types, and comma syntax on newer color functions;
+- verifies valid legacy RGB/RGBA/HSL/HSLA and modern RGB/HSL/HWB forms remain accepted.
+
+Status: parser fix and regression tests committed directly to `main`; Go execution and independent WPT/browser comparison remain outstanding. This slice addresses function token grammar, not CSS tokenization involving escapes, comments, or `calc()`.
+
+Next L230: audit CSS Color 4 hue and numeric grammar boundaries, including angle units, unitless hue degrees, negative/wrapped hue, scientific notation, percentage forms, non-finite values, and parse-time clamping. Compare HSL/HWB and Lab/LCH/OKLab/OKLCH behavior against normative examples and WPT tests, then add cross-function boundary vectors.
