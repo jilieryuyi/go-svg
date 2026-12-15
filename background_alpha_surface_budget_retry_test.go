@@ -23,11 +23,7 @@ func TestMakeBackgroundAlphaSurfaceBudgetFailureDoesNotLeakReservation(t *testin
 		t.Fatalf("reserve synthetic budget pressure: %v", err)
 	}
 
-	alpha, release, err := makeBackgroundAlphaSurface(
-		budget, bounds, &backgroundContext{
-			mode: enableBackgroundNew, available: true, surface: backdrop,
-		},
-	)
+	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("make BackgroundAlpha error = %v, want %v", err, ErrTemporaryPixelLimit)
 	}
@@ -46,11 +42,7 @@ func TestMakeBackgroundAlphaSurfaceBudgetFailureDoesNotLeakReservation(t *testin
 		t.Fatalf("reserved pixels after releasing pressure = %d, want 0", budget.usedPixels)
 	}
 
-	alpha, release, err = makeBackgroundAlphaSurface(
-		budget, bounds, &backgroundContext{
-			mode: enableBackgroundNew, available: true, surface: backdrop,
-		},
-	)
+	alpha, release, err = makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
 		t.Fatalf("retry BackgroundAlpha materialization after capacity recovery: %v", err)
 	}
