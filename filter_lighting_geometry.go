@@ -199,6 +199,9 @@ func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64
 // while honoring the full affine transform. Kernel offsets are first mapped
 // from user space into device space; the resulting user-space height gradient
 // is then transformed by the inverse transpose of the affine linear part.
+// svgFilterSurfaceNormalForTransform calculates a device-space surface normal
+// using the SVG 1.1 lighting Sobel kernels. The specification defines distinct
+// kernels and scale factors for interior, edge, and corner pixels.
 func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
 	if src == nil { return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map") }
 	if !transform.finite() { return svgFilterVector3{}, fmt.Errorf("invalid SVG filter normal transform") }
@@ -211,20 +214,78 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 	if !finiteMatrixValue(determinant) || math.Abs(determinant) <= 1e-12 {
 		return svgFilterVector3{}, fmt.Errorf("singular SVG filter normal transform")
 	}
+	bounds := src.Bounds()
+	if !image.Pt(x, y).In(bounds) {
+		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
+	}
+
+	// Sobel coefficients are the normative SVG 1.1 15.14 tables. The
+	// factors account for the different support available at image edges.
+	var kx, ky [3][3]float64
+	factorX, factorY := 1/(4*kernelUnitX), 1/(4*kernelUnitY)
+	left, right := x == bounds.Min.X, x == bounds.Max.X-1
+	top, bottom := y == bounds.Min.Y, y == bounds.Max.Y-1
+
+	switch {
+	case top && left:
+		factorX, factorY = 2/(3*kernelUnitX), 2/(3*kernelUnitY)
+		kx = [3][3]float64{{0,0,0},{0,-2,2},{0,-1,1}}
+		ky = [3][3]float64{{0,0,0},{0,-2,-1},{0,2,1}}
+	case top && right:
+		factorX, factorY = 2/(3*kernelUnitX), 2/(3*kernelUnitY)
+		kx = [3][3]float64{{0,0,0},{-2,2,0},{-1,1,0}}
+		ky = [3][3]float64{{0,0,0},{-1,-2,0},{1,2,0}}
+	case bottom && left:
+		factorX, factorY = 2/(3*kernelUnitX), 2/(3*kernelUnitY)
+		kx = [3][3]float64{{0,-1,1},{0,-2,2},{0,0,0}}
+		ky = [3][3]float64{{0,-2,-1},{0,2,1},{0,0,0}}
+	case bottom && right:
+		factorX, factorY = 2/(3*kernelUnitX), 2/(3*kernelUnitY)
+		kx = [3][3]float64{{-1,1,0},{-2,2,0},{0,0,0}}
+		ky = [3][3]float64{{-1,-2,0},{1,2,0},{0,0,0}}
+	case top:
+		factorX, factorY = 1/(3*kernelUnitX), 1/(2*kernelUnitY)
+		kx = [3][3]float64{{0,0,0},{-2,0,2},{-1,0,1}}
+		ky = [3][3]float64{{0,0,0},{-1,-2,-1},{1,2,1}}
+	case bottom:
+		factorX, factorY = 1/(3*kernelUnitX), 1/(2*kernelUnitY)
+		kx = [3][3]float64{{-1,0,1},{-2,0,2},{0,0,0}}
+		ky = [3][3]float64{{-1,-2,-1},{1,2,1},{0,0,0}}
+	case left:
+		factorX, factorY = 1/(2*kernelUnitX), 1/(3*kernelUnitY)
+		kx = [3][3]float64{{0,-1,1},{0,-2,2},{0,-1,1}}
+		ky = [3][3]float64{{0,-2,-1},{0,0,0},{0,2,1}}
+	case right:
+		factorX, factorY = 1/(2*kernelUnitX), 1/(3*kernelUnitY)
+		kx = [3][3]float64{{-1,1,0},{-2,2,0},{-1,1,0}}
+		ky = [3][3]float64{{-1,-2,0},{0,0,0},{1,2,0}}
+	default:
+		kx = [3][3]float64{{-1,0,1},{-2,0,2},{-1,0,1}}
+		ky = [3][3]float64{{-1,-2,-1},{0,0,0},{1,2,1}}
+	}
+
 	cx, cy := float64(x)+0.5, float64(y)+0.5
 	dxX, dxY := transform.a*kernelUnitX, transform.b*kernelUnitX
 	dyX, dyY := transform.c*kernelUnitY, transform.d*kernelUnitY
-	left := svgFilterAlphaHeightAt(src, cx-dxX, cy-dxY, surfaceScale)
-	right := svgFilterAlphaHeightAt(src, cx+dxX, cy+dxY, surfaceScale)
-	top := svgFilterAlphaHeightAt(src, cx-dyX, cy-dyY, surfaceScale)
-	bottom := svgFilterAlphaHeightAt(src, cx+dyX, cy+dyY, surfaceScale)
-	du := (right-left)/(2*kernelUnitX)
-	dv := (bottom-top)/(2*kernelUnitY)
-	// For device gradient g, user gradient is A^T*g. Therefore
-	// g = inverse(A^T)*[du,dv].
+	var sumX, sumY float64
+	for row := 0; row < 3; row++ {
+		for col := 0; col < 3; col++ {
+			sampleX := cx + float64(col-1)*dxX + float64(row-1)*dyX
+			sampleY := cy + float64(col-1)*dxY + float64(row-1)*dyY
+			alpha := svgFilterAlphaHeightAt(src, sampleX, sampleY, 1)
+			sumX += kx[row][col] * alpha
+			sumY += ky[row][col] * alpha
+		}
+	}
+	du := -surfaceScale * factorX * sumX
+	dv := -surfaceScale * factorY * sumY
+
+	// Convert the user-space height gradient to device space with the
+	// inverse transpose of the affine linear transform.
 	gx := (transform.d*du-transform.b*dv)/determinant
 	gy := (-transform.c*du+transform.a*dv)/determinant
 	normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:1}).normalized()
 	if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 	return normal, nil
 }
+
