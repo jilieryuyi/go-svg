@@ -3262,3 +3262,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Full pixel-buffer comparisons assert that Lighting height is derived from the selected input alpha.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: pattern paint-server alpha holes and none/fallback behavior, then clip/mask/transform integration.
+
+
+### SVG protocol coverage — L82: Lighting pattern alpha holes and none/fallback paints (2026-12-15)
+
+- Added pattern-backed FillPaint/StrokePaint alpha comparisons, including transparent tile holes and opacity.
+- Added explicit none-paint transparency checks for both Lighting primitives.
+- Added unresolved paint-server fallback alpha equivalence checks.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: clip-path, mask, and affine transform integration for paint built-ins; verify SVG2 paint fallback parsing.
