@@ -260,3 +260,10 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression exercises a three-stage named-result chain that reads `BackgroundAlpha` repeatedly through `feBlend`, covering both a semi-transparent backdrop and a fully transparent backdrop with different blend-mode sequences.
 - Each repeated-lookup render is compared pixel-for-pixel with a control chain that materializes `BackgroundAlpha` once as a named result and reuses that immutable snapshot. Both paths run with a constrained temporary-pixel budget and must restore their reservations and filter recursion stack.
 - Committed directly to `main`; runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Repeated dual Background inputs in sRGB feMerge
+
+- Added `background_feMerge_repeated_dual_background_snapshot_budget_test.go` with `TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot`.
+- The regression alternates `BackgroundImage` and `BackgroundAlpha` twice in one sRGB `feMerge`. A constrained temporary-pixel budget allows exactly the merge output and one lazily materialized alpha snapshot, proving repeated alpha nodes reuse the same snapshot and image nodes borrow the immutable backdrop.
+- It also verifies backdrop immutability, budget restoration, filter-stack cleanup, and non-empty output. Committed directly to `main`; runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
