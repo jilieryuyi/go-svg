@@ -683,3 +683,11 @@ The next development action is validation-environment setup and evidence collect
 - Successful rendering therefore verifies that all unavailable backdrop lookups in one Filter invocation reuse the same fallback allocation; the pixel assertions preserve the SVG 1.1 transparent-black behavior, and the budget must return to its pre-invocation baseline.
 - The Filter explicitly selects `color-interpolation-filters="sRGB"` so the pixel allowance isolates the three intended surfaces and does not include optional linearRGB conversion work.
 - Source-level regression only. Focused Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Unavailable backdrop fallback cleanup after a late Filter failure (2026-12-15)
+
+- Added `background_unavailable_fallback_late_failure_retry_test.go` with `TestUnavailableBackdropFallbackReleasedAfterLateFilterFailure`.
+- The first primitive consumes both unavailable background inputs, materializing the shared transparent-black fallback; a later primitive then fails on an unresolved named input.
+- The test pins enough capacity for the repaired retry, verifies the failed invocation leaves destination pixels unchanged and restores the exact temporary-pixel baseline and Filter recursion stack, then repairs only the later input and retries using the same budget.
+- This complements the successful repeated-lookup budget test by covering error-path release of the invocation-local fallback. Source-level evidence only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
