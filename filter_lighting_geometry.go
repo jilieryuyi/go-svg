@@ -247,8 +247,6 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 		return normal, nil
 	}
 
-		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
-	}
 
 	// Sobel coefficients are the normative SVG 1.1 15.14 tables. The
 	// factors account for the different support available at image edges.
