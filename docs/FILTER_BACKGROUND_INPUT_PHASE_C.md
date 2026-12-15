@@ -1788,3 +1788,11 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - The SVG fixture evaluates a referenced nested target whose Filter consumes `BackgroundAlpha`, then merges that named `feImage` result with the outer `BackgroundImage`.
 - The outer `feMerge` declares a user-space subregion smaller than the filter region. Pixel assertions require the nested merge contribution to appear only inside that subregion; all excluded pixels must retain the preceding half-alpha red sibling backdrop.
 - This is authored source-level regression coverage only. The test has not been executed, so compile status, exact pixel expectations, focused/full Go results, and independent-renderer parity remain unverified. Phase C remains OPEN.
+
+
+### First-primitive feMerge default input + BackgroundImage subregion regression (2026-12-16)
+
+- Added `filter_first_merge_implicit_source_background_subregion_render_test.go`.
+- Covers a first-primitive `feMerge` whose first `feMergeNode` omits `in` (therefore defaults to `SourceGraphic`) and whose second node explicitly reads `BackgroundImage`.
+- The merge declares a strict user-space subregion. Pixels inside must show the opaque blend of the source graphic and the half-alpha backdrop; pixels outside must remain the unchanged half-alpha backdrop.
+- This complements the nested-fragment case by exercising first-primitive default input resolution and backdrop discovery together. The test is authored but not executed; compile/runtime behavior and renderer parity remain unverified. Phase C remains OPEN.
