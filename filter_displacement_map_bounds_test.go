@@ -121,12 +121,16 @@ func TestDisplacementMapZeroScalePreservesSource(t *testing.T) {
 func TestDisplacementMapSmallerMapUsesTransparentInputOutsideItsBounds(t *testing.T) {
 	sourceBounds := image.Rect(0, 0, 4, 3)
 	source := image.NewRGBA(sourceBounds)
-	for x := 0; x < 4; x++ {
-		source.SetRGBA(x, 0, color.RGBA{R: uint8(40 + x*50), A: 255})
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(40 + x*50), A: 255})
+		}
 	}
-	mapImage := image.NewRGBA(image.Rect(0, 0, 2, 1))
-	for x := 0; x < 2; x++ {
-		mapImage.SetRGBA(x, 0, color.RGBA{R: 255, A: 255})
+	mapImage := image.NewRGBA(image.Rect(0, 0, 2, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 2; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
 	}
 	dst := image.NewRGBA(sourceBounds)
 	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
@@ -140,10 +144,12 @@ func TestDisplacementMapSmallerMapUsesTransparentInputOutsideItsBounds(t *testin
 }
 
 func TestDisplacementMapTransparentMapUsesZeroColorChannels(t *testing.T) {
-	bounds := image.Rect(0, 0, 4, 1)
+	bounds := image.Rect(0, 0, 4, 3)
 	source := image.NewRGBA(bounds)
-	for x := 0; x < 4; x++ {
-		source.SetRGBA(x, 0, color.RGBA{B: uint8(40 + x*50), A: 255})
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			source.SetRGBA(x, y, color.RGBA{B: uint8(40 + x*50), A: 255})
+		}
 	}
 	mapImage := image.NewRGBA(bounds)
 	dst := image.NewRGBA(bounds)
