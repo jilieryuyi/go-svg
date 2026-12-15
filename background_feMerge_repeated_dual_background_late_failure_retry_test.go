@@ -34,7 +34,7 @@ func TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure(t *testi
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "blue",
 	}}
-	baseline := maxTemporarySurfacePixels - 16
+	// SourceGraphic, the merge output, and one shared BackgroundAlpha snapshot\n\t// consume twelve pixels. The following feBlend output must fail.\n\tbaseline := maxTemporarySurfacePixels - 12
 	budget := &temporarySurfaceBudget{
 		background: frame,
 		usedPixels: baseline,
