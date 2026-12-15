@@ -4828,3 +4828,13 @@ Added `filter_composite_public_render_pixel_matrix_test.go`. It renders all six 
 Status: authored and committed; not executed; independent renderer comparison pending.
 
 Next L193: add public-Render pixel cases for feColorMatrix values, saturate, hueRotate, and luminanceToAlpha, including alpha behavior and matrix value-list grammar. Keep the existing SVG 1.1/SVG 2 distinction explicit where features differ.
+
+
+
+### L193 — feColorMatrix all-type public-Render pixel matrix (2026-12-16)
+
+Added `filter_color_matrix_public_render_pixel_matrix_test.go`. The public API now has fixed-pixel fixtures for `matrix`, `saturate`, `hueRotate`, and `luminanceToAlpha`, plus an alpha-matrix fixture checking RGB re-premultiplication. The matrix fixture uses comma and whitespace separators; the existing number-list tests continue to cover malformed grammar and type-specific value counts. No production behavior change was justified by this test-authoring slice.
+
+Status: authored and committed; not executed; independent renderer comparison pending. This does not establish feColorMatrix conformance acceptance.
+
+Next L194: add fixed public-Render pixel oracles for feComponentTransfer identity, table, discrete, linear, and gamma functions, including channel-specific functions, boundary values, and alpha premultiplication. Then update the primitive gap matrix and continue the Filter Effects audit. Keep GitHub CI runner failures deferred as requested.
