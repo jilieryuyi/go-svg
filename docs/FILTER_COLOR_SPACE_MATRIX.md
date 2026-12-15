@@ -62,3 +62,19 @@ All three are public-`Render` tests. They are authored, not executed; independen
 - No-effect exceptions: added `filter_color_interpolation_no_effect_exceptions_test.go` for `feFlood`, `feImage`, and `feTile`, requiring byte-identical public-`Render` output under sRGB and linearRGB. L182 already covers `feOffset`.
 
 These tests are authored but have not been executed. Independent renderer comparison remains outstanding.
+
+
+## L189 — conversion-boundary and scratch-lifecycle source audit (2026-12-16)
+
+Reviewed the execution branches in `filter.go` and the lighting renderers:
+
+- Single-input color operations (`feComponentTransfer`, `feConvolveMatrix`, `feMorphology`, and the blur/matrix paths) use a separate linearRGB input surface and convert the operation result back when the selected space is linearRGB. Zero-radius morphology avoids an unnecessary conversion because it performs a pixel copy.
+- Multi-input blend/composite paths convert their participating inputs independently. `feMerge` reuses one scratch surface, reconverts it for each node, composites in node order, then converts the merged output back.
+- `feDisplacementMap` converts only its map input and releases that temporary after sampling; the primary input is not passed through the color transfer.
+- `feDropShadow` converts the generated shadow and source for composition, then returns the result to renderer storage.
+- `feDiffuseLighting` and `feSpecularLighting` decode lighting-color channels in linearRGB when selected and encode their generated color for renderer storage. Their height field remains alpha-derived; source RGB does not determine surface normals.
+- `feFlood`, `feImage`, `feTile`, and `feOffset` have no selected-space conversion in their execution branches, matching the explicit no-effect rule.
+
+This was a source audit, not runtime proof. Temporary allocation failure paths and all in-place conversion cases still require executed tests. No additional production change was made in L189 because the inspected paths follow the intended per-primitive conversion model.
+
+Next L190: reconcile every row against Filter Effects §10, remove stale work-queue items, and publish a truthful coverage status. Execute the focused suite when a local Go environment is available; compare pixel-sensitive cases with an independent SVG renderer.
