@@ -3740,7 +3740,10 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		return expand(math.Max(math.Abs(minX), math.Abs(maxX))+1,
 			math.Max(math.Abs(minY), math.Abs(maxY))+1)
 	case "feDisplacementMap":
-		scale, _, _, err := parseDisplacementMap(primitive, output)
+		// Geometry depends on scale only. Channel selectors are validated by
+		// filter execution; parseDisplacementMap's viewport-relative safety
+		// limit must not be evaluated against this possibly tiny output rect.
+		scale, err := parseFilterNumber(primitive.attrs["scale"], 0)
 		if err != nil { return image.Rectangle{}, false, err }
 		// Channel values are in [0,255], so displacement is bounded by
 		// +/- scale/2. Bilinear source sampling needs a one-pixel fringe.
