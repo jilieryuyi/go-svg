@@ -2294,3 +2294,24 @@ Next L183: document and test the applicability matrix for color-sensitive operat
 Created [FILTER_COLOR_SPACE_MATRIX.md](FILTER_COLOR_SPACE_MATRIX.md). The matrix records each primitive's selected-space operations, input-specific behavior, output conversion, and known tests. It explicitly separates feDisplacementMap's in2-only conversion rule from its unconverted primary image and records feOffset/feImage/feTile/feFlood as no-effect exceptions.
 
 Status: Source audit documented; focused pixel acceptance remains incomplete and all newly authored tests are still unexecuted. Next L184: public-render regressions for displacement-map in2-only conversion and feMerge input conversion, followed by lighting/drop-shadow color-space audit.
+
+
+### L184 — feDisplacementMap in2-only color-space regression (2026-12-16)
+
+Added `filter_displacement_map_color_space_test.go`: public Render compares displacement from a mid-gray named feFlood map under sRGB and linearRGB. Source audit confirms only in2 is converted and the primary source remains unchanged.
+
+Status: Authored; execution and independent renderer comparison pending.
+
+### L185 — feMerge per-input color-space regression (2026-12-16)
+
+Added `filter_merge_color_space_inputs_test.go`: public Render compares ordered merging of two overlapping translucent named results under sRGB and linearRGB, covering conversion of each feMergeNode input.
+
+Status: Authored; execution and independent renderer comparison pending.
+
+### L186 — feDropShadow source/shadow color-space regression (2026-12-16)
+
+Added `filter_drop_shadow_color_space_test.go`: public Render compares translucent shadow compositing under sRGB and linearRGB. Source inspection confirms separate source/shadow conversion around compositing.
+
+Status: Authored; execution and independent renderer comparison pending.
+
+Next L187: deterministic feDiffuseLighting and feSpecularLighting color-space pixel oracles. L188: verify no-effect exceptions feOffset, feImage, feTile, and feFlood and refresh the color-space matrix.
