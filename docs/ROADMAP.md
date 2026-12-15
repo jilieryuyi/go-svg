@@ -3464,3 +3464,6 @@ L144 tile-boundary increment (2026-12-15): added negative fractional Pattern-ori
 
 
 L144 fractional tile-period increment (2026-12-15): added explicit pixel-center samples for a 2.5-unit Pattern period to detect per-tile integer rounding drift; edge pixels are excluded to keep antialiasing separate from phase assertions. Next: transformed fractional periods and rotated/scaled viewport clipping, then focused Go tests/vet and independent renderer comparison. No passing test status is claimed; L144 remains OPEN.
+
+
+L144 fractional tile-period regression (2026-12-15): added a non-integer 2.5-unit userSpaceOnUse tile period with explicit interior painted/gap samples to detect accumulated integer-rounding drift. Edge samples are intentionally excluded. Next: cover fractional periods under patternTransform and transformed clipping, then execute focused/full Go tests and compare with an independent SVG renderer. No test pass is claimed; L144 remains OPEN.
