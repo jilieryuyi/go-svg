@@ -1556,3 +1556,10 @@ Added `TestRenderRecoversAfterNestedFeImageRenderError` to `filter_feimage_refer
 Added `TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox` to `nested_svg_viewport_test.go`. It verifies the viewport matrix when a translated/non-uniformly scaled parent matrix is combined with nested SVG x/y placement, explicit viewport dimensions, and a non-zero-origin `viewBox` under `preserveAspectRatio="none"`. The expected affine matrix is asserted exactly, isolating matrix composition from raster edge sampling.
 
 **Status: regression test committed, unverified.** The helper-level composition case complements existing raster tests for parent translation, nested viewport clipping, and aspect-ratio alignment. A full render case combining the nested element's own `transform` attribute with its viewBox mapping remains outstanding.
+
+ 
+### L105 implementation checkpoint — nested SVG own transform with viewBox rendering (2026-12-16)
+
+Added `TestNestedSVGOwnTransformComposesWithNonzeroViewBox`. This public-`Render` regression combines a nested SVG's own `translate` transform, x/y placement, a non-zero-origin viewBox, non-uniform viewBox scaling via `preserveAspectRatio="none"`, and viewport clipping. It checks interior pixels and all four viewport edges, complementing the exact helper-level affine matrix assertion.
+
+**Status: regression test committed, unverified.** The test still needs execution and comparison against a conforming reference renderer. The expected bounds are derived from the transform order in the current implementation; runtime verification is outstanding.
