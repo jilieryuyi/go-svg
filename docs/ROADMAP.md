@@ -4359,3 +4359,11 @@ Next: L128 expands R/G/B/A channel-selector and partial-alpha map coverage.
 Added coverage for all four channel selectors and partial-alpha unpremultiplication in the displacement map. The tests isolate channel selection from the orthogonal axis and sampling bounds. Execution and independent-renderer comparison remain pending.
 
 Next: L129 adds end-to-end public-render coverage for non-zero displacement and partial-alpha maps.
+
+
+
+### L129 progress — partial-alpha map public rendering (2026-12-16)
+
+Added a public-`Render` regression proving partially transparent displacement-map colors are interpreted as unpremultiplied channel values, while the alpha selector remains the stored alpha value. Go execution and independent-renderer comparison remain pending.
+
+Next: L130 expands end-to-end signed displacement and named input/result coverage.
