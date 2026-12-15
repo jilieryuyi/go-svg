@@ -1847,3 +1847,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test creates an owner backdrop, a private snapshot frame, and then a normal nested `enable-background:new` frame. It invokes the snapshot restore closure while the child frame is active and verifies that all three frame/surface ownership relationships and the temporary-pixel reservation remain unchanged.
 - After restoring the child, the same snapshot closure must restore the owner and release only the snapshot surface; the final owner restore must release the remaining reservation. This complements the existing snapshot-within-snapshot out-of-order restore case.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Snapshot restore across a nested accumulate scope (2026-12-15)
+
+- Added `background_snapshot_restore_accumulate_scope_test.go` with `TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope`.
+- The test pushes a sharing `enable-background:accumulate` frame above a private Background snapshot, attempts the snapshot restore out of order, and verifies that the active child retains access to the snapshot-owned surface without mutating the original owner surface.
+- After the accumulate frame exits, retrying the same restore closure must release only the private snapshot and return to the original owner; all temporary pixel reservations must return to zero.
+- This complements the mixed-frame nested `new` scope test by covering a child frame that aliases rather than allocates the active backdrop. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
