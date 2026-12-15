@@ -994,3 +994,14 @@ Status: **Regression-authored — unverified**. These fixtures cover paint-serve
 Added `TestUseContextFillObjectBoundingBoxGradientUsesWholeInstanceBounds`. The fixture uses one `use` instance whose referenced group contains two separated rectangles, both painted with `context-fill`; the use element supplies an objectBoundingBox linear Gradient. Sampling near the left and right ends distinguishes a single instance-wide bounding box (red on the left, blue on the right) from incorrectly resolving the Gradient independently against each child rectangle (both child centers become near the midpoint).
 
 Status: **Regression-authored — unverified**. This is the next discriminating fixture for the known L87 gap; it has not been executed here. Implementation work must carry the context element's complete geometry bounds and CTM alongside the context paint reference, without changing ordinary target-local paint bounds. Nested use must preserve or deliberately replace that frame according to the newly established context element. After implementation, run this test plus existing context paint and Gradient/Pattern suites before marking the behavior complete.
+
+
+### L87 implementation progress — context paint geometry frame (2026-12-15)
+
+Implemented an initial frame-carrying path for `use` context paints:
+- `svgStyle` now retains separate context-fill/context-stroke instance bounds and transforms, plus per-fill/per-stroke contextual paint-frame metadata.
+- The `use` renderer computes the referenced instance's complete geometry bounds and composes the use transform with the referenced root transform.
+- Gradient and Pattern paint-server sampling for descendants using `context-fill` / `context-stroke` is redirected through a contextual paint wrapper. Descendant geometry coverage remains based on the descendant's own paths and bounds.
+- Stroke paint resolution transfers the contextual frame when context paint is used as stroke.
+
+Status: **Implementation-authored — unverified**. No Go tests or independent renderer comparison have been executed in this environment. The new objectBoundingBox regression and existing userSpaceOnUse context tests are the first focused validation targets. Follow-up work must cover nested-use context replacement, transformed referenced roots, context stroke with objectBoundingBox paint, Pattern coordinate frames, and invalid/empty geometry behavior. Do not close L87 until those cases are executed and reviewed.
