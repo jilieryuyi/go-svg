@@ -1476,3 +1476,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The fixture paints an opaque red outer backdrop, enters a nested `enable-background="new"` scope with an empty region (therefore unavailable), and applies `feBlend mode="screen"` using `BackgroundImage` to a blue source.
 - The expected blue output distinguishes transparent-black fallback from an incorrect read of the outer red backdrop (which would produce a red/blue screen blend).
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 unavailable nested BackgroundImage in feDisplacementMap (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundImage` to `background_filter_inputs_test.go`.
+- The fixture reads `BackgroundImage` as the displacement primitive's primary input inside an unavailable nested new scope, then uses a color matrix to make any leaked red ancestor backdrop observable as blue output. The expected result remains the untouched outer red backdrop at every pixel.
+- This specifically exercises the runtime input resolver for `feDisplacementMap`, rather than only testing scope selection or primitive-region calculation.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
