@@ -77,3 +77,33 @@ func TestSVGStyleInvalidPaintDeclarationDoesNotReplaceInheritedPaint(t *testing.
 		t.Fatalf("invalid paint declarations changed inherited paint: fill=(%q,%#v) stroke=(%q,%#v)", got.fillRef, got.fill, got.strokeRef, got.stroke)
 	}
 }
+
+
+func TestResolvedPaintServerTakesPrecedenceOverFallback(t *testing.T) {
+	parent := svgStyle{fill: color.Black, currentColor: color.Black}
+	node := &svgNode{attrs: map[string]string{"fill": "url(#paint) red"}}
+	style := styleFor(node, parent)
+	gradient := &svgGradient{kind: "linearGradient", stops: []gradientStop{{offset: 0, col: color.NRGBA{R: 0, G: 0, B: 255, A: 255}}}}
+	if _, ok := resolveSVGPaint(style, map[string]*svgGradient{"paint": gradient}, nil).(gradientSVGPaint); !ok {
+		t.Fatal("resolved gradient should take precedence over fallback color")
+	}
+	pattern := &svgPattern{}
+	if _, ok := resolveSVGPaint(style, nil, map[string]*svgPattern{"paint": pattern}).(patternSVGPaint); !ok {
+		t.Fatal("resolved pattern should take precedence over fallback color")
+	}
+	if _, ok := resolveSVGPaint(style, nil, nil).(solidSVGPaint); !ok {
+		t.Fatal("unresolved paint server should resolve to its explicit solid fallback")
+	}
+}
+
+func TestSVGPaintServerNoneFallbackResolvesTransparent(t *testing.T) {
+	parent := svgStyle{fill: color.Black, currentColor: color.Black}
+	node := &svgNode{attrs: map[string]string{"fill": "url(#missing) none"}}
+	style := styleFor(node, parent)
+	if style.fillRef != "missing" || style.fill != nil {
+		t.Fatalf("none fallback style = (ref %q, fill %#v), want missing reference and transparent fallback", style.fillRef, style.fill)
+	}
+	if got := resolveSVGPaint(style, nil, nil); got != nil {
+		t.Fatalf("unresolved none fallback resolved to %#v, want transparent paint", got)
+	}
+}
