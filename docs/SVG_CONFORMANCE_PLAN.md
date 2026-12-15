@@ -2362,3 +2362,13 @@ Added `filter_composite_public_render_pixel_matrix_test.go`: public Render check
 Status: authored, not executed; independent renderer comparison pending.
 
 Next L193: add public-Render pixel oracles for feColorMatrix matrix, saturate, hueRotate, and luminanceToAlpha, including alpha and values-list boundary behavior.
+
+
+
+### L193 — feColorMatrix all-type public-Render pixel matrix (2026-12-16)
+
+Added `filter_color_matrix_public_render_pixel_matrix_test.go`. Public-Render fixtures check the normative `matrix`, `saturate`, `hueRotate`, and `luminanceToAlpha` types against fixed sRGB RGBA expectations. The matrix case uses comma/whitespace-separated values; a separate public-Render case verifies that changing alpha re-premultiplies RGB rather than exposing unassociated channels. Existing `filter_color_matrix_number_list_test.go` continues to cover valid SVG number-list forms, malformed separators, non-finite values, and type-specific value counts.
+
+Status: authored and committed; Go execution and independent renderer comparison are pending. No feColorMatrix acceptance claim is promoted to executed or reference-compared.
+
+Next L194: add public-Render expected-pixel coverage for feComponentTransfer identity, table, discrete, linear, and gamma functions, including channel-specific functions, boundary values, and alpha premultiplication. Then reconcile the primitive gap matrix and proceed to the next uncovered Filter Effects contract.
