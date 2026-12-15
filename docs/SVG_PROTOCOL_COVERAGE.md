@@ -272,3 +272,11 @@ Added `filter_blend_explicit_subregion_render_test.go`. The fixture supplies two
 Normative basis: Filter Effects §9.4 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion).
 
 Status: **Implemented — unverified**. Test execution and independent-renderer comparison remain outstanding.
+
+## L45 — feBlend disabled subregions (2026-12-15)
+
+Added `filter_blend_nonpositive_subregion_test.go`. Four render fixtures cover zero width, zero height, negative width, and negative height. Each checks that the disabled feBlend contributes transparent output.
+
+Normative basis: Filter Effects §9.2 and §9.4 (https://www.w3.org/TR/filter-effects-1/#CommonAttributes).
+
+Status: **Implemented — unverified**. Runtime execution and independent renderer comparison are outstanding.
