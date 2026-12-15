@@ -250,3 +250,17 @@ func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
 		t.Fatal("feImage animateMotion child should remain unsupported")
 	}
 }
+
+
+func TestSVGFilterFeImageExplicitEmptyHrefOverridesXLinkHref(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">
+		<defs>
+			<rect id="source" width="3" height="3" fill="red"/>
+			<filter id="f"><feImage href="" xlink:href="#source"/></filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 10, Height: 10}); err == nil {
+		t.Fatal("explicit empty href must take precedence over xlink:href and fail closed")
+	}
+}
