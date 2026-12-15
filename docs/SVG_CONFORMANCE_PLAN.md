@@ -1005,3 +1005,6 @@ Implemented an initial frame-carrying path for `use` context paints:
 - Stroke paint resolution transfers the contextual frame when context paint is used as stroke.
 
 Status: **Implementation-authored — unverified**. No Go tests or independent renderer comparison have been executed in this environment. The new objectBoundingBox regression and existing userSpaceOnUse context tests are the first focused validation targets. Follow-up work must cover nested-use context replacement, transformed referenced roots, context stroke with objectBoundingBox paint, Pattern coordinate frames, and invalid/empty geometry behavior. Do not close L87 until those cases are executed and reviewed.
+
+
+L87 follow-up regression additions (2026-12-15): added `TestUseContextFillObjectBoundingBoxGradientIncludesReferencedRootTransform` and `TestUseContextStrokeObjectBoundingBoxGradientUsesWholeInstanceBounds`. Together with the instance-wide fill test, these exercise referenced-root translation and the stroke paint path. Status remains **Regression-authored — unverified**; test execution and independent renderer comparison remain outstanding.
