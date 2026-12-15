@@ -1657,3 +1657,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_nested_snapshot_transformed_region_isolation_test.go` with `TestNestedBackgroundSnapshotsReapplyTransformedExplicitRegion`.
 - The regression configures a rotated explicit Background region, creates an outer private snapshot, then deliberately poisons the outer snapshot outside that region before creating a second nested snapshot. The inner snapshot must still contain only pixels accepted by the inherited transformed region.
 - It also checks region transform/inverse/device-bound metadata at both snapshot levels, stack restoration order, and complete temporary-surface cleanup. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Transformed-region snapshot isolation through accumulate descendants (2026-12-15)
+
+- Added `background_accumulate_child_transformed_snapshot_isolation_test.go` with `TestNestedSnapshotFromAccumulateChildRetainsTransformedRegionIsolation`.
+- The regression creates an owner with a rotated explicit Background region, snapshots it, enters a sharing `accumulate` descendant, and deliberately writes an out-of-region pixel through the shared surface alias. A further nested snapshot created from that descendant must resolve the nearest `new` frame, preserve its transformed region metadata, and exclude the injected pixel.
+- It verifies stack restoration through inner snapshot, accumulate child, outer snapshot, and owner, with all temporary surface reservations released. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
