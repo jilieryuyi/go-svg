@@ -1753,3 +1753,10 @@ Corrected the expected device-space bounds in the combined non-uniform-scale/ske
 SVG 2 objectBoundingBox coordinates are not clamped to [0,1]: negative fractions and values greater than one are valid. Added an end-to-end feImage regression using x="-25%", y="-50%", width="150%", and height="200%" with primitiveUnits="objectBoundingBox". The test checks the expanded region, source raster placement, and clipping at the filter region boundary.
 
 Status: test authored and committed directly to main; execution and independent renderer comparison remain pending. This closes one value-range gap only; L111 does not claim complete transformed objectBoundingBox or feImage conformance. Next: add transformed end-to-end cases that combine out-of-range values with rotation/skew and verify the final pixel bounds, then continue primitive-default and cross-primitive region interactions.
+
+
+### L112 — transformed out-of-range objectBoundingBox primitive regions (2026-12-16)
+
+Added `filter_primitive_object_bbox_out_of_range_transform_test.go`. It exercises `svgFilterPrimitiveRegion` with negative x/y and width/height greater than 100% under two exact target transforms: a quarter-turn affine matrix and a skew matrix. Expected device-space rectangles verify that the target transform composes with the normalized object-bounding-box mapping and that the expanded primitive region is transformed as a four-corner region.
+
+Status: geometry-level regression authored and committed directly to `main`; Go execution remains pending. This does not yet verify the full public `Render` path for transformed out-of-range `feImage` pixels. Next: add public-render rotation/skew fixtures, then test partial primitive attributes inheriting transformed input subregions.
