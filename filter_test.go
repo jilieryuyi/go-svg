@@ -3298,3 +3298,33 @@ func TestConvolveMatrixPreserveAlphaKeepsEachSourceAlpha(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedFilterKeepsSourceGraphicIsolatedPerElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs><filter id="shared"><feOffset dx="2" dy="1"/></filter></defs>
+		<rect x="1" y="1" width="2" height="2" fill="red" filter="url(#shared)"/>
+		<rect x="8" y="1" width="2" height="2" fill="blue" filter="url(#shared)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	red := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if red.R < 200 || red.G > 30 || red.B > 30 || red.A < 240 {
+		t.Fatalf("first filtered element = %#v, want opaque red", red)
+	}
+	blue := color.NRGBAModel.Convert(img.At(11, 2)).(color.NRGBA)
+	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A < 240 {
+		t.Fatalf("second filtered element = %#v, want opaque blue", blue)
+	}
+	for _, point := range [][2]int{{2, 2}, {9, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("source graphic leaked at %v: %#v", point, got)
+		}
+	}
+}
