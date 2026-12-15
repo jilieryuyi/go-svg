@@ -2000,3 +2000,7 @@ Added a unit case for fractional percentage primitive bounds on a 101×83 viewpo
 ### feImage transformed objectBoundingBox coverage
 
 Added a regression case combining object-relative percentage bounds with a non-uniform scale, skew, and translation matrix. The case checks the transformed axis-aligned bounds and outward rounding. It does not yet establish full SVG filter conformance for arbitrary transforms; execution is pending.
+
+### feImage transformed region follow-up
+
+Corrected the combined non-uniform-scale/skew expected bounds using all four corners, and added a 90-degree rotation case for object-relative percentage subregions. These remain geometry-level tests; runtime verification is pending.
