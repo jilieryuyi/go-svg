@@ -73,6 +73,15 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 		t.Fatal("child Pattern fast path does not identify the refreshed child generation")
 	}
 
+	// An out-of-order parent restore must not pop the active child frame or
+	// invalidate either frame's Pattern cache. The same closure must remain
+	// usable once the child has been restored.
+	restoreRoot()
+	if budget.background != childFrame || len(cache.entries) != 2 ||
+		cache.pixels != 8 || budget.usedPixels != 16 {
+		t.Fatal("out-of-order root restore changed the active child scope or its cache ownership")
+	}
+
 	restoreChild()
 	if budget.background != rootFrame {
 		t.Fatal("leaving nested Background scope did not restore exact root frame")
