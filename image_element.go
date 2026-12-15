@@ -1,6 +1,8 @@
 package svg2image
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -17,7 +19,7 @@ import (
 
 // decodeEmbeddedSVGImage deliberately accepts only base64 data URIs. The
 // renderer never performs network or filesystem access while processing SVG.
-func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
+func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWidth, targetHeight float64) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, errors.New("nil temporary surface budget for embedded SVG image")
 	}
@@ -34,7 +36,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	}
 	mediaType = strings.ToLower(mediaType)
 	if mediaType == "image/svg+xml" {
-		return nil, nil, errors.New("embedded SVG image references are not supported")
+		return decodeEmbeddedSVGDocument(payload, budget, targetWidth, targetHeight)
 	}
 	if mediaType != "image/png" && mediaType != "image/jpeg" && mediaType != "image/gif" {
 		return nil, nil, fmt.Errorf("unsupported SVG image data MIME type %q", mediaType)
@@ -63,6 +65,59 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget) (image.I
 	img, _, err := image.Decode(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
 	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
 	return img, release, nil
+}
+
+// decodeEmbeddedSVGDocument parses and rasterizes a data-URI SVG as a separate
+// document. It deliberately rejects nested image elements: SVG secure static
+// mode does not permit recursive image embedding, external resource loading,
+// scripts, or document-to-document resource traversal.
+func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, targetWidth, targetHeight float64) (image.Image, func(), error) {
+	if budget == nil { return nil, nil, errors.New("nil resource budget for embedded SVG document") }
+	maxEncoded := base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))
+	if int64(len(payload)) > int64(maxEncoded) { return nil, nil, ErrInputTooLarge }
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil { return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", err) }
+	releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(len(raw)))
+	if err != nil { return nil, nil, fmt.Errorf("embedded SVG source exceeds resource budget: %w", err) }
+	defer releaseBytes()
+	identity := fmt.Sprintf("data-svg:%x", sha256.Sum256(raw))
+	leaveReference, err := budget.enterEmbeddedSVGReference(identity)
+	if err != nil { return nil, nil, err }
+	defer leaveReference()
+	root, err := parseSVG(bytes.NewReader(raw))
+	if err != nil { return nil, nil, fmt.Errorf("parse embedded SVG document: %w", err) }
+	var inspect func(*svgNode) error
+	inspect = func(node *svgNode) error {
+		if node.name == "image" { return errors.New("nested image references are disabled in embedded SVG documents") }
+		for _, child := range node.children { if err := inspect(child); err != nil { return err } }
+		return nil
+	}
+	if err := inspect(root); err != nil { return nil, nil, err }
+	ratio, hasRatio := svgIntrinsicAspectRatio(root)
+	if !hasRatio {
+		if targetWidth <= 0 || targetHeight <= 0 || !finiteMatrixValue(targetWidth) || !finiteMatrixValue(targetHeight) {
+			ratio = 1
+		} else { ratio = targetWidth / targetHeight }
+	}
+	if ratio <= 0 || !finiteMatrixValue(ratio) { return nil, nil, errors.New("embedded SVG has invalid intrinsic aspect ratio") }
+	// Rasterize at a bounded working resolution while retaining the document's
+	// intrinsic ratio. The normal image sampling path then maps it to the target.
+	const maxSide = 1024
+	rasterWidth, rasterHeight := maxSide, maxSide
+	if ratio >= 1 { rasterHeight = max(1, int(math.Round(float64(maxSide)/ratio))) } else { rasterWidth = max(1, int(math.Round(float64(maxSide)*ratio))) }
+	if int64(rasterWidth) > maxTemporarySurfacePixels/int64(rasterHeight) { return nil, nil, ErrTemporaryPixelLimit }
+	releasePixels, err := budget.reservePixels(int64(rasterWidth)*int64(rasterHeight))
+	if err != nil { return nil, nil, fmt.Errorf("embedded SVG raster exceeds temporary pixel budget: %w", err) }
+	defer releasePixels()
+	raster := image.NewRGBA(image.Rect(0, 0, rasterWidth, rasterHeight))
+	// SVG 2 treats preserveAspectRatio on an SVG document embedded by image
+	// as none; do not let the child document letterbox within its raster.
+	originalPAR, hadPAR := root.attrs["preserveAspectRatio"]
+	root.attrs["preserveAspectRatio"] = "none"
+	_, _, renderErr := renderTreeWithBudget(root, raster, budget)
+	if hadPAR { root.attrs["preserveAspectRatio"] = originalPAR } else { delete(root.attrs, "preserveAspectRatio") }
+	if renderErr != nil { return nil, nil, fmt.Errorf("render embedded SVG document: %w", renderErr) }
+	return raster, func(){}, nil
 }
 
 // svgIntrinsicAspectRatio returns the SVG 2 intrinsic aspect ratio for an
@@ -136,7 +191,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if err := validatePreserveAspectRatio(n); err != nil { return err }
 	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
-	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget)
+	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget, w, h)
 	if err != nil { return err }
 	defer releaseSource()
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
