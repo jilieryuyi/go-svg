@@ -1732,3 +1732,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The 2×2 fixture allows SourceGraphic and the feMerge output allocation, then exhausts the remaining temporary-pixel budget before allocation of the reusable linearRGB input scratch surface.
 - The regression checks that the pending output is released despite the scratch allocation failing after it, temporary-pixel accounting returns to baseline, the Filter recursion stack is cleared, and the destination is byte-for-byte unchanged.
 - A same-budget sRGB retry must succeed without a conversion scratch surface. Runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C3 resource rollback — linearRGB feGaussianBlur scratch allocation (2026-12-15)
+
+- Added filter_gaussian_blur_linear_rgb_scratch_allocation_failure_test.go.
+- The 2×2 fixture permits SourceGraphic, the linearRGB converted input, and the primitive output, then exhausts the budget before allocation of the extra scratch surface required for a two-axis blur.
+- The regression verifies the output and converted input reservations are released, the budget returns to baseline, Filter recursion state is cleared, and the destination is unchanged. A same-budget sRGB retry must succeed because it does not require the converted input surface.
+- Runtime Go execution and independent SVG renderer comparison remain pending.
