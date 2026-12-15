@@ -1814,3 +1814,6 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - The merge is constrained to a smaller explicit user-space subregion. The test checks the expected alpha accumulation and blue-dominant composite inside, with transparent pixels outside.
 - This distinguishes the first-primitive omitted-node default (`SourceGraphic`) from the later-primitive omitted-node default (previous result/current).
 - Source-level test only; execution and independent renderer parity are not yet verified. Phase C remains OPEN.
+
+
+- Follow-up maintenance: aligned the new regression with the repository's established `renderDocument(strings.NewReader(...), dst)` test harness rather than assuming an exported byte-slice `Render` API. Runtime execution is still pending.
