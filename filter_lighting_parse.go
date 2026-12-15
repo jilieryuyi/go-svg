@@ -25,9 +25,14 @@ type svgFilterLightingParameters struct {
 const maxSVGFilterLightCoordinate = 1e6
 
 func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (float64, error) {
-	value, err := parseFilterNumber(node.attrs[key], fallback)
-	if err != nil {
-		return 0, fmt.Errorf("invalid SVG %s %s: %w", node.name, key, err)
+	raw := node.attrs[key]
+	if strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	start := skipSVGWhitespace(raw, 0)
+	value, next, err := parseSVGNumberAt(raw, start)
+	if err != nil || skipSVGWhitespace(raw, next) != len(raw) {
+		return 0, fmt.Errorf("invalid SVG %s %s %q", node.name, key, raw)
 	}
 	if math.Abs(value) > maxSVGFilterLightCoordinate {
 		return 0, fmt.Errorf("SVG %s %s exceeds supported range", node.name, key)
