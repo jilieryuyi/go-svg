@@ -1702,3 +1702,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_unavailable_inputs_reuse_fallback_budget_test.go` to exercise repeated `BackgroundImage` / `BackgroundAlpha` reads without an active `enable-background="new"` scope.
 - The exact temporary-pixel allowance accounts for two 2×2 primitive outputs and one shared transparent fallback. Reversed input order across consecutive primitives verifies the fallback is reused rather than repeatedly allocated; the fixture selects sRGB interpolation to exclude linearRGB conversion work from that accounting.
 - This closes a focused source-level budget-coverage gap only; it does not close Filter Background Inputs Phase C. Go execution, full-suite/vet validation, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### Unavailable backdrop fallback late-failure cleanup and retry (2026-12-15)
+
+- Added `background_unavailable_fallback_late_failure_retry_test.go`: a Filter first consumes BackgroundImage and BackgroundAlpha with no active new scope, then fails on a later unresolved named input.
+- The regression checks transactional destination behavior, release of the shared transparent fallback and primitive/source surfaces, restoration of the caller's pixel-budget baseline and Filter recursion stack, and successful retry after repairing only the invalid input.
+- This extends fallback cache coverage from successful repeated reads to late-error cleanup. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
