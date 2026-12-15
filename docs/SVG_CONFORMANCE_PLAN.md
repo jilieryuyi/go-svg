@@ -1426,3 +1426,16 @@ Filter Effects Level 1 defines `feDistantLight`, `fePointLight`, and `feSpotLigh
 ## L93 — feComponentTransfer output range and non-finite containment (2026-12-16)
 
 Audited the existing `feComponentTransfer` path: source channels are converted from premultiplied RGBA to straight RGB, each channel function is applied independently, outputs are clipped to [0,1], and RGB is re-premultiplied using the transformed alpha. Added focused tests for extreme-but-supported linear/gamma parameters and table entries outside [0,1], confirming output clipping at both ends. Added a defensive regression for a non-finite intermediate function result; the existing `filterByte` conversion maps NaN to zero, preventing architecture-dependent uint8 conversion. No rendering algorithm change was needed in this slice. Status: **tests added — unverified**; Go test/vet and external renderer comparison not run. Next: add exact threshold/rounding tests around 0 and 1, alpha-zero and alpha-near-zero behavior, and verify table/discrete endpoint selection against the normative equations.
+
+
+## L105 — feImage referenced-fragment context and viewport semantics (planned, 2026-12-16)
+
+The next clause-level slice follows the L104 symbol preserveAspectRatio regression. It targets behavior that cannot be inferred from successful fragment lookup alone:
+
+1. Resolve context-fill and context-stroke across the feImage host, referenced fragment, and nested use instance; establish the normative context source and opacity behavior before changing paint resolution.
+2. Test referenced svg and symbol viewport geometry independently from the filter primitive subregion: x/y, omitted versus explicit dimensions, viewBox, preserveAspectRatio, overflow clipping, and nested transforms.
+3. Exercise combined feImage/use reference chains at and beyond the depth budget, direct/indirect cycles, repeated acyclic references, and stack cleanup on every error/early-return path.
+4. Verify inherited presentation properties and host-level non-inherited opacity remain separate; retain single application of opacity to the completed referenced surface.
+5. Add malformed viewport and wrong-target-type negatives and verify preflight/execution consistency and temporary-pixel-budget release.
+
+**Status: Planned.** No implementation or conformance credit is claimed by this planning entry. Each behavior must be tied to the applicable SVG 1.1, SVG 2, or Filter Effects normative text, followed by focused tests, full Go tests, go vet, and independent-renderer pixel comparison.
