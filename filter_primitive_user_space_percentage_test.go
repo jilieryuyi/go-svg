@@ -126,3 +126,35 @@ func TestSVGFilterPrimitiveUserSpaceNegativeOffsetPreservesNegativeViewportCoord
 	}
 }
 
+func TestSVGFilterPrimitiveUserSpaceFractionalPercentagesRoundOutward(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "3", "y": "4", "width": "12", "height": "9"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "12.5%", "y": "7.5%", "width": "33.3%", "height": "25.5%",
+		},
+	}
+	viewport := image.Rect(0, 0, 101, 83)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, identity(), nil, 101, 83,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// 12.5%*101=12.625, 7.5%*83=6.225,
+	// 33.3%*101=33.633, and 25.5%*83=21.165.
+	// The floating rectangle is rounded outward to integer pixel bounds.
+	want := image.Rect(12, 6, 47, 28)
+	if got != want {
+		t.Fatalf("fractional percentage primitive region = %v, want %v", got, want)
+	}
+}
+
