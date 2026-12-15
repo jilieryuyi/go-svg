@@ -2944,3 +2944,18 @@ Added `color_css4_numeric_boundary_test.go`:
 Status: production fix and tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain outstanding. This slice does not implement CSS math functions such as `calc()`, nor does it establish perceptual gamut mapping.
 
 Next L231: audit Lab/LCH/OKLab/OKLCH numeric parsing and conversion boundaries in detail: percentage scaling for L/a/b/chroma, negative chroma and out-of-range lightness handling, powerless/missing hue, finite-number rejection, and gamut clipping versus gamut mapping. Add reference-vector tests from CSS Color 4 and WPT where the expected result is independently grounded.
+
+
+### L231 — Lab/LCH/OKLab/OKLCH numeric semantics and boundary matrix (2026-12-16)
+
+Source audit of `parseCSSLabComponent` and `parseCSSLabColor` confirmed the intended component scales: Lab L uses 0–100 (a/b percentage scale ±125), LCH chroma percentage scale 150, OKLab L uses 0–1 (a/b percentage scale ±0.4), and OKLCH chroma percentage scale 0.4. Negative LCH/OKLCH chroma is clamped to zero; lightness is clamped to its space's supported range; missing hue resolves to zero for direct rendering; non-finite numeric components are rejected.
+
+Added `color_css4_lab_numeric_semantics_test.go`:
+- equivalent numeric and percentage forms for Lab, LCH, OKLab, and OKLCH;
+- lightness lower/upper clamping and negative chroma behavior;
+- missing hue and powerless hue equivalence;
+- NaN/Inf rejection across the Lab-family functions.
+
+No additional production change was justified by this source audit beyond the L230 endpoint fix. The new tests are committed but not yet executed. This does not claim perceptual gamut mapping or color interpolation support.
+
+Next L232: validate Lab-family conversion and out-of-sRGB gamut behavior with independent CSS Color 4 reference vectors. Separate normative conversion/clipping from any perceptual gamut-mapping policy, and add end-to-end SVG Render tests for representative in-gamut and out-of-gamut colors.
