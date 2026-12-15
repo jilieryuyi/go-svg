@@ -1412,3 +1412,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_named_results_survive_linear_rgb_followup_test.go`. The graph creates `alpha-derived` from `SourceGraphic` and `BackgroundAlpha`, stores a linearRGB `feMerge` output as `merged-backdrop`, then reads both named results in a later `feComposite`.
 - The regression exercises named-result lifetime across the merge color-space conversion boundary: the later primitive must still resolve both the pre-merge alpha-derived surface and the merge output. It checks nontransparent/nonblack output and confirms linearRGB changes the rendered chain relative to sRGB.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 late allocation rollback after named-result feMerge chain (2026-12-15)
+
+- Added `background_feMerge_named_result_late_allocation_failure_retry_test.go`. A linearRGB graph first creates `alpha-derived` from SourceGraphic/BackgroundAlpha, creates `merged-backdrop` from a feMerge that reads the named result and both backdrop inputs, then consumes both named results in a later feComposite.
+- The exact 36-pixel budget permits all earlier surfaces and the final composite's two color-conversion inputs, but rejects its output allocation. The test verifies the destination remains transactional, all invocation-owned named-result/merge/background-alpha surfaces are released back to the caller's baseline, caller backdrop and filter recursion state are unchanged, and the unchanged graph succeeds after budget recovery.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
