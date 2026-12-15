@@ -2175,3 +2175,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_nested_feimage_mask_filter_preserves_caller_pair_test.go` to cover a cross-component path: the outer Filter pins its `BackgroundAlpha`, nested `feImage` renders an SVG with its own Background scope, and a Mask-content Filter reads both Background inputs before the caller resolves `BackgroundImage`.
 - The caller's paired inputs must remain bound to its original frame while the nested Mask Filter still affects the feImage result. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — nested feImage originating inside Mask content (2026-12-15)
+
+- Added `background_nested_feimage_inside_mask_filter_preserves_caller_pair_test.go` to exercise a deeper recursion path: caller Filter → nested SVG via `feImage` → Mask-content Filter → another `feImage` → target Filter reading both Background inputs.
+- The caller's previously pinned Background pair must remain stable across both nested references, while the innermost target Filter remains able to consume its own backdrop inputs. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
