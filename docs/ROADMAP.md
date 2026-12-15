@@ -4375,3 +4375,11 @@ Next: L130 expands end-to-end signed displacement and named input/result coverag
 Added end-to-end positive/negative displacement tests using explicitly named source and map results. Center-pixel assertions distinguish sampling direction and verify both named input references. Execution and independent-renderer comparison remain pending.
 
 Next: L131 examines map subregion edges, transparent map samples, and vertical displacement.
+
+
+
+### L131 progress — vertical alpha-channel displacement (2026-12-16)
+
+Added a public-render regression for positive vertical displacement selected from the alpha channel while the horizontal channel remains neutral. The test checks the sampled source row rather than only the internal raster helper. Map-subregion clipping is still open; test execution and renderer comparison are pending.
+
+Next: L132 targets displacement-map primitive subregion edges and transparent samples.
