@@ -1573,3 +1573,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end SVG Render regression combining gamma on red, linear on green, table interpolation on blue, and discrete transfer on alpha in one feComponentTransfer primitive.
 - The fixture explicitly selects sRGB filter interpolation and checks the resulting premultiplied pixel channels, exercising independent channel functions and alpha re-premultiplication together.
 - The test source and roadmap entry are committed; runtime Go tests and external renderer comparison have not been run. Phase C remains OPEN.
+
+### Named filter-result chaining across primitives (2026-12-15)
+
+- Added an end-to-end Render regression where feComponentTransfer publishes a named result, an intervening feFlood changes the current result, and feColorMatrix explicitly reads the earlier named output through `in`.
+- The pixel assertion verifies the color matrix consumes the referenced transformed pixels rather than the immediately preceding flood output.
+- The test and roadmap are committed; runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
