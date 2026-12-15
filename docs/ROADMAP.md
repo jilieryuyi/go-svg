@@ -1460,3 +1460,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added coverage for `color-interpolation-filters` resolution on `feTurbulence`, including the default `linearRGB`, primitive override, filter inheritance, `inherit`, `initial`, and deterministic `auto` behavior.
 - Added sRGB/linearRGB surface-conversion checks for known transfer-function values, alpha preservation, in-place conversion with premultiplied partial alpha, quantized round-trip tolerance, and zero-alpha clearing.
 - These tests cover the color-space helpers and property resolution. Full SVG document rendering comparisons against an independent renderer remain outstanding; Phase C remains OPEN.
+
+
+### feTurbulence document-level color interpolation inheritance (2026-12-15)
+
+- Added full SVG render coverage proving that the default matches explicit filter-level `linearRGB`, primitive-level `sRGB` overrides filter-level `linearRGB`, primitive-level `linearRGB` overrides filter-level `sRGB`, and primitive `inherit` uses the filter value.
+- The test also asserts that the rendered output differs between linearRGB and sRGB, exercising the feTurbulence conversion path rather than only testing property resolution.
+- Independent renderer pixel comparisons remain outstanding; Phase C remains OPEN.
