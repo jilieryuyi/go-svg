@@ -247,3 +247,11 @@ Added `filter_blend_translucent_partial_overlap_render_test.go`. Two half-opacit
 Normative basis: Filter Effects §9.1 requires premultiplied RGBA filter samples; §9.5 defines normal mode as Source Over when `no-composite` is absent. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveOverview and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: test fully disjoint translucent inputs and verify each input's alpha is preserved outside the overlap.
+
+L49 — feBlend unequal-alpha overlap (2026-12-15)
+
+Added `filter_blend_unequal_alpha_overlap_render_test.go`. The test blends a 25%-opacity red source with a 75%-opacity blue backdrop over partially overlapping regions. It checks premultiplied output in source-only, overlap, and backdrop-only areas. In the overlap, Source Over yields approximately RGBA (64, 0, 143, 207).
+
+Normative basis: Filter Effects §9.5 defines the normal blend result as source-over compositing; §9.1 specifies premultiplied RGBA filter samples. See https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveOverview.
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: extend unequal-alpha overlap coverage to multiply, screen, darken, and lighten.
