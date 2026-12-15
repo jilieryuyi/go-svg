@@ -87,3 +87,41 @@ func TestPushBackgroundScopeRestoreIsOneShot(t *testing.T) {
 		t.Fatalf("inner restore left scope state: background=%p reserved=%d", budget.background, budget.usedPixels)
 	}
 }
+
+func TestPushBackgroundScopeRestoreWaitsForChildScope(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	outerSurface := outer.surface
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	inner := budget.background
+	if inner.surface != outerSurface {
+		t.Fatal("inner accumulate scope did not share the outer Background surface")
+	}
+
+	// An out-of-order restore must not release the shared surface or pop
+	// the active child. The same closure remains usable after the child exits.
+	restoreOuter()
+	if budget.background != inner || outer.surface != outerSurface ||
+		budget.usedPixels != 4 || outer.release == nil {
+		t.Fatal("outer restore disturbed resources while its child was active")
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatal("child restore did not return to the outer frame")
+	}
+	restoreOuter()
+	if budget.background != nil || outer.surface != nil ||
+		outer.release != nil || budget.usedPixels != 0 {
+		t.Fatalf("outer restore after child exit failed: background=%p surface=%p release=%v reserved=%d",
+			budget.background, outer.surface, outer.release != nil, budget.usedPixels)
+	}
+}
