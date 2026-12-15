@@ -1726,3 +1726,7 @@ Added direct regression coverage for `drawFilterRaster`'s default `xMidYMid meet
 ### L105 follow-up — feImage primitive subregion clipping (2026-12-16)
 
 Added focused raster-placement tests for non-origin primitive rectangles, subregions extending beyond the destination viewport, preservation of destination pixels outside the clipped subregion, and empty/zero-area regions. The tests exercise the shared `drawFilterRaster` path used by data-URI and same-document `feImage` sources. Test execution remains pending.
+
+### L106 — feImage objectBoundingBox subregion integration (2026-12-16)
+
+Added an end-to-end embedded-SVG `feImage` render case with `primitiveUnits="objectBoundingBox"` and percentage `x/y/width/height`. The expected pixels verify target-relative placement and clipping to the computed primitive subregion. Execution remains pending; this case must be run before treating the behavior as verified.
