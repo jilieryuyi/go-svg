@@ -162,3 +162,8 @@ The `feTurbulence` color-interpolation regression suite also checks inheritance 
 
 
 CSS presentation coverage for `feTurbulence` now includes rendered-pixel checks for `color-interpolation-filters` declared in `style` attributes at the SVG root, group, filter, and primitive levels. A separate case checks primitive CSS override precedence over inherited group CSS. These fixtures compare against presentation-attribute output and are committed but not runtime-verified in this environment.
+
+
+### Filter interpolation inheritance scope
+
+Parsed SVG nodes retain their parent link so inherited `color-interpolation-filters` is computed along the filter definition tree (`svg` → ancestor containers → `filter`), not from the element to which the filter happens to be applied. The resolved ancestor value is the fallback after primitive and filter declarations; primitive declarations retain precedence. Regression fixtures compare rendered pixels when target styles conflict with filter-definition ancestor styles, preventing accidental style leakage from the filtered element. These fixtures are committed but have not been runtime-verified here.
