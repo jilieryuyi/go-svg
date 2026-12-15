@@ -3038,3 +3038,26 @@ No production change was justified by these source/reference checks. The current
 Status: reference tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain pending.
 
 Next L236: validate CSS Color 4 gamut mapping requirements and choose an explicit output policy for the renderer. Determine whether the current target is strict channel clipping or a CSS-compatible perceptual mapping algorithm; add documented behavior and test vectors for clearly out-of-sRGB colors without confusing parser validity with display-gamut support.
+
+
+### L236 — First OKLCH chroma-reduction gamut mapping path for the sRGB output target (2026-12-16)
+
+Normative reference: [CSS Color 4 §14, Gamut Mapping](https://www.w3.org/TR/css-color-4/#gamut-mapping). The specification explains that simple channel clipping can shift hue, and describes constant-lightness/constant-hue chroma reduction in OkLCh. Its selected RGB-destination algorithms include Binary Search with Local MINDE, EdgeSeeker, and Ray Trace; in-gamut colors must remain unchanged.
+
+Production change in `engine.go`:
+- Added linear-sRGB ↔ OKLab conversion helpers.
+- Added an sRGB gamut membership predicate.
+- Added an initial constant-OKLab-lightness/constant-hue chroma-reduction search (28 binary-search iterations).
+- Applied the mapping after conversion of Lab/LCH/OKLab/OKLCH and `color()` RGB/XYZ spaces, immediately before quantizing into the existing 8-bit sRGB NRGBA output.
+- In-gamut converted values bypass the mapping unchanged; alpha is preserved.
+
+Added `color_css4_gamut_mapping_render_test.go`:
+- Display-P3 yellow compared with CSS Color 4's illustrative OKLCH chroma-reduced result;
+- an in-gamut Display-P3 reference compared with its sRGB equivalent;
+- smoke coverage for out-of-gamut OKLCH, Rec.2020, and A98-RGB through public Render.
+
+Conformance qualification: this is a first constant-hue chroma-reduction implementation, not yet a complete implementation of the specification's Binary Search with Local MINDE (including its per-iteration deltaEOK/JND branch), EdgeSeeker, or Ray Trace algorithm. It establishes a more appropriate sRGB output policy than independent channel clipping, but requires reference-vector execution, boundary analysis, and algorithm completion before claiming CSS Color 4 gamut-mapping conformance. The renderer remains 8-bit sRGB; it does not preserve wide-gamut output.
+
+Status: production change, regression tests, and docs committed directly to `main`; Go execution and browser/WPT comparison remain pending.
+
+Next L237: complete the selected Binary Search with Local MINDE algorithm, including deltaEOK computation, the 0.02 JND threshold, clipping behavior at each iteration, epsilon/termination rules, and lightness endpoint handling. Validate against CSS Color 4 pseudocode and published Display-P3/OKLCH examples, then add exhaustive in-gamut-preservation and alpha tests.
