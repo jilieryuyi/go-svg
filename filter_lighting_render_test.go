@@ -771,3 +771,52 @@ func TestSVGFilterDiffuseLightingUsesAnalyticAffineDistantDirectionAndIgnoresTra
 		t.Fatal("affine translation changed DistantLight output; translation must not affect a direction vector")
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingLinearRGBColorSpaceAcrossAllLightSources(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	lights := []struct {
+		name string
+		source svgFilterLightSource
+	}{
+		{name: "distant", source: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}}},
+		{name: "point", source: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}}},
+		{name: "spot", source: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10,
+			"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+			"specularExponent": 1,
+		}}},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 0.5,
+				kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+				light: light.source,
+			}
+			render := func(colorSpace string) []byte {
+				t.Helper()
+				dst := image.NewRGBA(src.Bounds())
+				if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), colorSpace); err != nil {
+					t.Fatalf("render %s: %v", colorSpace, err)
+				}
+				i := dst.PixOffset(1, 1)
+				return append([]byte(nil), dst.Pix[i:i+4]...)
+			}
+			srgb := render("sRGB")
+			linear := render("linearRGB")
+			if srgb[3] != 255 || srgb[0] < 63 || srgb[0] > 65 {
+				t.Fatalf("sRGB center pixel = %v, want opaque channel near 64", srgb)
+			}
+			if linear[3] != 255 || linear[0] < 91 || linear[0] > 95 {
+				t.Fatalf("linearRGB center pixel = %v, want opaque encoded channel near 93", linear)
+			}
+			if linear[0] <= srgb[0] {
+				t.Fatalf("linearRGB channel %d should exceed sRGB channel %d", linear[0], srgb[0])
+			}
+		})
+	}
+}
