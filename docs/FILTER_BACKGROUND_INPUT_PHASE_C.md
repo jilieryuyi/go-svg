@@ -1447,3 +1447,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended `background_feComposite_named_empty_input_region_test.go` with a table-driven unit regression covering `over`, `in`, `out`, `atop`, `xor`, and `arithmetic`.
 - Each operator must derive the same input-region union from its two referenced named results: the non-empty one-pixel region plus an explicitly empty region remains the one-pixel region. Operator pixel math must not alter input-region dependency tracking.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 two-input blend/displacement empty and unresolved references (2026-12-15)
+
+- Extended `background_feComposite_named_empty_input_region_test.go` with direct input-region coverage for `feBlend` and `feDisplacementMap`: a narrow named input combined with an explicitly empty named input must remain narrow.
+- The cases distinguish a known empty named result from an unresolved name. A known empty reference is still a resolved dependency and can produce an empty union; when every reference is unresolved, the existing current-region fallback is retained.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
