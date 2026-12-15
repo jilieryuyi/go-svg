@@ -1089,3 +1089,13 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 
 
 - Snapshot lifecycle regression: added coverage proving an accumulate container's private Background snapshot owns an independent surface and Pattern cache identity, does not mutate its ancestor backdrop, invalidates/releases only snapshot-owned Pattern tiles on restore, and leaves the ancestor tile reusable with correct temporary-pixel accounting.
+
+
+
+### C3 source-path audit: nested accumulate snapshot publication (2026-12-15)
+
+- Re-traced the current `main` implementation from `renderNodeWithBackgroundCapture` through `renderNodeContent`, `pushBackgroundSnapshot`, child capture, `accumulateBackgroundSurface`, and deferred snapshot restoration.
+- The source path confirms that a descendant-consuming accumulate container is captured transactionally; its private snapshot is selected as the nearest Background frame while children render, so later child filters can observe earlier child contributions. The private frame is restored before the completed container layer is published to the enclosing frame.
+- Audited `containerHasDescendantBackgroundFilter`: direct primitive `in` / `in2` slots and `feMergeNode in` are considered; local `use` references are followed with cycle protection; uninstantiated resource subtrees are skipped.
+- Review limitation: this is control-flow/source inspection, not runtime evidence. The current pixel regression checks nonzero red/blue thresholds, but does not pin the exact expected RGBA result or compare isolated-group output against a separately constructed reference composition. Strengthen that assertion once a Go 1.23.2 checkout-capable execution environment is available.
+- Next: obtain an executable checkout of the exact HEAD, run the nested accumulate regression first, strengthen its pixel expectation from observed/reference output, then run the focused Background/Pattern suite before full tests, vet, race, and independent SVG 1.1 renderer comparison. Phase C remains OPEN.
