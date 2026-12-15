@@ -1518,13 +1518,13 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 	}
 	close += 4
 	target := strings.TrimSpace(value[4:close])
-	if len(target) >= 2 && ((target[0] == '\\'' && target[len(target)-1] == '\\'') ||
+	if len(target) >= 2 && ((target[0] == '\'' && target[len(target)-1] == '\'') ||
 		(target[0] == '"' && target[len(target)-1] == '"')) {
 		target = target[1:len(target)-1]
-	} else if strings.ContainsAny(target, " \\t\\r\\n\\f\\\"'") {
+	} else if strings.ContainsAny(target, " \t\r\n\f\"'") {
 		return "", nil, false
 	}
-	if len(target) < 2 || target[0] != '#' || strings.ContainsAny(target[1:], " \\t\\r\\n\\f") {
+	if len(target) < 2 || target[0] != '#' || strings.ContainsAny(target[1:], " \t\r\n\f") {
 		return "", nil, false
 	}
 	reference = target[1:]
