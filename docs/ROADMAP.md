@@ -1386,3 +1386,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The generated channel values are interpreted in the selected primitive color space. For the default `linearRGB` mode, the output is converted to the renderer's sRGB-backed premultiplied surface representation; explicit `sRGB` output remains unchanged.
 - Added a deterministic render regression asserting that the default matches explicit `linearRGB` and differs from explicit `sRGB`, plus empty-region invalid-value coverage.
 - Implementation, regression tests, and this roadmap update are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### feTurbulence stitched-frequency selection (2026-12-15)
+
+- Corrected `stitchTiles="stitch"` base-frequency selection to compare relative changes against the lower and upper integer-cycle candidates, as required by Filter Effects 1 §9.21. The previous implementation compared absolute cycle distances, which can select the wrong candidate near the threshold.
+- Added a regression at frequency `0.247` over a 10-unit tile: the specification's relative comparison selects `0.3`, whereas nearest-absolute rounding selects `0.2`.
+- This is a targeted stitching correction only. The broader Perlin implementation still differs from the specification's Park–Miller PRNG, per-channel normalized gradient vectors, and lattice-selector algorithm; full algorithm conformance remains open. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
