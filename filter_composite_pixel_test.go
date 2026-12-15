@@ -136,3 +136,30 @@ func TestSVGFilterCompositePorterDuffTransparentOpaqueBoundaries(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterCompositeLighterAddsPremultipliedChannels(t *testing.T) {
+	tests := []struct {
+		name string
+		src  [4]uint8
+		dst  [4]uint8
+		want [4]uint8
+	}{
+		{name: "unsaturated", src: [4]uint8{64, 0, 0, 64}, dst: [4]uint8{0, 64, 0, 64}, want: [4]uint8{64, 64, 0, 128}},
+		{name: "saturated", src: [4]uint8{200, 0, 0, 200}, dst: [4]uint8{100, 50, 0, 100}, want: [4]uint8{255, 50, 0, 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			out := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			copy(a.Pix, tt.src[:])
+			copy(b.Pix, tt.dst[:])
+			compositeFilterSurfaces(out, a, b, "lighter", [4]float64{})
+			for channel, expected := range tt.want {
+				if got := out.Pix[channel]; got != expected {
+					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got, expected, out.Pix)
+				}
+			}
+		})
+	}
+}
