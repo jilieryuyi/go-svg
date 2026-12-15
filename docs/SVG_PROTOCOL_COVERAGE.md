@@ -258,3 +258,9 @@ feComposite operator contract follow-up (2026-12-15): `filter_composite_operator
 Added `filter_blend_color_interpolation_test.go`. It checks byte-identical output for omitted versus explicit `color-interpolation-filters="linearRGB"`, confirms explicit `sRGB` differs for translucent red/blue inputs, and verifies a primitive-level `linearRGB` declaration overrides filter-level `sRGB`.
 
 Status: **Implemented — unverified**. The source-level regression is committed; no Go execution or independent-renderer acceptance is claimed. Remaining L40 work includes end-to-end disjoint input-region pixels, broader named-result chaining, and independent renderer comparison.
+
+L43 — feBlend default input-region rendering (2026-12-15)
+
+Recorded `filter_blend_default_input_region_render_test.go`: render-level coverage for the omitted first input defaulting to the preceding primitive result, named second input resolution, union of disjoint input subregions, and transparent output outside that union.
+
+Status: **Implemented — unverified**. Test execution and independent-renderer comparison remain outstanding.
