@@ -1514,3 +1514,10 @@ Added `filter_feimage_reference_depth_test.go`. The fixture programmatically bui
 Added `filter_feimage_reference_stack_test.go` with three focused regressions: a nested render error removes its active reference key, a panic still removes the key through deferred cleanup, and `renderFeImageFragment` releases its temporary surface and reference entry when nested rendering fails.
 
 **Status: tests committed, unverified.** These exercise the shared scope helper and fragment cleanup wrapper directly. They do not yet prove every public-render failure path or resource-budget release behavior; run the focused and full Go suites before treating this checkpoint as validated.
+
+
+### L105 implementation checkpoint — mixed feImage/use depth accounting (2026-12-16)
+
+Extended `filter_feimage_reference_depth_test.go` with `TestMixedFeImageUseReferenceChainRejectsDepthBeyondLimit`. The generated same-document chain alternates `<use>` and `feImage` references and enters through a filter's `feImage`, asserting that the combined preflight traversal rejects the chain with `ErrDocumentTooComplex`. This specifically guards against either mechanism resetting the shared active-reference depth budget.
+
+**Status: test committed, unverified.** Exact-limit acceptance and runtime rendering-path parity remain outstanding; this test covers only over-limit preflight rejection.
