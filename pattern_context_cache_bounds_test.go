@@ -89,9 +89,9 @@ func TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds(t *testing.T)
 			if ok || tile != nil {
 				t.Fatalf("invalid bounds %v produced tile=%p ok=%t", tt.bounds, tile, ok)
 			}
-			if len(cache.entries) != 0 || cache.pixels != 0 || len(cache.entries) != 0 || budget.usedPixels != 0 {
-				t.Fatalf("invalid bounds changed cache ownership: entries=%d pixels=%d entries=%d reserved=%d",
-					len(cache.entries), cache.pixels, len(cache.entries), budget.usedPixels)
+			if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+				t.Fatalf("invalid bounds changed cache ownership: entries=%d pixels=%d reserved=%d",
+					len(cache.entries), cache.pixels, budget.usedPixels)
 			}
 		})
 	}
