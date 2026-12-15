@@ -29,3 +29,12 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Run focused and full Go tests, `go vet`, and race checks when a local Go toolchain and checkout are available.
 - Compare representative SVG fixtures against an independent SVG 1.1 renderer before formal acceptance.
 - Keep GitHub Actions runner-allocation failures non-blocking under the user's temporary waiver; do not weaken workflows to mask them.
+
+
+## End-to-end shared Pattern BackgroundImage isolation
+
+- Added `background_shared_contextual_pattern_sibling_image_test.go` with `TestSharedContextualPatternReadsEachSiblingBackgroundImage`.
+- The fixture reuses one contextual Pattern definition in sibling `enable-background:new` scopes with distinct red and lime backdrop pixels. A Filter inside Pattern content reads `BackgroundImage` through `feComposite`.
+- Pixel assertions require the Pattern build in each sibling to observe its own backdrop image, not a tile rasterized against the other sibling's snapshot.
+- Committed directly to `main` as `f5aeb890afa390aab58cd11f8ea7d34b477d1363`.
+- Runtime Go execution and independent renderer comparison remain pending; this source-level regression is not a passing test result.
