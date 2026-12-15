@@ -1910,3 +1910,10 @@ Next: L133 adds the complementary cases for an explicit displacement primitive s
 Added `filter_displacement_map_primitive_region_render_test.go` with two public-render regressions. The first restricts the displacement primitive's own subregion to one pixel while its source and map cover the full filter region; it verifies that the in-region output uses a simultaneous positive X/Y displacement and that pixels outside the primitive subregion are transparent. The second uses a fully transparent map pixel and selects R for X and A for Y; both channels must be zero, producing the negative one-pixel diagonal sample rather than a neutral offset. These fixtures exercise the renderer's premultiplied RGBA representation: a zero-alpha pixel cannot carry observable non-zero premultiplied color channels. Go execution and independent-renderer comparison remain pending.
 
 Next: L134 audit displacement interpolation at fractional offsets, including half-pixel diagonal sampling, alpha edges, and map/source bounds that do not share the same origin. Compare exact pixel rounding and transparent-edge behavior against the normative Filter Effects algorithm.
+
+
+### L134 — fractional displacement interpolation and transparent edges (2026-12-16)
+
+Added `filter_displacement_map_fractional_render_test.go` with public-render cases using a map channel value of 191 and scale=2 (approximately +0.5px X displacement). The interior case expects bilinear blending of adjacent green and blue source pixels; the edge case expects the final blue pixel to blend with transparent space, reducing both premultiplied blue and alpha to approximately one half. These tests lock down fractional sampling and transparent-edge interpolation. Go execution and independent-renderer comparison remain pending.
+
+Next: L135 examines non-zero image bounds/origins and mismatched source/map extents, including translated filter inputs and clipping at each input's independent bounds. Also review numerical tolerances and color-space effects for interpolation.
