@@ -329,3 +329,39 @@ func TestSVGFilterSurfaceNormalHandlesSingletonDimensions(t *testing.T) {
 		}
 	})
 }
+
+
+func TestSVGFilterSurfaceNormalHandlesNonZeroOriginSingletonBounds(t *testing.T) {
+	t.Run("single column", func(t *testing.T) {
+		bounds := image.Rect(7, 11, 8, 16)
+		src := image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			setLightingAlpha(src, bounds.Min.X, y, uint8((y-bounds.Min.Y)*40))
+		}
+		got, err := svgFilterSurfaceNormal(src, bounds.Min.X, bounds.Min.Y+2, 2, 1, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{y: slope, z: 1}).normalized()
+		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("non-zero-origin single-column normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single row", func(t *testing.T) {
+		bounds := image.Rect(7, 11, 12, 12)
+		src := image.NewRGBA(bounds)
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, bounds.Min.Y, uint8((x-bounds.Min.X)*40))
+		}
+		got, err := svgFilterSurfaceNormal(src, bounds.Min.X+2, bounds.Min.Y, 2, 1, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{x: slope, z: 1}).normalized()
+		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("non-zero-origin single-row normal = %+v, want %+v", got, want)
+		}
+	})
+}
