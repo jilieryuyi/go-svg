@@ -39,6 +39,24 @@ func TestFilterColorInterpolationResolution(t *testing.T) {
 			want:      "linearRGB",
 		},
 		{
+			name:      "initial uses property initial value",
+			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"color-interpolation-filters": "initial"}},
+			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}},
+			want:      "linearRGB",
+		},
+		{
+			name:      "unset inherits filter value",
+			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"color-interpolation-filters": "unset"}},
+			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}},
+			want:      "sRGB",
+		},
+		{
+			name:      "filter unset uses initial inherited value",
+			primitive: &svgNode{name: "feMorphology"},
+			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "unset"}},
+			want:      "linearRGB",
+		},
+		{
 			name:      "primitive overrides filter",
 			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"color-interpolation-filters": "linearRGB"}},
 			filter:    &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}},
