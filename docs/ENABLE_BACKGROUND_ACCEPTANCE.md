@@ -723,3 +723,11 @@ The next development action is validation-environment setup and evidence collect
 - The innermost referenced element filter reads `BackgroundImage` and then `BackgroundAlpha` through a named intermediate result. The middle filter independently reads `BackgroundImage`, and the outer filter reads `BackgroundAlpha`, exercising both backdrop channels at all three nested feImage/filter levels.
 - A control render omits only the innermost filter; pixel alpha and output differences ensure the innermost dual-input reads contribute to the final three-level result without being overwritten by caller-level snapshots.
 - Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Unavailable nearest new scope across nested feImage backdrop reads (2026-12-15)
+
+- Added `background_unavailable_nested_scope_feimage_backdrop_test.go` with `TestNestedFeImageDoesNotFallBackPastUnavailableNearestNewScope`.
+- The outer SVG scope has a painted red backdrop, while the nested nearest `enable-background="new"` scope is deliberately unavailable. An outer filter references a nested target through `feImage`; that target's own filter reads `BackgroundImage` and then `BackgroundAlpha`.
+- The filtered render must leave the outer red pixels unchanged, proving the nested feImage render does not bypass the unavailable nearest new scope and expose the available ancestor backdrop. A control without the referenced target filter confirms the feImage path itself produces visible content.
+- Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
