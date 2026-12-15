@@ -1716,3 +1716,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The first test constrains the temporary-surface budget so SourceGraphic and the first converted input fit, but allocation of the second converted input fails. It verifies the first conversion is released, accounting returns to baseline, the Filter recursion stack is cleared, and the destination is unchanged.
 - The second test permits SourceGraphic and both converted inputs, then rejects the primitive output allocation. It verifies both conversions are released and the same atomicity/accounting invariants hold.
 - Both tests retry the same filter in sRGB using the remaining budget and assert a successful opaque result. This covers both cleanup edges in the feDisplacementMap linearRGB path; runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C3 resource rollback — linearRGB feDropShadow promoted output (2026-12-15)
+
+- Added filter_dropshadow_linear_rgb_input_allocation_failure_test.go.
+- The 2×2 budget allows SourceGraphic, the initial DropShadow output, and its alpha surface (which is promoted to the primitive output), then rejects allocation of the additional linearRGB source-conversion surface.
+- The test checks that the promoted output is released on this failure path, all temporary-pixel reservations return to baseline, the Filter recursion stack unwinds, and the destination is byte-for-byte unchanged.
+- A same-budget sRGB retry must succeed and produce opaque output. Runtime Go execution and independent SVG renderer comparison remain pending.
