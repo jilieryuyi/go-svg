@@ -486,3 +486,11 @@ The next development action is validation-environment setup and evidence collect
 - Exercises a two-primitive backdrop-only chain: the first linearRGB feBlend combines BackgroundImage/BackgroundAlpha into a named result, and the second consumes that result with BackgroundAlpha.
 - Compares sRGB and linearRGB output to verify interpolation remains effective across the named-result boundary; both outputs must remain visible.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### default linearRGB interpolation for backdrop feBlend (2026-12-15)
+
+- Added `background_blend_default_linear_rgb_test.go` with `TestFeBlendBackgroundInputsDefaultToLinearRGB`.
+- Renders the same BackgroundImage/BackgroundAlpha feBlend without an interpolation declaration, with explicit linearRGB, and with explicit sRGB.
+- Requires the default result to match explicit linearRGB and differ from sRGB, covering the SVG filter primitive default on real backdrop inputs.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
