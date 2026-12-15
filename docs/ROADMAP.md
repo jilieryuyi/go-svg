@@ -1101,3 +1101,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened `background_alpha_snapshot_lifecycle_test.go` to mutate the source backdrop while a materialized BackgroundAlpha input remains retained, then verify the derived alpha bytes remain unchanged.
 - The lifecycle test now invokes the same release callback twice and verifies temporary-surface pixel accounting is returned to baseline exactly once.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` to record both invariants. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### BackgroundAlpha refresh after snapshot release (2026-12-15)
+
+- Extended `background_alpha_snapshot_lifecycle_test.go` to distinguish retained-snapshot immutability from subsequent materialization freshness: changing the source while the first snapshot is retained does not mutate that snapshot, while a second materialization after release observes the changed alpha.
+- The test also checks an unaffected source pixel, confirms source RGB/alpha bytes are not modified by materialization, and retains the idempotent release-budget assertion.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
