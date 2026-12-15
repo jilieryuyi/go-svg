@@ -324,3 +324,58 @@ func TestSVGFilterLightingOmittedPrimitiveRegionInheritsCurrentInputUnderTransfo
 		})
 	}
 }
+
+
+func TestSVGFilterLightingPartiallyOmittedPrimitiveRegionInheritsInputBounds(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "only x explicit", attrs: `x="0"`, minX: 4, minY: 5, maxX: 8, maxY: 9},
+		{name: "only y explicit", attrs: `y="0"`, minX: 6, minY: 3, maxX: 10, maxY: 7},
+		{name: "only width explicit", attrs: `width="0.25"`, minX: 6, minY: 5, maxX: 8, maxY: 9},
+		{name: "only height explicit", attrs: `height="0.25"`, minX: 6, minY: 5, maxX: 10, maxY: 7},
+		{name: "x and width explicit", attrs: `x="0" width="0.25"`, minX: 4, minY: 5, maxX: 6, maxY: 9},
+		{name: "y and height explicit", attrs: `y="0" height="0.25"`, minX: 6, minY: 3, maxX: 10, maxY: 5},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range tests {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height"/>
+						<PRIMITIVE in="height" ` + tc.attrs + ` ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+				if err != nil {
+					t.Fatalf("Render %s with partially omitted region (%s): %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 16; y++ {
+					for x := 0; x < 16; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= tc.minX && x < tc.maxX && y >= tc.minY && y < tc.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside partial inherited region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside partial inherited region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
