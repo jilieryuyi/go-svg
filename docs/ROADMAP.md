@@ -4322,3 +4322,8 @@ Next: inspect and test dual-input region propagation for `feDisplacementMap`, fo
 Added direct tests for `feDisplacementMap` default-region resolution: disjoint named input regions must be unioned, and an empty defined input must not suppress a non-empty peer input. This isolates region calculation; an end-to-end displacement sampling fixture remains outstanding. Test execution and independent-renderer comparison remain pending.
 
 Next: L125 targets mixed empty/non-empty inputs across multi-input filter primitives and adds observable public-render coverage where feasible.
+
+
+### L125 progress — mixed empty and non-empty input regions
+
+Added table-driven resolver coverage for `feBlend`, `feComposite`, `feDisplacementMap`, and `feMerge`, confirming that an empty named input does not erase a non-empty peer's region. Also covered unresolved-name fallback to `CURRENT`. The next step is an end-to-end displacement-map sampling fixture with deterministic pixel expectations; test execution and independent-renderer comparison remain pending.
