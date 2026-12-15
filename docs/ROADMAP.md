@@ -1143,3 +1143,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened `background_nested_feimage_narrow_alpha_region_test.go`: the nested `feComposite` now specifies only `x` and `width`; omitted `y` and `height` must inherit the input-subregion bounds.
 - The inherited vertical extent remains the full 2-pixel Filter region, while the explicit horizontal extent selects only the offset column. Pixel assertions still verify that the nested primitive changes only its own subregion and does not narrow or replace the caller's outer BackgroundAlpha snapshot.
 - This composes partial per-component primitive-region defaults with nested `feImage` Filter evaluation and backdrop-snapshot isolation. The regression is committed but not runtime-verified; Phase C remains OPEN.
+
+
+### Partial feMerge primitive-region inheritance (2026-12-15)
+
+- Added `TestSVGFilterPartialMergeRegionInheritsNamedInputUnion` to `filter_primitive_partial_union_render_test.go`.
+- Two named `feFlood` results occupy disjoint positions and feed `feMerge`; only primitive `x` is explicit. Pixel-level assertions verify omitted `y`, `width`, and `height` inherit the bounding union of all `feMergeNode` inputs, including their separated vertical extents.
+- This adds full-renderer coverage for partial primitive-region defaults on the structured multi-input `feMerge` path. Source-level regression only; runtime Go tests and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
