@@ -2482,3 +2482,15 @@ Extended `filter_turbulence_w3c_reference_test.go` with a separate implementatio
 Status: reference test committed; Go execution and browser/reference-renderer comparison pending. This verifies the internal lattice sampling path, but not yet final rendered RGBA pixels or browser rasterization behavior.
 
 Next L203: build an independent full-channel octave accumulator and final 8-bit mapping oracle for both turbulence and fractalNoise. Compare unpremultiplied channel values, alpha generation, premultiplied storage, and sRGB/linearRGB conversion through public Render. Keep reference math separate from production helpers.
+
+
+
+### L203 — independent octave accumulation and final RGBA output oracle (2026-12-16)
+
+Added `filter_turbulence_output_reference_test.go`. The test independently accumulates five octave samples for each of the four channels using the W3C reference Perlin implementation, applies absolute-value turbulence or signed fractalNoise mapping, clamps/rounds each channel to 8-bit, and applies the required RGB premultiplication by the independently generated alpha channel. It compares every output pixel from `renderTurbulence` on a non-origin image rectangle for both turbulence types.
+
+This closes a gap between the previous L201/L202 internal-noise oracle (which stopped before octave accumulation and RGBA storage) and the final filter primitive surface. Existing public-Render tests already exercise default linearRGB, explicit sRGB, inheritance, and primitive overrides; they remain integration coverage, while this new test provides exact independent math/output comparison at the turbulence renderer boundary.
+
+Status: test committed; Go execution and independent browser/reference-renderer comparison pending.
+
+Next L204: add public-Render fixed-pixel fixtures for both turbulence and fractalNoise with partial-alpha output in sRGB and linearRGB, deriving expected pixels from the independent reference oracle rather than current implementation output. Audit whether the renderer's filter-surface color-space conversion is applied to feTurbulence's generated color values exactly once, and whether conversion preserves the premultiplied-alpha invariant.
