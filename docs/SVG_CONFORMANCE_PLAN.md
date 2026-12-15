@@ -2189,3 +2189,14 @@ Added `filter_gaussian_blur_primitive_subregion_render_test.go`. The fixture blu
 Status: Implemented — unverified; Go execution and independent browser comparison remain pending.
 
 Next L171: test feConvolveMatrix edge sampling and target offsets at the filter/primitive region boundary for edgeMode none, duplicate, and wrap.
+
+
+### L171 — feConvolveMatrix edge modes and target-cell semantics (2026-12-16)
+
+Added `filter_convolve_matrix_edge_mode_test.go`. Helper-level cases verify left-edge sampling for `edgeMode=none` (zero outside samples), `duplicate` (clamped edge samples), and `wrap` (opposite-edge samples). A separate case verifies a non-central `targetX` selects the specified kernel origin.
+
+Source review found the current sampler implements these edge modes and target positioning. No production change was justified. Public primitive-result clipping remains covered by L169/L170 region tests; a combined convolution/filter-boundary render fixture is planned next.
+
+Status: Implemented — unverified; Go tests and independent renderer comparison remain pending.
+
+Next L172: combine convolution edge sampling with explicit primitive-subregion clipping through public `Render`, then audit morphology boundary behavior.
