@@ -1425,3 +1425,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added tests for horizontal and vertical seam equality, all four color channels, non-zero tile origins, and octave stitch-state progression.
 - Corrected output mapping after inspecting the normative algorithm: octave sums are not normalized by total amplitude. `turbulence` maps the absolute-noise sum directly; `fractalNoise` maps the signed sum with `sum * 0.5 + 0.5`. Final byte conversion performs clamping.
 - Phase C remains OPEN pending runtime tests and independent reference-renderer pixel comparisons.
+
+
+### feTurbulence baseFrequency number-pair parsing (2026-12-15)
+
+- Replaced whitespace/comma splitting with SVG number-list parsing for `baseFrequency`.
+- Supports a single value, comma-wsp pairs, and adjacent signed-number pairs (including exponent notation); rejects duplicate commas, missing values, extra values, and invalid separators.
+- Added table-driven parser tests. Phase C remains OPEN pending runtime Go tests and independent renderer comparisons.
