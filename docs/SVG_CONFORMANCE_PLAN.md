@@ -1507,3 +1507,10 @@ Added `filter_feimage_repeated_fragment_render_test.go`. Two sibling `feImage` p
 Added `filter_feimage_reference_depth_test.go`. The fixture programmatically builds a same-document chain of nested `feImage` references one entry beyond `maxSVGReferenceDepth`, then asserts that the public `Render` preflight rejects it with `ErrDocumentTooComplex`. This exercises the actual reference-graph validator rather than only testing the depth-count helper.
 
 **Status: test committed, unverified.** The test has not been executed. It covers the over-limit rejection path; exact-limit acceptance, mixed-mechanism depth composition, and cleanup following a nested render error remain separate checks.
+
+
+### L105 implementation checkpoint — feImage reference-stack error unwind (2026-12-16)
+
+Added `filter_feimage_reference_stack_test.go` with three focused regressions: a nested render error removes its active reference key, a panic still removes the key through deferred cleanup, and `renderFeImageFragment` releases its temporary surface and reference entry when nested rendering fails.
+
+**Status: tests committed, unverified.** These exercise the shared scope helper and fragment cleanup wrapper directly. They do not yet prove every public-render failure path or resource-budget release behavior; run the focused and full Go suites before treating this checkpoint as validated.
