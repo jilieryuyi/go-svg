@@ -1651,3 +1651,6 @@ L144 skew/translation order extension (2026-12-15): added paired Marker context-
 
 
 L144 tile-phase boundary increment (2026-12-15): added `TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase`, covering a userSpaceOnUse Pattern with negative half-unit x/y origin and explicit painted/tile-gap pixel samples across repeated tiles. Added `TestUserSpacePatternRightViewportBoundaryClipsPartialTile`, checking the final partial tile at the viewport edge and transparent gaps. These tests target phase stability and clipping, but remain authored/unexecuted; fractional antialiasing beyond the half-unit phase, transformed clipping, Go test/vet, and independent renderer comparison remain outstanding. L144 remains OPEN.
+
+
+L144 fractional-period increment (2026-12-15): added `TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift` for a 2.5-unit userSpaceOnUse tile period and 1.5-unit painted span. Samples are deliberately selected away from fractional tile edges to distinguish repeated phase positions without conflating edge antialiasing. This is a regression specification only; test execution, transformed fractional periods, and independent renderer comparison remain outstanding. L144 remains OPEN.
