@@ -1950,3 +1950,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a regression proving a nested snapshot created from an `accumulate` descendant captures the completed contribution from its nearest `new` ancestor at the updated generation.
 - The test also checks transformed explicit-region clipping, non-publication into the original owner, ordered scope restoration, and zero residual temporary-pixel reservations. Phase C remains open pending runtime validation and independent renderer comparison.
+
+
+### Phase C — allocation retry after accumulate publication (2026-12-15)
+
+- Added failure/retry coverage for nested snapshot allocation after an `accumulate` child has published into an outer private snapshot.
+- The regression checks preservation of the published pixels, generation, active stack, and Pattern cache ownership across budget exhaustion, then verifies a successful retry captures the same published backdrop and releases all resources on unwind. Phase C remains open pending runtime validation and independent renderer comparison.
