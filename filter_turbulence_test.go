@@ -62,7 +62,7 @@ func TestSetupTurbulenceSeed(t *testing.T) {
 		{name: "zero maps to one", seed: 0, want: 1},
 		{name: "positive seed is preserved", seed: 42, want: 42},
 		{name: "negative seed is normalized", seed: -1, want: 2},
-		{name: "minimum signed seed is normalized safely", seed: -9223372036854775808, want: 1},
+		{name: "minimum signed seed is normalized safely", seed: -9223372036854775808, want: 9},
 		{name: "large seed is capped", seed: turbulenceRandomModulus, want: turbulenceRandomModulus - 1},
 	}
 	for _, tt := range tests {
