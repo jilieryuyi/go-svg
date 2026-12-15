@@ -223,3 +223,11 @@ Added `filter_blend_nonpositive_subregion_test.go` with render-level cases for z
 Normative basis: Filter Effects §9.2 and §9.4: a negative or zero primitive-subregion width or height disables the primitive effect, producing transparent black; see https://www.w3.org/TR/filter-effects-1/#CommonAttributes.
 
 Status: **Implemented — unverified**. The test is committed to `main`; focused/full Go execution and reference-renderer comparison remain pending. Next: test intersection of primitive and filter regions, including boundary pixels.
+
+L46 — feBlend primitive/filter region intersection (2026-12-15)
+
+Added `filter_blend_filter_region_intersection_test.go`. The filter region is a 4×2 rectangle inside the 8×4 viewport while the feBlend primitive subregion spans the full viewport. The render assertion verifies that output is retained only in the intersection and is transparent outside it.
+
+Normative basis: Filter Effects §8 and §9.4 specify that the filter region clips primitive inputs and that intermediate surfaces are bounded by the intersection of filter and primitive subregions. See https://www.w3.org/TR/filter-effects-1/#FilterRegion and https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion.
+
+Status: **Implemented — unverified**. Test execution and independent renderer comparison remain outstanding. Next: exercise partial-overlap inputs and pixel-edge rounding at the intersection boundary.
