@@ -280,3 +280,11 @@ Added `filter_blend_nonpositive_subregion_test.go`. Four render fixtures cover z
 Normative basis: Filter Effects §9.2 and §9.4 (https://www.w3.org/TR/filter-effects-1/#CommonAttributes).
 
 Status: **Implemented — unverified**. Runtime execution and independent renderer comparison are outstanding.
+
+## L46 — feBlend filter/primitive region intersection (2026-12-15)
+
+Added `filter_blend_filter_region_intersection_test.go`: the primitive subregion extends beyond a smaller filter region. The test checks that only the 4×2 intersection renders and all pixels outside it remain transparent.
+
+Normative basis: Filter Effects §8 and §9.4 (https://www.w3.org/TR/filter-effects-1/#FilterRegion and https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion).
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending.
