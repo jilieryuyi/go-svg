@@ -108,7 +108,7 @@ func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, lig
 	if limitingCone != nil && (!finiteMatrixValue(*limitingCone) || *limitingCone < 0 || *limitingCone > 180) {
 		return fmt.Errorf("invalid SVG spot-light limiting cone angle")
 	}
-	if _, ok := subtractSVGFilterVectors(target, light).normalized(); !ok {
+	if _, _, ok := svgFilterVectorDirection(target, light); !ok {
 		return fmt.Errorf("invalid SVG spot-light target direction")
 	}
 	return nil
