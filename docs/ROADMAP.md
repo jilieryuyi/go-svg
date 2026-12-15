@@ -2217,3 +2217,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_feMerge_then_feComposite_background_alpha_test.go` to exercise BackgroundImage/BackgroundAlpha lookup in a named `feMerge`, followed by another BackgroundAlpha lookup as `feComposite in2`.
 - Compares the composite's implicit primary input with an explicit reference to the prior merge result, covering snapshot reuse across primitive boundaries. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — three-stage dual Background filter chain (2026-12-15)
+
+- Added `background_feMerge_feComposite_feBlend_background_chain_test.go` to exercise BackgroundImage and BackgroundAlpha across a `feMerge` → `feComposite` → `feBlend` pipeline.
+- The final blend's implicit primary input is compared byte-for-byte with an explicit reference to the prior named composite result; both backdrop inputs are resolved repeatedly across primitive boundaries. Runtime validation remains pending; Phase C remains OPEN.
