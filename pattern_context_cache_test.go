@@ -232,8 +232,8 @@ func TestPatternContextCacheBuildPublishesOnlyCompletedTiles(t *testing.T) {
 		}); ok || tile != nil {
 			t.Fatal("failed contextual build was published")
 		}
-		if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-			t.Fatalf("failed build leaked cache state: budget=%d pixels=%d entries=%d entries=%d", budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+			t.Fatalf("failed build leaked cache state: budget=%d pixels=%d entries=%d", budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
 		}
 		tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
 			calls++
@@ -762,8 +762,8 @@ func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) 
 	}
 	if len(cache.entries) != 1 || cache.entries[goodKey].tile != completed ||
 		cache.pixels != 12 || budget.usedPixels != 12 || len(cache.entries) != 1 {
-		t.Fatalf("failed build disturbed completed entry or accounting: entries=%d pixels=%d budget=%d entries=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+		t.Fatalf("failed build disturbed completed entry or accounting: entries=%d pixels=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if got := completed.RGBAAt(1, 1); got != want {
 		t.Fatalf("previous completed tile changed after independent failure: got %#v want %#v", got, want)
@@ -782,14 +782,14 @@ func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) 
 		t.Fatalf("retried tile pixel = %#v", got)
 	}
 	if len(cache.entries) != 2 || cache.pixels != 24 || budget.usedPixels != 24 || len(cache.entries) != 2 {
-		t.Fatalf("post-retry accounting: entries=%d pixels=%d budget=%d entries=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+		t.Fatalf("post-retry accounting: entries=%d pixels=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("cache close failed to release mixed success/failure lifecycle: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("cache close failed to release mixed success/failure lifecycle: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
 
@@ -813,9 +813,9 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndCanRetry(t *testin
 	}()
 
 	if budget.usedPixels != 0 || cache.pixels != 0 ||
-		len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("panic leaked cache reservation or publication: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		len(cache.entries) != 0 {
+		t.Fatalf("panic leaked cache reservation or publication: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
 	retried, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
@@ -832,16 +832,16 @@ func TestPatternContextCacheBuilderPanicReleasesReservationAndCanRetry(t *testin
 		t.Fatalf("retried tile content = %#v, want opaque green", got)
 	}
 	if budget.usedPixels != 20 || cache.pixels != 20 ||
-		len(cache.entries) != 1 || len(cache.entries) != 1 {
-		t.Fatalf("successful retry accounting: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		len(cache.entries) != 1 {
+		t.Fatalf("successful retry accounting: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 
 	cache.close()
 	if budget.usedPixels != 0 || cache.pixels != 0 ||
-		len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("cache close after panic/retry leaked state: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+		len(cache.entries) != 0 {
+		t.Fatalf("cache close after panic/retry leaked state: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
 
@@ -894,14 +894,14 @@ func TestPatternContextCacheEntryLimitPreservesCompletedTiles(t *testing.T) {
 		cache.pixels != maxPatternContextCacheEntries*4 ||
 		budget.usedPixels != maxPatternContextCacheEntries*4 ||
 		len(cache.entries) != maxPatternContextCacheEntries {
-		t.Fatalf("rejected overflow changed cache ownership: entries=%d pixels=%d budget=%d entries=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+		t.Fatalf("rejected overflow changed cache ownership: entries=%d pixels=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("closing saturated cache leaked state: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("closing saturated cache leaked state: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
 
@@ -940,14 +940,14 @@ func TestPatternContextCachePixelLimitPreservesCompletedTile(t *testing.T) {
 	}
 	if len(cache.entries) != 1 || cache.pixels != maxPatternContextCachePixels ||
 		budget.usedPixels != maxPatternContextCachePixels || len(cache.entries) != 1 {
-		t.Fatalf("rejected allocation changed ownership: entries=%d pixels=%d budget=%d entries=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
+		t.Fatalf("rejected allocation changed ownership: entries=%d pixels=%d budget=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
-		t.Fatalf("closing pixel-saturated cache leaked state: budget=%d pixels=%d entries=%d entries=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("closing pixel-saturated cache leaked state: budget=%d pixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
 	}
 }
 
