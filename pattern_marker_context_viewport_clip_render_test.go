@@ -153,3 +153,31 @@ func TestTransformedMarkerContextStrokeOverflowVisibleChangesViewportClip(t *tes
 		t.Fatal("transformed Marker overflow visible produced no pixels beyond the clipped result (context-stroke)")
 	}
 }
+
+func assertMarkerViewportContainsPatternBandAndGap(t *testing.T, pixels []byte, label string) {
+	t.Helper()
+	painted, gap := false, false
+	for y := 1; y < 5; y++ {
+		for x := 3; x < 7; x++ {
+			offset := (y*12 + x) * 4
+			if pixels[offset+3] == 0 {
+				gap = true
+			} else if pixels[offset] > 240 && pixels[offset+1] < 20 && pixels[offset+2] < 20 {
+				painted = true
+			}
+		}
+	}
+	if !painted || !gap {
+		t.Fatalf("%s: Marker viewport painted=%v tileGap=%v, want both Pattern band and transparent tile gap", label, painted, gap)
+	}
+}
+
+func TestMarkerContextFillPatternTileGapSurvivesViewportClipping(t *testing.T) {
+	pixels := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	assertMarkerViewportContainsPatternBandAndGap(t, pixels, "context-fill")
+}
+
+func TestMarkerContextStrokePatternTileGapSurvivesViewportClipping(t *testing.T) {
+	pixels := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	assertMarkerViewportContainsPatternBandAndGap(t, pixels, "context-stroke")
+}
