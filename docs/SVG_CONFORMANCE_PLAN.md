@@ -1549,3 +1549,10 @@ Added `TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit`. This compleme
 Added `TestRenderRecoversAfterNestedFeImageRenderError` to `filter_feimage_reference_stack_test.go`. The test first renders a same-document `feImage` fragment containing an invalid nested SVG transform and requires an error, then invokes public `Render` again with a valid SVG and checks the resulting pixel. This supplements the lower-level defer/unwind tests with a public API follow-up invocation.
 
 **Status: regression test committed, unverified.** It verifies recovery across public calls; it does not replace the internal reference-stack cleanup tests or prove same-render sibling retry semantics.
+
+ 
+### L105 implementation checkpoint — nested viewport transform composition (2026-12-16)
+
+Added `TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox` to `nested_svg_viewport_test.go`. It verifies the viewport matrix when a translated/non-uniformly scaled parent matrix is combined with nested SVG x/y placement, explicit viewport dimensions, and a non-zero-origin `viewBox` under `preserveAspectRatio="none"`. The expected affine matrix is asserted exactly, isolating matrix composition from raster edge sampling.
+
+**Status: regression test committed, unverified.** The helper-level composition case complements existing raster tests for parent translation, nested viewport clipping, and aspect-ratio alignment. A full render case combining the nested element's own `transform` attribute with its viewBox mapping remains outstanding.
