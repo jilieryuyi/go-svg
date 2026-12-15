@@ -241,3 +241,10 @@ Next:
 
 
 L36 progress update (2026-12-15): added filter_offset_default_displacement_test.go. The render-level fixture verifies that omitted feOffset dx/dy produce byte-identical output to explicit dx="0" dy="0". Together with the feBlend mode regression, this starts the matrix with two independently testable default contracts. Both tests are authored but not executed; reference-renderer comparison remains pending. Next: feComposite's default operator and coefficient semantics.
+
+
+### L41 — feComposite default input-region rendering (2026-12-15)
+
+Added `filter_composite_default_input_region_render_test.go`: two named `feFlood` inputs occupy disjoint subregions, then `feComposite operator="over"` omits its own region attributes. The pixel assertions require the effective default primitive region to include both input regions while remaining transparent outside their clipped union. This is end-to-end source-level evidence and complements the existing region-helper unit tests.
+
+Status: **Implemented — unverified**. Go execution, broader operator/input contract review, color-interpolation checks, and independent-renderer comparison remain outstanding.
