@@ -3370,3 +3370,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L87 context-stroke Pattern regression added for objectBoundingBox tile/content units. SVG 2 requires context paint server coordinate space and bbox to come from the context element; audit the `<use>` CTM separately from referenced-root transforms. Test remains unexecuted/unverified; `userSpaceOnUse` semantics remain open.
 
 - L87: split contextual paint frames for `<use>`: objectBoundingBox retains the referenced instance geometry frame; userSpaceOnUse uses the `<use>` context CTM. Added translated-root gradient regression; authored but not executed. Pattern/userSpace and nested context propagation still require coverage and independent verification.
+
+- L87 follow-up: corrected context-stroke transform propagation after review; added translated-root userSpaceOnUse regressions for context-stroke Gradient and context-fill Pattern. Tests are authored, not executed; Pattern phase and nested inheritance require independent renderer comparison.
