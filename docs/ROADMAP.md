@@ -1218,3 +1218,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_feimage_narrow_image_region_test.go` as the full-color counterpart to the nested BackgroundAlpha narrow-region regression.
 - The nested Filter retains its 4×2 filter region while its BackgroundImage-consuming `feComposite` primitive selects only the offset 1×2 column. The fixture compares both outside columns against an unfiltered control and requires an observable change inside the selected column.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. This is source-level coverage only; focused/full Go execution, `go vet`, race checks, and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Nested feImage combined backdrop inputs with narrow primitive regions (2026-12-15)
+
+- Added `background_nested_feimage_combined_narrow_region_test.go` to exercise BackgroundImage and BackgroundAlpha in consecutive primitives of one nested Filter while both primitives select only an offset 1×2 subregion.
+- The nested Filter retains its full 4×2 region. Pixels on both sides of the selected column must match an unfiltered control, while the selected column must show an observable combined-input effect. This guards against either backdrop input or the named intermediate's narrow bounds leaking into the caller's full-region snapshot.
+- Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
