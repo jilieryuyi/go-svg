@@ -5150,3 +5150,14 @@ Added `color_css4_wide_gamut_transfer_reference_test.go` with independently calc
 Status: tests and docs committed directly to `main`; Go execution and WPT/browser comparison remain pending. Chromatic matrix vectors and perceptual out-of-gamut mapping are not covered by this slice.
 
 Next L235: validate chromatic A98/Rec.2020/ProPhoto conversion vectors and matrix coefficients against CSS Color 4 reference data, separately from gamut mapping.
+
+
+## SVG protocol increment — chromatic wide-gamut conversion references (L235, 2026-12-16)
+
+Added `color_css4_wide_gamut_matrix_reference_test.go` with chromatic A98-RGB, Rec.2020, and ProPhoto RGB samples and independently calculated sRGB pixels. Together with L234 neutral-axis/toe checks, these tests cover transfer behavior, RGB-to-XYZ matrix behavior, and ProPhoto D50 adaptation on in-sRGB output vectors.
+
+No production change was justified by this reference audit. The 8-bit sRGB NRGBA output remains a limitation for wide-gamut preservation and perceptual mapping.
+
+Status: tests and docs committed directly to `main`; Go execution and WPT/browser comparison remain pending.
+
+Next L236: define and test the renderer's out-of-sRGB gamut-mapping policy against CSS Color 4 requirements, separating valid color parsing from device/output gamut conversion.
