@@ -2113,3 +2113,12 @@ Evidence status: implementation and regression tests committed directly to `main
 Aligned concrete color parsing with CSS Color 4 §4.4: explicit `none` RGB/XYZ components resolve to zero for direct rendering, and modern slash alpha `/ none` resolves to zero opacity. Legacy comma-separated `rgba(..., none)` remains invalid. Added coverage in `color_css4_additional_spaces_test.go`.
 
 Evidence status: code and tests committed; Go execution and WPT/reference-renderer comparison remain pending. Missing-component metadata is not preserved for interpolation/serialization, and system colors remain unsupported pending an explicit color-scheme context.
+
+
+
+
+### Filter, mask, and clip integration follow-up (L243, 2026-12-16)
+
+Added public-render regression coverage combining filter-generated partial alpha, alpha-mask coverage, and ClipPath clipping on one target. The same increment compares default linearRGB and explicit sRGB Gaussian-blur edge output, requiring identical alpha coverage and the expected encoded-channel difference.
+
+Evidence status: test source committed directly to `main`; local Go execution and independent SVG renderer parity are still pending. This integration slice does not close the broader Filter Effects, masking, or clipping conformance matrices.
