@@ -439,3 +439,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_blend_dual_input_order_test.go` with `TestFeBlendPreservesBackgroundImageAndAlphaInputOrder`.
 - Renders the same backdrop-derived feBlend graph with `BackgroundImage` and `BackgroundAlpha` in opposite input positions, then checks that the resulting pixels preserve the input-order distinction and remain non-transparent.
 - This complements the existing dual-input presence/source-planning test by covering rendered input ordering. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Chained feBlend named-result/backdrop inputs (2026-12-15)
+
+- Added `background_blend_named_result_backdrop_chain_test.go`.
+- Covers a first feBlend that combines `BackgroundImage` and `BackgroundAlpha` into a named result, followed by a second feBlend that consumes that named result and `BackgroundAlpha` again.
+- Verifies the chained backdrop-only graph renders without introducing the filtered element's blue SourceGraphic and that source-surface planning does not allocate SourceGraphic unnecessarily. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
