@@ -4383,3 +4383,11 @@ Next: L131 examines map subregion edges, transparent map samples, and vertical d
 Added a public-render regression for positive vertical displacement selected from the alpha channel while the horizontal channel remains neutral. The test checks the sampled source row rather than only the internal raster helper. Map-subregion clipping is still open; test execution and renderer comparison are pending.
 
 Next: L132 targets displacement-map primitive subregion edges and transparent samples.
+
+
+
+### L132 progress — displacement map subregion sampling (2026-12-16)
+
+Added a public-render test with a one-column `feFlood` result region feeding a wider `feDisplacementMap`. The regression checks transparent map samples outside the map's primitive region, their zero-valued selected channels, and sampling outside the source image. No test execution or external renderer comparison is claimed.
+
+Next: L133 covers the displacement primitive's own subregion, combined X/Y offsets, and fully transparent map pixels.
