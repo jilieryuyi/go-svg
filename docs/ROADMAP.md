@@ -2549,5 +2549,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Corrected diffuse and specular surface-normal evaluation to honor the complete affine transform. The previous independent-axis magnitude approximation could not correctly handle shear.
 - Kernel offsets now follow transformed user-space X/Y basis vectors, alpha is bilinearly sampled with transparent out-of-bounds taps, and gradients are converted to device coordinates using the inverse transpose.
-- Added direct shear and singular-transform regressions. This improves rotation/shear/non-uniform-scale correctness but is not yet conformance-accepted.
+- Added direct shear and singular-transform regressions, plus bilinear fractional-sample, transparent-edge, and extreme-coordinate tests. This improves rotation/shear/non-uniform-scale correctness but is not yet conformance-accepted.
 - Local Go tests and independent renderer comparison remain outstanding; GitHub CI infrastructure remains intentionally untouched.
