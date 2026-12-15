@@ -2087,3 +2087,8 @@ Added `filter_named_subregion_primitive_chain_render_test.go`. A bounded named r
 ### Explicitly empty named result (L123, 2026-12-16)
 
 Added `filter_empty_named_result_no_current_fallback_render_test.go`. A zero-width `feFlood` defines an empty named result; later primitives move `CURRENT` to a visibly different region before `feComposite` consumes the empty result and a separate named input. The expected output excludes the intervening current region. This covers the semantic difference between a defined empty result and an unresolved result reference.
+
+
+### feDisplacementMap dual-input default region (L124, 2026-12-16)
+
+Added `filter_displacement_map_input_union_subregion_test.go`. One test verifies that the default primitive region is the union of disjoint named `in` and `in2` regions. A second verifies that an explicitly empty named first input does not erase the non-empty second input's region. These are focused resolver tests; public-render sampling coverage is still outstanding.
