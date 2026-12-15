@@ -1007,3 +1007,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added an SVG integration regression for a nested new-background scope seeded from its ancestor and subsequently published back to the parent before an outer sibling consumes BackgroundAlpha.
 - Checks the resulting alpha to detect stale parent snapshots after nested-scope completion. Runtime execution and independent SVG 1.1 renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### Region-limited nested BackgroundAlpha publication (2026-12-15)
+
+- Added `background_nested_alpha_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationRespectsExplicitRegion`.
+- Exercises a nested `enable-background="new x y width height"` scope whose BackgroundAlpha-filtered contribution must publish only inside its explicit region; a later outer sibling reads both the updated in-region backdrop and the unchanged out-of-region backdrop.
+- Checks the expected alpha progression at pixels on both sides of and inside the region. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
