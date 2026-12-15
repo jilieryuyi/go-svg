@@ -1235,3 +1235,6 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_image_tile_input_region_test.go` to cover a Filter whose first primitive narrows the current intermediate region with `feFlood`, followed by `feTile in="BackgroundImage"`.
 - The fixture verifies that the built-in BackgroundImage input uses the complete filter region as its tile source, rather than inheriting the preceding named intermediate's smaller subregion. It checks both the original backdrop mark and transparent positions that would become incorrectly repeated if the narrow region leaked into tile lookup.
 - This closes a focused source-level coverage gap in the C3 input-region matrix. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+- Follow-up coverage: added `background_alpha_tile_input_region_test.go` for the paired `feTile in="BackgroundAlpha"` path. It uses the same narrow-prior-intermediate setup and verifies that the alpha-only backdrop source also retains the full filter region rather than repeating the previous primitive's subregion. Both BackgroundImage and BackgroundAlpha tile cases now have dedicated pixel assertions; runtime and independent-renderer validation remain pending.
