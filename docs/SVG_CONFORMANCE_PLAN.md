@@ -1481,3 +1481,9 @@ Added `filter_feimage_nested_svg_transform_render_test.go`. The public `Render` 
 Strengthened `filter_feimage_nested_svg_transform_render_test.go` so the pixel oracle checks multiple painted samples and a transparent sample immediately before the translated fragment. The transparent edge distinguishes the nested SVG translation from a fixture that merely checks an interior pixel (which could pass even if the transform were ignored).
 
 **Status: test committed, unverified.** The updated test has not been executed. The sample coordinates and expected clipping/transform interaction still require runtime confirmation.
+
+### L105 implementation checkpoint — omitted nested SVG dimensions through feImage (2026-12-16)
+
+Added `filter_feimage_nested_svg_omitted_dimensions_render_test.go`. The referenced nested SVG omits both width and height, supplies a viewBox, and paints a rectangle across the containing viewport. The public Render oracle samples the top-left, interior, and bottom-right pixels to catch empty or undersized viewport behavior.
+
+**Status: test committed, unverified.** The Go test has not been run. The fixture specifically checks the renderer's containing-viewport fallback; it does not establish all SVG default-sizing cases, especially percentage origins, outermost SVG sizing, or symbol instance sizing.
