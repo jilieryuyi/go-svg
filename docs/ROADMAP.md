@@ -1467,3 +1467,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added full SVG render coverage proving that the default matches explicit filter-level `linearRGB`, primitive-level `sRGB` overrides filter-level `linearRGB`, primitive-level `linearRGB` overrides filter-level `sRGB`, and primitive `inherit` uses the filter value.
 - The test also asserts that the rendered output differs between linearRGB and sRGB, exercising the feTurbulence conversion path rather than only testing property resolution.
 - Independent renderer pixel comparisons remain outstanding; Phase C remains OPEN.
+
+
+### feTurbulence CSS style-property inheritance regression coverage (2026-12-15)
+
+- Added end-to-end rendered-pixel cases for `color-interpolation-filters` supplied through the SVG `style` attribute on the root, an intermediate group, the filter, and the primitive.
+- Added a precedence case where primitive-level CSS `linearRGB` overrides inherited group-level CSS `sRGB`.
+- The cases compare CSS style declarations against an equivalent presentation-attribute rendering, and remain pending runtime Go test execution. Phase C remains OPEN.
