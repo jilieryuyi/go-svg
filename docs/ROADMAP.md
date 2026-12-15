@@ -4009,3 +4009,10 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 - The assertions distinguish nested viewport clipping from the outer feImage/filter surface boundary.
 - Tests are committed on `main`, but remain unexecuted/unverified; no conformance percentage is claimed from them.
 - Next: verify these fixtures with the existing nested SVG viewport suite, then cover omitted and percentage viewport dimensions and nested transforms in feImage fragment references.
+
+### L105 progress — percentage-sized nested SVG in feImage (2026-12-16)
+
+- Added a public Render regression for a referenced nested SVG with width/height at 50% of its containing SVG viewport and a matching viewBox.
+- This isolates percentage dimension resolution from the feImage primitive's own x/y/width/height placement.
+- Test committed on `main`; execution remains unverified.
+- Next: test omitted nested-SVG dimensions, percentage origins under a non-zero parent viewBox, and nested transform composition. Keep viewport defaults and overflow behavior grounded in the applicable SVG rules and existing renderer architecture.
