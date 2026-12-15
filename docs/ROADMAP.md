@@ -3788,3 +3788,14 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative basis: RFC 2397 Sections 2–3 (https://www.rfc-editor.org/rfc/rfc2397/).
 - Status: implementation, tests, and docs committed; local Go execution, `go vet`, and independent renderer comparison remain unverified. External resource resolution remains outside the current supported profile.
 - Next: audit `feImage` fragment-resource semantics and remaining data-URI grammar edge cases, then `feMergeNode` and `feComponentTransfer` content models and attribute defaults.
+
+
+### SVG protocol coverage — L86: feImage URI fragment decoding (2026-12-16)
+
+- Same-document `feImage` fragment references now percent-decode the fragment before XML ID lookup, including UTF-8 IDs; literal `+` remains a plus.
+- Preflight, rendering, and reference-cycle traversal share the same fragment decoder; malformed escapes are rejected.
+- `data:` scheme matching is case-insensitive, consistent with URI scheme rules.
+- Added unit regressions for UTF-8 fragments, plus preservation, invalid references, encoded-ID cycle detection, and mixed-case data schemes.
+- Normative basis: SVG 2 URL reference processing (https://www.w3.org/TR/SVG2/linking.html) and RFC 3986 (https://www.rfc-editor.org/rfc/rfc3986).
+- Status: committed, execution and independent-renderer comparison unverified. External-document loading and advanced fragment selectors remain outside the current profile.
+- Next: end-to-end encoded-fragment rendering test, then `feMergeNode` and `feComponentTransfer` content-model/attribute audit.
