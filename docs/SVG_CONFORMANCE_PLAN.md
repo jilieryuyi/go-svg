@@ -2579,3 +2579,18 @@ Scope note: this is a behavior test for reserved-input precedence and whitespace
 Status: one public-`Render` regression fixture committed; Go execution and reference-renderer comparison pending. No production code change was warranted by this audit.
 
 Next L212: inspect the normative SVG/CSS rendering-tree behavior for `display:none` on a filter element versus an individual primitive, including stylesheet and inline-style declarations. Add tests for filter-level suppression and primitive-level suppression using both presentation attributes and CSS declarations; verify skipped primitives do not publish result names and that following primitives resolve inputs as specified. Continue the broader Filter Effects primitive matrix afterward.
+
+### L212 — display suppression on referenced filters and primitive inline styles (2026-12-16)
+
+Compared filter display handling with the SVG 2 Rendering Model, especially §3.2.2–§3.2.3 and the graphical-effects rule in §3.2.4 ([SVG 2 Rendering Model](https://www.w3.org/TR/SVG/render.html)). The specification distinguishes a referenced graphical-effect element from its child content: `display:none` on the filter element or an ancestor does not disable the referenced effect, while `display:none` on child content excludes that child from the rendering of the effect. The `display` property is not inherited, so this must not be modeled as blanket inherited suppression.
+
+Added `filter_display_none_css_and_effect_reference_render_test.go`:
+
+- `TestSVGFilterDisplayNoneOnReferencedFilterDoesNotDisableEffect`: a filter element with `display="none"` remains usable through a target's `filter` reference; its red flood still applies.
+- `TestSVGFilterPrimitiveInlineStyleDisplayNoneDoesNotPublishResult`: inline CSS `style="display: none"` suppresses a primitive, does not publish its result name, and leaves the previous red result as the fallback for a later unresolved merge input.
+
+The existing L210 presentation-attribute fixture remains coverage for `display="none"` directly on a primitive. Stylesheet selector coverage is not claimed here: the current property resolver handles presentation attributes and inline declarations, and a separate audit is needed before asserting stylesheet cascade behavior.
+
+Status: two public-`Render` fixtures committed. Go execution and independent-renderer comparison pending. No production code change was made; the added cases characterize the existing referenced-effect and primitive-suppression paths.
+
+Next L213: inspect filter primitive child rendering-tree participation for `visibility:hidden` versus `display:none`, then audit stylesheet cascade support for filter primitive presentation properties. Add only cases supported by the implemented CSS selector/cascade model; keep unsupported stylesheet behavior explicit rather than conflating it with inline style.
