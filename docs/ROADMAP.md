@@ -2097,3 +2097,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_unavailable_nested_pattern_chain_filter_isolation_test.go` to extend unavailable-scope integration coverage through two levels of nested Pattern definitions.
 - The deepest Pattern child applies a Filter that consumes `BackgroundAlpha`; the test asserts that this nested paint-server traversal cannot escape the nearest unavailable `new` scope and expose the available red ancestor backdrop.
 - This is an additional authored regression, not a runtime test result. Phase C remains OPEN; local Go test, vet/race, and renderer-comparison verification remain outstanding.
+
+
+### Phase C — unavailable Background scope Filter failure/retry and ancestor cache preservation (2026-12-15)
+
+- Added `background_unavailable_scope_pattern_filter_failure_retry_test.go` with `TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetries`.
+- The regression keeps an ancestor `new` Background snapshot and Pattern tile live while a nearer `new` scope is unavailable. A nested Pattern Filter fails first; neither the incomplete parent nor child tile may be published, and the ancestor cache/pixels must remain unchanged.
+- After repairing the Filter, the same nested definitions must publish both tiles under the unavailable scope identity (with no active Background snapshot). Exiting that scope must reclaim both nested entries and fast-path owners while preserving ancestor reuse; final unwind releases all reservations.
+- The test is committed directly to `main`. It has not been run locally; Phase C remains OPEN pending Go tests, vet/race checks, and renderer comparison.
