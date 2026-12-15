@@ -1699,3 +1699,6 @@ L144 host declaration-order regression (2026-12-15): added eight raster-equivale
 
 
 L144 marker viewport clipping tests (2026-12-15): added separate context-fill and context-stroke Pattern fixtures with marker child geometry extending beyond the marker viewBox. Tests compare default marker overflow against explicit hidden overflow, assert visible red pixels within the viewport, and check exterior alpha controls. Source only; not executed or independently validated. L144 remains OPEN.
+
+
+L144 overflow-mode follow-up (2026-12-15): corrected the interior/exterior sample regions in the marker viewBox tests and added context-fill/context-stroke `overflow="visible"` probes that expect Pattern paint outside the viewport, contrasting with hidden overflow. Not executed; pixel-phase assumptions and renderer behavior remain unverified. L144 remains OPEN.
