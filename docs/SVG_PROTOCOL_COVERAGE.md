@@ -1137,3 +1137,20 @@ Status: **Implemented — unverified**. Tests committed to `main`; execution and
 Next:
 - Extend the end-to-end input/color-space equivalence matrix to PointLight and SpotLight where semantics permit, and verify input alpha handling with non-uniform alpha height fields.
 - Run focused tests, full Go suite, vet/race checks, and the pinned librsvg corpus; record exact toolchain and renderer versions.
+
+
+## L110 — full Lighting input matrix across all light sources (2026-12-15)
+
+Expanded the L109 end-to-end Render tests:
+- Both DiffuseLighting and SpecularLighting now cross SourceGraphic, SourceAlpha, and named `feFlood` result inputs with sRGB and linearRGB.
+- Each combination is exercised with DistantLight, PointLight, and SpotLight.
+- Equivalent half-opacity alpha height fields must produce identical center-pixel RGBA for the three input forms within each light-source/color-space pair.
+- Every case must produce visible output; this avoids vacuous equality from unsupported or empty paths.
+- The matrix covers input identity/alpha-height semantics, not every possible spatially varying alpha topology or filter primitive chaining sequence.
+
+Status: **Implemented — unverified**. Tests are committed to `main`; no execution or independent renderer pass is claimed.
+
+Next:
+- Add non-uniform alpha-height fixtures to verify neighborhood-derived surface normals through the complete filter graph for all light sources.
+- Audit default filter input behavior, named-result scope/forward references, and primitive subregion clipping interactions with lighting.
+- Run focused tests, `go test ./...`, `go vet ./...`, race checks, and pinned librsvg comparisons when a provisioned environment is available.
