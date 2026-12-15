@@ -65,3 +65,64 @@ func TestSVGFilterPrimitiveObjectBoundingBoxPercentagesRemainTargetRelative(t *t
 		t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, want)
 	}
 }
+
+func TestSVGFilterPrimitiveUserSpaceNegativeFractionalSubregionClipsToFilterRegion(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "-1.25", "y": "2.5", "width": "4.5", "height": "3.25",
+		},
+	}
+
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(-20, -20, 100, 80),
+		image.Rect(-10, -10, 50, 50),
+		image.Rect(0, 0, 100, 80),
+		target, filter, primitive, identity(), nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The fractional bounds are rounded outward, then clipped to the
+	// filter region. The negative fractional x edge therefore clips to 0.
+	want := image.Rect(0, 2, 4, 6)
+	if got != want {
+		t.Fatalf("negative fractional primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceNegativeOffsetPreservesNegativeViewportCoordinates(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{"x": "-8", "y": "-6", "width": "12", "height": "10"},
+	}
+	viewport := image.Rect(-20, -20, 20, 20)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(-10, -10, 10, 10),
+		target, filter, primitive, identity(), nil, 40, 40,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(-8, -6, 4, 4)
+	if got != want {
+		t.Fatalf("negative-coordinate primitive region = %v, want %v", got, want)
+	}
+}
+
