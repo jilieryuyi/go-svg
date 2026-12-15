@@ -404,3 +404,9 @@ The next development action is validation-environment setup and evidence collect
 
 - Added `background_composite_arithmetic_regression_test.go` to exercise arithmetic feComposite with BackgroundImage and BackgroundAlpha, including the k2 identity path and backdrop-only SourceGraphic planning.
 - Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Backdrop primitive input-region union (2026-12-15)
+
+- Added `filter_primitive_background_input_region_test.go` to cover full-filter-region behavior when BackgroundImage or BackgroundAlpha is combined with named results across two-input primitives and feMerge.
+- Includes empty named-result cases to ensure a backdrop input remains a valid full-region contributor. Runtime execution remains pending; Phase C remains OPEN.
