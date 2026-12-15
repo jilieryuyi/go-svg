@@ -497,3 +497,13 @@ Next implementation/verification slice:
 - Expectations follow Filter Effects' "treated as if no result was specified" rule; SVG 1.1 historically describes forward references as errors, so compatibility evidence should be recorded separately.
 - Status: **Implemented — unverified**; no execution or renderer comparison is claimed.
 - Next: cover all six built-in filter input keywords and verify filter-local result scope/nested filter isolation.
+
+
+### Lighting built-in input alpha matrix — protocol inventory L72 (2026-12-15)
+
+- Added both Lighting primitives' coverage across all six built-in input keywords, using alpha-equivalence controls where the input images should define the same height field.
+- Corrected generic filter input resolution for missing and forward named results: they now behave like omitted inputs instead of producing a hard error.
+- First-primitive unresolved references now trigger SourceGraphic allocation, preserving the specified fallback when filters otherwise start with a paint-only or input-independent path.
+- Updated the generic feTile regression to test default fallback semantics.
+- Status: **Implemented — unverified**; no Go execution or reference-renderer comparison is claimed.
+- Next: validate Lighting backdrop scope, paint-server alpha, clipping, and transforms.
