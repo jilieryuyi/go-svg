@@ -66,8 +66,8 @@ func TestSVGFilterDescriptiveChildrenDoNotChangeFeMergePixels(t *testing.T) {
 		}
 		return append([]byte(nil), img.Pix...)
 	}
-	plain := render(`<feMergeNode in="SourceGraphic"><title>First input</title></feMergeNode><feMergeNode in="paint"/>`)
-	descriptive := render(`<title>Merge title</title><feMergeNode in="SourceGraphic"/><desc>Merge description</desc><metadata><meta>ignored</meta></metadata><feMergeNode in="paint"/>`)
+	plain := render(`<feMergeNode in="SourceGraphic"/><feMergeNode in="paint"/>`)
+	descriptive := render(`<title>Merge title</title><feMergeNode in="SourceGraphic"><title>First input</title></feMergeNode><desc>Merge description</desc><metadata><meta>ignored</meta></metadata><feMergeNode in="paint"/>`)
 	if !bytes.Equal(plain, descriptive) {
 		t.Fatal("descriptive feMerge children changed rendered pixels")
 	}
