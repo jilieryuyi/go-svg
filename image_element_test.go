@@ -585,6 +585,19 @@ func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
 	}
 }
 
+
+func TestEmbeddedImageDecodeRejectsEmbeddedSVGExplicitly(t *testing.T) {
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"))
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget)
+	if err == nil || !strings.Contains(err.Error(), "embedded SVG image references are not supported") {
+		t.Fatalf("decodeEmbeddedSVGImage error = %v, want explicit embedded SVG support boundary", err)
+	}
+	if img != nil || release != nil || budget.usedPixels != 0 {
+		t.Fatalf("image=%v release=%v reservedPixels=%d after SVG rejection", img, release != nil, budget.usedPixels)
+	}
+}
+
 func TestEmbeddedImageDecodeAcceptsMIMEParameters(t *testing.T) {
 	uri := strings.Replace(embeddedPNG(t), "data:image/png;", "data:image/png;name=sample.png;", 1)
 	budget := &temporarySurfaceBudget{}
