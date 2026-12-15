@@ -1154,3 +1154,19 @@ Next:
 - Add non-uniform alpha-height fixtures to verify neighborhood-derived surface normals through the complete filter graph for all light sources.
 - Audit default filter input behavior, named-result scope/forward references, and primitive subregion clipping interactions with lighting.
 - Run focused tests, `go test ./...`, `go vet ./...`, race checks, and pinned librsvg comparisons when a provisioned environment is available.
+
+
+## L111 — non-uniform alpha-derived height through complete Lighting filter graphs (2026-12-15)
+
+Added end-to-end SVG Render tests for both DiffuseLighting and SpecularLighting:
+- A horizontal SVG gradient supplies a non-uniform alpha height field rather than a flat alpha mask.
+- DistantLight, PointLight, and SpotLight are each exercised against that height field.
+- The test samples separated positions along the gradient and requires visible output plus a changed pixel value, checking that neighborhood-derived surface normals affect the rendered lighting.
+- This extends L110's input/color-space equivalence matrix with spatially varying height; it does not replace detailed normal-vector analytical tests or independent renderer comparison.
+
+Status: **Implemented — unverified**. Tests are committed to `main`; no local execution is claimed.
+
+Next:
+- Audit filter primitive default input behavior and named-result lookup/scope, including missing/forward references and result reuse.
+- Add primitive subregion clipping and filter-region interaction coverage for Lighting.
+- Run focused/full Go validation and pinned librsvg fixtures before marking Lighting complete.
