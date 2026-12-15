@@ -446,3 +446,11 @@ Next implementation/verification slice:
 - This does not yet cover spatially varying alpha surfaces, arbitrary filter graph ordering, or independent renderer conformance.
 - Status: **Implemented — unverified**. Test execution and pinned librsvg comparison remain pending.
 - Next: add non-uniform alpha-height end-to-end fixtures and audit defaults, result-name resolution, and subregion clipping.
+
+
+### Non-uniform alpha height through filter graphs — protocol inventory L66 (2026-12-15)
+
+- Added Render-level DiffuseLighting and SpecularLighting fixtures using a horizontal alpha gradient to generate non-uniform surface heights.
+- Each fixture exercises DistantLight, PointLight, and SpotLight and requires non-empty, spatially varying output.
+- Status: **Implemented — unverified**. Execution and independent renderer comparison remain pending.
+- Next: audit default filter input and named-result resolution semantics, then test primitive subregion clipping and filter-region interactions.
