@@ -577,3 +577,68 @@ func TestSVGFilterSpecularLightingTransformsPointAndSpotCoordinatesAcrossAffineC
 		}
 	}
 }
+
+
+func TestSVGFilterLightingUsesNonFlatHeightFieldWithNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-3, 5, 4, 12)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := src.PixOffset(x, y)
+			src.Pix[i], src.Pix[i+1], src.Pix[i+2] = byte(20+x*7), byte(30+y*5), 90
+			// A deterministic non-flat alpha field exercises Sobel gradients
+			// rather than only the constant-normal flat-surface case.
+			src.Pix[i+3] = byte(80 + (x-bounds.Min.X)*13 + (y-bounds.Min.Y)*9)
+		}
+	}
+	transform := matrix{a: 0.8, b: 0.35, c: -0.2, d: 1.1, e: 2.75, f: -1.5}
+	lightX, lightY := transform.point(0.5, 8.5)
+	targetX, targetY := transform.point(-0.5, 7.5)
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		for _, specular := range []bool{false, true} {
+			name := kind + "/diffuse"
+			if specular {
+				name = kind + "/specular"
+			}
+			t.Run(name, func(t *testing.T) {
+				values := map[string]float64{"x": 0.5, "y": 8.5, "z": 13}
+				deviceValues := map[string]float64{"x": lightX, "y": lightY, "z": 13}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = -0.5, 7.5, 1
+					deviceValues["pointsAtX"], deviceValues["pointsAtY"], deviceValues["pointsAtZ"] = targetX, targetY, 1
+					values["specularExponent"], values["limitingConeAngle"] = 3, 80
+					deviceValues["specularExponent"], deviceValues["limitingConeAngle"] = 3, 80
+				}
+				render := func(lightValues map[string]float64, ctm matrix) *image.RGBA {
+					dst := image.NewRGBA(bounds)
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 2, kernelUnitX: 1, kernelUnitY: 1,
+						lightingColor: "#c08050",
+						light: svgFilterLightSource{kind: kind, values: lightValues},
+					}
+					if specular {
+						parameters.specularConstant, parameters.specularExponent = 0.8, 6
+						if err := renderSVGFilterSpecularLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+							t.Fatal(err)
+						}
+					} else {
+						parameters.diffuseConstant = 0.9
+						if err := renderSVGFilterDiffuseLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+							t.Fatal(err)
+						}
+					}
+					return dst
+				}
+				got, want := render(values, transform), render(deviceValues, identity())
+				for _, point := range []image.Point{{0, 8}, {-1, 9}, {1, 7}} {
+					gi, wi := got.PixOffset(point.X, point.Y), want.PixOffset(point.X, point.Y)
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[gi+channel] != want.Pix[wi+channel] {
+							t.Fatalf("pixel %v channel %d = %d, want %d for equivalent device-space light", point, channel, got.Pix[gi+channel], want.Pix[wi+channel])
+						}
+					}
+				}
+			})
+		}
+	}
+}
