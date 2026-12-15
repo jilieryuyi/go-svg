@@ -1546,3 +1546,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Malformed commas, missing exponent digits, unsupported separators, non-SVG whitespace, values outside the existing numeric limit, and more than 256 entries are rejected.
 - Added focused parser regressions for valid separator variants, malformed lists, and the count boundary.
 - Implementation and tests are committed directly to `main`. Local Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### feColorMatrix SVG number-list parsing (2026-12-15)
+
+- Reused a bounded SVG comma-wsp number-list parser for `feColorMatrix` values, fixing the same adjacent signed-number issue previously corrected for `feComponentTransfer tableValues`.
+- Supports comma-wsp, whitespace, adjacent signed values, exponent notation, and leading-decimal numbers while rejecting malformed separators, non-SVG whitespace, excessive values, and more than 20 entries.
+- Preserved the empty-value defaults for matrix, saturate, and hueRotate modes.
+- Added focused valid/invalid list regressions and default-value coverage. Runtime Go test execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
