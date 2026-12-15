@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -64,7 +65,7 @@ func TestPatternCachePreservesAncestorWhenBuildFailsAfterNestedFrameTransition(t
 		pattern.lastContextBackgroundGeneration != owner.generation {
 		t.Fatal("nested-frame failure cleared the still-valid ancestor fast path")
 	}
-	if !equalBytes(ancestorTile.Pix, ancestorPixels) {
+	if !bytes.Equal(ancestorTile.Pix, ancestorPixels) {
 		t.Fatal("nested-frame failure mutated ancestor tile pixels")
 	}
 
@@ -86,14 +87,3 @@ func TestPatternCachePreservesAncestorWhenBuildFailsAfterNestedFrameTransition(t
 	}
 }
 
-func equalBytes(a, b []byte) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
