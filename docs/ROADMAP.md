@@ -2809,3 +2809,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Next verify the same coordinate modes under target translation, rotation, non-uniform scale, and shear, including omitted x/y/width/height defaults inherited from the input subregion.
 - Add cross-renderer pixel fixtures for the resulting clipped primitive regions; distinguish conservative integer allocation bounds from SVG pixel-coverage semantics.
 - Run the focused lighting tests and full Go validation when a working runner is available. Do not count unexecuted fixtures as passing and do not alter CI to hide runner allocation failures.
+
+
+### L31 Affine-transformed Lighting primitive regions (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting render fixtures for objectBoundingBox primitive regions under translation, quarter-turn rotation, non-uniform scaling, shear, and fractional translation.
+- Remaining in this stage: exercise omitted x/y/width/height defaults inherited from named and current input subregions under the same transforms; add independent renderer pixel comparisons; execute focused and full Go tests.
+- Keep conservative raster allocation bounds separate from true SVG pixel-coverage semantics. Do not claim conformance from source-only tests.
