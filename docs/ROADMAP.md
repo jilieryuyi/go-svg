@@ -2247,3 +2247,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a focused cache regression proving that a real Background accumulate contribution published during contextual Pattern tile construction advances the snapshot generation, invalidates stale tiles even when the builder subsequently fails, and allows a retry to rasterize the updated backdrop.
 - The test also checks immutable old-tile contents and complete temporary-pixel reclamation. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — reject successful Pattern builds spanning Background generations (2026-12-15)
+
+- Added `pattern_context_cache_success_generation_transition_test.go`. A contextual tile builder publishes a Background accumulate contribution but returns successfully; the cache must still reject the tile because its key describes the earlier generation.
+- The regression verifies that the prior immutable tile remains unchanged, stale cache entries and temporary-pixel reservations are reclaimed immediately, and a retry keyed to the current generation samples the accumulated Background.
+- This complements the failed-builder retry case by covering the successful-return path after a nested generation transition. Runtime validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
