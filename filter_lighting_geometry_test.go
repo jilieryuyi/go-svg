@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"testing"
@@ -530,5 +531,53 @@ func TestSVGFilterSpotLightDirectionAvoidsSubtractionOverflow(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if math.Abs(factor-1) > 1e-12 {
 		t.Fatalf("spot factor = %v, want 1 for aligned extreme finite vectors", factor)
+	}
+}
+
+
+func TestSVGFilterLightingNormalTransformAcceptsExtremeFiniteScales(t *testing.T) {
+	tests := []struct {
+		name string
+		scale float64
+	}{
+		{name: "very small", scale: 1e-200},
+		{name: "very large", scale: 1e200},
+		{name: "small nonzero determinant", scale: 1e-14},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			transform := matrix{a: tc.scale, d: tc.scale}
+			if err := validateSVGFilterLightingTransform(transform); err != nil {
+				t.Fatalf("valid finite uniform scale %g rejected: %v", tc.scale, err)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSurfaceNormalIsInvariantAcrossExtremeUniformScales(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			setLightingAlpha(src, x, y, uint8(x*31))
+		}
+	}
+	want, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, 1, 1, identity())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-200, 1e200} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			transform := matrix{a: scale, d: scale}
+			kernel := 1 / scale
+			got, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, kernel, kernel, transform)
+			if err != nil {
+				t.Fatalf("normal calculation rejected scale %g: %v", scale, err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at scale %g = %+v, want %+v", scale, got, want)
+			}
+		})
 	}
 }
