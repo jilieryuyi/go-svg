@@ -2269,3 +2269,12 @@ Added `filter_named_result_distinct_subregions_render_test.go`. Two `feFlood` pr
 Status: Implemented — unverified; Go execution and independent browser comparison pending.
 
 Next L181: inventory Filter Effects conformance by primitive and normative dimension (syntax, input/result resolution, subregions, color space, error handling, and rendered behavior) and prioritize actual gaps.
+
+
+### L181 — Filter Effects conformance gap inventory (2026-12-16)
+
+Created [FILTER_EFFECTS_GAP_MATRIX.md](FILTER_EFFECTS_GAP_MATRIX.md). The inventory classifies each implemented filter primitive and lighting child by known authored coverage, open normative dimensions, and verification status. It separately tracks cross-cutting input/result resolution, region intersections, color interpolation, SVG 1.1 background inputs, invalid-input handling, and resource safety.
+
+No global coverage percentage is claimed. A defensible denominator and profile, executed Go tests, and independent renderer comparisons remain outstanding.
+
+Next L182: audit color-interpolation-filters per primitive and per input/output surface, then add missing tests based on that matrix.
