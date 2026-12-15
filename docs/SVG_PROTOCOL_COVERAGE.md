@@ -1770,3 +1770,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## Filter Effects protocol increment — feTile forward-reference and empty-result semantics (2026-12-16)
 
 `filter_tile_forward_reference_test.go` covers unresolved `feTile in` fallback to CURRENT at both the region-helper and rendered-pixel levels. It also locks in the important distinction that a defined named result with an empty region remains empty rather than falling back. Tests are authored but not executed; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — built-in input/source allocation matrix (2026-12-16)
+
+`filter_builtin_input_source_allocation_test.go` covers the six built-in input keywords across first-primitive single-input, dual-input primary/secondary, and merge-node allocation decisions. It also verifies later explicit SourceGraphic/SourceAlpha references are not hidden by an earlier FillPaint-only primitive. Tests are authored but not executed; this is targeted decision-matrix coverage, not a claim of complete SVG protocol coverage.
