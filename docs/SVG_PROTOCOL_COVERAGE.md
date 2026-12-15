@@ -1492,3 +1492,15 @@ Added `context_paint_cyclic_gradient_fallback_render_test.go`:
 Both use a two-node cyclic Gradient href chain. The referencing `<use>` supplies a solid SVG2 paint fallback, and the instantiated subtree consumes it via `context-fill` or `context-stroke`. The expected pixel verifies fallback survives the context-paint handoff when Gradient resolution fails.
 
 Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required.
+
+
+
+## L137 — Pattern paint-server handoff through Use Context Paint (2026-12-15)
+
+Added `use_context_paint_pattern_fill_stroke_render_test.go`:
+- `TestUseContextFillResolvesPatternPaintServer`
+- `TestUseContextStrokeResolvesPatternPaintServer`
+
+Each test supplies a userSpaceOnUse Pattern from the outer `<use>` and consumes it in the referenced geometry using `context-fill` or `context-stroke`. Pixel assertions verify that Pattern paint-server references, not only solid colors and Gradients, survive the context-paint handoff.
+
+Status: **Regression-authored — unverified**. Mixed coordinate modes, Pattern transforms, nested Pattern href through Context Paint, focused/full Go execution, and independent renderer comparison remain open.
