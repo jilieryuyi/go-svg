@@ -956,19 +956,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feOffset":
-			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
-			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
-			if math.Abs(dx)>float64(dst.Bounds().Dx())*4||math.Abs(dy)>float64(dst.Bounds().Dy())*4{return fmt.Errorf("SVG filter offset exceeds viewport limit")}
-			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}			offsetInput:=in1
-			var releaseInput func()
-			if colorSpace=="linearRGB" && (dx!=math.Trunc(dx)||dy!=math.Trunc(dy)) {
-				offsetInput,releaseInput,e=allocateAuxiliarySurface();if e!=nil{return e}
-				convertFilterSurfaceColorSpace(offsetInput,in1,true)
+			dx, e := parseFilterNumber(p.attrs["dx"], 0)
+			if e != nil { return e }
+			dy, e := parseFilterNumber(p.attrs["dy"], 0)
+			if e != nil { return e }
+			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
-			out,release,err=allocatePrimitiveSurface()
-			if err!=nil{if releaseInput!=nil{releaseInput()};return err}
-			offsetRGBAFloat(out,offsetInput,dx,dy)
-			if releaseInput!=nil{releaseInput();convertFilterSurfaceColorSpace(out,out,false)}
+			// color-interpolation-filters does not affect feOffset. In
+			// particular, fractional sampling must not be gamma-converted:
+			// offset is a geometric resampling operation, not a color operation.
+			out, release, err = allocatePrimitiveSurface()
+			if err != nil { return err }
+			offsetRGBAFloat(out, in1, dx, dy)
 		case "feFlood":
 			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
 			col:=parseColor(raw);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
