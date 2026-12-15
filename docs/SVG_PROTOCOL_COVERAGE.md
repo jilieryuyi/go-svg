@@ -1729,3 +1729,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — arithmetic overlap and k4 region (2026-12-16)
 
 `filter_composite_arithmetic_overlap_and_constant_render_test.go` adds two SVG render matrices: partially overlapping named inputs with explicit source/second-input contributions, and a disjoint-input case where `k4` contributes a constant over an explicitly bounded primitive subregion. Assertions distinguish input-only, overlap, constant-filled, and outside-subregion pixels. Regression-authored only; Go execution and independent renderer comparison remain outstanding. No global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — named-result default primitive subregion (2026-12-16)
+
+`filter_named_result_default_primitive_region_render_test.go` adds an SVG-level regression in which a narrow named `feFlood` result feeds an `feColorMatrix` without explicit primitive-region attributes. Pixel assertions require the consumer's default subregion to inherit the named producer's bounds, with transparency outside. Authored regression only; Go execution and independent renderer comparison remain pending. No global SVG coverage percentage is inferred.
