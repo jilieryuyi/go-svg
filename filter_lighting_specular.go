@@ -106,7 +106,6 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 			if !ok { continue }
 			highlight := parameters.specularConstant * math.Pow(math.Max(0, normal.dot(halfVector)), parameters.specularExponent) * spotFactor
 			if !finiteMatrixValue(highlight) || highlight <= 0 { continue }
-			highlight = math.Min(1, highlight)
 			var straight [3]float64
 			for channel := range straight {
 				value := math.Min(1, lightRGB[channel]*highlight)
