@@ -2488,3 +2488,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended filter_linear_rgb_single_input_allocation_failure_test.go with a fractional feOffset case (dx=0.5), exercising the linearRGB conversion-input allocation followed by primitive-output allocation failure.
 - The shared regression fixture verifies conversion scratch release, temporary-pixel budget restoration, Filter recursion cleanup, destination atomicity, and successful same-budget sRGB retry.
 - Source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### SVG protocol coverage inventory and Filter metadata correction (2026-12-15)
+
+- Added [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md) as the cross-module static SVG coverage inventory. It separates implemented subsets, active work, and explicitly unsupported runtime features; it does not claim a numeric conformance percentage without a fixed specification edition and requirement denominator.
+- Fixed Filter Effects descriptive-content handling: SVG filter-level `metadata` is now ignored consistently during default-input discovery, preflight validation, and primitive execution, alongside `title` and `desc`.
+- Added `filter_metadata_content_test.go`, which compares the rendered pixels of a filter with and without metadata placed before and after a primitive, and checks the expected `feOffset` result.
+- This is source-level coverage only. Local Go tests/vet and independent renderer comparison have not been run. Continue the active Filter Background Inputs Phase C plan; do not start production Text rendering before the Pattern acceptance entry gate is met.
