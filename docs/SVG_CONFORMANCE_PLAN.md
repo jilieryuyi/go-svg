@@ -1681,3 +1681,12 @@ Unit tests cover aggregate byte exhaustion/release, repeated-resource cycles, de
 ### L105 implementation slice — isolated document rendering with shared budgets (2026-12-16)
 
 Refactored the root document renderer into `renderTreeWithBudget`. The public internal wrapper preserves the existing standalone behavior, while a caller may now provide an existing render-scoped `temporarySurfaceBudget`. Each document rebuilds its own ID map, gradients, patterns, use/clip stacks, viewport, and background scope; aggregate temporary pixels and embedded-resource accounting remain shared. Parent viewport/background/pattern-cache state is restored on every return path. A regression test checks rendered output, shared counters, and restoration of parent document state. This is an internal rendering seam only: `image/svg+xml` decoding remains disabled until secure child-document parsing, reference-stack/byte-budget integration, and SVG image sizing are completed.
+
+
+### L105 implementation slice — secure embedded SVG image rasterization (2026-12-16)
+
+`data:image/svg+xml;base64,...` is now parsed as a separate SVG document and rasterized through `renderTreeWithBudget`, sharing the parent render's temporary-pixel budget while keeping document-local IDs, gradients, patterns, viewport, and background state isolated. The child document's intrinsic aspect ratio determines a bounded working raster (maximum side 1024); when no intrinsic ratio exists, the referencing image viewport ratio is used. SVG 2's embedded-document rule is applied by treating the child root `preserveAspectRatio` as `none`.
+
+Security boundary: only base64 data URIs are accepted; decoded source bytes are charged to the 16 MiB aggregate embedded-resource budget; a resource identity is entered in the cycle/depth guard; nested `image` and `feImage` elements are rejected; external URLs/files are not resolved. The XML parser already rejects DTD/directive tokens and applies document structural limits. Raster pixels remain charged until the caller finishes compositing.
+
+Regression tests now cover a successful embedded SVG render, output pixels, budget release, nested image rejection, malformed XML, and source-byte budget exhaustion. Tests have not been executed in this environment. Next: verify sizing edge cases (missing intrinsic dimensions, percentage dimensions, viewBox precedence), add filter/resource-path negative tests, and inspect SVG 2 secure-mode rules for all remaining reference-bearing elements before declaring this coverage complete.
