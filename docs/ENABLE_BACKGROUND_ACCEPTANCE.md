@@ -275,6 +275,12 @@ The matrix is intentionally evidence-oriented: a source file being present is no
 - Updated the affected cache lifecycle, bounds, build-retry, nested-failure, multi-pattern Background/Mask, transformed nested-SVG, and nested Pattern retry tests to assert the actual entry map and pixel-budget state instead of the removed slice.
 - These were source-level test compile blockers. No Go test command has been executed; Phase C remains OPEN pending a compatible Go toolchain, repository checkout, and independent renderer comparison.
 
+### Pattern cache assertion cleanup follow-up (2026-12-15)
+
+- Follow-up review of the eight test files updated for the removed `releases` slice found redundant duplicate `len(cache.entries)` terms and duplicated diagnostic format arguments introduced during the field-name migration.
+- Removed the redundant predicates and duplicate diagnostic fields while preserving the actual cache-entry and pixel-budget checks.
+- This is a source-level cleanup; Go compilation and runtime tests remain unexecuted. Phase C remains OPEN.
+
 ## Bounded Phase C exit plan (2026-12-15)
 
 This plan closes the current source-level implementation track without treating authored fixtures as executed evidence. No additional feature implementation is scheduled unless validation exposes a reproducible requirement gap.
