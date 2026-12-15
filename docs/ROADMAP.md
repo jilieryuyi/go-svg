@@ -1107,3 +1107,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `background_alpha_snapshot_lifecycle_test.go` to distinguish retained-snapshot immutability from subsequent materialization freshness: changing the source while the first snapshot is retained does not mutate that snapshot, while a second materialization after release observes the changed alpha.
 - The test also checks an unaffected source pixel, confirms source RGB/alpha bytes are not modified by materialization, and retains the idempotent release-budget assertion.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Mixed background lookup order coverage (2026-12-15)
+
+- Added `background_alpha_first_mixed_lookup_cache_test.go` to exercise BackgroundAlpha → BackgroundImage → BackgroundAlpha within one Filter invocation.
+- The regression asserts the expected cumulative alpha, verifies the original backdrop is unchanged, and checks that the single derived alpha allocation plus primitive outputs return temporary pixel accounting to its entry baseline. BackgroundImage must remain a borrowed read of the active backdrop.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
