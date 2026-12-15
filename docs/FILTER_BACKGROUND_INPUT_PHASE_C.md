@@ -1740,3 +1740,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The 2×2 fixture permits SourceGraphic, the linearRGB converted input, and the primitive output, then exhausts the budget before allocation of the extra scratch surface required for a two-axis blur.
 - The regression verifies the output and converted input reservations are released, the budget returns to baseline, Filter recursion state is cleared, and the destination is unchanged. A same-budget sRGB retry must succeed because it does not require the converted input surface.
 - Runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C3 resource rollback — single-input color primitives and morphology scratch (2026-12-15)
+
+- Added filter_linear_rgb_single_input_allocation_failure_test.go. Its shared fixture covers feColorMatrix (saturate), feComponentTransfer, and feConvolveMatrix (identity kernel) with a budget that admits SourceGraphic and the linearRGB converted input but rejects the primitive output. It verifies input scratch release, budget baseline restoration, Filter stack cleanup, destination atomicity, and successful same-budget sRGB retries.
+- Added filter_morphology_linear_rgb_scratch_allocation_failure_test.go. The 2×2 fixture admits SourceGraphic, converted input, and output but rejects the additional two-axis morphology scratch surface. It verifies all reservations are rolled back and the destination remains unchanged; an sRGB retry succeeds because it does not need the converted input surface.
+- Runtime Go execution and independent SVG renderer comparison remain pending.
