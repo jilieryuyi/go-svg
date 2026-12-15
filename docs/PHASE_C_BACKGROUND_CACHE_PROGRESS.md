@@ -47,3 +47,12 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The regression renders the siblings in both traversal orders, requires pixel-identical output for each order, and checks that the two scopes produce distinct backdrop-dependent results.
 - Committed directly to `main` as `a529b29e0dd3369d54714eca93dd1f90efcf831b`.
 - This remains source-level coverage only. Runtime Go tests, `go vet`, race checks, and independent renderer comparison have not been performed.
+
+
+## Shared contextual Pattern across nested Background scopes
+
+- Added `background_shared_contextual_pattern_nested_scope_test.go` with `TestSharedContextualPatternUsesNearestNestedBackgroundSnapshot`.
+- The same Pattern definition and Filter are sampled once in an outer `enable-background:new` scope and again in a nested `new` scope. The Filter consumes both `BackgroundAlpha` and `BackgroundImage`.
+- Pixel assertions require distinct outer/inner backdrop-dependent output and verify the nested Pattern sees the nested lime contribution rather than reusing the outer Pattern tile.
+- Committed directly to `main` as `d32c818953303321b18e82d736c3bb7cb50204c9`.
+- Runtime Go execution and independent renderer comparison remain pending; this is source-level regression coverage only.
