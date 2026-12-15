@@ -233,7 +233,7 @@ func TestPatternContextCacheBuildPublishesOnlyCompletedTiles(t *testing.T) {
 			t.Fatal("failed contextual build was published")
 		}
 		if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
-			t.Fatalf("failed build leaked cache state: budget=%d pixels=%d entries=%d", budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
+			t.Fatalf("failed build leaked cache state: budget=%d pixels=%d entries=%d", budget.usedPixels, cache.pixels, len(cache.entries))
 		}
 		tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
 			calls++
@@ -639,7 +639,7 @@ func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
 	if budget.usedPixels != maxTemporarySurfacePixels-8 {
 		t.Fatalf("budget after rejected affine allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels-8)
 	}
-	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+	if cache := budget.patternContexts; cache == nil || len(cache.entries) != 0 || cache.pixels != 0 {
 		t.Fatalf("failed affine build left published cache state: %#v", cache)
 	}
 	if pattern.lastContextValid || pattern.lastContextTile != nil {
@@ -657,7 +657,7 @@ func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
 		t.Fatalf("retried affine tile has unexpected content at mapped content origin: %#v", got)
 	}
 	cache := budget.patternContexts
-	if cache == nil || len(cache.entries) != 1 || cache.pixels != 16 || len(cache.entries) != 1 {
+	if cache == nil || len(cache.entries) != 1 || cache.pixels != 16 {
 		t.Fatalf("successful affine retry was not published exactly once: %#v", cache)
 	}
 	if !pattern.lastContextValid || pattern.lastContextTile != tile {
@@ -781,7 +781,7 @@ func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) 
 	if got := retried.RGBAAt(2, 1); got != (color.RGBA{B: 255, A: 255}) {
 		t.Fatalf("retried tile pixel = %#v", got)
 	}
-	if len(cache.entries) != 2 || cache.pixels != 24 || budget.usedPixels != 24 || len(cache.entries) != 2 {
+	if len(cache.entries) != 2 || cache.pixels != 24 || budget.usedPixels != 24 {
 		t.Fatalf("post-retry accounting: entries=%d pixels=%d budget=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
