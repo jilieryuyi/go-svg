@@ -2569,3 +2569,36 @@ func TestUserSpacePatternRightViewportBoundaryClipsPartialTile(t *testing.T) {
 		}
 	}
 }
+
+
+// Fractional tile periods must accumulate from the pattern origin rather than
+// being rounded to integer pixels independently for each repeated tile.
+func TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4" viewBox="0 0 10 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="2.5" height="4">
+				<rect width="1.5" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="10" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// Pixel centers are chosen away from fractional tile edges. The expected
+	// red/gap sequence verifies that each tile starts at n*2.5 user units.
+	for _, x := range []int{0, 2, 5, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("fractional-period painted sample x=%d = %#v, want opaque red", x, got)
+		}
+	}
+	for _, x := range []int{1, 3, 4, 6, 8, 9} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("fractional-period gap sample x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
