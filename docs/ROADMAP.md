@@ -4547,3 +4547,14 @@ Added sampling-level and public-render fixtures for fractional `kernelUnitLength
 Added unit and public-render coverage for a 3×2 kernel with explicit target coordinates and divisor 1.5. Execution pending.
 
 Next: L157 convolution input/resource-boundary audit; L158 preserveAlpha combinations with non-square kernels and explicit target/divisor.
+
+
+### L157 progress — convolution parser and resource limits
+
+Added boundary coverage for 9×9 and 9×8 kernels, order and coefficient limits, coefficient count, and extreme finite divisor/bias parsing. Current resource caps are recorded as implementation policy, not SVG normative limits. Tests are authored but not executed.
+
+### L158 progress — preserveAlpha interaction matrix
+
+Added a non-square 3×2 kernel case with explicit target coordinates, divisor 2, semi-transparent source pixels, and non-zero image bounds. The assertion distinguishes convolved RGB from preserved destination alpha. Execution pending.
+
+Next: L159 convolution primitive/filter region intersection through public rendering; L160 primitive input/output chaining and next filter-family coverage.
