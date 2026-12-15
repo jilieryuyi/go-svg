@@ -123,3 +123,9 @@ Remaining feTurbulence work: public-Render defaults and non-origin/non-square st
 L200 update (2026-12-16): added `filter_turbulence_defaults_stitch_render_test.go`. Public Render now has authored cases comparing omitted feTurbulence attributes to all five initial values and exercising parsed stitchTiles on a non-square primitive region with non-zero origin and non-integral axis frequencies. The fixture checks deterministic output, stitch/noStitch distinction, and transparent pixels outside the primitive subregion. Tests are authored but not executed; independent renderer comparison pending.
 
 Next: L201 independent audit of feTurbulence PRNG, channel gradient tables, interpolation, octave accumulation, alpha premultiplication, and color-space behavior.
+
+
+
+L201 update (2026-12-16): audited production PRNG initialization, four-channel gradient generation, shared lattice shuffle, cubic Perlin interpolation, and octave/channel ordering against Filter Effects Level 1 §9.21. Added `filter_turbulence_w3c_reference_test.go`, an independent reference implementation using direct Park–Miller multiplication/modulus and separate table/noise functions. It compares all 514 extended lattice and gradient entries and multiple Perlin sample coordinates for four channels and five seeds. No production change was indicated by source comparison. Test authored but not executed; independent browser renderer comparison remains pending.
+
+Next: independent stitched sampling oracle and output accumulation / premultiplied RGBA comparisons.
