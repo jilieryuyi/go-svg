@@ -1595,3 +1595,6 @@ L144 implementation follow-up (2026-12-15): added `pattern_marker_context_transf
 
 
 L144 follow-up (2026-12-15): expanded `pattern_marker_context_transform_render_test.go` with non-degenerate rectangular host geometry and href-derived `objectBoundingBox` Pattern cases for both context-fill and context-stroke. The tests compare complete output pixel buffers against equivalent explicit Pattern definitions. This improves coverage of the host-bounds path but does not yet test two distinct host bounds in one document or independent renderer parity. All L144 fixtures remain unexecuted/unverified.
+
+
+L144 multi-instance follow-up (2026-12-15): added `pattern_marker_context_instance_bounds_render_test.go`. Two differently sized host rectangles use the same href-derived objectBoundingBox Pattern and marker definition; paired context-fill/context-stroke cases compare complete pixel buffers against the equivalent explicit Pattern definition. This detects divergence between inherited and explicit definitions across distinct host bounds, but equality alone does not establish normative correctness. Still required: assert expected marker-region pixels/transparent regions, run Go tests and vet, and compare against an independent renderer. Status: **Regression-authored — unverified**.
