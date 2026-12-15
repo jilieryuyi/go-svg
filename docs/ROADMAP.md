@@ -983,3 +983,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added an SVG-level normal-feBlend regression using BackgroundImage and BackgroundAlpha over transparent, partially covered, and opaque backdrop pixels.
 - Verifies transparency preservation and color identity across the three coverage levels. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### BackgroundAlpha mask / clip integration
+
+- Added an SVG-level regression combining BackgroundAlpha-driven `feComposite` output with an alpha mask and ClipPath intersection.
+- Verifies the visible result is constrained to the shared region and retains the backdrop-derived alpha. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
