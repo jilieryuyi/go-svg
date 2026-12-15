@@ -29,7 +29,7 @@ func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testin
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
-			alpha := 35 + 5*u + 3*v + 2*u*v
+			alpha := 30 + 3*u + 2*v + u*v
 			setLightingAlpha(src, x, y, uint8(alpha))
 		}
 	}
