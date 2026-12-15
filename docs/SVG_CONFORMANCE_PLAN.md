@@ -2768,3 +2768,18 @@ Scope boundary: the concrete 8-bit color representation discards missing-compone
 Status: implementation, regression tests, and plan committed directly to `main`; test execution and browser/WPT comparison remain pending.
 
 Next L221: audit SVG/CSS system color keywords and their environment-dependent resolution. Define a deterministic rendering policy rather than hard-coding platform colors; if no color-scheme context exists, document unsupported values and add fail-closed tests. Then audit the remaining SVG 1.1/SVG 2 color and paint integration gaps.
+
+
+### L221 — CSS system-color keywords without a color-scheme environment (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4 — CSS system colors](https://www.w3.org/TR/css-color-4/#css-system-colors). System-color keywords are environment-dependent values selected by the user agent and the active color scheme; they are not portable fixed RGB constants. The renderer currently has no explicit color-scheme, forced-colors, or user-agent system-color environment.
+
+Audit decision:
+- Do not map system colors to host operating-system colors or hard-code light/dark palette values. Either choice would make output machine-dependent or falsely imply a defined color-scheme policy.
+- Keep both the modern CSS Color 4 system-color set and legacy CSS system-color keywords unsupported in this static profile until an explicit deterministic rendering context is designed.
+- Pin the current fail-closed parser contract: `parseColor` returns nil for these keywords, including ASCII case variants. This is not a general CSS declaration cascade implementation; invalid-at-computed-value-time inheritance behavior remains governed by the property/style resolver.
+- Added `color_css4_system_colors_test.go` covering modern keywords (AccentColor through VisitedText) and legacy system-color names, with case-insensitive rejection.
+
+Status: audit and regression authored and committed directly to `main`; no production code change was needed because the existing named-color parser already rejects these environment-dependent identifiers. Test execution and browser/WPT comparison remain outstanding. System-color support is explicitly not claimed.
+
+Next L222: audit the invalid/unsupported color-value path across `color`, `fill`, `stroke`, SVG2 paint-server fallbacks, `flood-color`, and lighting color consumers. Verify that unsupported system colors do not accidentally become hard-coded colors, bypass fallback semantics, or corrupt inherited computed style; add public-Render regressions for the normative invalid-at-computed-value-time behavior.
