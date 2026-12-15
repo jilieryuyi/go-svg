@@ -2777,3 +2777,12 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added non-zero-origin Sobel edge/corner coverage for fractional isotropic and anisotropic kernelUnitLength values.
 - Next high-risk gap: rotation/reflection can orient stencil axes differently from device-space image edges, while edge coefficient selection currently classifies device-space bounds. Audit and add a regression before changing the implementation; then cover complete fractional primitive-region rendering.
+
+
+### L27 Transformed Sobel boundary conformance matrix (2026-12-15)
+
+- Added all-nine-position boundary coverage on a non-zero-origin alpha height field for quarter-turn rotation, horizontal/vertical reflection, rotated reflection, and shear.
+- Crosses those transforms with fractional isotropic and anisotropic kernelUnitLength values. Each case checks the analytic planar surface normal, not merely finite output.
+- Validation status: source-level regression committed; it has not been executed locally. Do not treat it as passing until focused lighting tests and the complete Go suite run.
+- Next stage: (1) inspect/fix any transformed edge-stencil classification failures exposed by the matrix; (2) add end-to-end fractional primitive-region fixtures under translation, rotation, and shear, including objectBoundingBox/filterUnits cases; (3) compare canonical DiffuseLighting and SpecularLighting SVGs against an independent renderer; (4) run go test ./..., go vet ./..., and targeted race/fuzz checks when a working Go toolchain is available.
+- Keep the GitHub Actions runner-allocation issue waived as requested; do not weaken workflow definitions to mask it. Continue directly on main and keep runtime dependency policy unchanged.
