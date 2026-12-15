@@ -101,3 +101,6 @@ Lighting aliasing update (2026-12-15): diffuse and specular renderers now read f
 
 
 Lighting overlap regression update (2026-12-15): added diffuse and specular coverage for partially overlapping source/destination subimages backed by one parent RGBA surface. The tests exercise differing image bounds and inherited row stride, comparing the intersecting output region with an independent-source reference. Tests have not yet been executed.
+
+
+Lighting snapshot bounds update (2026-12-15): added a direct regression for cloning a non-zero-origin RGBA subimage with inherited parent stride. It checks exact bounds and pixel preservation, alongside existing shared-backing overlap tests. Resource accounting remains open: the current lighting renderer API does not receive the filter pipeline's temporary-surface budget, so a bounded snapshot must be integrated through that existing accounting path rather than adding a separate hard-coded limit. Runtime tests remain pending.
