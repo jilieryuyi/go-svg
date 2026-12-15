@@ -78,3 +78,16 @@ Reviewed the execution branches in `filter.go` and the lighting renderers:
 This was a source audit, not runtime proof. Temporary allocation failure paths and all in-place conversion cases still require executed tests. No additional production change was made in L189 because the inspected paths follow the intended per-primitive conversion model.
 
 Next L190: reconcile every row against Filter Effects §10, remove stale work-queue items, and publish a truthful coverage status. Execute the focused suite when a local Go environment is available; compare pixel-sensitive cases with an independent SVG renderer.
+
+
+## L189 conversion-boundary and temporary-surface audit (2026-12-16)
+
+Reviewed the color-space conversion sites in `filter.go` for blur, color matrix, component transfer, displacement map, drop shadow, turbulence, convolution, morphology, blend, composite, lighting, and merge.
+
+- Single-input color operations use a temporary converted input and convert their output back before it is exposed as a named filter result.
+- Multi-input blend/composite convert both inputs; feMerge converts each node input through a reusable scratch surface and converts the completed merge back.
+- feDisplacementMap converts only in2. feOffset, feImage, feTile, and feFlood do not use generic color-space conversion.
+- The in-place conversion helper unassociates nonzero-alpha pixels before applying the transfer curve and re-associates afterward; zero-alpha RGB is preserved through the transfer function for arithmetic-composite edge cases.
+- Found and fixed a temporary-surface ownership leak: if feMerge could not allocate its linearRGB input scratch surface after allocating the output, the output release callback was not invoked. The error path now releases the output before returning.
+
+This is a source audit, not runtime proof. Tests remain unexecuted and reference-renderer comparisons remain pending.
