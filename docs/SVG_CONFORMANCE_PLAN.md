@@ -1959,3 +1959,10 @@ Next: audit the precision and alpha behavior of the bilinear interpolant itself,
 Added `filter_bilinear_sampling_precision_test.go`. The tests exercise exact pixel-center sampling and the immediately adjacent representable float64 coordinates on both sides of a pixel center at a negative, non-zero source origin. They also verify a half-pixel sample just outside a positive source origin, where the in-bounds opaque edge pixel contributes exactly half premultiplied red and half alpha while the out-of-bounds neighbor contributes transparent black. These regressions protect coordinate flooring, subpixel precision, independent source bounds, and premultiplied transparent-edge interpolation. No production change was indicated by this audit. Test execution and independent-renderer comparison remain pending.
 
 Next: broaden the sampling audit to non-unit pixel strides/rectangular bounds, source images with transparent colored texels, and extreme but finite displacement coordinates. Confirm the implementation remains bounded and does not overflow coordinate conversion or PixOffset calculations.
+
+
+### L141 — bilinear sampling non-finite and extreme coordinate guards (2026-12-16)
+
+Added `filter_bilinear_sampling_bounds_test.go` with NaN, positive/negative infinity, and extreme finite coordinate cases. Each case starts with a non-transparent destination pixel and verifies that the sampler clears it to transparent black without attempting unsafe float-to-int conversion or out-of-bounds pixel access. This protects the defensive boundary around `sampleFilterBilinear`; it does not relax SVG input validation or alter normal interpolation semantics. Test execution and independent-renderer comparison remain pending.
+
+Next: inspect the complete displacement pipeline for scale-to-coordinate overflow and allocation limits, then add public-render regressions for the supported maximum displacement and just-outside-limit rejection.
