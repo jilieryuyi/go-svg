@@ -7,7 +7,7 @@ func TestSVGDisplacementMapUsesTransparentSamplesOutsideMapSubregion(t *testing.
 		<defs>
 			<filter id="map-subregion" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
-				<feFlood flood-color="red" x="1" y="0" width="1" height="3" result="map"/>
+				<feFlood flood-color="#ff8080" x="1" y="0" width="1" height="3" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 					xChannelSelector="R" yChannelSelector="G"
 					x="0" y="0" width="3" height="3"/>
@@ -25,9 +25,9 @@ func TestSVGDisplacementMapUsesTransparentSamplesOutsideMapSubregion(t *testing.
 	}
 
 	// Outside the map subregion the map is transparent black: R=0 gives
-	// -1px X displacement. Inside it, opaque red gives +1px X displacement.
-	// G=0 is neutral vertically only when the map channel is 128, so use
-	// the center row below to assert horizontal behavior without edge mixing.
+	// -1px X displacement. Inside it, R=255 gives +1px X displacement.
+	// The in-region G=128 keeps Y neutral; outside, transparent black also
+	// shifts Y by -1px, but each source column is constant across all rows.
 	cases := []struct {
 		x    int
 		want [3]uint8
