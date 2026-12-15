@@ -2235,3 +2235,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_same_surface_mutation_refreshes_filter_snapshots_test.go`. It runs the same dual-input Filter twice against one unchanged Background context and surface pointer, mutating the surface pixels between invocations.
 - The second result must reflect both the changed BackgroundAlpha and BackgroundImage. Budget and Filter recursion state must return to baseline. Runtime validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — nested failure retry with updated caller Background (2026-12-15)
+
+- Extended `background_nested_mask_feimage_failure_restores_caller_test.go`: after a late failure in nested Mask/feImage Filter rendering, the original Background surface is cleared in place before retrying the same graph.
+- The successful retry must reflect the new transparent backdrop rather than reuse a stale BackgroundAlpha snapshot from the failed invocation; caller scope and nested stacks must remain intact. Runtime validation remains pending; Phase C remains OPEN.
