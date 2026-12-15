@@ -451,3 +451,29 @@ func TestSVGFilterFeImageOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
 		t.Fatalf("feImage group opacity pixel = %#v, want red with approximately 50%% alpha after one group composite", got)
 	}
 }
+
+func TestSVGFilterFeImageSymbolFragmentEstablishesViewport(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="#ff0000"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{2, 2}, {4, 4}, {5, 5}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("symbol viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {6, 6}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent outside symbol viewport", point, got) }
+	}
+}
