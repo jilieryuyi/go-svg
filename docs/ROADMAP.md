@@ -3386,3 +3386,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L126 (2026-12-15): added nested context-stroke userSpaceOnUse Gradient and Pattern coordinate regressions, complementing L125's context-fill cases. Status: **Regression-authored — unverified**.
 
 - L127 (2026-12-15): added nested objectBoundingBox Pattern regressions for context-fill and context-stroke, checking shared outer-instance bounds through intermediate `<use>` forwarding. Status: **Regression-authored — unverified**.
+
+- L128 (2026-12-15): added nested objectBoundingBox Gradient regressions for context-fill and context-stroke, checking that paint forwarded through an intermediate `<use>` retains the outer instance frame. Status: **Regression-authored — unverified**.
