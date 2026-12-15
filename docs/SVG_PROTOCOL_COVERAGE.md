@@ -646,3 +646,18 @@ Next:
 - Audit malformed/non-finite arithmetic coefficient parsing separately from the rule that non-arithmetic operators ignore these attributes.
 - Verify `lighter` compatibility and complete the Filter Effects operator/region audit.
 - Run focused and full Go suites plus independent renderer comparisons before accepting feComposite.
+
+
+## L76 — feComposite omitted in2 resolves to previous primitive result (2026-12-15)
+
+Added `filter_composite_omitted_in2_previous_result_render_test.go` and corrected the renderer's second-input default path in `filter.go`. The SVG fixture explicitly sets `in="SourceGraphic"`, omits `in2`, and uses `operator="in"` after a bounded blue `feFlood`. The expected result is the red SourceGraphic restricted to the preceding flood result's region.
+
+The implementation previously rejected omitted `in2` during validation and routed an empty second-input name through the SourceGraphic lookup path. It now resolves an omitted second input to the current previous-primitive surface, and the default primitive-subregion calculation includes that current surface when either two-input slot is omitted. The Filter Effects Level 1 definition gives `in2` the same default behavior as `in`: SourceGraphic for the first primitive, otherwise the previous primitive result (see https://www.w3.org/TR/filter-effects-1/).
+
+Status: **Implemented — unverified**. The code and regression test are committed on `main`; focused Go execution, full-suite execution, and independent renderer comparison remain outstanding.
+
+Next:
+- Add explicit first-primitive and non-first-primitive `in2` default cases for `feBlend` and `feDisplacementMap`, and audit their validation/runtime paths against the same common input default.
+- Check named-result and primitive-subregion behavior when only one of the two input attributes is omitted.
+- Add SVG-level arithmetic coefficient cases and audit invalid/non-finite coefficient handling.
+- Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
