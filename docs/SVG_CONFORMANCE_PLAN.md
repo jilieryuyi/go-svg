@@ -1326,3 +1326,10 @@ The current implementation already contains all seven Filter Effects Level 1 ope
 Added an SVG-level pixel regression that composites mid-gray and black with arithmetic coefficients k2=k3=0.5. It compares explicit sRGB, explicit linearRGB, and omitted color-interpolation-filters (the default linearRGB) so the test distinguishes arithmetic performed in encoded sRGB from arithmetic performed in linear-light RGB. The expected channel values are approximately 64 for sRGB and 92 for linearRGB, with alpha remaining opaque.
 
 This closes a gap not covered by the existing coefficient matrix and zero-alpha named-result chain: those tests checked arithmetic channel math, but did not prove that the primitive's selected interpolation space is applied at the SVG integration boundary. Status: **committed, execution unverified**; no Go test or external renderer comparison has been run.
+
+
+## L62 — filter color-space conversion with arithmetic edge samples (2026-12-16)
+
+Added low-level transfer-function regression tests for two important nonstandard-but-valid intermediate samples that can arise in filter pipelines: transparent pixels retaining nonzero RGB components, and arithmetic `feComposite` pixels whose RGB components exceed alpha. The transparent case verifies sRGB→linearRGB conversion, unchanged zero alpha, and an in-place linearRGB→sRGB round trip. The extended-component case verifies that conversion does not clamp RGB down to alpha and preserves alpha across both directions; its chosen values remain within the 8-bit channel range to avoid conflating alpha preservation with unavoidable byte saturation.
+
+These tests target the conversion boundary used before and after `feComposite` and protect subsequent primitives from silently losing arithmetic output. Status: **committed, execution unverified**; Go tests and external renderer comparisons have not been run.
