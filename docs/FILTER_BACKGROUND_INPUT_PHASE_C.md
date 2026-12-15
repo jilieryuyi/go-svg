@@ -1099,3 +1099,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Audited `containerHasDescendantBackgroundFilter`: direct primitive `in` / `in2` slots and `feMergeNode in` are considered; local `use` references are followed with cycle protection; uninstantiated resource subtrees are skipped.
 - Review limitation: this is control-flow/source inspection, not runtime evidence. The current pixel regression checks nonzero red/blue thresholds, but does not pin the exact expected RGBA result or compare isolated-group output against a separately constructed reference composition. Strengthen that assertion once a Go 1.23.2 checkout-capable execution environment is available.
 - Next: obtain an executable checkout of the exact HEAD, run the nested accumulate regression first, strengthen its pixel expectation from observed/reference output, then run the focused Background/Pattern suite before full tests, vet, race, and independent SVG 1.1 renderer comparison. Phase C remains OPEN.
+
+
+### C3 backdrop-consumer detection follows primitive input semantics (2026-12-15)
+
+- Fixed `containerHasDescendantBackgroundFilter` so snapshot allocation follows the actual SVG filter input slots: `feFlood`, `feImage`, and `feTurbulence` are input-independent; `feBlend`, `feComposite`, and `feDisplacementMap` inspect both `in` and `in2`; `feMerge` inspects only `feMergeNode in`; other supported input-consuming primitives inspect only `in`.
+- This prevents irrelevant attributes from triggering a private Background snapshot and consuming temporary-pixel budget. Added table-driven regressions for input-independent primitives, ignored `in2` on a single-input primitive, and ignored primitive-level inputs on `feMerge`.
+- Committed directly to `main`: [cc7524c](https://github.com/jilieryuyi/svg2image/commit/cc7524c2f9bbedebeae5cfc0d655412d4066f513).
+- Static diff review completed. Runtime Go tests remain unexecuted: Go 1.23.2 is installed, but `git ls-remote` still fails because this execution environment cannot resolve `github.com`. Phase C remains OPEN.
