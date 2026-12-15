@@ -15,6 +15,18 @@ import (
 // filterPrimitiveInputValues returns only the input slots consumed by a
 // supported SVG filter primitive. Keeping this rule shared prevents backdrop
 // discovery, source allocation, validation, and execution from disagreeing.
+func isSVGDescriptiveElement(name string) bool {
+	switch name {
+	case "title", "desc", "metadata":
+		return true
+	default:
+		return false
+	}
+}
+
+// filterPrimitiveInputValues returns only the input slots consumed by a
+// supported SVG filter primitive. Keeping this rule shared prevents backdrop
+// discovery, source allocation, validation, and execution from disagreeing.
 func filterPrimitiveInputValues(primitive *svgNode) []string {
 	if primitive == nil {
 		return nil
@@ -169,10 +181,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
-		// SVG filter primitives are empty elements except for the explicitly
-		// structured feMerge and feComponentTransfer containers.
-		if primitive.name != "feMerge" && primitive.name != "feComponentTransfer" && primitive.name != "feDiffuseLighting" && primitive.name != "feSpecularLighting" && len(primitive.children) != 0 {
-			return fmt.Errorf("%w: filter primitive %s must not contain child elements", ErrUnsupportedElement, primitive.name)
+		// Filter Effects permits descriptive children on every filter primitive.
+		// Only the structured containers may additionally contain their
+		// primitive-specific children; metadata payloads are intentionally opaque.
+		structured := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
+			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
+		for _, child := range primitive.children {
+			if isSVGDescriptiveElement(child.name) {
+				continue
+			}
+			if !structured {
+				return fmt.Errorf("%w: filter primitive %s child %s", ErrUnsupportedElement, primitive.name, child.name)
+			}
 		}
 		switch primitive.name {
 		case "title", "desc", "metadata", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
@@ -328,8 +348,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if child.name != "feMergeNode" {
 					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
 				}
-				if len(child.children) != 0 {
-					return fmt.Errorf("%w: feMergeNode must not contain child elements", ErrUnsupportedElement)
+				for _, nested := range child.children {
+					if !isSVGDescriptiveElement(nested.name) {
+						return fmt.Errorf("%w: feMergeNode child %s", ErrUnsupportedElement, nested.name)
+					}
 				}
 				mergeNodes++
 				if mergeNodes > 32 {
