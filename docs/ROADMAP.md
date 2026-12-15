@@ -2746,3 +2746,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added PointLight/SpotLight render equivalence checks for both diffuse and specular lighting on a non-flat alpha height field with non-zero, negative-origin image bounds.
 - Compared several interior pixels to exercise transformed surface gradients rather than only flat-surface normals.
 - Next: target explicit filter primitive subregion clipping and boundary sampling semantics, then run Go tests and compare independent renderer output. Protocol completion remains blocked on those validations.
+
+
+### Lighting follow-up — destination clipping vs. SVG primitive subregions (2026-12-15)
+
+- Added regression tests confirming lighting renderers write only within the destination/source bounds intersection, including offset SubImages and unchanged surrounding backing pixels.
+- Do not treat this as complete SVG filter subregion coverage: the caller-level primitive region x/y/width/height handling, fractional edge conversion, and objectBoundingBox units still require end-to-end verification.
+- Next: trace and test primitive subregion application through the filter graph, then compare canonical output with an independent renderer.
