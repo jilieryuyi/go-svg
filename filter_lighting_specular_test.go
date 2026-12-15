@@ -258,3 +258,33 @@ func TestSVGFilterSpecularLightingRejectsNonFiniteValuesBeforeMutatingOutput(t *
 		})
 	}
 }
+
+
+func TestSVGFilterSpecularLightingSnapshotsAliasedSource(t *testing.T) {
+	inPlace := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			i := inPlace.PixOffset(x, y)
+			inPlace.Pix[i], inPlace.Pix[i+1], inPlace.Pix[i+2] = 30, byte(x*17), byte(y*19)
+			inPlace.Pix[i+3] = byte(35 + x*27 + y*13)
+		}
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#e0a060",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(inPlace)
+	want := image.NewRGBA(inPlace.Bounds())
+	if err := renderSVGFilterSpecularLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterSpecularLighting(inPlace, inPlace, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for i, value := range want.Pix {
+		if inPlace.Pix[i] != value {
+			t.Fatalf("in-place output byte %d = %d, want independent-source result %d", i, inPlace.Pix[i], value)
+		}
+	}
+}
