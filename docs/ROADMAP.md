@@ -2322,3 +2322,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Strengthened `background_feimage_static_pattern_definition_lifecycle_test.go` to snapshot the pre-rasterized tile's pixel buffer, bounds, and stride before nested `feImage` evaluation.
 - Both the forced nested Filter failure and the repaired retry must preserve the exact static tile allocation and its pixel contents; the existing assertions continue to verify independent budget ownership and final release.
 - This distinguishes resource lifetime from content integrity: retaining the same tile pointer and reservation is insufficient if nested rendering mutates shared static paint data. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+### Phase C — repeated nested feImage references share an immutable static Pattern (2026-12-15)
+
+- Added `background_repeated_nested_feimage_static_pattern_isolation_test.go` with `TestRepeatedNestedFeImageStaticPatternRemainsIsolated`.
+- Two consecutive `feImage` references render the same nested target, whose filtered child paints from one pre-rasterized static Pattern while reading its private `BackgroundAlpha` scope. XOR requires both evaluations to produce equivalent pixels, while the caller's half-alpha red backdrop must remain unchanged.
+- This extends static Pattern lifecycle coverage from one nested failure/retry to repeated successful nested renders sharing the same definition. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
