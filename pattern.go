@@ -68,6 +68,7 @@ type patternContextEntry struct {
 type patternContextCache struct {
 	entries map[patternContextKey]patternContextEntry
 	buildingDefinitions map[string]bool
+	fastPatterns map[*svgPattern]struct{}
 	pixels int
 	releases []func()
 }
@@ -132,11 +133,24 @@ func (c *patternContextCache) close() {
 	if c == nil {
 		return
 	}
+	// Pattern objects keep a fast-path reference to their last completed
+	// contextual tile. Clear those references before releasing the render
+	// cache so a long-lived Pattern cannot retain a closed render's image.
+	for pattern := range c.fastPatterns {
+		if pattern != nil && pattern.lastContextCache == c {
+			pattern.lastContextTile = nil
+			pattern.lastContextValid = false
+			pattern.lastContextCache = nil
+			pattern.lastContextBackground = nil
+			pattern.lastContextBackgroundGeneration = 0
+		}
+	}
 	for _, release := range c.releases {
 		release()
 	}
 	c.entries = nil
 	c.buildingDefinitions = nil
+	c.fastPatterns = nil
 	c.releases = nil
 	c.pixels = 0
 }
@@ -638,6 +652,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.budget.notePatternContextFailure()
 		return nil
 	}
+	if cache.fastPatterns == nil {
+		cache.fastPatterns = make(map[*svgPattern]struct{})
+	}
+	cache.fastPatterns[p] = struct{}{}
 	p.lastContextBounds = bounds
 	p.lastContextTransform = target
 	p.lastContextTile = tile
