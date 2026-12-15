@@ -1205,3 +1205,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The failure path checks destination transactionality, immutable caller backdrop pixels, background-context identity, temporary-pixel accounting, and Filter recursion cleanup.
 - The retry mutates both backdrop color and opacity before re-running the same Filter graph. Its expected opaque-green output proves that the retry refreshes both the direct BackgroundImage reference and the per-invocation derived BackgroundAlpha surface rather than reusing stale materialization.
 - Source-level coverage only; runtime execution remains pending. Phase C remains OPEN.
+
+
+### C4 Repeated BackgroundImage primitive lookup reuse (2026-12-15)
+
+- Added a three-stage Filter graph that reads `BackgroundImage`, passes through a named intermediate using `BackgroundAlpha`, then reads `BackgroundImage` again.
+- The test uses an exact temporary-pixel budget for SourceGraphic, one per-invocation BackgroundAlpha materialization, and three primitive outputs. It therefore guards against accidentally allocating/copying BackgroundImage on repeated primitive lookups while also exercising interleaved dual-input use.
+- It checks the expected twice-alpha-gated output, caller backdrop immutability, background-context identity, and complete temporary-budget restoration.
+- Runtime execution remains pending; Phase C remains OPEN.
