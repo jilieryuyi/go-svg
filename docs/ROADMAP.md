@@ -1855,3 +1855,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The test pushes a sharing `enable-background:accumulate` frame above a private Background snapshot, attempts the snapshot restore out of order, and verifies that the active child retains access to the snapshot-owned surface without mutating the original owner surface.
 - After the accumulate frame exits, retrying the same restore closure must release only the private snapshot and return to the original owner; all temporary pixel reservations must return to zero.
 - This complements the mixed-frame nested `new` scope test by covering a child frame that aliases rather than allocates the active backdrop. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Snapshot restore across mixed accumulate/new descendants (2026-12-15)
+
+- Added `background_snapshot_restore_mixed_descendants_test.go` with `TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes`.
+- The test creates an owner and private snapshot, then nests an `enable-background:accumulate` frame followed by an independently allocated `enable-background:new` frame. It attempts the same snapshot restore while both descendants are active, after only the `new` descendant exits, and finally after the accumulate descendant exits.
+- Each intermediate state checks frame identity, shared versus private surface ownership, and exact temporary-pixel reservations. The final unwind must release every allocation and restore the original owner.
+- Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
