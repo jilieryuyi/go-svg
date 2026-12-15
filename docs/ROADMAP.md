@@ -2409,3 +2409,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `filter_gaussian_blur_linear_rgb_scratch_budget_test.go` with `TestSVGFilterGaussianBlurOneAxisReleasesLinearRGBInputWhenOutputAllocationFails`, covering horizontal and vertical one-axis blur.
 - The budget allows SourceGraphic and the linearRGB-converted input Surface but rejects the primitive output Surface. The test checks conversion-Surface rollback, recursion-stack cleanup, destination atomicity, and an sRGB retry under the same budget. One-axis blur must not allocate the two-axis Gaussian scratch Surface.
 - This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+### Phase C — feComposite second linearRGB input allocation rollback (2026-12-15)
+
+- Added `filter_composite_second_input_allocation_failure_test.go` with `TestSVGFilterCompositeReleasesFirstLinearInputWhenSecondAllocationFails`.
+- The constrained 2×2 fixture permits SourceGraphic and the first converted input Surface, then rejects allocation of the second converted input Surface. It verifies first-input release, temporary-pixel budget rollback, Filter recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget.
+- This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
