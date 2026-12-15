@@ -1218,3 +1218,19 @@ Next:
 - Audit named-result lookup for duplicate names, missing names, and forward references; compare SVG-defined fallback behavior rather than assuming parser errors.
 - Add result reuse after intervening primitives for Lighting input graphs.
 - Run focused tests and the pinned independent renderer corpus when a provisioned environment is available.
+
+
+## L115 — Lighting consumes the latest redefined named result (2026-12-15)
+
+Added `filter_lighting_named_result_reuse_render_test.go`:
+- Covers both DiffuseLighting and SpecularLighting.
+- Defines a named height result, inserts an intervening primitive under a different result name, then redefines the original result name with a different spatial subregion.
+- Lighting must consume the latest result definition: visible output is restricted to the replacement result's region, not the earlier surface or the intervening primitive.
+- This specifically connects named-result redefinition semantics to both Lighting implementations; generic cross-primitive result replacement was already covered elsewhere.
+
+Status: **Implemented — unverified**. Test committed to `main`; execution remains pending.
+
+Next:
+- Probe missing and forward-referenced input names in SVG filter graphs and record the renderer's specified fallback/empty behavior.
+- Cover Lighting consuming a forward reference and an unresolved name without turning implementation-specific assumptions into conformance expectations.
+- Run focused/full Go validation and pinned librsvg comparisons.
