@@ -2477,3 +2477,32 @@ func TestPatternForeignHrefAloneDoesNotResolveTemplate(t *testing.T) {
 		t.Fatalf("foreign href unexpectedly supplied pattern template: %#v", got)
 	}
 }
+
+func TestSharedPatternKeepsTileRenderingIsolatedAcrossTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<pattern id="shared" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#shared)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, point := range [][2]int{{0, 2}, {8, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("shared Pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{3, 2}, {11, 2}, {6, 2}, {14, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 {
+			t.Errorf("shared Pattern tile leaked outside its target at %v: %#v", point, got)
+		}
+	}
+}
