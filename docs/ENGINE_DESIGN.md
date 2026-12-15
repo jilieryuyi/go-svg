@@ -185,3 +185,6 @@ A further rendered regression covers `feFlood` → `feColorMatrix` → `feCompon
 
 
 `feComponentTransfer` operates on straight (unpremultiplied) RGB values and alpha independently. Its output RGB channels are then premultiplied by the transformed alpha before being stored in the RGBA filter surface. Regression tests pin this behavior for a semi-transparent input whose alpha is reduced, and ensure zero-alpha input remains fully transparent even when RGB transfer functions have non-zero offsets. These tests are committed but have not been runtime-verified here.
+
+
+`feColorMatrix` follows the same premultiplied-surface boundary as component transfer: matrix evaluation receives straight RGB values plus the independent alpha component, then the output RGB is premultiplied by the matrix-produced alpha. Tests cover a matrix that halves the alpha of a semi-transparent pixel and RGB offsets applied to a fully transparent input; the latter must not expose color because the resulting alpha remains zero. These tests are committed but have not been runtime-verified here.
