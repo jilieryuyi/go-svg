@@ -80,3 +80,6 @@ Lighting update (2026-12-15): Normative surface-normal correction: replaced the 
 
 
 Lighting edge-case update (2026-12-15): added deterministic handling for 1×N and N×1 alpha height maps. The singleton axis has no measurable height slope; the remaining axis uses centered differences for interior samples and one-sided differences at its endpoints. A 1×1 height map yields a flat normal. Added analytical regressions for all three shapes. This is an implementation-defined fallback for degenerate raster dimensions; SVG 1.1's published Sobel tables describe interior, edge, and corner cases but do not separately specify singleton-width/height images. Go test execution and independent-renderer comparison remain pending.
+
+
+Lighting regression follow-up (2026-12-15): added 1×N and N×1 fixtures with non-zero image bounds origins to verify that singleton-dimension Sobel fallback uses the source rectangle's actual coordinates. This supplements the existing zero-origin singleton fixtures; it is source-level evidence only and does not change the lighting acceptance status.
