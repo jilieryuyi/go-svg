@@ -1551,3 +1551,15 @@ Added `use_context_paint_pattern_gradient_content_render_test.go`:
 Both tests assert repeated opaque stripes and transparent tile gaps, covering the interaction between Use context paint, Pattern tile rendering, and Gradient href inheritance.
 
 Status: **Regression-authored — unverified**. Do not treat as conformance-accepted until focused Go tests run and pixel expectations are checked against an independent SVG renderer.
+
+
+
+## L142 — Context Paint references inside Pattern content (2026-12-15)
+
+Added `use_context_paint_pattern_content_context_paint_render_test.go`:
+- `TestUseContextFillPatternContentResolvesContextStroke`: a Pattern supplied as the Use instance's context-fill has Pattern content that consumes context-stroke.
+- `TestUseContextStrokePatternContentResolvesContextFill`: a Pattern supplied as context-stroke has Pattern content that consumes context-fill.
+
+The cases sample repeated colored stripes and transparent tile gaps, targeting the previously open interaction where Pattern tile content itself uses SVG2 context paint.
+
+Status: **Regression-authored — unverified**. Confirm SVG2 semantics and expected pixels through focused Go execution and an independent conforming renderer.
