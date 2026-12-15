@@ -26,6 +26,9 @@ func FuzzParseSVG(f *testing.F) {
 		"<svg xmlns:xml=\"urn:invalid\"/>",
 		"<svg xmlns:p=\"http://www.w3.org/2000/xmlns/\"/>",
 		"<?XmL version=\"1.0\"?><svg/>",
+		"<svg xmlns:a=\"urn:shared\" xmlns:b=\"urn:shared\" a:id=\"1\" b:id=\"2\"/>",
+		"<svg xmlns:p=\"urn:outer\"><g xmlns:p=\"urn:inner\"><p:rect/></g><p:rect/></svg>",
+		"<svg><a:b:c/></svg>",
 		"",
 	}
 	for _, seed := range seeds {
