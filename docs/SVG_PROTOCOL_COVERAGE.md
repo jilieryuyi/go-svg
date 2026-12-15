@@ -464,3 +464,19 @@ Next:
 - Add SVG-level default/explicit operator rendering tests and verify invalid operator behavior against parser conventions.
 - Test primitive subregion and output extents for non-overlapping inputs.
 - Cover alpha-zero inputs and named-result chaining.
+
+
+## L63 — feComposite disjoint input-region union (2026-12-15)
+
+Added `filter_composite_input_region_test.go` to lock down the subregion input-union behavior for two-input feComposite primitives. Cases cover two disjoint named inputs, omitted `in` defaulting to the current result while `in2` references a named result, clipping the union to the filter region, and preserving an explicitly empty named-result region.
+
+This validates the region-selection stage before pixel compositing. The renderer allocates intermediate surfaces over the destination bounds and clips each primitive result to its resolved primitive subregion; the input-region union must therefore be correct before the primitive is evaluated.
+
+Normative basis: Filter Effects Module Level 1 §9.8 notes that the resulting image extent may grow as described by the filter primitive subregion; the general filter primitive subregion rules define how input subregions contribute to defaults. https://www.w3.org/TR/filter-effects-1/#feCompositeElement
+
+Status: **Implemented — unverified**. Tests have not been executed; an end-to-end pixel-render test for disjoint inputs remains outstanding.
+
+Next:
+- Add end-to-end feComposite rendering tests with disjoint source/backdrop content to verify the union is retained through allocation, clipping, and final compositing.
+- Add SVG-level tests for default `over`, explicit operators, and invalid operator rejection.
+- Cover alpha-zero inputs and named-result chaining through the full renderer.
