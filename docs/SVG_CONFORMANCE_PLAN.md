@@ -3240,3 +3240,14 @@ The regression exposed a real production issue: the renderer previously used onl
 L249 implementation and regression source are committed, but Go execution and independent renderer comparison remain pending. Fractional boundary antialiasing and rotation parity are not yet established.
 
 Next L250: add fractional transformed-region edge vectors and nested transform composition; review pixel-center inclusion versus SVG edge coverage and implement coverage antialiasing if reference output requires it. Add rotated non-square regions and skew where supported.
+
+
+### L250 — fractional userSpaceOnUse mask-region edge coverage (2026-12-16)
+
+Added `mask_region_user_space_fractional_edge_coverage_render_test.go`. The public-render vector uses a fractional horizontal region boundary (x=2.25, width=4.5) and checks full interior coverage, zero exterior coverage, and approximately 3/4 alpha on both partially covered edge pixels.
+
+Updated `engine.go` to estimate transformed mask-region pixel coverage with a deterministic 4×4 subpixel grid. Each sample is inverse-transformed into normalized region coordinates; the resulting coverage fraction multiplies the mask alpha. The transformed AABB remains an iteration bound only. This improves fractional and rotated boundary behavior, but 4×4 sampling is an approximation rather than an analytic coverage solution; higher-quality reference parity and performance impact remain to be measured.
+
+Status: implementation and regression source committed directly to main. Go tests and independent renderer comparison have not been run.
+
+Next L251: add nested transform composition and rotated non-square region vectors; compare edge coverage against an independent SVG renderer, assess 4×4 sampling quality/performance, and consider adaptive or analytic coverage if discrepancies justify it.
