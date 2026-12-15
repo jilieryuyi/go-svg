@@ -1664,3 +1664,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_accumulate_child_transformed_snapshot_isolation_test.go` with `TestNestedSnapshotFromAccumulateChildRetainsTransformedRegionIsolation`.
 - The regression creates an owner with a rotated explicit Background region, snapshots it, enters a sharing `accumulate` descendant, and deliberately writes an out-of-region pixel through the shared surface alias. A further nested snapshot created from that descendant must resolve the nearest `new` frame, preserve its transformed region metadata, and exclude the injected pixel.
 - It verifies stack restoration through inner snapshot, accumulate child, outer snapshot, and owner, with all temporary surface reservations released. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nested snapshot captures completed accumulate publication (2026-12-15)
+
+- Added `background_accumulate_publication_nested_snapshot_test.go` with `TestNestedSnapshotFromAccumulateChildCapturesPublishedRegionContribution`.
+- The regression starts from a transformed explicit-region owner, creates an outer private snapshot, publishes an in-region foreground contribution through a sharing `accumulate` child, and then creates another nested snapshot from that child.
+- It verifies publication advances the owning frame generation, the nested snapshot captures the completed in-region contribution at that generation, out-of-region contribution pixels remain excluded, and restoring the nested scopes does not publish the private contribution into the original owner. All temporary surface reservations must return to zero. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
