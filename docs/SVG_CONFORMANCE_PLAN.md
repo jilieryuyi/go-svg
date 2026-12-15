@@ -1145,3 +1145,6 @@ L144 pixel-oracle hardening (2026-12-15): added direct expected-color presence c
 
 
 L144 transform override matrix (2026-12-15): expanded the objectBoundingBox multi-host fixtures to cover href-derived `patternTransform` override (`base: translate(.1 .1)`, derived override: `translate(.2 0)`) for both marker context-fill and context-stroke. The explicit comparison fixture carries only the effective derived transform. Tests remain unexecuted and unverified; exact pixel placement and independent renderer agreement are still acceptance requirements.
+
+
+L144 acceptance matrix addition (2026-12-15): href-derived Pattern now has two transform override classes in the multi-host objectBoundingBox Marker tests: a non-identity derived transform and an explicit `none` reset of the base transform. Both context-fill and context-stroke have paired explicit-definition comparisons and expected-color presence checks. Still unverified; do not close until Go tests/vet and independent renderer spatial comparison are complete.
