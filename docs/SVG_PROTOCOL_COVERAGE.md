@@ -1616,3 +1616,6 @@ L144 userSpaceOnUse transformed-host follow-up (2026-12-15): added paired contex
 
 
 L144 userSpaceOnUse transform observability (2026-12-15): added negative-control tests for both marker context-fill and context-stroke. Under the existing transformed ancestor group and multi-host fixture, a derived `patternTransform="translate(1 0)"` must produce different pixels from inheriting the base `translate(.5 0)`. This guards against silently ignored href overrides in the userSpaceOnUse coordinate frame. It still does not prove exact transform multiplication order or absolute tile placement; tests remain unexecuted and reference-renderer comparison is pending.
+
+
+L144 mixed-coordinate-unit expansion (2026-12-15): added four href-derived Pattern regressions for the two mixed modes `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox` and the inverse. Each mode is exercised through Marker context-fill and context-stroke, with transformed multi-host geometry; derived definitions are compared with equivalent explicit definitions and must contain visible expected-color pixels. These are regression/equivalence checks, not per-host coordinate oracles. Execution and independent renderer validation remain outstanding.
