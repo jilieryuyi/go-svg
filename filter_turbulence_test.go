@@ -325,3 +325,34 @@ func TestTurbulenceReferenceVectorsForSeed17(t *testing.T) {
 		}
 	}
 }
+
+
+func TestRenderTurbulenceReferencePixel(t *testing.T) {
+	tests := []struct {
+		name string
+		fractal bool
+		want [4]uint8
+	}{
+		{name: "turbulence", want: [4]uint8{42, 34, 30, 106}},
+		{name: "fractal noise", fractal: true, want: [4]uint8{24, 39, 30, 82}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bounds := image.Rect(2, 3, 3, 4)
+			dst := image.NewRGBA(bounds)
+			renderTurbulence(dst, turbulenceConfig{
+				frequencyX: 0.125,
+				frequencyY: 0.25,
+				octaves:    3,
+				seed:       17,
+				fractal:    tt.fractal,
+				tile:       bounds,
+			})
+			got := dst.RGBAAt(2, 3)
+			pixel := [4]uint8{got.R, got.G, got.B, got.A}
+			if pixel != tt.want {
+				t.Fatalf("rendered pixel = %v, want %v", pixel, tt.want)
+			}
+		})
+	}
+}
