@@ -494,3 +494,10 @@ The next development action is validation-environment setup and evidence collect
 - Renders the same BackgroundImage/BackgroundAlpha feBlend without an interpolation declaration, with explicit linearRGB, and with explicit sRGB.
 - Requires the default result to match explicit linearRGB and differ from sRGB, covering the SVG filter primitive default on real backdrop inputs.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### default linearRGB backdrop feBlend mode matrix (2026-12-15)
+
+- Added `background_blend_default_linear_rgb_modes_test.go` with a table-driven rendered regression for all five supported feBlend modes: normal, multiply, screen, darken, and lighten.
+- For each mode, the test compares the undeclared default against explicit `color-interpolation-filters="linearRGB"` while consuming both BackgroundImage and BackgroundAlpha.
+- This extends the default-space check beyond the existing multiply-only fixture. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
