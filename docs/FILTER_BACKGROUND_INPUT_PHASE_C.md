@@ -1550,3 +1550,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The nested Filter first consumes the caller's pinned `BackgroundImage` in an `feBlend`, successfully producing its first primitive output. The following `feComposite` requests `BackgroundAlpha`; the temporary-pixel budget is set so this alpha snapshot allocation fails at that point.
 - The regression verifies transactional destination behavior, release of the outer feImage/nested Filter reservations, restoration of the caller background and reference stacks, backdrop immutability, and successful retry using the same graph after restoring capacity.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 nested feImage dual-input cache refresh after a late failure (2026-12-15)
+
+- Added `TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure`.
+- The nested Filter reads `BackgroundImage`, derives and reads `BackgroundAlpha`, and successfully produces both intermediate primitive results before a later `feFlood` output allocation fails.
+- After confirming rollback and cleanup, the test mutates both the caller backdrop color and alpha, removes the failing primitive, and retries the same nested feImage graph. The expected opaque green result proves the retry does not reuse the previous invocation's borrowed BackgroundImage or derived BackgroundAlpha snapshot.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
