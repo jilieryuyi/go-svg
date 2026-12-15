@@ -181,18 +181,28 @@ func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64
 // svgFilterSurfaceNormalForTransform calculates a device-space surface normal
 // using the SVG 1.1 lighting Sobel kernels. The specification defines distinct
 // kernels and scale factors for interior, edge, and corner pixels.
+func validateSVGFilterLightingTransform(transform matrix) error {
+	if !transform.finite() {
+		return fmt.Errorf("invalid SVG filter normal transform")
+	}
+	determinant := transform.a*transform.d - transform.b*transform.c
+	if !finiteMatrixValue(determinant) || math.Abs(determinant) <= 1e-12 {
+		return fmt.Errorf("singular SVG filter normal transform")
+	}
+	return nil
+}
+
 func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
 	if src == nil { return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map") }
-	if !transform.finite() { return svgFilterVector3{}, fmt.Errorf("invalid SVG filter normal transform") }
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		return svgFilterVector3{}, err
+	}
 	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 ||
 		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
 		kernelUnitX <= 0 || kernelUnitY <= 0 {
 		return svgFilterVector3{}, fmt.Errorf("invalid SVG filter surface-normal parameters")
 	}
 	determinant := transform.a*transform.d - transform.b*transform.c
-	if !finiteMatrixValue(determinant) || math.Abs(determinant) <= 1e-12 {
-		return svgFilterVector3{}, fmt.Errorf("singular SVG filter normal transform")
-	}
 	bounds := src.Bounds()
 	if !image.Pt(x, y).In(bounds) {
 		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
