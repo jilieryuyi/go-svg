@@ -1049,3 +1049,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened the warm-up pixel check to require both red-dominant and blue-dominant output, so a single painted Pattern can no longer satisfy the assertion for the two child definitions.
 - The reservation release callback is explicitly idempotent in the existing budget contract, allowing both the immediate release before retry and deferred failure cleanup.
 - These are source-level corrections; focused Go execution remains pending.
+
+
+#### Follow-up budget accounting: static Pattern tiles
+
+- The nested-viewport regression now snapshots the budget already reserved by `buildPatterns` for the three static Pattern base tiles.
+- After releasing synthetic pressure and after successful Filter retry, expected retained pixels include those base tiles, the ancestor Background surface, and the ancestor contextual cache tile. The previous assertion omitted the static base-tile reservations.
+- Final teardown explicitly releases the `buildPatterns` reservations after closing the contextual cache before asserting the shared budget returns to zero.
+- This corrects the test's aggregate accounting; execution is still required to validate the actual renderer path and exact peak allocations.
