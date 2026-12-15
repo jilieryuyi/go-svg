@@ -1690,3 +1690,6 @@ L144 test increment (2026-12-15): `pattern_marker_context_tile_phase_render_test
 
 
 L144 test refinement (2026-12-15): the Marker fixture now uses a rectangular context-paint target with a widened marker context-stroke, ensuring sampled stroke-channel pixels are within the stroke geometry. The test file also adds userSpaceOnUse/userSpaceOnUse absolute per-host Pattern band and transparent-gap assertions for context-fill and context-stroke. These changes are not yet executed or independently renderer-validated; L144 remains OPEN.
+
+
+L144 mixed-unit regression increment (2026-12-15): added two-host Marker context-fill/context-stroke coverage for both mixed patternUnits/patternContentUnits directions. Each marker region must contain both red Pattern paint and transparent tile-gap pixels. This closes a missing mixed-mode instance-presence/gap test slice but does not yet establish exact absolute tile phase; test execution and independent renderer validation remain outstanding.
