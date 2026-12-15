@@ -173,3 +173,11 @@ L38 — feMerge preservation of zero-alpha arithmetic data (2026-12-15):
 - The SVG fixture creates nonzero red with zero alpha using feComposite arithmetic, passes the named result through a one-node feMerge, then consumes the named merge result in a later arithmetic primitive.
 - This exercises feMerge input conversion to linearRGB, source-over accumulation into the merge output, conversion back to sRGB, result registration, and downstream primitive consumption.
 - Status: regression test authored and committed, not executed. Confirm expected pixels and compare with an independent renderer before claiming conformance.
+
+L39 — feBlend formula and premultiplied-boundary tests (2026-12-15):
+- Added `filter_blend_pixel_test.go` with direct expected-pixel coverage for normal, multiply, screen, darken, and lighten using valid premultiplied RGBA samples.
+- Added a pixel-by-pixel assertion that normal feBlend is equivalent to feComposite operator="over".
+- Added a regression assertion that normal blending retains the premultiplied RGB <= alpha output bound.
+- Important scope distinction: feComposite arithmetic computes channels independently and can create RGB > alpha values, but Filter Effects 1's general model assumes filter primitive inputs are premultiplied RGBA. Do not use invalid premultiplied samples as evidence that feBlend must preserve arithmetic's out-of-bound channels. Any behavior for that cross-primitive edge case needs specification and independent-renderer evidence before changing implementation.
+- Reference: [Filter Effects 1, filter primitive model and feBlend](https://www.w3.org/TR/filter-effects-1/#feBlendElement).
+- Status: tests and docs committed, not executed. Independent renderer comparison remains pending.
