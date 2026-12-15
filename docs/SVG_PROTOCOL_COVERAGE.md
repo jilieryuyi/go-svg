@@ -1842,3 +1842,8 @@ The filter execution loop now skips primitives whose computed `display` is `none
 ### SVG protocol coverage — L101: feImage opacity compositing (2026-12-16)
 
 The feImage `opacity` presentation property is now treated as primitive-level compositing, not inherited style. Same-document fragment descendants inherit paint properties from the feImage host, while the opacity field is reset before rendering the referenced subtree. The completed feImage surface is then scaled once, including premultiplied color channels and alpha, before it enters the filter primitive chain. This prevents overlapping descendants from receiving repeated opacity. Added a Render regression for overlapping opaque shapes in a referenced group. Test execution and independent renderer comparison remain pending.
+
+
+### SVG protocol coverage — L102: feImage symbol instancing (2026-12-16)
+
+Same-document feImage references whose target is a `symbol` now create a temporary SVG viewport instead of attempting to paint the non-rendering symbol node directly. The instance viewport uses the feImage primitive's x/y/width/height; the symbol's viewBox and preserveAspectRatio are retained for descendant coordinate mapping. Added a public Render test for viewport scaling and clipping. This is an initial compatibility implementation; exact SVG 1.1 sizing and alignment semantics, inherited style edge cases, nested use chains, and combined reference-depth behavior remain under audit. Tests have not yet been executed.
