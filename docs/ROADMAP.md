@@ -3228,3 +3228,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - The control fixture omits the referenced target Filter; the filtered fixture must not leak the ancestor backdrop into the nested Lighting inputs.
 - Status: **Implemented — unverified**. No Go test, vet, or independent renderer pass is claimed.
 - Next: transformed/fractional explicit backdrop-region boundaries (negative origins, partial viewport intersection, and affine transforms), then FillPaint/StrokePaint alpha interactions.
+
+
+### SVG protocol coverage — L78: fractional/negative Lighting backdrop region (2026-12-15)
+
+- Added a DiffuseLighting/SpecularLighting matrix for BackgroundImage and BackgroundAlpha.
+- Compares a fractional, negative-origin explicit enable-background region with an equivalent half-alpha flood height map, including viewport-edge clipping.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: affine transforms on the enable-background scope owner, then FillPaint/StrokePaint alpha coverage.
