@@ -188,3 +188,6 @@ A further rendered regression covers `feFlood` → `feColorMatrix` → `feCompon
 
 
 `feColorMatrix` follows the same premultiplied-surface boundary as component transfer: matrix evaluation receives straight RGB values plus the independent alpha component, then the output RGB is premultiplied by the matrix-produced alpha. Tests cover a matrix that halves the alpha of a semi-transparent pixel and RGB offsets applied to a fully transparent input; the latter must not expose color because the resulting alpha remains zero. These tests are committed but have not been runtime-verified here.
+
+
+Component-transfer alpha coverage now includes both `table` interpolation and `discrete` bucket selection. The tests apply these functions to a semi-transparent pixel, verify that the transformed alpha—not the original alpha—controls output RGB premultiplication, and pin the expected 8-bit quantization. The discrete case specifically exercises selection in the upper bucket for an alpha value just above the midpoint. The new tests are committed but not runtime-verified here.
