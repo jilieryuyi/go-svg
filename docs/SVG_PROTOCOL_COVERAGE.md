@@ -1669,3 +1669,6 @@ L144 shear-lattice increment (2026-12-15): added `TestUserSpacePatternSkewTransf
 
 
 L144 fractional shear increment (2026-12-15): added `TestUserSpacePatternSkewPreservesFractionalTilePeriod`. The fixture combines a 2.5-unit user-space tile period, 1.5-unit painted span, and `skewX(45)`. It samples rows using the inverse-mapped coordinate `u=x-y`, asserting painted residues 0, 0.5, and 1 plus the stable transparent residue 2. This combines affine lattice transformation with fractional repetition without sampling antialiased edges. Regression authored, not executed; rotated/sheared clipping, full Go tests/vet, and independent renderer comparison remain pending. L144 remains OPEN.
+
+
+L144 marker per-host region increment (2026-12-15): added `assertPatternColorInRegion` and paired objectBoundingBox Pattern marker tests for context-fill and context-stroke. Each test independently requires the expected opaque color inside each of the two disjoint host marker output regions, preventing a global color-presence check from being satisfied by only one host. This is a coarse per-instance painted-region oracle, not yet an exact tile-phase/transparent-gap oracle. Regression authored, not executed; independent renderer comparison and exact sample coordinates remain pending. L144 stays OPEN.
