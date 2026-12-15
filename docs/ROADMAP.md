@@ -1813,3 +1813,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The nested SVG Mask content Filter consumes `BackgroundImage` and then `BackgroundAlpha` in a two-stage `feComposite` graph while rendering into the Mask's offscreen surface.
 - A paired render without the Mask-content Filter must differ inside the nested viewport, while pixels outside that viewport remain identical. A following ancestor Filter also reads `BackgroundAlpha`, checking that Mask intermediates do not leak into the ancestor backdrop.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Pattern-content feTile dual-input generation refresh (2026-12-15)
+
+- Added `background_pattern_fetile_dual_input_generation_refresh_test.go` with `TestPatternContentFeTileRefreshesBothBackgroundInputsAfterBackdropChanges`.
+- The Pattern content Filter tiles `BackgroundImage` with `feTile`, gates SourceGraphic with that tile, and then gates the result with `BackgroundAlpha`. The fixture paints the same contextual Pattern before and after an opaque backdrop contribution changes the active background generation.
+- The paired render must produce a different final pixel after the backdrop mutation, and the mutated result must be opaque blue. This combines Pattern cache invalidation, feTile's full-region backdrop source, and both background channels in one render-level regression.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
