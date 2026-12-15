@@ -2561,9 +2561,9 @@ func parseComponentTransferTableValues(raw string) ([]float64, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(values) == 0 {
-		return nil, fmt.Errorf("value list is empty")
-	}
+	// Filter Effects defines an empty tableValues list as an identity
+	// transfer function. Preserve the empty slice so apply() can distinguish
+	// this case from a one-entry lookup table.
 	return values, nil
 }
 
@@ -2612,6 +2612,7 @@ func parseSVGFilterNumberList(raw string, maxCount int) ([]float64, error) {
 func (fn componentTransferFunction) apply(v float64) float64 {
 	switch fn.kind {
 	case "table":
+		if len(fn.values) == 0 { return v }
 		if len(fn.values) == 1 { return fn.values[0] }
 		position := v * float64(len(fn.values)-1)
 		index := int(math.Floor(position))
@@ -2619,6 +2620,7 @@ func (fn componentTransferFunction) apply(v float64) float64 {
 		fraction := position - float64(index)
 		return fn.values[index]*(1-fraction) + fn.values[index+1]*fraction
 	case "discrete":
+		if len(fn.values) == 0 { return v }
 		index := int(math.Floor(v * float64(len(fn.values))))
 		if index >= len(fn.values) { index = len(fn.values)-1 }
 		return fn.values[index]
