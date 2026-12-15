@@ -327,3 +327,19 @@ Next acceptance criteria:
 - Continue attribute/default/resource validation for `feTurbulence`, `feImage`, and `feDropShadow`.
 - Execute focused/full Go tests and independent browser comparisons before marking these clauses verified. Keep GitHub CI workflow files unchanged during the requested CI waiver.
 
+## L44 — feTile disjoint and partially clipped named input regions (2026-12-15)
+
+Added SVG-level regressions for:
+1. A named `feFlood` result whose declared region lies wholly outside the filter region; tiling it must produce a transparent result.
+2. A named result whose region crosses the filter boundary; tiling must use the available clipped overlap and preserve transparent rows outside it.
+
+These cases extend existing empty-input, transparent-gap, clipped-source, repeat-phase, and partial-output-region coverage.
+
+Acceptance status: **Implemented — unverified**. Run the focused tile suite and compare equivalent fixtures with a browser renderer before treating the region semantics as verified.
+
+Next acceptance criteria:
+- Fractional named-input bounds, including negative fractional origins and fractional width/height, with explicit raster-bound and repeat-phase expectations.
+- Independent reference comparison for disjoint and partially clipped named input regions.
+- Lighting inputs that are disjoint from, partially overlap, and extend beyond the primitive output subregion.
+- Keep CI workflows unchanged during the requested temporary CI waiver.
+
