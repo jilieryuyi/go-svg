@@ -53,6 +53,14 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 		return fmt.Errorf("unsupported SVG lighting source %q", parameters.light.kind)
 	}
 
+	if err := validateSVGFilterLightingCoefficients(0, parameters.specularConstant, parameters.specularExponent, false); err != nil {
+		return err
+	}
+	if parameters.light.kind != "feDistantLight" {
+		if err := validateSVGFilterLightPosition(point); err != nil {
+			return err
+		}
+	}
 	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY); err != nil {
 		return err
 	}
