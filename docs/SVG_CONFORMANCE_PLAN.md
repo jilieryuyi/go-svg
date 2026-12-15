@@ -1774,3 +1774,10 @@ Status: geometry-level regression authored and committed directly to `main`; Go 
 Added `filter_feimage_object_bbox_rotated_render_test.go`. This public-`Render` fixture embeds a two-color SVG data URI, applies `primitiveUnits="objectBoundingBox"` with negative offsets and extents above 100%, and rotates the filtered target by a quarter turn. It checks final source-color placement and transparent pixels outside the expanded primitive region.
 
 Status: end-to-end regression authored and committed directly to `main`; Go execution and reference-renderer comparison remain pending. Next: add skew and non-uniform-scale public-render variants, then cover named-result and multi-primitive region propagation.
+
+
+### L115 — public Render coverage for skewed out-of-range feImage (2026-12-16)
+
+Added `filter_feimage_object_bbox_skew_render_test.go`. The fixture exercises the public renderer with the same out-of-range objectBoundingBox feImage region used by the rotation case, but applies an affine skew to the filtered target. Assertions sample both embedded source colors and transparent pixels outside the transformed primitive region.
+
+Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison are pending. Follow-up: add non-uniform scaling and verify the sample matrix against executed output before expanding to named-result and multi-primitive region propagation.
