@@ -95,6 +95,10 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 		}
 	}
 
+	// Snapshot before the first destination write so overlapping source/output
+	// pixel storage cannot corrupt subsequent neighborhood height samples.
+	src = cloneSVGFilterLightingSource(src)
+
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
