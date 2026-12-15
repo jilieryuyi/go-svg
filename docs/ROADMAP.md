@@ -4268,3 +4268,8 @@ Next: add public-Render pixel fixtures for transformed out-of-range feImage regi
 Added a full public-Render regression for an embedded SVG feImage with negative and greater-than-100% objectBoundingBox region values on a quarter-turn transformed target. Pixel assertions verify source-color placement and transparent clipping outside the expanded primitive region. Test is committed to `main`; execution and renderer parity remain pending.
 
 Next: extend the public-render matrix to skew and non-uniform scale, then verify named result and multi-primitive region propagation.
+
+
+### L115 progress — skewed feImage public rendering (2026-12-16)
+
+Added a public-`Render` regression for out-of-range objectBoundingBox feImage coordinates on a skewed target. The test checks the two embedded source colors and transparent samples beyond the transformed primitive region. Test execution and independent-renderer comparison remain pending; the next geometry case is non-uniform scaling.
