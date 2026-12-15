@@ -63,3 +63,11 @@ func TestSVGFilterFloodColorAcceptsCSSColorFunction(t *testing.T) {
 		t.Fatalf("color(srgb 1 0 0) = %v, literal red = %v", got, want)
 	}
 }
+
+func TestSVGFilterFloodAcceptsLabColorFunctions(t *testing.T) {
+	for _, input := range []string{"lab(100% 0 0)", "lch(100% 0 120)", "oklab(1 0 0)", "oklch(100% 0 240)"} {
+		got := renderFloodWideKeywordFixture(t, "feFlood", input, "", "")
+		want := renderFloodWideKeywordFixture(t, "feFlood", "#ffffff", "", "")
+		if !bytes.Equal(got, want) { t.Errorf("%s = %v, white = %v", input, got, want) }
+	}
+}
