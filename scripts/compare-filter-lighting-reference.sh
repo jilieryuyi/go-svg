@@ -71,6 +71,8 @@ compare_fixture() {
 }
 
 compare_fixture testdata/filter-lighting-reference/diffuse-object-bbox.svg 96 64
+compare_fixture testdata/filter-lighting-reference/diffuse-point-named-input.svg 104 72
+compare_fixture testdata/filter-lighting-reference/diffuse-spot-transformed.svg 120 88
 compare_fixture testdata/filter-lighting-reference/specular-transformed.svg 112 80
 compare_fixture testdata/filter-lighting-reference/spot-named-input-partial-region.svg 120 88
 
