@@ -1758,8 +1758,9 @@ func newTurbulenceNoiseTable(seed int64) turbulenceNoiseTable {
 		j := int(state % 256)
 		table.lattice[i], table.lattice[j] = table.lattice[j], table.lattice[i]
 	}
-	// Duplicate the first two entries and gradient vectors at the end.
-	for i := 0; i < 2; i++ {
+	// The reference table has BSize+2 entries mirrored after the
+	// first 256 entries. The two extra source slots are zero-initialized.
+	for i := 0; i < 258; i++ {
 		table.lattice[256+i] = table.lattice[i]
 		for channel := 0; channel < 4; channel++ {
 			table.gradients[channel][256+i] = table.gradients[channel][i]
