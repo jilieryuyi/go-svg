@@ -218,3 +218,30 @@ func TestFilterColorSpaceConversionPreservesArithmeticRGBAboveAlpha(t *testing.T
 		t.Fatalf("color-space round trip lost arithmetic red component: got %d, want approximately 128", roundTrip.Pix[0])
 	}
 }
+
+func TestFilterColorSpaceConversionPreservesZeroAlphaArithmeticRGB(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	linear := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	roundTrip := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	// Component-wise feComposite arithmetic can yield nonzero RGB with
+	// zero alpha. The RGB value must survive conversion for later primitives.
+	src.Pix = []uint8{128, 32, 0, 0}
+
+	convertFilterSurfaceColorSpace(linear, src, true)
+	if linear.Pix[0] < 54 || linear.Pix[0] > 56 {
+		t.Fatalf("zero-alpha sRGB-to-linear red = %d, want approximately 55", linear.Pix[0])
+	}
+	if linear.Pix[1] < 3 || linear.Pix[1] > 4 {
+		t.Fatalf("zero-alpha sRGB-to-linear green = %d, want approximately 4", linear.Pix[1])
+	}
+	if linear.Pix[3] != 0 {
+		t.Fatalf("color conversion changed zero alpha: got %d", linear.Pix[3])
+	}
+
+	convertFilterSurfaceColorSpace(roundTrip, linear, false)
+	for channel, want := range []uint8{128, 32, 0, 0} {
+		if got := roundTrip.Pix[channel]; got+1 < want || got > want+1 {
+			t.Fatalf("zero-alpha round-trip channel %d = %d, want approximately %d (pixel %v)", channel, got, want, roundTrip.Pix)
+		}
+	}
+}
