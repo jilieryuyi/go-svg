@@ -275,6 +275,13 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	}
 	b.background = frame
 	return func() {
+		// Pattern cache keys and fast paths can retain this frame after the
+		// traversal leaves the scope. Invalidate those entries before releasing
+		// the frame's surface so neither the tile nor its Background ancestry
+		// outlives the scope that defined its pixels.
+		if cache := b.patternContexts; cache != nil {
+			cache.invalidateBackgroundFrame(frame)
+		}
 		if frame.release != nil {
 			frame.release()
 			frame.release = nil
