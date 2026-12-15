@@ -30,13 +30,13 @@ func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testin
 			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
 			for y := 0; y < 2; y++ {
 				for x := 0; x < 3; x++ {
-				i := mapImage.PixOffset(x, y)
-				// Write a valid premultiplied RGBA tuple directly so the
-				// low-alpha quantization boundary is explicit and repeatable.
-				mapImage.Pix[i] = tt.premulR
-				mapImage.Pix[i+1] = 1
-				mapImage.Pix[i+2] = 0
-				mapImage.Pix[i+3] = tt.alpha
+					i := mapImage.PixOffset(x, y)
+					// Write a valid premultiplied RGBA tuple directly so the
+					// low-alpha quantization boundary is explicit and repeatable.
+					mapImage.Pix[i] = tt.premulR
+					mapImage.Pix[i+1] = 1
+					mapImage.Pix[i+2] = 0
+					mapImage.Pix[i+3] = tt.alpha
 				}
 			}
 
