@@ -1584,3 +1584,10 @@ Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTr
 Added `TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments`, covering all nine legal x/y alignment positions under both `meet` and `slice` for a non-square nested viewport and non-zero viewBox origin. Expected affine matrices are independently derived from scale and alignment offsets, including negative slice offsets.
 
 **Status: test committed, unverified.** The new test has not been executed; this checkpoint does not claim complete SVG conformance.
+
+
+### L105 implementation checkpoint — public-render preserveAspectRatio edge alignment matrix (2026-12-16)
+
+Added `nested_svg_preserve_aspect_ratio_render_test.go` with public `Render` pixel oracles for all nine legal x/y alignments under both `meet` and `slice`. The off-center rectangle makes alignment observable: `meet` checks left/center/right letterbox placement and viewport edges; `slice` checks top/center/bottom crop boundaries. The fixture uses a non-zero-origin viewBox and a non-square nested viewport.
+
+**Status: test committed, unverified.** The Go suite has not been executed in this environment and no independent renderer comparison is claimed. Next: inspect the remaining nested viewport normative cases (including invalid/degenerate viewBox dimensions, overflow behavior, and transform ordering), then continue feImage reference/resource cleanup coverage.
