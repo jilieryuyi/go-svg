@@ -353,3 +353,40 @@ func TestSVGFilterSpecularLightingClampsAfterMultiplyingLightColor(t *testing.T)
 		}
 	}
 }
+
+
+func TestSVGFilterSpecularLightingLinearRGBUsesLinearLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0.5, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 0}},
+	}
+	srgb := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterSpecularLighting(srgb, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	linear := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterSpecularLighting(linear, src, parameters, identity(), "linearRGB"); err != nil {
+		t.Fatal(err)
+	}
+	si, li := srgb.PixOffset(1, 1), linear.PixOffset(1, 1)
+	// N·H = 1/sqrt(2), so the straight highlight is 0.5/sqrt(2)
+	// times the lighting-color channel. In linearRGB, encode that result
+	// back to sRGB only after the lighting equation has been evaluated.
+	if srgb.Pix[si+3] < 44 || srgb.Pix[si+3] > 46 {
+		t.Fatalf("sRGB specular alpha = %d, want approximately 45", srgb.Pix[si+3])
+	}
+	if linear.Pix[li+3] < 77 || linear.Pix[li+3] > 79 {
+		t.Fatalf("linearRGB specular alpha = %d, want approximately 78", linear.Pix[li+3])
+	}
+	if linear.Pix[li+3] <= srgb.Pix[si+3] {
+		t.Fatalf("linearRGB specular alpha %d should exceed sRGB alpha %d", linear.Pix[li+3], srgb.Pix[si+3])
+	}
+	if linear.Pix[li] != linear.Pix[li+3] {
+		t.Fatalf("linearRGB white-channel premultiplication = %d, alpha %d; want equal values", linear.Pix[li], linear.Pix[li+3])
+	}
+}
