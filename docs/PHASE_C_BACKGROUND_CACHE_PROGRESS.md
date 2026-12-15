@@ -274,3 +274,10 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Added `background_feMerge_repeated_dual_background_late_failure_retry_test.go` with `TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure`.
 - The filter alternates `BackgroundImage` and `BackgroundAlpha` twice in one `feMerge`, then proceeds to a `feBlend`. A constrained budget is sized for SourceGraphic, the merge output, and one shared alpha snapshot, forcing the subsequent primitive output allocation to fail.
 - The regression checks destination atomicity, caller backdrop immutability, temporary-pixel rollback, filter-stack cleanup, and a successful retry using the same filter graph and caller backdrop. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## feMerge dual-background reads followed by a default input node
+
+- Added `background_feMerge_dual_background_then_default_input_test.go` with `TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult`.
+- The fixture first produces a named `alpha-gated` result using `BackgroundAlpha`, then reads `BackgroundImage` and `BackgroundAlpha` in the same `feMerge`, followed by a node with omitted `in`. Its output is compared byte-for-byte with a control fixture where that final node explicitly names `alpha-gated`.
+- This covers the interaction between the pinned dual-background lookup path and SVG's default `feMergeNode` input behavior. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
