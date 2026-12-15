@@ -1274,3 +1274,17 @@ Next:
 - Audit BackgroundImage/BackgroundAlpha capture boundaries and unavailable-scope behavior specifically through Lighting.
 - Verify FillPaint/StrokePaint paint-server alpha, clipping, and transformed target behavior with Lighting.
 - Continue result-scope and built-in input matrix coverage.
+
+## L118 — Lighting named-result case sensitivity and filter-local scope (2026-12-15)
+
+Added `filter_lighting_named_result_scope_render_test.go`:
+- Covers DiffuseLighting and SpecularLighting.
+- A result declared as `Height` must not resolve as `height`; comparison uses the equivalent omitted-input fallback.
+- A result produced by one filter invocation must not be visible by name to another filter invocation; the consumer is compared with its omitted-input fallback.
+- These tests exercise the existing per-invocation result map and case-sensitive Go string lookup.
+
+Status: **Implemented — unverified**. The regression test is committed; Go execution and nested-renderer comparison remain pending.
+
+Next:
+- Exercise nested filter invocations initiated during feImage rendering to verify no outer result map or backdrop state leaks into the nested filter.
+- Verify result names with whitespace normalization and repeated declarations in longer mixed primitive chains.
