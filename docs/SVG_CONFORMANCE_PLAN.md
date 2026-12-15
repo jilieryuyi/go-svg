@@ -1148,3 +1148,6 @@ L144 transform override matrix (2026-12-15): expanded the objectBoundingBox mult
 
 
 L144 acceptance matrix addition (2026-12-15): href-derived Pattern now has two transform override classes in the multi-host objectBoundingBox Marker tests: a non-identity derived transform and an explicit `none` reset of the base transform. Both context-fill and context-stroke have paired explicit-definition comparisons and expected-color presence checks. Still unverified; do not close until Go tests/vet and independent renderer spatial comparison are complete.
+
+
+L144 transform override negative controls (2026-12-15): four additional tests compare derived Pattern outputs against the same href inheritance with no derived transform override. They require non-identical pixel buffers for non-identity overrides and explicit `none` resets in both context-fill and context-stroke. This verifies observability of the attribute behavior, not its exact normative transform composition. Tests have not been executed; independent renderer and spatial pixel oracle remain mandatory.
