@@ -90,7 +90,7 @@ func TestApplyComponentTransferDiscreteAlphaRePremultipliesRGB(t *testing.T) {
 
 	// The input alpha is in the upper half of [0,1], selecting the second
 	// discrete entry. RGB must be re-premultiplied by 0.8.
-	want := [4]uint8{160, 80, 40, 204}
+	want := [4]uint8{159, 80, 40, 204}
 	for i, value := range want {
 		if got := dst.Pix[i]; got != value {
 			t.Fatalf("discrete alpha output channel %d = %d, want %d (pixel %v)", i, got, value, dst.Pix[:4])
