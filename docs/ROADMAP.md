@@ -3964,3 +3964,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - The combined active-reference depth accounting already includes the feImage stack entry and use stack entries. Per-kind keys are retained for diagnostics/cycle handling; runtime recursion is bounded by the existing use-stack guard.
 - Status: regression and documentation committed to main. Go tests/vet and independent renderer comparison have not been run.
 - Next: audit exact feImage symbol viewport sizing and preserveAspectRatio semantics against SVG 1.1; then test inherited context paints, nested SVG transforms, and combined feImage/use/filter depth limits.
+
+
+### L104 — symbol preserveAspectRatio viewport regression (2026-12-16)
+
+- Added a focused Render regression for a feImage reference to a symbol with a 2:1 viewBox instantiated into a square 4×4 viewport.
+- The fixture explicitly uses symbol-level `preserveAspectRatio="xMidYMid meet"`; it checks centered content and transparent letterbox bands, distinguishing symbol viewBox fitting from feImage raster-image fitting.
+- Code audit confirms the current symbol clone retains the symbol's viewBox and preserveAspectRatio while the feImage primitive supplies the viewport geometry. The primitive's own preserveAspectRatio is separately validated and remains the raster-image fitting input; this pass does not claim all fragment-reference sizing rules are fully conformant.
+- Status: regression and roadmap committed. Go tests/vet and independent renderer comparison have not been run.
+- Next: verify the normative distinction between feImage's image viewport and referenced SVG fragment viewport, then add tests for context-fill/context-stroke, nested SVG transforms, and reference-depth boundary behavior before changing production mapping.
