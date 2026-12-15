@@ -1708,3 +1708,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Builds a pre-rasterized static Pattern definition, then renders an internal-fragment `feImage` target whose source uses that Pattern and whose nested Filter first fails on an injected unsupported primitive. The same target graph is repaired and retried without rebuilding or releasing the Pattern definitions.
 - Asserts the static tile and its pixel reservation remain owned across the nested failure and successful retry, recursion stacks unwind, contextual-cache close does not release static Pattern pixels, and the Pattern definition release finally returns the budget to zero.
 - Source-level regression coverage only. Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 resource rollback — linearRGB feDisplacementMap (2026-12-15)
+
+- Added filter_displacement_map_linear_rgb_allocation_failure_test.go.
+- The first test constrains the temporary-surface budget so SourceGraphic and the first converted input fit, but allocation of the second converted input fails. It verifies the first conversion is released, accounting returns to baseline, the Filter recursion stack is cleared, and the destination is unchanged.
+- The second test permits SourceGraphic and both converted inputs, then rejects the primitive output allocation. It verifies both conversions are released and the same atomicity/accounting invariants hold.
+- Both tests retry the same filter in sRGB using the remaining budget and assert a successful opaque result. This covers both cleanup edges in the feDisplacementMap linearRGB path; runtime Go execution and independent SVG renderer comparison remain pending.
