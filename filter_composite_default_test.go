@@ -70,7 +70,7 @@ func TestSVGFilterCompositeDefaultInputMatchesSourceGraphic(t *testing.T) {
 		}
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f">
-				<feComposite` + inputAttribute + ` in2="backdrop"/>
+				<feComposite` + inputAttribute + ` in2="SourceGraphic"/>
 			</filter></defs>
 			<rect width="8" height="8" fill="red" filter="url(#f)"/>
 		</svg>`)
