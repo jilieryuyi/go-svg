@@ -44,3 +44,14 @@ func TestValidateFilterImageReferenceCyclesPercentDecodesFragment(t *testing.T) 
 		t.Fatal("expected percent-decoded self-reference to be detected as cyclic")
 	}
 }
+
+func TestSVGDataURISchemeIsCaseInsensitive(t *testing.T) {
+	for _, href := range []string{"data:image/png;base64,AA==", "DATA:image/png;base64,AA==", "Data:image/png;base64,AA=="} {
+		if !isSVGDataURI(href) {
+			t.Errorf("did not recognize data URI scheme in %q", href)
+		}
+	}
+	if isSVGDataURI("datax:image/png;base64,AA==") {
+		t.Fatal("recognized non-data URI scheme")
+	}
+}
