@@ -173,3 +173,6 @@ Filter color-space inheritance is now passed to the execution-time resolver for 
 
 
 The combined `feTurbulence` → `feDisplacementMap` inheritance regression uses non-uniform source artwork, making map-channel and displacement differences visible in the final pixels. It checks both `sRGB` and `linearRGB`: an ancestor declaration must match an equivalent filter-level declaration even when the target element specifies the opposite interpolation space, and the two resulting renders must differ. This is a regression fixture; runtime verification remains pending.
+
+
+For `feDisplacementMap`, RGB channel selectors are evaluated from the map surface after conversion into the primitive's resolved `color-interpolation-filters` space. Thus a linearRGB primitive uses linear-light RGB values when deriving displacement vectors. Alpha is not gamma-transformed; selecting the alpha channel must produce the same displacement before and after RGB color-space conversion. `filter_displacement_map_test.go` covers both behaviors using a semi-transparent map surface.
