@@ -2786,3 +2786,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Validation status: source-level regression committed; it has not been executed locally. Do not treat it as passing until focused lighting tests and the complete Go suite run.
 - Next stage: (1) inspect/fix any transformed edge-stencil classification failures exposed by the matrix; (2) add end-to-end fractional primitive-region fixtures under translation, rotation, and shear, including objectBoundingBox/filterUnits cases; (3) compare canonical DiffuseLighting and SpecularLighting SVGs against an independent renderer; (4) run go test ./..., go vet ./..., and targeted race/fuzz checks when a working Go toolchain is available.
 - Keep the GitHub Actions runner-allocation issue waived as requested; do not weaken workflow definitions to mask it. Continue directly on main and keep runtime dependency policy unchanged.
+
+
+### L28 Arbitrary-angle Sobel transform coverage (2026-12-15)
+
+- Extended the all-boundary transformed-kernel matrix with 30° and 45° rotations, rotated anisotropic scaling, and rotated anisotropic reflection.
+- This avoids treating quarter-turn axis swaps as sufficient evidence for general affine orientation.
+- Validation remains pending: execute the focused test first and investigate any boundary failures before modifying edge-stencil selection. Then proceed to fractional primitive-region end-to-end tests and independent renderer comparison.
