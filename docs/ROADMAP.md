@@ -921,3 +921,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a failure/retry regression that exhausts the temporary-pixel budget specifically at final feBlend output allocation, after BackgroundAlpha materialization and both linearRGB input conversions.
 - Confirms rollback to the prior budget, preservation of caller-owned backdrop/destination, and successful retry after capacity recovery. Runtime execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### linearRGB backdrop feBlend second-input rollback
+
+- Added a regression that allows BackgroundAlpha materialization and the first linearRGB input conversion, then exhausts the budget at the second conversion.
+- Checks rollback of temporary allocations and Filter state, preservation of destination/backdrop pixels, and successful retry after capacity recovery. Runtime execution and independent SVG 1.1 renderer comparison remain pending.
