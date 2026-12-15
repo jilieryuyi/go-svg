@@ -46,6 +46,9 @@ func TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent(t *
 		{name: "nested viewBox x percentage", percentage: `x="25%" y="20"`, absolute: `x="3" y="20"`},
 		{name: "nested viewBox y percentage", percentage: `x="10" y="50%"`, absolute: `x="10" y="6"`},
 		{name: "both nested viewBox percentages", percentage: `x="25%" y="50%"`, absolute: `x="3" y="6"`},
+		{name: "negative fractional x percentage", percentage: `x="-10%" y="20"`, absolute: `x="-1.2" y="20"`},
+		{name: "fractional y percentage", percentage: `x="10" y="12.5%"`, absolute: `x="10" y="1.5"`},
+		{name: "negative and fractional coordinates", percentage: `x="-10%" y="12.5%"`, absolute: `x="-1.2" y="1.5"`},
 	}
 	for _, channel := range channels {
 		for _, tc := range cases {
