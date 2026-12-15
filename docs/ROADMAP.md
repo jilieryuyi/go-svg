@@ -1944,3 +1944,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added coverage for creating a nested private snapshot while the active scope is a sharing `accumulate` descendant of a transformed-region snapshot.
 - The regression injects an out-of-region pixel through the shared surface alias and verifies the nested snapshot still clips to the nearest `new` frame's inherited transformed region, then unwinds all scopes without leaks. Phase C remains open pending runtime validation and independent renderer comparison.
+
+
+### Phase C — nested snapshot after accumulate publication (2026-12-15)
+
+- Added a regression proving a nested snapshot created from an `accumulate` descendant captures the completed contribution from its nearest `new` ancestor at the updated generation.
+- The test also checks transformed explicit-region clipping, non-publication into the original owner, ordered scope restoration, and zero residual temporary-pixel reservations. Phase C remains open pending runtime validation and independent renderer comparison.
