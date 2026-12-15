@@ -4461,3 +4461,10 @@ Next: audit scale bounds and coordinate generation at the `feDisplacementMap` pr
 Added `filter_displacement_map_scale_validation_test.go` for positive/negative accepted scale limits, just-over-limit and non-finite rejection, default scale zero, default A/A selectors, and invalid X/Y selector values. The tests protect both SVG defaults and the implementation's viewport-derived resource limit.
 
 Next: exercise accepted extreme and negative scales through public rendering, including displacement direction and clipping, then move to the next Filter Effects primitive family. Test execution and independent-renderer comparison remain pending.
+
+
+### L143 progress — displacement scale direction and clipping
+
+Added `filter_displacement_map_scale_render_test.go` for positive/negative scale direction reversal and maximum accepted scale clipping. The tests are committed but not yet executed. The fixture repeats rows to isolate the X-axis displacement despite 8-bit map-channel quantization.
+
+Next: close remaining displacement-map cases (zero scale, differing map/source bounds, transparent maps), then audit `feGaussianBlur` parsing, edge handling, and color-space behavior.
