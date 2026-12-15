@@ -1002,3 +1002,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Combines two mixed Pattern coordinate modes, both context-paint channels, base/middle/leaf `patternTransform` precedence, transformed Marker host geometry, and an oversized Marker child.
 - Requires direct effective-transform and href-chain renders to match with hidden overflow; default must match hidden; visible must change the raster.
 - This is an integration equivalence/control test, not an absolute phase or exact exterior-edge pixel oracle. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Axis-aligned transformed Marker exterior-strip oracle (2026-12-15)
+
+- Added `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips`.
+- Exercises both mixed Pattern coordinate modes and both context-paint channels through a two-level href chain.
+- Under a non-uniform host x-scale, the expected Marker viewport is `[10,18) × [5,9)`; every pixel in the known exterior strip `[8,10) × [5,9)` must remain transparent with hidden overflow.
+- The same strip must contain painted pixels with visible overflow, while the viewport interior must contain opaque red Pattern paint.
+- This is an exact-coordinate clipping check, not yet an absolute alternating tile band/gap phase oracle. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
