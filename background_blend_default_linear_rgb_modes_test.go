@@ -33,8 +33,12 @@ func TestFeBlendBackdropInputsDefaultToLinearRGBForEveryMode(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			defaultOutput := render(t, mode, "")
 			explicitLinear := render(t, mode, `color-interpolation-filters="linearRGB"`)
+			explicitSRGB := render(t, mode, `color-interpolation-filters="sRGB"`)
 			if defaultOutput != explicitLinear {
 				t.Fatalf("default %s backdrop feBlend output = %v, explicit linearRGB = %v; default must be linearRGB", mode, defaultOutput, explicitLinear)
+			}
+			if defaultOutput == explicitSRGB {
+				t.Fatalf("default %s backdrop feBlend output unexpectedly matches sRGB: %v; fixture must distinguish interpolation spaces", mode, defaultOutput)
 			}
 		})
 	}
