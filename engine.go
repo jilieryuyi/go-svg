@@ -2411,8 +2411,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{clipBase,err=multiplyFiniteMatrices(clipBase,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
-		clipStack[ref]=true
-		defer delete(clipStack, ref)
+		leaveClipReference := enterSVGReferenceStack(clipStack, ref)
+		defer leaveClipReference()
 		// Render the target without reapplying its own clip-path. Descendant
 		// clip paths remain active, and a recursive reference still fails closed.
 		clone:=*n
@@ -2425,17 +2425,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			for key,value:=range decls { kept=append(kept,key+":"+value) }
 			clone.attrs["style"]=strings.Join(kept,";")
 		}
-		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err}
+		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix:=clipBase
-		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{delete(clipStack,ref);return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
+		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}		// clipPath presentation properties (notably clip-rule) inherit into
 		// its geometry children, just like properties on an ordinary group.
 		clipStyle=styleFor(clip,clipStyle)
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{delete(clipStack,ref);return err} }		delete(clipStack,ref)
+		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err} }		delete(clipStack,ref)
 		compositeMasked(dst,layer,mask)
 		return nil
 	}
