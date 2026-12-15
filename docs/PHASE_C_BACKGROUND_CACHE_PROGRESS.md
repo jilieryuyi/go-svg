@@ -178,3 +178,12 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The test records a non-zero failure-generation value after a failed Pattern build, then verifies an unrelated healthy Pattern build and a repaired retry both succeed without changing that historical value.
 - It also checks that only the two completed tiles are cached and all temporary-pixel reservations are released on cache close.
 - Runtime Go tests, vet/race checks, and independent renderer comparison have not been performed. Phase C remains OPEN.
+
+
+
+## Unavailable sibling Background scopes and Pattern tile isolation
+
+- Added `pattern_context_unavailable_sibling_background_scopes_test.go` with `TestContextualPatternDoesNotReuseTilesAcrossUnavailableSiblingScopes`.
+- The regression reuses one contextual Pattern definition at root scope and in two sequential unavailable `enable-background:new` sibling scopes. It verifies each sibling receives a distinct tile even though both have no available Background snapshot, each sibling's teardown evicts only its own tile, and the root tile remains reusable between and after siblings.
+- Final render-cache shutdown checks that all entries, fast-path owners, and temporary-pixel reservations are released.
+- Committed directly to `main` as `7880119c5c4785a530b9a941b08ed1b08e66669f`. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending; Phase C remains OPEN.
