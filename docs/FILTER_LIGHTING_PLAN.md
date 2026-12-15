@@ -259,3 +259,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Point-light and spotlight direction vectors are now computed after scaling finite coordinates before subtraction, avoiding overflow from opposite-sign coordinates near the float64 limit.
 - Direction validity is separated from representability of the scalar distance: a finite-coordinate pair can have a valid normalized direction even when its true distance exceeds float64 and is represented as +Inf. Lighting equations consume the direction, not a fabricated distance attenuation.
 - Added PointLight and Spotlight regressions with coordinates near ±1e308. The tests are committed but not executed; run focused and full Go tests before accepting the change.
+
+
+### L15 affine light-coordinate equivalence (2026-12-15)
+
+- Added paired DiffuseLighting and SpecularLighting regressions for PointLight and SpotLight under a combined non-uniform scale, shear, and translation.
+- Each transformed-user-space case is compared pixel-for-pixel with an identity-transform case whose light position and (for SpotLight) target are pre-mapped into device coordinates. This isolates light-coordinate transformation semantics from surface-normal behavior.
+- The tests are committed but not executed. Follow up with rotation/reflection cases and independent renderer comparison.
