@@ -107,3 +107,16 @@ func TestSVGPaintServerNoneFallbackResolvesTransparent(t *testing.T) {
 		t.Fatalf("unresolved none fallback resolved to %#v, want transparent paint", got)
 	}
 }
+
+
+func TestParseSVGPaintReferenceExternalIRIUsesFallback(t *testing.T) {
+	for _, input := range []string{
+		"url(icons.svg#paint) orange",
+		`url("https://example.test/paint.svg#shape") currentColor`,
+	} {
+		ref, fallback, valid := parseSVGPaintReference(input, color.NRGBA{R: 10, G: 20, B: 30, A: 255})
+		if !valid || ref == "" || fallback == nil {
+			t.Fatalf("parseSVGPaintReference(%q) = (%q, %#v, %v), want valid external IRI and fallback", input, ref, fallback, valid)
+		}
+	}
+}
