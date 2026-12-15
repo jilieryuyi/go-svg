@@ -1666,3 +1666,6 @@ L144 rotated-lattice clipping increment (2026-12-15): added `TestUserSpacePatter
 
 
 L144 shear-lattice increment (2026-12-15): added `TestUserSpacePatternSkewTransformsTileLatticeAndGaps`. The `skewX(45)` fixture checks painted and transparent samples across eight rows using the inverse-mapped lattice coordinate `u=x-y`, distinguishing a sheared repeat lattice from content-only shear or axis-aligned repetition. This is a regression oracle authored but not executed; arbitrary-angle shear, combined shear/rotation with fractional periods, focused/full Go tests, vet, and independent renderer comparison remain pending. L144 remains OPEN.
+
+
+L144 fractional shear increment (2026-12-15): added `TestUserSpacePatternSkewPreservesFractionalTilePeriod`. The fixture combines a 2.5-unit user-space tile period, 1.5-unit painted span, and `skewX(45)`. It samples rows using the inverse-mapped coordinate `u=x-y`, asserting painted residues 0, 0.5, and 1 plus the stable transparent residue 2. This combines affine lattice transformation with fractional repetition without sampling antialiased edges. Regression authored, not executed; rotated/sheared clipping, full Go tests/vet, and independent renderer comparison remain pending. L144 remains OPEN.
