@@ -537,3 +537,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_blend_normal_transparency_integration_test.go`.
 - Exercises a real SVG `feBlend mode="normal"` using BackgroundImage and BackgroundAlpha over transparent, half-alpha red, and opaque green backdrop pixels.
 - Checks that transparent backdrop remains transparent, partial coverage remains visible and red-dominant, and opaque coverage remains opaque and green-dominant. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundAlpha filter output with mask / clip intersection (2026-12-15)
+
+- Added `background_alpha_mask_clip_intersection_test.go`.
+- Exercises a real SVG filter graph using `feComposite in2="BackgroundAlpha" operator="in"`, then applies an alpha mask and ClipPath whose covered regions overlap only in the middle columns.
+- Checks that filtered content remains visible with the expected backdrop-derived alpha only inside the mask/clip intersection, and is transparent outside it. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
