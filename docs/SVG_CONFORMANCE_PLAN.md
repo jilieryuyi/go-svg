@@ -255,3 +255,12 @@ Added `filter_blend_unequal_alpha_overlap_render_test.go`. The test blends a 25%
 Normative basis: Filter Effects §9.5 defines the normal blend result as source-over compositing; §9.1 specifies premultiplied RGBA filter samples. See https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveOverview.
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: extend unequal-alpha overlap coverage to multiply, screen, darken, and lighten.
+
+
+L50 — feBlend disjoint translucent inputs (2026-12-15)
+
+Added `filter_blend_disjoint_translucent_inputs_render_test.go`. Two named flood inputs occupy disjoint regions with 25% source opacity and 75% backdrop opacity. The test verifies that source-only pixels retain premultiplied RGBA approximately (64, 0, 0, 64), backdrop-only pixels retain (0, 0, 191, 191), and all pixels outside both regions remain transparent.
+
+Normative basis: Filter Effects §9.4 defines the default primitive subregion from the union of input subregions; §9.5 defines normal mode compositing. See https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveSubRegion and https://drafts.csswg.org/filter-effects-1/#feBlendElement.
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: extend unequal-alpha overlap coverage to the non-normal blend modes.
