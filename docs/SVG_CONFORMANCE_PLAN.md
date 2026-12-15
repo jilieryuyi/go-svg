@@ -1063,3 +1063,6 @@ L88 nested context-stroke paint-server follow-up (2026-12-15): added `TestNested
 
 
 L88 nested objectBoundingBox context-paint follow-up (2026-12-15): added `TestNestedUseContextFillObjectBoundingBoxPatternUsesOuterInstanceBounds` and `TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds`. Each uses an outer `<use>` paint-server context forwarded through an intermediate nested `<use>`; two separated leaf shapes distinguish the shared outer-instance object bounding box from per-leaf rebasing. Both cases remain regression-authored — unverified.
+
+
+L88 nested objectBoundingBox Gradient follow-up (2026-12-15): added paired context-fill/context-stroke regressions in `nested_use_context_paint_object_bounding_box_gradient_render_test.go`. Each forwards a red-to-blue objectBoundingBox Gradient through an intermediate nested `<use>` to two separated leaf shapes; endpoint samples assert that both leaves share the outer instance frame. Regression-authored — unverified.
