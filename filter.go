@@ -3068,8 +3068,17 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 				if op == "arithmetic" { value = k[0]*s*d + k[1]*s + k[2]*d + k[3] } else { value = fa*s + fb*d }
 				dst.Pix[di+ch] = filterByte(value*255)
 			}
-			alpha := dst.Pix[di+3]
-			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > alpha { dst.Pix[di+ch] = alpha } }
+			// The arithmetic operator is component-wise and clamps each
+			// RGBA result channel independently. Porter-Duff operators operate
+			// on premultiplied colors and retain the RGB <= alpha invariant.
+			if op != "arithmetic" {
+				alpha := dst.Pix[di+3]
+				for ch := 0; ch < 3; ch++ {
+					if dst.Pix[di+ch] > alpha {
+						dst.Pix[di+ch] = alpha
+					}
+				}
+			}
 		}
 	}
 }
