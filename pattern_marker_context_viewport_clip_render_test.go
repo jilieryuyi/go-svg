@@ -106,3 +106,50 @@ func TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox(t *
 		t.Fatalf("overflow=visible exterior sample at (2,3) = RGBA%v, want opaque red", visible[o:o+4])
 	}
 }
+
+func renderTransformedMarkerContextOverflow(t *testing.T, hostPaint, markerPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(5 3) rotate(25) scale(1.5 .75)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(transformed marker) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerContextFillOverflowVisibleChangesViewportClip(t *testing.T) {
+	defaultOverflow := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", "")
+	hidden := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	visible := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="visible"`)
+	if !bytes.Equal(defaultOverflow, hidden) {
+		t.Fatal("transformed Marker default overflow differs from explicit hidden (context-fill)")
+	}
+	if bytes.Equal(hidden, visible) {
+		t.Fatal("transformed Marker overflow visible produced no pixels beyond the clipped result (context-fill)")
+	}
+}
+
+func TestTransformedMarkerContextStrokeOverflowVisibleChangesViewportClip(t *testing.T) {
+	defaultOverflow := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", "")
+	hidden := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	visible := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="visible"`)
+	if !bytes.Equal(defaultOverflow, hidden) {
+		t.Fatal("transformed Marker default overflow differs from explicit hidden (context-stroke)")
+	}
+	if bytes.Equal(hidden, visible) {
+		t.Fatal("transformed Marker overflow visible produced no pixels beyond the clipped result (context-stroke)")
+	}
+}
