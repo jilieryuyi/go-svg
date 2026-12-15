@@ -17,10 +17,10 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 | feComposite | Convert both inputs before Porter-Duff/arithmetic | Both inputs | Convert result back; arithmetic channel preservation is special-cased | Existing arithmetic and color-space regressions; renderer verification open |
 | feConvolveMatrix | Convert primary input before convolution | Primary input | Convert result back | Existing convolve color-space coverage to audit against preserveAlpha and kernelUnitLength |
 | feDiffuseLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
-| feDisplacementMap | Convert displacement map only | in2 only; primary in remains in its existing premultiplied representation | No whole-result conversion | Existing boundary/interpolation tests; explicit pipeline-level regression still desirable |
-| feDropShadow | Compose shadow and source in selected space | Primary source plus generated shadow | Convert composited output back | Existing source audit; shadow blur and translucent edge oracle open |
+| feDisplacementMap | Convert displacement map only | in2 only; primary in remains in its existing premultiplied representation | No whole-result conversion | Added public-Render sRGB/linearRGB comparison using a mid-gray named feFlood map; execution pending |
+| feDropShadow | Compose shadow and source in selected space | Primary source and generated shadow are separately converted before compositing | Convert composited output back | Added public-Render translucent shadow comparison under sRGB/linearRGB; execution pending |
 | feGaussianBlur | Convert primary input before convolution | Primary input | Convert result back | Existing blur color-space test; runtime/reference validation open |
-| feMerge | Convert every node input before ordered merge | Each feMergeNode independently | Convert merged output back | Named-result region tests exist; explicit sRGB/linear merge pixel matrix open |
+| feMerge | Convert every node input before ordered merge | Each feMergeNode independently | Convert merged output back | Added public-Render overlapping translucent named-result comparison under sRGB/linearRGB; execution pending |
 | feMorphology | Convert primary input before component-wise min/max | Primary input | Convert result back | Existing morphology coverage; color-space edge matrix open |
 | feOffset | No color-space conversion | Primary input passed through geometric resampling | No conversion | L182 corrected fractional sampling; new public Render equivalence regression authored |
 | feFlood | No color-space conversion | No image input | Generated flood color remains in renderer storage | Explicit normative no-effect rule; property must not alter output |
@@ -45,3 +45,12 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 - Add explicit no-effect equivalence tests for feFlood, feImage, and feTile, or record existing equivalent tests after a source audit.
 - Execute the focused and full Go suites, then compare pixel-sensitive cases with an independent SVG renderer.
 - Keep implementation resource limits separate from normative color-space semantics.
+
+
+## L184–L186 pixel-level regressions authored (2026-12-16)
+
+- `filter_displacement_map_color_space_test.go`: uses a mid-gray named feFlood as in2 and compares displacement output under sRGB and linearRGB. The implementation branch converts only in2; in1 is passed unchanged to displacement sampling.
+- `filter_merge_color_space_inputs_test.go`: merges two overlapping translucent named feFlood results and compares sRGB versus linearRGB output, exercising conversion of each feMergeNode input.
+- `filter_drop_shadow_color_space_test.go`: compares a translucent colored drop shadow composited with its source under sRGB and linearRGB.
+
+All three are public-`Render` tests. They are authored, not executed; independent renderer comparisons remain pending.
