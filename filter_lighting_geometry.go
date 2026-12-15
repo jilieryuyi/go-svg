@@ -43,29 +43,10 @@ func svgFilterAlphaHeight(src *image.RGBA, x, y int, surfaceScale float64) float
 
 // svgFilterSurfaceNormal computes a normalized normal from central alpha
 // differences. kernelUnitLength is expressed in user-space units per sample.
+// svgFilterSurfaceNormal computes an SVG lighting surface normal using the
+// normative Sobel kernels with an identity user-to-device transform.
 func svgFilterSurfaceNormal(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64) (svgFilterVector3, error) {
-	if src == nil {
-		return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map")
-	}
-	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 ||
-		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
-		kernelUnitX <= 0 || kernelUnitY <= 0 {
-		return svgFilterVector3{}, fmt.Errorf("invalid SVG filter surface-normal parameters")
-	}
-	if !image.Pt(x, y).In(src.Bounds()) {
-		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
-	}
-	left := svgFilterAlphaHeight(src, x-1, y, surfaceScale)
-	right := svgFilterAlphaHeight(src, x+1, y, surfaceScale)
-	top := svgFilterAlphaHeight(src, x, y-1, surfaceScale)
-	bottom := svgFilterAlphaHeight(src, x, y+1, surfaceScale)
-	dx := (right - left) / (2 * kernelUnitX)
-	dy := (bottom - top) / (2 * kernelUnitY)
-	normal, ok := (svgFilterVector3{x: -dx, y: -dy, z: 1}).normalized()
-	if !ok {
-		return svgFilterVector3{}, fmt.Errorf("unable to normalize SVG filter surface normal")
-	}
-	return normal, nil
+	return svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kernelUnitX, kernelUnitY, matrix{a: 1, d: 1})
 }
 
 func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (svgFilterVector3, error) {
