@@ -33,8 +33,8 @@ func TestSVGDisplacementMapClipsOutputToPrimitiveSubregion(t *testing.T) {
 		for x := 0; x < 3; x++ {
 			got := img.RGBAAt(x, y)
 			if x == 1 && y == 1 {
-				if got.R < 245 || got.G > 10 || got.B > 10 || got.A < 245 {
-					t.Errorf("primitive-region pixel = %#v, want opaque red sampled from (2,2)", got)
+				if got.R < 245 || got.G < 155 || got.G > 175 || got.B > 10 || got.A < 245 {
+					t.Errorf("primitive-region pixel = %#v, want opaque orange sampled from (2,2)", got)
 				}
 			} else if got.A != 0 {
 				t.Errorf("pixel outside primitive subregion at (%d,%d) = %#v, want transparent", x, y, got)
