@@ -1984,3 +1984,7 @@ Added tests for default centered `meet`, centered `slice`, `none` stretching, to
 ### feImage primitive region offset/clipping matrix (2026-12-16)
 
 Added tests for non-zero `x/y` placement, partial clipping where the primitive extends beyond the destination, preservation of pixels outside the clipped area, and empty/zero-area primitive rectangles. These cases cover raster placement boundaries, not all SVG filter region semantics. Execution is pending.
+
+### feImage primitiveUnits coverage addition (2026-12-16)
+
+Added an integration test for embedded SVG `feImage` with `primitiveUnits="objectBoundingBox"`, covering percentage-based primitive `x`, `y`, `width`, and `height` and confirming the resulting region relative to a non-origin target rectangle. This is one focused combination, not complete coverage of all unit/transform combinations. Execution is pending.
