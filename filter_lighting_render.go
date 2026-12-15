@@ -77,10 +77,9 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 	// Convert kernel-unit distances from user units to device-pixel spacing.
 	// Separate axis magnitudes preserve non-uniform scale without pretending
 	// that the transformed raster grid is isotropic.
-	kernelX := parameters.kernelUnitX * math.Hypot(transform.a, transform.b)
-	kernelY := parameters.kernelUnitY * math.Hypot(transform.c, transform.d)
-	if !finiteMatrixValue(kernelX) || !finiteMatrixValue(kernelY) || kernelX <= 0 || kernelY <= 0 {
-		return fmt.Errorf("invalid transformed SVG lighting kernel unit")
+	if !finiteMatrixValue(parameters.kernelUnitX) || !finiteMatrixValue(parameters.kernelUnitY) ||
+		parameters.kernelUnitX <= 0 || parameters.kernelUnitY <= 0 {
+		return fmt.Errorf("invalid SVG lighting kernel unit")
 	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
@@ -90,7 +89,7 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 			// SVG diffuse lighting defines an opaque output; a back-facing or
 			// zero-intensity sample is opaque black, not transparent.
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 255
-			normal, err := svgFilterSurfaceNormal(src, x, y, parameters.surfaceScale, kernelX, kernelY)
+			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY, transform)
 			if err != nil {
 				return err
 			}
