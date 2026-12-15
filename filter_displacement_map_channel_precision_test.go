@@ -104,7 +104,7 @@ func TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection(t *testing.T
 			}
 		}
 		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
-		displacementMapRGBA(dst, newSource(), mapImage, 2, 0, 1)
+		displacementMapRGBA(dst, newSource(), mapImage, 2, 0, 3)
 		got := dst.RGBAAt(1, 0)
 		if got.G < 250 || got.R > 2 || got.B > 2 || got.A < 250 {
 			t.Fatalf("sRGB map sample = %#v, want the near-neutral green source pixel", got)
@@ -123,7 +123,7 @@ func TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection(t *testing.T
 			convertFilterSurfaceColorSpace(linearMap, mapImage, true)
 
 			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
-			displacementMapRGBA(dst, newSource(), linearMap, 2, 0, 1)
+			displacementMapRGBA(dst, newSource(), linearMap, 2, 0, 3)
 			got := dst.RGBAAt(1, 0)
 			// 128/255 sRGB converts to about 0.216 linear light. With
 			// scale=2 this samples about 0.568px to the left of x=1,
