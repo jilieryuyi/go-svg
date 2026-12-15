@@ -118,8 +118,8 @@ func TestApplyComponentTransferNearTransparentPremultipliedPixels(t *testing.T) 
 	functions[3] = componentTransferFunction{kind: "linear", slope: 0, intercept: 0.5}
 	applyComponentTransfer(dst, src, functions)
 	got := dst.Pix[dst.PixOffset(7, 11):]
-	if got[0] != 1 || got[3] != 1 {
-		t.Fatalf("near-transparent half-alpha pixel = %v, want red=1 alpha=1", got[:4])
+	if got[0] != 128 || got[3] != 128 {
+		t.Fatalf("near-transparent half-alpha pixel = %v, want red=128 alpha=128", got[:4])
 	}
 	if got[0] > got[3] {
 		t.Fatalf("premultiplied invariant violated: %v", got[:4])
