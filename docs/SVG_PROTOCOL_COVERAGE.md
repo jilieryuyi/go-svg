@@ -1186,3 +1186,19 @@ Next:
 - Cover intersection between primitive subregion and filter region, including partial overlap and fully disjoint regions.
 - Verify omitted/explicit input defaults and named-result chains specifically with non-uniform alpha sources.
 - Execute focused Lighting tests and independent renderer comparisons before accepting this area.
+
+
+## L113 — Lighting filter-region and primitive-subregion intersection (2026-12-15)
+
+Added `filter_lighting_filter_region_clip_render_test.go`:
+- Covers both `feDiffuseLighting` and `feSpecularLighting`.
+- A smaller user-space filter region clips a larger Lighting primitive output; pixels outside the intersection must remain transparent.
+- A second case places the Lighting primitive subregion fully outside the filter region and requires an empty result.
+- Existing L110–L112 cases already cover cross-light-source inputs, non-uniform alpha, partial input/output overlap, disjoint input/output regions, and primitive subregion clipping; this closes the distinct outer filter-region clipping case.
+
+Status: **Implemented — unverified**. Test committed to `main`; execution and independent renderer comparison remain pending.
+
+Next:
+- Add negative/fractional primitive subregion boundary combinations with an independently clipped filter region.
+- Audit invalid/forward named-result references and result-name reuse for both Lighting primitives.
+- Keep Lighting acceptance open until focused/full Go tests and pinned librsvg comparison evidence are recorded.
