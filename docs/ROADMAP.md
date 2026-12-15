@@ -2951,3 +2951,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; Go execution and browser-reference checks remain pending.
 - Next: partial overlap, input larger than output, then fractional/transformed lighting input bounds.
 
+### SVG protocol coverage — L41 follow-up: lighting input larger than output (2026-12-15)
+
+- Added diffuse/specular lighting regressions where the named height-map input covers the full filter while the primitive output is a smaller explicit subregion.
+- Verifies the input extent does not expand the primitive output.
+- Status: **Implemented — unverified**; Go execution and browser comparison remain pending.
+- Next: partial overlap and fractional/transformed input boundaries.
+
