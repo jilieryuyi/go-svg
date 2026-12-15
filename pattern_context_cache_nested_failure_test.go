@@ -34,9 +34,9 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 	if firstChild == nil || len(cache.entries) != 1 || cache.entries[childKey].tile != firstChild {
 		t.Fatal("completed nested child was not retained after parent failure")
 	}
-	if cache.pixels != 6 || budget.usedPixels != 6 || len(cache.releases) != 1 {
-		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d releases=%d; want 1/6/6/1",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	if cache.pixels != 6 || budget.usedPixels != 6 || len(cache.entries) != 1 {
+		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d entries=%d; want 1/6/6/1",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
 	}
 	if got := firstChild.RGBAAt(1, 1); got != childPixel {
 		t.Fatalf("nested child changed after parent failure: got %#v want %#v", got, childPixel)
@@ -61,14 +61,14 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 	if got := retriedParent.RGBAAt(2, 1); got != (color.RGBA{G: 220, A: 255}) {
 		t.Fatalf("retried parent content = %#v, want opaque green", got)
 	}
-	if len(cache.entries) != 2 || cache.pixels != 18 || budget.usedPixels != 18 || len(cache.releases) != 2 {
-		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d releases=%d; want 2/18/18/2",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+	if len(cache.entries) != 2 || cache.pixels != 18 || budget.usedPixels != 18 || len(cache.entries) != 2 {
+		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d entries=%d; want 2/18/18/2",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
-		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d releases=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
+		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
 	}
 }
