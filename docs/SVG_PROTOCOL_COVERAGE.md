@@ -213,3 +213,7 @@ Lighting reference corpus update (2026-12-15): added `diffuse-affine-anisotropic
 
 
 Lighting reference matrix update (2026-12-15): added `specular-affine-anisotropic-kernel.svg` as the SpecularLighting counterpart to the diffuse affine anisotropic fixture. The corpus now directly compares both lighting primitives under fractional anisotropic kernel sampling and composed target transforms, with PointLight and SpotLight respectively. The script includes both fixtures. This remains unexecuted reference coverage, not renderer conformance acceptance.
+
+## Filter Effects conformance status update (2026-12-15)
+
+The lighting fixture-authoring milestone now includes affine anisotropic DiffuseLighting and SpecularLighting cases. This completes the planned reference-input set, not the validation gate: lighting remains **Implemented — unverified** until focused/full Go checks and the librsvg comparison harness have actually run. The next implementation slice is parser-default and optional-attribute assertions, followed by a clause-linked primitive-contract matrix for all SVG 1.1 Filter Effects primitives. Do not publish a global percentage before the S0 denominator and exclusions are fixed.

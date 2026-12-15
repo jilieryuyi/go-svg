@@ -2851,3 +2851,7 @@ L32 progress update (2026-12-15): completed the light-source/primitive reference
 - The comparison script now includes both diffuse and specular affine anisotropic fixtures, closing the fixture-presence gap between the two lighting primitives for this transform/sampling combination.
 - Acceptance remains blocked on actual librsvg/project rendering, pixel-difference analysis, and executable Go tests. Do not infer a pass from the corpus or script registration.
 - Next: run all six reference fixtures with recorded Go/librsvg versions; classify alpha-boundary, color-space, and per-channel differences; add regression tests for demonstrated defects. Then resume the broader SVG 1.1 filter/module conformance inventory.
+
+### SVG protocol coverage — L35 next-stage plan (2026-12-15)
+
+The affine anisotropic lighting reference fixture pair has been authored and registered. This closes fixture creation only; the reference harness and Go tests remain unexecuted, so lighting is still **Implemented — unverified**. The next stage will (1) preserve the lighting validation gate and record real Go/librsvg evidence when a provisioned environment is available; (2) add explicit parser assertions for normative defaults and omitted optional lighting attributes; and (3) start a primitive-by-primitive SVG 1.1 Filter Effects contract matrix covering attributes/defaults, inputs/results, units/subregions, color spaces, errors, and resource bounds. No overall coverage percentage will be stated until the specification denominator and exclusions are fixed.
