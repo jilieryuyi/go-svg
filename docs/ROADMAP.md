@@ -1980,3 +1980,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The end-to-end SVG fixture reuses one contextual Pattern definition in two sibling `enable-background:new` scopes whose prior backdrop alpha differs. Pattern child content applies a Filter that reads `BackgroundAlpha`; pixel assertions distinguish each sibling's own snapshot.
 - This complements synthetic cache-identity and fast-path lifecycle tests with renderer-level Pattern/Filter/Background integration coverage.
 - Source regression is committed, but runtime Go execution and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Phase C — shared contextual Pattern BackgroundImage isolation (2026-12-15)
+
+- Added `background_shared_contextual_pattern_sibling_image_test.go` with `TestSharedContextualPatternReadsEachSiblingBackgroundImage`.
+- The fixture shares one contextual Pattern definition across sibling `enable-background:new` scopes with different backdrop colors. Pattern content uses a Filter reading `BackgroundImage`; pixel assertions distinguish the per-scope snapshots.
+- This complements the sibling `BackgroundAlpha` regression by covering the full backdrop image input.
+- Source regression committed directly to `main`. Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
