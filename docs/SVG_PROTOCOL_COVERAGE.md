@@ -161,3 +161,6 @@ Affine lighting render update (2026-12-15): added render-level PointLight and Sp
 
 
 Non-flat/non-zero-origin lighting update (2026-12-15): added a render-equivalence matrix on a deterministic non-flat alpha height field whose image bounds have a negative X origin and positive Y origin. PointLight and SpotLight are covered in both diffuse and specular paths; multiple interior pixels compare affine-transformed lights against equivalent device-space coordinates. This does not yet cover filter primitive subregion clipping, source-boundary sampling, or external renderer agreement. Go tests remain unexecuted.
+
+
+Lighting clipping update (2026-12-15): added destination-bound intersection tests for PointLight/SpotLight across diffuse and specular paths. A smaller non-zero-origin destination SubImage is compared against a full render, while sentinel pixels outside the clip are required to remain unchanged. This covers renderer destination bounds and PixOffset semantics only; SVG primitive subregion attribute processing and fractional region mapping remain unverified. Go tests have not been executed.
