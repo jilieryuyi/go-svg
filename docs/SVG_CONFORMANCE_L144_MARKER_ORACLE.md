@@ -68,3 +68,17 @@ The two non-commuting-transform marker tests have been rewritten to use an **ope
 The tested pixel is the center of (0,0), at (0.5,0.5): it is 0.5 units behind the marker endpoint along its centerline. For context-stroke, the host stroke width is only 0.2 and has a butt endpoint, leaving that sample outside the host stroke. For context-fill, the two-point open path has no filled area beyond its coincident closing segment. In marker-local coordinates the sample is x=0.5; the inverse transform pair maps it to x=1.75 (transparent) versus x=0 (red), respectively. This removes the earlier closed-subpath tangent-bisector ambiguity and makes the pixel geometry analytically reproducible.
 
 The revised tests remain **unverified** until focused Go tests execute and the exact sample is checked against an independent renderer. The W3C SVG 2 marker rules distinguish open-subpath endpoint orientation from the bisector rule used at other vertices; see the marker rendering section and vertex marker placement rules.
+
+
+## Next implementation increment: marker orientation integration coverage
+
+Added `marker_orientation_angle_units_render_test.go`. Existing unit tests exercised angle conversion in `parseMarkerAngle`, but did not assert that equivalent SVG angle syntaxes produce identical rendered Marker output. The new integration regression compares the full raster for unitless degrees, `deg`, `grad`, `rad`, and `turn` values that all represent 90 degrees.
+
+Acceptance:
+1. Execute the new focused test and the existing Marker orientation suite.
+2. Confirm equivalent values yield byte-identical output.
+3. Add independent-renderer checks for auto and auto-start-reverse placement, including closed and zero-length path segments.
+4. Return to Pattern/Marker contextual paint oracles: execute the corrected non-commuting transform tests and multi-host objectBoundingBox tests, then record a named independent renderer and version.
+5. Only close L144 when runtime results and independent-renderer comparisons are recorded; otherwise keep it open.
+
+This is regression coverage, not a claim that the renderer or the new test currently passes. GitHub CI remains outside this development pass as requested.
