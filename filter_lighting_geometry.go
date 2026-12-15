@@ -114,7 +114,7 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 		return 0, nil
 	}
 	if limitingConeAngle != nil {
-		if !finiteMatrixValue(*limitingConeAngle) || *limitingConeAngle < 0 || *limitingConeAngle > 90 {
+		if !finiteMatrixValue(*limitingConeAngle) || *limitingConeAngle < 0 || *limitingConeAngle > 180 {
 			return 0, fmt.Errorf("invalid SVG spot-light limiting cone angle")
 		}
 		minimumCosine := math.Cos(*limitingConeAngle * math.Pi / 180)
