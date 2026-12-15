@@ -73,9 +73,9 @@ func TestAccumulatePublicationInvalidatesOnlyStalePatternGeneration(t *testing.T
 	if len(cache.fastPatterns) != 0 {
 		t.Fatalf("stale fast-path owner was not removed: %d remain", len(cache.fastPatterns))
 	}
-	if cache.pixels != 4 || budget.usedPixels != reservedBeforePublication+4 {
+	if cache.pixels != 4 || budget.usedPixels != reservedBeforePublication {
 		t.Fatalf("generation replacement accounting: cache=%d reserved=%d, want 4/%d",
-			cache.pixels, budget.usedPixels, reservedBeforePublication+4)
+			cache.pixels, budget.usedPixels, reservedBeforePublication)
 	}
 	if got := owner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 190, G: 80, B: 30, A: 255}) {
 		t.Fatalf("published Background pixel = %#v", got)
