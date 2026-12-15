@@ -551,3 +551,10 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_alpha_composite_source_alpha_product_test.go`.
 - Exercises SVG `feComposite operator="in"` with both the filtered SourceGraphic and the captured BackgroundAlpha at half opacity.
 - Verifies the resulting alpha is approximately 64 (0.5 × 0.5), ensuring the operation combines source coverage with backdrop coverage instead of merely copying either alpha. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundAlpha sibling snapshot progression (2026-12-15)
+
+- Added `background_alpha_sibling_snapshot_progression_test.go`.
+- Renders the same SVG fixture with zero through three completed filtered siblings, checking the visible alpha progression (approximately 128, 192, 240, and 255).
+- This turns the previous final-state-only multi-stage check into stage-by-stage assertions, making stale BackgroundAlpha snapshots easier to localize. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
