@@ -15,6 +15,8 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 	return renderSVGFilterDiffuseLightingInternal(dst, src, parameters, transform, colorSpace, true)
 }
 
+// The internal variant can skip cloning only when the caller supplies a stable source
+// snapshot whose allocation is accounted for by the filter pipeline.
 func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string, snapshotSource bool) error {
 	if dst == nil || src == nil {
 		return fmt.Errorf("SVG diffuse lighting requires input and output surfaces")
