@@ -3173,3 +3173,18 @@ Added `filter_mask_clip_color_interpolation_render_test.go` with public `Render`
 No production change is made in this slice: the tests first establish externally observable composition and interpolation behavior. Go execution and independent renderer comparison remain pending; source-level test additions are not acceptance evidence.
 
 Next L244: inspect CSS `mask-type` presentation-property parsing, inheritance, and precedence (attribute versus stylesheet/class/inline style); add public-render cases for inherited alpha/luminance modes and explicit child overrides. Also audit default mask region and content-unit behavior at negative/oversized boundaries, and add reference vectors for mask/filter/clip ordering where the normative model requires isolation.
+
+
+### L244 — mask-type presentation attribute and inline-style cascade (2026-12-16)
+
+Added `mask_type_presentation_style_cascade_render_test.go` with public `Render` pixel assertions for:
+- `mask-type="luminance"` presentation-attribute behavior using opaque black mask content;
+- inline `style="mask-type: luminance"` overriding a presentation attribute of `alpha`;
+- inline `style="mask-type: alpha"` overriding a presentation attribute of `luminance`;
+- explicit inline luminance behavior in the reverse declaration arrangement.
+
+The vectors exercise the renderer's existing `styleProperty` resolution path (inline declarations before presentation attributes) and the mask renderer's default-to-luminance handling. This increment does not establish stylesheet selector matching or full CSS cascade support; the repository currently resolves inline style declarations and presentation attributes in this path.
+
+Status: regression source committed directly to `main`; Go execution and independent browser/reference rendering remain pending.
+
+Next L245: cover mask-type inheritance from a mask element into mask content where applicable, initial/inherit/unset handling, malformed/unsupported values, and default mask region boundaries (negative offsets and oversized extents) for both `objectBoundingBox` and `userSpaceOnUse`. Keep stylesheet selector support explicitly separate from inline style support.
