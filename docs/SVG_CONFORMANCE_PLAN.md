@@ -2287,3 +2287,10 @@ Filter Effects Module Level 1 §10 explicitly excludes feOffset, feImage, feTile
 Status: Source correction and regression test committed; Go execution and independent renderer comparison pending. The remaining L183 work is the per-primitive applicability matrix, especially feDisplacementMap's in2-only rule and per-input treatment for multi-input primitives.
 
 Next L183: document and test the applicability matrix for color-sensitive operations and all inputs.
+
+
+### L183 — per-primitive color-interpolation-filters applicability matrix (2026-12-16)
+
+Created [FILTER_COLOR_SPACE_MATRIX.md](FILTER_COLOR_SPACE_MATRIX.md). The matrix records each primitive's selected-space operations, input-specific behavior, output conversion, and known tests. It explicitly separates feDisplacementMap's in2-only conversion rule from its unconverted primary image and records feOffset/feImage/feTile/feFlood as no-effect exceptions.
+
+Status: Source audit documented; focused pixel acceptance remains incomplete and all newly authored tests are still unexecuted. Next L184: public-render regressions for displacement-map in2-only conversion and feMerge input conversion, followed by lighting/drop-shadow color-space audit.
