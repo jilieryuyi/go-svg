@@ -452,7 +452,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if p.name=="title"||p.name=="desc"{continue}
 		if surfaces>=32{return ErrDocumentTooComplex}
 		var in1 *image.RGBA
-		if strings.TrimSpace(p.attrs["in"])=="" {in1=current} else {in1,err=lookup(p.attrs["in"]);if err!=nil{return err}}
+		if filterPrimitiveUsesPrimaryInput(p) {
+			if strings.TrimSpace(p.attrs["in"]) == "" {
+				in1 = current
+			} else {
+				in1, err = lookup(p.attrs["in"])
+				if err != nil {
+					return err
+				}
+			}
+		}
 		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, currentRegion, region, resultRegions)
 		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight)
 		if regionErr != nil { return regionErr }
