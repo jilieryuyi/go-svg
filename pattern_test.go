@@ -2667,3 +2667,44 @@ func TestUserSpacePatternQuarterTurnClipsTransformedTileLattice(t *testing.T) {
 		}
 	}
 }
+
+
+// A shear transforms the complete Pattern lattice into a parallelogram grid.
+// With skewX(45), inverse-mapped tile coordinates have u=x-y; checking
+// painted and gap samples on several rows catches implementations that shear
+// tile content but leave repeat origins axis-aligned (or vice versa).
+func TestUserSpacePatternSkewTransformsTileLatticeAndGaps(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" patternTransform="skewX(45)">
+				<rect width="2" height="4" fill="purple"/>
+			</pattern>
+		</defs>
+		<rect width="12" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 8; y++ {
+		for _, x := range []int{y, y + 1} {
+			if x >= 12 {
+				continue
+			}
+			got := img.RGBAAt(x, y)
+			if got.R < 100 || got.B < 100 || got.A < 240 {
+				t.Errorf("sheared-lattice painted sample (%d,%d) = %#v, want opaque purple", x, y, got)
+			}
+		}
+		for _, x := range []int{y + 2, y + 3} {
+			if x >= 12 {
+				continue
+			}
+			got := img.RGBAAt(x, y)
+			if got.A != 0 {
+				t.Errorf("sheared-lattice gap sample (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
