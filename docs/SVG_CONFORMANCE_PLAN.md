@@ -1057,3 +1057,6 @@ L88 context-fill recursion follow-up (2026-12-15): added `TestNestedUseContextFi
 
 
 L88 nested paint-server coordinate follow-up (2026-12-15): added `TestNestedUseContextFillUserSpaceGradientKeepsOuterUseCoordinates` and `TestNestedUseContextFillUserSpacePatternKeepsOuterUseCoordinates`. Both route the outer use's paint through an intermediate nested use via `fill="context-fill"`, then consume it on transformed leaf geometry. The gradient sample distinguishes outer-use user space from leaf transform rebasing; the Pattern sample distinguishes the expected transparent phase from an incorrectly shifted red phase. Regression-authored — unverified.
+
+
+L88 nested context-stroke paint-server follow-up (2026-12-15): added `TestNestedUseContextStrokeUserSpaceGradientKeepsOuterUseCoordinates` and `TestNestedUseContextStrokeUserSpacePatternKeepsOuterUseCoordinates`. These mirror the fill-side L125 cases for the stroke channel: an outer `<use>` supplies a userSpaceOnUse paint server, an intermediate `<use>` forwards it through `stroke="context-stroke"`, and transformed leaf geometry consumes it. The Gradient checks the expected blue region; the Pattern checks a transparent phase that would become red if rebased through the leaf transform. Regression-authored — unverified.
