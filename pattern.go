@@ -230,6 +230,7 @@ func (c *patternContextCache) invalidateBackgroundGeneration(frame *backgroundCo
 		pattern.lastContextCache = nil
 		pattern.lastContextBackground = nil
 		pattern.lastContextBackgroundGeneration = 0
+		pattern.lastContextBackgroundScope = nil
 		delete(c.fastPatterns, pattern)
 	}
 }
