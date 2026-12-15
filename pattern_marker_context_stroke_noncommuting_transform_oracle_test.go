@@ -2,10 +2,15 @@ package svg2image
 
 import "testing"
 
-// This is the context-stroke counterpart to the context-fill marker oracle.
-// Pixel (0,0) is outside the host geometry and is sampled only from the
-// marker. The marker fills its triangle with context-stroke, which must retain
-// the host's Pattern paint server and its non-commuting patternTransform.
+// The open host path ends at (1,0.5) and approaches from the right, so
+// orient="auto" points the marker along -x. Pixel (0,0) has center (0.5,0.5):
+// it is 0.5 user units behind the endpoint on the marker centerline. The
+// host's butt-ended stroke is only 0.2 units wide, so this pixel is marker-only.
+// refY=2 maps the centerline to pattern y=2.
+//
+// At this sample, marker-local pattern x is 0.5. Inverting
+// scale(2 1) translate(.5 0) gives x=1.75 modulo the 2-unit tile (transparent);
+// inverting translate(.5 0) scale(2 1) gives x=0 (opaque red).
 func TestMarkerContextStrokePatternUsesNonCommutingTransformOrder(t *testing.T) {
 	render := func(transform string) []byte {
 		t.Helper()
@@ -15,11 +20,11 @@ func TestMarkerContextStrokePatternUsesNonCommutingTransformOrder(t *testing.T) 
 					<rect width=".25" height="2" fill="red"/>
 				</pattern>
 				<pattern id="derived" href="#base" patternTransform="`+transform+`"/>
-				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-					<path d="M0 -2 L4 0 L0 2 Z" fill="context-stroke" stroke="none"/>
+				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="2" markerWidth="4" markerHeight="4">
+					<path d="M0 0 L4 2 L0 4 Z" fill="context-stroke" stroke="none"/>
 				</marker>
 			</defs>
-			<path d="M1 1 L6 1 L6 5 L1 5 Z" fill="none" stroke="url(#derived)" stroke-width="2" marker-end="url(#tip)"/>
+			<path d="M2 .5 L1 .5" fill="none" stroke="url(#derived)" stroke-width=".2" marker-end="url(#tip)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 12, Height: 8})
 		if err != nil {
