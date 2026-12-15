@@ -13,11 +13,10 @@ func TestReleaseFilterPrimitiveAuxiliarySurfacesOnError(t *testing.T) {
 	gotErr := func() error {
 		defer func() { releaseFilterPrimitiveAuxiliarySurfaces(releases) }()
 		for _, bounds := range []image.Rectangle{image.Rect(0, 0, 3, 2), image.Rect(0, 0, 2, 2)} {
-			_, release, err := budget.allocate(bounds)
+			_, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
 			if err != nil {
 				return err
 			}
-			releases = append(releases, release)
 		}
 		return wantErr
 	}()
@@ -40,11 +39,10 @@ func TestReleaseFilterPrimitiveAuxiliarySurfacesOnPanic(t *testing.T) {
 			}
 		}()
 		for _, bounds := range []image.Rectangle{image.Rect(0, 0, 3, 2), image.Rect(0, 0, 2, 2)} {
-			_, release, err := budget.allocate(bounds)
+			_, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
 			if err != nil {
 				t.Fatalf("allocate auxiliary surface: %v", err)
 			}
-			releases = append(releases, release)
 		}
 		panic("injected Filter primitive panic")
 	}()
