@@ -237,3 +237,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The expected result checks that the lighting-color channel is decoded to linear light before the specular equation, encoded for the RGBA output afterward, and premultiplied using the resulting straight-color alpha.
 - Diffuse lighting already has a corresponding sRGB/linearRGB contrast fixture; this closes the missing specular-side source-test gap.
 - The new test is committed but has not been executed. Pipeline-wide color-space transitions and independent-renderer comparison remain required for acceptance.
+
+
+### L12 point-light distance semantics (2026-12-15)
+
+- Added paired DiffuseLighting and SpecularLighting regressions that move a point light farther away along the same ray while preserving its direction to the sampled surface.
+- The output must remain identical: SVG lighting uses the normalized point-to-surface direction in the lighting equation and does not introduce an inverse-square distance attenuation term.
+- Tests are committed but not executed. This verifies source-level renderer intent; independent renderer comparison and full Go test execution remain pending.
