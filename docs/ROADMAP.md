@@ -4232,3 +4232,7 @@ Added `svgFilterPrimitiveRegion` regression cases for negative integer offsets, 
 ### L108 progress — fractional percentage bounds
 
 Added a regression case for non-integer percentage `x/y/width/height` values in `userSpaceOnUse`, validating viewport-axis resolution and outward integer rounding. No renderer implementation changed in this increment; tests remain unexecuted.
+
+### L109 progress — transformed objectBoundingBox regions
+
+Added coverage for an object-relative `feImage` subregion transformed by non-uniform scale, skew, and translation. This is a direct geometry test; end-to-end transform combinations and rotation-specific cases remain follow-up work. Tests have not yet been executed.
