@@ -2149,3 +2149,12 @@ Scope limitation: these are focused boundary vectors only; percentage precision,
 Added `mask_region_user_space_percentage_viewport_test.go`. A 40×20 viewport verifies that userSpaceOnUse x/width percentages use viewport width and y/height percentages use viewport height; pixel samples assert clipping on each side of the region.
 
 Scope limitation: one axis-basis regression only. Transformed targets, fractional rounding, defaults, and independent renderer comparison remain outstanding. Test execution is pending.
+
+
+
+
+### userSpaceOnUse mask region with translated target (L247, 2026-12-16)
+
+Added `mask_region_user_space_target_translation_render_test.go`. Public-render pixel assertions exercise a finite userSpaceOnUse mask region on a translated target and check overlap, clipping beyond the transformed region, and absence at the original untransformed position.
+
+Scope limitation: translation only; non-uniform scale, rotation, nested transforms, fractional edge rounding, and independent renderer parity remain outstanding. Test execution is pending.
