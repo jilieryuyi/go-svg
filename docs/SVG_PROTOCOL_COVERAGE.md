@@ -1705,3 +1705,6 @@ L144 overflow-mode follow-up (2026-12-15): corrected the interior/exterior sampl
 
 
 L144 transformed-host overflow regressions (2026-12-15): added context-fill/context-stroke cases with a translated, rotated, non-uniformly scaled host. They assert default/hidden raster equivalence and that visible overflow changes the raster. Corrected the context-stroke interior and exterior sample coordinates. The implementation's overflow branch was source-reviewed, but no Go test execution or independent renderer comparison has occurred; L144 remains OPEN.
+
+
+L144 Pattern tile-gap clipping regressions (2026-12-15): added separate context-fill/context-stroke tests requiring both Pattern paint and transparent tile gaps within the Marker viewBox after hidden-overflow clipping. These are authored but unexecuted; no pass claim is made and L144 remains OPEN.
