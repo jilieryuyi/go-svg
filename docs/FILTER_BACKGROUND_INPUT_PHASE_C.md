@@ -1253,3 +1253,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `filter_tile_surface_bounds_test.go` for non-zero source bounds tiled across a destination with negative coordinates. Pixel expectations verify that horizontal and vertical modulo phases remain anchored to the source-region origin.
 - Added an empty-source-region case proving that `feTile` clears every destination pixel to transparent instead of retaining stale surface contents.
 - These tests complement the source-region selection matrix and the BackgroundImage/BackgroundAlpha integration cases. Runtime execution remains pending; Phase C remains OPEN.
+
+
+### C3 feTile partially clipped source-region coverage (2026-12-15)
+
+- Added `filter_tile_clipped_source_region_test.go` for source regions extending beyond the allocated source surface on all sides, including negative-coordinate bounds.
+- The tests assert that tiling uses only the intersection with the available source image, keeps a stable modulo phase from the clipped region origin, and never samples outside the source bounds.
+- This extends the earlier non-zero-origin/negative-destination and empty-source tests. Runtime execution and independent renderer comparison remain pending; Phase C remains OPEN.
