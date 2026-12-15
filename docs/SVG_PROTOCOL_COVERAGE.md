@@ -1721,3 +1721,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — arithmetic color-space chain (2026-12-16)
 
 `filter_composite_arithmetic_color_space_matrix_chain_test.go` adds an end-to-end matrix for `feComposite operator="arithmetic"` across explicit `sRGB`, explicit `linearRGB`, and the omitted color-space default. The chain carries transparent RGB through a named result and identity `feColorMatrix` into a downstream arithmetic composite; it checks visible channel contribution, primitive-region clipping, and default equivalence to `linearRGB`. This is authored regression evidence only. The Filter Effects row remains partial until focused/full Go tests and a named independent-renderer comparison execute successfully; no global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — arithmetic disjoint input bounds (2026-12-16)
+
+`filter_composite_arithmetic_disjoint_input_bounds_render_test.go` adds an end-to-end SVG regression with two named `feFlood` inputs occupying disjoint regions, combined by `feComposite operator="arithmetic"` using the source and second-input coefficients. It checks source-only red output, second-input-only blue output, and transparent pixels between the input regions. This is authored regression evidence only; the Filter Effects area remains partial pending local Go execution and independent-renderer comparison. No global SVG coverage percentage is inferred.
