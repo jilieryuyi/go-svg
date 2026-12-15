@@ -1013,3 +1013,13 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Removed an obsolete test assertion against the deleted cache-wide release-closure slice; live cache entries and pixel accounting are the ownership contract.
 - Source-level review only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: exercise a late Filter failure and recovery while the two Pattern definitions are reached through nested viewport scope entry/exit, then verify scope-owned cache invalidation and ancestor cache preservation together.
+
+
+### C3 nested Pattern source failure cleanup preserves ancestor cache (2026-12-15)
+
+- Added `background_nested_pattern_scope_error_retry_test.go` using the real `renderNodeWithBackgroundCapture` traversal path. An ancestor `enable-background="new"` frame owns a completed contextual Pattern tile and Background surface; a child `enable-background="new"` group renders two distinct contextual Pattern definitions before a deliberately invalid rectangle aborts traversal.
+- Each failed child traversal must restore the exact ancestor frame, release the child Background surface and both child Pattern cache entries/fast-path owners, and release the capture layer without changing the ancestor tile or surface.
+- The test repeats the failure, repairs the malformed child, and verifies successful retry still leaves only the original ancestor cache entry and reuses the exact ancestor tile. Final ancestor exit and render-cache close must return all reservations to zero.
+- This covers nested source traversal error cleanup and retry; the preceding dual-background viewport test separately covers late Filter allocation failure/retry with two Pattern definitions. The two tests together exercise both failure boundaries without conflating their ownership lifetimes.
+- Source-level review only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: combine nested child-scope invalidation with a late Filter primitive allocation failure in one fixture, then compare successful output pixels against an independent SVG 1.1 renderer.
