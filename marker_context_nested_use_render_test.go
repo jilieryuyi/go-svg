@@ -398,3 +398,37 @@ func TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer(t *testing.T
 		t.Fatalf("right context Pattern pixel = %#v, want transparent area outside the shared-frame tile content", right)
 	}
 }
+
+
+func TestUseContextStrokePreservesObjectBoundingBoxPatternPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs>
+			<pattern id="context-stroke-pattern" patternUnits="objectBoundingBox"
+				patternContentUnits="objectBoundingBox" x="0" y="0"
+				width="0.5" height="1">
+				<rect x="0" y="0" width="0.25" height="1" fill="red"/>
+			</pattern>
+			<g id="pattern-context-strokes">
+				<rect x="0" y="1" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+				<rect x="6" y="1" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+			</g>
+		</defs>
+		<use href="#pattern-context-strokes" stroke="url(#context-stroke-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 0)).(color.NRGBA)
+	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 200 {
+		t.Fatalf("left context-stroke Pattern pixel = %#v, want red-dominant stroke", left)
+	}
+	if right.A > 20 {
+		t.Fatalf("right context-stroke Pattern pixel = %#v, want transparent area outside shared-frame tile content", right)
+	}
+}
