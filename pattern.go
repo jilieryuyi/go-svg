@@ -84,6 +84,12 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	if c == nil || budget == nil {
 		return nil, false
 	}
+	// A Background snapshot is immutable only for one generation. Once the
+	// active frame advances, old tiles cannot be reused and should not retain
+	// cache slots or temporary-surface reservations until render shutdown.
+	if key.background != nil {
+		c.invalidateBackgroundGeneration(key.background, key.backgroundGeneration)
+	}
 	if c.entries == nil {
 		c.entries = make(map[patternContextKey]patternContextEntry)
 	}
@@ -147,6 +153,38 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 	}
 	for pattern := range c.fastPatterns {
 		if pattern == nil || pattern.lastContextCache != c || pattern.lastContextBackground != frame {
+			continue
+		}
+		pattern.lastContextTile = nil
+		pattern.lastContextValid = false
+		pattern.lastContextCache = nil
+		pattern.lastContextBackground = nil
+		pattern.lastContextBackgroundGeneration = 0
+		delete(c.fastPatterns, pattern)
+	}
+}
+
+// invalidateBackgroundGeneration releases entries built from older snapshots
+// of the same Background frame. Fast-path references are cleared at the same
+// time so a Pattern cannot retain a tile from an obsolete snapshot generation.
+func (c *patternContextCache) invalidateBackgroundGeneration(frame *backgroundContext, generation uint64) {
+	if c == nil || frame == nil {
+		return
+	}
+	for key, entry := range c.entries {
+		if key.background != frame || key.backgroundGeneration == generation {
+			continue
+		}
+		if entry.release != nil {
+			entry.release()
+		}
+		c.pixels -= entry.pixels
+		delete(c.entries, key)
+	}
+	for pattern := range c.fastPatterns {
+		if pattern == nil || pattern.lastContextCache != c ||
+			pattern.lastContextBackground != frame ||
+			pattern.lastContextBackgroundGeneration == generation {
 			continue
 		}
 		pattern.lastContextTile = nil
