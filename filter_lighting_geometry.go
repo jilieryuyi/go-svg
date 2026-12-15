@@ -133,6 +133,17 @@ func svgFilterSpotLightPixelFactor(src *image.RGBA, x, y int, surfaceScale float
 	if src == nil {
 		return 0, fmt.Errorf("nil SVG spot-light height map")
 	}
+	// Without a limiting cone there is no cone edge to antialias. Preserve
+	// the renderer's center-sample focus evaluation and avoid needless work.
+	if limitingConeAngle == nil {
+		sampleX, sampleY := float64(x)+0.5, float64(y)+0.5
+		surface := svgFilterVector3{
+			x: sampleX,
+			y: sampleY,
+			z: svgFilterAlphaHeightAt(src, sampleX, sampleY, surfaceScale),
+		}
+		return svgFilterSpotLightFactor(light, target, surface, focusExponent, nil)
+	}
 	const samplesPerAxis = 4
 	total := 0.0
 	for sy := 0; sy < samplesPerAxis; sy++ {
