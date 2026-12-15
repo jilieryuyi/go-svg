@@ -59,3 +59,69 @@ func TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfac
 		t.Fatalf("nested render error mutated parent Background surface: got %#v want %#v", got, want)
 	}
 }
+
+
+func TestBackgroundScopeExitInvalidatesPatternTilesBeforeReleasingSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+	}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	frame := budget.background
+	bounds := image.Rect(0, 0, 4, 4)
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate scope-owned Background surface: %v", err)
+	}
+	if frame.surface == nil || budget.usedPixels != 16 {
+		t.Fatalf("Background surface allocation: surface=%p reserved=%d, want surface and 16 pixels", frame.surface, budget.usedPixels)
+	}
+
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "scope-owned-pattern",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	tile := pattern.contextualTile(targetBounds, identity())
+	if tile == nil {
+		t.Fatal("contextual Pattern tile build failed inside Background scope")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		pattern.lastContextBackground != frame || budget.usedPixels != 32 {
+		t.Fatalf("in-scope cache state: cache=%p entries=%d owners=%d background=%p reserved=%d",
+			cache, len(cache.entries), len(cache.fastPatterns), pattern.lastContextBackground, budget.usedPixels)
+	}
+
+	restore()
+	if budget.background != nil {
+		t.Fatal("Background scope exit did not restore the root frame")
+	}
+	if frame.surface != nil || frame.release != nil {
+		t.Fatal("Background scope exit retained its owned surface or release closure")
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("Background scope exit retained Pattern fast-path references to the ended scope")
+	}
+	if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		budget.usedPixels != 0 {
+		t.Fatalf("scope exit retained cache resources: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	// The render cache remains open; its later close must tolerate entries
+	// already invalidated and released by the Background scope boundary.
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cache close changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
