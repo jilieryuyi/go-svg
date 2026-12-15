@@ -3767,3 +3767,13 @@ The Filter Effects content models allow descriptive elements in `feComponentTran
 ### L83 — descriptive children inside lighting light sources (2026-12-16)
 
 The Filter Effects light-source content models (`feDistantLight`, `fePointLight`, `feSpotLight`) permit descriptive elements. `parseSVGFilterLighting` already ignored descriptive children of the lighting primitive itself but rejected every child nested in the selected light source. Updated it to ignore `title`, `desc`, and `metadata` (including nested metadata payloads) while continuing to reject unsupported dynamic/other children. Added parser coverage for all three light-source kinds, dynamic-child rejection, and a pixel-equivalence fixture for point lighting. Next: audit SVG 1.1 vs Filter Effects Level 1 content-model differences and check whether the XML layer preserves all legal descriptive content in these positions.
+
+
+### SVG protocol coverage — L84: descriptive children on filter primitives (2026-12-16)
+
+- Fixed Filter Effects content-model handling: all supported filter primitives now ignore `title`, `desc`, and `metadata` children rather than rejecting them as illegal nested elements. Arbitrary nested XML within `metadata` remains opaque.
+- `feMergeNode` accepts descriptive children while retaining rejection of unsupported executable children and preserving merge order.
+- Added pixel-equivalence coverage for descriptive children in `feFlood`, `feOffset`, and `feGaussianBlur`, and a negative `animate` child regression. Existing component-transfer, feMerge, and lighting tests cover their structured content models.
+- Normative basis: Filter Effects Module Level 1 primitive content models (https://www.w3.org/TR/filter-effects-1/).
+- Status: source/tests/docs committed; local Go execution, `go vet`, and independent renderer comparison have not been run. This is not an acceptance claim.
+- Next: continue the per-primitive child-content and attribute audit, prioritizing `feImage`, `feMergeNode`, and `feComponentTransfer` version-specific rules; then execute focused/full validation when a Go environment is available.
