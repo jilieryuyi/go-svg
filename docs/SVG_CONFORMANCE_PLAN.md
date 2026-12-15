@@ -611,3 +611,29 @@ Next acceptance criteria:
 - Check Lighting color-interpolation and named-input subregion behavior across sRGB/linearRGB.
 - Continue primitive parameter/default parsing, malformed-value handling, and resource-boundary coverage.
 - Keep GitHub CI workflow files unchanged during the temporary CI waiver.
+
+
+## L61 — Lighting color-interpolation-filters pipeline coverage (2026-12-15)
+
+Added `filter_lighting_color_interpolation_pipeline_test.go` with end-to-end SVG rendering fixtures for both `feDiffuseLighting` and `feSpecularLighting`.
+
+Each primitive is rendered with:
+- The property default (linearRGB).
+- Explicit filter-level linearRGB.
+- Explicit filter-level sRGB.
+- A primitive-level linearRGB override over filter-level sRGB.
+
+Acceptance assertions:
+- The default output is byte-identical to explicit linearRGB.
+- Primitive-level linearRGB overrides filter-level sRGB.
+- Explicit sRGB differs from the default linearRGB result for a mid-gray lighting color and fractional lighting coefficient.
+- Diffuse lighting remains opaque; specular lighting produces a visible highlight.
+- Diffuse output checks expected transfer-curve ranges, while specular output checks the direction of the linear-vs-sRGB brightness difference.
+
+Acceptance status: **Implemented — unverified**. The end-to-end Go tests have not been executed and no browser reference comparison has been performed.
+
+Next acceptance criteria:
+- Exercise inherited presentation/style declarations and `initial`/`unset` on the lighting primitive itself, including invalid values and empty primitive regions.
+- Verify `lighting-color` parsing and color conversion for named colors, hex alpha, and currentColor where supported by the property model.
+- Add named-input and primitive-subregion combinations for both lighting primitives.
+- Continue malformed attribute, default-value, and resource-boundary coverage; do not modify CI workflow files during the temporary CI waiver.
