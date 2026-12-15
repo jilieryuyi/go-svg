@@ -928,7 +928,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr != nil { return colorErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
-			if err = renderSVGFilterSpecularLighting(out, in1, parameters, m, colorSpace); err != nil {
+			snapshot, _, snapshotErr := allocateAuxiliarySurface()
+			if snapshotErr != nil {
+				release()
+				return snapshotErr
+			}
+			copyFilterSurface(snapshot, in1)
+			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, m, colorSpace, false); err != nil {
 				release()
 				return err
 			}
@@ -939,7 +945,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr != nil { return colorErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
-			if err = renderSVGFilterDiffuseLighting(out, in1, parameters, m, colorSpace); err != nil {
+			snapshot, _, snapshotErr := allocateAuxiliarySurface()
+			if snapshotErr != nil {
+				release()
+				return snapshotErr
+			}
+			copyFilterSurface(snapshot, in1)
+			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, m, colorSpace, false); err != nil {
 				release()
 				return err
 			}
