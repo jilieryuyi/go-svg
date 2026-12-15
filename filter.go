@@ -693,7 +693,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			href := filterImageHref(p.attrs)
 			if strings.HasPrefix(href, "data:") {
-				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURI(href, budget)
+				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
 				if decodeErr != nil { return decodeErr }
 				out, release, err = allocatePrimitiveSurface()
 				if err != nil { releaseDecoded(); return err }
@@ -1722,14 +1722,22 @@ func validateFilterImageDataURI(uri string) error {
 }
 
 func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image.Image, func(), error) {
+	return decodeFilterImageDataURIForRegion(uri, budget, 1, 1)
+}
+
+// decodeFilterImageDataURIForRegion uses the primitive subregion as the
+// fallback viewport for SVG documents that do not declare intrinsic sizing.
+func decodeFilterImageDataURIForRegion(uri string, budget *temporarySurfaceBudget, regionWidth, regionHeight int) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, fmt.Errorf("nil temporary surface budget for SVG feImage")
 	}
+	if regionWidth <= 0 { regionWidth = 1 }
+	if regionHeight <= 0 { regionHeight = 1 }
 	if comma := strings.IndexByte(uri, ','); comma >= 0 {
 		header := strings.ToLower(uri[:comma])
 		mediaTypeHeader := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
 		if mediaType, _, err := mime.ParseMediaType(mediaTypeHeader); err == nil && mediaType == "image/svg+xml" {
-			img, release, decodeErr := decodeEmbeddedSVGImage(uri, budget, 1, 1)
+			img, release, decodeErr := decodeEmbeddedSVGImage(uri, budget, float64(regionWidth), float64(regionHeight))
 			if decodeErr != nil { return nil, nil, fmt.Errorf("decode SVG feImage document: %w", decodeErr) }
 			return img, release, nil
 		}
