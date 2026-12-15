@@ -4126,3 +4126,10 @@ Committed directly to `main`; execution and renderer parity remain unverified. N
 Added matrix-level coverage for all nine `preserveAspectRatio` alignments in both `meet` and `slice` modes, including non-zero viewBox origins. This complements the public-render tests for centered meet/slice combined with nested transforms.
 
 The test and documentation changes are committed directly to `main`; execution remains unverified. Next: add public-render pixel coverage for edge alignments and continue SVG feature-gap review.
+
+
+## Nested SVG viewport coverage — L105 public-render alignment matrix (2026-12-16)
+
+Added `nested_svg_preserve_aspect_ratio_render_test.go`. Public-render pixel checks cover all nine `preserveAspectRatio` alignments for both `meet` and `slice`, using a non-zero viewBox origin and a non-square nested viewport. The `meet` cases assert horizontal alignment and letterbox boundaries; the `slice` cases assert vertical alignment and crop boundaries.
+
+The regression is committed directly to `main`. It is authored but unverified: local Go execution and independent SVG renderer comparison remain outstanding. This is targeted nested-viewport evidence only; it does not establish global SVG conformance or a coverage percentage.
