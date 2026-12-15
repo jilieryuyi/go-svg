@@ -1973,3 +1973,10 @@ Next: inspect the complete displacement pipeline for scale-to-coordinate overflo
 Added `filter_displacement_map_scale_validation_test.go`. The tests cover the positive and negative viewport-derived scale boundary, just-outside-limit rejection, non-finite values, the default zero scale, default A/A channel selectors, and invalid selector rejection on both axes. The viewport fixture makes the accepted limit explicit (four times the larger filter-surface dimension). This protects the parser's resource bound and SVG attribute defaults. Test execution and independent-renderer comparison remain pending.
 
 Next: add public-render checks that distinguish parser acceptance from actual displacement behavior at the maximum supported scale, and verify negative scale reverses both selected displacement vectors. Then continue the Filter Effects audit beyond `feDisplacementMap`.
+
+
+### L143 — displacement scale direction and viewport-edge behavior (2026-12-16)
+
+Added `filter_displacement_map_scale_render_test.go`. It verifies that changing scale from positive to negative reverses the selected X displacement, and that the maximum viewport-derived scale (12 for a 3×2 surface under the current implementation limit) produces transparent samples when all displaced coordinates lie outside the source. The direction fixture uses repeated rows so the 8-bit approximation of a neutral G channel cannot introduce a vertical color difference. Test execution and independent-renderer comparison remain pending.
+
+Next: complete the displacement-map boundary review, including zero scale, map/source bounds mismatch, and transparent map inputs, then move to Gaussian blur's standard-deviation parsing and edge-kernel behavior.
