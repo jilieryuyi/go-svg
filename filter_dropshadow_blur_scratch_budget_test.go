@@ -16,6 +16,7 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 		children: []*svgNode{
 			{name: "feDropShadow", attrs: map[string]string{
 				"dx": "0.25", "dy": "-0.25", "stdDeviation": "1",
+				"color-interpolation-filters": "sRGB",
 			}},
 			{name: "feBlend", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "SourceGraphic",
