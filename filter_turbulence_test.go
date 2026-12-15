@@ -280,3 +280,48 @@ func TestParseTurbulenceBaseFrequencyNumberPairSyntax(t *testing.T) {
 		})
 	}
 }
+
+
+func TestTurbulenceReferenceVectorsForSeed17(t *testing.T) {
+	table := newTurbulenceNoiseTable(17)
+	wantLattice := []int{0, 16, 76, 66, 3, 128, 32, 118, 209, 174, 136, 109}
+	for i, want := range wantLattice {
+		if got := table.lattice[i]; got != want {
+			t.Fatalf("lattice[%d] = %d, want %d", i, got, want)
+		}
+	}
+
+	gradientCases := []struct {
+		channel int
+		index int
+		wantX float64
+		wantY float64
+	}{
+		{channel: 0, index: 0, wantX: -0.9473114472917528, wantY: -0.32031394260944157},
+		{channel: 1, index: 17, wantX: 0.9565743841975645, wantY: -0.29148833166535226},
+		{channel: 2, index: 255, wantX: -0.12287137011117052, wantY: -0.9924226047440696},
+		{channel: 3, index: 1, wantX: 0.015787505835211244, wantY: -0.9998753695633787},
+	}
+	for _, tt := range gradientCases {
+		got := table.gradients[tt.channel][tt.index]
+		if math.Abs(got.x-tt.wantX) > 1e-14 || math.Abs(got.y-tt.wantY) > 1e-14 {
+			t.Fatalf("gradient[channel=%d][%d] = (%0.17g, %0.17g), want (%0.17g, %0.17g)", tt.channel, tt.index, got.x, got.y, tt.wantX, tt.wantY)
+		}
+	}
+
+	noiseCases := []struct {
+		channel int
+		want float64
+	}{
+		{channel: 0, want: -0.23290281018320527},
+		{channel: 1, want: -0.21249597909812828},
+		{channel: 2, want: 0.18442535509073693},
+		{channel: 3, want: -0.5403723001816199},
+	}
+	for _, tt := range noiseCases {
+		got := turbulenceNoise(0.25, 0.5, &table, tt.channel, nil)
+		if math.Abs(got-tt.want) > 1e-14 {
+			t.Fatalf("noise[channel=%d](0.25, 0.5) = %.17g, want %.17g", tt.channel, got, tt.want)
+		}
+	}
+}
