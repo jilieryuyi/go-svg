@@ -1925,3 +1925,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_transformed_nested_feimage_explicit_region_snapshot_test.go` to combine a rotated nested SVG target, explicit `enable-background:new` region, nested BackgroundImage consumption, and caller-side BackgroundAlpha consumption through `feImage`.
 - The regression requires nested rendering to affect the referenced image without changing the caller's BackgroundAlpha snapshot.
 - Runtime validation and independent renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — explicit-region snapshot surface isolation (2026-12-15)
+
+- Fixed `pushBackgroundSnapshot` so private snapshots copy only pixels accepted by the owner's explicit Background region; regionless snapshots continue to copy the complete intersecting surface.
+- Added a regression that poisons owner pixels outside the declared region and verifies they cannot enter the private snapshot, including restoration and temporary-surface cleanup.
+- This closes a concrete data-isolation gap in snapshot creation. Phase C remains open pending runtime Go validation and independent SVG 1.1 renderer comparison.
