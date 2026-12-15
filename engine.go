@@ -1524,13 +1524,19 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 	} else if strings.ContainsAny(target, " \t\r\n\f\"'") {
 		return "", nil, false
 	}
-	if len(target) < 2 || target[0] != '#' || strings.ContainsAny(target[1:], " \t\r\n\f") {
+	if target == "" || strings.ContainsAny(target, " \t\r\n\f") {
 		return "", nil, false
 	}
-	reference = target[1:]
-	if reference == "" {
-		return "", nil, false
+	// Local fragments are keyed by their fragment identifier. Preserve an
+	// external/relative IRI as an unresolved reference so its explicit SVG2
+	// fallback can still be used when external resource loading is unavailable.
+	if strings.HasPrefix(target, "#") {
+		target = target[1:]
+		if target == "" {
+			return "", nil, false
+		}
 	}
+	reference = target
 	rest := strings.TrimSpace(value[close+1:])
 	if rest == "" {
 		return reference, nil, true
