@@ -3913,3 +3913,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - No production change was needed in this increment: the L97 inherited-style handoff and existing styleFor / renderNode behavior cover these cases.
 - Status: four additional public Render tests and this roadmap update committed to main. Go tests/vet and independent renderer comparison have not been run.
 - Next: audit feImage host-level display handling and inherited properties beyond paint/visibility, then validate symbol/use-like instancing, nested SVG viewport behavior, and reference-cycle/budget boundaries. Do not infer complete CSS/shadow-tree conformance from these focused tests.
+
+
+### L99 — feImage inherited paint-property coverage (2026-12-16)
+
+- Extended same-document fragment Render regressions to cover inherited `fill-opacity`, `stroke`, and `stroke-width` from the referencing feImage host.
+- The test expectations distinguish paint inheritance from the target's own explicit declarations already covered in L98.
+- No production change was made: `styleFor` already carries these inherited presentation properties into the fragment render context.
+- Normative basis: Filter Effects Level 1 §9.15 identifies feImage presentation attributes, including fill-opacity, stroke, and stroke-width, and specifies use-element behavior for same-document referenced resources (https://www.w3.org/TR/filter-effects-1/#feImageElement).
+- Status: two public Render regression tests and roadmap update committed to main. Go test/vet and independent renderer comparison remain unexecuted.
+- Next: determine the exact processing behavior for `display:none` on a filter primitive from the SVG/CSS rendering model before changing the primitive graph; then continue with host opacity/group compositing, symbol references, nested viewport behavior, and recursive resource budgets. Do not conflate display:none on the referenced target (covered in L98) with display:none on the feImage primitive itself.
