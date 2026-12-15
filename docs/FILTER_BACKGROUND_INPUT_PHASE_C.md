@@ -1221,3 +1221,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Separate child Filters read `BackgroundAlpha` and `BackgroundImage`. Both must receive transparent black from the nearest unavailable scope rather than falling through to the outer red backdrop.
 - The final pixels must remain the untouched outer backdrop, proving that both input types honor nearest-scope isolation at the renderer integration level (beyond the existing active-frame unit test).
 - Runtime execution remains pending; Phase C remains OPEN.
+
+
+### C4 Invalid nested scope publication for BackgroundImage (2026-12-15)
+
+- Added a sibling-order integration regression complementing the existing `BackgroundAlpha` case: an invalid-region nested `enable-background="new"` group still completes and publishes its painted contribution to the valid outer new scope.
+- A following sibling Filter reads `BackgroundImage` through `feComposite`; its resulting alpha verifies that the captured image includes the completed nested group, rather than only the earlier half-alpha red sibling.
+- Runtime execution remains pending; Phase C remains OPEN.
