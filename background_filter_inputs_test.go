@@ -692,3 +692,34 @@ func TestFilterDisplacementMapDefaultsPrimaryInputWithBackgroundImageMap(t *test
 		t.Fatal("omitted feDisplacementMap in did not default to SourceGraphic when in2 is BackgroundImage")
 	}
 }
+
+
+func TestBackgroundImageNamedResultPreservesPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="named-image">
+			<feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"
+				x="1" y="1" width="2" height="2" result="backdrop-image"/>
+			<feComposite in="backdrop-image" in2="SourceGraphic" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="6" height="4" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="6" height="4" fill="blue" filter="url(#named-image)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage named-result subregion fixture: %v", err)
+	}
+
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 192}); got != want {
+		t.Fatalf("pixel inside BackgroundImage named-result subregion = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside BackgroundImage named-result subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
