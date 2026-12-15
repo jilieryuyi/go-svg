@@ -252,3 +252,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The innermost Filter injects a late unsupported primitive after both Background inputs are consumed. The test requires destination atomicity, exact caller Background scope/pixel preservation, and empty Filter/feImage/Mask/ClipPath recursion state after failure; removing the injected primitive must allow a visible retry.
 - The test was committed directly to `main` as `7b79933b794723b9bd13011d2e5443a164477087` after refining the fixture so the failure occurs in the target reached by the Mask-content feImage.
 - Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+## Repeated BackgroundAlpha reads in feBlend named-result chains
+
+- Added `background_alpha_repeated_feBlend_named_result_chain_test.go` with `TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot`.
+- The regression exercises a three-stage named-result chain that reads `BackgroundAlpha` repeatedly through `feBlend`, covering both a semi-transparent backdrop and a fully transparent backdrop with different blend-mode sequences.
+- Each repeated-lookup render is compared pixel-for-pixel with a control chain that materializes `BackgroundAlpha` once as a named result and reuses that immutable snapshot. Both paths run with a constrained temporary-pixel budget and must restore their reservations and filter recursion stack.
+- Committed directly to `main`; runtime Go tests, vet/race checks, and independent SVG renderer comparison remain pending. Phase C remains OPEN.
