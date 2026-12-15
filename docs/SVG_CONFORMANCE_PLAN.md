@@ -1802,3 +1802,14 @@ Status: regression authored and committed directly to `main`; execution and inde
 Added `filter_composite_named_input_union_subregion_render_test.go`. Two `feFlood` primitives create disjoint named input regions; a downstream `feComposite` with no explicit subregion consumes both. Pixel assertions require both input areas to survive and all pixels outside their union to remain transparent. This exercises the region-union rule for multi-input primitives through the public `Render` API.
 
 Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison remain pending. Next: repeat the multi-input region matrix for `feBlend` and validate named-source tiling with `feTile`.
+
+
+### L119 — feBlend multi-input default region union (2026-12-16)
+
+Added `filter_blend_named_input_union_subregion_render_test.go`. Two disjoint named `feFlood` results feed `feBlend` in normal mode; the test checks both colored input areas survive and pixels outside their union remain transparent. This mirrors the multi-input default-region rule already exercised for `feComposite`.
+
+### L120 — feTile named input source subregion (2026-12-16)
+
+Added `filter_tile_named_result_subregion_render_test.go`. A named one-pixel result is deliberately separated from another named result with a different color. `feTile` consumes only the first result; the output must repeat its red source across the filter region, demonstrating that the tile source bounds come from the selected result rather than the most recently produced surface. Test execution and independent-renderer comparison remain pending.
+
+Next: L121 tests `feMerge` input-region union and named result selection; L122 exercises multi-stage region propagation through chains of primitives.
