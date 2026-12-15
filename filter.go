@@ -3719,6 +3719,19 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
 				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
 				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+					cs, cb := 0.0, 0.0
+					if aa > 0 { cs = as / aa }
+					if ba > 0 { cb = bd / ba }
+					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*blendSeparableChannel(cb, cs, mode)
+				case "hue", "saturation", "color", "luminosity":
+					var sourceColor, backdropColor [3]float64
+					for i := 0; i < 3; i++ {
+						if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
+						if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+					}
+					mixedColor := blendNonSeparableColor(backdropColor, sourceColor, mode)
+					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*mixedColor[ch]
 				default: mixed = as + bd*(1-aa)
 				}
 				dst.Pix[di+ch] = filterByte(mixed*255)
@@ -3778,6 +3791,15 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 						blended = math.Min(cs, cb)
 					case "lighten":
 						blended = math.Max(cs, cb)
+					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion":
+						blended = blendSeparableChannel(cb, cs, mode)
+					case "hue", "saturation", "color", "luminosity":
+						var sourceColor, backdropColor [3]float64
+						for i := 0; i < 3; i++ {
+							if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
+							if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+						}
+						blended = blendNonSeparableColor(backdropColor, sourceColor, mode)[ch]
 					default:
 						blended = cs
 					}
