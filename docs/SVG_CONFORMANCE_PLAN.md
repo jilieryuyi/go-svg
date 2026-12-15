@@ -312,3 +312,18 @@ Next acceptance work:
 4. Continue the clause-linked Filter Effects inventory for `feTurbulence`, `feImage`, and `feDropShadow`, including defaults, malformed values, and allocation limits.
 5. Run focused/full Go tests, vet/race checks, and the reference corpus when a provisioned environment is available. Do not claim acceptance from authored tests alone.
 
+## L43 — Special input and primitive subregion interaction (2026-12-15)
+
+Added render-level implicit-versus-explicit input comparisons for:
+1. `feTile` with a small named input region and a separate, larger offset output subregion.
+2. `feDiffuseLighting` and `feSpecularLighting` with named height-map inputs whose primitive subregions differ from the lighting output subregions.
+
+Acceptance status: **Implemented — unverified**. These fixtures target omitted-input selection and preservation of named-result subregions; they do not yet establish all region-union or clipping clauses.
+
+Next acceptance criteria:
+- `feTile`: disjoint, partial-overlap, and fractional input/reference regions; compare SourceGraphic and named-result behavior.
+- Lighting: disjoint, partial-overlap, and larger-than-output input regions; fractional transformed primitive bounds.
+- Cross-primitive matrix: verify input-region unions, default primitive subregions, filter-region clipping, and primitive clipping consistently.
+- Continue attribute/default/resource validation for `feTurbulence`, `feImage`, and `feDropShadow`.
+- Execute focused/full Go tests and independent browser comparisons before marking these clauses verified. Keep GitHub CI workflow files unchanged during the requested CI waiver.
+
