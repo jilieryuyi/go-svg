@@ -2518,3 +2518,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Wired lighting primitive preflight into `filter.go`, including validation before empty-region execution can bypass it.
 - Added `filter_lighting_parse_test.go` covering distant/point/spot light parsing and malformed/missing/duplicate/unknown child and numeric cases.
 - This is L1 implementation progress only. Local Go tests have not been run; valid lighting primitives still lack raster execution. See `FILTER_LIGHTING_PLAN.md` for remaining L1-L5 work.
+
+
+### SVG Filter lighting L2 geometry foundations (2026-12-15)
+
+- Added `filter_lighting_geometry.go` with alpha-channel height sampling, central-difference normalized surface normals, distant-light direction vectors, point-light direction/distance, and spot-light cone/focus attenuation.
+- Added `filter_lighting_geometry_test.go` for flat and ramp alpha maps, invalid normal parameters, light vectors, coincident point-light samples, and spot cone cutoff.
+- Corrected L1 descriptive-content handling: nested metadata XML is allowed and ignored, while light-source elements remain structurally constrained.
+- Geometry helpers are not yet wired into the filter renderer. No lighting pixel output is claimed. Local Go tests remain unexecuted.
