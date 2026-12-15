@@ -2816,3 +2816,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added DiffuseLighting and SpecularLighting render fixtures for objectBoundingBox primitive regions under translation, quarter-turn rotation, non-uniform scaling, shear, and fractional translation.
 - Remaining in this stage: exercise omitted x/y/width/height defaults inherited from named and current input subregions under the same transforms; add independent renderer pixel comparisons; execute focused and full Go tests.
 - Keep conservative raster allocation bounds separate from true SVG pixel-coverage semantics. Do not claim conformance from source-only tests.
+
+
+### L32 Independent Lighting primitive-region conformance (2026-12-15)
+
+- L31 now includes transformed objectBoundingBox lighting regions and omitted x/y/width/height inheritance from both named and implicit current inputs.
+- Next establish independent-renderer reference outputs for the canonical fixtures, documenting renderer/version, color profile, and rasterization tolerances. Compare pixels and alpha bounds separately so conservative allocation bounds are not mistaken for pixel coverage.
+- Review all primitiveUnits percentage and affine cases for spec ambiguities before changing implementation. Add regression tests for any demonstrated mismatch.
+- Execute focused lighting tests, full Go tests, vet, and targeted race checks when the Go toolchain/runner is available. Keep CI workflow definitions unchanged while the runner-allocation issue is waived.
