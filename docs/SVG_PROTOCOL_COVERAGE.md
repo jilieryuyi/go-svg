@@ -762,3 +762,19 @@ Next:
 - Continue the primitive-by-primitive Filter Effects contract matrix with `feTurbulence`, `feImage`, and `feDropShadow` attributes/defaults, color spaces, and resource bounds.
 - Run focused and full Go tests plus independent renderer comparisons when a provisioned environment is available; keep CI workflow files unchanged.
 
+## L82 — Special filter input and subregion interaction (2026-12-15)
+
+Added `filter_special_input_subregion_defaults_render_test.go`:
+- `feTile`: after a named `feFlood` with a small, offset primitive subregion, omitted `in` is compared pixel-for-pixel with explicit `in="small"`. The tile output region is independently offset and larger, so the fixture exercises the distinction between the selected input's reference region and the tile primitive's output subregion.
+- `feDiffuseLighting` and `feSpecularLighting`: each compares omitted `in` with an explicit named input whose flood subregion is smaller and offset from the lighting primitive output region.
+
+These are targeted interaction regressions, not a complete proof of every fractional or transformed region edge. No renderer implementation was changed.
+
+Status: **Implemented — unverified**. Tests are committed to `main`; this environment did not execute Go tests or an independent browser renderer.
+
+Next:
+- Add `feTile` reference-region cases for disjoint, partial-overlap, and fractional source regions, including SourceGraphic versus named results.
+- Add lighting cases where the named input region is disjoint from, partially overlaps, and extends beyond the lighting primitive subregion; cover transformed fractional bounds.
+- Audit the SVG Filter Effects rules for primitive subregion defaults, input region unions, and clipping as a single matrix across all implemented primitives.
+- Continue remaining `feTurbulence`, `feImage`, and `feDropShadow` attribute/default/resource-bound coverage; preserve bounded allocations and avoid claiming conformance from authored tests alone.
+
