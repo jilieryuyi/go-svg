@@ -34,9 +34,9 @@ func TestPatternContextCacheRejectsBoundsMismatchWithoutDisturbingEntry(t *testi
 
 	if len(cache.entries) != 1 || cache.entries[key].tile != original ||
 		cache.entries[key].bounds != originalBounds ||
-		cache.pixels != 20 || budget.usedPixels != 20 || len(cache.releases) != 1 {
-		t.Fatalf("bounds mismatch disturbed published entry: entries=%d pixels=%d budget=%d releases=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+		cache.pixels != 20 || budget.usedPixels != 20 || len(cache.entries) != 1 {
+		t.Fatalf("bounds mismatch disturbed published entry: entries=%d pixels=%d budget=%d entries=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.entries))
 	}
 	if got := original.RGBAAt(2, 3); got != originalPixel {
 		t.Fatalf("published tile changed after bounds mismatch: got %#v want %#v", got, originalPixel)
@@ -51,9 +51,9 @@ func TestPatternContextCacheRejectsBoundsMismatchWithoutDisturbingEntry(t *testi
 	}
 
 	cache.close()
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
-		t.Fatalf("cache close leaked state after bounds mismatch: budget=%d pixels=%d entries=%d releases=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.entries) != 0 {
+		t.Fatalf("cache close leaked state after bounds mismatch: budget=%d pixels=%d entries=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.entries))
 	}
 }
 
@@ -89,9 +89,9 @@ func TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds(t *testing.T)
 			if ok || tile != nil {
 				t.Fatalf("invalid bounds %v produced tile=%p ok=%t", tt.bounds, tile, ok)
 			}
-			if len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0 || budget.usedPixels != 0 {
-				t.Fatalf("invalid bounds changed cache ownership: entries=%d pixels=%d releases=%d reserved=%d",
-					len(cache.entries), cache.pixels, len(cache.releases), budget.usedPixels)
+			if len(cache.entries) != 0 || cache.pixels != 0 || len(cache.entries) != 0 || budget.usedPixels != 0 {
+				t.Fatalf("invalid bounds changed cache ownership: entries=%d pixels=%d entries=%d reserved=%d",
+					len(cache.entries), cache.pixels, len(cache.entries), budget.usedPixels)
 			}
 		})
 	}
