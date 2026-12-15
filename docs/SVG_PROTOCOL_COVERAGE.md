@@ -1798,3 +1798,8 @@ Conformance fix: repeated `feFuncR/G/B/A` children are no longer rejected. The l
 ## Lighting light-source descriptive children (2026-12-16)
 
 Filter Effects Level 1 defines `feDistantLight`, `fePointLight`, and `feSpotLight` as allowing descriptive elements. The lighting primitive parser now accepts `title`, `desc`, and `metadata` within the chosen light source, including arbitrary nested metadata payloads, without changing the lighting parameters. Unsupported dynamic or other child elements remain rejected by this static renderer. Added `filter_lighting_descriptive_light_children_test.go`: parser coverage for all three light-source types, dynamic-child rejection, and point-light rendered-pixel equivalence. Normative source: [Filter Effects Module Level 1, §11](https://www.w3.org/TR/filter-effects-1/#LightSources). Tests authored but not executed.
+
+
+## Component-transfer numerical follow-up (L94, 2026-12-16)
+
+Added focused regressions for table interpolation endpoints/interior values, discrete bin boundaries and the input value 1, empty/single-entry tables, half-byte rounding and saturation in filterByte, and identity/alpha transfer on near-transparent premultiplied pixels in a non-zero-origin surface. No implementation change was made in this increment because source inspection did not establish a production defect. These tests are committed but have **not** been executed; they do not establish runtime conformance. Next audit the SVG 1.1 defaults and duplicate-channel behavior for feComponentTransfer, then add public Render pixel fixtures for table/discrete and alpha transfer with both filter interpolation spaces.
