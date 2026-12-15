@@ -1628,3 +1628,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a Render regression reusing one Filter definition across sibling `enable-background:new` scopes with distinct backdrop alpha values.
 - The Filter reads BackgroundAlpha and BackgroundImage in the same primitive chain; the test repeats in reversed sibling order to detect cross-scope stale snapshot reuse.
 - Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
+
+ 
+### Filter invocation pins paired backdrop-input frame (2026-12-15)
+
+- Filter input lookup now pins the nearest active `new` background frame on first BackgroundImage/BackgroundAlpha access and reuses it for the rest of that invocation.
+- This keeps paired backdrop inputs coherent across nested `feImage` work that temporarily changes the background context. The derived alpha surface remains lazily allocated and invocation-scoped.
+- Existing nested snapshot and failure/retry regressions provide surrounding coverage; Go runtime tests and independent renderer comparison remain pending. Filter Background Inputs Phase C remains OPEN.
