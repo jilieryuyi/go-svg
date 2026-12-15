@@ -1840,25 +1840,27 @@ func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChan
 			// Filter inputs are transparent outside their image bounds. Their
 			// unpremultiplied color channels are therefore zero, not a reason to
 			// skip displacement or clear the destination unconditionally.
-			var mapR, mapG, mapB, mapA uint8
+			var mapR, mapG, mapB, mapA float64
 			if image.Pt(x, y).In(mapBounds) {
 				mi := mapImage.PixOffset(x, y)
-				mapR, mapG, mapB, mapA = mapImage.Pix[mi], mapImage.Pix[mi+1], mapImage.Pix[mi+2], mapImage.Pix[mi+3]
+				mapR = float64(mapImage.Pix[mi])
+				mapG = float64(mapImage.Pix[mi+1])
+				mapB = float64(mapImage.Pix[mi+2])
+				mapA = float64(mapImage.Pix[mi+3])
 			}
-			// image.RGBA stores premultiplied channels, while SVG channel
-			// selectors operate on the unpremultiplied color values. Recover
-			// those values before deriving the displacement vector; alpha
-			// itself remains unchanged for the A selector.
+			// image.RGBA stores premultiplied 8-bit channels, while SVG
+			// channel selectors operate on unpremultiplied color values.
+			// Keep the recovered channels in float64 so low-alpha values
+			// such as 1/2 (127.5) are not rounded before displacement math.
+			// Alpha itself remains the stored A value for the A selector.
 			if mapA != 0 {
-				unpremultiply := func(channel uint8) uint8 {
-					value := math.Round(float64(channel) * 255 / float64(mapA))
-					return filterByte(value)
-				}
-				mapR, mapG, mapB = unpremultiply(mapR), unpremultiply(mapG), unpremultiply(mapB)
+				mapR = mapR * 255 / mapA
+				mapG = mapG * 255 / mapA
+				mapB = mapB * 255 / mapA
 			}
-			channels := [4]uint8{mapR, mapG, mapB, mapA}
-			dx := scale * (float64(channels[xChannel])/255 - 0.5)
-			dy := scale * (float64(channels[yChannel])/255 - 0.5)
+			channels := [4]float64{mapR, mapG, mapB, mapA}
+			dx := scale * (channels[xChannel]/255 - 0.5)
+			dy := scale * (channels[yChannel]/255 - 0.5)
 			sampleFilterBilinear(dst, x, y, source, float64(x)+dx, float64(y)+dy)
 		}
 	}
