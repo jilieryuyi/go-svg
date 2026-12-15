@@ -1329,3 +1329,18 @@ Next:
 - Add explicit tests for an unavailable nearest `new` scope nested beneath an available ancestor, using Lighting rather than only compositing primitives.
 - Cover transformed and fractional enable-background region boundaries with Lighting.
 - Continue FillPaint/StrokePaint integration coverage.
+
+
+## L122 — use context-stroke userSpaceOnUse Pattern phase (2026-12-15)
+
+Added `use_context_stroke_user_space_pattern_render_test.go`:
+- Exercises `context-stroke` in a `<use>`-instantiated subtree with a `userSpaceOnUse` Pattern.
+- The referenced root is translated independently of the `<use>` context element.
+- Samples a device pixel where the Pattern phase differs between the `<use>` context CTM and the referenced-root CTM, requiring the transparent phase. This distinguishes correct context anchoring from accidental rebasing through the referenced root transform.
+
+Status: **Regression-authored — unverified**. The focused test, full Go suite, and independent renderer comparison have not been executed. This closes one missing matrix cell only; it does not accept L87 or L88.
+
+Next:
+- Add nested-use context-stroke Pattern inheritance and non-commuting transform coverage.
+- Add unresolved/wrong-type context paint-server fallback cases and verify no-context behavior.
+- Execute focused/full tests and compare pinned fixtures against an independent SVG renderer.
