@@ -1672,3 +1672,6 @@ L144 fractional shear increment (2026-12-15): added `TestUserSpacePatternSkewPre
 
 
 L144 marker per-host region increment (2026-12-15): added `assertPatternColorInRegion` and paired objectBoundingBox Pattern marker tests for context-fill and context-stroke. Each test independently requires the expected opaque color inside each of the two disjoint host marker output regions, preventing a global color-presence check from being satisfied by only one host. This is a coarse per-instance painted-region oracle, not yet an exact tile-phase/transparent-gap oracle. Regression authored, not executed; independent renderer comparison and exact sample coordinates remain pending. L144 stays OPEN.
+
+
+L144 marker transparency-control increment (2026-12-15): added paired context-fill/context-stroke tests that sample transparent pixels outside both host geometry and marker glyph regions. These controls complement per-host positive color checks by detecting unexpected paint leakage/enlarged marker output. They are exterior controls, not yet interior transparent Pattern tile-gap samples. Regression authored, not executed; exact per-host tile phase and independent renderer comparison remain pending. L144 remains OPEN.
