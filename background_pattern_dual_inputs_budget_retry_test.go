@@ -88,6 +88,11 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
 	budget.usedPixels = baseline
 	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 31, B: 47, A: 255})
+	dst.SetRGBA(1, 0, color.RGBA{R: 61, G: 73, B: 89, A: 193})
+	dst.SetRGBA(0, 1, color.RGBA{R: 101, G: 113, B: 127, A: 129})
+	dst.SetRGBA(1, 1, color.RGBA{R: 149, G: 163, B: 179, A: 67})
+	destinationPixels := append([]byte(nil), dst.Pix...)
 	useStack := make(map[string]bool)
 	clipStack := make(map[string]bool)
 
@@ -96,8 +101,8 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("actual Pattern dual-input Mask-content Filter error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
-		t.Fatalf("destination after Pattern Filter budget failure = %#v, want transparent", got)
+	if !bytes.Equal(dst.Pix, destinationPixels) {
+		t.Fatalf("destination changed after Pattern Filter budget failure: got %v, want original %v", dst.Pix, destinationPixels)
 	}
 	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixels after Pattern Filter budget failure = %d, want baseline %d", budget.usedPixels, baseline)
