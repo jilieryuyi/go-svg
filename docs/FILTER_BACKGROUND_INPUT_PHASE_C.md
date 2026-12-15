@@ -1692,3 +1692,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_repeated_accumulate_pattern_generation_reclamation_test.go` with `TestRepeatedAccumulatePublicationsReclaimEachPriorPatternGeneration`.
 - The test performs three consecutive `accumulate` publications against one ancestor Background frame. After each generation advance, it requests the same contextual Pattern definition and verifies the preceding cache entry and fast-path owner are invalidated, the replacement tile is distinct, and cache/reservation accounting remains bounded to one live tile.
 - Each scope restore must retain the ancestor's latest generation. Final cache and Background cleanup must return all temporary pixels to zero. Phase C remains OPEN; runtime Go validation is pending.
+
+
+### Sibling Background scopes retain isolated Pattern cache identities (2026-12-15)
+
+- Added `background_sibling_scope_pattern_cache_isolation_test.go` with `TestSiblingBackgroundScopesKeepPatternCacheIdentityIsolated`.
+- Two sequential sibling `new` scopes deliberately begin at the same generation and request the same Pattern definition and raster bounds. Their frame identity must still produce distinct cache entries and tiles.
+- Leaving either sibling must release only that sibling's tile and fast-path owner. The root frame's cache entry, tile, generation, and fast path must remain reusable across both sibling traversals. Final cleanup verifies all reservations are released.
+- This adds sibling-scope coverage alongside the existing nested-scope and repeated-generation tests. Phase C remains OPEN; runtime Go validation is pending.
