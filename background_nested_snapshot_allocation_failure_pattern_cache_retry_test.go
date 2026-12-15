@@ -102,7 +102,7 @@ func TestNestedSnapshotAllocationFailurePreservesOuterPatternCacheForRetry(t *te
 		t.Fatal("outer snapshot restore did not preserve owner Pattern cache resources")
 	}
 
-	cache.close()
+	budget.closePatternContextCache()
 	restoreOwner()
 	if budget.background != nil || budget.usedPixels != 0 ||
 		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
