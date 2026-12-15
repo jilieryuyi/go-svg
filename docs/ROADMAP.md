@@ -1203,3 +1203,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestSampleFilterBilinearUsesTransparentPixelsOutsideNonZeroSourceBounds` to exercise source images whose rectangle has a non-zero origin.
 - Half-pixel sampling beyond the left edge and quarter-pixel sampling beyond the top-left corner verify that out-of-bounds neighbors contribute transparent zero values while in-bounds premultiplied pixels retain the expected interpolation weights.
 - This is source-level regression coverage; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Bilinear sampling right/bottom and invalid coordinates (2026-12-15)
+
+- Added `TestSampleFilterBilinearHandlesFarAndNonFiniteCoordinates` using a source image with non-zero bounds.
+- Covers half-pixel interpolation beyond the right and bottom edges, quarter-weight contribution beyond the bottom-right corner, fully out-of-bounds samples, NaN, and positive/negative infinity.
+- Expected edge contributions are checked in premultiplied RGBA; fully rejected coordinates must leave the destination transparent.
+- Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
