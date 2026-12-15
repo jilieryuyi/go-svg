@@ -755,3 +755,11 @@ The next development action is validation-environment setup and evidence collect
 - The referenced target opens one `enable-background="new"` scope and contains two sibling filtered children: one Filter reads `BackgroundAlpha`, while the other reads `BackgroundImage`.
 - The outer Filter renders the same target twice through consecutive `feImage` primitives and XOR-composites the results. Matching output verifies that the target's backdrop state remains consistent across independent child Filter invocations and repeated nested renders; the caller's half-alpha red backdrop must remain unchanged.
 - Source-level regression only. Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Nested feImage sibling Filter backdrop progression (2026-12-15)
+
+- Added `background_nested_feimage_sibling_snapshot_progression_test.go` with `TestNestedFeImageSiblingFiltersObservePublishedBackdropProgression`.
+- The nested target opens one `enable-background="new"` scope seeded by a half-alpha backdrop. Its first sibling Filter consumes `BackgroundAlpha` and publishes a filtered contribution; the following sibling Filter reads `BackgroundAlpha` again.
+- A paired render omits only the first sibling. Pixel-alpha assertions require the second sibling's result to reflect the first sibling's completed publication, distinguishing a refreshed scope snapshot from stale per-target or per-reference reuse.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
