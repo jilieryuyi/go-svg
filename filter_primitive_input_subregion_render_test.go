@@ -1,6 +1,10 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"image/color"
+	"testing"
+)
 
 func TestSVGFilterMergePreservesMultipleNamedInputSubregions(t *testing.T) {
  source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
@@ -252,5 +256,36 @@ func TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion(t *t
 				t.Errorf("pixel outside narrow displacement primitive region at (%d,%d) = %#v, want transparent", x, y, got)
 			}
 		}
+	}
+}
+
+func TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	source.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+
+	tests := []struct {
+		name     string
+		mapImage *image.RGBA
+	}{
+		{name: "transparent pixel inside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 4, 1))},
+		{name: "pixel outside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 2, 1))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
+			displacementMapRGBA(dst, source, tt.mapImage, 2, 0, 1)
+			got := dst.RGBAAt(2, 0)
+			if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+				t.Fatalf("displaced pixel = %#v, want opaque red sampled one pixel to the left", got)
+			}
+			for x := 0; x < 4; x++ {
+				if x == 2 {
+					continue
+				}
+				if got := dst.RGBAAt(x, 0); got.A != 0 {
+					t.Errorf("unexpected output at x=%d: %#v, want transparent", x, got)
+				}
+			}
+		})
 	}
 }
