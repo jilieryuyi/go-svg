@@ -12,6 +12,10 @@ import (
 func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreservesAncestor(t *testing.T) {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs>
+			<pattern id="ancestor-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
+				<rect x="0" y="0" width="1" height="1" fill="green" opacity="0.5"/>
+			</pattern>
 			<pattern id="context-pattern" patternUnits="userSpaceOnUse"
 				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
 				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
@@ -27,7 +31,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 			</filter>
 		</defs>
 		<rect id="pattern-backdrop" x="0" y="0" width="8" height="8"
-			fill="url(#context-pattern)"/>
+			fill="url(#ancestor-pattern)"/>
 		<svg id="nested-target" x="0" y="0" width="8" height="8"
 			transform="translate(1 0) rotate(90 2 2)" overflow="hidden" enable-background="new"
 			filter="url(#nested-filter)">
