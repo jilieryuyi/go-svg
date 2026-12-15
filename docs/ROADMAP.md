@@ -1056,3 +1056,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_disjoint_parent_child_regions_test.go` with `TestNestedBackgroundAlphaPublicationDoesNotCrossDisjointRegions`.
 - The parent region `[0,1) × [0,1)` and child region `[2,3) × [0,1)` are disjoint. The nested scope must not import ancestor backdrop pixels, and its filtered contribution must not become visible through the parent snapshot. A later outer sibling verifies that only the original parent-region backdrop remains available.
 - Together with the partial-overlap and child-contained cases, this covers the three basic axis-aligned parent/child region relations. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Three-level nested BackgroundAlpha ancestor-region intersection (2026-12-15)
+
+- Added `background_three_level_nested_alpha_ancestor_region_test.go` with `TestThreeLevelNestedBackgroundAlphaUsesEveryAncestorRegion`.
+- Exercises root, middle, and leaf `enable-background="new"` scopes with regions `[0,4)`, `[1,3)`, and `[2,4)`. The leaf can inherit and publish backdrop data only through the common intersection at x=2; root-only pixels retain the root backdrop and the pixel outside the root region remains unavailable.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
