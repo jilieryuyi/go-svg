@@ -3416,3 +3416,6 @@ L144 pixel-oracle hardening (2026-12-15): multi-host objectBoundingBox tests now
 
 
 L144 next increment (2026-12-15): multi-host objectBoundingBox marker Pattern regressions now combine href inheritance with a base `patternTransform` and a derived transform override for both context-fill and context-stroke. Direct color-presence assertions and full pixel-buffer equivalence are retained. Still required: exact pixel-coordinate oracle, Go test/vet execution, and independent renderer comparison.
+
+
+L144 follow-up: cover explicit `patternTransform="none"` reset of a non-identity inherited base transform for both Marker context-fill and context-stroke across multiple objectBoundingBox hosts. This complements the existing derived non-identity override case. Keep the stage open pending executable test results, per-host pixel coordinates, and independent renderer comparison.
