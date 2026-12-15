@@ -31,3 +31,10 @@ GitHub Actions/CI failures remain intentionally outside this acceptance gate for
 Added `pattern_marker_context_stroke_noncommuting_transform_oracle_test.go`. It uses a marker whose triangle is filled by `context-stroke`, while the host path's stroke is painted by the href-derived Pattern. The same non-commuting transform pair is sampled at marker-only pixel `(0,0)`; the test expects transparent for scale-then-translate and opaque red for translate-then-scale.
 
 This counterpart is also **regression-authored — unverified**. It must be run and compared with an independent renderer. Both marker tests currently use userSpaceOnUse; objectBoundingBox host-instance absolute samples remain a separate acceptance task.
+
+
+## Follow-up execution queue
+
+The next implementation increment should extend the absolute-coordinate oracle from the current single-host user-space fixture to the existing two-host objectBoundingBox fixture. Reuse the two disjoint host geometries already exercised by `pattern_marker_context_instance_bounds_render_test.go`, but assert independently selected marker-only pixels per host rather than scanning the whole image for any matching color. Include a transparent control pixel for each marker and both context paint channels. Keep the expected coordinates derived from each host's geometric (stroke-excluded) bounds and marker placement, not from raster output observed from this renderer.
+
+Acceptance remains blocked on executing the focused tests and comparing exact samples with a named independent renderer. Do not infer a passing result from commit success.
