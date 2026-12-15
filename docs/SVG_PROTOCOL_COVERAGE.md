@@ -1434,3 +1434,13 @@ Added `context_paint_without_context_element_render_test.go`:
 The test uses context-fill and context-stroke on ordinary root descendants, without a referencing `<use>` element, and checks that both resolve to no paint (transparent pixels).
 
 Status: **Regression-authored — unverified**. Runtime execution and independent renderer comparison remain open.
+
+
+
+## L132 — context-paint paint-server fallback propagation (2026-12-15)
+
+Added `context_paint_reference_fallback_render_test.go`:
+- A missing Gradient IRI with a solid fallback is supplied by `<use fill>` and consumed through `context-fill`; the rendered pixel must use the fallback color.
+- A wrong-type local IRI with a solid fallback is supplied by `<use stroke>` and consumed through `context-stroke`; the rendered stroke pixel must use the fallback color.
+
+Status: **Regression-authored — unverified**. This covers fallback propagation through the context-paint channel, not general IRI resolution or cycle handling. Focused/full Go execution and independent renderer comparison remain required.
