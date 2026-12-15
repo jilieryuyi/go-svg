@@ -1373,3 +1373,12 @@ Added `nested_use_context_fill_paint_server_coordinates_render_test.go`:
 - The equivalent Pattern case samples a phase that must remain transparent; rebasing through the leaf translation would incorrectly paint red.
 
 Status: **Regression-authored — unverified**. These cases extend L124's solid-paint recursion check to both SVG paint-server families. They do not establish the full context-fill/stroke × Gradient/Pattern × units matrix.
+
+
+## L126 — nested context-stroke paint-server coordinate continuity (2026-12-15)
+
+Added `nested_use_context_stroke_paint_server_coordinates_render_test.go`:
+- Nested `<use>` forwards an outer `userSpaceOnUse` Gradient through `context-stroke`; transformed leaf geometry must retain the outer context coordinate frame.
+- The corresponding Pattern case checks a transparent phase that would incorrectly become red if the leaf translation rebased the paint server.
+
+Status: **Regression-authored — unverified**. Together with L125, this adds nested-use userSpaceOnUse Gradient/Pattern cases for both context-fill and context-stroke. ObjectBoundingBox and more complex affine combinations remain open.
