@@ -1664,3 +1664,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundImageOrAlpha`, combining SourceGraphic, BackgroundImage, and BackgroundAlpha nodes in one merge under an unavailable nested new scope.
 - Confirms the combined multi-node path must not expose the more distant opaque ancestor through either backdrop input. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+### Unavailable nested background scope inside an feImage target (2026-12-15)
+
+- Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundAlpha` to verify that an SVG fragment rendered by `feImage` cannot use the caller's available BackgroundAlpha when its own nearest `enable-background="new"` scope is unavailable.
+- This covers background-frame isolation at the nested SVG-fragment boundary. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
