@@ -12,6 +12,10 @@ import (
 // through the target transform; alpha, rather than source RGB, is the height
 // field. The caller applies the primitive subregion after this function.
 func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string) error {
+	return renderSVGFilterDiffuseLightingInternal(dst, src, parameters, transform, colorSpace, true)
+}
+
+func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string, snapshotSource bool) error {
 	if dst == nil || src == nil {
 		return fmt.Errorf("SVG diffuse lighting requires input and output surfaces")
 	}
@@ -97,7 +101,9 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 
 	// Snapshot before the first destination write so overlapping source/output
 	// pixel storage cannot corrupt subsequent neighborhood height samples.
-	src = cloneSVGFilterLightingSource(src)
+	if snapshotSource {
+		src = cloneSVGFilterLightingSource(src)
+	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
