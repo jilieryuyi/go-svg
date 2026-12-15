@@ -2983,3 +2983,21 @@ This is a regression/reference-vector slice, not a gamut-mapping implementation.
 Status: tests and docs committed directly to `main`; Go test execution remains pending.
 
 Next L233: audit wide-gamut conversion and clipping boundaries for display-p3, A98-RGB, Rec.2020, ProPhoto RGB, and XYZ. Use CSS Color 4 reference values plus independent high-precision calculations to identify matrix/transfer-function errors and explicitly test out-of-sRGB clipping at the final sRGB output boundary.
+
+
+### L233 — Display-P3 encoded/linear transfer-function reference (2026-12-16)
+
+Normative source: [CSS Color Module Level 4 §10.4–10.5](https://www.w3.org/TR/css-color-4/#predefined-display-p3), which defines Display-P3 with the sRGB transfer curve and Display-P3-linear with identity transfer. The specification provides equivalent coordinates:
+- `color(display-p3 0.591 0.123 0.264)`
+- `color(display-p3-linear 0.3081 0.014 0.0567)`
+
+Added `color_css4_display_p3_reference_render_test.go`:
+- checks both representations produce the same complete public-`Render` pixel buffer;
+- pins the in-sRGB converted pixel to (165, 5, 66, 255);
+- checks the Display-P3 D65 white maps to the same sRGB white output.
+
+Source audit confirms the implementation decodes encoded Display-P3 with the sRGB transfer function, leaves Display-P3-linear channels linear, and applies the same D65 primary matrix. No production change was justified by this normative vector.
+
+Status: reference tests committed directly to `main`; Go execution and cross-browser/WPT comparison remain pending. This tests an in-sRGB conversion vector and does not validate perceptual gamut mapping for colors outside sRGB.
+
+Next L234: build independent reference vectors for A98-RGB, Rec.2020, and ProPhoto RGB transfer functions and RGB-to-XYZ matrices. Include equivalent encoded/linear representations where the specification provides them, verify white/neutral axes, and test ProPhoto's D50 adaptation separately from D65 spaces.
