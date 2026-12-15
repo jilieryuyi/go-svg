@@ -330,3 +330,8 @@ The next development action is validation-environment setup and evidence collect
 - Added `TestBackgroundScopeRestoreInvalidatesOnlyItsPatternCacheEntries` to exercise the real `pushBackgroundScope` restore closure rather than calling cache invalidation directly.
 - The test models outer and inner Background scopes, cached Pattern tiles, fast-path owners, and an allocated inner Background surface. It checks that leaving the inner scope releases only inner reservations and clears only inner fast-path references, while preserving the outer tile and owner; final render cleanup must release the remaining resources.
 - Source-level review only: this test has not been compiled or executed because the available container is Go 1.23.2 and the module requires Go 1.27.0. Phase C remains OPEN.
+### One-shot Background scope restoration (2026-12-15)
+
+- Fixed `pushBackgroundScope` restore closures to be one-shot. Previously, an explicit restore followed by a deferred second invocation could overwrite a newer active nested scope with the older scope's parent pointer.
+- Added `TestPushBackgroundScopeRestoreIsOneShot`: it allocates and releases an outer Background surface, pushes a newer scope, invokes the old restore closure again, and asserts the newer scope remains active before normal cleanup.
+- This is a source-reviewed fix and regression test; compilation and runtime execution remain pending because the available local Go toolchain is 1.23.2 while go.mod requires Go 1.27.0. Phase C remains OPEN.
