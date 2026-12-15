@@ -69,3 +69,35 @@ func TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds(t *t
 		t.Fatal("href-derived objectBoundingBox Pattern leaked host bounds across marker instances (context-stroke)")
 	}
 }
+
+
+func TestObjectBoundingBoxPatternMarkerContextFillCanResetInheritedTransform(t *testing.T) {
+	derived := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="none"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="none"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "context-fill reset-transform derived Pattern")
+	assertPatternPixelsHaveColor(t, explicit, 255, 0, 0, "context-fill reset-transform explicit Pattern")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern did not reset the inherited transform (context-fill)")
+	}
+}
+
+func TestObjectBoundingBoxPatternMarkerContextStrokeCanResetInheritedTransform(t *testing.T) {
+	derived := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="none"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderMultiHostMarkerPatternFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="none"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "context-stroke reset-transform derived Pattern")
+	assertPatternPixelsHaveColor(t, explicit, 0, 0, 255, "context-stroke reset-transform explicit Pattern")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern did not reset the inherited transform (context-stroke)")
+	}
+}
+
