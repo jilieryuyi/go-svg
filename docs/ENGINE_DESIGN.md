@@ -147,3 +147,6 @@ The turbulence tests pin deterministic reference vectors for seed 17: selected s
 
 
 The turbulence regression suite also pins complete rendered RGBA pixels for both `turbulence` and `fractalNoise` with a fixed seed, anisotropic base frequencies, and multiple octaves. The expected values include the renderer's premultiplied-alpha storage representation; they are regression fixtures rather than independent cross-renderer conformance evidence.
+
+
+An end-to-end stitch regression renders a 16×16 tile at a non-zero origin with four octaves, then compares the rendered premultiplied RGBA samples at opposite horizontal and vertical tile boundaries. This complements scalar Perlin periodicity checks by exercising the complete channel accumulation and output path.
