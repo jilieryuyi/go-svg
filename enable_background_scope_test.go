@@ -1,6 +1,6 @@
 package svg2image
 
-import "testing"
+import "image"\n\t"testing"
 
 func TestPushBackgroundScopeRestoresParent(t *testing.T) {
 	root := &backgroundContext{mode: enableBackgroundAccumulate}
@@ -50,5 +50,37 @@ func TestPushBackgroundScopeDoesNotEnableInvalidNewRegion(t *testing.T) {
 	}
 	if budget.background.surface != nil {
 		t.Fatal("structural scope unexpectedly allocated a background surface")
+	}
+}
+
+func TestPushBackgroundScopeRestoreIsOneShot(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	if budget.usedPixels == 0 {
+		t.Fatal("outer Background surface did not reserve pixels")
+	}
+
+	restoreOuter()
+	if budget.background != nil || budget.usedPixels != 0 || outer.surface != nil || outer.release != nil {
+		t.Fatal("first restore did not fully release the outer scope")
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	restoreOuter() // Simulate an explicit restore followed by a deferred restore.
+	if budget.background != inner {
+		t.Fatal("repeated outer restore popped a newer active scope")
+	}
+	restoreInner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("inner restore left scope state: background=%p reserved=%d", budget.background, budget.usedPixels)
 	}
 }
