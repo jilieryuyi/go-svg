@@ -16,16 +16,16 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 | feComponentTransfer | Convert primary input before transfer | Primary input | Convert result back | Existing tests; table/function boundary matrix open |
 | feComposite | Convert both inputs before Porter-Duff/arithmetic | Both inputs | Convert result back; arithmetic channel preservation is special-cased | Existing arithmetic and color-space regressions; renderer verification open |
 | feConvolveMatrix | Convert primary input before convolution | Primary input | Convert result back | Existing convolve color-space coverage to audit against preserveAlpha and kernelUnitLength |
-| feDiffuseLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
+| feDiffuseLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Added colored-channel public-Render regression for sRGB/linearRGB; test execution and independent reference oracle pending |
 | feDisplacementMap | Convert displacement map only | in2 only; primary in remains in its existing premultiplied representation | No whole-result conversion | Added public-Render sRGB/linearRGB comparison using a mid-gray named feFlood map; execution pending |
 | feDropShadow | Compose shadow and source in selected space | Primary source and generated shadow are separately converted before compositing | Convert composited output back | Added public-Render translucent shadow comparison under sRGB/linearRGB; execution pending |
 | feGaussianBlur | Convert primary input before convolution | Primary input | Convert result back | Existing blur color-space test; runtime/reference validation open |
 | feMerge | Convert every node input before ordered merge | Each feMergeNode independently | Convert merged output back | Added public-Render overlapping translucent named-result comparison under sRGB/linearRGB; execution pending |
 | feMorphology | Convert primary input before component-wise min/max | Primary input | Convert result back | Existing morphology coverage; color-space edge matrix open |
 | feOffset | No color-space conversion | Primary input passed through geometric resampling | No conversion | L182 corrected fractional sampling; new public Render equivalence regression authored |
-| feFlood | No color-space conversion | No image input | Generated flood color remains in renderer storage | Explicit normative no-effect rule; property must not alter output |
-| feImage | No color-space conversion | Referenced image/resource | Referenced image remains in renderer storage | Explicit normative no-effect rule; resource color management is a separate issue |
-| feTile | No color-space conversion | Repeats selected input region | Repeated pixels remain in renderer storage | Explicit normative no-effect rule; periodic-region behavior audited separately |
+| feFlood | No color-space conversion | No image input | Generated flood color remains in renderer storage | Added public-Render sRGB/linearRGB equality coverage; execution pending |
+| feImage | No color-space conversion | Referenced image/resource | Referenced image remains in renderer storage | Added public-Render sRGB/linearRGB equality coverage using an internal fragment; execution pending |
+| feTile | No color-space conversion | Repeats selected input region | Repeated pixels remain in renderer storage | Added public-Render sRGB/linearRGB equality coverage; periodic-region behavior audited separately; execution pending |
 | feTurbulence | Generate channels in selected space | No image input | Convert generated linearRGB result back to renderer storage | Existing source audit; full seed/octave/stitch color-space oracle open |
 | feSpecularLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
 
@@ -54,3 +54,11 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 - `filter_drop_shadow_color_space_test.go`: compares a translucent colored drop shadow composited with its source under sRGB and linearRGB.
 
 All three are public-`Render` tests. They are authored, not executed; independent renderer comparisons remain pending.
+
+
+## L187–L188 focused acceptance additions (2026-12-16)
+
+- Lighting: strengthened the public-`Render` pipeline tests for both `feDiffuseLighting` and `feSpecularLighting` with a non-gray `#804020` lighting color. The assertions preserve channel ordering and separately enforce diffuse opacity and specular premultiplied-alpha behavior.
+- No-effect exceptions: added `filter_color_interpolation_no_effect_exceptions_test.go` for `feFlood`, `feImage`, and `feTile`, requiring byte-identical public-`Render` output under sRGB and linearRGB. L182 already covers `feOffset`.
+
+These tests are authored but have not been executed. Independent renderer comparison remains outstanding.
