@@ -220,3 +220,30 @@ func TestParseSVGFilterLightingExpandsKernelUnitLengthComponents(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseSVGFilterDistantLightAcceptsAzimuthWrapAndElevationEndpoints(t *testing.T) {
+	tests := []struct {
+		name string
+		azimuth, elevation string
+		wantAzimuth, wantElevation float64
+	}{
+		{name: "negative multi-turn azimuth and lower elevation endpoint", azimuth: "-720", elevation: "-90", wantAzimuth: -720, wantElevation: -90},
+		{name: "wrapped azimuth and upper elevation endpoint", azimuth: "450", elevation: "90", wantAzimuth: 450, wantElevation: 90},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feDistantLight", map[string]string{
+					"azimuth": tc.azimuth, "elevation": tc.elevation,
+				})))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.light.values["azimuth"] != tc.wantAzimuth || got.light.values["elevation"] != tc.wantElevation {
+				t.Fatalf("DistantLight angles = (%v,%v), want (%v,%v)",
+					got.light.values["azimuth"], got.light.values["elevation"], tc.wantAzimuth, tc.wantElevation)
+			}
+		})
+	}
+}
