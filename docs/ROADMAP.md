@@ -817,3 +817,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Follow-up review strengthened the nested-viewport Filter regression: a no-Filter warm-up now proves both child Patterns paint before their scope-owned entries are evicted; the ancestor uses a separate Pattern owner; and synthetic budget pressure is explicitly released before the successful retry. Runtime confirmation is still required.
 
 - Corrected the nested-viewport Filter regression's warm-up accounting while synthetic pressure remains held, and require both red- and blue-dominant pixels so both child Pattern definitions are observably rendered before scope cleanup. Focused Go execution remains pending.
+
+- Corrected the nested Filter budget assertions to include the static Pattern base-tile reservations created by `buildPatterns`; teardown now releases those reservations explicitly before checking that the shared temporary-surface budget reaches zero.
