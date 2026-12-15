@@ -5088,3 +5088,14 @@ Added `color_css4_missing_components_render_test.go` with parser expectations, l
 Status: production code, regression tests, and docs committed directly to `main`; Go execution and browser/WPT comparison remain pending.
 
 Next L229: broaden modern/legacy RGB/HSL/HWB grammar audit, especially mixed comma/space/slash forms, alpha placement, and channel-type constraints, against CSS Color 4 and WPT valid/invalid tests.
+
+
+## SVG protocol increment — strict CSS Color 4 function grammar (L229, 2026-12-16)
+
+Refactored `parseColor` so legacy comma-separated rgb[a]/hsl[a] grammar is parsed separately from modern space/slash syntax. The parser now enforces function-specific legacy argument counts, rejects comma-plus-slash and mixed comma/space forms, rejects a fourth bare modern channel, rejects comma syntax for newer color functions, and enforces uniform number-or-percentage RGB channels in legacy syntax. Modern RGB retains mixed number/percentage channels and slash-alpha `none`.
+
+Added `color_css4_function_grammar_test.go` covering valid legacy and modern forms plus invalid mixed grammar and arity cases. The L228 modern missing-component behavior remains supported, including modern alpha `none`.
+
+Status: production parser and regression tests committed directly to `main`; Go tests and independent WPT/browser comparison remain pending.
+
+Next L230: audit hue and numeric grammar boundaries across HSL/HWB and Lab-family colors: angle units, unitless degrees, negative/wrapped hue, scientific notation, percentage forms, non-finite values, and parse-time clamping.
