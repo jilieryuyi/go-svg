@@ -602,3 +602,11 @@ The next development action is validation-environment setup and evidence collect
 - `background_nested_feimage_narrow_alpha_region_test.go` verifies that a nested feImage target's Filter region remains 4×2 while its `feComposite` primitive subregion is an offset 1×2 rectangle at x=1. Pixels on both sides of the subregion must match the no-inner-filter control, proving that a non-zero-origin primitive subregion does not narrow the caller's 4×2 BackgroundAlpha snapshot.
 
 - The same regression asserts that the pixel inside the offset primitive subregion differs from the unfiltered control. Together, the inside and both outside checks ensure that the nested primitive boundary is exercised without clipping or shifting the caller's backdrop.
+
+- `background_nested_feimage_narrow_image_region_test.go` complements the nested BackgroundAlpha narrow-region fixture: a nested Filter copies BackgroundImage only into an offset primitive subregion, while pixels outside that subregion must match an unfiltered control. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+### Nested feImage BackgroundImage region isolation (2026-12-15)
+
+- Added `background_nested_feimage_narrow_image_region_test.go` to pair the existing BackgroundAlpha region-isolation regression with a full-color BackgroundImage consumer.
+- The nested Filter keeps its full 4×2 Filter region but narrows only the `feComposite` primitive to an offset 1×2 subregion. The inner primitive copies BackgroundImage with arithmetic `k2=1`; outer pixels on both sides must match a render without the nested Filter, while pixels inside the selected column must visibly differ.
+- This checks that nested BackgroundImage materialization and primitive clipping do not narrow or replace the caller's outer snapshot. Source-level coverage only; runtime Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
