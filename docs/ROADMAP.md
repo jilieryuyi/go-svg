@@ -1603,3 +1603,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end Render regression that applies zero-saturation feColorMatrix in linearRGB, stores the result, and feeds it explicitly into a following feComponentTransfer primitive.
 - The test checks the Rec.709 luminance-derived gray channels and halves only green in linear-light space, exercising color-space conversion at both primitive boundaries while preserving alpha.
 - Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
+
+### linearRGB color-matrix named-result chaining (2026-12-15)
+
+- Added an end-to-end Render regression chaining two `feColorMatrix` primitives through an explicit named result under both `linearRGB` and `sRGB`.
+- Each matrix halves red independently. The expected final red channel distinguishes linear-light conversion at each primitive boundary from encoded-channel processing; green, blue, and alpha are controls.
+- Runtime Go test execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
