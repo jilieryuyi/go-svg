@@ -189,3 +189,57 @@ func TestSVGFilterLightingPrimitiveRegionObjectBoundingBoxAndPercentages(t *test
 		}
 	}
 }
+
+
+func TestSVGFilterLightingObjectBoundingBoxPrimitiveRegionUnderTargetTransforms(t *testing.T) {
+	transforms := []struct {
+		name, value string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "translation", value: "translate(2 1)", minX: 6, minY: 5, maxX: 10, maxY: 9},
+		{name: "quarter-turn", value: "translate(16 0) rotate(90)", minX: 8, minY: 4, maxX: 12, maxY: 8},
+		{name: "non-uniform-scale", value: "scale(1.5 1.25)", minX: 6, minY: 5, maxX: 12, maxY: 10},
+		{name: "shear", value: "matrix(1 0.25 0.5 1 0 0)", minX: 6, minY: 5, maxX: 12, maxY: 10},
+		{name: "fractional-translation", value: "translate(0.5 0.25)", minX: 4, minY: 4, maxX: 9, maxY: 9},
+	}
+
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, transform := range transforms {
+			t.Run(primitiveTag+"/"+transform.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+						<feFlood flood-color="white" result="height"/>
+						<PRIMITIVE in="height" x="0.25" y="0.25" width="0.5" height="0.5" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="2" y="2" width="8" height="8" transform="` + transform.value + `" fill="black" filter="url(#light)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+				if err != nil {
+					t.Fatalf("Render %s with %s target transform: %v", primitiveTag, transform.name, err)
+				}
+				for y := 0; y < 16; y++ {
+					for x := 0; x < 16; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= transform.minX && x < transform.maxX && y >= transform.minY && y < transform.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside transformed region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside transformed region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
