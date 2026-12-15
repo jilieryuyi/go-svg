@@ -365,3 +365,71 @@ func TestSVGFilterSurfaceNormalHandlesNonZeroOriginSingletonBounds(t *testing.T)
 		}
 	})
 }
+
+
+func TestSVGFilterSurfaceNormalSupportsFractionalAnisotropicKernelUnits(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			// A planar alpha ramp has a constant analytic gradient. Fractional
+			// bilinear samples should preserve that gradient for every kernel
+			// spacing, including independent X and Y distances.
+			setLightingAlpha(src, x, y, uint8(x*20+y*10))
+		}
+	}
+
+	tests := []struct {
+		name string
+		kernelX, kernelY float64
+		transform matrix
+	}{
+		{name: "fractional isotropic", kernelX: 0.5, kernelY: 0.5, transform: matrix{a: 1, d: 1}},
+		{name: "fractional anisotropic", kernelX: 0.5, kernelY: 1.75, transform: matrix{a: 1, d: 1}},
+		{name: "non-integer anisotropic", kernelX: 1.25, kernelY: 2.5, transform: matrix{a: 1, d: 1}},
+		{name: "fractional under nonuniform scale", kernelX: 0.5, kernelY: 1.25, transform: matrix{a: 2, d: 3}},
+	}
+	var reference svgFilterVector3
+	for i, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 2, test.kernelX, test.kernelY, test.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if i == 0 {
+				reference = got
+			}
+			// Under the scaled transform the same device-space ramp is
+			// represented by the corresponding inverse-transpose normal;
+			// the other cases must agree with the identity reference.
+			if test.transform.a == 1 && test.transform.d == 1 {
+				if math.Abs(got.x-reference.x) > 0.01 || math.Abs(got.y-reference.y) > 0.01 || math.Abs(got.z-reference.z) > 0.01 {
+					t.Fatalf("normal = %+v, want fractional-kernel reference %+v", got, reference)
+				}
+			}
+			if math.Abs(got.length()-1) > 1e-12 {
+				t.Fatalf("normal length = %v, want 1", got.length())
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T) {
+	tests := []struct {
+		name, raw string
+		wantX, wantY float64
+	}{
+		{name: "single value applies to both axes", raw: "0.5", wantX: 0.5, wantY: 0.5},
+		{name: "two values remain anisotropic", raw: "0.5 1.75", wantX: 0.5, wantY: 1.75},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength": test.raw}, lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
+				t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
+			}
+		})
+	}
+}
