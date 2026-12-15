@@ -1639,7 +1639,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = true, parent.contextFillBounds, parent.contextFillTransform, parent.contextFillUserTransform
 		case strings.EqualFold(v, "context-stroke"):
 			s.stroke, s.strokeRef = parent.contextStroke, parent.contextStrokeRef
-			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = true, parent.contextStrokeBounds, parent.contextStrokeUserTransform
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform, parent.contextStrokeUserTransform
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
 			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform, parent.strokePaintUserTransform
