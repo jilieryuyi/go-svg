@@ -2180,3 +2180,12 @@ Added `filter_primitive_subregion_override_render_test.go` with public-render co
 Status: Implemented — unverified; Go execution and independent browser comparison remain pending.
 
 Next L170: add a Gaussian-blur fixture proving natural blur spread is clipped by an explicit primitive subregion, then continue with convolution and morphology boundary semantics.
+
+
+### L170 — Gaussian blur spread clipped by primitive subregion (2026-12-16)
+
+Added `filter_gaussian_blur_primitive_subregion_render_test.go`. The fixture blurs a narrow SourceGraphic stripe with nonzero standard deviation while constraining the primitive subregion to a two-pixel strip. It asserts that blur contributes inside the strip but no output escapes the primitive subregion.
+
+Status: Implemented — unverified; Go execution and independent browser comparison remain pending.
+
+Next L171: test feConvolveMatrix edge sampling and target offsets at the filter/primitive region boundary for edgeMode none, duplicate, and wrap.
