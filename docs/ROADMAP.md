@@ -995,3 +995,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a real SVG Filter regression where both SourceGraphic and BackgroundAlpha have half opacity.
 - Checks the resulting alpha is approximately one quarter (64/255), covering the multiplicative interaction between source and backdrop coverage. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
+
+
+### BackgroundAlpha sibling snapshot progression
+
+- Added stage-by-stage SVG rendering assertions for zero through three completed filtered siblings.
+- Checks that each following Filter observes the refreshed backdrop alpha rather than reusing the initial snapshot. Runtime execution and independent renderer parity remain outstanding; Phase C remains OPEN.
