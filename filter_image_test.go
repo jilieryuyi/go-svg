@@ -228,3 +228,23 @@ func TestDrawFilterRasterNoneIgnoresMeetOrSlice(t *testing.T) {
 		}
 	}
 }
+
+
+func TestDrawFilterRasterIgnoresLegacyDeferPrefix(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.RGBA{R: 255, A: 255})
+	src.Set(1, 0, color.RGBA{B: 255, A: 255})
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+		if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+			t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("xMidYMid meet")
+	got := render("defer xMidYMid meet")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("feImage defer prefix must not alter raster fitting")
+	}
+}
