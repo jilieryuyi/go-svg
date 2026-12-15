@@ -3174,3 +3174,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Confirms the latest result's spatial region is used rather than the stale earlier result.
 - Status: **Implemented — unverified**; test committed, not executed.
 - Next: determine and test missing/forward-reference input behavior against SVG semantics and independent renderer evidence.
+
+
+### SVG protocol coverage — L71: unresolved and forward Lighting references (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting tests for forward and nonexistent named-result inputs.
+- Compares each case with its normative omitted-`in` fallback: SourceGraphic for the first primitive, previous primitive result for subsequent primitives.
+- Status: **Implemented — unverified**; test committed but not run.
+- Next: audit all six built-in filter inputs, filter-local result scope, and nested-filter isolation.
