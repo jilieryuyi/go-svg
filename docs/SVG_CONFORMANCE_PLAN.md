@@ -882,3 +882,17 @@ Status: **Implemented — unverified**. The fixture is committed on `main`; Go e
 Next:
 - Execute diffuse and specular alpha-input fixtures together and resolve any mismatch in source input construction or named-result handling.
 - Extend coverage to non-sRGB filter interpolation and point/spot light input semantics.
+
+
+## L76 — Point/spot Lighting alpha height inputs (2026-12-15)
+
+Added `filter_lighting_point_spot_alpha_input_render_test.go`:
+- Exercises specular Lighting with both `fePointLight` and `feSpotLight`.
+- Checks RGB independence for `SourceGraphic` and `SourceAlpha` while preserving identical source alpha.
+- Compares complete output buffers for SourceGraphic/SourceAlpha equivalence for each light source.
+
+Status: **Implemented — unverified**. Go test execution and independent renderer comparison remain outstanding.
+
+Next:
+- Execute the point/spot fixtures and verify the selected geometry produces non-empty highlights, not merely matching empty output.
+- Add named intermediate inputs and transformed light-coordinate cases after confirming baseline output.
