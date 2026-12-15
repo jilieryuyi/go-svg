@@ -64,3 +64,44 @@ func TestObjectBoundingBoxMarkerContextStrokeUsesPerHostPatternBandAndGap(t *tes
 	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host context-stroke band")
 	assertMarkerPatternSample(t, pixels, 24, 22, 9, false, "second host context-stroke gap")
 }
+
+
+// UserSpaceOnUse tile and content coordinates use the host user coordinate
+// system. A 2-unit period with a 1-unit painted band gives deterministic
+// absolute samples at both marker endpoints without relying on host bounds.
+func renderUserSpaceMarkerPatternBandGap(t *testing.T, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M12 4 L20 4 L20 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestUserSpacePatternMarkerContextFillUsesPerHostAbsoluteBandAndGap(t *testing.T) {
+	pixels := renderUserSpaceMarkerPatternBandGap(t, `fill="url(#paint)" stroke="none"`)
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host userSpace context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host userSpace context-fill gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host userSpace context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 21, 9, false, "second host userSpace context-fill gap")
+}
+
+func TestUserSpacePatternMarkerContextStrokeUsesPerHostAbsoluteBandAndGap(t *testing.T) {
+	pixels := renderUserSpaceMarkerPatternBandGap(t, `fill="none" stroke="url(#paint)" stroke-width=".5"`)
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host userSpace context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host userSpace context-stroke gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host userSpace context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 21, 9, false, "second host userSpace context-stroke gap")
+}
