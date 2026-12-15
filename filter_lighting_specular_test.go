@@ -327,3 +327,29 @@ func TestSVGFilterSpecularLightingHandlesOverlappingSubImages(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterSpecularLightingClampsAfterMultiplyingLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 2, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#804020",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	// The straight highlight is #804020 with alpha 128. The stored pixel
+	// is premultiplied by that alpha.
+	want := []uint8{64, 32, 16, 128}
+	for channel := range want {
+		if got[channel] != want[channel] {
+			t.Fatalf("specular output channel %d = %d, want %d (pixel %v)", channel, got[channel], want[channel], got[:4])
+		}
+	}
+}
