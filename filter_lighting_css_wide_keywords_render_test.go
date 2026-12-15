@@ -60,3 +60,15 @@ func TestSVGFilterLightingColorStyleOverridesPresentationAttribute(t *testing.T)
 		})
 	}
 }
+
+func TestSVGFilterLightingColorAcceptsCSSColorFunction(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			got := renderLightingPropertyFixture(t, primitive, "color(srgb 1 0 0)", "", "")
+			want := renderLightingPropertyFixture(t, primitive, "#ff0000", "", "")
+			if !bytes.Equal(got, want) {
+				t.Fatalf("color(srgb 1 0 0) = %v, literal red = %v", got, want)
+			}
+		})
+	}
+}
