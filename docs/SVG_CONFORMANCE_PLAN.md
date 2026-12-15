@@ -3001,3 +3001,22 @@ Source audit confirms the implementation decodes encoded Display-P3 with the sRG
 Status: reference tests committed directly to `main`; Go execution and cross-browser/WPT comparison remain pending. This tests an in-sRGB conversion vector and does not validate perceptual gamut mapping for colors outside sRGB.
 
 Next L234: build independent reference vectors for A98-RGB, Rec.2020, and ProPhoto RGB transfer functions and RGB-to-XYZ matrices. Include equivalent encoded/linear representations where the specification provides them, verify white/neutral axes, and test ProPhoto's D50 adaptation separately from D65 spaces.
+
+
+### L234 — A98-RGB, Rec.2020, and ProPhoto transfer-function reference matrix (2026-12-16)
+
+Normative source: [CSS Color Module Level 4 §§10.6–10.8](https://www.w3.org/TR/css-color-4/#predefined-a98-rgb). The predefined spaces differ in transfer behavior and reference white:
+- A98-RGB uses exponent 563/256 with D65.
+- Rec.2020 uses the BT.2020/BT.1886 piecewise transfer curve with D65.
+- ProPhoto RGB uses exponent 1.8 plus a linear toe at |c| ≤ 1/32, and D50 white.
+
+Added `color_css4_wide_gamut_transfer_reference_test.go`:
+- neutral-axis reference outputs for encoded 0.5 in A98-RGB (129), Rec.2020 (120), and ProPhoto RGB (146);
+- ProPhoto's near-black linear toe at 0.01 (sRGB output 2);
+- Rec.2020's linear toe at 0.04 (sRGB output 24).
+
+The expected byte values are independently calculated from the published transfer curves and the implementation's documented destination sRGB encoding, not derived from the parser under test. Source audit found the existing A98 exponent, Rec.2020 piecewise curve, ProPhoto 1/32 toe, RGB-to-XYZ matrices, and ProPhoto D50 adaptation consistent with the specification for these neutral vectors; no production change was justified.
+
+Status: reference tests committed directly to `main`; Go execution and WPT/browser comparison remain pending. These neutral-axis vectors do not fully validate chromatic matrix accuracy or out-of-gamut mapping.
+
+Next L235: add chromatic reference vectors for A98-RGB, Rec.2020, and ProPhoto RGB. Cross-check their RGB-to-XYZ matrix columns against the CSS Color 4 published luminance coefficients and white-point data, then test representative primary/secondary conversions while keeping perceptual gamut mapping explicitly separate.
