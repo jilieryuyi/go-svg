@@ -982,3 +982,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Final render-cache close must then clear the remaining outer owner and release all pixels. This extends the single-Pattern nested-scope lifecycle coverage to multiple cache owners sharing one frame.
 - Source-level regression only; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
 - Next: continue auditing multi-owner cache invalidation through nested viewport restoration and failure/retry paths; do not close C3 or declare Phase C accepted until runtime and reference-renderer gates are completed.
+
+
+### C3 multi-owner cleanup through real nested Pattern rendering (2026-12-15)
+
+- Extended `background_nested_scope_render_error_cleanup_test.go` with an integration-level regression using three real contextual `svgPattern` instances: one cached in the outer Background frame and two cached in the nested frame.
+- The test exercises actual `contextualTile` cache registration and the real scope restore closure, rather than manually constructing cache entries or fast-path owner maps.
+- It verifies both inner Pattern tiles and the nested Background surface are released together, the outer Pattern fast path and tile remain reusable, and final outer-scope cleanup returns all reservations and references to zero.
+- Source-level coverage only; Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: add failure/retry coverage around a nested viewport that owns multiple contextual Pattern tiles, then verify scope cleanup remains correct on both successful and error exits.
