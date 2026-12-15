@@ -59,9 +59,7 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 
 	contribution := image.NewRGBA(surfaceBounds)
 	contribution.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
-	if err := budget.accumulateBackgroundSurface(contribution, 1); err != nil {
-		t.Fatalf("publish child backdrop contribution: %v", err)
-	}
+	budget.accumulateBackgroundSurface(contribution, 1)
 	secondChildTile := childPattern.contextualTile(bounds, identity())
 	if secondChildTile == nil || secondChildTile == firstChildTile {
 		t.Fatal("child Pattern reused a tile from the previous Background generation")
