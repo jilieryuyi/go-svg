@@ -1078,3 +1078,18 @@ Status: **Implemented — unverified**. The test is committed to `main`; it has 
 Next:
 - Add the same analytical direction/output check to SpecularLighting, including its half-vector and premultiplied alpha semantics.
 - Execute the focused Lighting tests and compare the canonical lighting fixtures with a recorded independent renderer before changing any equations.
+
+
+## L106 — analytical affine DistantLight specular half-vector (2026-12-15)
+
+Extended `filter_lighting_specular_test.go`:
+- Independently calculates the DistantLight direction from azimuth/elevation, maps its X/Y components through a reflected, non-uniform/sheared affine linear matrix, preserves Z, and normalizes the vector.
+- Builds the expected viewer/light half-vector for a flat surface and computes the specular highlight, alpha, and premultiplied RGB values analytically.
+- Checks the center pixel against those expected values and verifies that large affine translations leave the complete output unchanged.
+- Complements L105's diffuse intensity check; it remains a renderer-unit regression, not an independent SVG implementation comparison.
+
+Status: **Implemented — unverified**. The test is committed to `main`; local execution and reference-renderer validation remain pending.
+
+Next:
+- Audit DistantLight azimuth/elevation boundary/default parsing and SVG 1.1 filter input/color-space interactions as a combined matrix.
+- Continue the broader primitive-by-primitive Filter Effects audit; do not close Lighting acceptance until focused/full Go checks and independent renderer evidence are recorded.
