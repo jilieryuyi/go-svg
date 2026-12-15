@@ -3200,3 +3200,12 @@ Added `mask_region_negative_oversized_bounds_render_test.go` with public-render 
 This is a focused region-boundary pair, not exhaustive coverage of percentages, transforms, default regions, or every combination of `maskUnits` and `maskContentUnits`. Runtime execution and independent SVG renderer comparison remain pending.
 
 Next L246: expand mask region tests to percentage resolution on non-square viewports, transformed targets, fractional/outward-rounded boundaries, and omitted x/y/width/height defaults for both coordinate systems. Add inheritance and CSS-wide keyword cases for mask-type only where the SVG/CSS property model defines them; do not infer stylesheet selector support from inline style tests.
+
+
+### L246 — userSpaceOnUse percentage mask region on non-square viewport (2026-12-16)
+
+Added `mask_region_user_space_percentage_viewport_test.go` with a 40×20 viewport and a target extending beyond a percentage-defined mask region. Pixel assertions verify that x/width percentages resolve against viewport width while y/height percentages resolve against viewport height, retaining the interior and clipping all four exterior sides.
+
+This covers one non-square viewport percentage vector. Transformed targets, fractional edge rounding, omitted-attribute defaults, and objectBoundingBox percentage transforms remain open. Go execution and independent renderer parity are pending.
+
+Next L247: cover transformed target geometry with userSpaceOnUse mask regions, including translation, non-uniform scale, and rotation; verify region clipping in device space and avoid conflating target transform with percentage basis.
