@@ -1426,3 +1426,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_named_result_redefinition_region_test.go`. Two consecutive `feFlood` primitives deliberately publish different one-pixel subregions under the same `result` name; a following `feMerge` consumes that name.
 - The pixel assertions require the second result to replace both the stored surface and its subregion metadata: only the second (blue) pixel may reach the final output, while the first (red) pixel remains transparent.
 - This protects named-result lookup and default primitive-region propagation from retaining stale data when an SVG reuses a result identifier. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 named-result replacement with an empty subregion (2026-12-15)
+
+- Added `background_feMerge_named_result_empty_region_redefinition_test.go`. A non-empty red result is followed by a same-name result whose explicit width is zero; a subsequent `feMerge` reads the redefined name.
+- The regression asserts that the empty result replaces both the earlier surface content and its non-empty subregion metadata. No red pixel from the shadowed result may survive.
+- This covers the important distinction between an absent named result and a valid named result with an empty subregion. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
