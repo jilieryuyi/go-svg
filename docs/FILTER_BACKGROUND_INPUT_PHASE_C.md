@@ -1041,3 +1041,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a successful no-Filter warm-up through the same nested viewport. It verifies that the child Patterns actually paint visible pixels, then checks that scope exit evicts their cache entries/fast-path owners while preserving the separate ancestor entry and its reserved Background surface.
 - Budget ordering follows the actual Filter input sequence: SourceGraphic, the first primitive output, and BackgroundAlpha for the second primitive fit; allocation of the second primitive output exceeds the deliberately constrained budget after the child scope has exited. The nested viewport uses overflow=visible to avoid an unrelated viewport-clipping layer, keeping the source-render peak below the failure threshold.
 - Still requires focused Go execution to validate actual allocation accounting and output; no runtime pass is claimed.
+
+
+#### Follow-up assertion correction: warm-up under held budget pressure
+
+- The no-Filter warm-up intentionally runs while the synthetic reservation is still held. Its postcondition must therefore remain the pressure baseline, not the unpressured ancestor-only reservation total. Corrected the accounting assertion accordingly; the explicit release immediately before retry is still checked against the ancestor-only total.
+- Strengthened the warm-up pixel check to require both red-dominant and blue-dominant output, so a single painted Pattern can no longer satisfy the assertion for the two child definitions.
+- The reservation release callback is explicitly idempotent in the existing budget contract, allowing both the immediate release before retry and deferred failure cleanup.
+- These are source-level corrections; focused Go execution remains pending.
