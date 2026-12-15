@@ -921,6 +921,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				releaseA();releaseB()
 				convertFilterSurfaceColorSpace(out,out,false)
 			}
+		case "feDiffuseLighting":
+			parameters, parseErr := parseSVGFilterLighting(p)
+			if parseErr != nil { return parseErr }
+			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
+			if colorErr != nil { return colorErr }
+			out, release, err = allocatePrimitiveSurface()
+			if err != nil { return err }
+			if err = renderSVGFilterDiffuseLighting(out, in1, parameters, m, colorSpace); err != nil {
+				release()
+				return err
+			}
 		case "feMerge":
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
