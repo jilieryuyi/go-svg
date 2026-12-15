@@ -2525,7 +2525,7 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_lighting_geometry.go` with alpha-channel height sampling, central-difference normalized surface normals, distant-light direction vectors, point-light direction/distance, and spot-light cone/focus attenuation.
 - Added `filter_lighting_geometry_test.go` for flat and ramp alpha maps, invalid normal parameters, light vectors, coincident point-light samples, and spot cone cutoff.
 - Corrected L1 descriptive-content handling: nested metadata XML is allowed and ignored, while light-source elements remain structurally constrained.
-- Geometry helpers are not yet wired into the filter renderer. No lighting pixel output is claimed. Local Go tests remain unexecuted.
+- Shared geometry helpers are wired into both diffuse and specular raster paths. Both paths have focused source-level tests, but local Go tests remain unexecuted.
 
 
 ### SVG Filter lighting — initial diffuse raster path (2026-12-15)
@@ -2534,7 +2534,7 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a bounded per-pixel Lambertian diffuse evaluator for distant, point, and spot lights; maps light positions/directions through the target affine transform, scales kernel-unit spacing per transformed axis, applies spot focus/cone attenuation, and handles the effective `linearRGB` / `sRGB` interpolation space.
 - Diffuse output is opaque, including black samples where the normal faces away from the light. Source RGB is not used as the height field; only input alpha contributes to surface normals.
 - Added direct raster regressions for flat surfaces, back-facing samples, point and spot lights, and sRGB versus linearRGB output, plus an end-to-end `Render` fixture exercising filter dispatch and lighting color.
-- This is source-level progress only. Local `go test ./...`, `go vet ./...`, race/fuzz checks, and independent SVG renderer comparison have not been run. `feSpecularLighting` remains parse-only. Lighting L1-L3 and Filter Background Inputs Phase C remain open.
+- This is source-level progress only. Local `go test ./...`, `go vet ./...`, race/fuzz checks, and independent SVG renderer comparison have not been run. `feSpecularLighting` has an initial Phong-style half-vector renderer with premultiplied highlight output. Lighting L1-L4 remain open pending execution and independent conformance checks; L5 and Filter Background Inputs Phase C remain open.
 
 
 ### SVG Filter specular lighting — initial raster path (2026-12-15)
