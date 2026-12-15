@@ -1966,3 +1966,10 @@ Next: broaden the sampling audit to non-unit pixel strides/rectangular bounds, s
 Added `filter_bilinear_sampling_bounds_test.go` with NaN, positive/negative infinity, and extreme finite coordinate cases. Each case starts with a non-transparent destination pixel and verifies that the sampler clears it to transparent black without attempting unsafe float-to-int conversion or out-of-bounds pixel access. This protects the defensive boundary around `sampleFilterBilinear`; it does not relax SVG input validation or alter normal interpolation semantics. Test execution and independent-renderer comparison remain pending.
 
 Next: inspect the complete displacement pipeline for scale-to-coordinate overflow and allocation limits, then add public-render regressions for the supported maximum displacement and just-outside-limit rejection.
+
+
+### L142 — feDisplacementMap scale limits and selector defaults (2026-12-16)
+
+Added `filter_displacement_map_scale_validation_test.go`. The tests cover the positive and negative viewport-derived scale boundary, just-outside-limit rejection, non-finite values, the default zero scale, default A/A channel selectors, and invalid selector rejection on both axes. The viewport fixture makes the accepted limit explicit (four times the larger filter-surface dimension). This protects the parser's resource bound and SVG attribute defaults. Test execution and independent-renderer comparison remain pending.
+
+Next: add public-render checks that distinguish parser acceptance from actual displacement behavior at the maximum supported scale, and verify negative scale reverses both selected displacement vectors. Then continue the Filter Effects audit beyond `feDisplacementMap`.
