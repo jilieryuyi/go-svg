@@ -319,3 +319,21 @@ func TestDisplacementMapSupportsEachChannelSelector(t *testing.T) {
 		})
 	}
 }
+
+func TestDisplacementMapUnpremultipliesSemiTransparentRGBChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	source.SetRGBA(3, 2, color.RGBA{R: 255, A: 255})
+
+	// image.RGBA stores premultiplied values: this pixel represents opaque
+	// white at 50% alpha. SVG RGB channel selectors must recover 255, not 128.
+	mapImage := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	mapImage.SetRGBA(2, 1, color.RGBA{R: 128, G: 128, B: 128, A: 128})
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+	got := dst.RGBAAt(2, 1)
+	if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("semi-transparent RGB displacement output = %#v, want opaque red sampled at (3,2)", got)
+	}
+}
