@@ -313,3 +313,12 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added the same matrix of render-level equivalence checks to SpecularLighting, including transformation of both SpotLight source and pointsAt target while retaining their independent Z coordinates.
 - These are focused center-pixel equivalence tests over an opaque flat height field. They do not establish full SVG filter primitive conformance or renderer interoperability. Go execution remains pending.
 - Next: extend the matrix to non-zero source bounds, translated filter regions, and non-flat alpha height fields; then run focused Go tests and reference-renderer comparisons.
+
+
+### L21 Non-flat lighting surfaces and non-zero image origins (2026-12-15)
+
+- Added a shared render regression matrix using a deterministic non-flat alpha height field on image bounds with a negative X origin and positive Y origin.
+- The matrix exercises PointLight and SpotLight through both DiffuseLighting and SpecularLighting, comparing affine-transformed user-space lights/targets against equivalent device-space coordinates under identity transform.
+- Multiple interior pixels are compared to exercise local Sobel gradients and ensure the test is not limited to a flat surface's constant normal.
+- Filter primitive subregion clipping and independent renderer comparison are still separate pending work. Go test execution remains unverified.
+- Next: add explicit primitive-region clipping/offset tests and verify sampling behavior at source boundaries.
