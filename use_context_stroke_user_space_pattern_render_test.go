@@ -3,7 +3,7 @@ package svg2image
 import (
 	"image/color"
 	"testing"
- )
+)
 
 // A context-stroke Pattern in a use shadow tree must stay anchored to the
 // <use> context coordinate system. The referenced root translation moves
