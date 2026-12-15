@@ -2654,3 +2654,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Corrected the shared Sobel and singleton-dimension gradient paths so the surface normal points opposite the direction of increasing alpha-derived height, as required by the height-field normal `(-dH/dx, -dH/dy, 1)`.
 - The prior implementation negated the sampled gradient and then negated it again when constructing the normal. This made the lighting response invert on rising ramps. Existing analytical tests that had inconsistent positive-slope expectations were corrected; the affine fractional-kernel regression now checks the same normative orientation.
 - This is an implementation correction with source-level regression coverage. Runtime Go tests and independent-renderer comparison have not been executed; lighting acceptance remains open.
+
+
+### Lighting coefficient saturation correction (2026-12-15)
+
+- Corrected both lighting renderers to apply saturation after multiplying by the corresponding lighting-color channel. This preserves the SVG 1.1 equations for legal non-negative diffuse/specular constants greater than 1, especially with non-white lighting colors.
+- Added regressions for diffuseConstant=2 with mid-gray light and specularConstant=2 with tinted light; expected values check final opaque saturation and premultiplied specular alpha.
+- Runtime Go tests and independent-renderer comparison remain outstanding; this is not an acceptance claim.
