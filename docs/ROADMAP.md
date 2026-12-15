@@ -2929,3 +2929,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**. Tests committed on `main`; Go execution and browser-reference comparison remain pending.
 - Next: cover disjoint/partial-overlap/fractional input regions and transformed lighting subregions, then consolidate primitive input-region union and clipping rules into a clause-linked acceptance matrix.
 
+### SVG protocol coverage — L38 follow-up: feTile disjoint and clipped named inputs (2026-12-15)
+
+- Added render regressions for a named input wholly outside the filter region and one partially crossing the filter boundary.
+- Assertions cover transparent output for the disjoint input and preservation of the clipped overlap when tiled.
+- Complements existing empty/transparent named input, source clipping, tile phase, and output-subregion coverage.
+- Status: **Implemented — unverified**; Go execution and browser-reference checks remain outstanding.
+- Next: add fractional named-input bounds and verify rasterization/repeat phase against an independent browser, then extend lighting input overlap cases.
+
