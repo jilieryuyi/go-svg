@@ -2406,3 +2406,15 @@ Added `filter_convolve_2d_edge_modes_public_render_test.go`. A 2×2 four-color f
 Status: authored and committed; Go execution and independent renderer comparison pending. The existing preserveAlpha, divisor/bias, target, and kernelUnitLength tests remain complementary; no full feConvolveMatrix acceptance claim is made.
 
 Next L197: audit feMorphology against SVG 1.1 / Filter Effects semantics—operator defaults, radius grammar and zero radius, fractional radii, alpha/channel behavior, edge extension, and primitive subregion clipping. Add public-Render pixel cases for any uncovered normative boundaries.
+
+
+
+### L197 — feMorphology explicit primitive-subregion clipping (2026-12-16)
+
+Audited the current morphology suite: it already covers default erode, independent X/Y radii, 2D Render behavior, transparent gaps, SourceAlpha input, image-edge behavior, RGBA reference comparisons over offset bounds, color-space handling, and scratch-allocation failure. The missing focused integration case was explicit primitive-subregion clipping after a morphology operation expands the source.
+
+Added `filter_morphology_primitive_subregion_render_test.go`. A single red source pixel is dilated with radius 2, while the primitive subregion is explicitly restricted to that original 1×1 location. The public-Render pixel oracle requires the center pixel to remain opaque red and every pixel outside the explicit subregion to remain transparent.
+
+Status: authored and committed; Go execution and independent renderer comparison pending. No feMorphology conformance acceptance claim is made.
+
+Next L198: audit feTurbulence against the normative algorithm—seed normalization, stitchTiles, fractalNoise/turbulence sign behavior, octave accumulation, baseFrequency handling, tile seams, and color-space output. Compare existing deterministic tests against the spec and add missing public-Render pixel oracles.
