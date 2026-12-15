@@ -1202,3 +1202,19 @@ Next:
 - Add negative/fractional primitive subregion boundary combinations with an independently clipped filter region.
 - Audit invalid/forward named-result references and result-name reuse for both Lighting primitives.
 - Keep Lighting acceptance open until focused/full Go tests and pinned librsvg comparison evidence are recorded.
+
+
+## L114 — fractional negative Lighting subregion under filter clipping (2026-12-15)
+
+Added `filter_lighting_fractional_negative_subregion_filter_clip_test.go`:
+- Exercises DiffuseLighting and SpecularLighting with a primitive subregion whose X origin is negative and whose bounds are fractional.
+- Intersects that primitive region with a separately declared fractional user-space filter region.
+- Requires visible output within the conservative raster bounds of the geometric intersection and transparent output outside.
+- Complements L113 partial/disjoint filter-region tests and existing negative/fractional named-input origin coverage.
+
+Status: **Implemented — unverified**. Test committed to `main`; exact raster-edge behavior still requires execution and reference-renderer comparison.
+
+Next:
+- Audit named-result lookup for duplicate names, missing names, and forward references; compare SVG-defined fallback behavior rather than assuming parser errors.
+- Add result reuse after intervening primitives for Lighting input graphs.
+- Run focused tests and the pinned independent renderer corpus when a provisioned environment is available.
