@@ -2633,3 +2633,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added paired end-to-end tests for DiffuseLighting and SpecularLighting using named `feFlood` inputs and explicit primitive subregions.
 - The cases verify both input-reference resolution and clipping of the lighting result to the declared primitive region.
 - Local Go test execution remains unavailable because the GitHub host could not be resolved from the execution environment; do not treat this coverage addition as a passing test run.
+
+
+### Lighting fractional kernel-unit sampling (2026-12-15)
+
+- Added coverage for fractional and anisotropic `kernelUnitLength` parsing and sampling, including non-uniform affine transforms.
+- The planar height-field regression checks that bilinear neighborhood sampling preserves a constant gradient across different kernel spacings.
+- Go tests and independent renderer comparison remain outstanding; this milestone is coverage work, not a conformance pass.
