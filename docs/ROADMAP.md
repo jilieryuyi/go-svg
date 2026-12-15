@@ -4990,3 +4990,14 @@ Added `filter_turbulence_named_result_reference_render_test.go`: verifies forwar
 Status: committed, not executed; independent browser/reference-renderer comparison pending.
 
 Next L209: exercise multi-input subregion union semantics, mixed empty/non-empty inputs, result-name token handling, and display:none result propagation.
+
+
+## SVG protocol increment — CSS Color 4 additional predefined spaces (L219, 2026-12-16)
+
+Extended the shared `color()` parser to support linear Display-P3, ProPhoto RGB, XYZ D50, XYZ D65, and the XYZ (D65) alias. Added ProPhoto transfer decoding and D50/D65 connection-space conversions. Added dedicated parser tests for reference colors, white points, alpha, clipping, invalid values, and the ProPhoto transfer toe.
+
+This is syntax/conversion coverage only within the current concrete 8-bit sRGB renderer. Full CSS gamut mapping, wide-gamut intermediate precision, missing-component preservation, and system-color resolution are not claimed.
+
+Status: code, regression tests, and conformance/coverage documentation committed to `main`; local Go test/vet execution and independent renderer comparison remain outstanding. GitHub CI runner failures remain deferred per the development validation policy.
+
+Next: L220 audits CSS Color 4 missing-component (`none`) semantics and system colors. Then continue remaining Filter Effects and SVG 1.1/SVG 2 static-rendering gaps using normative references and focused pixel-level tests.
