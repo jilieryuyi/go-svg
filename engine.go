@@ -2722,14 +2722,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	}
 	s:=styleFor(n,parent)
-	// An isolated accumulate container has two distinct compositing roles:
-	// descendants need a live, incrementally updated backdrop snapshot, while
-	// the container's completed result (including its own opacity/filter/mask/
-	// clip) is published to the enclosing snapshot only once. Keep a private
-	// copy for descendant filters so the container's post-render effects do
-	// not contaminate their BackgroundImage/BackgroundAlpha inputs.
+	// A nested container with descendant BackgroundImage/BackgroundAlpha
+	// consumers needs a private, incrementally updated snapshot. The completed
+	// container contribution is published to its enclosing snapshot only once,
+	// after all child-level filters have observed their preceding siblings.
 	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
-		backgroundContainerIsolated(n, parent) && nearestBackgroundNewFrame(budget) != nil {
+		containerHasDescendantBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
 		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
 		if snapshotErr != nil {
 			return snapshotErr
@@ -2868,6 +2866,50 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 	return false
 }
 
+// containerHasDescendantBackgroundFilter reports whether a descendant
+// filter reads the active backdrop. Such a container needs a private snapshot
+// so its child filters can observe preceding siblings without publishing
+// partial content to the enclosing backdrop if the container later fails.
+func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
+	var filterUsesBackground func(*svgNode) bool
+	filterUsesBackground = func(filter *svgNode) bool {
+		if filter == nil || filter.name != "filter" {
+			return false
+		}
+		for _, primitive := range filter.children {
+			if primitive.attrs["in"] == "BackgroundImage" || primitive.attrs["in"] == "BackgroundAlpha" ||
+				primitive.attrs["in2"] == "BackgroundImage" || primitive.attrs["in2"] == "BackgroundAlpha" {
+				return true
+			}
+			if primitive.name == "feMerge" {
+				for _, child := range primitive.children {
+					if child.attrs["in"] == "BackgroundImage" || child.attrs["in"] == "BackgroundAlpha" {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	var visit func(*svgNode) bool
+	visit = func(node *svgNode) bool {
+		if node == nil {
+			return false
+		}
+		for _, child := range node.children {
+			if ref := parseGradientReference(strings.TrimSpace(nodeProperty(child, "filter"))); ref != "" &&
+				filterUsesBackground(ids[ref]) {
+				return true
+			}
+			if visit(child) {
+				return true
+			}
+		}
+		return false
+	}
+	return visit(n)
+}
+
 // renderNodeWithBackgroundCapture establishes the child-compositing boundary
 // used by active enable-background:new scopes. A child is rendered offscreen
 // and published to the visible destination and the nearest background owner
@@ -2884,7 +2926,8 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		// A non-isolated accumulate container does not create a new backdrop
 		// boundary. Let its children publish one by one so later siblings can
 		// observe earlier siblings through BackgroundImage/BackgroundAlpha.
-		if value.mode == enableBackgroundAccumulate && !isolated {
+		if value.mode == enableBackgroundAccumulate && !isolated &&
+			!containerHasDescendantBackgroundFilter(n, ids) {
 			return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 		}
 	}
