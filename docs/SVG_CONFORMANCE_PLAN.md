@@ -1111,3 +1111,7 @@ L88 mixed Pattern coordinate-mode follow-up (2026-12-15): added `use_context_pai
 
 
 L88 Pattern opacity and Use-instance isolation follow-up (2026-12-15): added `use_context_paint_pattern_opacity_instances_render_test.go`. It checks that Pattern opacity is applied once when the Pattern is passed as context-fill, and that context-stroke Pattern sampling remains isolated across differently transformed Use instances. Status: **Regression-authored — unverified**. Confirm exact alpha and instance bounds with focused Go execution before acceptance.
+
+
+
+L88 Pattern/Gradient composition follow-up (2026-12-15): added `use_context_paint_pattern_gradient_content_render_test.go`. The new cases pass a Pattern through context-fill and context-stroke while its tile content paints via an href-derived Gradient. They assert repeated painted stripes and transparent tile gaps. Status: **Regression-authored — unverified**; focused Go execution is still required.
