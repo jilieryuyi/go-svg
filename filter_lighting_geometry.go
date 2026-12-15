@@ -296,6 +296,30 @@ func validateSVGFilterLightingTransform(transform matrix) error {
 	return err
 }
 
+func svgFilterLightingSurfaceNormal(du, dv, scale, a, b, c, d, determinant float64) (svgFilterVector3, bool) {
+	numeratorX := d*du - b*dv
+	numeratorY := -c*du + a*dv
+	absDeterminant := math.Abs(determinant)
+	var candidate svgFilterVector3
+	if absDeterminant < 1 {
+		// Multiply the entire inverse-transpose result by |det| rather
+		// than dividing by a tiny determinant, which could overflow.
+		sign := math.Copysign(1, determinant)
+		candidate = svgFilterVector3{
+			x: -numeratorX * sign,
+			y: -numeratorY * sign,
+			z: scale * absDeterminant,
+		}
+	} else {
+		candidate = svgFilterVector3{
+			x: -numeratorX / determinant,
+			y: -numeratorY / determinant,
+			z: scale,
+		}
+	}
+	return candidate.normalized()
+}
+
 func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
 	if src == nil { return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map") }
 	if err := validateSVGFilterLightingTransform(transform); err != nil {
@@ -355,12 +379,8 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				dv = surfaceScale*(after-before)/(2*distance)
 			}
 		}
-		// Multiplying the inverse-transpose result by the positive matrix
-		// scale leaves its direction unchanged and avoids dividing by a tiny
-		// scale (or constructing an overflowing raw determinant).
-		gx := (normalD*du-normalB*dv)/determinant
-		gy := (-normalC*du+normalA*dv)/determinant
-		normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:scale}).normalized()
+		normal, ok := svgFilterLightingSurfaceNormal(du, dv, scale,
+			normalA, normalB, normalC, normalD, determinant)
 		if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 		return normal, nil
 	}
@@ -429,12 +449,8 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 
 	// Convert the user-space height gradient to device space with the
 	// inverse transpose of the affine linear transform.
-	// The common matrix scale is folded into the normal's Z component;
-	// this is direction-equivalent to the inverse-transpose gradient while
-	// remaining stable for very small and very large affine scales.
-	gx := (normalD*du-normalB*dv)/determinant
-	gy := (-normalC*du+normalA*dv)/determinant
-	normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:scale}).normalized()
+	normal, ok := svgFilterLightingSurfaceNormal(du, dv, scale,
+		normalA, normalB, normalC, normalD, determinant)
 	if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 	return normal, nil
 }
