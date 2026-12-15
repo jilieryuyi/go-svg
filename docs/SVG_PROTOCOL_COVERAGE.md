@@ -1711,3 +1711,6 @@ L144 Pattern tile-gap clipping regressions (2026-12-15): added separate context-
 
 
 L144 sample-coordinate correction (2026-12-15): after tracing Marker placement through `nestedSVGViewportMatrix`, the untransformed viewport is located at the host endpoint and covers pixel rows 3–6, not 1–4. Updated context-fill/context-stroke interior scans and tile-gap scans accordingly, and moved exterior controls to valid outside rows 2 and 7. This corrects a prior false-positive risk in the gap checks. Tests remain unexecuted; L144 remains OPEN.
+
+
+L144 two-host clipping increment (2026-12-15): added `pattern_marker_context_two_host_clip_render_test.go`. The new matrix covers both mixed Pattern tile/content coordinate directions and both Marker context-paint channels. Two spatially disjoint, non-uniformly scaled hosts are checked independently: each must paint inside its own Marker viewport, hidden overflow must leave that host's exact exterior strip transparent, and visible overflow must paint that same strip. This closes a per-instance clipping-isolation gap; it does not yet establish absolute alternating Pattern band/gap phase at both hosts. Regression-authored — unverified; focused/full Go execution, vet, and independent renderer comparison remain pending. L144 remains OPEN.
