@@ -4848,3 +4848,13 @@ Added `filter_component_transfer_public_render_pixel_matrix_test.go`. The public
 Status: authored and committed; not executed; independent renderer comparison pending. No feComponentTransfer conformance acceptance is claimed.
 
 Next L195: audit feColorMatrix and feComponentTransfer interactions across color-interpolation-filters, named-result chains, transparent/partial-alpha inputs, and primitive subregions. Add targeted public-Render regressions only for source-audited gaps, then reconcile the primitive matrix. Continue to defer unrelated GitHub CI runner errors.
+
+
+
+### L195 — feColorMatrix / feComponentTransfer named-chain subregion intersection (2026-12-16)
+
+Reviewed existing tests before extending coverage: the linearRGB color-matrix chain tests already exercise named-result conversion; component-transfer integration covers all four channel functions; and generic primitive-subregion tests cover clipping. Added `filter_color_matrix_component_transfer_subregion_render_test.go` for the missing combined case. The first primitive writes a named color-matrix result within an explicit subregion; the second consumes that result through feComponentTransfer with a different overlapping subregion. A fixed public-Render oracle checks the single-pixel intersection and requires transparent output everywhere else, under linearRGB.
+
+Status: authored and committed; not executed; independent renderer comparison pending. Existing tests and this new case together improve cross-primitive coverage but do not establish complete Filter Effects conformance.
+
+Next L196: audit feConvolveMatrix against the normative kernel algorithm, preserveAlpha, targetX/targetY, divisor/bias defaults, edge modes, and kernelUnitLength. Add missing public-Render expected-pixel cases only after reconciling existing tests. Continue directly on main; unrelated GitHub CI failures remain deferred.
