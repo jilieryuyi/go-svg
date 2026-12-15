@@ -960,23 +960,60 @@ func inSRGBGamut(rgb [3]float64) bool {
 }
 
 // mapSRGBGamutOKLCH reduces chroma at constant OKLab lightness and hue.
+func deltaEOK(a, b [3]float64) float64 {
+ dl, da, db := a[0]-b[0], a[1]-b[1], a[2]-b[2]
+ return math.Sqrt(dl*dl+da*da+db*db)
+}
+
+func clipLinearSRGB(rgb [3]float64) [3]float64 {
+ return [3]float64{clampUnit(rgb[0]),clampUnit(rgb[1]),clampUnit(rgb[2])}
+}
+
+func encodeLinearSRGB(rgb [3]float64) [3]float64 {
+ return [3]float64{encodeSRGB(clampUnit(rgb[0])),encodeSRGB(clampUnit(rgb[1])),encodeSRGB(clampUnit(rgb[2]))}
+}
+
+// mapSRGBGamutOKLCH implements CSS Color 4's binary-search chroma reduction
+// with the local-MINDE clipping check for the 8-bit sRGB destination.
 func mapSRGBGamutOKLCH(encoded [3]float64) [3]float64 {
  linear:=[3]float64{decodeSRGB(encoded[0]),decodeSRGB(encoded[1]),decodeSRGB(encoded[2])}
  if inSRGBGamut(linear) { return encoded }
- lab:=linearSRGBToOKLab(linear)
- if lab[0]<=0 { return [3]float64{} }
- if lab[0]>=1 { return [3]float64{1,1,1} }
- chroma:=math.Hypot(lab[1],lab[2])
- if chroma<1e-12 { return [3]float64{clampUnit(encoded[0]),clampUnit(encoded[1]),clampUnit(encoded[2])} }
- a,b:=lab[1]/chroma,lab[2]/chroma
- low,high:=0.0,chroma
- best:=[3]float64{}
- for i:=0;i<28;i++ {
-  mid:=(low+high)/2
-  candidate:=okLabToLinearSRGB([3]float64{lab[0],a*mid,b*mid})
-  if inSRGBGamut(candidate) { low=mid;best=candidate } else { high=mid }
+ origin:=linearSRGBToOKLab(linear)
+ if origin[0]<=0 { return [3]float64{} }
+ if origin[0]>=1 { return [3]float64{1,1,1} }
+
+ const jnd=0.02
+ const epsilon=0.0001
+ clippedLinear:=clipLinearSRGB(linear)
+ clippedLab:=linearSRGBToOKLab(clippedLinear)
+ if deltaEOK(clippedLab,origin)<jnd { return encodeLinearSRGB(clippedLinear) }
+
+ chroma:=math.Hypot(origin[1],origin[2])
+ if chroma<1e-12 { return encodeLinearSRGB(clippedLinear) }
+ hueA,hueB:=origin[1]/chroma,origin[2]/chroma
+ min,max:=0.0,chroma
+ minInGamut:=true
+ currentClip:=clippedLinear
+ for max-min>epsilon {
+  candidateChroma:=(min+max)/2
+  candidateLab:=[3]float64{origin[0],hueA*candidateChroma,hueB*candidateChroma}
+  candidateLinear:=okLabToLinearSRGB(candidateLab)
+  if minInGamut && inSRGBGamut(candidateLinear) {
+   min=candidateChroma
+   continue
+  }
+  currentClip=clipLinearSRGB(candidateLinear)
+  clippedCandidateLab:=linearSRGBToOKLab(currentClip)
+  difference:=deltaEOK(clippedCandidateLab,candidateLab)
+  if difference<jnd {
+   if jnd-difference<epsilon { return encodeLinearSRGB(currentClip) }
+   minInGamut=false
+   min=candidateChroma
+  } else {
+   max=candidateChroma
+  }
  }
- return [3]float64{encodeSRGB(clampUnit(best[0])),encodeSRGB(clampUnit(best[1])),encodeSRGB(clampUnit(best[2]))}
+ return encodeLinearSRGB(currentClip)
 }
 
 func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
