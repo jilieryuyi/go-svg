@@ -238,3 +238,6 @@ Next:
 - For each row, record normative defaults, required/optional attributes, input/result behavior, units/regions, color-space rules, invalid-value handling, and allocation limits.
 - Keep authored, executed, reference-compared, and accepted evidence distinct. Do not infer conformance from test-file presence.
 - Keep the global SVG coverage percentage unpublished until S0 fixes a clause-level denominator and explicit exclusions.
+
+
+L36 progress update (2026-12-15): added filter_offset_default_displacement_test.go. The render-level fixture verifies that omitted feOffset dx/dy produce byte-identical output to explicit dx="0" dy="0". Together with the feBlend mode regression, this starts the matrix with two independently testable default contracts. Both tests are authored but not executed; reference-renderer comparison remains pending. Next: feComposite's default operator and coefficient semantics.
