@@ -2661,3 +2661,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Corrected both lighting renderers to apply saturation after multiplying by the corresponding lighting-color channel. This preserves the SVG 1.1 equations for legal non-negative diffuse/specular constants greater than 1, especially with non-white lighting colors.
 - Added regressions for diffuseConstant=2 with mid-gray light and specularConstant=2 with tinted light; expected values check final opaque saturation and premultiplied specular alpha.
 - Runtime Go tests and independent-renderer comparison remain outstanding; this is not an acceptance claim.
+
+
+### Spotlight cone boundary coverage (2026-12-15)
+
+- Added exact angular boundary tests for zero-degree and 180-degree spotlight limiting cones, including the forward-hemisphere restriction and focus-exponent attenuation.
+- The tests isolate the angular factor from raster coverage so boundary semantics can be evaluated analytically.
+- The existing 4×4 subpixel cone-edge estimate remains a quality approximation requiring renderer comparison; runtime tests have not been executed.
