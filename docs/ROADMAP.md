@@ -3571,3 +3571,10 @@ This is an inheritance-equivalence regression, not an independent absolute phase
 Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go` with a second render matrix for nearest-definition `patternTransform` selection. The base Pattern declares `translate(1 0)`; its middle href-derived definition overrides this with `translate(2 0)`; the leaf inherits the middle value. For both mixed coordinate modes and both Marker context-paint channels, the complete raster is compared against a direct Pattern fixture using the effective middle transform.
 
 This specifically tests that `patternTransform` inheritance/override resolution remains correct through the transformed Marker context-paint path. It is still an equivalence oracle rather than an absolute per-host phase oracle. Exact mixed-unit band/gap samples and viewport clipping-edge controls remain next; all Go execution, vet, race, and independent-renderer gates remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — leaf-level Pattern transform override in transformed Marker context paint (2026-12-15)
+
+Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go` to cover the third level of nearest-definition precedence. The base declares `translate(1 0)`, the middle node overrides it with `translate(2 0)`, and the leaf overrides both with `translate(3 0)`. For each mixed coordinate mode and each Marker context-paint channel, the complete transformed render is compared with a direct Pattern using the leaf's effective transform.
+
+Together with the previous middle-level override case, this exercises both intermediate and leaf override precedence through Marker context paint. It remains a render-equivalence regression, not an absolute phase oracle. Exact per-host mixed-unit sample coordinates, viewport clipping-edge controls, and runtime/reference-renderer verification remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
