@@ -205,3 +205,34 @@ func TestUseContextStrokePreservesGradientPaintServer(t *testing.T) {
 		t.Fatalf("right context-stroke gradient pixel = %#v, want opaque blue-dominant", right)
 	}
 }
+
+
+func TestUseContextFillObjectBoundingBoxGradientUsesWholeInstanceBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="2">
+		<defs>
+			<linearGradient id="instance-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="multi-shape">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#multi-shape" fill="url(#instance-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 2
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left instance-context gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right instance-context gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
