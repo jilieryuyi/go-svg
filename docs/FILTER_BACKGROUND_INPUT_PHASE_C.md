@@ -1281,3 +1281,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_displacement_two_input_regression_test.go` for `feDisplacementMap in="BackgroundImage" in2="BackgroundAlpha"`.
 - The render fixture uses a neutral displacement scale and verifies the output is derived from the backdrop image rather than the filtered element's blue SourceGraphic. Source-planning cases cover backdrop-only inputs and explicit SourceGraphic in either input slot.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 dual-backdrop feComposite input coverage (2026-12-15)
+
+- Added `background_composite_two_input_regression_test.go` for a first-primitive `feComposite` consuming `BackgroundImage` and `BackgroundAlpha` together with the Porter-Duff `over` operator.
+- The render fixture asserts that output comes from the red backdrop rather than the filtered element's blue SourceGraphic. Helper-level cases cover backdrop-only source planning and explicit SourceGraphic in either input slot.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
