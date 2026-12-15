@@ -120,3 +120,6 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Extended contextual cache keys and Pattern fast-path ownership with the nearest `new` scope identity, independent of whether that scope has an available Background surface. Cache lookup now validates both active snapshot and nearest scope; scope teardown reclaims entries and fast paths owned by unavailable frames as well.
 - Generation invalidation and render-cache close also clear the new scope-owner reference. Regression coverage is in `pattern_context_unavailable_nested_background_test.go`.
 - Changes are committed directly to `main`; runtime tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+- Follow-up: post-build publication validation now rechecks the nearest Background scope identity as well as the available snapshot and generation. Added `pattern_context_cache_unavailable_scope_transition_test.go` to cover a build that moves between two unavailable `new` scopes while the active snapshot remains nil; the in-flight tile must be discarded and its reservation rolled back.
