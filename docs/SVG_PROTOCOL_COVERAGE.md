@@ -2057,3 +2057,10 @@ Evidence status: authored and committed; execution and independent renderer pari
 Added `filter_named_result_redefinition_subregion_render_test.go`. It defines the same `result` name twice using disjoint `feFlood` regions and different colors, then consumes the name from `feColorMatrix`. The expected output is confined to the latest definition's region, proving that result pixels and subregion metadata are both replaced rather than retaining stale bounds.
 
 Evidence status: authored and committed; Go execution and independent renderer parity are pending. Explicit sRGB interpolation avoids relying on implicit color-space defaults for the expected pixel values.
+
+
+### Multi-input default subregion union (L118, 2026-12-16)
+
+Added `filter_composite_named_input_union_subregion_render_test.go`. Distinct named `feFlood` results occupy disjoint rectangles and feed `feComposite` as `in` and `in2`. The resulting output must retain both rectangles, demonstrating that the default primitive subregion is the union of the two input subregions rather than only the most recent input's bounds.
+
+Evidence status: public-render fixture authored and committed; test execution and independent-renderer parity remain pending.
