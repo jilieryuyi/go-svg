@@ -1774,3 +1774,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## Filter Effects protocol increment — built-in input/source allocation matrix (2026-12-16)
 
 `filter_builtin_input_source_allocation_test.go` covers the six built-in input keywords across first-primitive single-input, dual-input primary/secondary, and merge-node allocation decisions. It also verifies later explicit SourceGraphic/SourceAlpha references are not hidden by an earlier FillPaint-only primitive. Tests are authored but not executed; this is targeted decision-matrix coverage, not a claim of complete SVG protocol coverage.
+
+## Filter Effects protocol increment — primitive input-slot dispatch matrix (2026-12-16)
+
+`filter_primitive_input_slot_dispatch_test.go` covers all 17 primitive names found in the current validation/render dispatch and asserts primary-input participation and the number/content of consumed input slots. It also covers nil input and feMergeNode-only slot enumeration. Tests are authored but not executed. This matrix records current implementation behavior and does not imply full SVG Filter Effects conformance.
