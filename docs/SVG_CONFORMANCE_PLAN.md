@@ -264,3 +264,10 @@ Added `filter_blend_disjoint_translucent_inputs_render_test.go`. Two named flood
 Normative basis: Filter Effects §9.4 defines the default primitive subregion from the union of input subregions; §9.5 defines normal mode compositing. See https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveSubRegion and https://drafts.csswg.org/filter-effects-1/#feBlendElement.
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain pending. Next: extend unequal-alpha overlap coverage to the non-normal blend modes.
+
+
+L51 — feBlend mode formulas with unequal alpha (2026-12-15)
+
+Added `filter_blend_unequal_alpha_pixel_test.go`. The pixel-level test exercises normal, multiply, screen, darken, and lighten with distinct premultiplied input colors and approximately 25%/75% alpha. It asserts the independently calculated output channels and shared output alpha for every currently supported mode.
+
+Status: **Implemented — unverified**. Go execution remains pending. Next: add render-level unequal-alpha overlap coverage for non-normal modes and investigate the SVG `no-composite` option before implementation.
