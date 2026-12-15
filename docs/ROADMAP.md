@@ -2254,3 +2254,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_success_generation_transition_test.go`. A contextual tile builder publishes a Background accumulate contribution but returns successfully; the cache must still reject the tile because its key describes the earlier generation.
 - The regression verifies that the prior immutable tile remains unchanged, stale cache entries and temporary-pixel reservations are reclaimed immediately, and a retry keyed to the current generation samples the accumulated Background.
 - This complements the failed-builder retry case by covering the successful-return path after a nested generation transition. Runtime validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — reclaim published Pattern generation after successful nested transition (2026-12-15)
+
+- Added `pattern_context_cache_successful_second_generation_transition_test.go`. It starts with a live cached tile and fast-path owner at generation N, then successfully returns from a nested tile builder that publishes an accumulate update to generation N+1.
+- The cross-generation tile must not be published, and all now-stale generation-N entries, fast-path references, and temporary-pixel reservations must be reclaimed immediately. A retry using generation N+1 must succeed.
+- Fixed `patternContextCache.getOrBuild` to invalidate the just-obsoleted generation on this successful-builder rejection path. Frame changes without a generation change still preserve ancestor cache entries. Runtime Go validation remains pending; Phase C remains OPEN.
