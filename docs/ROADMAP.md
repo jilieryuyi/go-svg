@@ -1723,3 +1723,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_feMerge_unavailable_linear_rgb_fallback_budget_test.go` to combine unavailable `BackgroundImage` / `BackgroundAlpha` lookups, repeated merge nodes, and linearRGB conversion under an exact temporary-pixel allowance.
 - The test permits only the merge result, a single shared transparent fallback, and the reusable linearRGB scratch surface. This complements the existing sRGB fallback reuse test and active-backdrop linearRGB merge tests, while checking transparent-black pixels and full budget/stack cleanup.
 - This is a focused source-level coverage increment, not Phase C completion; Go execution and independent renderer comparison remain outstanding.
+
+
+### Unavailable backdrop feMerge subregion and named-result replacement (2026-12-15)
+
+- Added `background_feMerge_unavailable_subregion_named_result_redefinition_test.go` to combine three behaviors not previously asserted in one fixture: unavailable backdrop fallback for both background keywords, a non-empty primitive subregion, and replacement of an earlier non-empty named result.
+- A subsequent merge consumes the redefined name and must see only the transparent fallback within the replacement subregion, not stale pixels from the earlier flood result.
+- This is source-level coverage only; runtime Go validation and independent renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
