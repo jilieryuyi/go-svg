@@ -1225,3 +1225,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_feimage_combined_narrow_region_test.go` to exercise BackgroundImage and BackgroundAlpha in consecutive primitives of one nested Filter while both primitives select only an offset 1×2 subregion.
 - The nested Filter retains its full 4×2 region. Pixels on both sides of the selected column must match an unfiltered control, while the selected column must show an observable combined-input effect. This guards against either backdrop input or the named intermediate's narrow bounds leaking into the caller's full-region snapshot.
 - Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Three-level feImage chain with alternating backdrop inputs (2026-12-15)
+
+- Added `background_three_level_feimage_alternating_inputs_test.go` to exercise a three-level internal-fragment `feImage` chain: the innermost Filter reads `BackgroundAlpha`, the middle Filter reads `BackgroundImage`, and the outer Filter reads `BackgroundAlpha` again.
+- The paired control disables only the innermost backdrop read. Every output pixel must remain non-transparent, and the nested-read result must have lower alpha than the control. This checks that alternating backdrop input materialization across nested reference levels does not lose the inner filter's effect or collapse the caller's snapshot chain.
+- Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
