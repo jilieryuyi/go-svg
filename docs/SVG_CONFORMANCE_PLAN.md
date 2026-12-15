@@ -2169,3 +2169,14 @@ Added `filter_merge_empty_named_node_region_render_test.go`. The test creates an
 Status: Implemented — unverified. Go execution and independent renderer comparison remain outstanding.
 
 Next L169: audit explicit primitive subregion defaults and output bounds for blur, convolution, morphology, and displacement-map primitives, then add targeted boundary tests for any uncovered extension/clipping semantics.
+
+
+### L169 — explicit primitive subregion overrides and zero-width disablement (2026-12-16)
+
+Normative basis: Filter Effects Module Level 1 §9.4. The filter region clips primitive inputs; the primitive subregion clips primitive results. Omitted x/y/width/height components default from the union of referenced input subregions, with special behavior for standard inputs, no-input primitives, and feTile. Zero or negative width/height disables the primitive.
+
+Added `filter_primitive_subregion_override_render_test.go` with public-render coverage for partial x/width overrides (omitted y/height retain defaults) and zero-width disablement. No production change was made because source inspection showed the existing region resolver already implements these rules.
+
+Status: Implemented — unverified; Go execution and independent browser comparison remain pending.
+
+Next L170: add a Gaussian-blur fixture proving natural blur spread is clipped by an explicit primitive subregion, then continue with convolution and morphology boundary semantics.
