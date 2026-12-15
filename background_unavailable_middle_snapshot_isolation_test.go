@@ -8,7 +8,7 @@ import (
 
 func TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope(t *testing.T) {
 	outerSurface := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	outerSurface.SetRGBA(0, 0, color.RGBA{R: 40, G: 80, B: 120, A: 160})
+	outerSurface.SetRGBA(0, 0, color.RGBA{R: 40, G: 80, B: 120, A: 255})
 	outer := &backgroundContext{
 		mode: enableBackgroundNew,
 		available: true,
@@ -38,7 +38,7 @@ func TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope(t *testing.
 	if budget.background != innerAccumulate {
 		t.Fatalf("active background scope = %p, want unchanged accumulate scope %p", budget.background, innerAccumulate)
 	}
-	if got := outerSurface.RGBAAt(0, 0); got != (color.RGBA{R: 40, G: 80, B: 120, A: 160}) {
+	if got := outerSurface.RGBAAt(0, 0); got != (color.RGBA{R: 40, G: 80, B: 120, A: 255}) {
 		t.Fatalf("outer backdrop pixel changed to %#v; unavailable middle scope must prevent ancestor snapshot access", got)
 	}
 }
