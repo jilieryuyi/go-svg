@@ -410,3 +410,10 @@ The next development action is validation-environment setup and evidence collect
 
 - Added `filter_primitive_background_input_region_test.go` to cover full-filter-region behavior when BackgroundImage or BackgroundAlpha is combined with named results across two-input primitives and feMerge.
 - Includes empty named-result cases to ensure a backdrop input remains a valid full-region contributor. Runtime execution remains pending; Phase C remains OPEN.
+
+
+### Nested backdrop snapshot isolation (2026-12-15)
+
+- Added `background_nested_snapshot_copy_on_write_test.go` for direct nested Background snapshot coverage.
+- Verifies copy-on-write isolation at both nesting levels, correct parent restoration, unchanged original backdrop pixels, and release of all snapshot budget reservations.
+- Runtime execution remains pending; Phase C remains OPEN.
