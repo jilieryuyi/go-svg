@@ -18,12 +18,9 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 	// The requested filter surface begins before the backdrop and extends
 	// beyond its right edge. Only the intersection may receive alpha values.
 	requestedBounds := image.Rect(-1, 1, 5, 5)
-	frame := &backgroundContext{
-		mode: enableBackgroundNew, available: true, surface: backdrop,
-	}
 	budget := &temporarySurfaceBudget{}
 
-	alpha, release, err := makeBackgroundAlphaSurface(budget, requestedBounds, frame)
+	alpha, release, err := makeBackgroundAlphaSurface(budget, requestedBounds, backdrop)
 	if err != nil {
 		t.Fatalf("make offset BackgroundAlpha surface: %v", err)
 	}
@@ -71,7 +68,7 @@ func TestMakeBackgroundAlphaSurfaceWithDisjointOffsetBoundsIsTransparent(t *test
 	requestedBounds := image.Rect(-3, -2, -1, 0)
 	budget := &temporarySurfaceBudget{}
 
-	alpha, release, err := makeBackgroundAlphaSurface(budget, requestedBounds, frame)
+	alpha, release, err := makeBackgroundAlphaSurface(budget, requestedBounds, backdrop)
 	if err != nil {
 		t.Fatalf("make disjoint BackgroundAlpha surface: %v", err)
 	}
