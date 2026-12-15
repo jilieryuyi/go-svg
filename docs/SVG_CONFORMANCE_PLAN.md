@@ -455,3 +455,19 @@ Next acceptance criteria:
 - Compare height-field samples at clipped fractional edges.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L52 — rotated named-input bounds inherited by lighting (2026-12-15)
+
+Added `filter_lighting_rotated_named_input_region_render_test.go` for diffuse and specular lighting. A fractional objectBoundingBox height-map is produced and consumed by a lighting primitive with its output region omitted; the filtered target is translated and rotated.
+
+Acceptance assertions:
+- The inherited lighting output follows the transformed named-input bounds.
+- Output alpha is confined to the expected device-space rectangle.
+- Pixels outside the inherited region remain transparent.
+
+Acceptance status: **Implemented — unverified**. Execute the focused Go test and compare the transformed bounds with an independent browser renderer.
+
+Next acceptance criteria:
+- Fractional target transforms and non-axis-aligned clipped edges.
+- Compare height-field sampling around transformed boundaries.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
