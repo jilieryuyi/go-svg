@@ -76,8 +76,9 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 		t.Fatalf("after parent failure: cachePixels=%d reserved=%d, want 6/18",
 			cache.pixels, budget.usedPixels)
 	}
-	if len(cache.buildingDefinitions) != 0 {
-		t.Fatalf("parent failure left active Pattern definitions: %v", cache.buildingDefinitions)
+	if len(cache.buildingDefinitions) != 0 || len(cache.fastPatterns) != 1 {
+		t.Fatalf("parent failure left active builds or published an incomplete fast path: builds=%v fastOwners=%d",
+			cache.buildingDefinitions, len(cache.fastPatterns))
 	}
 	if got := childTile.RGBAAt(1, 1); got.B < 240 || got.A < 240 {
 		t.Fatalf("completed child tile pixel = %#v, want opaque blue", got)
@@ -99,6 +100,11 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 	}
 	if got := child.contextualTile(bounds, identity()); got != childTile {
 		t.Fatal("parent retry rebuilt or replaced the completed child tile")
+	}
+	if len(cache.fastPatterns) != 2 || len(cache.buildingDefinitions) != 0 ||
+		len(budget.filterStack) != 0 {
+		t.Fatalf("successful parent retry left inconsistent fast/build/filter state: fast=%d builds=%v filters=%v",
+			len(cache.fastPatterns), cache.buildingDefinitions, budget.filterStack)
 	}
 
 	restoreInner()
