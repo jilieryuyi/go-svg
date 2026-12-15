@@ -5039,3 +5039,14 @@ Added `filter_paint_current_color_fallback_render_test.go` to verify unresolved 
 Status: committed to `main`; tests and independent renderer comparison have not been executed. No production code change in this slice.
 
 Next L224: audit currentColor inheritance through gradients, patterns, markers, masks, clip paths, `use` instance trees, and nested SVG viewports; add only uncovered cross-boundary pixel tests and make source-backed fixes where needed.
+
+
+## SVG protocol increment — currentColor in gradient, pattern, and marker trees (L224, 2026-12-16)
+
+Fixed a concrete gradient gap: `gradient.go` previously parsed stop colors directly and silently replaced `currentColor` with black. Gradient definition ancestor style and stop-local color are now resolved before parsing `stop-color`; the winning presentation/CSS declaration is passed through the shared paint-color resolver.
+
+Added `gradient_current_color_render_test.go` for inherited and stop-local currentColor and `paint_server_current_color_tree_render_test.go` for pattern and marker content. The latter pins currentColor against literal-color public-Render baselines. Existing pattern and marker style paths already route definition-tree styles through `styleFor`.
+
+Status: implementation, tests, and docs committed to `main`; test execution and independent renderer comparison remain pending.
+
+Next L225: audit currentColor across `use` instance/shadow trees and nested SVG viewport boundaries, distinguishing referenced-definition ancestry from instance ancestry; add focused pixel tests and fix any verified inheritance mismatch.
