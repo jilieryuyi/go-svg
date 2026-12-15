@@ -3399,3 +3399,8 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 ### SVG protocol coverage — next focused slice L144 (2026-12-15)
 
 The next planned slice audits href-derived Pattern coordinate frames when the paint is handed from a marker host into marker content. The normative scope and acceptance gates are recorded in docs/SVG_CONFORMANCE_PLAN.md and docs/SVG_PROTOCOL_COVERAGE.md. Cover context-fill/context-stroke, Pattern transform override, both Pattern tile-unit modes, non-degenerate host bounds, and sibling marker instance isolation. Status: **Planned**; implementation, Go execution, and independent renderer comparison are not yet claimed. Continue directly on main and keep GitHub Actions runner-allocation failures non-blocking as requested.
+
+
+### SVG protocol coverage — L144 implementation progress (2026-12-15)
+
+Added `pattern_marker_context_transform_render_test.go`. The two tests compare complete RGBA pixel buffers for href-derived versus equivalent explicit Pattern definitions when the derived Pattern overrides patternTransform; one exercises marker context-fill and the other context-stroke. This currently covers only userSpaceOnUse transform inheritance. objectBoundingBox context frames, multiple host-instance bounds, Go execution, vet, and independent renderer comparison remain outstanding. Status: **Regression-authored — unverified**; L144 remains OPEN.
