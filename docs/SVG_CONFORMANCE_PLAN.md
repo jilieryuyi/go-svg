@@ -2073,3 +2073,14 @@ Added `filter_convolve_kernel_unit_length_edge_modes_test.go` and `filter_convol
 Added `filter_convolve_non_square_target_divisor_test.go`. It covers a 3×2 kernel, explicit asymmetric target coordinates, and divisor 1.5 at both the convolution primitive level and through public SVG `Render`. The selected source sample and resulting channel scaling are asserted. Execution remains pending.
 
 Next L157: audit convolution kernel parsing and resource boundaries together (order dimensions, coefficient count, finite coefficients, divisor, bias, and extreme but finite values), with tests proving invalid inputs fail before expensive allocation. Then L158: expand `preserveAlpha` coverage for non-square kernels, explicit targets, and non-default divisors across partially transparent inputs.
+
+
+### L157 — feConvolveMatrix parser/resource boundaries (2026-12-16)
+
+Added `filter_convolve_resource_preserve_alpha_matrix_test.go` with parser cases for the maximum 9×9 kernel, a maximum 9×8 rectangular kernel, per-axis order overflow, exact and over-limit coefficient magnitudes, coefficient-count mismatches, very small positive divisors, large finite bias, and numeric underflow. The tests document the implementation's current resource policy (maximum 81 coefficients and coefficient magnitude 16) separately from normative SVG syntax. The current parser accepts finite extreme divisor/bias values; channel conversion is expected to saturate safely. Test execution remains pending.
+
+### L158 — preserveAlpha × non-square kernel × target × divisor
+
+The same test file adds a partially-transparent, non-zero-origin 3×2 convolution case with an explicit off-center target and divisor 2. It asserts that RGB comes from the selected neighboring sample and is divided, while output alpha remains the destination pixel's original alpha. Execution and external renderer comparison remain pending.
+
+Next L159: public-render tests for convolution primitive subregions intersecting filter regions, including non-square kernels and edge modes. L160: audit input/output selection and chaining behavior for consecutive filter primitives before expanding to the next SVG filter primitive family.
