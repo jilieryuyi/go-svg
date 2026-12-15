@@ -4273,3 +4273,10 @@ Next: extend the public-render matrix to skew and non-uniform scale, then verify
 ### L115 progress — skewed feImage public rendering (2026-12-16)
 
 Added a public-`Render` regression for out-of-range objectBoundingBox feImage coordinates on a skewed target. The test checks the two embedded source colors and transparent samples beyond the transformed primitive region. Test execution and independent-renderer comparison remain pending; the next geometry case is non-uniform scaling.
+
+
+### L116 progress — non-uniform feImage public rendering (2026-12-16)
+
+Added a public-`Render` regression for out-of-range objectBoundingBox feImage coordinates on a target scaled independently along x and y. The fixture checks both embedded source colors and transparent samples beyond the transformed primitive region. Test execution and independent-renderer comparison remain pending.
+
+Next: move from isolated primitive-region transforms to filter graph semantics: named `result` propagation, subregion inheritance/redefinition, and chained multi-primitive bounds.
