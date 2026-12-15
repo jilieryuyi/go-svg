@@ -2003,3 +2003,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_shared_contextual_pattern_nested_scope_test.go` with `TestSharedContextualPatternUsesNearestNestedBackgroundSnapshot`.
 - The same contextual Pattern definition is sampled in an outer and nested `enable-background:new` scope. Pattern content consumes both `BackgroundAlpha` and `BackgroundImage`; pixel assertions distinguish the nested backdrop from the outer snapshot.
 - Runtime Go validation and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Phase C — nested new/accumulate/new Pattern cache unwind (2026-12-15)
+
+- Added `background_nested_new_accumulate_new_pattern_cache_test.go` to exercise one shared contextual Pattern across an outer `new` scope, an `accumulate` descendant, a nested `new` scope, and an inner `accumulate` publication.
+- Coverage checks nearest-new cache identity, inner-generation tile replacement, preservation of the outer tile after ordered unwind, and complete cache/temporary-pixel cleanup.
+- Runtime Go validation and independent SVG renderer comparison remain pending; Phase C remains OPEN.
