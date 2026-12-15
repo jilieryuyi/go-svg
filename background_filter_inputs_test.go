@@ -1023,3 +1023,33 @@ func TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundAlpha(t *tes
 	}
 }
 
+func TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs>
+		<filter id="nested-both-backdrop-reads">
+			<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-masked"/>
+			<feComposite in="image-masked" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="caller-image">
+			<feImage href="#nested-target" x="0" y="0" width="2" height="1"/>
+		</filter>
+		<g id="nested-target" enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="lime" filter="url(#nested-both-backdrop-reads)"/>
+		</g>
+	</defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<rect width="2" height="1" fill="blue" filter="url(#caller-image)"/>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render feImage target with unavailable nested BackgroundImage and BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want caller red %#v; nested feImage target must not borrow either caller backdrop input", x, got, want)
+		}
+	}
+}
+
