@@ -140,9 +140,15 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 	if budget.background != outer || outer.surface != outerSurface {
 		t.Fatal("successful nested source retry changed ancestor Background ownership")
 	}
+	ancestorTileFound := false
+	for _, entry := range cache.entries {
+		if entry.tile == outerTile {
+			ancestorTileFound = true
+			break
+		}
+	}
 	if len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
-		!func() bool { for _, entry := range cache.entries { if entry.tile == outerTile { return true } }; return false }() || cache.pixels != 4 ||
-		budget.usedPixels != 20 {
+		!ancestorTileFound || cache.pixels != 4 || budget.usedPixels != 20 {
 		t.Fatalf("successful nested source retry retained child cache resources: entries=%d owners=%d cachePixels=%d reserved=%d",
 			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
 	}
