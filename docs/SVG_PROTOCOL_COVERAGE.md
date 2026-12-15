@@ -507,3 +507,16 @@ Next:
 - Add SVG-level named-result chaining and transparent/zero-alpha edge cases for feComposite.
 - Compare representative arithmetic and Porter-Duff fixtures with an independent renderer; keep each mismatch as a focused regression.
 - Continue the remaining Filter Effects primitive contract matrix. Do not mark feComposite accepted until local Go tests and reference-renderer evidence are recorded.
+
+
+## L66 — feComposite partially transparent overlapping-input rendering (2026-12-15)
+
+Added `filter_composite_overlap_alpha_render_test.go`. The SVG-level matrix renders half-alpha red source and quarter-alpha blue backdrop regions with a one-pixel overlap. It asserts independently calculated premultiplied RGBA results at source-only, overlap, and backdrop-only pixels for `over`, `in`, `out`, `atop`, `xor`, and SVG 2 `lighter`, and checks that no pixels escape the input regions. This exercises the full primitive pipeline rather than only the direct surface helper.
+
+Status: **Implemented — unverified**. The test is committed on `main`; local Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add end-to-end feComposite named-result chaining and zero-alpha input cases, especially arithmetic intermediates.
+- Add filter primitive region clipping cases where the computed union crosses the filter boundary.
+- Run focused filter tests and the full Go suite in a provisioned environment; compare representative Porter-Duff and arithmetic outputs with an independent renderer.
+- Continue the primitive-by-primitive Filter Effects contract audit; keep feComposite unaccepted until validation evidence is recorded.
