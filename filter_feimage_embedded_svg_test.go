@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"encoding/base64"
+	"image"
 	"image/color"
 	"strings"
 	"testing"
