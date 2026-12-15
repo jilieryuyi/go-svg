@@ -4161,3 +4161,10 @@ Status: committed to `main`, but unverified because the Go suite has not run. Fo
 Updated parsing so `none meet` and `none slice` are accepted and behave identically to `none`; invalid optional tokens are still rejected. This follows SVG 2 §8.7, which says the optional meetOrSlice value is ignored when alignment is `none`. Existing public-render equivalence tests cover the three forms.
 
 Implementation committed to `main`; test execution remains pending.
+
+
+## L105 — preserveAspectRatio consistency across rendering contexts (2026-12-16)
+
+Aligned image and feImage handling with the SVG 2 rule for `align=none`: optional `meet`/`slice` tokens are accepted and ignored. Pattern valid-form coverage now includes `none meet` and `none slice`; image and feImage have pixel-buffer equivalence regressions proving both forms match `none`.
+
+Status: committed to `main`; execution and independent renderer comparison pending. Separate audit item: legacy SVG 1.1 `defer` semantics for image references versus SVG 2's removal of the keyword.
