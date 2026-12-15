@@ -3410,3 +3410,6 @@ L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern compar
 
 
 L144 multi-instance follow-up (2026-12-15): added paired context-fill/context-stroke tests with two differently sized host rectangles sharing one href-derived objectBoundingBox Pattern. Complete output buffers are compared with the explicit-definition equivalent. These are equivalence regressions, not independent normative pixel oracles; add direct expected-pixel assertions and perform Go/renderer validation before closing L144.
+
+
+L144 pixel-oracle hardening (2026-12-15): multi-host objectBoundingBox tests now assert the expected opaque Pattern color exists in both derived and explicit outputs before comparing full pixel buffers. This guards against vacuous all-transparent equality. It does not yet prove exact per-instance tile placement; focused Go execution and independent renderer comparison remain outstanding.
