@@ -3431,3 +3431,6 @@ L144 next increment: verify that href-derived userSpaceOnUse Pattern transform o
 
 
 L144 next increment: cover both mixed Pattern coordinate modes in transformed multi-host Marker context paint. New paired tests exercise userSpaceOnUse tile placement with objectBoundingBox content coordinates, and objectBoundingBox tile placement with userSpaceOnUse content coordinates, for both context-fill and context-stroke. Keep the workstream open pending exact spatial assertions, matrix-order oracle, actual Go test/vet runs, and reference-renderer comparison.
+
+
+Next L144 increment completed: added observable transform-override controls in both mixed coordinate-unit modes and both Marker context paint channels; added forward/reversed host-order pixel comparisons for context-fill and context-stroke. Next work should replace equivalence-only checks with per-host pixel-region expectations and a non-commuting transform-order oracle. Keep L144 open until tests execute and a reference renderer agrees.
