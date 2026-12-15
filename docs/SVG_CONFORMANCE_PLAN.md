@@ -1133,3 +1133,6 @@ Acceptance for this slice: paired href-derived versus equivalent explicit Patter
 
 
 L144 progress (2026-12-15): authored paired render regressions for href-derived Pattern transform overrides through marker context-fill and context-stroke. The fixtures compare complete output pixel buffers against equivalent explicit Pattern definitions. This does not yet satisfy the planned objectBoundingBox/multiple-host matrix and has not been executed or reference-compared. Keep L144 open; next add non-degenerate host-bound and objectBoundingBox cases before considering implementation acceptance.
+
+
+L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern cases for both marker context-fill and context-stroke, using a non-degenerate closed host path and full pixel-buffer comparison against explicit Pattern definitions. The remaining planned gap is per-instance isolation across distinct host bounds; tests are still unexecuted and not reference-compared.
