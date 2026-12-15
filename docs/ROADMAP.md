@@ -4838,3 +4838,13 @@ Added `filter_color_matrix_public_render_pixel_matrix_test.go`. The public API n
 Status: authored and committed; not executed; independent renderer comparison pending. This does not establish feColorMatrix conformance acceptance.
 
 Next L194: add fixed public-Render pixel oracles for feComponentTransfer identity, table, discrete, linear, and gamma functions, including channel-specific functions, boundary values, and alpha premultiplication. Then update the primitive gap matrix and continue the Filter Effects audit. Keep GitHub CI runner failures deferred as requested.
+
+
+
+### L194 — feComponentTransfer all-function public-Render pixel matrix (2026-12-16)
+
+Added `filter_component_transfer_public_render_pixel_matrix_test.go`. The public API now has fixed sRGB pixel cases for identity, table, discrete, linear, and gamma transfer functions, plus an alpha-transfer case that checks RGB re-premultiplication. Existing conformance tests retain responsibility for detailed table endpoints, discrete bins, malformed/empty values, duplicate channels, clamping, and near-transparent inputs.
+
+Status: authored and committed; not executed; independent renderer comparison pending. No feComponentTransfer conformance acceptance is claimed.
+
+Next L195: audit feColorMatrix and feComponentTransfer interactions across color-interpolation-filters, named-result chains, transparent/partial-alpha inputs, and primitive subregions. Add targeted public-Render regressions only for source-audited gaps, then reconcile the primitive matrix. Continue to defer unrelated GitHub CI runner errors.
