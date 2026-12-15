@@ -1157,3 +1157,6 @@ L144 userSpaceOnUse transformed-host matrix (2026-12-15): added paired href-deri
 
 
 L144 userSpaceOnUse override negative controls (2026-12-15): added context-fill/context-stroke tests that require derived `patternTransform="translate(1 0)"` to differ from inherited base `translate(.5 0)` while both host paths are nested under a non-identity group CTM. This checks attribute observability in the transformed-host case, not the normative matrix order or exact placement. Focused Go execution, per-host pixel coordinates, and independent SVG renderer comparison remain outstanding.
+
+
+L144 mixed-unit marker Pattern matrix (2026-12-15): added four tests across both mixed coordinate configurations and both context paint channels, using href inheritance, derived `patternTransform` override, transformed ancestor CTM, multiple host geometries, visible-color guard, and derived-versus-explicit pixel equality. This expands coordinate-mode cross coverage but does not establish normative per-instance tile positions or transform multiplication order. Tests remain unexecuted; independent renderer validation is still required.
