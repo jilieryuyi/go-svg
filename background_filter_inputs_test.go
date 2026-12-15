@@ -82,9 +82,8 @@ func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T
 	surface := image.NewRGBA(bounds)
 	surface.SetRGBA(2, 3, color.RGBA{R: 200, G: 10, B: 20, A: 64})
 	surface.SetRGBA(3, 4, color.RGBA{R: 30, G: 40, B: 50, A: 192})
-	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: surface}
 	budget := &temporarySurfaceBudget{}
-	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, surface)
 	if err != nil {
 		t.Fatalf("make background alpha surface: %v", err)
 	}
@@ -106,7 +105,7 @@ func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T
 func TestMakeBackgroundAlphaSurfaceRejectsUnavailableCapture(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	frame := &backgroundContext{mode: enableBackgroundNew, available: false, surface: image.NewRGBA(image.Rect(0, 0, 1, 1))}
-	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), frame); err == nil {
+	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), frame.surface); err == nil {
 		t.Fatal("unavailable background capture unexpectedly produced alpha surface")
 	}
 }
@@ -558,7 +557,7 @@ func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) 
 		surface: backdrop,
 	}
 	budget := &temporarySurfaceBudget{}
-	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, surface)
 	if err != nil {
 		t.Fatalf("materialize BackgroundAlpha snapshot: %v", err)
 	}
