@@ -134,3 +134,6 @@ Point-light protocol coverage update (2026-12-15): added paired DiffuseLighting 
 
 
 Lighting vector numeric-range coverage update (2026-12-15): 3D vector length now uses nested `math.Hypot` to avoid avoidable square overflow/underflow. Normalization rejects only the exact zero vector rather than applying a scale-dependent epsilon, with point-light tests covering very small and very large finite coordinate magnitudes. Tests have not yet been executed.
+
+
+Lighting coordinate-overflow coverage update (2026-12-15): PointLight and Spotlight now normalize coordinate differences after scaling inputs, avoiding subtraction overflow for finite coordinates near the float64 limit. Direction remains valid even if the actual scalar distance is not representable. Added extreme-coordinate tests; they have not been executed.
