@@ -4212,3 +4212,7 @@ Committed directly to `main`; tests have not been executed. Next: pass the actua
 The embedded SVG decoder now receives the actual `feImage` primitive subregion width/height for fallback aspect-ratio selection. Intrinsic width/height and viewBox ratios still take precedence. Added direct sizing and full-render tests for both ratio-less and intrinsically sized SVG documents. The standalone decoder wrapper retains its prior neutral fallback for non-render call sites.
 
 Committed directly to `main`; test execution remains pending.
+
+### L105 progress — feImage preserveAspectRatio coverage (2026-12-16)
+
+Expanded feImage regression coverage across `meet`, `slice`, `none`, explicit alignment, transparent letterboxing, and malformed preserveAspectRatio values. Existing drawing logic was retained; this increment adds conformance-focused tests rather than claiming full SVG image semantics. Tests are committed but have not been executed.
