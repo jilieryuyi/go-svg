@@ -2726,3 +2726,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Extended DistantLight transform regression coverage to extreme anisotropic scale, large/small sheared reflection, and near-singular invertible matrices.
 - The new tests verify finite normalized direction output. Exact vector expectations and independent-renderer fixtures remain follow-up work; do not mark the lighting feature complete on these tests alone.
 - Next: audit PointLight/SpotLight coordinate transforms at extreme ranges, then execute focused/full Go tests and compare canonical fixtures with an independent SVG renderer. CI infrastructure failures remain temporarily waived.
+
+
+### Lighting follow-up — PointLight/SpotLight coordinate range (2026-12-15)
+
+- Added regression coverage for near-coincident PointLight coordinates at the high end of float64 and SpotLight angular attenuation under extreme uniform coordinate scaling.
+- Keep this distinct from affine CTM mapping coverage: transformed light and target positions in the render dispatch still require end-to-end tests under rotation, shear, reflection, and large finite translations.
+- Next: add raster-level equivalence tests for PointLight/SpotLight transformed coordinates and explicit Z preservation, then run focused/full Go tests and independent SVG renderer fixtures when available. CI infrastructure failures remain temporarily waived.
