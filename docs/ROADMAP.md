@@ -3069,3 +3069,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 - Added nested-versus-flattened affine transform comparisons for Point and Spot light sources.
 - Status: **Implemented — unverified**; execute tests, confirm visible highlights, and add explicit transformed spot-axis/cone-boundary checks.
+
+
+### SVG protocol coverage — L58: transformed Spotlight axis and cone boundary (2026-12-15)
+
+- Added a render-level DiffuseLighting/SpecularLighting regression comparing nested transforms with an equivalent composed matrix for a narrow-cone SpotLight.
+- The fixture checks transformed source/target axis equivalence, visible contribution, and a partially covered/attenuated cone-edge pixel.
+- Status: **Implemented — unverified**; tests have not been executed and no independent renderer result is claimed.
+- Next: add full-pipeline DistantLight direction coverage under rotation/reflection, then run the Lighting suite and the independent reference corpus when a provisioned environment is available.
