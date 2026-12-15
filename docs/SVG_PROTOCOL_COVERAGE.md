@@ -1604,3 +1604,6 @@ L144 pixel-oracle hardening (2026-12-15): strengthened `pattern_marker_context_i
 
 
 L144 objectBoundingBox Pattern transform override follow-up (2026-12-15): extended both multi-host marker context-fill and context-stroke fixtures so the base Pattern declares `patternTransform="translate(.1 .1)"` and the href-derived Pattern overrides it with `translate(.2 0)`. The equivalent explicit Pattern uses the derived transform. Expected opaque color checks and complete-buffer comparison remain in place. This exercises href transform override in the objectBoundingBox/multiple-host matrix; it is still **Regression-authored — unverified** and does not establish exact spatial conformance without test execution/reference rendering.
+
+
+L144 transform reset coverage (2026-12-15): added multi-host objectBoundingBox Marker Context Paint regressions for href-derived Pattern `patternTransform="none"` overriding a non-identity transform inherited from the base Pattern. Both context-fill (red) and context-stroke (blue) compare against equivalent explicit definitions and require visible expected-color pixels. This covers the explicit reset case in addition to non-identity derived overrides. Tests are authored but not executed; exact spatial pixel oracle and independent renderer comparison remain outstanding.
