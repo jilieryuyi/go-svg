@@ -144,3 +144,5 @@ SVG 2 coverage increment — `feComposite operator="lighter"` (2026-12-15):
 - Status: source/tests authored, not executed. Verify with Go tests and a reference renderer before marking conformant. In particular compare `lighter` behavior and arithmetic outputs in both sRGB and linearRGB.
 
 Correction — actual `compositeFilterSurfaces` path (2026-12-15): a source audit showed the earlier conditional clamp was not present in the helper used by the feComposite renderer. The actual helper has now been corrected: arithmetic skips the additional RGB<=alpha clamp; Porter-Duff operators retain it. The existing pixel regression `TestSVGFilterCompositeArithmeticClampsChannelsIndependently` exercises this helper. Status: source-level correction committed, test execution and reference-renderer verification pending.
+
+Implementation audit correction (2026-12-15): restored the ordinary premultiplied-alpha clamp in `blendFilterSurfaces`; the arithmetic-specific exception is scoped exclusively to `compositeFilterSurfaces`. This ensures feBlend does not inherit feComposite-specific handling. Verify with the full Go suite when execution is available.
