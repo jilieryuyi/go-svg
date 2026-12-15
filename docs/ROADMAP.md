@@ -1675,3 +1675,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha`.
 - The nested SVG target reads BackgroundImage and BackgroundAlpha in sequential composite primitives under an unavailable nearest new scope; neither may fall through to the caller's available red backdrop.
 - Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+### Caller backdrop snapshot after nested feImage follow-up primitives (2026-12-15)
+
+- Added `TestNestedFeImageFollowupPrimitivesKeepCallerBackdropSnapshot`: after nested SVG fragment evaluation, subsequent caller-side composites read both BackgroundImage and BackgroundAlpha and must continue using the original invocation snapshot.
+- Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
