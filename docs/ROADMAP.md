@@ -3125,3 +3125,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Each color-space case requires visible output and exact center-pixel equivalence among the three input forms for equivalent alpha fields.
 - Status: **Implemented — unverified**; tests are committed but not executed.
 - Next: extend to PointLight/SpotLight and non-uniform alpha fields, then run the focused/full Go and independent-renderer suites.
+
+
+### SVG protocol coverage — L65: full Lighting input matrix (2026-12-15)
+
+- Expanded end-to-end DiffuseLighting and SpecularLighting input equivalence to DistantLight, PointLight, and SpotLight.
+- Crosses SourceGraphic, SourceAlpha, and named `feFlood` result inputs with sRGB and linearRGB.
+- Requires visible output and exact center-pixel equivalence for equivalent alpha-height fields.
+- Status: **Implemented — unverified**; tests are committed but have not been run.
+- Next: exercise non-uniform alpha height fields through full filter graphs, then audit filter defaults, named-result resolution, and primitive subregion clipping.
