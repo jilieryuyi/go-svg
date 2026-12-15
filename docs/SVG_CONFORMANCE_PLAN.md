@@ -2382,3 +2382,15 @@ Added `filter_component_transfer_public_render_pixel_matrix_test.go`. Public-Ren
 Status: authored and committed; Go execution and independent renderer comparison are pending. No feComponentTransfer acceptance claim is promoted to executed or reference-compared.
 
 Next L195: audit the cross-product of feColorMatrix and feComponentTransfer with color-interpolation-filters, named-result chaining, transparent/partially transparent inputs, and explicit primitive subregions. Add only discriminating public-Render cases for gaps found in that audit, then refresh the Filter Effects gap matrix.
+
+
+
+### L195 — color-matrix/component-transfer named-chain subregion intersection (2026-12-16)
+
+Audited existing cross-primitive coverage before adding another regression. `filter_linear_rgb_color_matrix_chain_test.go` and `filter_linear_rgb_color_matrix_named_chain_test.go` already exercise linearRGB processing and named-result conversion between matrix primitives; `filter_component_transfer_integration_test.go` covers independent channel functions and alpha; `filter_primitive_subregion_override_render_test.go` covers generic explicit primitive clipping. The missing discriminating case was the combined path where a color-matrix result is named, clipped by its own primitive subregion, consumed by feComponentTransfer, and clipped again by a second, overlapping subregion.
+
+Added `filter_color_matrix_component_transfer_subregion_render_test.go`. The two explicit subregions overlap at one pixel only. The fixed public-Render pixel oracle checks the linearRGB color-matrix/component-transfer chain at that intersection and requires transparency everywhere else. This simultaneously checks named-result resolution, intermediate surface clipping, per-primitive selected-space conversion, and final subregion clipping.
+
+Status: authored and committed; Go execution and independent renderer comparison pending. Existing color-space and integration tests remain complementary. No test status is promoted to executed or reference-verified.
+
+Next L196: continue the Filter Effects primitive audit with feConvolveMatrix—complete preserveAlpha, targetX/targetY, divisor/bias, edge handling, and kernelUnitLength pixel oracles. First reconcile existing tests against the normative algorithm and add only missing end-to-end cases. Keep SVG 1.1 legacy background inputs as a separately tracked compatibility profile.
