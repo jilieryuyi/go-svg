@@ -1803,3 +1803,8 @@ Filter Effects Level 1 defines `feDistantLight`, `fePointLight`, and `feSpotLigh
 ## Component-transfer numerical follow-up (L94, 2026-12-16)
 
 Added focused regressions for table interpolation endpoints/interior values, discrete bin boundaries and the input value 1, empty/single-entry tables, half-byte rounding and saturation in filterByte, and identity/alpha transfer on near-transparent premultiplied pixels in a non-zero-origin surface. No implementation change was made in this increment because source inspection did not establish a production defect. These tests are committed but have **not** been executed; they do not establish runtime conformance. Next audit the SVG 1.1 defaults and duplicate-channel behavior for feComponentTransfer, then add public Render pixel fixtures for table/discrete and alpha transfer with both filter interpolation spaces.
+
+
+## Component-transfer render integration (L95, 2026-12-16)
+
+Added public Render pixel oracles for table interpolation, discrete-bin selection, omitted type and omitted-channel identity defaults, last-occurrence-wins behavior for duplicate channel functions, and alpha transfer with re-premultiplication. The fixtures select sRGB filter interpolation so expected channel values can be calculated directly from the SVG transfer equations. These tests are committed but have not been executed or compared with an independent renderer; do not count them as accepted conformance evidence until that validation is recorded.
