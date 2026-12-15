@@ -2712,3 +2712,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - DiffuseLighting and SpecularLighting now share one DistantLight affine-direction mapping helper, preventing semantic drift between renderers.
 - Added geometry tests for rotation, reflection, non-uniform scale with shear, and translation independence. Runtime verification remains pending.
+
+
+### SVG Filter Lighting — extreme DistantLight transform scales (2026-12-15)
+
+- Made DistantLight affine direction mapping scale-safe across the complete 3D vector. The normalization scale includes the unchanged Z component so that the transformed XY-to-Z ratio remains correct.
+- Added regressions for 1e-300 and 1e300 uniform affine scales, including Z-dominance checks. This closes a source-level numeric-range gap; it is not runtime or renderer conformance evidence.
+- Continue with affine edge cases, execute focused/full Go tests when a working Go environment is available, and compare canonical lighting fixtures with an independent SVG renderer. Keep GitHub CI infrastructure failures waived as requested.
