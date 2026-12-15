@@ -1,0 +1,24 @@
+# Phase C Background Cache Progress
+
+Updated: 2026-12-15
+
+## Scope
+
+This note tracks incremental regression work for Phase C of the Background Filter Inputs and Pattern-cache lifecycle work recorded in [`ROADMAP.md`](ROADMAP.md). Phase C remains open. This note does not declare Pattern acceptance or Filter Background Inputs complete.
+
+## Shared Pattern definition across sibling Background scopes
+
+- Added `background_sibling_scope_shared_pattern_fast_path_test.go` with `TestSharedPatternFastPathIsClearedBetweenSiblingBackgroundScopes`.
+- Unlike the sibling-isolation test that uses separate Pattern objects, this regression reuses one `svgPattern` definition object across the root frame and two sequential sibling `enableBackground:new` frames.
+- It checks that exiting each sibling clears the shared definition's contextual fast-path fields and evicts only that sibling's tile; the root frame's cached tile remains available and can be rebound after both siblings exit.
+- Final cache shutdown and root-scope restoration must release all tile and temporary-pixel reservations.
+- The test was committed directly to `main` as `fb4e2c46bd4460ee89c0e8ca273957c10361941b`.
+- Runtime Go execution, `go vet`, race checks, and independent SVG renderer comparison have not been performed in this environment. Do not treat this source-level regression as a passing runtime result.
+
+## Remaining phase gates
+
+- Continue auditing Pattern cache ownership and Background generation transitions across nested, sibling, accumulate, and snapshot scopes.
+- Keep failure/retry paths transactional: failed allocations or Filter evaluation must not publish partial pixels, leak surfaces, or invalidate unrelated live cache entries.
+- Run focused and full Go tests, `go vet`, and race checks when a local Go toolchain and checkout are available.
+- Compare representative SVG fixtures against an independent SVG 1.1 renderer before formal acceptance.
+- Keep GitHub Actions runner-allocation failures non-blocking under the user's temporary waiver; do not weaken workflows to mask them.
