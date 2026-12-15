@@ -1827,3 +1827,8 @@ A same-document SVG fragment referenced by `feImage` is rendered using use-eleme
 ### SVG protocol coverage — L98: feImage fragment style cascade and visibility (2026-12-16)
 
 Added public Render regression cases for four same-document feImage reference rules: explicit target fill overrides the inherited host fill; target visibility="visible" overrides inherited host hidden; target display="none" remains non-rendering; and target fill="currentColor" resolves through the host's inherited color. These cases use the L97 style handoff and existing styleFor / renderNode machinery, so no production code change was required in L98. The tests are committed but have not been executed or compared against an independent renderer. This is targeted evidence for these properties only, not proof of full CSS cascade, shadow-tree, symbol-instancing, or viewport conformance.
+
+
+### SVG protocol coverage — L99: feImage inherited paint properties (2026-12-16)
+
+Added Render regressions for `fill-opacity` and the inherited `stroke` / `stroke-width` properties on a same-document feImage fragment. These exercise the L97 inherited style context and existing style application without changing production code. Filter Effects Level 1 §9.15 lists these as feImage presentation attributes and specifies use-element rendering for same-document references: https://www.w3.org/TR/filter-effects-1/#feImageElement. The tests are committed but have not been executed or compared against an independent renderer. The semantics of `display:none` on the feImage primitive itself are deliberately left open for a separate spec audit; this is distinct from `display:none` on the referenced target, already tested in L98.
