@@ -3988,3 +3988,10 @@ This increment closes the L104 planning checkpoint and defines the next implemen
 **Acceptance sequence:** cite the exact SVG 1.1 / SVG 2 / Filter Effects clauses for each behavior; add focused helper tests and public Render pixel oracles; run focused and full Go tests plus go vet; then compare representative fixtures against a named independent renderer. Keep all evidence states distinct. The current environment has not executed these gates, so this plan does not promote earlier work beyond its recorded status.
 
 Next after L105: use the audit results to implement only confirmed mismatches, then resume the broader primitive-by-primitive Filter Effects inventory.
+
+### L105 progress — feImage context paint regression pair (2026-12-16)
+
+- Added a public `Render` pixel regression for `context-fill` crossing a same-document feImage fragment reference from a nested `use` instance.
+- Added the paired `context-stroke` regression using a stroked referenced fragment and blue context stroke.
+- Both cases are committed on `main`; neither has been executed here, so they remain unverified and do not increase the verified conformance percentage.
+- Next: verify both pixel oracles in the Go test environment, then add nested SVG viewport/overflow coverage before modifying renderer behavior.
