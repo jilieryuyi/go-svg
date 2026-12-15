@@ -2442,3 +2442,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `filter_composite_second_input_allocation_failure_test.go` with `TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFails`.
 - The constrained 2×2 fixture permits SourceGraphic and both `feComposite` linearRGB input-conversion Surfaces, then rejects allocation of the composite output Surface.
 - The regression checks release of both converted inputs, temporary-pixel rollback, Filter recursion-stack cleanup, destination atomicity, and a successful sRGB retry under the same budget. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+
+### Phase C — linearRGB feDisplacementMap input/output allocation rollback (2026-12-15)
+
+- Added filter_displacement_map_linear_rgb_allocation_failure_test.go with focused coverage for failure while allocating the second converted input and while allocating the primitive output after both converted inputs succeed.
+- Both cases assert temporary-pixel accounting returns to its pre-filter baseline, the Filter recursion stack is unwound, and the destination remains byte-for-byte unchanged after failure.
+- Each case retries in sRGB under the same remaining budget and checks successful opaque output, proving conversion scratch surfaces are not retained after the failed linearRGB attempt.
+- This is source-level regression coverage only; no Go test was executed. Phase C remains OPEN.
