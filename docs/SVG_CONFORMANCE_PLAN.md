@@ -1238,3 +1238,6 @@ L144 incremental update (2026-12-15): added `pattern_marker_context_default_orig
 
 
 L144 incremental update (2026-12-15): added `pattern_marker_context_nonpositive_dimensions_test.go` to verify omitted Pattern `width`/`height` (initial value zero), explicit zero, and negative tile dimensions independently. All six dimension cases are exercised through both Marker context-fill and context-stroke and compared pixel-for-pixel with a non-painting Marker control. This is a regression check for non-paintable tile dimensions, not a full invalid-value grammar or independent-renderer result. Regression-authored — unverified; L144 remains OPEN pending focused/full Go execution and independent renderer comparison.
+
+
+L144 incremental update (2026-12-15): added `pattern_marker_context_bbox_percentage_origin_test.go`. For Marker context-fill and context-stroke, it independently compares objectBoundingBox Pattern `x="25%"` with `x=".25"`, `y="50%"` with `y=".5"`, and the combined percentage origin with its numeric equivalent. The fixtures contain two differently sized host shapes and require visible Pattern output. This is a syntax-equivalence/metamorphic check; it does not establish absolute tile placement or userSpaceOnUse percentage viewport resolution. Regression-authored — unverified; L144 remains OPEN pending Go execution and independent renderer comparison.
