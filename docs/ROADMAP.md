@@ -3150,3 +3150,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Verifies visible output inside the primitive subregion and transparent output beyond its edges.
 - Status: **Implemented — unverified**; tests have not been run.
 - Next: test filter-region intersection, partial overlap, and disjoint subregions; then validate named-result/default-input behavior with non-uniform alpha inputs.
+
+
+### SVG protocol coverage — L68: Lighting filter-region intersection (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting cases where the filter region clips a larger primitive output.
+- Added a fully disjoint filter-region/primitive-subregion case that must produce no visible output.
+- Status: **Implemented — unverified**; test is committed but not executed.
+- Next: combine fractional/negative primitive bounds with outer filter clipping, then audit named-result invalid/forward references.
