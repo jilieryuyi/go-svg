@@ -4405,3 +4405,10 @@ Next: L134 covers fractional diagonal displacement, half-pixel interpolation, tr
 Added public-render tests for approximately half-pixel horizontal displacement. One asserts a 50/50 bilinear blend between adjacent opaque source colors; the other asserts that a fractional sample beyond the source edge blends the last opaque pixel with transparent space, reducing premultiplied color and alpha together. Test execution and independent-renderer comparison remain pending.
 
 Next: L135 covers inputs with differing bounds/origins and mismatched source/map extents.
+
+
+### L135 progress — independent displacement input bounds (2026-12-16)
+
+Added helper-level tests for source and displacement-map images with non-zero, differing origins and extents. They verify absolute-coordinate map lookup, displaced source sampling, and transparent behavior outside each input's independent bounds. Inspection found no production-code change necessary. Test execution and external renderer comparison remain pending.
+
+Next: L136 covers fractional diagonal offsets, four-neighbor interpolation, transparent corners, and exact channel rounding.
