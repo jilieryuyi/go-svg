@@ -2708,3 +2708,37 @@ func TestUserSpacePatternSkewTransformsTileLatticeAndGaps(t *testing.T) {
 		}
 	}
 }
+
+
+// Fractional periods remain fractional after an affine shear. Pixel centers
+// map through skewX(45) to u=x-y; a 2.5-unit period with a 1.5-unit painted
+// span therefore paints residues 0, 0.5 and 1, while residue 2 is a stable gap.
+func TestUserSpacePatternSkewPreservesFractionalTilePeriod(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2.5" height="4" patternTransform="skewX(45)">
+				<rect width="1.5" height="4" fill="orange"/>
+			</pattern>
+		</defs>
+		<rect width="14" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 14, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 8; y++ {
+		for _, delta := range []int{0, 1, 3, 5} {
+			x := y + delta
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G < 80 || got.B > 15 || got.A < 240 {
+				t.Errorf("sheared fractional-period painted sample (%d,%d) = %#v, want opaque orange", x, y, got)
+			}
+		}
+		x := y + 2
+		got := img.RGBAAt(x, y)
+		if got.A != 0 {
+			t.Errorf("sheared fractional-period gap sample (%d,%d) = %#v, want transparent", x, y, got)
+		}
+	}
+}
