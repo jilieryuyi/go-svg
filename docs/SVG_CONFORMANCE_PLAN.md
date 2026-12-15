@@ -896,3 +896,16 @@ Status: **Implemented — unverified**. Go test execution and independent render
 Next:
 - Execute the point/spot fixtures and verify the selected geometry produces non-empty highlights, not merely matching empty output.
 - Add named intermediate inputs and transformed light-coordinate cases after confirming baseline output.
+
+
+## L77 — Point/spot Lighting non-empty and named-alpha checks (2026-12-15)
+
+Extended `filter_lighting_point_spot_alpha_input_render_test.go`:
+- Adds a non-empty-output assertion that requires at least one visible specular-highlight pixel for each light source, preventing equivalence checks from passing solely because both outputs are transparent.
+- Adds equivalence checks between `SourceAlpha` and a named identity-alpha `feComponentTransfer` result for both point and spot lights.
+
+Status: **Implemented — unverified**. The fixture and assertions are committed on `main`; Go execution and independent renderer comparison remain pending.
+
+Next:
+- Run focused Lighting tests and inspect the highlight masks, especially the spot-light cone boundary.
+- Add transformed point/spot light coordinate and named-result subregion cases based on verified non-empty baselines.
