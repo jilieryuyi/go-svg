@@ -14,7 +14,7 @@ func renderMarkerPatternContextFixture(t *testing.T, patternDefinition, hostPain
 				<path d="M0 -2 L4 0 L0 2 Z" fill="context-fill" stroke="context-stroke"/>
 			</marker>
 		</defs>
-		<path d="M1 3 L6 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M1 1 L6 1 L6 5 L1 5 Z" ` + hostPaint + ` marker-end="url(#tip)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 12, Height: 8})
 	if err != nil {
@@ -46,5 +46,31 @@ func TestHrefDerivedPatternTransformFlowsIntoMarkerContextStroke(t *testing.T) {
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	if !bytes.Equal(derived, explicit) {
 		t.Fatal("href-derived Pattern transform changed marker context-stroke output")
+	}
+}
+
+func TestHrefDerivedObjectBoundingBoxPatternFlowsIntoMarkerContextFill(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern changed marker context-fill output")
+	}
+}
+
+func TestHrefDerivedObjectBoundingBoxPatternFlowsIntoMarkerContextStroke(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern changed marker context-stroke output")
 	}
 }
