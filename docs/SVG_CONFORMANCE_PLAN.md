@@ -1734,3 +1734,7 @@ Added an end-to-end embedded-SVG `feImage` render case with `primitiveUnits="obj
 ### L107 — negative and fractional feImage primitive bounds (2026-12-16)
 
 Added unit coverage for `userSpaceOnUse` `feImage` primitive rectangles with negative coordinates and fractional edges. The cases verify outward floor/ceil rounding, clipping against the filter region, and preservation of negative viewport coordinates when they remain in bounds. The tests have not yet been executed.
+
+### L108 — fractional percentage primitive bounds (2026-12-16)
+
+Added a `userSpaceOnUse` `feImage` region test using fractional percentage values on a non-square viewport with non-round dimensions. It checks axis-specific percentage resolution and outward floor/ceil conversion to pixel bounds. Execution remains pending.
