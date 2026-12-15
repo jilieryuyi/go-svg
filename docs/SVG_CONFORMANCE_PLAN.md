@@ -806,3 +806,19 @@ Next:
 - Add a non-uniform alpha height field crossing the sheared fractional boundary and assert edge samples, not only output bounds.
 - Compare the sheared Lighting fixture with a named independent SVG renderer and record version/tolerance.
 - Continue Filter Effects primitive defaults, parameter validation, and region/input-union matrices; do not publish global SVG coverage percentages before S0 defines the denominator.
+ 
+
+## L71 — Non-uniform alpha height field across sheared fractional bounds (2026-12-15)
+
+Added `filter_lighting_nonuniform_sheared_fractional_height_render_test.go`:
+- Exercises diffuse and specular Lighting with a deterministic turbulence source whose alpha is discretized into multiple height levels.
+- Routes the source through a named `height-map` result before Lighting.
+- Uses fractional primitive subregion coordinates and a fractional translation plus shear on the filtered target.
+- Checks transformed-target clipping, diffuse/specular alpha contracts, and that the non-uniform height field produces multiple output colors.
+
+Status: **Implemented — unverified**. The regression is committed on `main`; focused/full Go execution and independent renderer comparison remain pending. It intentionally avoids asserting exact fractional edge pixels until a reference renderer establishes the expected rasterization.
+
+Next L72:
+- Add a narrow, hand-authored alpha step crossing a fractional sheared edge so edge samples can be calculated independently of turbulence.
+- Establish browser-reference output for the same fixture and document renderer/version and pixel tolerance.
+- Continue SVG Filter Effects attribute and region semantics matrix; retain explicit unverified status until execution.
