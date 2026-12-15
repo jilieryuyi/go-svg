@@ -3198,3 +3198,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - The tests compare unresolved references with omitted-input defaults rather than asserting a hard-coded pixel color.
 - Status: **Implemented — unverified**; tests not run.
 - Next: nested feImage-triggered filter isolation and longer mixed-primitive result chains.
+
+### SVG protocol coverage — L74: nested feImage result isolation (2026-12-15)
+
+- Added both Lighting primitives' end-to-end tests for nested filter invocation during feImage rendering.
+- Verifies no inner-to-outer or outer-to-inner named-result leakage and confirms outer results survive nested execution.
+- Status: **Implemented — unverified**; tests not run.
+- Next: nested backdrop scope, deeper feImage nesting, and paint-server alpha integration.
