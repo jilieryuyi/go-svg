@@ -5276,3 +5276,12 @@ Next L246 broadens region geometry to percentage bases on non-square viewports, 
 L246 adds `mask_region_user_space_percentage_viewport_test.go`, checking percentage resolution against the separate horizontal and vertical dimensions of a non-square viewport and clipping beyond all four region edges. The test is committed but not executed here.
 
 Next L247 covers userSpaceOnUse mask regions under translated, scaled, and rotated target transforms, with device-space pixel checks.
+
+
+
+
+## Active SVG conformance increment — L247 source coverage added; L248 next
+
+L247 adds `mask_region_user_space_target_translation_render_test.go` to exercise a finite userSpaceOnUse mask region with a translated target. Pixel assertions distinguish transformed output from the original source position and check the region boundary.
+
+L247 is committed test source only; runtime execution and external renderer parity remain pending. Next L248 adds non-uniform scaling and rotation, nested transforms, and fractional device-space region boundaries.
