@@ -95,3 +95,6 @@ Lighting safety update (2026-12-15): diffuse and specular renderers now prefligh
 
 
 Lighting input-hardening update (2026-12-15): direct renderer calls now preflight point/spot light coordinates and lighting coefficients for finite values and normative ranges. New diffuse/specular sentinel tests cover NaN coefficients and NaN/Inf point-light positions, confirming invalid direct-call inputs are rejected before destination mutation. This is source-level coverage; runtime and reference-renderer checks remain pending.
+
+
+Lighting aliasing update (2026-12-15): diffuse and specular renderers now read from an immutable snapshot of the source surface, preventing destination writes from changing later alpha-height neighborhood samples when source and destination share pixel storage. New in-place point-light regressions compare results against independent-source rendering. This remains source-level evidence pending runtime tests and resource-allocation review.
