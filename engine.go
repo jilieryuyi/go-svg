@@ -2315,6 +2315,17 @@ type temporarySurfaceBudget struct {
 	patternContextFailureGeneration uint64
 }
 
+// activeSVGReferenceDepth counts all simultaneously active SVG reference
+// mechanisms. Per-kind stacks still detect cycles, while this combined count
+// prevents cross-kind nesting from bypassing the document complexity limit.
+func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) int {
+	depth := len(useStack) + len(clipStack)
+	if budget != nil {
+		depth += len(budget.maskStack) + len(budget.filterStack)
+	}
+	return depth
+}
+
 func (b *temporarySurfaceBudget) notePatternContextFailure() {
 	if b != nil {
 		b.patternContextFailureGeneration++
@@ -2398,7 +2409,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	ref:=parseGradientReference(raw)
 	if ref!="" && clipStack[ref] { return nil }
 	if ref!="" {
-		if len(clipStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		units:=clip.attrs["clipPathUnits"]
@@ -2441,7 +2452,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
 		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
 		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
-		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if len(budget.maskStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool)); if err!=nil{return err}; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
 		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
@@ -2788,7 +2799,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		id:=strings.TrimPrefix(strings.Trim(href,`'" `),"#")
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
-			if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			instance := target
 			if target.name == "symbol" {
