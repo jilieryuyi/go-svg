@@ -2008,3 +2008,14 @@ Next: L147 will examine two-axis convolution and intermediate 8-bit quantization
 Added `filter_gaussian_blur_2d_precision_test.go` for an impulse response with different horizontal and vertical standard deviations on a non-zero-origin surface. It compares every output pixel against the separable product of the normalized X/Y kernels, allowing at most one 8-bit level for the intermediate quantization inherent in the current byte-backed temporary surface. It also checks neutral RGB and premultiplied channel/alpha equality for the opaque white impulse. No production change is made until test execution and a reference-render comparison can distinguish implementation defects from expected quantization. Both remain pending.
 
 Next: L148 adds semi-transparent edge and transparent-sample coverage; L149 exercises filter primitive subregion clipping through public SVG rendering and checks that blur does not paint outside the primitive region.
+
+
+### L148 — transparent and semi-transparent Gaussian blur edges (2026-12-16)
+
+Added `filter_gaussian_blur_transparent_edge_test.go`. The first regression blurs a semi-transparent red impulse on a non-zero-origin surface and verifies that transparent neighboring pixels do not introduce green/blue fringes, and that every output remains premultiplied (`RGB <= alpha`). The second is a defensive storage-invariant case: nonzero RGB bytes beneath zero alpha must not leak into the result. This malformed-storage fixture is explicitly an implementation-hardening test, not a claim that invalid straight-alpha storage is a conforming SVG surface. Execution and browser comparison remain pending.
+
+### L149 — Gaussian blur primitive subregion clipping (2026-12-16)
+
+Added `filter_gaussian_blur_primitive_region_render_test.go`. It renders a full red source through a Gaussian blur whose primitive subregion is exactly one pixel, then verifies only that output pixel survives and all pixels outside the primitive region remain transparent. This exercises the public SVG `Render` path rather than only the internal convolution helper. Test execution and independent renderer comparison remain pending.
+
+Next: L150 adds public-render coverage for filter region versus primitive region interactions, fractional and negative subregion coordinates, and edge pixels; L151 audits standard-deviation/resource-limit behavior and documents implementation caps separately from normative SVG requirements.
