@@ -1095,3 +1095,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `background_unavailable_middle_snapshot_isolation_test.go` to retain and invoke the no-op restore returned when the nearest `new` scope is unavailable.
 - After installing a newer background scope, invoking the stale no-op restore must not pop the newer frame or change temporary-surface pixel accounting. The test then verifies that the newer scope's own restore returns to the original accumulate frame.
 - Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### BackgroundAlpha snapshot detachment and idempotent release (2026-12-15)
+
+- Strengthened `background_alpha_snapshot_lifecycle_test.go` to mutate the source backdrop while a materialized BackgroundAlpha input remains retained, then verify the derived alpha bytes remain unchanged.
+- The lifecycle test now invokes the same release callback twice and verifies temporary-surface pixel accounting is returned to baseline exactly once.
+- Updated `docs/ENABLE_BACKGROUND_ACCEPTANCE.md` to record both invariants. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
