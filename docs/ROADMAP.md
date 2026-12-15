@@ -2626,3 +2626,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Integrated both lighting primitives' source snapshots with the existing temporary-surface pixel budget rather than introducing a separate cap. The filter execution path uses budget-allocated auxiliary surfaces; standalone renderer entry points continue to snapshot defensively.
 - Added DiffuseLighting and SpecularLighting budget-exhaustion tests verifying `ErrTemporaryPixelLimit`, unchanged destination bytes, restored budget accounting, and cleared filter recursion state.
 - Go test execution and independent SVG renderer comparison remain outstanding. Filter Lighting L5 is still not accepted.
+
+
+### Lighting named-result and primitive-region coverage (2026-12-15)
+
+- Added paired end-to-end tests for DiffuseLighting and SpecularLighting using named `feFlood` inputs and explicit primitive subregions.
+- The cases verify both input-reference resolution and clipping of the lighting result to the declared primitive region.
+- Local Go test execution remains unavailable because the GitHub host could not be resolved from the execution environment; do not treat this coverage addition as a passing test run.
