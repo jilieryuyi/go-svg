@@ -52,3 +52,10 @@ These coordinates are based on the fixture geometry and the end-marker triangle 
 The per-host pixel fixture now uses open paths and `orient="0"` explicitly. This removes ambiguity from closed-subpath marker placement and automatic tangent bisectors: each `marker-end` is at the final explicit path vertex and points along +x. The probe centers are below the host geometry and within the marker triangle.
 
 A separate audit item remains for the earlier non-commuting-transform marker tests: those fixtures use closed paths with `orient="auto"`. SVG 2 defines marker-end at the final vertex of path data and automatic orientation at non-open-subpath vertices using the directions of adjacent segments. Therefore their assumed marker-only pixel at (0,0) must not be treated as geometrically established until recalculated against the exact path vertex, tangent bisector, marker viewport clipping, and pixel-center convention. Keep those tests marked unverified pending that audit and independent renderer comparison.
+
+
+## Follow-up: marker-only samples outside host geometry
+
+The multi-host fixture was tightened again after checking SVG's implicit close behavior for filled open subpaths and the marker viewport. The marker shape now sits wholly inside its 4×4 marker viewport (`refY="2"`, triangle coordinates `M0 0 L4 2 L0 4 Z`). Each open host path ends at the right edge of its filled/stroked geometry, and the asserted samples are outside the host geometry but inside the +x-oriented marker triangle. Additional alpha-zero control samples check pixels beyond the marker triangle/viewport.
+
+This is still a regression test proposal, not a passing conformance result: execute the focused tests and compare the same sample coordinates with an independent SVG renderer before treating the oracle as accepted.
