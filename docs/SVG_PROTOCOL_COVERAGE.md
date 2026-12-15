@@ -1857,3 +1857,10 @@ Confirmed that a feImage-instantiated symbol is traversed as an SVG viewport and
 ### SVG protocol coverage — L104: symbol preserveAspectRatio
 
 Added a regression for a referenced symbol with a non-square viewBox fitted into a square feImage instance viewport using symbol-level `xMidYMid meet`. The assertions distinguish centered painted content from transparent letterbox bands. This covers the current renderer's symbol viewport path only; exact feImage fragment sizing and preserveAspectRatio conformance still require normative comparison and runtime execution.
+
+
+## Nested SVG viewport protocol increment — public alignment render matrix (2026-12-16)
+
+Added `nested_svg_preserve_aspect_ratio_render_test.go` with public `Render` pixel assertions for all nine `preserveAspectRatio` alignments under both `meet` and `slice`. The non-zero-origin viewBox and off-center painted rectangle expose horizontal letterbox placement for `meet` and vertical crop placement for `slice`, including viewport and painted-content boundaries.
+
+Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison are pending. No global coverage percentage is inferred.
