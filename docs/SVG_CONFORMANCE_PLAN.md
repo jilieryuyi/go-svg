@@ -1107,3 +1107,7 @@ L88 Pattern transform and nested href follow-up (2026-12-15): added `use_context
 
 
 L88 mixed Pattern coordinate-mode follow-up (2026-12-15): added `use_context_paint_pattern_mixed_units_render_test.go`. The new regressions cover objectBoundingBox tile units with userSpaceOnUse content through context-fill, and userSpaceOnUse tile units with objectBoundingBox content through context-stroke. Pixel assertions include repeat boundaries and transparent gaps. Status: **Regression-authored — unverified**; exact rendering behavior must be confirmed by running the focused Go tests.
+
+
+
+L88 Pattern opacity and Use-instance isolation follow-up (2026-12-15): added `use_context_paint_pattern_opacity_instances_render_test.go`. It checks that Pattern opacity is applied once when the Pattern is passed as context-fill, and that context-stroke Pattern sampling remains isolated across differently transformed Use instances. Status: **Regression-authored — unverified**. Confirm exact alpha and instance bounds with focused Go execution before acceptance.
