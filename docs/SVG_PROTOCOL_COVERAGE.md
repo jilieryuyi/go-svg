@@ -1005,3 +1005,12 @@ Added `filter_lighting_point_spot_alpha_input_render_test.go`:
 - Checks RGB independence and full-buffer equivalence of the two standard source inputs.
 
 Status: **Implemented — unverified**. Output visibility, execution, and independent renderer comparison are pending.
+
+
+## L100 — Point/spot Lighting visible-output and named-alpha checks (2026-12-15)
+
+Extended `filter_lighting_point_spot_alpha_input_render_test.go`:
+- Requires visible specular output for both point and spot light fixtures.
+- Compares SourceAlpha with a named identity-alpha intermediate for both light-source types.
+
+Status: **Implemented — unverified**. Execution and independent renderer comparison are pending.
