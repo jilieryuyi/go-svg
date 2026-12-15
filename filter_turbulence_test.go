@@ -570,3 +570,39 @@ func TestSVGFilterTurbulenceColorInterpolationStyleAttribute(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterTurbulenceColorInterpolationUsesDefinitionAncestors(t *testing.T) {
+	render := func(rootStyle, defsStyle, targetStyle, filterStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + rootStyle + `">
+			<defs style="` + defsStyle + `">
+				<filter id="noise" style="` + filterStyle + `">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"/>
+				</filter>
+			</defs>
+			<g style="` + targetStyle + `">
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	rootSRGB := render("color-interpolation-filters: sRGB", "", "", "")
+	targetMustNotOverride := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB", "")
+	if !bytes.Equal(targetMustNotOverride, rootSRGB) {
+		t.Fatal("filtered element style must not replace inherited style from the filter definition tree")
+	}
+
+	defsSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "")
+	filterSRGB := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(defsSRGB, filterSRGB) {
+		t.Fatal("filter definition ancestors should provide inherited interpolation to filter primitives")
+	}
+}
