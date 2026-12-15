@@ -2112,3 +2112,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Hardened `patternContextCache.getOrBuild`: when a tile builder returns an error after the same active Background frame has advanced generation, the cache now immediately invalidates entries and fast paths from the obsolete generation. The unpublished tile reservation is still released by the existing deferred cleanup.
 - Added `pattern_context_cache_failed_build_generation_transition_test.go` to cover a builder that publishes a new Background generation and then fails. It verifies immediate stale-entry/owner reclamation, zero leaked temporary pixels, and successful retry under the new generation.
 - The implementation and regression are committed directly to `main`. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Phase C — preserve suspended ancestor cache on nested-frame Pattern build failure (2026-12-15)
+
+- Added `pattern_context_cache_failed_nested_frame_transition_test.go` to cover the failure counterpart of the existing active-frame transition regression.
+- The test begins with a completed ancestor-frame tile and a registered Pattern fast path. Its second tile builder switches the budget to a nested Background frame and then returns an error.
+- It verifies the failed reservation is released while the suspended ancestor entry, pixels, and fast-path owner remain intact; after unwinding to the ancestor frame, the original tile is still a cache hit. Final cache close must release all reservations.
+- Committed directly to `main`; runtime Go tests, vet/race checks, and renderer comparison remain pending. Phase C remains OPEN.
