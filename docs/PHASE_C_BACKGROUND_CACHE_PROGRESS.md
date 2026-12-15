@@ -162,3 +162,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Reclamation is deliberately conditional on the original frame still being active. A failed build that entered a different nested frame must not evict a suspended ancestor's still-valid cache.
 - Added `pattern_context_cache_failed_build_generation_transition_test.go`: a build advances the frame generation and then returns an error; the test checks immediate removal of old entries/fast paths, release of both old and unpublished tile reservations, and a successful retry using the current generation.
 - Committed directly to `main`. Runtime Go tests, vet/race checks, and independent renderer comparison have not been performed; Phase C remains OPEN.
+
+
+## Nested Background frame transition followed by Pattern build failure
+
+- Added `pattern_context_cache_failed_nested_frame_transition_test.go` covering a failed tile build that changes the active Background frame before returning an error.
+- The regression ensures failure cleanup releases the unpublished reservation without treating the suspended ancestor generation as stale: the ancestor cache entry, pixel contents, and fast-path owner must remain intact.
+- After restoring the ancestor frame, its existing tile must remain reusable without another allocation. Closing the cache must release all resources.
+- Committed directly to `main`; runtime Go tests, vet/race checks, and independent renderer comparison have not been performed. Phase C remains OPEN.
