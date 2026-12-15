@@ -398,3 +398,95 @@ func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testin
 			budget.patternContexts, budget.usedPixels)
 	}
 }
+
+
+func TestAccumulateSnapshotPatternCacheIsIsolatedAndRestored(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	owner.surface.SetRGBA(1, 1, color.RGBA{R: 180, A: 255})
+
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "accumulate-snapshot-cache-isolation",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	target := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	ownerTile := pattern.contextualTile(target, identity())
+	if ownerTile == nil {
+		t.Fatal("build owner-scope Pattern tile")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || budget.usedPixels != 32 {
+		t.Fatalf("owner state: cache=%p entries=%d reserved=%d", cache, len(cache.entries), budget.usedPixels)
+	}
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push private accumulate snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == owner || snapshot.parent != owner || snapshot.surface == owner.surface {
+		t.Fatal("snapshot did not own an independent Background frame and surface")
+	}
+	if got := snapshot.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, A: 255}) {
+		t.Fatalf("snapshot did not copy owner backdrop: got %#v", got)
+	}
+	snapshot.surface.SetRGBA(1, 1, color.RGBA{B: 200, A: 255})
+	if got := owner.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, A: 255}) {
+		t.Fatalf("mutating private snapshot changed owner backdrop: %#v", got)
+	}
+
+	snapshotTile := pattern.contextualTile(target, identity())
+	if snapshotTile == nil || snapshotTile == ownerTile {
+		t.Fatal("snapshot scope reused the owner's contextual Pattern tile")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 32 || budget.usedPixels != 64 ||
+		pattern.lastContextBackground != snapshot {
+		t.Fatalf("snapshot cache state: entries=%d pixels=%d reserved=%d owner=%p",
+			len(cache.entries), cache.pixels, budget.usedPixels, pattern.lastContextBackground)
+	}
+
+	restoreSnapshot()
+	if budget.background != owner || snapshot.surface != nil || snapshot.release != nil {
+		t.Fatal("snapshot restore did not return to owner or release snapshot surface")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("snapshot restore damaged owner cache accounting: entries=%d pixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	for key, entry := range cache.entries {
+		if key.background != owner || entry.tile != ownerTile {
+			t.Fatal("snapshot restore retained the private tile or removed the owner tile")
+		}
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+		t.Fatal("snapshot restore retained fast-path references to its ended scope")
+	}
+	if got := pattern.contextualTile(target, identity()); got != ownerTile {
+		t.Fatal("owner Pattern tile was not reusable after snapshot restore")
+	}
+	if budget.usedPixels != 32 || len(cache.entries) != 1 {
+		t.Fatalf("owner tile reuse changed accounting: entries=%d reserved=%d", len(cache.entries), budget.usedPixels)
+	}
+
+	restoreOwner()
+	if budget.background != nil || len(cache.entries) != 0 ||
+		len(cache.fastPatterns) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("owner cleanup leaked resources: background=%p entries=%d owners=%d pixels=%d reserved=%d",
+			budget.background, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	budget.closePatternContextCache()
+}
