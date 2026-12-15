@@ -1074,3 +1074,6 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added descendant-filter detection for `BackgroundImage` / `BackgroundAlpha` inputs. Only containers whose descendants actually consume the backdrop allocate a private snapshot, seeded from the enclosing snapshot and charged to the shared temporary-surface budget. Child contributions update that private snapshot in painter order; the completed container is published to the enclosing snapshot once, after successful rendering.
 - Added `background_accumulate_nested_group_sibling_filter_snapshot_test.go`, which checks that a child filter inside an opacity-isolated `accumulate` group sees the preceding sibling's alpha while the group opacity remains a post-render effect.
 - This is a source-level implementation and regression addition. Focused Go execution, full tests, vet, race checks, and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+- Follow-up hardening: descendant-filter discovery also follows local `use` / `xlink:href` references with cycle protection, so a container that instantiates referenced content containing a BackgroundImage/BackgroundAlpha filter receives the same private snapshot treatment.
