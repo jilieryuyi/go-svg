@@ -128,7 +128,7 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if raw := strings.TrimSpace(light.attrs["limitingConeAngle"]); raw != "" {
 			angle, parseErr := parseSVGFilterLightingNumber(light, "limitingConeAngle", 0)
 			if parseErr != nil { return result, parseErr }
-			if angle < 0 || angle > 90 { return result, fmt.Errorf("SVG feSpotLight limitingConeAngle must be between 0 and 90") }
+			if angle < 0 || angle > 180 { return result, fmt.Errorf("SVG feSpotLight limitingConeAngle must be between 0 and 180") }
 			result.light.values["limitingConeAngle"] = angle
 		}
 	}
