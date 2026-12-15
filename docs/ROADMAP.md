@@ -4596,3 +4596,10 @@ Next L163: public-render coverage for an explicitly named empty result passed to
 Added `filter_single_input_empty_region_in2_render_test.go` using public `Render`. The filter first publishes an empty named `feFlood` region, advances the implicit current result to a separate non-empty blue region, and then feeds the empty name to `feOffset` while setting irrelevant `in2="SourceGraphic"`. Every output pixel must remain transparent. This checks pixel-input selection and primitive-region derivation together, rather than only testing the helper. Execution and independent-renderer comparison remain pending.
 
 Next L164: compare omitted `in`, unresolved names, and forward references across representative single-input primitives, confirming both raster fallback and region fallback remain aligned. Then proceed to remaining Filter Effects primitive contracts.
+
+
+### L164 progress — single-input omitted, unresolved, and forward-reference equivalence
+
+Added `filter_single_input_missing_forward_reference_render_test.go`. Three public-`Render` fixtures compare a single-input `feOffset` with omitted `in`, an unresolved result name, and a forward reference whose result is defined only by a later primitive. Each offset output is retained under a separate name before the later definition changes the current result; a final primitive consumes that snapshot. Pixel buffers must match the omitted-input baseline, checking runtime lookup and named-result retention together. Execution and independent-renderer comparison remain pending.
+
+Next L165: audit whether every supported single-input primitive shares this fallback consistently, then select the next uncovered normative Filter Effects contract rather than adding duplicate input-resolution fixtures.
