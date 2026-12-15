@@ -167,3 +167,6 @@ Lighting clipping update (2026-12-15): added destination-bound intersection test
 
 
 Filter primitive region update (2026-12-15): added tests for fractional x/y/width/height conversion to device bounds, negative fractional origins, and clipping at the right filter-region edge. The current contract is outward integer bounds followed by intersection. This does not yet establish fractional edge pixel-coverage or antialias behavior; transformed fractional regions still need render-level conformance tests.
+
+
+Lighting geometry update (2026-12-15): expanded the normative Sobel edge/corner matrix to a non-zero-origin source rectangle `(-3,5)-(2,10)`. All nine positions are checked against the same planar-ramp normal. This supplements the existing zero-origin edge tests and offset-origin singleton tests; transformed edge stencils and external renderer comparisons remain open.
