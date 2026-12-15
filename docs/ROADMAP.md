@@ -873,3 +873,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 - Backdrop-consumer discovery now skips uninstantiated `defs` subtrees and follows only actual local `use` instances. This avoids allocating private snapshots merely because a container happens to contain an unused filter definition. Added a unit regression for the unused-definition case.
+
+
+- Follow-up: the descendant scan also excludes uninstantiated SVG resource subtrees (symbol, filters, gradients, patterns, masks, clip paths, and markers). Local use references still traverse their referenced symbol/resource content. Added paired regressions for unused symbols and symbols instantiated through use.
