@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -1553,7 +1554,9 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 }
 
 func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
-	if len(uri) > maxFilterImageDataBytes*2 {
+	// Percent-encoded binary data can expand to three bytes per source byte.
+	// Bound the complete URI before allocating the decoded payload.
+	if len(uri) > maxFilterImageDataBytes*3+128 {
 		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
 	}
 	comma := strings.IndexByte(uri, ',')
@@ -1561,20 +1564,34 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage data URI")
 	}
 	header := strings.ToLower(uri[:comma])
-	if !strings.HasSuffix(header, ";base64") {
-		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI must use base64 encoding")
+	if !strings.HasPrefix(header, "data:") {
+		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage data URI")
 	}
+	base64Encoded := strings.HasSuffix(header, ";base64")
 	mime := strings.TrimPrefix(strings.TrimSuffix(header, ";base64"), "data:")
 	if mime != "image/png" && mime != "image/jpeg" && mime != "image/gif" {
 		return nil, image.Config{}, fmt.Errorf("unsupported SVG feImage data MIME type %q", mime)
 	}
 	payload := uri[comma+1:]
-	if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
-		return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
-	}
-	data, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil {
-		return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: %w", err)
+	var data []byte
+	var err error
+	if base64Encoded {
+		if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
+			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
+		}
+		data, err = base64.StdEncoding.DecodeString(payload)
+		if err != nil {
+			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: %w", err)
+		}
+	} else {
+		if len(payload) > maxFilterImageDataBytes*3 {
+			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
+		}
+		decoded, decodeErr := url.PathUnescape(payload)
+		if decodeErr != nil {
+			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage percent-encoded data: %w", decodeErr)
+		}
+		data = []byte(decoded)
 	}
 	if len(data) > maxFilterImageDataBytes {
 		return nil, image.Config{}, fmt.Errorf("SVG feImage image data exceeds size limit")
