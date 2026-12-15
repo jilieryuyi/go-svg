@@ -583,33 +583,41 @@ func TestSVGFilterSpecularLightingLinearRGBColorSpaceAcrossAllLightSources(t *te
 
 func TestSVGFilterSpecularLightingPipelineInputAndColorSpaceMatrix(t *testing.T) {
 	inputs := []string{"SourceGraphic", "SourceAlpha", "height-map"}
-	for _, colorSpace := range []string{"sRGB", "linearRGB"} {
-		var reference []byte
-		for _, input := range inputs {
-			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-				<defs><filter id="light" color-interpolation-filters="` + colorSpace + `">
-					<feFlood flood-color="white" flood-opacity="0.5" result="height-map"/>
-					<feSpecularLighting in="` + input + `" surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#808080">
-						<feDistantLight azimuth="0" elevation="90"/>
-					</feSpecularLighting>
-				</filter></defs>
-				<rect x="1" y="1" width="6" height="6" fill="white" fill-opacity="0.5" filter="url(#light)"/>
-			</svg>`)
-			opts := DefaultOptions()
-			opts.Width, opts.Height = 8, 8
-			got, err := Render(source, opts)
-			if err != nil {
-				t.Fatalf("Render %s with %s: %v", colorSpace, input, err)
-			}
-			pixel := got.RGBAAt(4, 4)
-			if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
-				t.Fatalf("%s with %s produced no visible lighting contribution: %#v", colorSpace, input, pixel)
-			}
-			current := []byte{pixel.R, pixel.G, pixel.B, pixel.A}
-			if reference == nil {
-				reference = current
-			} else if !bytes.Equal(reference, current) {
-				t.Fatalf("%s input %s pixel %v differs from equivalent alpha-height input %v", colorSpace, input, current, reference)
+	lights := []struct {
+		name string
+		markup string
+	}{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="90"/>`},
+		{name: "point", markup: `<fePointLight x="4" y="4" z="10"/>`},
+		{name: "spot", markup: `<feSpotLight x="4" y="4" z="10" pointsAtX="4" pointsAtY="4" pointsAtZ="0" specularExponent="1"/>`},
+	}
+	for _, light := range lights {
+		for _, colorSpace := range []string{"sRGB", "linearRGB"} {
+			var reference []byte
+			for _, input := range inputs {
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="light" color-interpolation-filters="` + colorSpace + `">
+						<feFlood flood-color="white" flood-opacity="0.5" result="height-map"/>
+						<feSpecularLighting in="` + input + `" surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#808080">` + light.markup + `</feSpecularLighting>
+					</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="white" fill-opacity="0.5" filter="url(#light)"/>
+				</svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				got, err := Render(source, opts)
+				if err != nil {
+					t.Fatalf("Render %s/%s with %s: %v", light.name, colorSpace, input, err)
+				}
+				pixel := got.RGBAAt(4, 4)
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Fatalf("%s/%s with %s produced no visible lighting contribution: %#v", light.name, colorSpace, input, pixel)
+				}
+				current := []byte{pixel.R, pixel.G, pixel.B, pixel.A}
+				if reference == nil {
+					reference = current
+				} else if !bytes.Equal(reference, current) {
+					t.Fatalf("%s/%s input %s pixel %v differs from equivalent alpha-height input %v", light.name, colorSpace, input, current, reference)
+				}
 			}
 		}
 	}
