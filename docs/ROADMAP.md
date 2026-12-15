@@ -4569,3 +4569,12 @@ Added public-render coverage for partial and disjoint intersections between expl
 Added a public-render case where a named `feConvolveMatrix` result is followed by an intervening flood, then explicitly consumed by a second convolution. The expected red output distinguishes the named result from the current blue result. Execution pending.
 
 Next: L161 cross-primitive audit of input defaults, `in`/`in2`, named result redefinition, and empty subregions; then address remaining filter primitive coverage.
+
+
+### L161 progress — duplicate filter result names resolve to the closest preceding primitive (2026-12-16)
+
+Added `filter_result_redefinition_render_test.go`. The public-`Render` fixture assigns the same `result` name to two different primitives, retains an earlier output under a second name, then combines the latest duplicate-name result with that earlier alias. The expected cyan pixel proves both rules simultaneously: lookup selects the closest preceding primitive for a repeated result name, while a separately named earlier result remains reusable after the name is redefined.
+
+Normative basis: Filter Effects defines repeated result names as legal; a reference resolves to the closest preceding processing node with that result. Forward references remain invalid/unresolved and are handled by the renderer's documented fallback policy. Source review found the sequential result map already implements closest-preceding resolution, so this slice adds a public regression rather than changing production code. Test execution and independent-renderer comparison remain pending.
+
+Next L162: audit single-input primitives' treatment of irrelevant `in2`, omitted `in` defaults, and unresolved/forward references across representative primitive families. L163: cover explicitly named empty result subregions end-to-end, ensuring downstream primitives do not widen them to the current input region.
