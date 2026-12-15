@@ -105,3 +105,6 @@ L35 source-level lighting parser coverage is in place, but no execution or refer
 Acceptance for each primitive row requires: normative clause/reference; parsed defaults and required attributes; input/result ordering and defaulting; primitive/filter region and unit behavior; color-interpolation behavior; invalid and unsupported input handling; bounded resource behavior; focused positive/negative/render tests; successful local Go execution; and independent renderer comparison where pixel semantics apply.
 
 The next sequence is feComposite and feOffset defaults, then flood/color-matrix/blur/morphology/convolution/displacement/turbulence/tile/image/merge contracts, followed by lighting and cross-primitive interactions. This sequence is an implementation queue, not a claim that the listed primitives are fully audited. The global coverage denominator remains deferred to S0.
+
+
+L36 progress (2026-12-15): authored render-equivalence regressions for two default contracts: feBlend omitted mode versus mode="normal", and feOffset omitted dx/dy versus explicit zero displacement. Both remain Implemented — unverified until focused/full Go checks run; independent renderer comparisons are also outstanding. Next implement feComposite default operator/coefficients and then continue through the primitive matrix.
