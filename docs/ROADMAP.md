@@ -3142,3 +3142,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Covers DistantLight, PointLight, and SpotLight; verifies visible output and spatially varying sampled pixels.
 - Status: **Implemented — unverified**; tests have not been executed.
 - Next: audit default filter inputs, named-result scope/lookup and invalid references, then cover Lighting subregion/filter-region clipping.
+
+
+### SVG protocol coverage — L67: Lighting primitive subregion clipping (2026-12-15)
+
+- Added DiffuseLighting and SpecularLighting Render tests with explicit user-space filter and primitive units.
+- Verifies visible output inside the primitive subregion and transparent output beyond its edges.
+- Status: **Implemented — unverified**; tests have not been run.
+- Next: test filter-region intersection, partial overlap, and disjoint subregions; then validate named-result/default-input behavior with non-uniform alpha inputs.
