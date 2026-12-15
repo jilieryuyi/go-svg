@@ -3159,3 +3159,17 @@ Source audit: mask processing renders the target to an isolated layer, renders m
 Execution status: tests are committed but not run locally. Expected values are reference-derived and remain unverified in this environment.
 
 Next L243: test Filter + Mask + ClipPath on the same group/shape with partial alpha, verify filter input/output alpha and color-interpolation-filters in linearRGB versus sRGB, and add independent renderer reference vectors. Inspect mask-type CSS presentation/inheritance and unsupported mask region edge cases.
+
+
+
+### L243 — Filter + Mask + ClipPath integration and filter color-space edges (2026-12-16)
+
+Added `filter_mask_clip_color_interpolation_render_test.go` with public `Render` regressions:
+
+- Combines a filter-produced half-alpha paint with an alpha mask and a ClipPath on the same target. The expected interior alpha is approximately 25%, while pixels outside the clip/target remain transparent.
+- Compares default `color-interpolation-filters: linearRGB` with explicit `sRGB` for a Gaussian-blurred gray edge. The edge must retain the same alpha coverage while linearRGB produces a brighter encoded channel.
+- These cases extend the prior L242 mask/group-opacity checks into an actual filter → mask/clip target pipeline, and complement the existing unit-level filter color-space conversion tests.
+
+No production change is made in this slice: the tests first establish externally observable composition and interpolation behavior. Go execution and independent renderer comparison remain pending; source-level test additions are not acceptance evidence.
+
+Next L244: inspect CSS `mask-type` presentation-property parsing, inheritance, and precedence (attribute versus stylesheet/class/inline style); add public-render cases for inherited alpha/luminance modes and explicit child overrides. Also audit default mask region and content-unit behavior at negative/oversized boundaries, and add reference vectors for mask/filter/clip ordering where the normative model requires isolation.
