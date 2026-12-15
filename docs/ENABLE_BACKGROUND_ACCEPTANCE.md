@@ -340,3 +340,10 @@ The next development action is validation-environment setup and evidence collect
 - Extended the restore-closure hardening: a restore attempted while a child frame is active now leaves the parent frame and its owned surface untouched. The closure remains eligible to restore once the child has exited; successful restoration remains one-shot.
 - Added `TestPushBackgroundScopeRestoreWaitsForChildScope`, using an inner accumulate frame that shares the outer `new` frame's surface. It verifies an out-of-order parent restore neither pops the child nor releases the shared surface, then verifies normal child/parent unwinding releases the reservation.
 - Runtime validation remains pending; Phase C stays OPEN.
+
+
+### Minimum toolchain update (2026-12-15)
+
+- The module minimum is now Go 1.23.0 (previously 1.27.0), per project direction. The checked-in Actions workflow reads `go.mod` through `go-version-file`, so it follows this requirement without a separate hard-coded version change.
+- All prior references to Go 1.27.0 in this document are historical validation notes; the current execution requirement is Go 1.23.0 or newer.
+- Re-run focused Background tests, the full suite, vet, and race checks with the available Go 1.23.2 environment. Phase C remains OPEN until executable and independent-renderer acceptance gates pass.
