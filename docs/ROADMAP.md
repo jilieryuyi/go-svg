@@ -3301,3 +3301,6 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 
 
 - L85 follow-up: added currentColor fallback rendering comparisons for FillPaint/StrokePaint under both DiffuseLighting and SpecularLighting; verified by source inspection only, execution pending.
+
+
+- L85 follow-up: external/relative paint IRIs are preserved as unresolved references so SVG2 fallback colors remain available when the renderer cannot load the external resource; parser cases cover relative and absolute IRIs.
