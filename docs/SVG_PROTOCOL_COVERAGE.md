@@ -2022,3 +2022,10 @@ Added `filter_primitive_object_bbox_out_of_range_transform_test.go`. The geometr
 Normative basis: SVG 2 objectBoundingBox units establish a supplemental transform mapping the unit square to the applicable element's bounding box, and permit fractions below zero or above one: https://www.w3.org/TR/SVG/coords.html#ObjectBoundingBoxUnits. Filter Effects defines `primitiveUnits` as the coordinate system for primitive lengths and primitive subregions: https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitiveunits.
 
 Status: geometry-level regression authored and committed to `main`; execution and full public-render pixel parity remain pending. This is not complete transformed feImage conformance.
+
+
+### Transformed objectBoundingBox input-subregion defaults (L113, 2026-12-16)
+
+Extended `filter_primitive_object_bbox_out_of_range_transform_test.go` with a partial primitive-region default test under a quarter-turn target transform. It supplies only `x`; `y`, `width`, and `height` must be inherited by inverse-mapping the device-space input subregion through the target transform and objectBoundingBox mapping. The input subregion deliberately extends beyond the target bounding box. Expected device-space bounds validate the result.
+
+Status: geometry-level regression authored and committed to `main`; Go execution remains pending. Public-Render pixel coverage and named-result propagation remain open.
