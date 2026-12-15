@@ -1601,3 +1601,6 @@ L144 multi-instance follow-up (2026-12-15): added `pattern_marker_context_instan
 
 
 L144 pixel-oracle hardening (2026-12-15): strengthened `pattern_marker_context_instance_bounds_render_test.go` with direct opaque-color assertions (red for context-fill and blue for context-stroke) on both href-derived and explicit Pattern outputs before the full-buffer equivalence comparison. This prevents the paired comparison from passing solely because both outputs are blank or transparent. The color check is still not a full normative spatial oracle for tile placement/marker-local transform; focused Go execution and independent renderer comparison remain outstanding. Status: **Regression-authored — unverified**.
+
+
+L144 objectBoundingBox Pattern transform override follow-up (2026-12-15): extended both multi-host marker context-fill and context-stroke fixtures so the base Pattern declares `patternTransform="translate(.1 .1)"` and the href-derived Pattern overrides it with `translate(.2 0)`. The equivalent explicit Pattern uses the derived transform. Expected opaque color checks and complete-buffer comparison remain in place. This exercises href transform override in the objectBoundingBox/multiple-host matrix; it is still **Regression-authored — unverified** and does not establish exact spatial conformance without test execution/reference rendering.
