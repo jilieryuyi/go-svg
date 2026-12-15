@@ -58,7 +58,7 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 	filter.children[1].attrs["color-interpolation-filters"] = "sRGB"
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
-		t.Fatalf("integer Offset retry after budget rejection = %v", err)
+		t.Fatalf("sRGB blend retry after budget rejection = %v", err)
 	}
 	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d",
