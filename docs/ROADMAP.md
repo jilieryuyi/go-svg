@@ -4878,3 +4878,13 @@ Reviewed the morphology test inventory: default operator, independent radii, 2D 
 Status: authored and committed; not executed; independent renderer comparison pending.
 
 Next L198: audit feTurbulence seed, stitchTiles, fractalNoise/turbulence, octave accumulation, baseFrequency, tile seams, and selected color-space semantics against Filter Effects. Add missing deterministic public-Render pixel cases. Keep GitHub CI runner failures deferred.
+
+
+
+### L198 — feTurbulence ninth-octave support (2026-12-16)
+
+Compared implementation limits with Filter Effects Level 1 §9.21. The spec notes that a UA may clamp numOctaves to 9 for 8-bit-per-channel output; the code previously rejected values above 8 and had only eight octave slots. Updated `filter.go` to accept and process nine octaves, and added `filter_turbulence_nine_octaves_render_test.go` for parser acceptance, public-Render output difference from eight octaves, and deterministic repeat rendering.
+
+Status: source and tests committed; not executed; independent renderer comparison pending.
+
+Next L199: audit baseFrequency and seed numeric ranges. Replace undocumented hard rejections only where safe deterministic processing can be guaranteed, with explicit resource guards distinct from protocol parsing. Add overflow/boundary tests and public-Render fixtures. Continue deferring unrelated GitHub CI failures.
