@@ -1023,3 +1023,12 @@ Added `filter_lighting_point_spot_diffuse_alpha_input_render_test.go`:
 - Checks RGB independence, full-buffer input equivalence, and non-empty output.
 
 Status: **Implemented — unverified**. Execution and independent renderer comparison remain pending.
+
+
+## L102 — Point/spot light composed affine transforms (2026-12-15)
+
+Added `filter_lighting_point_spot_composed_transform_render_test.go`:
+- Tests nested ancestor/element transforms against an equivalent composed matrix for point and spot lights.
+- Exercises the complete Specular Lighting filter pipeline using a named height-map result.
+
+Status: **Implemented — unverified**. Execution, non-empty-output validation, and independent renderer comparison remain pending.
