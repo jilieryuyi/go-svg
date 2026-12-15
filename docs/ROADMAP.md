@@ -3341,3 +3341,8 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 
 - L87 implementation follow-up: added `marker_context_nested_use_render_test.go` for both `context-fill` and `context-stroke` through a marker → nested `use` → referenced path chain. Added paired Pattern-backed host paint cases for both channels. Status: **Regression-authored — unverified**; Go execution and independent renderer comparison remain pending.
 - Next within L87: add gradient-backed context paint, repeated sibling instance isolation, and cyclic/depth-limit cases; then verify external/relative IRI fallback boundaries. Do not infer that all SVG2 context-paint or external resource semantics are complete from these fixtures.
+
+
+- L87 implementation: `engine.go` now establishes a fresh contextual-paint frame when rendering each local `use` instance, using that `use` element's computed fill/stroke values and paint-server references. Nested `use` elements therefore establish their own context from their computed paints. This follows SVG 2's context-element rule for instantiated subtrees.
+- Added direct-use regressions for `context-fill` and nested-use `context-stroke`, alongside the marker → nested-use solid and Pattern paint cases.
+- Status: **Implemented — unverified**. No local Go test, vet, race, or independent-renderer run is available in this session. Remaining: Gradient-backed context paints, repeated sibling instance isolation, cyclic/depth-limit behavior, and external/relative IRI fallback matrix.
