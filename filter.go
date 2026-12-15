@@ -703,7 +703,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
 				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 				renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
-					return renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+					// A same-document feImage reference is rendered with use-element semantics:
+					// referenced content inherits presentation properties from the feImage host,
+					// not from the referenced element's original DOM parent.
+					return renderNode(out, target, styleFor(p, parent), m, gradients, patterns, ids, useStack, clipStack, budget)
 				})
 				if renderErr != nil { return renderErr }
 			}
