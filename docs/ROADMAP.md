@@ -4482,3 +4482,10 @@ Next: L145 starts the `feGaussianBlur` conformance audit: deviation parsing/defa
 Started the next Filter Effects family with `filter_gaussian_blur_conformance_test.go` and `filter_gaussian_blur_sampling_test.go`. Coverage now includes stdDeviation grammar/defaults and rejection cases, kernel normalization/symmetry/zero sigma, non-zero-origin identity, clipped support, and premultiplied-alpha invariants. Execution and independent-renderer comparison remain pending.
 
 Next: audit Gaussian blur color interpolation and intermediate precision (sRGB versus linearRGB), then add two-axis and transparent-edge render comparisons.
+
+
+### L146 progress — Gaussian blur color-space behavior
+
+Added `filter_gaussian_blur_color_space_test.go` to compare a black/white edge blurred in sRGB versus linearRGB. It checks the expected brighter linear-light midpoint, neutral RGB channels, and unchanged opacity. The existing filter pipeline already performs the required color-space conversion around Gaussian convolution, so this phase adds regression coverage without an unnecessary production rewrite. Tests and browser-reference comparisons have not yet been run.
+
+Next: L147 audits two-axis convolution precision and intermediate quantization; then cover transparent colored edges and public-render filter-region clipping.
