@@ -950,3 +950,13 @@ Planned conformance slice following the L86 SVG2 paint fallback work.
 - Boundary: external resource loading is intentionally unsupported; tests must verify deterministic unresolved-reference/fallback handling rather than imply network support.
 
 Acceptance remains pending focused/full Go execution and independent SVG renderer comparison. No global SVG conformance percentage is inferred from this slice.
+
+
+### L87 regression progress
+
+Added `marker_context_nested_use_render_test.go`:
+- `context-fill` and `context-stroke` pass through a marker child `use`, a nested Group, a second `use`, and the referenced path.
+- Pattern-backed host fill and stroke paint are included for both context channels.
+- Tests use explicit sampled-pixel assertions and are intended to complement the direct marker context-paint tests.
+
+Status: **Regression-authored — unverified**. Go execution, full-suite validation, and independent SVG renderer comparison remain pending. Remaining L87 coverage: Gradient-backed context paints, repeated sibling instance isolation, cyclic/depth-limited references, and external/relative IRI fallback boundaries.
