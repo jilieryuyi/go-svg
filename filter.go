@@ -12,9 +12,8 @@ import (
 	"strings"
 )
 
-// filterPrimitiveInputValues returns only the input slots consumed by a
-// supported SVG filter primitive. Keeping this rule shared prevents backdrop
-// discovery, source allocation, validation, and execution from disagreeing.
+// isSVGDescriptiveElement reports the SVG descriptive elements that do not
+// participate in static filter evaluation.
 func isSVGDescriptiveElement(name string) bool {
 	switch name {
 	case "title", "desc", "metadata":
