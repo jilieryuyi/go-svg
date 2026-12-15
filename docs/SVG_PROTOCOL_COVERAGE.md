@@ -1288,3 +1288,18 @@ Status: **Implemented — unverified**. The regression test is committed; Go exe
 Next:
 - Exercise nested filter invocations initiated during feImage rendering to verify no outer result map or backdrop state leaks into the nested filter.
 - Verify result names with whitespace normalization and repeated declarations in longer mixed primitive chains.
+
+## L119 — nested feImage Lighting result isolation (2026-12-15)
+
+Added `filter_lighting_nested_feimage_scope_render_test.go`:
+- Covers DiffuseLighting and SpecularLighting in an outer filter and a filter invoked while rendering an feImage fragment.
+- Inner filter cannot resolve an outer filter's named result.
+- Outer filter cannot resolve a result created only inside the nested feImage filter.
+- Outer named results created before the nested invocation remain available after it returns; compared against an equivalent result created after the nested invocation.
+
+Status: **Implemented — unverified**. The test is committed; Go execution and independent renderer comparison remain pending.
+
+Next:
+- Exercise nested filters with BackgroundImage/BackgroundAlpha and explicit enable-background scopes.
+- Cover nested feImage fragments that themselves contain feImage and filters, including reference-depth and cleanup boundaries.
+- Add paint-server alpha integration cases for FillPaint/StrokePaint.
