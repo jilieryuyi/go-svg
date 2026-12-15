@@ -973,3 +973,10 @@ Status: **Regression-authored — unverified**. Go execution, full-suite validat
 ### L87 known limitation discovered during source review
 
 The new use-instance frame currently carries the computed context paint value/reference, but does not yet carry the context element's geometry bounding box and coordinate transform. SVG 2 requires context paint server references to use the context element's coordinate space and bounding box. The existing Pattern fixtures use uniform user-space tiles and cannot detect this mismatch. Add objectBoundingBox Gradient/Pattern and non-uniform user-space Pattern fixtures before considering L87 accepted; then extend the style/context representation to preserve context geometry and transform.
+
+
+### L87 regression progress — sibling instance isolation (2026-12-15)
+
+Added `TestUseContextPaintIsIsolatedAcrossSiblingInstances` to `marker_context_nested_use_render_test.go`. Two sibling `use` instances reference the same geometry with different computed `fill` values (red and blue); the test samples each rendered instance independently. This guards against contextual-paint state leaking between sibling instances.
+
+Status: **Regression-authored — unverified**. The focused test and full Go suite have not been executed in this environment. This test covers value isolation only; it does not close the known SVG 2 paint-server coordinate-space/bounding-box gap. Next: add Gradient-backed context-paint fixtures, then implement and test context-element geometry/transform propagation for objectBoundingBox and transformed userSpaceOnUse servers. Keep L87 open until these semantics, cycle/depth behavior, external-reference fallback, execution, and independent renderer comparisons are addressed.
