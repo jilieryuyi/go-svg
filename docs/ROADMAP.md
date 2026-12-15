@@ -2346,3 +2346,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_multilevel_nested_feimage_dual_backdrop_reads_test.go` with `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`.
 - The leaf Filter consumes both `BackgroundAlpha` and `BackgroundImage` in one primitive chain. Its target is evaluated twice beneath a separately nested middle target, while the leaf paints from the shared static Pattern.
 - XOR requires equivalent leaf renders to cancel and preserves the caller's half-alpha red backdrop across the nested scopes. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### Phase C — contextual Pattern cache close clears fast paths exactly once (2026-12-15)
+
+- Added `pattern_context_cache_close_fast_path_lifecycle_test.go` with `TestPatternContextCacheCloseReleasesEntriesAndFastPathsOnce`.
+- Seeds a cache entry and a Pattern's last-context fast-path references, then verifies close releases the entry once, clears every cache-owned map/counter and Pattern reference, and remains idempotent when called again.
+- This isolates render-shutdown ownership from Background-scope invalidation and guards against retaining a contextual tile through a long-lived Pattern after cache teardown. Runtime Go execution remains pending; Phase C remains OPEN.
