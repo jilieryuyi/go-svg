@@ -2844,3 +2844,10 @@ L32 progress update (2026-12-15): completed the light-source/primitive reference
 - Registered the fixture in `scripts/compare-filter-lighting-reference.sh` and documented its coverage in the reference corpus README.
 - Validation remains pending: the script has not been executed, so no librsvg pixel agreement is claimed. The fixture is intended to expose transform/kernel sampling and primitive-region edge differences.
 - Next: add a matching SpecularLighting fixture, then run the entire corpus with Go and librsvg installed. Analyze alpha bounds and RGBA channel errors separately; execute focused lighting tests and the full Go suite when a working Go environment is available. Continue directly on main; do not alter CI workflows.
+
+### L34 Matching affine anisotropic Lighting reference matrix (2026-12-15)
+
+- Added the SpecularLighting counterpart to L33: SpotLight cone/focus, fractional anisotropic `kernelUnitLength`, objectBoundingBox primitive coordinates, sRGB, and a translated/rotated/skewed target.
+- The comparison script now includes both diffuse and specular affine anisotropic fixtures, closing the fixture-presence gap between the two lighting primitives for this transform/sampling combination.
+- Acceptance remains blocked on actual librsvg/project rendering, pixel-difference analysis, and executable Go tests. Do not infer a pass from the corpus or script registration.
+- Next: run all six reference fixtures with recorded Go/librsvg versions; classify alpha-boundary, color-space, and per-channel differences; add regression tests for demonstrated defects. Then resume the broader SVG 1.1 filter/module conformance inventory.
