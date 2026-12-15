@@ -143,3 +143,6 @@ Affine lighting coordinate coverage update (2026-12-15): DiffuseLighting and Spe
 
 
 Lighting transform numeric-range update (2026-12-15): affine normal transforms now normalize the linear matrix before checking its determinant, removing the scale-dependent 1e-12 cutoff and avoiding raw determinant overflow/underflow. Inverse-transpose normal construction also scales the direction before normalization for near-singular matrices. Regression cases cover 1e-200, 1e200 and a near-singular determinant. Go tests remain unexecuted.
+
+
+DistantLight affine-coordinate coverage update (2026-12-15): centralized direction mapping for both diffuse and specular lighting. The 2D affine linear part transforms X/Y direction components; translation does not affect direction and Z remains unchanged before normalization. Added rotation, reflection, non-uniform scale/shear, and translation-invariance tests. Tests have not yet been executed.
