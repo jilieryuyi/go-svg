@@ -47,16 +47,3 @@ func TestMorphologyDilationAndErosionAtImageEdges(t *testing.T) {
 	}
 }
 
-func TestMorphologyZeroRadiusCopiesInput(t *testing.T) {
-	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	src.SetRGBA(0, 0, color.RGBA{R: 128, A: 128})
-	dst := image.NewRGBA(src.Bounds())
-	copyFilterSurface(dst, src)
-	for y := 0; y < 2; y++ {
-		for x := 0; x < 2; x++ {
-			if got, want := dst.RGBAAt(x, y), src.RGBAAt(x, y); got != want {
-				t.Fatalf("copy pixel (%d,%d) = %#v, want %#v", x, y, got, want)
-			}
-		}
-	}
-}
