@@ -516,3 +516,10 @@ The next development action is validation-environment setup and evidence collect
 - Verifies a primitive-level sRGB declaration overrides a filter-level linearRGB declaration, and a primitive-level linearRGB declaration overrides filter-level sRGB.
 - Requires the fixture to produce distinct sRGB and linearRGB pixels, preventing a vacuous precedence check.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### BackgroundAlpha transparent / partial / opaque coverage levels (2026-12-15)
+
+- Added `background_alpha_transparency_levels_test.go`.
+- Exercises a non-zero-origin backdrop with transparent, partially covered, and fully opaque pixels. It verifies BackgroundAlpha emits alpha-only black at each level (0, 96, and 255), strips source RGB, and accounts for exactly one derived surface reservation.
+- Source-level regression only; runtime Go tests and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
