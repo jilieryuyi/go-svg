@@ -46,3 +46,32 @@ func TestSVGDisplacementMapUsesSelectedChannelsForIndependentAxes(t *testing.T) 
 		t.Fatalf("displaced center pixel = %#v, want source pixel at (2,2): %#v", got, want)
 	}
 }
+
+
+func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + rootStyle + `">
+			<defs><filter id="combined" style="` + filterStyle + `">
+				<feTurbulence type="fractalNoise" baseFrequency="0.19 0.13" numOctaves="2" seed="41" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<rect width="16" height="16" fill="#d08030" filter="url(#combined)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition sRGB despite conflicting target style")
+	}
+}
