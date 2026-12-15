@@ -2945,10 +2945,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if math.IsNaN(minX)||math.IsNaN(minY)||math.IsNaN(maxX)||math.IsNaN(maxY)||math.IsInf(minX,0)||math.IsInf(minY,0)||math.IsInf(maxX,0)||math.IsInf(maxY,0){return nil}
 		bounds:=dst.Bounds(); minX=math.Max(minX,float64(bounds.Min.X));minY=math.Max(minY,float64(bounds.Min.Y));maxX=math.Min(maxX,float64(bounds.Max.X));maxY=math.Min(maxY,float64(bounds.Max.Y));if maxX<=minX||maxY<=minY{return nil}
 		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))); if region.Empty(){return nil}
-		// Both intermediates need pixels only inside the clipped mask region.
-		// image.RGBA preserves region.Min as its non-zero origin, so renderNode
-		// and PixOffset continue to use device-space coordinates unchanged.
-		layer,releaseLayer,e:=budget.allocate(region); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(region); if e!=nil{return e}; defer releaseMask()
+		// Keep ordinary Mask intermediates bounded to the active region. A
+		// Filter must see its complete SourceGraphic before the final Mask-region
+		// clip: source pixels just outside the Mask can be shifted or blurred
+		// into it. In that case retain the destination bounds for correctness.
+		surfaceBounds := region
+		if svgSubtreeHasFilter(n) || svgSubtreeHasFilter(maskNode) {
+			surfaceBounds = dst.Bounds()
+		}
+		layer,releaseLayer,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseMask()
 		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
 		leaveMaskReference := enterSVGReferenceStack(budget.maskStack, ref)
@@ -3030,6 +3035,23 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 		}
 	}
 	return nil
+}
+
+func svgSubtreeHasFilter(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if raw := strings.TrimSpace(nodeProperty(n, "filter")); raw != "" &&
+		!strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") &&
+		!strings.EqualFold(raw, "unset") {
+		return true
+	}
+	for _, child := range n.children {
+		if svgSubtreeHasFilter(child) {
+			return true
+		}
+	}
+	return false
 }
 
 func compositeMasked(dst,layer,mask *image.RGBA) {
