@@ -2862,3 +2862,17 @@ Added `paint_server_current_color_href_hosts_render_test.go`:
 Status: source-audited semantics and public-Render regression fixtures committed directly to `main`; test execution and independent browser/WPT comparison remain outstanding.
 
 Next L227: audit CSS-wide keywords and currentColor interactions in gradient stop and pattern content style resolution, especially `inherit`, `initial`, `unset`, declaration precedence, and `!important`. Ensure the new computed-color path does not regress stop-color opacity or existing presentation/style cascade semantics.
+
+
+### L227 — gradient stop currentColor and CSS cascade regression matrix (2026-12-16)
+
+Audited the updated gradient-stop resolution path against the existing CSS declaration parser. `styleProperty` selects the winning inline declaration (including `!important`) before the presentation attribute; stop opacity remains independently resolved from its attribute/style declarations.
+
+Added `gradient_current_color_cascade_render_test.go`:
+- `stop-color: currentColor !important` wins over a later non-important `stop-color` declaration and the presentation attribute.
+- `stop-color: initial` and `stop-color: unset` resolve to the property's black initial value (stop-color is non-inherited).
+- Resolving currentColor does not alter the separate `stop-opacity` cascade.
+
+Status: source audit and regression tests committed directly to `main`; no additional production change was indicated. Go execution and independent browser/WPT comparison remain outstanding.
+
+Next L228: reconcile the CSS Color 4 implementation inventory with the normative color syntax/value model: named colors, alpha hex, legacy/modern rgb()/hsl(), hwb(), color(), Lab/LCH/OKLab/OKLCH, missing components, relative colors, device-CMYK, and system colors. Separate parser coverage from actual rendering/gamut-mapping semantics and prioritize the next end-to-end gap rather than expanding parser-only tests.
