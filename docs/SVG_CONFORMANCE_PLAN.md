@@ -1312,3 +1312,10 @@ Added targeted assertions beyond render-success coverage:
 - `color-interpolation-filters` resolution is checked for omitted, `initial`, `auto`, explicit `sRGB`, and explicit `linearRGB` values. The implementation deterministically selects `linearRGB` for `auto`, which is permitted by the specification.
 
 The W3C Filter Effects definition requires `no-composite` to omit alpha compositing while retaining the blend mixing operation; absent an explicit color-interpolation-filters value, the initial value is `linearRGB`. Status: **committed, execution unverified**; no claim of Go test success is made.
+
+
+## L60 — feComposite Porter–Duff and arithmetic operator matrix (2026-12-16)
+
+Added `filter_composite_operator_matrix_test.go` coverage for all six Porter–Duff-style operators (`over`, `in`, `out`, `atop`, `xor`, `lighter`) with an unequal-alpha input pair, checking each premultiplied RGBA channel against its operator factors. Existing equal-alpha reference vectors remain in place. Added arithmetic-operator vectors for product, weighted component sums, negative lower-bound clamping, and upper-bound clamping; all four channels are evaluated independently using the Filter Effects formula. Added coefficient-parser tests for omitted defaults, signed decimals, exponents, and invalid Go-only/non-number forms.
+
+The current implementation already contains all seven Filter Effects Level 1 operator keywords, defaults missing coefficients to zero, and clamps arithmetic channel outputs through the byte conversion routine. This phase adds regression coverage without changing the implementation. Status: **committed, execution unverified**; Go tests and external renderer comparisons remain outstanding.
