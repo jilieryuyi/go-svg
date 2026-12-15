@@ -24,3 +24,10 @@ This is an absolute spatial oracle; it does not rely only on equality between tw
 5. Add the `context-stroke` counterpart and verify Pattern href inheritance, transform override/reset, mixed coordinate units, and per-instance isolation.
 
 GitHub Actions/CI failures remain intentionally outside this acceptance gate for the current development pass. L144 stays **OPEN** until runtime execution and independent-renderer agreement are recorded.
+
+
+## Context-stroke counterpart
+
+Added `pattern_marker_context_stroke_noncommuting_transform_oracle_test.go`. It uses a marker whose triangle is filled by `context-stroke`, while the host path's stroke is painted by the href-derived Pattern. The same non-commuting transform pair is sampled at marker-only pixel `(0,0)`; the test expects transparent for scale-then-translate and opaque red for translate-then-scale.
+
+This counterpart is also **regression-authored — unverified**. It must be run and compared with an independent renderer. Both marker tests currently use userSpaceOnUse; objectBoundingBox host-instance absolute samples remain a separate acceptance task.
