@@ -16,6 +16,10 @@ import (
 
 // isSVGDescriptiveElement reports the SVG descriptive elements that do not
 // participate in static filter evaluation.
+func isSVGDataURI(href string) bool {
+	return len(href) >= len("data:") && strings.EqualFold(href[:len("data:")], "data:")
+}
+
 // svgSameDocumentFragmentID decodes the fragment component of a
 // fragment-only URL reference. URL fragments are percent-encoded URI data;
 // matching the raw spelling against XML IDs breaks non-ASCII identifiers.
@@ -342,7 +346,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			href := strings.TrimSpace(primitive.attrs["href"])
 			if href == "" { href = strings.TrimSpace(primitive.attrs["xlink:href"]) }
 			switch {
-			case strings.HasPrefix(href, "data:"):
+			case isSVGDataURI(href):
 				if err := validateFilterImageDataURI(href); err != nil {
 					return err
 				}			case strings.HasPrefix(href, "#") && len(href) > 1:
