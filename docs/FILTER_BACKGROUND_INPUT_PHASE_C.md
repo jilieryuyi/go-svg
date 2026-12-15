@@ -1363,3 +1363,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_alpha_source_input_allocation_rollback_test.go`: the first primitive successfully materializes and consumes `BackgroundAlpha`; a later primitive then fails while lazily allocating `SourceAlpha` because the temporary-pixel budget is exhausted.
 - The regression verifies that the earlier cached BackgroundAlpha snapshot is released together with the other invocation-owned surfaces, the destination remains transactional, the caller backdrop and Filter scope remain unchanged, and the unchanged graph succeeds after budget recovery.
 - This covers the reverse allocation order of the preceding partial-input rollback regression. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 paired BackgroundImage/BackgroundAlpha unavailable nested-scope isolation (2026-12-15)
+
+- Added `background_invalid_nested_new_combined_inputs_no_fallback_test.go` with an end-to-end SVG fixture containing an available outer `enable-background:new` scope and an inner zero-width `new` region.
+- The nested Filter consumes both `BackgroundImage` and `BackgroundAlpha` in one primitive. Pixel assertions require both inputs to resolve as transparent black at the nearest unavailable scope; neither input may fall through to the valid outer backdrop.
+- This complements the existing BackgroundAlpha-only no-fallback regression by covering the paired-input path. Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
