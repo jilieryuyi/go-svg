@@ -3349,3 +3349,6 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 
 
 - L87 conformance caveat: the current implementation carries contextual paint colors and server references through use instances, but `svgStyle` does not yet retain the context element's geometry bounding box and coordinate transform. SVG 2 requires paint-server coordinate space and bounding-box behavior to come from the context element. The present Pattern fixtures use uniform user-space tiles and do **not** prove objectBoundingBox or transformed Gradient/Pattern continuity. This is a known remaining correctness gap, not accepted coverage.
+
+
+- L87 regression follow-up (2026-12-15): added `TestUseContextPaintIsIsolatedAcrossSiblingInstances` to verify that two sibling `use` instances referencing the same geometry retain independent computed context-fill values (red versus blue). Status: **Regression-authored — unverified**; no Go test execution is claimed. This checks per-instance value isolation only and does not resolve the documented context paint server coordinate-space/bounding-box limitation. Next: Gradient-backed fixtures and explicit propagation of context-element geometry bounds/transforms for objectBoundingBox and transformed userSpaceOnUse paint servers; keep L87 open.
