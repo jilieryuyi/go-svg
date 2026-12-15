@@ -133,3 +133,9 @@ Next: independent stitched sampling oracle and output accumulation / premultipli
 
 
 L202 update (2026-12-16): extended the independent W3C reference test with separately implemented nearest-relative stitch-frequency adjustment and stitched lattice lookup. Compares all four channels across five octave periods for non-square dimensions, non-zero tile origin, and non-integral X/Y base frequencies, including per-octave wrap recurrence. Authored but not executed; final RGBA and browser renderer comparisons remain pending.
+
+
+
+L203 update (2026-12-16): added `filter_turbulence_output_reference_test.go`. An independent W3C reference now compares final per-channel octave accumulation, turbulence/fractalNoise mapping, 8-bit clamp/rounding, and RGB premultiplication by generated alpha for every pixel in a non-origin image rectangle. Covers both turbulence types and four channels. This complements the L201 PRNG/table/noise oracle and L202 stitch oracle. Test authored but not executed; browser/reference-renderer comparison pending.
+
+Next: public-Render fixed-pixel sRGB/linearRGB fixtures with partial alpha, using the independent output oracle.
