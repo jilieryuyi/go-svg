@@ -465,3 +465,44 @@ func TestFilterSurfaceColorSpaceConversion(t *testing.T) {
 		}
 	})
 }
+
+
+func TestSVGFilterTurbulenceColorInterpolationInheritsSVGAncestors(t *testing.T) {
+	render := func(ancestor, primitive string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" ` + ancestor + `>
+			<g>
+				<defs><filter id="noise">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29" ` + primitive + `/>
+				</filter></defs>
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	rootSRGB := render(`color-interpolation-filters="sRGB"`, "")
+	groupSRGB := render(`color-interpolation-filters="sRGB"`, "")
+	filterSRGB := render("", `color-interpolation-filters="sRGB"`)
+	primitiveLinear := render(`color-interpolation-filters="sRGB"`, `color-interpolation-filters="linearRGB"`)
+	primitiveInherit := render(`color-interpolation-filters="sRGB"`, `color-interpolation-filters="inherit"`)
+
+	if !bytes.Equal(rootSRGB, filterSRGB) {
+		t.Fatal("SVG ancestor sRGB should be inherited by feTurbulence")
+	}
+	if !bytes.Equal(groupSRGB, rootSRGB) {
+		t.Fatal("equivalent inherited sRGB declarations should produce identical turbulence")
+	}
+	if !bytes.Equal(primitiveInherit, rootSRGB) {
+		t.Fatal("primitive inherit should preserve the inherited SVG ancestor sRGB value")
+	}
+	if bytes.Equal(primitiveLinear, rootSRGB) {
+		t.Fatal("primitive linearRGB should override inherited SVG ancestor sRGB")
+	}
+}
