@@ -108,3 +108,32 @@ func TestSVGFilterSpotLightAngularFactor(t *testing.T) {
 		t.Fatalf("outside-cone spot factor = %v, want 0", factor)
 	}
 }
+
+ 
+func TestSVGFilterSurfaceNormalUsesFullAffineInverseTranspose(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			setLightingAlpha(src, x, y, uint8(x*31))
+		}
+	}
+	// The device-space alpha gradient points along +X. Under this shear,
+	// both user-space basis directions have an X component. Applying the
+	// inverse transpose must recover a device normal with no Y component.
+	transform := matrix{a: 1, b: 0, c: 1, d: 1}
+	normal, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, 1, 1, transform)
+	if err != nil { t.Fatal(err) }
+	want := (svgFilterVector3{x: -1, z: 1})
+	want, _ = want.normalized()
+	if math.Abs(normal.x-want.x) > 0.015 || math.Abs(normal.y-want.y) > 0.015 || math.Abs(normal.z-want.z) > 0.015 {
+		t.Fatalf("sheared surface normal = %+v, want approximately %+v", normal, want)
+	}
+}
+
+func TestSVGFilterSurfaceNormalRejectsSingularAffineTransform(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	transform := matrix{a: 1, b: 2, c: 2, d: 4}
+	if _, err := svgFilterSurfaceNormalForTransform(src, 1, 1, 1, 1, 1, transform); err == nil {
+		t.Fatal("expected singular affine transform to be rejected")
+	}
+}
