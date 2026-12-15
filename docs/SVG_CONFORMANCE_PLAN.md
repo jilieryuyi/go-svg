@@ -1151,3 +1151,6 @@ L144 acceptance matrix addition (2026-12-15): href-derived Pattern now has two t
 
 
 L144 transform override negative controls (2026-12-15): four additional tests compare derived Pattern outputs against the same href inheritance with no derived transform override. They require non-identical pixel buffers for non-identity overrides and explicit `none` resets in both context-fill and context-stroke. This verifies observability of the attribute behavior, not its exact normative transform composition. Tests have not been executed; independent renderer and spatial pixel oracle remain mandatory.
+
+
+L144 userSpaceOnUse transformed-host matrix (2026-12-15): added paired href-derived-versus-explicit Pattern regressions for marker context-fill and context-stroke. Fixtures combine two differently sized host paths, a transformed ancestor group, non-zero user-space Pattern origin, non-square tile dimensions, and a derived transform override. Expected-color presence prevents blank-output equality. Tests are not executed; exact tile placement and independent renderer comparison remain mandatory.
