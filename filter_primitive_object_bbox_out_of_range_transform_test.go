@@ -59,3 +59,40 @@ func TestSVGFilterPrimitiveObjectBoundingBoxOutOfRangeUnderTargetTransforms(t *t
 		})
 	}
 }
+
+
+// When only x is explicit, y/width/height inherit the input subregion after
+// mapping its device-space corners back through the target and object-box
+// transforms. The inherited rectangle may extend beyond the target box.
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsUnderRotation(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "10", "y": "20", "width": "40", "height": "20",
+			"transform": "matrix(0 1 -1 0 100 0)",
+		},
+	}
+	filter := &svgNode{
+		name:  "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name:  "feOffset",
+		attrs: map[string]string{"x": "25%"},
+	}
+	viewport := image.Rect(0, 0, 120, 100)
+	// This device-space input region inverse-maps to normalized object-box
+	// bounds [0,0.5] x [0.5,2.5], extending beyond the target's bottom edge.
+	inputRegion := image.Rect(30, 10, 70, 30)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, inputRegion,
+		target, filter, primitive, identity(), nil, 120, 100,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+	}
+	want := image.Rect(30, 20, 70, 40)
+	if got != want {
+		t.Fatalf("partial primitive region = %v, want %v", got, want)
+	}
+}
