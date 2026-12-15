@@ -2793,3 +2793,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Extended the all-boundary transformed-kernel matrix with 30° and 45° rotations, rotated anisotropic scaling, and rotated anisotropic reflection.
 - This avoids treating quarter-turn axis swaps as sufficient evidence for general affine orientation.
 - Validation remains pending: execute the focused test first and investigate any boundary failures before modifying edge-stencil selection. Then proceed to fractional primitive-region end-to-end tests and independent renderer comparison.
+
+
+### L29 Fractional lighting primitive-region rendering (2026-12-15)
+
+- Added end-to-end DiffuseLighting and SpecularLighting fixtures with fractional x/y/width/height primitive bounds.
+- Verifies the conservative raster rectangle uses floor(minimum) and ceil(maximum), with no output outside the clipped primitive subregion.
+- This checks userSpaceOnUse primitiveUnits. Next add objectBoundingBox primitiveUnits, percentage dimensions, and affine transformed fractional bounds; compare pixel output with an independent SVG renderer.
+- Tests are committed but not yet executed locally. GitHub Actions runner-allocation failures remain waived; do not alter CI definitions.
