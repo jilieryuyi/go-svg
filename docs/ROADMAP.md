@@ -838,3 +838,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Retried automatic toolchain acquisition with `GOTOOLCHAIN=go1.27.0 go version` from the available container. Go attempted to download the official `go1.27.0` toolchain from `proxy.golang.org`, but DNS resolution failed (`lookup proxy.golang.org ... connection refused`).
 - The container still has Go 1.23.2, which is below the module's declared Go 1.27.0 requirement. No repository checkout is mounted, and this failed download means no valid local Go 1.27.0 execution environment was established.
 - No project tests, vet, race checks, or renderer comparisons were run. This is a local environment/network limitation, separate from the waived GitHub Actions runner-allocation issue. Phase C remains OPEN; do not begin Phase 2 text implementation until the documented Pattern/Background acceptance gates have executable evidence.
+
+
+### Minimum Go version lowered to 1.23.0 (2026-12-15)
+
+- Per project direction, lowered the module's minimum Go version from 1.27.0 to 1.23.0. The repository uses only the Go standard library; this change is intended to make the project buildable with the available Go 1.23 toolchain rather than requiring a newer toolchain download.
+- The GitHub Actions workflow uses `go-version-file: go.mod`, so its selected Go version follows the module directive automatically; no separate workflow pin needs to be changed.
+- Historical roadmap entries mentioning Go 1.27.0 describe the former requirement and are superseded by this decision. Validation must now be run with Go 1.23.0 or newer, recording the exact patch version and commit.
+- Next: run focused Pattern/Background tests, `go test ./...`, `go vet ./...`, and race checks using Go 1.23.2. If compilation exposes APIs newer than Go 1.23, replace them with compatible standard-library or project-local implementations.
