@@ -244,3 +244,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added paired DiffuseLighting and SpecularLighting regressions that move a point light farther away along the same ray while preserving its direction to the sampled surface.
 - The output must remain identical: SVG lighting uses the normalized point-to-surface direction in the lighting equation and does not introduce an inverse-square distance attenuation term.
 - Tests are committed but not executed. This verifies source-level renderer intent; independent renderer comparison and full Go test execution remain pending.
+
+
+### L13 scale-safe lighting vector normalization (2026-12-15)
+
+- Replaced squared-length accumulation with nested `math.Hypot` for 3D vector length, preventing overflow/underflow for representable finite coordinate magnitudes.
+- Removed the fixed `1e-12` zero-length cutoff from direction normalization. Only an exact zero vector is directionless; very small but nonzero point/spot-light vectors retain their mathematically defined direction.
+- Added point-light direction regressions at approximately `1e-15` and `1e200` distance scales.
+- Source changes and tests are committed but not executed. Verify with focused lighting tests and the full suite before closing the item.
