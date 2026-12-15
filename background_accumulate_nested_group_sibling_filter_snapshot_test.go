@@ -1,0 +1,39 @@
+package svg2image
+
+import (
+	"image"
+	"strings"
+	"testing"
+)
+
+func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="read-prior-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<g enable-background="accumulate" opacity="0.5">
+				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#read-prior-alpha)"/>
+			</g>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested accumulate child-filter backdrop fixture: %v", err)
+	}
+
+	// The blue child filter must see the preceding half-alpha red sibling in
+	// the nearest new ancestor's snapshot. The nested group's own opacity is a
+	// post-render effect and must not be applied to that child-level snapshot.
+	got := dst.RGBAAt(0, 0)
+	if got.R == 0 {
+		t.Fatalf("prior red sibling was not retained in final group output: %+v", got)
+	}
+	if got.B < 20 {
+		t.Fatalf("child filter did not see preceding sibling BackgroundAlpha: %+v", got)
+	}
+}
