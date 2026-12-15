@@ -29,8 +29,10 @@ func TestGaussianBlurRGBAAnisotropicTwoAxisImpulseMatchesSeparableKernel(t *test
 			got := dst.RGBAAt(x, y)
 			wantByte := uint8(math.Round(want))
 			difference := int(got.R) - int(wantByte)
-\t\t\tif difference < 0 { difference = -difference }
-\t\t\tif difference > 1 || got.R != got.G || got.G != got.B || got.R != got.A {
+			if difference < 0 {
+				difference = -difference
+			}
+			if difference > 1 || got.R != got.G || got.G != got.B || got.R != got.A {
 				t.Fatalf("pixel (%d,%d) = %#v, expected near separable impulse value %d", x, y, got, wantByte)
 			}
 		}
