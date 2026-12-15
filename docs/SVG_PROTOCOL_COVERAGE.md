@@ -891,3 +891,17 @@ Next:
 - Test transformed input-producing content and compare rasterized source bounds.
 - Add edge-sample value assertions after establishing browser-reference pixels.
 
+## L91 — rotated named-input bounds inherited by lighting (2026-12-15)
+
+Added `filter_lighting_rotated_named_input_region_render_test.go`:
+- Exercises both diffuse and specular lighting.
+- Produces a named height-map with a fractional objectBoundingBox subregion.
+- Rotates and translates the filtered target, then omits the lighting primitive's own x/y/width/height so its output region is inherited from the named input.
+- Checks the resulting device-space output rectangle and transparency outside it.
+
+Status: **Implemented — unverified**. Focused Go execution and independent browser comparison remain pending.
+
+Next:
+- Add fractional target transforms and non-axis-aligned input bounds.
+- Compare transformed clipping and height-field edge samples with a browser reference.
+
