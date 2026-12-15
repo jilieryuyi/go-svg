@@ -863,3 +863,17 @@ Next:
 - Add negative and fractional input origins, then transformed input bounds.
 - Compare height-field sampling near clipped input edges against browser output.
 
+## L89 — negative fractional lighting input origins (2026-12-15)
+
+Added `filter_lighting_negative_fractional_input_origin_render_test.go`:
+- Exercises both diffuse and specular lighting.
+- Covers negative fractional x, negative fractional y, and both origins negative.
+- Uses fractional input extents and a separately declared positive primitive output subregion.
+- Checks that generated output remains confined to the primitive region despite negative/fractional named-input bounds.
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding. The fixture's alpha expectations must be validated against a reference renderer, especially where the named input is clipped by the filter region.
+
+Next:
+- Add fractional input/output boundary overlap cases and transformed named-input bounds.
+- Compare edge height-field sampling and clipping behavior against browser output.
+
