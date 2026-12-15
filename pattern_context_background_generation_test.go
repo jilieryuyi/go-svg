@@ -67,3 +67,58 @@ func TestContextualPatternReleasesStaleBackgroundGeneration(t *testing.T) {
 		t.Fatalf("cache close leaked %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+func TestPatternContextGenerationEvictionIsScopedToFrameAndPreservesCurrentGeneration(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	frameA := &backgroundContext{mode: enableBackgroundNew, available: true}
+	frameB := &backgroundContext{mode: enableBackgroundNew, available: true}
+	bounds := image.Rect(0, 0, 2, 2)
+
+	keys := []patternContextKey{
+		{definitionID: "a-old", background: frameA, backgroundGeneration: 1},
+		{definitionID: "a-current", background: frameA, backgroundGeneration: 2},
+		{definitionID: "b-old", background: frameB, backgroundGeneration: 1},
+		{definitionID: "no-background"},
+	}
+	for _, key := range keys {
+		if _, ok := cache.getOrAllocate(key, bounds, budget); !ok {
+			t.Fatalf("failed to allocate cache entry %q", key.definitionID)
+		}
+	}
+
+	staleA := &svgPattern{lastContextCache: cache, lastContextBackground: frameA, lastContextBackgroundGeneration: 1, lastContextValid: true, lastContextTile: image.NewRGBA(bounds)}
+	currentA := &svgPattern{lastContextCache: cache, lastContextBackground: frameA, lastContextBackgroundGeneration: 2, lastContextValid: true, lastContextTile: image.NewRGBA(bounds)}
+	staleB := &svgPattern{lastContextCache: cache, lastContextBackground: frameB, lastContextBackgroundGeneration: 1, lastContextValid: true, lastContextTile: image.NewRGBA(bounds)}
+	cache.fastPatterns = map[*svgPattern]struct{}{
+		staleA: {}, currentA: {}, staleB: {},
+	}
+
+	cache.invalidateBackgroundGeneration(frameA, 2)
+
+	if len(cache.entries) != 3 || cache.pixels != 12 || budget.usedPixels != 12 {
+		t.Fatalf("frame-scoped eviction state: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if staleA.lastContextValid || staleA.lastContextTile != nil ||
+		staleA.lastContextCache != nil || staleA.lastContextBackground != nil {
+		t.Fatal("stale Pattern fast path was not cleared")
+	}
+	if !currentA.lastContextValid || currentA.lastContextTile == nil ||
+		currentA.lastContextCache != cache || currentA.lastContextBackground != frameA {
+		t.Fatal("current-generation Pattern fast path was unexpectedly cleared")
+	}
+	if !staleB.lastContextValid || staleB.lastContextTile == nil ||
+		staleB.lastContextCache != cache || staleB.lastContextBackground != frameB {
+		t.Fatal("another Background frame's Pattern fast path was unexpectedly cleared")
+	}
+	if len(cache.fastPatterns) != 2 {
+		t.Fatalf("remaining fast-path owners = %d, want 2", len(cache.fastPatterns))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close leaked %d temporary pixels", budget.usedPixels)
+	}
+}
