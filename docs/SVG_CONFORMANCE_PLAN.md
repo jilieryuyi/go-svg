@@ -868,3 +868,17 @@ Next:
 - Run the new equivalence tests and investigate any mismatch in SourceAlpha construction or filter input resolution.
 - Add the equivalent RGB-independence assertion for specular Lighting and non-sRGB filter color interpolation.
 - Continue validating alpha input semantics across named results and primitive subregions.
+
+
+## L75 — Specular Lighting alpha-only and named-result inputs (2026-12-15)
+
+Added `filter_lighting_specular_alpha_input_equivalence_render_test.go`:
+- Verifies `feSpecularLighting` output is invariant when source RGB changes while source alpha and geometry remain fixed.
+- Compares `SourceGraphic`, `SourceAlpha`, and a named identity-alpha intermediate produced by `feComponentTransfer`.
+- Compares complete output pixel buffers to cover the full rendered primitive region.
+
+Status: **Implemented — unverified**. The fixture is committed on `main`; Go execution and independent browser comparison remain pending.
+
+Next:
+- Execute diffuse and specular alpha-input fixtures together and resolve any mismatch in source input construction or named-result handling.
+- Extend coverage to non-sRGB filter interpolation and point/spot light input semantics.
