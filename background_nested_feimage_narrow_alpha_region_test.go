@@ -58,9 +58,9 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 		}
 	}
 
-	// The narrow inner primitive is active on the left-hand column. Its
+	// The narrow inner primitive is active only on the offset column x=1. Its
 	// clipped result must be observably different from the unfiltered target;
-	// otherwise the right-side equality above could pass without exercising
+	// otherwise the outside-region equality above could pass without exercising
 	// the nested primitive-region boundary at all.
 	for y := 0; y < 2; y++ {
 		got := withNarrowNestedRegion.RGBAAt(1, y)
