@@ -2194,3 +2194,12 @@ Scope limitation: fixed-grid supersampling is approximate; analytical coverage, 
 Added `mask_region_user_space_nested_transform_render_test.go` for ancestor-plus-target translation composition and `mask_region_user_space_rotated_non_square_render_test.go` for a rotated 8×3 region with an AABB-versus-quadrilateral distinction.
 
 Updated `engine.go` to use the shared scale-normalized affine inverse helper for subpixel region membership instead of a duplicated direct determinant formula. This is source-level coverage only; test execution, independent renderer parity, skew, and performance measurements remain pending.
+
+
+
+
+### Skewed userSpaceOnUse mask region and affine inverse stability (L252, 2026-12-16)
+
+Added `mask_region_user_space_skew_inverse_stability_test.go`. Its public-render case checks `skewX(30)` region membership against the actual quadrilateral rather than its AABB. Its numerical cases exercise inverse round trips for a highly anisotropic finite matrix and a nearly singular but invertible matrix.
+
+No runtime pass is claimed: Go tests and independent renderer parity remain pending. The 4×4 boundary coverage is still approximate.
