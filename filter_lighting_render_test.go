@@ -153,3 +153,32 @@ func TestSVGFilterDiffuseLightingUsesAlphaDerivedSurfaceHeightForPointLight(t *t
 		t.Fatalf("point-lit center red = %d, want %d from 3D surface vector (1,0,1)", got, want)
 	}
 }
+
+ 
+func TestSVGFilterDiffuseLightingAppliesSpotLightLimitingCone(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 2.5, "y": 2.5, "z": 10,
+			"pointsAtX": 2.5, "pointsAtY": 2.5, "pointsAtZ": 0,
+			"specularExponent": 1, "limitingConeAngle": 0,
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	center := dst.Pix[dst.PixOffset(2, 2):]
+	adjacent := dst.Pix[dst.PixOffset(3, 2):]
+	if center[0] == 0 || center[3] != 255 {
+		t.Fatalf("on-axis spot sample = %v, want opaque illumination", center[:4])
+	}
+	if adjacent[0] != 0 || adjacent[1] != 0 || adjacent[2] != 0 || adjacent[3] != 255 {
+		t.Fatalf("outside-cone spot sample = %v, want opaque black", adjacent[:4])
+	}
+}
