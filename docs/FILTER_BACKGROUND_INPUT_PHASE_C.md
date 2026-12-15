@@ -973,3 +973,12 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added a nested-scope lifecycle regression using the same long-lived contextual Pattern in an outer and inner `enable-background="new"` scope. Each scope owns an independent Background surface and cache key/tile.
 - On inner-scope exit, only the inner surface and tile reservation must be released. The outer cache entry and its pixel reservation remain live, even though the Pattern's single fast-path slot is cleared because it referenced the ended inner frame.
 - Sampling the Pattern again after returning to the outer scope must recover the exact outer cached tile without allocating another tile or changing the outer reservation. Exiting the outer scope then releases the final entry and surface. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 multi-owner invalidation for one exited Background scope (2026-12-15)
+
+- Added `pattern_context_cache_nested_invalidation_test.go` with two contextual Pattern definitions owned by the same nested `enable-background="new"` frame and a third definition owned by the outer frame.
+- The regression requires scope exit to release every inner-frame cache entry and reservation, clear both inner Pattern fast-path owners, and preserve the outer tile, reservation, and fast-path owner.
+- Final render-cache close must then clear the remaining outer owner and release all pixels. This extends the single-Pattern nested-scope lifecycle coverage to multiple cache owners sharing one frame.
+- Source-level regression only; focused/full Go execution, `go vet`, and independent SVG 1.1 renderer comparison remain pending.
+- Next: continue auditing multi-owner cache invalidation through nested viewport restoration and failure/retry paths; do not close C3 or declare Phase C accepted until runtime and reference-renderer gates are completed.
