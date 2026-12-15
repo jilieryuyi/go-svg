@@ -27,7 +27,7 @@ Current draft: https://drafts.csswg.org/filter-effects/#ColorInterpolationFilter
 | feImage | No color-space conversion | Referenced image/resource | Referenced image remains in renderer storage | Added public-Render sRGB/linearRGB equality coverage using an internal fragment; execution pending |
 | feTile | No color-space conversion | Repeats selected input region | Repeated pixels remain in renderer storage | Added public-Render sRGB/linearRGB equality coverage; periodic-region behavior audited separately; execution pending |
 | feTurbulence | Generate channels in selected space | No image input | Convert generated linearRGB result back to renderer storage | Existing source audit; full seed/octave/stitch color-space oracle open |
-| feSpecularLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Normative lighting pixel oracle still open |
+| feSpecularLighting | Pass selected space to lighting renderer | Primary height-map input; lighting color resolution is separate | Lighting renderer emits selected-space result then caller converts as implemented | Colored-channel public-Render regression authored for sRGB/linearRGB; execution and independent reference oracle pending |
 
 ## Cross-primitive conclusions
 
