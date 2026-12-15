@@ -63,11 +63,11 @@ func TestCompositeFilterSurfacesPorterDuffUnequalAlphaMatrix(t *testing.T) {
 		fa float64
 		fb float64
 	}{
-		{name: "over", fa: 1, fb: 1 - 0.25},
-		{name: "in", fa: 0.5, fb: 0},
-		{name: "out", fa: 0.5, fb: 0},
-		{name: "atop", fa: 0.5, fb: 1 - 0.25},
-		{name: "xor", fa: 1 - 0.5, fb: 1 - 0.25},
+		{name: "over", fa: 1, fb: 1 - 64.0/255},
+		{name: "in", fa: 128.0/255, fb: 0},
+		{name: "out", fa: 1 - 128.0/255, fb: 0},
+		{name: "atop", fa: 128.0/255, fb: 1 - 64.0/255},
+		{name: "xor", fa: 1 - 128.0/255, fb: 1 - 64.0/255},
 		{name: "lighter", fa: 1, fb: 1},
 	}
 	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
