@@ -149,3 +149,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added shared preflight validation for finite, non-negative `surfaceScale`, positive finite kernel units, and spotlight focus/cone/target geometry. Both diffuse and specular renderers run these checks before entering their pixel loops.
 - Added four regressions (diffuse/specular × invalid surface scale/invalid spotlight exponent) that assert every destination byte remains unchanged when preflight rejects the input. This closes additional partial-write error paths beyond singular affine transforms. Runtime Go tests and reference-renderer checks remain pending.
+
+
+### L5 light-coordinate and coefficient preflight (2026-12-15)
+
+- Added shared finite-value validation for transformed point/spot light positions and primitive coefficients. Diffuse constants must be finite and non-negative; specular constants must be finite and non-negative; specular exponents must be finite and within the SVG range [1, 128].
+- Both renderers reject invalid direct-call parameters before touching destination pixels, rather than relying solely on XML parsing to have sanitized them.
+- Added sentinel-buffer regressions for NaN diffuse/specular constants and NaN/Inf point-light coordinates and coefficients. Runtime Go tests and reference-renderer validation remain pending.
