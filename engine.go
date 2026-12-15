@@ -274,7 +274,15 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		frame.surface = previous.surface
 	}
 	b.background = frame
+	restored := false
 	return func() {
+		// A caller may explicitly restore and also defer the same closure.
+		// Make restoration one-shot so a later invocation cannot pop a newer
+		// nested scope back to this frame's parent.
+		if restored {
+			return
+		}
+		restored = true
 		// Pattern cache keys and fast paths can retain this frame after the
 		// traversal leaves the scope. Invalidate those entries before releasing
 		// the frame's surface so neither the tile nor its Background ancestry
