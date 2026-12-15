@@ -4760,3 +4760,18 @@ Created [FILTER_COLOR_SPACE_MATRIX.md](FILTER_COLOR_SPACE_MATRIX.md). The matrix
 The matrix is based on source inspection and Filter Effects Module Level 1 §10. It does not claim complete pixel-level conformance: explicit displacement-map input-isolation and feMerge partial-alpha cases remain planned, and tests have not been executed.
 
 Next L184: add focused public-render cases for the feDisplacementMap in2-only rule and feMerge per-input color-space handling; audit feDropShadow and both lighting primitives against independent pixel calculations.
+
+
+### L184 — feDisplacementMap in2-only color-space regression (2026-12-16)
+
+Audited the execution path: for linearRGB, the implementation allocates a converted copy of in2, leaves in1 untouched, and passes both to displacement sampling. Added `filter_displacement_map_color_space_test.go`, a public-`Render` comparison using a mid-gray named feFlood map under sRGB and linearRGB. The differing displacement output exercises the map channel conversion. Test execution and independent renderer comparison pending.
+
+### L185 — feMerge per-input color-space regression (2026-12-16)
+
+Added `filter_merge_color_space_inputs_test.go`. Two overlapping translucent named feFlood results are consumed by separate feMergeNode elements. The public-`Render` test compares sRGB and linearRGB output to exercise conversion of each node input before ordered compositing. Test execution and independent renderer comparison pending.
+
+### L186 — feDropShadow source/shadow color-space regression (2026-12-16)
+
+Added `filter_drop_shadow_color_space_test.go`. The fixture combines a colored source with a translucent colored shadow and compares public-`Render` output under sRGB and linearRGB. Source inspection confirms the implementation converts the generated shadow and source independently before compositing, then converts the result back. Test execution and independent renderer comparison pending.
+
+Next L187: build focused lighting color-space acceptance for feDiffuseLighting and feSpecularLighting using deterministic height maps and light parameters; distinguish lighting equation behavior from output color conversion. L188: complete explicit no-effect exception checks and publish the updated cross-primitive matrix.
