@@ -312,3 +312,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - The test invokes the same Filter twice with the same `backgroundContext` and the exact same `*image.RGBA` surface pointer. Between invocations it mutates backdrop pixels in place, changing both color and alpha.
 - The second invocation must produce different output, proving that neither the prior BackgroundImage pixels nor the prior lazily materialized BackgroundAlpha surface escaped the lifetime of the first invocation. It also checks caller surface immutability during each Filter evaluation, budget restoration, and recursion-stack cleanup.
 - Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Nested Mask/feImage failure followed by in-place Background refresh
+
+- Extended `background_nested_mask_feimage_failure_restores_caller_test.go` (`TestNestedMaskFeImageLateFailureRestoresCallerBackgroundForRetry`).
+- After the nested Filter fails late, the test now clears the pixels of the original caller Background surface in place while retaining the same context and surface pointers, then retries the same outer Filter graph.
+- The retry must now produce fully transparent output, proving it did not retain the failed invocation's old BackgroundAlpha snapshot. It also verifies the updated caller surface remains unchanged by rendering and all nested scope stacks are restored.
+- Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
