@@ -2830,3 +2830,6 @@ L32 progress update (2026-12-15): added partial-default inheritance cases for Li
 
 
 L32 progress update (2026-12-15): added an independent-renderer comparison corpus under `testdata/filter-lighting-reference/` and `scripts/compare-filter-lighting-reference.sh`. The harness uses librsvg's `rsvg-convert`, the project CLI, and `cmd/pngdiff`; it records renderer/toolchain versions and preserves PNG and JSON artifacts. Next run it in a provisioned Go+librsvg environment, investigate each difference (especially lighting color-space and alpha behavior), and expand fixtures to cover point/spot and omitted-component inheritance. The corpus is not yet executed and does not constitute conformance evidence.
+
+
+L32 progress update (2026-12-15): expanded the independent Lighting corpus with a SpotLight fixture. It uses a named `feFlood` input and explicitly sets x/width while inheriting y/height, under a translated target; the reference script now renders all three light-source families across the corpus (distant, point, spot). Next obtain actual librsvg output and inspect channel/alpha differences. Do not mark this stage accepted from fixture presence alone.
