@@ -1203,3 +1203,6 @@ L144 incremental update (2026-12-15): Pattern phase coverage now includes a frac
 
 
 L144 incremental update (2026-12-15): fractional Pattern period coverage now includes `patternTransform="scale(2 1)"`, asserting the scaled 5-unit tile period and 3-unit painted span through multiple repeats. This checks transformed lattice scaling but not rotated/sheared viewport clipping. Test remains unexecuted and requires independent renderer evidence; L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): added a 90-degree Pattern transform regression that samples the rotated tile lattice and viewport-clipped painted/gap bands across repeated periods. This is a quarter-turn boundary fixture only; arbitrary-angle transforms, fractional transformed clipping, execution, and independent renderer evidence remain required. Status remains Regression-authored — unverified; L144 remains OPEN.
