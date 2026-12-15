@@ -2602,3 +2602,35 @@ func TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift(t *t
 		}
 	}
 }
+
+
+// patternTransform scales the complete tile lattice: both the period and the
+// painted span scale together. Sampling tile interiors and gaps verifies that
+// fractional source periods are not rounded before the transform is applied.
+func TestUserSpacePatternTransformScalesFractionalTilePeriod(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="15" height="4" viewBox="0 0 15 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="2.5" height="4" patternTransform="scale(2 1)">
+				<rect width="1.5" height="4" fill="green"/>
+			</pattern>
+		</defs>
+		<rect width="15" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 15, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, x := range []int{0, 1, 2, 5, 6, 7, 10, 11, 12} {
+		got := img.RGBAAt(x, 2)
+		if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("scaled fractional-period painted sample x=%d = %#v, want opaque green", x, got)
+		}
+	}
+	for _, x := range []int{3, 4, 8, 9, 13, 14} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("scaled fractional-period gap sample x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
