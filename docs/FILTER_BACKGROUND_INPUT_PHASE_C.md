@@ -1468,3 +1468,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `TestFilterBackgroundAlphaOutsideNewScopeIsTransparent` to `background_filter_inputs_test.go`.
 - The integration regression applies `feComposite` with `operator="in"` and `BackgroundAlpha` outside any enabled `enable-background="new"` scope. Every output pixel must remain transparent, confirming the unavailable backdrop-alpha input behaves as transparent black/zero alpha rather than borrowing the current destination.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 unavailable nested BackgroundImage in feBlend (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundImage` to `background_filter_inputs_test.go`.
+- The fixture paints an opaque red outer backdrop, enters a nested `enable-background="new"` scope with an empty region (therefore unavailable), and applies `feBlend mode="screen"` using `BackgroundImage` to a blue source.
+- The expected blue output distinguishes transparent-black fallback from an incorrect read of the outer red backdrop (which would produce a red/blue screen blend).
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
