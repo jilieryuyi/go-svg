@@ -251,3 +251,10 @@ Status: **Implemented — unverified**. Go execution, broader operator/input con
 
 
 feComposite operator contract follow-up (2026-12-15): `filter_composite_operator_contract_test.go` covers all six SVG 1.1 operator keywords, isolates SVG 2 `lighter` as an edition-specific extension, rejects an unknown operator, and checks that arithmetic coefficients are ignored when the operator is not `arithmetic`. Status remains **Implemented — unverified** pending Go execution and independent renderer comparison.
+
+
+## L42 — feBlend color-interpolation rendering (2026-12-15)
+
+Added `filter_blend_color_interpolation_test.go`. It checks byte-identical output for omitted versus explicit `color-interpolation-filters="linearRGB"`, confirms explicit `sRGB` differs for translucent red/blue inputs, and verifies a primitive-level `linearRGB` declaration overrides filter-level `sRGB`.
+
+Status: **Implemented — unverified**. The source-level regression is committed; no Go execution or independent-renderer acceptance is claimed. Remaining L40 work includes end-to-end disjoint input-region pixels, broader named-result chaining, and independent renderer comparison.
