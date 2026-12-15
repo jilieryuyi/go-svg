@@ -4668,3 +4668,18 @@ Added `filter_convolve_matrix_edge_mode_test.go`. The left-edge matrix checks al
 Status: committed; Go execution and independent browser comparison remain pending.
 
 Next L172: add public-`Render` coverage for convolution where the kernel samples across a filter-region edge but the result is clipped by an explicit primitive subregion; then inspect morphology's neighborhood sampling and primitive-result clipping at the same boundary.
+
+
+### L172 progress — convolution result hard-clipped to primitive subregion
+
+Added `filter_convolve_matrix_primitive_subregion_render_test.go`. The public-`Render` fixture runs a two-cell convolution over SourceGraphic while constraining the primitive result to a one-pixel-wide strip. It verifies that convolution output is visible inside the strip and fully transparent outside, combining kernel sampling with the primitive result clip. No production change was made.
+
+### L173–L174 progress — morphology neighborhood behavior at image edges
+
+Added `filter_morphology_edge_behavior_test.go`. Horizontal and vertical scanline cases verify the implementation's finite-surface neighborhood behavior: dilation takes the maximum of available samples at an edge, while erosion treats a kernel extending beyond the input surface as transparent black. The fixture checks all RGBA channels on a fully opaque source, including both image boundaries and interior pixels.
+
+This is a behavior-focused regression increment based on the morphology neighborhood definition and premultiplied component-wise extrema. It does not claim that finite-surface edge behavior exhausts all SVG infinite-extent input semantics (for example FillPaint and periodic feTile inputs). No production change was justified by this source audit.
+
+Status for L172–L174: committed; Go execution and independent browser comparison remain pending.
+
+Next L175: add displacement-map boundary tests for displaced source samples outside the input surface and map pixels outside the map surface. Then audit fractional offsets and channel unpremultiplication around low alpha.
