@@ -30,7 +30,6 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 	if got, want := first.Pix[3], byte(64); got != want {
 		t.Fatalf("materialized BackgroundAlpha changed with source backdrop: got %d, want snapshot alpha %d", got, want)
 	}
-	backdrop.SetRGBA(2, 3, color.RGBA{R: 255, A: 64})
 
 	releaseFirst()
 	releaseFirst()
@@ -38,24 +37,21 @@ func TestRepeatedBackgroundAlphaSnapshotsAreStableAndReleaseBudget(t *testing.T)
 		t.Fatalf("budget after repeated first release = %d, want 0", budget.usedPixels)
 	}
 
-	// A second filter evaluation must materialize the same immutable backdrop
-	// alpha, even after the first temporary input has been released.
+	// A second materialization after release must observe the updated source,
+	// while the first retained snapshot above remained immutable.
 	second, releaseSecond, err := makeBackgroundAlphaSurface(budget, bounds, frame)
 	if err != nil {
 		t.Fatalf("second BackgroundAlpha snapshot: %v", err)
 	}
 	defer releaseSecond()
-	if got := second.Pix; len(got) != len(firstPixels) {
-		t.Fatalf("second snapshot length = %d, want %d", len(got), len(firstPixels))
-	} else {
-		for i := range firstPixels {
-			if got[i] != firstPixels[i] {
-				t.Fatalf("snapshot byte %d = %d, want stable value %d", i, got[i], firstPixels[i])
-			}
-		}
+	if got, want := second.RGBAAt(2, 3), (color.RGBA{A: 17}); got != want {
+		t.Fatalf("fresh BackgroundAlpha snapshot at mutated source pixel = %#v, want %#v", got, want)
 	}
-	if got := backdrop.RGBAAt(2, 3); got != (color.RGBA{R: 255, A: 64}) {
-		t.Fatalf("source backdrop mutated by repeated alpha snapshots: %#v", got)
+	if got, want := second.RGBAAt(3, 4), (color.RGBA{A: 192}); got != want {
+		t.Fatalf("fresh BackgroundAlpha snapshot at unchanged source pixel = %#v, want %#v", got, want)
+	}
+	if got := backdrop.RGBAAt(2, 3); got != (color.RGBA{R: 255, A: 17}) {
+		t.Fatalf("source backdrop changed during fresh alpha materialization: %#v", got)
 	}
 	if budget.usedPixels != 4 {
 		t.Fatalf("budget during second snapshot = %d, want 4", budget.usedPixels)
