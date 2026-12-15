@@ -75,11 +75,15 @@ func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, t
 	if budget == nil { return nil, nil, errors.New("nil resource budget for embedded SVG document") }
 	maxEncoded := base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))
 	if int64(len(payload)) > int64(maxEncoded) { return nil, nil, ErrInputTooLarge }
-	raw, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil { return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", err) }
-	releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(len(raw)))
+	// Reserve the decoder's maximum output size before allocating the decoded
+	// source buffer. DecodedLen may overestimate by at most two padding bytes,
+	// which is intentionally conservative for the render-scoped byte budget.
+	decodedSize := base64.StdEncoding.DecodedLen(len(payload))
+	releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(decodedSize))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG source exceeds resource budget: %w", err) }
 	defer releaseBytes()
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil { return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", err) }
 	identity := fmt.Sprintf("data-svg:%x", sha256.Sum256(raw))
 	leaveReference, err := budget.enterEmbeddedSVGReference(identity)
 	if err != nil { return nil, nil, err }
