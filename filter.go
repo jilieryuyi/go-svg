@@ -516,7 +516,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			blurInput := in1
 			var releaseLinearInput func()
@@ -554,7 +554,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "matrix" }
 			values, e := parseColorMatrixValues(mode, p.attrs["values"])
 			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			matrixInput := in1
 			var releaseInput func()
@@ -573,7 +573,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feComponentTransfer":
 			functions, e := parseComponentTransfer(p)
 			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			transferInput := in1
 			var releaseInput func()
@@ -625,7 +625,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			in2, e := lookup(p.attrs["in2"]); if e != nil { return e }
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
 			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			displacementInput, displacementMap := in1, in2
 			var releaseInput, releaseMap func()
@@ -708,7 +708,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					out.Pix[i+3] = filterByte(a * 255)
 				}
 			}
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { release(); return e }
 			if colorSpace == "linearRGB" {
 				// Drop-shadow compositing is performed in the primitive's filter
@@ -726,7 +726,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
 			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
@@ -741,7 +741,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
 			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			convolveInput := in1
 			var releaseInput func()
@@ -790,7 +790,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			operator := strings.TrimSpace(p.attrs["operator"])
 			if operator == "" { operator = "erode" }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			rx, ry := int(math.Ceil(radiusX)), int(math.Ceil(radiusY))
 			morphologyInput := in1
@@ -827,7 +827,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			dx,e:=parseFilterNumber(p.attrs["dx"],0);if e!=nil{return e}
 			dy,e:=parseFilterNumber(p.attrs["dy"],0);if e!=nil{return e}
 			if math.Abs(dx)>float64(dst.Bounds().Dx())*4||math.Abs(dy)>float64(dst.Bounds().Dy())*4{return fmt.Errorf("SVG filter offset exceeds viewport limit")}
-			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}			offsetInput:=in1
+			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}			offsetInput:=in1
 			var releaseInput func()
 			if colorSpace=="linearRGB" && (dx!=math.Trunc(dx)||dy!=math.Trunc(dy)) {
 				offsetInput,releaseInput,e=allocateAuxiliarySurface();if e!=nil{return e}
@@ -852,7 +852,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if mode == "" { mode = "normal" }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)			}
-			colorSpace, e := filterColorInterpolation(p, filter)
+			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			blendA, blendB := in1, in2
 			var releaseA, releaseB func()
@@ -884,7 +884,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseFilterNumber(p.attrs[key],0);if e!=nil{return e};if math.Abs(ks[i])>16{return fmt.Errorf("SVG feComposite coefficient exceeds limit")}}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
-			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}
+			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
 			// Porter-Duff operators combine premultiplied color channels just
 			// like arithmetic compositing. Convert both inputs to the selected
 			// interpolation space before applying any feComposite operator.
@@ -902,7 +902,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out,out,false)
 			}
 		case "feMerge":
-			colorSpace, colorErr := filterColorInterpolation(p, filter)
+			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
 			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
 			var mergeInputScratch *image.RGBA
