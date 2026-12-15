@@ -3615,3 +3615,12 @@ Added `pattern_marker_context_mixed_unit_absolute_phase_test.go`. The direct `sa
 The test explicitly isolates the tile-placement/sampling stage: `patternContentUnits` is recorded in the matrix, but the prebuilt tile means this does not yet validate the content raster transform. End-to-end Marker rendering must still connect the same absolute phase oracle to actual context-fill/context-stroke output. Focused/full Go tests, vet, and independent renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
 
 Next: add end-to-end rendered Marker absolute band/gap samples for both context channels and both mixed modes, deriving each host's object bounds independently; then validate clipping controls and run the focused suite.
+
+
+### feBlend no-composite unequal-alpha color-space coverage (2026-12-16)
+
+- Added `filter_blend_no_composite_unequal_alpha_colorspace_test.go` on `main`.
+- Covers multiply mixing with unequal source/backdrop alpha in both `sRGB` and `linearRGB`.
+- Checks source-only, overlap, and backdrop-only samples; verifies no-composite output alpha follows the source, backdrop-only pixels remain absent, premultiplied channel bounds hold for ordinary inputs, and the two color spaces produce distinct overlap colors.
+- Status: regression-authored — unverified. Local Go tests and independent renderer comparison remain outstanding. This does not complete feBlend acceptance or the broader Filter Effects workstream.
+- Next: cover transparent/opaque unequal-alpha boundaries in both color spaces, then run focused and full Go validation plus named browser-renderer comparisons. GitHub Actions runner allocation remains temporarily waived; workflow files remain unchanged.
