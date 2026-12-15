@@ -4343,3 +4343,11 @@ Next: L127 targets controlled non-zero displacement offsets and channel-selector
 Added direct pixel tests for positive/negative red-channel displacement and alpha-channel selection, including transparent samples beyond source bounds. The tests isolate sampling direction from filter-region geometry. Execution and independent-renderer comparison remain pending.
 
 Next: cover G/B selectors and partially transparent displacement-map pixels, then promote the deterministic case to public-render coverage.
+
+
+
+### L127 follow-up — preserve displacement source color space (2026-12-16)
+
+Corrected `feDisplacementMap` so `color-interpolation-filters="linearRGB"` converts only `in2`, not the displaced source `in`. Added a public-render regression for sRGB midpoint interpolation to prevent source-color conversion. Test execution and independent-renderer comparison remain pending.
+
+Next: L128 expands R/G/B/A channel-selector and partial-alpha map coverage.
