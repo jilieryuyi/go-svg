@@ -1264,3 +1264,12 @@ Status: **Implemented — unverified**. The regression is committed to `main`; n
 
 
 L55 follow-up — transparent/opaque no-composite boundaries (2026-12-16): added `filter_blend_no_composite_transparent_opaque_boundary_test.go`. The SVG-level matrix covers transparent source over opaque backdrop and opaque source over transparent backdrop in both sRGB and linearRGB. It samples source-only, overlap, and backdrop-only regions, asserting that the no-composite result retains source alpha and does not leak backdrop-only pixels. Status: Implemented — unverified; focused/full Go execution and named reference-renderer comparison remain outstanding. This adds boundary fixtures, not feBlend acceptance.
+
+
+## L56 — Remaining separable feBlend modes (2026-12-16)
+
+Implemented the six remaining separable modes defined by Compositing and Blending Level 1: `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, and `exclusion`. The shared `blendSeparableChannel` helper evaluates unpremultiplied normalized channel values and clamps the result to [0,1]. Both ordinary feBlend compositing and the Filter Effects `no-composite` path now dispatch these modes; the feBlend mode validator accepts the six keywords.
+
+Added `filter_blend_separable_modes_test.go` with normative formula vectors, singularity/endpoint cases, and premultiplied-output invariants. Normative references: https://www.w3.org/TR/compositing-1/#blending and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
+
+Status: **Implemented — unverified**. The code and regression tests are committed; Go execution, SVG-level independent renderer comparisons, and linearRGB/sRGB parity checks remain outstanding. Non-separable modes (`hue`, `saturation`, `color`, `luminosity`) remain unsupported and are not included in this acceptance item.
