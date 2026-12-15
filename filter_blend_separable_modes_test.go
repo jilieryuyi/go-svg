@@ -20,7 +20,10 @@ func TestBlendSeparableChannelW3CFormulas(t *testing.T) {
 		{"color-burn", 1, 0.4, 1},
 		{"color-burn", 0.4, 0, 0},
 		{"hard-light", 0.4, 0.25, 0.2},
+		{"overlay", 0.4, 0.25, 0.2},
+		{"overlay", 0.75, 0.25, 0.625},
 		{"hard-light", 0.4, 0.75, 0.7},
+		{"overlay", 0.4, 0.75, 0.6},
 		{"soft-light", 0.25, 0.75, 0.375},
 		{"soft-light", 0.5, 0.25, 0.375},
 		{"difference", 0.7, 0.2, 0.5},
@@ -54,7 +57,7 @@ func TestBlendSeparableChannelReturnsNormalizedResults(t *testing.T) {
 }
 
 func TestBlendFilterSurfacesNewModesPreservePremultipliedBounds(t *testing.T) {
-	modes := []string{"color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"}
+	modes := []string{"color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay"}
 	samples := [][2][4]uint8{
 		{{64, 32, 16, 128}, {32, 64, 96, 128}},
 		{{0, 0, 0, 0}, {20, 40, 60, 96}},
