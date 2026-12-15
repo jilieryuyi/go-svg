@@ -924,3 +924,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened `pattern_context_cache_lifetime_test.go` to retain a byte-for-byte snapshot of the completed tile from the first render, close that render's cache, then change the Pattern content while keeping its definition identity and render bounds unchanged.
 - The subsequent render must build a distinct tile with different pixels, while the old tile's pixel buffer must remain byte-for-byte unchanged both during and after the new render.
 - This covers stale fast-cache reuse and cross-render backing-image mutation, beyond cache-object identity and budget-release assertions. Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 Pattern cache isolation across nested Background scope seeding (2026-12-15)
+
+- Strengthened `background_scope_seed_pattern_cache_identity_test.go` to build and retain a Pattern cache tile using the nested Background scope's pre-seed key, seed that scope from its ancestor plus the current destination, and then build another tile using the post-seed key.
+- The regression now requires distinct cache entries and tile objects across the generation transition, checks the expected cache/surface pixel reservations, and verifies that creating the post-seed tile leaves the pre-seed tile's pixel buffer unchanged.
+- This connects Background generation identity to actual cache-entry isolation rather than checking key inequality alone. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
