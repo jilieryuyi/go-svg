@@ -100,3 +100,32 @@ func TestSVGFilterSpecularLightingSupportsPointAndSpotSources(t *testing.T) {
 		})
 	}
 }
+
+ 
+func TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 2.5, "y": 2.5, "z": 10,
+			"pointsAtX": 2.5, "pointsAtY": 2.5, "pointsAtZ": 0,
+			"specularExponent": 1, "limitingConeAngle": 0,
+		}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	center := dst.Pix[dst.PixOffset(2, 2):]
+	adjacent := dst.Pix[dst.PixOffset(3, 2):]
+	if center[3] == 0 {
+		t.Fatalf("on-axis specular spot sample = %v, want a highlight", center[:4])
+	}
+	if adjacent[3] != 0 {
+		t.Fatalf("outside-cone specular spot sample = %v, want transparent output", adjacent[:4])
+	}
+}
