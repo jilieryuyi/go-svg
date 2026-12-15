@@ -3404,3 +3404,6 @@ The next planned slice audits href-derived Pattern coordinate frames when the pa
 ### SVG protocol coverage — L144 implementation progress (2026-12-15)
 
 Added `pattern_marker_context_transform_render_test.go`. The two tests compare complete RGBA pixel buffers for href-derived versus equivalent explicit Pattern definitions when the derived Pattern overrides patternTransform; one exercises marker context-fill and the other context-stroke. This currently covers only userSpaceOnUse transform inheritance. objectBoundingBox context frames, multiple host-instance bounds, Go execution, vet, and independent renderer comparison remain outstanding. Status: **Regression-authored — unverified**; L144 remains OPEN.
+
+
+L144 follow-up (2026-12-15): added href-derived objectBoundingBox Pattern comparisons for marker context-fill and context-stroke, and changed the shared fixture host to a non-degenerate closed rectangle so object-bounding-box evaluation has a real geometry extent. Multiple distinct host instances, Go execution/vet, and independent renderer comparison remain outstanding; L144 stays OPEN.
