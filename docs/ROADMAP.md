@@ -1537,3 +1537,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added pixel-level coverage for table and discrete transfer functions applied to alpha, including the table interpolation segment and the discrete upper bucket.
 - Assert that RGB remains straight-color-equivalent and is re-premultiplied using the mapped alpha; pin byte rounding for both cases.
 - Runtime Go test execution and independent SVG renderer comparison remain outstanding. Phase C remains OPEN.
+
+
+### feComponentTransfer SVG number-list parsing (2026-12-15)
+
+- Corrected `tableValues` parsing to follow SVG number-list separators rather than treating commas and whitespace as the only token boundaries.
+- The parser now accepts comma-wsp, whitespace-separated values, and adjacent signed numbers (for example, `0.1-0.2+0.3`), including exponent notation and leading-decimal forms.
+- Malformed commas, missing exponent digits, unsupported separators, non-SVG whitespace, values outside the existing numeric limit, and more than 256 entries are rejected.
+- Added focused parser regressions for valid separator variants, malformed lists, and the count boundary.
+- Implementation and tests are committed directly to `main`. Local Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
