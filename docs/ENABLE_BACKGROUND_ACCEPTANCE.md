@@ -819,3 +819,11 @@ The next development action is validation-environment setup and evidence collect
 - The referenced nested SVG renders a contextual Pattern whose content Filter first tiles `BackgroundImage`, blends that tile with SourceGraphic, and then composites against `BackgroundAlpha`.
 - A paired render without the nested Filter checks that Pattern marks change while transparent Pattern gaps remain unchanged. This extends the existing feImage contextual-Pattern dual-input case with feTile and checks that the tiled backdrop is consumed within the referenced SVG's private rendering scope.
 - Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Nested Pattern generation refresh and scope unwind (2026-12-15)
+
+- Added `background_nested_pattern_generation_scope_unwind_test.go` with `TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresParentCache`.
+- The test builds a contextual Pattern tile in an outer `enableBackground:new` frame, enters a nested new frame, builds a second tile, publishes a backdrop contribution to advance the child frame generation, and requires the child Pattern to rebuild rather than reuse its stale tile.
+- On nested-scope exit, the child-generation tile and child backdrop must be released, the child Pattern fast path must be cleared, and the exact outer Pattern tile must remain reusable. Final root-scope unwind must return all temporary pixel and cache accounting to zero.
+- Source-level regression only. Focused/full Go execution and independent SVG 1.1 renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
