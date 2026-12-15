@@ -5068,3 +5068,12 @@ Added `paint_server_current_color_href_hosts_render_test.go` to pin the distinct
 Status: tests and documentation committed to `main`; Go execution and independent renderer comparison remain pending.
 
 Next L227: audit CSS-wide keywords, declaration precedence, and `!important` for gradient stop and pattern content color properties after the currentColor implementation change; protect stop-opacity and existing cascade behavior.
+
+
+## SVG protocol increment — gradient currentColor cascade safeguards (L227, 2026-12-16)
+
+Added `gradient_current_color_cascade_render_test.go` to protect the currentColor fix against CSS cascade regressions: important declaration precedence, initial/unset behavior for non-inherited stop-color, and independent stop-opacity cascade. Source inspection found no additional production change necessary in this slice.
+
+Status: tests and docs committed directly to `main`; execution and independent renderer comparison remain pending.
+
+Next L228: reconcile CSS Color 4 syntax/value support and rendering semantics across named colors, rgb/hsl/hwb, color(), Lab/LCH/OKLab/OKLCH, missing components, relative colors, device-CMYK, and system colors. Track parsing, computed values, gamut mapping, and rendered output separately; implement the next concrete end-to-end gap.
