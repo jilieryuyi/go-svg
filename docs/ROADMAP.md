@@ -1371,3 +1371,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `filterColorInterpolation` to accept the standards-defined `auto` value. Because `auto` allows the user agent to choose either supported interpolation space, this renderer resolves it deterministically to `linearRGB`.
 - Added coverage for `auto` on both the filter primitive and filter element, alongside the existing inheritance and invalid-value cases.
 - The implementation and focused regression are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### global CSS keywords for filter color interpolation (2026-12-15)
+
+- Extended `filterColorInterpolation` to accept CSS-wide `initial` and `unset` values. `initial` resolves to the property's initial `linearRGB` value; `unset` follows the property's inherited behavior and continues to the enclosing filter value, falling back to `linearRGB`.
+- Added resolver coverage for primitive-level `initial`, primitive-level `unset` inheriting the filter setting, and filter-level `unset` falling back to the initial value.
+- The implementation and focused tests are committed directly to `main`. Runtime Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
