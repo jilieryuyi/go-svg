@@ -4154,3 +4154,10 @@ Normative reference: [SVG 2 Coordinate Systems, §8.6](https://www.w3.org/TR/SVG
 Implemented the SVG 2 distinction between negative and zero viewBox extents in the shared parser and rendering paths. Negative extents are treated as an absent viewBox; zero extents disable painting for the affected root or nested SVG. Added root-level regression tests; nested regressions are retained in `nested_svg_preserve_aspect_ratio_render_test.go`.
 
 Status: committed to `main`, but unverified because the Go suite has not run. Follow-up validation must include malformed syntax behavior and independent-renderer comparison.
+
+
+## L105 — preserveAspectRatio none token handling (2026-12-16)
+
+Updated parsing so `none meet` and `none slice` are accepted and behave identically to `none`; invalid optional tokens are still rejected. This follows SVG 2 §8.7, which says the optional meetOrSlice value is ignored when alignment is `none`. Existing public-render equivalence tests cover the three forms.
+
+Implementation committed to `main`; test execution remains pending.
