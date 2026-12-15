@@ -88,7 +88,7 @@ func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, t
 	if err != nil { return nil, nil, fmt.Errorf("parse embedded SVG document: %w", err) }
 	var inspect func(*svgNode) error
 	inspect = func(node *svgNode) error {
-		if node.name == "image" { return errors.New("nested image references are disabled in embedded SVG documents") }
+		if node.name == "image" || node.name == "feImage" { return errors.New("nested image references are disabled in embedded SVG documents") }
 		for _, child := range node.children { if err := inspect(child); err != nil { return err } }
 		return nil
 	}
