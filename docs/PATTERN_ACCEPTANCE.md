@@ -946,3 +946,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Tests exact opaque-band and transparent-gap sample locations for `userSpaceOnUse` and `objectBoundingBox` coordinate modes.
 - Composes a rotated/sheared, non-uniform host transform with a non-commuting Pattern transform; the object-bounding-box case also uses a non-origin target bounding box.
 - These tests directly verify Pattern sampler coordinate inversion and phase. They are not end-to-end Marker context-paint tests; rendered Marker fixtures for mixed units and both context channels remain required. Focused/full Go execution, vet, and independent renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Transformed negative fractional Marker Pattern periodicity (2026-12-15)
+
+- Added `pattern_marker_context_transformed_negative_phase_render_test.go`.
+- Covers both `context-fill` and `context-stroke` with negative fractional Pattern origins, fractional tile dimensions, and composed translate/rotate/skew/non-uniform-scale host transforms.
+- Asserts byte-identical output when the Pattern origin shifts by exactly one tile period, and rejects an all-transparent fixture.
+- This is a periodicity invariant, not an absolute mixed-unit tile-phase oracle. Focused/full Go execution, vet, race checks, and independent renderer comparison remain pending. Status: regression-authored — unverified.
