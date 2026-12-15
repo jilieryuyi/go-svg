@@ -2127,3 +2127,12 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_failure_generation_retry_isolation_test.go` to prove the render-scoped failure generation is a change-detection token rather than a sticky failure state.
 - The regression first triggers a failed Pattern build, then builds an unrelated healthy Pattern and retries the repaired original Pattern with the same budget. Both successful builds must leave the historical failure generation unchanged and publish only complete tiles.
 - Cache and temporary-pixel accounting are checked before and after render-cache close. Runtime Go tests, vet/race checks, and renderer comparison remain pending; Phase C remains OPEN.
+
+
+
+### Phase C — unavailable sibling Background scope cache isolation (2026-12-15)
+
+- Added `pattern_context_unavailable_sibling_background_scopes_test.go` to verify one contextual Pattern definition does not reuse tiles between two sequential unavailable `enable-background:new` sibling scopes.
+- The fixture also proves sibling teardown reclaims only the exiting scope's tile and fast-path ownership while preserving the root-scope tile for reuse; final render-cache close must release all temporary-pixel reservations.
+- Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`.
+- The regression is committed directly to `main`. Runtime Go tests, `go vet`, race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
