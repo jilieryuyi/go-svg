@@ -170,6 +170,7 @@ func TestSVGFilterColorInterpolationValidatedForEmptyRegion(t *testing.T) {
 		{"feComponentTransfer", &svgNode{name: "feComponentTransfer", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
 		{"feDisplacementMap", &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "0", "color-interpolation-filters": "display-p3"}}},
 		{"feConvolveMatrix", &svgNode{name: "feConvolveMatrix", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "color-interpolation-filters": "display-p3"}}},
+		{"feTurbulence", &svgNode{name: "feTurbulence", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
 	}
 	for _, tc := range primitives {
 		t.Run(tc.name, func(t *testing.T) {
