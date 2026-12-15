@@ -823,3 +823,16 @@ Next:
 - Exercise negative/fractional and transformed input bounds.
 - Compare lighting height-field edge samples with browser reference output.
 
+## L86 — lighting input larger than primitive output (2026-12-15)
+
+Added `filter_lighting_larger_input_region_render_test.go`:
+- Exercises `feDiffuseLighting` and `feSpecularLighting` with a named height-map result covering the full filter region.
+- The lighting primitive explicitly declares a much smaller output subregion.
+- Verifies that the constant opaque height field produces the expected light color inside the primitive output and that pixels outside it remain transparent; a larger input must not expand the primitive's output bounds.
+
+Status: **Implemented — unverified**. Go tests and browser-reference comparisons have not been executed.
+
+Next:
+- Cover partial input/output overlap, negative/fractional input bounds, and transformed boundaries.
+- Compare boundary height samples and output clipping against an independent browser renderer.
+
