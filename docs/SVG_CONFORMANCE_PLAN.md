@@ -1463,3 +1463,9 @@ Added `filter_feimage_nested_svg_viewport_render_test.go`. The public Render fix
 Added `filter_feimage_nested_svg_overflow_render_test.go` with paired public `Render` pixel oracles. The default-overflow fixture checks that content extending beyond the referenced nested SVG viewport is clipped; the `overflow="visible"` fixture checks that the same geometry can paint outside that viewport while remaining bounded by the feImage/filter surface.
 
 **Status: tests committed, unverified.** These cases have not been executed. They isolate viewport overflow policy from filter primitive region clipping; if a test fails, inspect the nested SVG viewport compositing path before changing renderer behavior.
+
+### L105 implementation checkpoint — feImage percentage viewport (2026-12-16)
+
+Added `filter_feimage_nested_svg_percentage_viewport_render_test.go`. The fixture references a nested SVG whose width and height are 50% of the containing SVG viewport and whose viewBox matches the resulting 6×5 user-space viewport. A public `Render` pixel oracle checks painted content within the referenced fragment. This is a focused percentage-length case; omitted-dimension defaults and non-zero parent viewBox origins remain separate cases.
+
+**Status: test committed, unverified.** The Go test has not been executed here. If the expected placement differs, first inspect the viewport context established around the feImage fragment renderer and the enclosing filter host; do not change global nested SVG defaults based on this single fixture.
