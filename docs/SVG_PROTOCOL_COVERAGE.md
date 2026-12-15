@@ -593,3 +593,15 @@ Next:
 - Add omitted-input coverage for the remaining Porter-Duff operators, including chains where the previous result is transparent or partially transparent.
 - Audit primitive subregion defaults for omitted input references and named results.
 - Complete the Filter Effects normative audit for operator and arithmetic coefficients; run focused/full Go tests and independent renderer comparisons before marking feComposite accepted.
+
+
+## L72 — omitted feComposite inputs across Porter-Duff operators (2026-12-15)
+
+Added `filter_composite_omitted_inputs_porter_duff_render_test.go`. The fixture supplies a full-canvas red SourceGraphic and a bounded blue result from the preceding `feFlood`, then omits both `in` and `in2` while exercising `over`, `in`, `out`, `atop`, and `xor`. It checks visible versus transparent pixels inside and outside the backdrop region, covering how the default inputs interact with each Porter-Duff operator.
+
+Status: **Implemented — unverified**. The test is committed on `main`; focused Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Extend omitted-input pixel coverage to arithmetic and SVG 2 `lighter`, where applicable.
+- Check the first-primitive default case against an independent SVG renderer.
+- Finish the operator/coefficient and primitive-subregion normative audit, then run focused and full Go suites before accepting feComposite.
