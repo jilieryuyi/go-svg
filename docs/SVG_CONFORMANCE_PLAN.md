@@ -372,3 +372,20 @@ Next acceptance criteria:
 - Negative/fractional and transformed input-region boundaries.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L47 — lighting input larger than primitive output region (2026-12-15)
+
+Added `filter_lighting_larger_input_region_render_test.go` for both diffuse and specular lighting. The named `feFlood` height-map covers the complete filter region, while the lighting primitive's explicit output subregion is only a small central rectangle.
+
+Acceptance assertions:
+- The flat opaque height field yields opaque lighting within the declared output region.
+- Pixels outside the primitive output remain transparent.
+- The larger input region must not widen the primitive's output bounds.
+
+Acceptance status: **Implemented — unverified**. Focused Go tests and independent browser-reference comparisons remain outstanding.
+
+Next acceptance criteria:
+- Partial input/output overlap.
+- Negative/fractional and transformed input-region boundaries.
+- Boundary sample comparisons for the height field.
+- Keep CI workflows unchanged during the temporary CI waiver.
+
