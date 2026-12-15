@@ -2739,3 +2739,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added diffuse and specular render tests covering PointLight and SpotLight under rotation, reflection, and shear/non-uniform scaling. SpotLight tests transform both the source and target coordinates while preserving Z.
 - Next: expand to non-flat alpha height maps and non-zero-origin image bounds, then verify filter-region behavior and compare output with an independent SVG implementation. Do not mark the lighting protocol complete until those checks and the Go test suite are executed.
+
+
+### Lighting follow-up — non-flat surfaces and offset image bounds (2026-12-15)
+
+- Added PointLight/SpotLight render equivalence checks for both diffuse and specular lighting on a non-flat alpha height field with non-zero, negative-origin image bounds.
+- Compared several interior pixels to exercise transformed surface gradients rather than only flat-surface normals.
+- Next: target explicit filter primitive subregion clipping and boundary sampling semantics, then run Go tests and compare independent renderer output. Protocol completion remains blocked on those validations.
