@@ -2925,3 +2925,22 @@ Added `color_css4_function_grammar_test.go`:
 Status: parser fix and regression tests committed directly to `main`; Go execution and independent WPT/browser comparison remain outstanding. This slice addresses function token grammar, not CSS tokenization involving escapes, comments, or `calc()`.
 
 Next L230: audit CSS Color 4 hue and numeric grammar boundaries, including angle units, unitless hue degrees, negative/wrapped hue, scientific notation, percentage forms, non-finite values, and parse-time clamping. Compare HSL/HWB and Lab/LCH/OKLab/OKLCH behavior against normative examples and WPT tests, then add cross-function boundary vectors.
+
+
+### L230 — CSS Color 4 hue boundaries and Lab/OKLab chroma at lightness endpoints (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4](https://www.w3.org/TR/css-color-4/), hue syntax and Lab/LCH/OKLab/OKLCH conversion sections. Hue accepts unitless degrees and angle units (deg, grad, rad, turn), with hue normalization into one turn. Lab-family colors permit chromatic a/b or chroma/hue components even at minimum or maximum lightness; only neutral endpoint colors are necessarily black or white.
+
+Concrete production gap:
+- `parseCSSLabColor` returned black immediately when L was zero and white immediately when L reached its maximum, before parsing a/b or chroma/hue.
+- This erased valid chromatic components at both lightness endpoints. The shortcut was removed so the full Lab/OKLab conversion runs for chromatic values; neutral endpoints continue to convert to black/white naturally.
+- The existing hue parser already supported unitless degrees, deg/grad/rad/turn, negative wrapping, and scientific-notation numbers; this behavior is now pinned with a cross-unit regression matrix rather than changed unnecessarily.
+
+Added `color_css4_numeric_boundary_test.go`:
+- equivalent 120-degree HSL hues expressed as unitless degrees, deg, turn, rad, grad, negative wrapped degrees, and scientific notation;
+- equivalent Lab/LCH and OKLab/OKLCH colors at minimum and maximum lightness with non-zero chroma;
+- neutral Lab/OKLab endpoints remain black/white.
+
+Status: production fix and tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain outstanding. This slice does not implement CSS math functions such as `calc()`, nor does it establish perceptual gamut mapping.
+
+Next L231: audit Lab/LCH/OKLab/OKLCH numeric parsing and conversion boundaries in detail: percentage scaling for L/a/b/chroma, negative chroma and out-of-range lightness handling, powerless/missing hue, finite-number rejection, and gamut clipping versus gamut mapping. Add reference-vector tests from CSS Color 4 and WPT where the expected result is independently grounded.
