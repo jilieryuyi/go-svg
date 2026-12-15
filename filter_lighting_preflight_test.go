@@ -77,3 +77,52 @@ func TestSVGFilterLightingSnapshotUsesTemporarySurfaceBudget(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterLightingSnapshotReleasesTemporarySurfaceBudget(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			primitive := &svgNode{
+				name: primitiveName,
+				attrs: map[string]string{"lighting-color": "#ffffff"},
+				children: []*svgNode{{
+					name: "feDistantLight",
+					attrs: map[string]string{"azimuth": "0", "elevation": "90"},
+				}},
+			}
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{primitive},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			baseline := maxTemporarySurfacePixels - 12
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			if err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"lighting": filter},
+				make(map[string]bool), make(map[string]bool), budget, "lighting",
+			); err != nil {
+				t.Fatalf("applySVGFilter() = %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixel budget after success = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter stack after success = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatalf("lighting output = %#v, want visible output", got)
+			}
+		})
+	}
+}
