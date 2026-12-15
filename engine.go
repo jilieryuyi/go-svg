@@ -1014,9 +1014,12 @@ func parseColor(s string) color.Color {
  }
  if i:=strings.IndexByte(s,'(');i>0 && strings.HasSuffix(s,")") {
   name:=strings.TrimSpace(s[:i]);body:=strings.TrimSpace(s[i+1:len(s)-1]);
-  // HWB is defined with space-separated components; unlike legacy RGB/HSL,
-  // comma-separated HWB syntax is not part of CSS Color 4.
-  if (name=="hwb" || name=="color" || name=="lab" || name=="lch" || name=="oklab" || name=="oklch") && strings.Contains(body,",") { return nil }
+  legacyCommaSyntax := strings.Contains(body, ",")
+  // CSS Color 4 permits none in modern space-separated color functions, but
+  // the legacy comma-separated rgb()/hsl() syntax cannot represent missing
+  // components. HWB and the newer color spaces have no comma syntax at all.
+  if legacyCommaSyntax && (name=="hwb" || name=="color" || name=="lab" || name=="lch" || name=="oklab" || name=="oklch") { return nil }
+  if legacyCommaSyntax && (name=="rgb" || name=="rgba" || name=="hsl" || name=="hsla") && strings.Contains(strings.ToLower(body), "none") { return nil }
   body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
   alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
   if slash>=0 {
@@ -1246,9 +1249,9 @@ func parseColorComponent(raw string) (float64,bool) {
 }
 
 func parseCSSAlpha(s string)(float64,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
-func parseRGBChannel(s string)(uint8,bool) { if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
-func parsePercent(s string)(float64,bool) { if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
-func parseHue(s string)(float64,bool) { unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
+func parseRGBChannel(s string)(uint8,bool) { if strings.EqualFold(s,"none") { return 0,true }; if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
+func parsePercent(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
+func parseHue(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
 func hwbToRGB(h, whiteness, blackness float64) (uint8,uint8,uint8) {
 	if whiteness+blackness >= 1 {
 		gray := whiteness / (whiteness + blackness)
