@@ -392,3 +392,6 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added parser regressions for the SVG defaults of surfaceScale, diffuseConstant/specularConstant/specularExponent, kernelUnitLength, lighting-color, and all three light-source attribute families.
 - Added explicit checks that an omitted SpotLight limitingConeAngle remains absent (no cone), while explicit 0° and 180° values remain present and valid. This guards the semantic distinction between omission and an explicit zero-degree cone.
 - These are authored source-level tests only. No Go execution or librsvg comparison is claimed. Continue with attribute grammar/range boundary auditing, then start the primitive-contract matrix for non-lighting filter primitives.
+
+
+L35 follow-up (2026-12-15): expanded kernelUnitLength parser coverage for a single value (which must populate both axes), comma-separated anisotropic values, and whitespace-separated anisotropic values. This verifies the SVG number-optional-number parsing path; tests remain unexecuted and lighting acceptance remains open.

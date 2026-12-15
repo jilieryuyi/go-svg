@@ -222,3 +222,6 @@ The lighting fixture-authoring milestone now includes affine anisotropic Diffuse
 ### Lighting parser regression update (2026-12-15)
 
 The parser regression suite now explicitly asserts normative default values for both lighting primitives and DistantLight/PointLight/SpotLight child attributes. It also distinguishes an omitted limitingConeAngle from explicit 0° and 180° values. This is **Implemented — unverified** source-level evidence only; focused/full Go execution and independent-renderer comparison remain pending.
+
+
+Lighting parser follow-up (2026-12-15): added coverage for kernelUnitLength single-value expansion and both legal two-value separator forms (comma and whitespace). This remains source-level evidence pending actual Go execution.
