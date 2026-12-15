@@ -2136,3 +2136,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The fixture also proves sibling teardown reclaims only the exiting scope's tile and fast-path ownership while preserving the root-scope tile for reuse; final render-cache close must release all temporary-pixel reservations.
 - Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`.
 - The regression is committed directly to `main`. Runtime Go tests, `go vet`, race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — mixed-availability sibling Background scope isolation (2026-12-15)
+
+- Added `pattern_context_mixed_availability_sibling_scopes_test.go` to exercise one contextual Pattern definition across available, unavailable, and available sibling `enable-background:new` scopes.
+- The regression verifies per-scope tile identity, no fallback from the unavailable scope to an available sibling snapshot, immediate scope-owned cache/fast-path reclamation, and zero leaked temporary-pixel reservations.
+- Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`. Runtime Go tests, vet/race checks, and independent renderer comparison remain outstanding; Phase C remains OPEN.
