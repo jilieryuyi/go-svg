@@ -1614,3 +1614,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_nested_snapshot_out_of_order_pattern_cache_test.go` with `TestNestedSnapshotOutOfOrderRestorePreservesAncestorPatternCacheOwnership`.
 - The regression creates owner, outer-snapshot, and inner-snapshot Background frames, each with its own Pattern cache tile. It attempts the outer restore while the inner snapshot is active and verifies the restore is deferred without releasing or replacing any frame's cache entry.
 - After restoring the inner and retrying the outer closure, only the corresponding snapshot-owned Pattern entries and surfaces may be released; the owner cache must remain reusable until render-cache shutdown. Final cleanup must return all temporary pixel reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Nested Snapshot allocation failure preserves outer Pattern cache (2026-12-15)
+
+- Added `background_nested_snapshot_allocation_failure_pattern_cache_retry_test.go` with `TestNestedSnapshotAllocationFailurePreservesOuterPatternCacheForRetry`.
+- The regression establishes an owner frame and a successful outer private snapshot, each with a contextual Pattern tile and fast-path owner, then forces a second nested snapshot allocation to fail at the temporary-pixel limit.
+- It verifies the failed inner allocation leaves the active outer snapshot, both cache entries, fast-path references, and existing reservations unchanged. After restoring the budget baseline, a nested snapshot retry must create and release only its own resources; the outer and owner cache entries must remain intact through their respective restores. Final cleanup checks all temporary reservations and fast-path references are released. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
