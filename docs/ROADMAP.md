@@ -5050,3 +5050,12 @@ Added `gradient_current_color_render_test.go` for inherited and stop-local curre
 Status: implementation, tests, and docs committed to `main`; test execution and independent renderer comparison remain pending.
 
 Next L225: audit currentColor across `use` instance/shadow trees and nested SVG viewport boundaries, distinguishing referenced-definition ancestry from instance ancestry; add focused pixel tests and fix any verified inheritance mismatch.
+
+
+## SVG protocol increment — currentColor across use and nested SVG (L225, 2026-12-16)
+
+Added `use_nested_svg_current_color_render_test.go`. It compares public-Render output against explicit-color baselines for (1) a `use` instance whose definition ancestor color differs from the `use` element color, and (2) a child crossing a nested SVG viewport boundary. Source inspection confirms that the use element's computed style is passed as the instance subtree's inherited context and nested SVG continues the normal style inheritance path.
+
+Status: committed to `main`; Go execution and independent renderer comparison remain pending.
+
+Next L226: test currentColor and computed `color` through gradient/pattern href template inheritance with paint hosts using different colors, establishing definition-tree versus paint-host resolution and stable multi-host behavior.
