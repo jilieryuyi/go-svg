@@ -1046,21 +1046,37 @@ func parseColor(s string) color.Color {
   if name=="color" {
    if len(fields)!=4 { return nil }
    space:=fields[0]
-   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="a98-rgb" && space!="rec2020" { return nil }
+   if space!="srgb" && space!="srgb-linear" && space!="display-p3" && space!="display-p3-linear" && space!="a98-rgb" && space!="rec2020" && space!="prophoto-rgb" && space!="xyz" && space!="xyz-d50" && space!="xyz-d65" { return nil }
    channels:=[3]float64{}
    for j,raw:=range fields[1:] {
     value,ok:=parseColorComponent(raw);if !ok{return nil}
-    if space=="display-p3" { value=decodeSRGB(value) }
-    if space=="a98-rgb" { value=decodeA98RGB(value) }
-    if space=="rec2020" { value=decodeRec2020(value) }
+    switch space {
+    case "display-p3":
+     value=decodeSRGB(value)
+    case "a98-rgb":
+     value=decodeA98RGB(value)
+    case "rec2020":
+     value=decodeRec2020(value)
+    case "prophoto-rgb":
+     value=decodeProPhotoRGB(value)
+    }
     channels[j]=value
    }
-   if space=="display-p3" {
+   switch space {
+   case "display-p3", "display-p3-linear":
     channels=displayP3ToSRGB(channels)
-   } else if space=="a98-rgb" {
+   case "a98-rgb":
     channels=a98RGBToSRGB(channels)
-   } else if space=="rec2020" {    channels=rec2020ToSRGB(channels)
-   } else if space=="srgb-linear" {    for j,value:=range channels { channels[j]=encodeSRGB(value) }
+   case "rec2020":
+    channels=rec2020ToSRGB(channels)
+   case "prophoto-rgb":
+    channels=proPhotoRGBToSRGB(channels)
+   case "xyz-d50":
+    channels=xyzD50ToSRGB(channels)
+   case "xyz", "xyz-d65":
+    channels=xyzD65ToSRGB(channels)
+   case "srgb-linear":
+    for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
    for j:=range channels { channels[j]=clampUnit(channels[j]) }
    return color.NRGBA{R:uint8(channels[0]*255+0.5),G:uint8(channels[1]*255+0.5),B:uint8(channels[2]*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
@@ -1137,6 +1153,47 @@ func rec2020ToSRGB(rec [3]float64) [3]float64 {
   encodeSRGB(-0.9692436362808796*x+1.8759675015077202*y+0.04155505740717559*z),
   encodeSRGB(0.05563007969699366*x-0.20397695888897652*y+1.0569715142428786*z),
  }
+}
+
+// decodeProPhotoRGB applies the CSS Color 4 ProPhoto RGB (ROMM RGB)
+// transfer function. Its linear toe is 1/16 and its encoding exponent is 1.8.
+func decodeProPhotoRGB(value float64) float64 {
+ if math.Abs(value) <= 1.0/32.0 { return value/16.0 }
+ return math.Copysign(math.Pow(math.Abs(value),1.8),value)
+}
+
+// xyzD65ToSRGB converts CIE XYZ with a D65 white point into encoded sRGB.
+func xyzD65ToSRGB(xyz [3]float64) [3]float64 {
+ x,y,z:=xyz[0],xyz[1],xyz[2]
+ return [3]float64{
+  encodeSRGB(3.2409699419045226*x-1.537383177570094*y-0.498610760293*z),
+  encodeSRGB(-0.9692436362808796*x+1.8759675015077202*y+0.04155505740717559*z),
+  encodeSRGB(0.05563007969699366*x-0.20397695888897652*y+1.0569715142428786*z),
+ }
+}
+
+// xyzD50ToSRGB adapts CIE XYZ from D50 to D65 using the Bradford-adapted
+// matrix, then converts the result to encoded sRGB.
+func xyzD50ToSRGB(xyz [3]float64) [3]float64 {
+ x,y,z:=xyz[0],xyz[1],xyz[2]
+ d65:=[3]float64{
+  0.9555766*x-0.0230393*y+0.0631636*z,
+  -0.0282895*x+1.0099416*y+0.0210077*z,
+  0.0122982*x-0.0204830*y+1.3299098*z,
+ }
+ return xyzD65ToSRGB(d65)
+}
+
+// proPhotoRGBToSRGB converts linear ProPhoto RGB through its D50 XYZ
+// connection space, adapts to D65, and encodes the resulting sRGB channels.
+func proPhotoRGBToSRGB(rgb [3]float64) [3]float64 {
+ r,g,b:=rgb[0],rgb[1],rgb[2]
+ xyz:=[3]float64{
+  0.7977666449*r+0.1351812974*g+0.0313477341*b,
+  0.2880748288*r+0.7118352342*g+0.0000899368*b,
+  0.8251046025*b,
+ }
+ return xyzD50ToSRGB(xyz)
 }
 
 func decodeA98RGB(value float64) float64 {
