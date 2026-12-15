@@ -18,8 +18,6 @@ func TestSharedFilterRefreshesBothBackdropInputsAcrossSiblingScopes(t *testing.T
 			<rect x="2" y="0" width="2" height="2" fill="blue" filter="url(#shared-dual)"/>
 		</g>`
 		if reverse {
-			low = strings.ReplaceAll(low, `x="0"`, `x="2"`)
-			high = strings.ReplaceAll(high, `x="2"`, `x="0"`)
 			low, high = high, low
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
