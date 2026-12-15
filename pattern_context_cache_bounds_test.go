@@ -34,7 +34,7 @@ func TestPatternContextCacheRejectsBoundsMismatchWithoutDisturbingEntry(t *testi
 
 	if len(cache.entries) != 1 || cache.entries[key].tile != original ||
 		cache.entries[key].bounds != originalBounds ||
-		cache.pixels != 20 || budget.usedPixels != 20 || len(cache.entries) != 1 {
+		cache.pixels != 20 || budget.usedPixels != 20 {
 		t.Fatalf("bounds mismatch disturbed published entry: entries=%d pixels=%d budget=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
