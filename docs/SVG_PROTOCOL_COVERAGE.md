@@ -1480,3 +1480,15 @@ Added `nested_use_context_paint_multilevel_transform_order_render_test.go`:
 The outer use applies translation and rotation, the referenced wrapper applies skew, and an inner use applies scale. The tests sample both ends of the transformed geometry to verify that the context Gradient stays in the outer context-element frame while all descendant transforms compose into geometry placement.
 
 Status: **Regression-authored — unverified**. Paint-server invalid/cyclic-reference behavior, focused/full Go execution, and independent renderer comparison remain open.
+
+
+
+## L136 — cyclic Gradient href fallback through Context Paint (2026-12-15)
+
+Added `context_paint_cyclic_gradient_fallback_render_test.go`:
+- `TestContextFillUsesFallbackForCyclicGradientReference`
+- `TestContextStrokeUsesFallbackForCyclicGradientReference`
+
+Both use a two-node cyclic Gradient href chain. The referencing `<use>` supplies a solid SVG2 paint fallback, and the instantiated subtree consumes it via `context-fill` or `context-stroke`. The expected pixel verifies fallback survives the context-paint handoff when Gradient resolution fails.
+
+Status: **Regression-authored — unverified**. Focused/full Go execution and independent renderer comparison remain required.
