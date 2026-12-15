@@ -2366,3 +2366,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Fixed `patternContextCache.getOrBuild` so its unpublished-allocation defer also invalidates older entries and Pattern fast paths when a builder panics after advancing the owning Background generation.
 - Added `pattern_context_cache_panic_generation_transition_test.go` with `TestPatternCacheReclaimsStaleGenerationWhenBuildPanicsAfterAdvance`. It verifies panic propagation, temporary reservation rollback, stale cache/fast-path reclamation, and successful retry with the current generation.
 - Removed a newly added standalone generation-invalidation fixture after repository review found existing tests already cover current/stale generation isolation, repeated accumulation, and successful/failed build transitions. Runtime Go execution remains pending; Phase C remains OPEN.
+
+### Phase C — feDropShadow promoted Surface ownership and budget accounting (2026-12-15)
+
+- Fixed the `feDropShadow` primitive's ownership transfer when its temporary alpha Surface becomes the primitive output. Its release callback is removed from the auxiliary-surface cleanup list and transferred to the primitive's pending/output release path, preventing premature release and temporary-pixel under-accounting during subsequent primitives.
+- Added `filter_dropshadow_promoted_surface_budget_test.go` with `TestSVGFilterDropShadowPromotedAlphaSurfaceRemainsBudgeted`. A fractional linearRGB `feOffset` must exceed a deliberately tight budget while the promoted output remains live; after failure, an integer-offset retry must succeed with the same budget.
+- Runtime Go execution remains pending; Phase C remains OPEN.
