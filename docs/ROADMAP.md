@@ -1932,3 +1932,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Fixed `pushBackgroundSnapshot` so private snapshots copy only pixels accepted by the owner's explicit Background region; regionless snapshots continue to copy the complete intersecting surface.
 - Added a regression that poisons owner pixels outside the declared region and verifies they cannot enter the private snapshot, including restoration and temporary-surface cleanup.
 - This closes a concrete data-isolation gap in snapshot creation. Phase C remains open pending runtime Go validation and independent SVG 1.1 renderer comparison.
+
+
+### Phase C — nested transformed-region snapshot isolation (2026-12-15)
+
+- Added a two-level snapshot regression for a rotated explicit Background region. It injects out-of-region pixels into the outer snapshot before creating the inner one and verifies the second copy independently clips them.
+- Both snapshot levels must preserve the exact region mapping and unwind without leaking temporary surfaces. Phase C remains open pending runtime validation and independent renderer comparison.
