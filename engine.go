@@ -411,6 +411,7 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 type svgNode struct {
 	name string
 	attrs map[string]string
+	parent *svgNode
 	children []*svgNode
 }
 
@@ -765,7 +766,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				}
 				n.attrs[key] = a.Value
 			}
-			if len(stack)>0 { p:=stack[len(stack)-1]; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
+			if len(stack)>0 { p:=stack[len(stack)-1]; n.parent=p; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
 			elementNames = append(elementNames, rawElementName)
 		case xml.EndElement:
@@ -1508,6 +1509,18 @@ func parseOpacity(raw string, fallback float64) float64 {
 		return parsed / 100
 	}
 	return number(value, fallback)
+}
+
+func inheritedSVGStyleForNode(n *svgNode) svgStyle {
+	chain := make([]*svgNode, 0, 8)
+	for current := n; current != nil; current = current.parent {
+		chain = append(chain, current)
+	}
+	style := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	for i := len(chain) - 1; i >= 0; i-- {
+		style = styleFor(chain[i], style)
+	}
+	return style
 }
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
