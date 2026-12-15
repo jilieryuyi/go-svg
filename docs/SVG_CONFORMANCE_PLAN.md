@@ -1711,3 +1711,10 @@ Added regressions for case-insensitive `image/svg+xml` media types with MIME par
 The filter image data-URI decoder now recognizes `image/svg+xml` and delegates to the existing isolated embedded-document rasterizer. This enables SVG data-URI sources for `feImage` while retaining the embedded-document security boundary: base64-only source encoding, bounded decoded bytes and raster pixels, independent document state, and rejection of nested `image`/`feImage` references and external resource loading. Validation of invisible filter regions also parses/rasterizes the SVG source before accepting it.
 
 Added `filter_feimage_embedded_svg_test.go` for direct decode/pixel output, resource release, validation acceptance, nested-image rejection, and a full `Render` integration case. Tests are authored but have not been run. Follow-up: ensure the rasterizer's fallback intrinsic ratio uses the actual feImage primitive subregion rather than the current neutral 1:1 decode fallback; then add explicit filter-region sizing and malformed embedded XML tests.
+
+
+### L105 follow-up — feImage embedded SVG fallback sizing (2026-12-16)
+
+Replaced the fixed 1:1 fallback viewport in the actual `feImage` decode path with the computed primitive subregion dimensions. SVG documents with an intrinsic aspect ratio (absolute width/height or viewBox) continue to retain that ratio; documents without one now derive their raster fallback ratio from the `feImage` primitive region. The original two-argument decoder remains as a compatibility wrapper for validation and direct callers.
+
+Added tests for a no-intrinsic-ratio 8:4 region (expecting a 2:1 working raster), preservation of an explicit 3:2 viewBox ratio, and end-to-end rendering of a ratio-less embedded SVG through `feImage`. Tests are authored but not executed.
