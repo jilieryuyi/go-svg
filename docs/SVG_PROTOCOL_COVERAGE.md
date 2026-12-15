@@ -225,3 +225,16 @@ The parser regression suite now explicitly asserts normative default values for 
 
 
 Lighting parser follow-up (2026-12-15): added coverage for kernelUnitLength single-value expansion and both legal two-value separator forms (comma and whitespace). This remains source-level evidence pending actual Go execution.
+
+
+## L36 — Filter primitive defaults and input contracts (2026-12-15)
+
+The L35 lighting parser-default slice now has source-level regression coverage for primitive defaults, light-source defaults, optional spotlight cone semantics, and kernelUnitLength parsing. Runtime execution and independent-renderer comparison remain pending.
+
+L36 starts a clause-linked SVG 1.1 Filter Effects contract audit, one primitive family at a time. The first narrow contract is feBlend: omitted mode must be equivalent to mode="normal", while its two input slots and named-result behavior remain independently tested. Added filter_blend_default_mode_test.go to compare implicit and explicit default rendering byte-for-byte.
+
+Next:
+- Continue the primitive matrix with feComposite, feOffset, feFlood, feColorMatrix, feGaussianBlur, feMorphology, feConvolveMatrix, feDisplacementMap, feTurbulence, feTile, feImage, feMerge, and the lighting primitives.
+- For each row, record normative defaults, required/optional attributes, input/result behavior, units/regions, color-space rules, invalid-value handling, and allocation limits.
+- Keep authored, executed, reference-compared, and accepted evidence distinct. Do not infer conformance from test-file presence.
+- Keep the global SVG coverage percentage unpublished until S0 fixes a clause-level denominator and explicit exclusions.
