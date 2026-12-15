@@ -939,3 +939,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a two-stage backdrop-only feBlend regression where a named result from the first primitive feeds a second primitive alongside BackgroundAlpha.
 - Compares sRGB and linearRGB renders to guard interpolation behavior across named-result lookup. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### default linearRGB backdrop feBlend behavior
+
+- Added a rendered regression proving that a backdrop-only feBlend with no color-interpolation-filters declaration matches explicit linearRGB and differs from explicit sRGB. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
