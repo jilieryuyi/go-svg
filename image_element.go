@@ -136,9 +136,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	default:
 		return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
 	}
-	if align == "none" && len(parts) == 2 {
-		return fmt.Errorf("preserveAspectRatio none must not specify meet or slice")
-	}
+	// When align is none, SVG requires the optional meetOrSlice token to be ignored.
 	if mode != "meet" && mode != "slice" {
 		return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
 	}
