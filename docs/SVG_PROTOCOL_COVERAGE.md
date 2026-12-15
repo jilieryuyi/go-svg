@@ -2230,3 +2230,10 @@ The benchmark and tests are committed but not run. No measured performance claim
 Added a public-render equivalence regression for nested translate/rotate and skew transforms versus a single composed matrix. The Mask content contains a nested SVG viewport with opacity, exercising descendant rendering on a bounded intermediate surface with a non-zero origin.
 
 Test source is committed but has not been executed. Filter/clip descendant parity and independent renderer comparisons remain open.
+
+
+
+
+### Nested ClipPath and Filter inside bounded Mask (L256, 2026-12-16)
+
+Added a Render-level regression with a userSpaceOnUse Mask at a non-zero origin, a clipped group, and an feOffset-filtered child rectangle. Assertions cover visible shifted content inside the clip and transparent pixels outside the clip and Mask region. No production code changed in this increment. Test execution and independent renderer parity are pending.
