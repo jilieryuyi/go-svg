@@ -78,6 +78,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	if cacheTile == nil {
 		t.Fatal("contextual Pattern cache entry has no tile")
 	}
+	cacheTilePixels := append([]byte(nil), cacheTile.Pix...)
 	background := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
 	}
@@ -104,6 +105,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 
 	var nestedCacheKey patternContextKey
 	var nestedCacheTile *image.RGBA
+	var nestedCacheTilePixels []byte
 	for attempt := 1; attempt <= 3; attempt++ {
 		err = render()
 		if !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -123,12 +125,17 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 			if key == cacheKey { continue }
 			if nestedCacheTile == nil {
 				nestedCacheKey, nestedCacheTile = key, entry.tile
+				nestedCacheTilePixels = append([]byte(nil), nestedCacheTile.Pix...)
 			} else if key != nestedCacheKey || entry.tile != nestedCacheTile {
 				t.Fatalf("failed attempt %d rebuilt or replaced nested contextual Pattern cache hit", attempt)
 			}
 		}
 		if nestedCacheTile == nil {
 			t.Fatalf("failed attempt %d did not publish nested contextual Pattern tile", attempt)
+		}
+		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) ||
+			!bytes.Equal(nestedCacheTile.Pix, nestedCacheTilePixels) {
+			t.Fatalf("failed attempt %d mutated a retained contextual Pattern tile", attempt)
 		}
 		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
 			t.Fatalf("failed attempt %d changed caller Background context or backdrop", attempt)
@@ -150,6 +157,10 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	if budget.patternContexts != cache || len(cache.entries) != 2 ||
 		cache.entries[cacheKey].tile != cacheTile || cache.entries[nestedCacheKey].tile != nestedCacheTile {
 		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tile")
+	}
+	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) ||
+		!bytes.Equal(nestedCacheTile.Pix, nestedCacheTilePixels) {
+		t.Fatal("successful retry mutated a retained contextual Pattern tile")
 	}
 	if budget.usedPixels != cache.pixels {
 		t.Fatalf("budget after successful retry = %d, want retained cache pixels %d", budget.usedPixels, cache.pixels)
