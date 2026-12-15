@@ -4489,3 +4489,10 @@ Next: audit Gaussian blur color interpolation and intermediate precision (sRGB v
 Added `filter_gaussian_blur_color_space_test.go` to compare a black/white edge blurred in sRGB versus linearRGB. It checks the expected brighter linear-light midpoint, neutral RGB channels, and unchanged opacity. The existing filter pipeline already performs the required color-space conversion around Gaussian convolution, so this phase adds regression coverage without an unnecessary production rewrite. Tests and browser-reference comparisons have not yet been run.
 
 Next: L147 audits two-axis convolution precision and intermediate quantization; then cover transparent colored edges and public-render filter-region clipping.
+
+
+### L147 progress — two-axis Gaussian precision
+
+Added `filter_gaussian_blur_2d_precision_test.go` to compare anisotropic two-axis impulse output against the separable normalized kernel product across a non-zero-origin surface. The test allows a one-level byte quantization tolerance and checks premultiplied-channel invariants. No production changes are justified without executing the regression and comparing against an independent renderer; both checks remain pending.
+
+Next: L148 transparent/semi-transparent edge cases; L149 public-render filter primitive subregion clipping.
