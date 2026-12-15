@@ -4236,3 +4236,7 @@ Added a regression case for non-integer percentage `x/y/width/height` values in 
 ### L109 progress — transformed objectBoundingBox regions
 
 Added coverage for an object-relative `feImage` subregion transformed by non-uniform scale, skew, and translation. This is a direct geometry test; end-to-end transform combinations and rotation-specific cases remain follow-up work. Tests have not yet been executed.
+
+### L110 progress — rotation and corner-bound validation
+
+Corrected the prior combined-transform test's expected maximum bounds and added a quarter-turn rotation regression test. The cases now explicitly exercise all four transformed rectangle corners. Test execution is pending.
