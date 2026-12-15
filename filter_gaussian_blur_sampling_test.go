@@ -7,7 +7,7 @@ import (
 )
 
 func TestGaussianBlurRGBAUsesPremultipliedChannelsAtNonzeroOrigin(t *testing.T) {
-	bounds := image.Rect(-3, 5, 2, 6)
+	bounds := image.Rect(-5, 5, 4, 6)
 	src := image.NewRGBA(bounds)
 	src.SetRGBA(-1, 5, color.RGBA{R: 64, A: 128})
 	tmp := image.NewRGBA(bounds)
