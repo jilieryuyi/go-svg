@@ -49,7 +49,7 @@ func TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor(t *testi
 	bounds := image.Rect(-2, 3, 1, 5)
 	src := image.NewRGBA(bounds)
 	src.SetRGBA(-2, 3, color.RGBA{R: 20, G: 10, B: 5, A: 64})
-	src.SetRGBA(-1, 4, color.RGBA{R: 80, G: 40, B: 20, A: 128})
+	src.SetRGBA(-2, 4, color.RGBA{R: 80, G: 40, B: 20, A: 128})
 	dst := image.NewRGBA(bounds)
 	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 0, 1, 0}, 3, 2, 2, 0, 1, 0, "duplicate", true)
 	if got, want := dst.RGBAAt(-2, 3), (color.RGBA{R: 40, G: 20, B: 10, A: 64}); got != want {
