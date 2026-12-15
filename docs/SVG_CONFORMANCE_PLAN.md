@@ -2239,3 +2239,24 @@ Source audit found the existing helper already uses floating-point sample coordi
 Status: Implemented — unverified; Go execution and independent browser comparison pending.
 
 Next L177: combine displacement-map input boundaries with explicit primitive output clipping through public Render, then extend morphology coverage for SourceAlpha and infinite-extent/periodic inputs where supported.
+
+
+### L177 — feDisplacementMap primitive-result clipping (2026-12-16)
+
+Added `filter_displacement_map_primitive_subregion_render_test.go`. A public-`Render` fixture verifies displacement output remains within an explicit primitive subregion.
+
+Status: Implemented — unverified; Go execution and browser comparison pending.
+
+### L178 — feMorphology SourceAlpha audit (2026-12-16)
+
+Audited and reused existing `filter_morphology_source_alpha_test.go`. The public-`Render` test checks dilation of SourceAlpha expands alpha coverage while keeping RGB black, preventing painted source color from leaking into the alpha-only input.
+
+Status: Existing regression coverage confirmed by source inspection; test execution and browser comparison pending.
+
+### L179 — feTile periodic input-region behavior (2026-12-16)
+
+Extended `filter_tile_input_region_test.go` with pixel-level tests for repeating a selected non-origin input region and clearing output for an empty input region. Sentinel pixels outside the selected tile region detect accidental inclusion of unrelated source pixels.
+
+Status: Implemented — unverified; Go execution and browser comparison pending.
+
+Next L180: add multi-primitive named-result region propagation tests with different subregions, then perform a focused filter conformance gap inventory.
