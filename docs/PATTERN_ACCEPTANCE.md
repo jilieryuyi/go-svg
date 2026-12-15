@@ -954,3 +954,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Covers both `context-fill` and `context-stroke` with negative fractional Pattern origins, fractional tile dimensions, and composed translate/rotate/skew/non-uniform-scale host transforms.
 - Asserts byte-identical output when the Pattern origin shifts by exactly one tile period, and rejects an all-transparent fixture.
 - This is a periodicity invariant, not an absolute mixed-unit tile-phase oracle. Focused/full Go execution, vet, race checks, and independent renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Transformed mixed-unit Marker Pattern periodicity (2026-12-15)
+
+- Added `pattern_marker_context_transformed_mixed_unit_phase_render_test.go`.
+- Covers both mixed `patternUnits`/`patternContentUnits` combinations, both context-paint channels, and composed affine host transforms.
+- Asserts byte-identical complete rasters for origins exactly one tile period apart and confirms visible red Pattern paint exists.
+- Limitation: this remains a periodicity invariant rather than an absolute per-host phase oracle; the transparent-pixel scan is global and can include the exterior canvas. Exact transformed viewport band/gap coordinates and focused/full Go execution, vet, and independent renderer comparison remain pending. Status: regression-authored — unverified.
