@@ -128,3 +128,8 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 ### Spotlight sampling scope correction (2026-12-15)
 
 - Follow-up optimization/correctness guard: subpixel sampling is now limited to spotlights that actually specify `limitingConeAngle`. Without a limiting cone there is no cone edge to antialias, so the renderer preserves the original pixel-center focus evaluation and avoids 16 unnecessary light-factor evaluations per pixel. Added a regression comparing the no-cone helper result exactly against the center-sample angular factor. Runtime execution remains pending.
+
+
+### Normative Sobel surface normals (2026-12-15)
+
+- Normative surface-normal correction: replaced the renderer's central-difference gradient with the SVG 1.1 §15.14 3×3 Sobel kernels. The implementation selects the prescribed kernel and normalization factor for interior pixels, each edge, and each corner, samples the alpha height field at the transformed kernel offsets, then applies the affine inverse-transpose conversion. Both diffuse and specular renderers share this path. Added a planar alpha-ramp regression checking all nine interior/edge/corner classes against the same analytically expected normal. This remains source-level evidence until Go tests and independent-renderer comparisons run.
