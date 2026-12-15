@@ -1976,3 +1976,7 @@ Status: implementation and regression tests committed; execution is pending. A k
 ## SVG protocol increment — feImage embedded SVG fallback sizing (L105, 2026-12-16)
 
 The `feImage` SVG data-URI decoder now derives fallback sizing from the computed primitive subregion instead of a hard-coded 1:1 viewport. Intrinsic width/height and viewBox ratios remain authoritative when present. Regression coverage checks a ratio-less 8:4 primitive region, an intrinsic 3:2 viewBox, and an end-to-end `feImage` render. Tests are committed but not executed; this is a targeted sizing correction, not full feImage conformance.
+
+### feImage preserveAspectRatio regression matrix (2026-12-16)
+
+Added tests for default centered `meet`, centered `slice`, `none` stretching, top-left aligned `meet`, and invalid alignment/mode/token values. Tests validate both visible samples and transparent areas in the primitive output. Execution is pending; these cases improve coverage but do not establish complete Filter Effects conformance.
