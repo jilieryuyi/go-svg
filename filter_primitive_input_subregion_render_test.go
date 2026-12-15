@@ -289,3 +289,33 @@ func TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels(t *testing.T) {
 		})
 	}
 }
+
+func TestDisplacementMapSupportsEachChannelSelector(t *testing.T) {
+	tests := []struct {
+		name    string
+		channel int
+		mapped  color.RGBA
+	}{
+		{name: "red", channel: 0, mapped: color.RGBA{R: 0, G: 255, B: 255, A: 255}},
+		{name: "green", channel: 1, mapped: color.RGBA{R: 255, G: 0, B: 255, A: 255}},
+		{name: "blue", channel: 2, mapped: color.RGBA{R: 255, G: 255, B: 0, A: 255}},
+		{name: "alpha", channel: 3, mapped: color.RGBA{R: 0, G: 0, B: 0, A: 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 4, 3))
+			source.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+			mapImage := image.NewRGBA(image.Rect(0, 0, 4, 3))
+			mapImage.SetRGBA(2, 1, tt.mapped)
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+
+			displacementMapRGBA(dst, source, mapImage, 2, tt.channel, tt.channel)
+
+			got := dst.RGBAAt(2, 1)
+			if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+				t.Fatalf("selected %s channel output = %#v, want opaque red sampled at (1,0)", tt.name, got)
+			}
+		})
+	}
+}
