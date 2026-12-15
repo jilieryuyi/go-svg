@@ -35,7 +35,7 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 		t.Fatal("completed nested child was not retained after parent failure")
 	}
 	if cache.pixels != 6 || budget.usedPixels != 6 || len(cache.entries) != 1 {
-		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d; want 1/6/6/1",
+		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d; want 1/6/6",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 	if got := firstChild.RGBAAt(1, 1); got != childPixel {
@@ -62,7 +62,7 @@ func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *t
 		t.Fatalf("retried parent content = %#v, want opaque green", got)
 	}
 	if len(cache.entries) != 2 || cache.pixels != 18 || budget.usedPixels != 18 {
-		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d; want 2/18/18/2",
+		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d; want 2/18/18",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
