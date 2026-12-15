@@ -1813,3 +1813,14 @@ Added `filter_blend_named_input_union_subregion_render_test.go`. Two disjoint na
 Added `filter_tile_named_result_subregion_render_test.go`. A named one-pixel result is deliberately separated from another named result with a different color. `feTile` consumes only the first result; the output must repeat its red source across the filter region, demonstrating that the tile source bounds come from the selected result rather than the most recently produced surface. Test execution and independent-renderer comparison remain pending.
 
 Next: L121 tests `feMerge` input-region union and named result selection; L122 exercises multi-stage region propagation through chains of primitives.
+
+
+### L121 — feMerge multi-input region union (2026-12-16)
+
+Added `filter_merge_named_input_union_subregion_render_test.go`. Two named `feFlood` results with disjoint bounds are consumed by separate `feMergeNode` children. The public `Render` assertion checks both colors and requires transparency outside the union. This directly exercises the merge-node input enumeration used by the default primitive subregion resolver.
+
+### L122 — chained named-result subregion propagation (2026-12-16)
+
+Added `filter_named_subregion_primitive_chain_render_test.go`. A bounded named flood result passes through two named `feColorMatrix` stages before being combined with a second disjoint named input by `feComposite`. Assertions require the original bounded region to survive the chain and the final output to cover exactly the union. Execution and independent-renderer comparison remain pending.
+
+Next: L123 targets empty and fully transparent named results, distinguishing an empty defined result from an unresolved name; L124 targets displacement-map dual-input bounds.
