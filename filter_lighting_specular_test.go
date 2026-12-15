@@ -129,3 +129,36 @@ func TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone(t *testing.T) {
 		t.Fatalf("outside-cone specular spot sample = %v, want transparent output", adjacent[:4])
 	}
 }
+
+
+func TestSVGFilterSpecularLightingUsesAlphaDerivedSurfaceHeightForPointLight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		// The center surface is at z=1 because its alpha is fully opaque.
+		// The light vector is therefore (1,0,1), not (1,0,2).
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{
+			"x": 2.5, "y": 1.5, "z": 2,
+		}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	halfZ := math.Sqrt((1 + 1/math.Sqrt2) / 2)
+	wantAlpha := uint8(math.Round(halfZ * 255))
+	wantPremultiplied := uint8(math.Round(halfZ * halfZ * 255))
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	if delta := int(got[3]) - int(wantAlpha); delta < -1 || delta > 1 {
+		t.Fatalf("point-lit specular alpha = %d, want %d from alpha-derived surface height", got[3], wantAlpha)
+	}
+	for channel := 0; channel < 3; channel++ {
+		if delta := int(got[channel]) - int(wantPremultiplied); delta < -1 || delta > 1 {
+			t.Fatalf("point-lit premultiplied channel %d = %d, want %d", channel, got[channel], wantPremultiplied)
+		}
+	}
+}
