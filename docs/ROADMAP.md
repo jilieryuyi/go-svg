@@ -1070,3 +1070,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `background_filter_inputs_test.go` with `TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope`.
 - Builds an available outer `new` scope with an unavailable nearer `new` scope. Resolution must select the nearer scope first and then deny BackgroundImage/BackgroundAlpha access; it must never fall through to the available outer ancestor.
 - This is a resolver-level invariant complementing the three-level region publication integration test. Runtime Go execution remains pending; Phase C remains OPEN.
+
+
+### Unavailable middle new-scope isolation through accumulate descendants (2026-12-15)
+
+- Extended `background_filter_inputs_test.go` with `TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope` and `TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs`.
+- Places an available outer new scope behind an unavailable middle new scope and an inner accumulate frame. The nearest-new resolver must skip the accumulate frame, select the unavailable middle frame, and reject access without falling through to the outer frame. The paired input assertions document that BackgroundImage and BackgroundAlpha use this same scope resolution.
+- Runtime Go execution remains pending; Phase C remains OPEN.
