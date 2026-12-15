@@ -731,3 +731,11 @@ The next development action is validation-environment setup and evidence collect
 - The outer SVG scope has a painted red backdrop, while the nested nearest `enable-background="new"` scope is deliberately unavailable. An outer filter references a nested target through `feImage`; that target's own filter reads `BackgroundImage` and then `BackgroundAlpha`.
 - The filtered render must leave the outer red pixels unchanged, proving the nested feImage render does not bypass the unavailable nearest new scope and expose the available ancestor backdrop. A control without the referenced target filter confirms the feImage path itself produces visible content.
 - Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Repeated nested feImage references restore caller new-scope backdrop (2026-12-15)
+
+- Added `background_repeated_nested_feimage_new_scope_restore_test.go` with `TestRepeatedNestedFeImageNewScopeRestoresOuterBackdropSnapshot`.
+- The outer `enable-background="new"` scope captures a half-alpha red backdrop. Its Filter evaluates two `feImage` references to the same target group; the referenced group opens its own `enable-background="new"` scope, paints an opaque white backdrop, and runs an inner Filter that reads `BackgroundAlpha`.
+- After both nested evaluations, the outer Filter reads `BackgroundAlpha` again. The expected approximately 192 final alpha distinguishes the restored outer half-alpha snapshot from a leaked/reused nested opaque snapshot.
+- Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
