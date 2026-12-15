@@ -111,3 +111,14 @@ func TestSVGFeBlendAcceptsNonSeparableModes(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFeBlendAcceptsOverlayMode(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f"><feFlood flood-color="#cc4d1a" result="source"/>
+		<feFlood flood-color="#336699" result="backdrop"/>
+		<feBlend in="source" in2="backdrop" mode="overlay"/></filter></defs>
+		<rect width="4" height="4" fill="white" filter="url(#f)"/></svg>`)
+	if _, err := Render(source, Options{Width: 4, Height: 4}); err != nil {
+		t.Fatalf("Render() rejected overlay feBlend mode: %v", err)
+	}
+}
