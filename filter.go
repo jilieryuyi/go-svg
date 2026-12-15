@@ -227,7 +227,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// Simple filter primitives permit animate and set children. The
 			// structured containers have narrower, primitive-specific models
 			// validated below (for example, feMerge permits script but not set).
-			if !structured && (child.name == "animate" || child.name == "set") {
+			if !structured && (child.name == "animate" || child.name == "set" ||
+				(primitive.name == "feImage" && child.name == "animateTransform")) {
+				// feImage's content model additionally permits animateTransform.
+				// This static renderer accepts the node but deliberately does not
+				// evaluate its timeline.
 				continue
 			}
 			if !structured {
