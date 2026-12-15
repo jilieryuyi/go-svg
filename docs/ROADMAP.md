@@ -1077,3 +1077,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Extended `background_filter_inputs_test.go` with `TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope` and `TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs`.
 - Places an available outer new scope behind an unavailable middle new scope and an inner accumulate frame. The nearest-new resolver must skip the accumulate frame, select the unavailable middle frame, and reject access without falling through to the outer frame. The paired input assertions document that BackgroundImage and BackgroundAlpha use this same scope resolution.
 - Runtime Go execution remains pending; Phase C remains OPEN.
+
+### Unavailable middle-scope snapshot isolation (2026-12-15)
+
+- Added `background_unavailable_middle_snapshot_isolation_test.go` with `TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope`.
+- Exercises an available outer `new` backdrop, an unavailable middle `new` scope, and an inner `accumulate` descendant. The isolated-accumulate snapshot operation must leave the active scope unchanged and must not expose or mutate the outer backdrop.
+- Recorded the regression in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
