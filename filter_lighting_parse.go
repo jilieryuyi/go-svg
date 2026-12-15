@@ -44,6 +44,32 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 // parseSVGFilterLighting validates the lighting primitive content model and
 // numeric attributes before either raster execution or empty-region handling.
 
+
+func computedSVGFilterFloodColor(node *svgNode) color.Color {
+	if node == nil {
+		return color.Black
+	}
+	value, specified := styleProperty(node, "flood-color")
+	if !specified {
+		return color.Black // flood-color is not inherited.
+	}
+	value = strings.TrimSpace(value)
+	switch strings.ToLower(value) {
+	case "initial", "unset":
+		return color.Black
+	case "inherit":
+		return computedSVGFilterFloodColor(node.parent)
+	case "currentcolor":
+		current := inheritedSVGStyleForNode(node).currentColor
+		if current == nil {
+			return color.Black
+		}
+		return current
+	default:
+		return parseColor(value)
+	}
+}
+
 func isSVGFilterLightingColorWideKeyword(value string) bool {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "inherit", "initial", "unset":
