@@ -1,6 +1,9 @@
 package svg2image
 
-import "image"\n\t"testing"
+import (
+	"image"
+	"testing"
+)
 
 func TestPushBackgroundScopeRestoresParent(t *testing.T) {
 	root := &backgroundContext{mode: enableBackgroundAccumulate}
