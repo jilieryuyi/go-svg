@@ -328,3 +328,12 @@ Status: **Implemented — unverified**. Go execution and independent renderer co
 Added `filter_blend_unequal_alpha_pixel_test.go`. The test covers all five currently supported modes (normal, multiply, screen, darken, lighten) using distinct premultiplied colors and unequal input alpha values, checking expected output RGBA channels.
 
 Status: **Implemented — unverified**. Go execution remains outstanding.
+
+
+## L52 — feBlend no-composite mixing (2026-12-15)
+
+Implemented the `no-composite` attribute. The new path performs the blend mixing step without Source Over compositing, retains source alpha, and does not emit backdrop-only pixels. Added `filter_blend_no_composite_test.go` for all five currently supported blend modes plus an SVG render fixture for source-alpha and region behavior.
+
+Normative basis: Filter Effects §9.5 and Compositing and Blending §6 (https://drafts.csswg.org/filter-effects-1/#feBlendElement and https://drafts.csswg.org/compositing-1/#generalformula).
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
