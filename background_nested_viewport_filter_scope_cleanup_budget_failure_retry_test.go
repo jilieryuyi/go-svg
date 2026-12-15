@@ -91,14 +91,16 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 
 	// The two nested Pattern tiles are deliberately one pixel each. Their
 	// transient peak plus SourceGraphic and the nested Background surface fits
-	// within this headroom, but SourceGraphic + BackgroundAlpha + the first
-	// Filter primitive output does not. Scope exit must release both tiles
-	// before the late Filter allocation is attempted.
+	// within this headroom. After the child scope exits, SourceGraphic and the
+	// first Filter primitive output fit, but materializing BackgroundAlpha for
+	// the second primitive exceeds the remaining budget. The child scope must
+	// release both Pattern tiles before Filter evaluation reaches that point.
 	baseline := maxTemporarySurfacePixels - 10*int64(bounds.Dx()*bounds.Dy())/4
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
 	}
+	defer releasePressure()
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
 	before := append([]byte(nil), dst.Pix...)
@@ -135,6 +137,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 			t.Fatalf("failed attempt %d leaked Filter/use/clip scopes", attempt)
 		}
 	}
+	releasePressure()
 	if budget.usedPixels != cache.pixels {
 		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
 	}
