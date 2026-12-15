@@ -33,7 +33,7 @@ func TestSVGFeFloodInlineStyleOverridesPercentagePresentationAttribute(t *testin
 	if err != nil {
 		t.Fatalf("Render inline flood style: %v", err)
 	}
-	got := img.RGBAAt(1, 1)
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
 	if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 63 || got.A > 65 {
 		t.Fatalf("center pixel = %#v, want blue with 25%% alpha from inline style", got)
 	}
