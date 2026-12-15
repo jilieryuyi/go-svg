@@ -276,6 +276,12 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	b.background = frame
 	restored := false
 	return func() {
+		// Scope restoration is stack-ordered. An outer restore attempted
+		// while a child is active must wait rather than releasing resources
+		// still visible to that child or replacing the current frame.
+		if b.background != frame {
+			return
+		}
 		// A caller may explicitly restore and also defer the same closure.
 		// Make restoration one-shot so a later invocation cannot pop a newer
 		// nested scope back to this frame's parent.
