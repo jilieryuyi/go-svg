@@ -4536,3 +4536,14 @@ Added `filter_gaussian_blur_filter_region_intersection_render_test.go` for parti
 Added `filter_convolve_edge_mode_preserve_alpha_matrix_test.go` to cover `duplicate`, `wrap`, and `none` with `preserveAlpha=false/true`, asserting that preserveAlpha keeps source alpha while RGB convolution is unchanged. Execution pending.
 
 Next: L155 public-render kernelUnitLength × edgeMode interactions, then L156 non-square kernels, explicit targets, and divisor behavior.
+
+
+### L155 progress — fractional kernel spacing at edges
+
+Added sampling-level and public-render fixtures for fractional `kernelUnitLength=1.5` with `duplicate`, `wrap`, and `none` edge behavior, including a negative non-zero image origin and viewport-boundary assertions. Execution pending.
+
+### L156 progress — non-square convolution target/divisor
+
+Added unit and public-render coverage for a 3×2 kernel with explicit target coordinates and divisor 1.5. Execution pending.
+
+Next: L157 convolution input/resource-boundary audit; L158 preserveAlpha combinations with non-square kernels and explicit target/divisor.
