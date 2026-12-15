@@ -1690,3 +1690,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a nested Filter regression that successfully reads BackgroundImage and allocates its first primitive result, then fails while materializing BackgroundAlpha under a precise temporary-surface budget.
 - Check rollback of outer/nested reservations, caller backdrop/context, reference stacks, and destination pixels, followed by a successful retry after capacity recovery. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+### Nested feImage dual-input cache refresh after late failure (2026-12-15)
+
+- Added a regression that reads both BackgroundImage and BackgroundAlpha in a nested feImage target, then fails a later primitive allocation after both inputs have been consumed.
+- Mutate backdrop color and alpha before retrying the same graph; require the retry to produce the new opaque green result, proving invocation-local input caches and surfaces do not leak across failed calls. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
