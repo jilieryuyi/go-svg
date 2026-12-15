@@ -1591,3 +1591,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end sRGB Render regression that merges two half-transparent named flood results followed by a fully transparent named result.
 - The assertion checks the premultiplied output channels and alpha, ensuring a transparent final merge node leaves the preceding composite unchanged.
 - Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
+
+### linearRGB named-result chaining across primitives (2026-12-15)
+
+- Added an end-to-end Render regression with two consecutive feComponentTransfer primitives under linearRGB; the first stores a named result and the second explicitly consumes it.
+- The first primitive halves linear-light red and the second squares that intermediate value, distinguishing correct linear-light conversion from applying the operations to encoded sRGB values. Green and blue pass through as controls.
+- Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
