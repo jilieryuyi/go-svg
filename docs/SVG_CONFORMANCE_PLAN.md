@@ -1639,3 +1639,20 @@ The current embedded-image decoder supports PNG/JPEG/GIF data URIs only; externa
 Normative references: SVG 1.1 §7.8 and image processing https://www.w3.org/TR/SVG11/single-page.html; SVG 2 change record (removal of `defer`) https://www.w3.org/TR/2026/CR-SVG2-20261006/changes.html.
 
 **Status: raster compatibility tests committed; unverified.** Implementing referenced SVG resources requires a separate safe resource/render pipeline and must not be simulated by merely stripping the prefix.
+
+
+### L105 implementation note — explicit embedded-SVG resource boundary and next-stage design (2026-12-16)
+
+The embedded-image decoder now returns a dedicated, deterministic error for `data:image/svg+xml` rather than classifying it as an undifferentiated unsupported MIME type. A regression verifies that rejection happens before pixel-budget reservation and returns no image/release callback.
+
+This is an intentional safety boundary, not SVG conformance. Supporting embedded SVG must not be implemented by calling the public `Render` function recursively without shared limits: each render currently creates its own temporary-surface budget and reference stacks. A correct implementation needs:
+1. one render-scoped resource context shared by nested image and filter references;
+2. cumulative input-byte, decoded-pixel, temporary-surface and nesting-depth limits;
+3. a per-resource recursion/cycle stack, with guaranteed unwind on every error path;
+4. a child SVG document tree and ID namespace isolated from the embedding document;
+5. SVG 2 image embedding semantics: ignore the referenced SVG root's own `preserveAspectRatio` (treat as `none`), derive intrinsic aspect ratio from its viewBox/intrinsic sizing, then apply the referencing `image` element's fitting and clipping;
+6. explicit tests for self-reference, mutual recursion, deep nesting, budget exhaustion, root viewBox, intrinsic dimensions, and defer legacy compatibility only where SVG 1.1 mode is intentionally supported.
+
+Normative references: SVG 2 Embedded Content and preserveAspectRatio; SVG 1.1 §7.8 for legacy `defer`. https://www.w3.org/TR/2026/CR-SVG2-20261006/embedded.html ; https://www.w3.org/TR/SVG11/REC-SVG11-20110816/.
+
+**Status: explicit rejection behavior committed and regression added; unverified. Embedded SVG rendering remains unsupported.**
