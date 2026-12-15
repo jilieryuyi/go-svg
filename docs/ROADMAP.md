@@ -1597,3 +1597,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added an end-to-end Render regression with two consecutive feComponentTransfer primitives under linearRGB; the first stores a named result and the second explicitly consumes it.
 - The first primitive halves linear-light red and the second squares that intermediate value, distinguishing correct linear-light conversion from applying the operations to encoded sRGB values. Green and blue pass through as controls.
 - Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
+
+### linearRGB color-matrix to named component-transfer chain (2026-12-15)
+
+- Added an end-to-end Render regression that applies zero-saturation feColorMatrix in linearRGB, stores the result, and feeds it explicitly into a following feComponentTransfer primitive.
+- The test checks the Rec.709 luminance-derived gray channels and halves only green in linear-light space, exercising color-space conversion at both primitive boundaries while preserving alpha.
+- Runtime Go test execution and external SVG renderer comparison remain pending. Phase C remains OPEN.
