@@ -1988,3 +1988,7 @@ Added tests for non-zero `x/y` placement, partial clipping where the primitive e
 ### feImage primitiveUnits coverage addition (2026-12-16)
 
 Added an integration test for embedded SVG `feImage` with `primitiveUnits="objectBoundingBox"`, covering percentage-based primitive `x`, `y`, `width`, and `height` and confirming the resulting region relative to a non-origin target rectangle. This is one focused combination, not complete coverage of all unit/transform combinations. Execution is pending.
+
+### feImage userSpaceOnUse negative-coordinate coverage (2026-12-16)
+
+Added two primitive-region unit tests for negative `x/y`, fractional `x/y/width/height`, outward integer-bound conversion, and filter-region clipping. One case retains negative coordinates inside a negative-origin viewport; another clips the negative edge at the filter region boundary. This does not establish full `feImage` coordinate conformance. Tests are pending execution.
