@@ -59,7 +59,7 @@ func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlph
 
 	mapImage := image.NewRGBA(bounds)
 	for x := bounds.Min.X; x < bounds.Max.X; x++ {
-		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 64})
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 128})
 	}
 	linearMap := image.NewRGBA(bounds)
 	convertFilterSurfaceColorSpace(linearMap, mapImage, true)
@@ -67,8 +67,8 @@ func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlph
 	// The selected red value is interpreted in the primitive's interpolation
 	// space: encoded sRGB 128 becomes a substantially lower linear-light value.
 	srgbOutput, linearOutput := image.NewRGBA(bounds), image.NewRGBA(bounds)
-	displacementMapRGBA(srgbOutput, source, mapImage, 2, 0, 0)
-	displacementMapRGBA(linearOutput, source, linearMap, 2, 0, 0)
+	displacementMapRGBA(srgbOutput, source, mapImage, 2, 0, 3)
+	displacementMapRGBA(linearOutput, source, linearMap, 2, 0, 3)
 	if got, want := srgbOutput.RGBAAt(1, 0).R, uint8(100); got != want {
 		t.Fatalf("sRGB-selected center red = %d, want neutral sample %d", got, want)
 	}
