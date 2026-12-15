@@ -1725,3 +1725,7 @@ L144 mixed-unit absolute sampler increment (2026-12-15): added `pattern_marker_c
 ## Filter Effects protocol increment — arithmetic disjoint input bounds (2026-12-16)
 
 `filter_composite_arithmetic_disjoint_input_bounds_render_test.go` adds an end-to-end SVG regression with two named `feFlood` inputs occupying disjoint regions, combined by `feComposite operator="arithmetic"` using the source and second-input coefficients. It checks source-only red output, second-input-only blue output, and transparent pixels between the input regions. This is authored regression evidence only; the Filter Effects area remains partial pending local Go execution and independent-renderer comparison. No global SVG coverage percentage is inferred.
+
+## Filter Effects protocol increment — arithmetic overlap and k4 region (2026-12-16)
+
+`filter_composite_arithmetic_overlap_and_constant_render_test.go` adds two SVG render matrices: partially overlapping named inputs with explicit source/second-input contributions, and a disjoint-input case where `k4` contributes a constant over an explicitly bounded primitive subregion. Assertions distinguish input-only, overlap, constant-filled, and outside-subregion pixels. Regression-authored only; Go execution and independent renderer comparison remain outstanding. No global SVG coverage percentage is inferred.
