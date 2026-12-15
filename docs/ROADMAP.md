@@ -4628,3 +4628,12 @@ Next L167: inspect `feMerge` region aggregation against its actual child-node in
 Added `filter_merge_input_region_matrix_test.go` to pin `feMerge`'s region aggregation to its `feMergeNode` children, not attributes on the parent or unrelated descriptive children. Cases cover union of two named inputs, omitted node input falling back to CURRENT, unresolved/forward node references falling back to CURRENT, a defined empty named result remaining empty, and union of an empty result with a non-empty node. A `title` child is deliberately interleaved to ensure it does not contribute an input region.
 
 This increment adds helper-level regression coverage; Go execution and independent-renderer comparison remain pending. The next step is a public-`Render` oracle for merge-node region aggregation and empty-input behavior, followed by an audit of the next Filter Effects primitive contract.
+
+
+### L168 progress — public-render feMerge empty-node region oracle
+
+Added `filter_merge_empty_named_node_region_render_test.go`. The fixture publishes an explicitly empty named flood result, publishes a separate non-empty blue result, then merges both named inputs. Pixel assertions require transparency outside the non-empty node's bounds and opaque blue inside. This exercises `feMergeNode` lookup, empty-region preservation, union bounds, and actual merge compositing through public `Render`; it complements the earlier disjoint non-empty merge-region test without duplicating it.
+
+Status: committed regression test; execution and independent renderer comparison remain pending.
+
+Next L169: audit filter primitive subregion defaults against the normative rules for primitives with multiple input surfaces and explicit x/y/width/height overrides, prioritizing blur, convolution, morphology, and displacement map where output may extend beyond input bounds. Add boundary-focused public-render tests where the current renderer's region clipping is most likely to diverge.
