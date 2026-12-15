@@ -3288,3 +3288,13 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Both Lighting primitives are checked against SourceGraphic by full pixel-buffer equality.
 - Status: **Implemented — unverified**; no Go test or independent renderer run was performed.
 - Next: audit SVG2 paint fallback parsing, including missing paint servers and invalid fallback tokens; broaden patternTransform affine coverage.
+
+
+### SVG protocol coverage — L85: SVG2 paint-server fallback parsing (2026-12-15)
+
+- Added dedicated parsing of local paint-server URLs with optional color or `none` fallback.
+- Covered quoted URL fragments, functional color fallback, `currentColor`, omitted fallback, malformed references, and invalid fallback tokens.
+- Corrected fill/stroke style resolution so unresolved servers use explicit fallback and invalid declarations do not overwrite inherited paint.
+- Added filtered FillPaint and StrokePaint rendering comparisons against literal-color equivalents; Lighting fallback cases from L82 now exercise the corrected parser.
+- Status: **Implemented — unverified**; no Go test or independent renderer execution was performed.
+- Next: verify resolved gradients/patterns override fallback, then cover fallback with reference cycles and complete Lighting pixel-buffer comparisons.
