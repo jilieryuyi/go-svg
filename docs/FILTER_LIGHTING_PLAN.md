@@ -282,3 +282,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The affine linear matrix transforms the direction's X/Y components; translation is excluded, and Z remains independent of the 2D transform before final normalization.
 - Added rotation, reflection, non-uniform scale/shear, and translation-invariance regressions.
 - Runtime Go tests and independent renderer comparison remain pending.
+
+
+### L18 DistantLight extreme affine-scale stability (2026-12-15)
+
+- Hardened the shared DistantLight direction transform by normalizing the input direction and scaling the complete transformed 3D vector before matrix multiplication/normalization.
+- The common scale includes the untouched Z component, preserving its ratio to transformed X/Y. This avoids overflow for very large finite CTMs and underflow for very small invertible CTMs without changing the direction semantics.
+- Added regressions for uniform affine scales of 1e-300 and 1e300, including explicit checks that the Z component remains dominant for tiny XY transforms and negligible for huge XY transforms.
+- Source-level change and tests are committed. Local Go execution and independent-renderer comparison remain pending; L5 acceptance remains open.
