@@ -288,3 +288,11 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Added `background_feMerge_then_feComposite_background_alpha_test.go` with `TestFeMergeDualBackgroundSnapshotIsSharedWithFollowingFeComposite`.
 - The filter first consumes both background inputs in a named `feMerge`, then consumes `BackgroundAlpha` again as `feComposite in2`. The composite's omitted primary input is compared byte-for-byte with an explicit reference to the named merge result.
 - This covers snapshot lifetime and default-primary-input behavior across primitive boundaries, not only within one merge. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Dual Background snapshot across feMerge → feComposite → feBlend
+
+- Added `background_feMerge_feComposite_feBlend_background_chain_test.go` with `TestDualBackgroundSnapshotAcrossFeMergeCompositeBlendChain`.
+- The chain reads both BackgroundImage and BackgroundAlpha in a named `feMerge`, reads BackgroundAlpha again as the following `feComposite in2`, and finally reads BackgroundImage in `feBlend in2`.
+- The final blend's omitted primary input is compared byte-for-byte with an explicit reference to the preceding named composite result. This extends the cross-primitive coverage to a three-stage pipeline while repeatedly resolving both pinned backdrop inputs.
+- Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
