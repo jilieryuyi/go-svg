@@ -40,9 +40,8 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	return value, nil
 }
 
-// parseSVGFilterLighting validates the L1 content model and numeric attributes.
-// It deliberately does not render the primitive; rendering is introduced in
-// the subsequent lighting implementation phases.
+// parseSVGFilterLighting validates the lighting primitive content model and
+// numeric attributes before either raster execution or empty-region handling.
 func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, error) {
 	var result svgFilterLightingParameters
 	if primitive == nil || (primitive.name != "feDiffuseLighting" && primitive.name != "feSpecularLighting") {
