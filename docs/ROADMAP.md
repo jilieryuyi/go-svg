@@ -3077,3 +3077,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - The fixture checks transformed source/target axis equivalence, visible contribution, and a partially covered/attenuated cone-edge pixel.
 - Status: **Implemented — unverified**; tests have not been executed and no independent renderer result is claimed.
 - Next: add full-pipeline DistantLight direction coverage under rotation/reflection, then run the Lighting suite and the independent reference corpus when a provisioned environment is available.
+
+
+### SVG protocol coverage — L59: DistantLight affine transform matrix (2026-12-15)
+
+- Added full-pipeline DiffuseLighting and SpecularLighting cases comparing nested transforms with composed matrices under reflection/shear and rotation/shear.
+- The regression requires visible output and byte-for-byte equivalence.
+- Status: **Implemented — unverified**; no local Go execution or independent renderer result is claimed.
+- Next: add analytical direction-value checks for transformed DistantLight vectors, translation invariance, and preservation of the Z component; then execute the lighting and reference suites.
