@@ -5077,3 +5077,14 @@ Added `gradient_current_color_cascade_render_test.go` to protect the currentColo
 Status: tests and docs committed directly to `main`; execution and independent renderer comparison remain pending.
 
 Next L228: reconcile CSS Color 4 syntax/value support and rendering semantics across named colors, rgb/hsl/hwb, color(), Lab/LCH/OKLab/OKLCH, missing components, relative colors, device-CMYK, and system colors. Track parsing, computed values, gamut mapping, and rendered output separately; implement the next concrete end-to-end gap.
+
+
+## SVG protocol increment — CSS Color 4 modern missing components (L228, 2026-12-16)
+
+Fixed a concrete parser gap in `engine.go`: modern space-separated `rgb()`, `hsl()`, and `hwb()` now accept `none` for channel/hue/percentage components and resolve it to zero for direct static rendering, as CSS Color 4 requires. Legacy comma-separated RGB/HSL forms continue to reject `none`. Existing modern slash-alpha `none` remains zero alpha.
+
+Added `color_css4_missing_components_render_test.go` with parser expectations, legacy-syntax rejection, and public-`Render` pixel equivalence against explicit zero values. This slice does not retain missing-component metadata for interpolation or serialization.
+
+Status: production code, regression tests, and docs committed directly to `main`; Go execution and browser/WPT comparison remain pending.
+
+Next L229: broaden modern/legacy RGB/HSL/HWB grammar audit, especially mixed comma/space/slash forms, alpha placement, and channel-type constraints, against CSS Color 4 and WPT valid/invalid tests.
