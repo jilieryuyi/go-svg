@@ -743,3 +743,22 @@ Next:
 - Add pixel-equivalence tests for omitted versus explicit `in` on `feTile`, both lighting primitives, and `feDropShadow`, at first and later primitive positions.
 - Add a focused `feImage` test proving its resource comes from `href` and is independent of a stray `in` attribute, or reject unsupported combinations consistently.
 - Add mixed-input subregion cases where SourceGraphic's filter region and a named result's primitive subregion differ, especially for tile and lighting inputs.
+
+## L81 — Special filter primitive input defaults (2026-12-15)
+
+Added `filter_special_primitive_default_inputs_render_test.go` with implicit-versus-explicit pixel equivalence checks for:
+- `feTile`, `feDiffuseLighting`, `feSpecularLighting`, and `feDropShadow`, each tested as the first primitive (omitted `in` resolves to SourceGraphic) and after a named `feFlood` result (omitted `in` resolves to the preceding primitive result).
+- `feImage` resource selection, proving that its `href`-selected content is independent of a stray `in` attribute.
+
+This completes the source-level regression inventory identified by L80 for the special primary-input primitives. It does not change renderer behavior.
+
+Normative basis: Filter Effects Level 1 defines the shared `in` default for filter primitives; `feImage` obtains its input from its resource reference rather than the primary-input slot. See https://www.w3.org/TR/filter-effects-1/ and https://www.w3.org/TR/filter-effects-1/#elementdef-feimage.
+
+Status: **Implemented — unverified**. Tests are committed on `main`; local Go execution and independent-renderer comparison remain outstanding.
+
+Next:
+- Add mixed-input subregion tests where SourceGraphic's filter region and a named result's primitive subregion differ, especially for `feTile` and both lighting primitives.
+- Verify `feTile` reference-region selection independently from its output primitive subregion, including disjoint and partially overlapping regions.
+- Continue the primitive-by-primitive Filter Effects contract matrix with `feTurbulence`, `feImage`, and `feDropShadow` attributes/defaults, color spaces, and resource bounds.
+- Run focused and full Go tests plus independent renderer comparisons when a provisioned environment is available; keep CI workflow files unchanged.
+
