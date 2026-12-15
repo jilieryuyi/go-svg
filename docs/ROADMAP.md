@@ -3236,3 +3236,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Compares a fractional, negative-origin explicit enable-background region with an equivalent half-alpha flood height map, including viewport-edge clipping.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: affine transforms on the enable-background scope owner, then FillPaint/StrokePaint alpha coverage.
+
+
+### SVG protocol coverage — L79: affine-transformed Lighting backdrop region (2026-12-15)
+
+- Added matrix coverage for translated, non-uniformly scaled, rotated, and sheared enable-background scope owners.
+- Both Lighting primitives and both backdrop built-ins are compared against equivalent transformed filter-local height maps.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: transform-list ordering and nested transformed-scope composition, followed by FillPaint/StrokePaint alpha interactions.
