@@ -176,3 +176,6 @@ The combined `feTurbulence` → `feDisplacementMap` inheritance regression uses 
 
 
 For `feDisplacementMap`, RGB channel selectors are evaluated from the map surface after conversion into the primitive's resolved `color-interpolation-filters` space. Thus a linearRGB primitive uses linear-light RGB values when deriving displacement vectors. Alpha is not gamma-transformed; selecting the alpha channel must produce the same displacement before and after RGB color-space conversion. `filter_displacement_map_test.go` covers both behaviors using a semi-transparent map surface.
+
+
+A multi-primitive color-space regression now exercises `feFlood` → named result → `feColorMatrix` → `feDisplacementMap`. The matrix-generated map is consumed by the displacement primitive, verifying that each primitive applies its own resolved interpolation space and that the filter definition's inherited value remains independent of the referencing target's style. This is integration coverage; independent renderer comparison and runtime execution remain pending.
