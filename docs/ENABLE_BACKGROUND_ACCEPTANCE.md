@@ -699,3 +699,11 @@ The next development action is validation-environment setup and evidence collect
 - The first primitive is an `feMerge` whose nodes read `BackgroundImage` and `BackgroundAlpha` while no available `enable-background="new"` scope exists. A later `feBlend` fails on an unresolved named input.
 - The regression verifies transactional destination behavior, restoration of the exact temporary-pixel baseline and Filter recursion stack, and a successful retry after repairing only the later input.
 - This specifically exercises unavailable fallback acquisition and release through the `feMerge` input path, complementing the existing composite/blend fallback failure regression. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Unavailable backdrop feMerge linearRGB fallback budget reuse (2026-12-15)
+
+- Added `background_feMerge_unavailable_linear_rgb_fallback_budget_test.go` with `TestUnavailableBackdropFeMergeLinearRGBReusesOneFallbackAndScratch`.
+- A linearRGB `feMerge` alternates repeated `BackgroundImage` and `BackgroundAlpha` nodes with no available `enable-background="new"` frame.
+- The tight pixel allowance fits one merge output, one shared transparent fallback, and one reusable linearRGB scratch surface only. Successful rendering and a restored budget baseline guard against duplicate fallback/scratch allocations; every output pixel must remain transparent black.
+- Source-level regression only. Runtime Go validation and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
