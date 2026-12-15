@@ -179,3 +179,6 @@ For `feDisplacementMap`, RGB channel selectors are evaluated from the map surfac
 
 
 A multi-primitive color-space regression now exercises `feFlood` → named result → `feColorMatrix` → `feDisplacementMap`. The matrix-generated map is consumed by the displacement primitive, verifying that each primitive applies its own resolved interpolation space and that the filter definition's inherited value remains independent of the referencing target's style. This is integration coverage; independent renderer comparison and runtime execution remain pending.
+
+
+A further rendered regression covers `feFlood` → `feColorMatrix` → `feComponentTransfer` → `feDisplacementMap`. The map is first adjusted by a matrix, then its red channel is gamma-transferred before it drives displacement. This exercises consecutive color-sensitive primitives that each resolve the filter-definition inherited interpolation value, while the filtered target intentionally declares the opposite value. The fixture is committed but not runtime-verified; an independent renderer comparison is still pending.
