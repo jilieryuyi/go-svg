@@ -2092,3 +2092,8 @@ Added `filter_empty_named_result_no_current_fallback_render_test.go`. A zero-wid
 ### feDisplacementMap dual-input default region (L124, 2026-12-16)
 
 Added `filter_displacement_map_input_union_subregion_test.go`. One test verifies that the default primitive region is the union of disjoint named `in` and `in2` regions. A second verifies that an explicitly empty named first input does not erase the non-empty second input's region. These are focused resolver tests; public-render sampling coverage is still outstanding.
+
+
+### Mixed empty/non-empty multi-input regions (L125, 2026-12-16)
+
+Added `filter_multi_input_empty_peer_subregion_test.go`. Table-driven cases verify that `feBlend`, `feComposite`, `feDisplacementMap`, and `feMerge` preserve a non-empty named input's region when another defined input has an empty region. An unresolved-name case verifies fallback to `CURRENT` remains distinct from a defined empty result. This directly tests the shared default-region resolver.
