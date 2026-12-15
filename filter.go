@@ -1964,8 +1964,8 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	if math.IsNaN(fx) || math.IsInf(fx, 0) || math.IsNaN(fy) || math.IsInf(fy, 0) {
 		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence baseFrequency")
 	}
-	if fx < 0 || fy < 0 || fx > 4 || fy > 4 {
-		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence baseFrequency outside supported range")
+	if fx < 0 || fy < 0 {
+		return turbulenceConfig{}, fmt.Errorf("negative SVG feTurbulence baseFrequency")
 	}
 	octaves := 1
 	if raw := strings.TrimSpace(node.attrs["numOctaves"]); raw != "" {
@@ -1977,7 +1977,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	seed := float64(0)
 	if raw := strings.TrimSpace(node.attrs["seed"]); raw != "" {
 		seed, err = strconv.ParseFloat(raw, 64)
-		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) || math.Abs(seed) > 1e9 {
+		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence seed")
 		}
 	}
@@ -1995,14 +1995,50 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	if bounds.Empty() {
 		return turbulenceConfig{}, fmt.Errorf("empty SVG feTurbulence bounds")
 	}
+	if !turbulenceFrequencyFitsCoordinates(fx, bounds, octaves) ||
+		!turbulenceFrequencyFitsCoordinates(fy, bounds, octaves) {
+		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe coordinate range")
+	}
 	return turbulenceConfig{
 		frequencyX: fx,
 		frequencyY: fy,
 		octaves:    octaves,
-		seed:       int64(seed),
+		seed:       normalizeTurbulenceSeed(seed),
 		fractal:    typeName == "fractalNoise",
 	}, nil
 }
+// turbulenceFrequencyFitsCoordinates prevents float-to-int overflow in the
+// lattice lookup while allowing every frequency representable for the active
+// image bounds and octave count.
+func turbulenceFrequencyFitsCoordinates(frequency float64, bounds image.Rectangle, octaves int) bool {
+	if frequency == 0 {
+		return true
+	}
+	maxCoordinate := math.Max(math.Max(math.Abs(float64(bounds.Min.X)), math.Abs(float64(bounds.Max.X-1))),
+		math.Max(math.Abs(float64(bounds.Min.Y)), math.Abs(float64(bounds.Max.Y-1))))
+	if maxCoordinate < 1 {
+		maxCoordinate = 1
+	}
+	maxInt := float64(int(^uint(0) >> 1))
+	maxSafe := (maxInt/4 - turbulencePerlinN) / (maxCoordinate * math.Ldexp(1, octaves-1))
+	return frequency <= maxSafe
+}
+
+// normalizeTurbulenceSeed applies truncation toward zero and the SVG
+// pseudo-random seed normalization without first converting an unbounded
+// finite SVG number to int64.
+func normalizeTurbulenceSeed(seed float64) int64 {
+	seed = math.Trunc(seed)
+	if seed <= 0 {
+		remainder := math.Mod(seed, float64(turbulenceRandomModulus-1))
+		return int64(-remainder + 1)
+	}
+	if seed > float64(turbulenceRandomModulus-1) {
+		return turbulenceRandomModulus - 1
+	}
+	return int64(seed)
+}
+
 const (
 	turbulenceRandomModulus int64 = 2147483647
 	turbulenceRandomQuotient int64 = 127773
