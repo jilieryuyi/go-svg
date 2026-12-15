@@ -3606,3 +3606,12 @@ The test checks every pixel in that exterior strip for zero alpha under `overflo
 Added `pattern_marker_context_two_host_clip_render_test.go`. The regression places two disjoint Marker hosts at distinct device-space locations under the same non-uniform scale and href-derived mixed-unit Pattern. It covers both mixed `patternUnits`/`patternContentUnits` directions and both `context-fill` and `context-stroke`. For each host independently, it requires opaque Pattern paint inside that Marker viewport, zero alpha throughout its known exterior strip with hidden overflow, and visible paint in that same strip with `overflow="visible"`.
 
 This guards against one Marker instance satisfying another instance's clipping assertion or contextual paint state leaking across hosts. It remains a clipping/isolation oracle, not the outstanding absolute alternating Pattern tile-phase oracle. Focused/full Go tests, vet, and independent renderer comparison have not been run; L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — absolute mixed-unit Pattern phase per transformed Marker host (2026-12-15)
+
+Added `pattern_marker_context_mixed_unit_absolute_phase_test.go`. The direct `sampleWithBounds` oracle now covers both mixed tile/content coordinate directions. For each mode it samples a deliberately split four-pixel tile at one exact painted-band coordinate and one exact transparent-gap coordinate, independently for two host bounding boxes under distinct affine transforms. The expected sample positions are mapped through each host CTM, the appropriate object-bounding-box tile mapping (when selected), and a non-commuting Pattern transform.
+
+The test explicitly isolates the tile-placement/sampling stage: `patternContentUnits` is recorded in the matrix, but the prebuilt tile means this does not yet validate the content raster transform. End-to-end Marker rendering must still connect the same absolute phase oracle to actual context-fill/context-stroke output. Focused/full Go tests, vet, and independent renderer comparison remain pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+Next: add end-to-end rendered Marker absolute band/gap samples for both context channels and both mixed modes, deriving each host's object bounds independently; then validate clipping controls and run the focused suite.
