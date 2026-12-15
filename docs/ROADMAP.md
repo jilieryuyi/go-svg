@@ -2986,3 +2986,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; focused Go execution and browser-reference checks remain pending.
 - Next: transform the input-producing source and verify its resulting raster bounds and lighting edge samples.
 
+### SVG protocol coverage — L46 follow-up: rotated lighting named-input bounds (2026-12-15)
+
+- Added diffuse/specular coverage where a fractional objectBoundingBox named input is transformed by a rotated and translated target.
+- Omits the lighting primitive region to exercise inherited transformed input bounds.
+- Status: **Implemented — unverified**; run focused tests and browser comparison.
+- Next: fractional target transforms and edge-sample comparisons for non-axis-aligned source bounds.
+
