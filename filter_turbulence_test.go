@@ -190,3 +190,33 @@ func TestTurbulenceStitchInfoDoublesPerOctave(t *testing.T) {
 		}
 	}
 }
+
+
+func TestTurbulenceNoiseStitchWrapIncludesTileOrigin(t *testing.T) {
+	table := newTurbulenceNoiseTable(29)
+	const tileX, tileY = 13, 9
+	const width, height = 64, 48
+	const frequencyX, frequencyY = 0.125, 0.25
+	stitch := &turbulenceStitchInfo{
+		width:  int(frequencyX*width + 0.5),
+		height: int(frequencyY*height + 0.5),
+		wrapX:  int(float64(tileX)*frequencyX + turbulencePerlinN + float64(int(frequencyX*width+0.5))),
+		wrapY:  int(float64(tileY)*frequencyY + turbulencePerlinN + float64(int(frequencyY*height+0.5))),
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, y := range []float64{float64(tileY), 12.5, 31.75, float64(tileY + height - 1)} {
+			left := turbulenceNoise(float64(tileX)*frequencyX, y*frequencyY, &table, channel, stitch)
+			right := turbulenceNoise(float64(tileX+width)*frequencyX, y*frequencyY, &table, channel, stitch)
+			if math.Abs(left-right) > 1e-12 {
+				t.Fatalf("channel %d horizontal stitch mismatch with tile origin at y=%g: %g != %g", channel, y, left, right)
+			}
+		}
+		for _, x := range []float64{float64(tileX), 21.5, 42.25, float64(tileX + width - 1)} {
+			top := turbulenceNoise(x*frequencyX, float64(tileY)*frequencyY, &table, channel, stitch)
+			bottom := turbulenceNoise(x*frequencyX, float64(tileY+height)*frequencyY, &table, channel, stitch)
+			if math.Abs(top-bottom) > 1e-12 {
+				t.Fatalf("channel %d vertical stitch mismatch with tile origin at x=%g: %g != %g", channel, x, top, bottom)
+			}
+		}
+	}
+}
