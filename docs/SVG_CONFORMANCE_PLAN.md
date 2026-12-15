@@ -3020,3 +3020,21 @@ The expected byte values are independently calculated from the published transfe
 Status: reference tests committed directly to `main`; Go execution and WPT/browser comparison remain pending. These neutral-axis vectors do not fully validate chromatic matrix accuracy or out-of-gamut mapping.
 
 Next L235: add chromatic reference vectors for A98-RGB, Rec.2020, and ProPhoto RGB. Cross-check their RGB-to-XYZ matrix columns against the CSS Color 4 published luminance coefficients and white-point data, then test representative primary/secondary conversions while keeping perceptual gamut mapping explicitly separate.
+
+
+### L235 — Chromatic A98-RGB, Rec.2020, and ProPhoto matrix reference vectors (2026-12-16)
+
+Normative basis: [CSS Color Module Level 4 §§10.6–10.8 and §10.10](https://www.w3.org/TR/css-color-4/). These sections define A98-RGB, Rec.2020, and ProPhoto RGB transfer curves, primaries, white points, and conversion paths. The specification also publishes luminance coefficients for the predefined RGB spaces, which provide an independent cross-check on the Y rows of the RGB-to-XYZ matrices.
+
+Added `color_css4_wide_gamut_matrix_reference_test.go`:
+- A98-RGB `color(a98-rgb 0.5 0.4 0.3)` → sRGB (137, 102, 74);
+- Rec.2020 `color(rec2020 0.5 0.4 0.3)` → sRGB (154, 112, 87);
+- ProPhoto RGB `color(prophoto-rgb 0.5 0.4 0.3)` → sRGB (171, 115, 90).
+
+Expected pixels were calculated independently using the published transfer functions and RGB-to-XYZ matrices, D50/D65 Bradford adaptation where required, and the sRGB output transfer function. These mixed chromatic samples remain inside sRGB after conversion, so the assertions do not depend on an out-of-gamut mapping policy. The L234 neutral-axis and toe tests remain complementary checks.
+
+No production change was justified by these source/reference checks. The current 8-bit NRGBA pipeline still cannot preserve wide-gamut values or implement a perceptual gamut mapper; this is an output-model limitation, not a claim of full wide-gamut output support.
+
+Status: reference tests committed directly to `main`; Go test execution and independent browser/WPT comparison remain pending.
+
+Next L236: validate CSS Color 4 gamut mapping requirements and choose an explicit output policy for the renderer. Determine whether the current target is strict channel clipping or a CSS-compatible perceptual mapping algorithm; add documented behavior and test vectors for clearly out-of-sRGB colors without confusing parser validity with display-gamut support.
