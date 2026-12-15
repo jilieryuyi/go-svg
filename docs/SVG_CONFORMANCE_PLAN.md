@@ -1072,3 +1072,6 @@ L88 affine context-paint follow-up (2026-12-15): added `nested_use_context_paint
 
 
 L88 sibling-instance isolation follow-up (2026-12-15): added `sibling_use_context_paint_isolation_render_test.go` with paired sibling `<use>` cases. Each instance forwards its own computed red or blue context paint through a nested `<use>`; the samples assert that one instance cannot inherit the sibling's paint. Regression-authored — unverified.
+
+
+L88 no-context-element follow-up (2026-12-15): added `context_paint_without_context_element_render_test.go`. The regression places `fill="context-fill"` and `stroke="context-stroke"` directly on ordinary root descendants, outside any `<use>` context, and expects both to paint nothing. Regression-authored — unverified.
