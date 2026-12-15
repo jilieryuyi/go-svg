@@ -77,9 +77,13 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 	// Convert kernel-unit distances from user units to device-pixel spacing.
 	// Separate axis magnitudes preserve non-uniform scale without pretending
 	// that the transformed raster grid is isotropic.
-	if !finiteMatrixValue(parameters.kernelUnitX) || !finiteMatrixValue(parameters.kernelUnitY) ||
-		parameters.kernelUnitX <= 0 || parameters.kernelUnitY <= 0 {
-		return fmt.Errorf("invalid SVG lighting kernel unit")
+	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY); err != nil {
+		return err
+	}
+	if parameters.light.kind == "feSpotLight" {
+		if err := validateSVGFilterSpotLight(spotExponent, limitingCone, point, spotTarget); err != nil {
+			return err
+		}
 	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
