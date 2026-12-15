@@ -58,6 +58,25 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 			want: true,
 		},
 		{
+			name: "first merge node explicitly reads source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "later merge node omitted input reads current result",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode"},
+				}},
+			}},
+			want: false,
+		},
+		{
 			name: "empty filter preserves source graphic",
 			filter: &svgNode{children: []*svgNode{
 				{name: "title"},
