@@ -48,6 +48,29 @@ func svgFilterSurfaceNormal(src *image.RGBA, x, y int, surfaceScale, kernelUnitX
 }
 
 
+func validateSVGFilterLightPosition(position svgFilterVector3) error {
+	if !finiteMatrixValue(position.x) || !finiteMatrixValue(position.y) || !finiteMatrixValue(position.z) {
+		return fmt.Errorf("invalid SVG point-light position")
+	}
+	return nil
+}
+
+func validateSVGFilterLightingCoefficients(diffuseConstant, specularConstant, specularExponent float64, diffuse bool) error {
+	if diffuse {
+		if !finiteMatrixValue(diffuseConstant) || diffuseConstant < 0 {
+			return fmt.Errorf("invalid SVG diffuse-lighting constant")
+		}
+		return nil
+	}
+	if !finiteMatrixValue(specularConstant) || specularConstant < 0 {
+		return fmt.Errorf("invalid SVG specular-lighting constant")
+	}
+	if !finiteMatrixValue(specularExponent) || specularExponent < 1 || specularExponent > 128 {
+		return fmt.Errorf("invalid SVG specular-lighting exponent")
+	}
+	return nil
+}
+
 func validateSVGFilterLightingSampling(surfaceScale, kernelUnitX, kernelUnitY float64) error {
 	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 {
 		return fmt.Errorf("invalid SVG lighting surface scale")
