@@ -1183,3 +1183,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added an end-to-end SVG regression that consumes `BackgroundImage` and `BackgroundAlpha` together in one `feComposite` (`operator="in"`) while explicitly constraining the primitive subregion.
 - The expected pixels check the combined backdrop color/alpha contribution inside the primitive region and verify that pixels outside the region retain the original half-alpha backdrop. This covers dual backdrop input resolution and primitive-region clipping in the same render path.
 - Source-level regression added; runtime execution remains pending in this environment. Phase C remains OPEN.
+
+
+### C4 BackgroundImage failure/retry snapshot refresh (2026-12-15)
+
+- Added a resource-budget failure regression for a Filter that first consumes `BackgroundImage` and then fails while allocating a later primitive output.
+- The test verifies temporary-pixel accounting and filter-reference stack cleanup after failure, mutates the backdrop within the same scope, retries the Filter, and asserts the retry renders the new backdrop color rather than stale invocation state.
+- This complements the existing BackgroundAlpha failure/retry refresh test. Source-level coverage only; runtime execution remains pending. Phase C remains OPEN.
