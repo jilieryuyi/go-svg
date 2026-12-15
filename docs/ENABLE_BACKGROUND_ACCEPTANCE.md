@@ -371,3 +371,6 @@ The next development action is validation-environment setup and evidence collect
 - Centralized `feTile` source-region selection in `filterTileInputRegion` and added a table-driven unit matrix in `filter_tile_input_region_test.go`.
 - The matrix explicitly distinguishes built-in filter inputs (full filter region), named results (their recorded primitive subregion), and omitted input (current result region). Existing BackgroundImage/BackgroundAlpha integration fixtures cover the backdrop pixel behavior.
 - Source-level review only; focused tests, full suite, vet, race checks, and independent SVG 1.1 renderer comparisons remain pending. Phase C remains OPEN.
+
+
+- Added `filter_tile_surface_bounds_test.go` to cover `feTile` pixel mapping with non-zero source origins and negative destination coordinates, plus clearing a destination when the clipped source region is empty. These are source-level regression cases; runtime and independent-renderer validation remain outstanding.
