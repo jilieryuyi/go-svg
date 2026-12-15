@@ -1194,3 +1194,6 @@ L144 incremental update (2026-12-15): the transform-order regression set now inc
 
 
 L144 incremental coverage update (2026-12-15): added userSpaceOnUse Pattern regressions for negative half-unit origin phase and partial-tile clipping at the right viewport boundary, including explicit painted/tile-gap samples. Remaining acceptance evidence includes transformed clipping, non-integer tile periods, execution of focused/full Go tests and vet, and independent renderer comparison. Status: Regression-authored — unverified; L144 remains OPEN.
+
+
+L144 incremental update (2026-12-15): fractional userSpaceOnUse tile-period coverage now includes a 2.5-unit period with a 1.5-unit painted span and stable interior pixel samples. The test intentionally avoids tile-edge pixels, leaving fractional-edge antialiasing as a separate conformance item. Execution and independent renderer evidence are still required; status remains Regression-authored — unverified.
