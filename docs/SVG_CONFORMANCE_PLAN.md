@@ -2418,3 +2418,15 @@ Added `filter_morphology_primitive_subregion_render_test.go`. A single red sourc
 Status: authored and committed; Go execution and independent renderer comparison pending. No feMorphology conformance acceptance claim is made.
 
 Next L198: audit feTurbulence against the normative algorithm—seed normalization, stitchTiles, fractalNoise/turbulence sign behavior, octave accumulation, baseFrequency handling, tile seams, and color-space output. Compare existing deterministic tests against the spec and add missing public-Render pixel oracles.
+
+
+
+### L198 — feTurbulence ninth-octave support (2026-12-16)
+
+Normative audit against Filter Effects Level 1 §9.21 found that the implementation rejected `numOctaves > 8` and allocated only eight octave configurations. The specification explicitly notes that user agents may clamp `numOctaves` to 9 for 8-bit-per-channel output. This implementation stores 8-bit RGBA, so the previous hard limit of 8 unnecessarily excluded the documented ninth octave.
+
+Updated `filter.go` to accept up to 9 octaves and expanded the fixed octave configuration array to 9. Added `filter_turbulence_nine_octaves_render_test.go`: parser acceptance for nine octaves, a public-Render comparison proving the ninth octave changes pixels relative to eight octaves, and deterministic repeat rendering.
+
+Status: source and tests authored and committed; Go execution and independent renderer comparison pending. The specification says a UA may clamp at 9; this implementation now supports that documented 8-bit ceiling. This does not imply unbounded octave support or full feTurbulence conformance.
+
+Next L199: audit numeric-domain handling for baseFrequency and seed. The current implementation imposes local upper bounds (baseFrequency 4 and absolute seed 1e9) not stated by the normative attribute definitions. Determine safe, deterministic handling for large finite frequencies and seeds without integer overflow or unbounded work, then add boundary and public-Render regression tests. Keep implementation resource limits explicit and separate from SVG syntax validity.
