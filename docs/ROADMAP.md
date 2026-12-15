@@ -1173,3 +1173,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The source and map inputs overlap; an opaque white map with `scale=2` shifts source sampling by one pixel. The primitive explicitly narrows its x/width while inheriting y/height from the input union.
 - Pixel assertions require the shifted source color only inside the one-column primitive region and transparency everywhere else. This distinguishes real displacement sampling from the earlier zero-scale region-inheritance fixture and verifies final primitive clipping.
 - Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Transparent and out-of-bounds displacement-map sampling (2026-12-15)
+
+- Added `TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels` to the filter render regression suite.
+- The test exercises both a fully transparent map pixel inside the map bounds and a destination pixel outside the map image bounds. In both cases the selected zero-valued channels produce the expected negative half-scale displacement, sampling the opaque source pixel one position to the left.
+- This isolates the transparent-map contract in `displacementMapRGBA` from SVG primitive-region clipping and covers the implementation's explicit transparent-outside-bounds behavior.
+- Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
