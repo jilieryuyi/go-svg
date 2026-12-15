@@ -1964,3 +1964,10 @@ Added regression coverage for:
 - deterministic rejection of percent-encoded SVG data URIs, preserving the explicit base64-only embedded-SVG profile.
 
 Status: tests committed directly to `main`, not executed. This records MIME/parser boundary behavior only; it does not establish complete RFC 2397 data-URI support or SVG image conformance.
+
+
+## SVG protocol increment — embedded SVG as feImage source (L105, 2026-12-16)
+
+The `feImage` data-URI path now accepts `image/svg+xml` and reuses the secure embedded-SVG decoder. This covers SVG-in-filter image sources without introducing network or filesystem access. The embedded document remains isolated and nested `image`/`feImage` references are rejected. Added tests cover decoding and pixel output, release of temporary resources, validator acceptance, nested-reference rejection, and complete `Render` integration.
+
+Status: implementation and regression tests committed; execution is pending. A known sizing follow-up remains: when the embedded SVG has no intrinsic ratio, the fallback should use the actual feImage primitive subregion dimensions, not a neutral 1:1 ratio. This increment is partial feImage coverage, not a claim of complete Filter Effects conformance.
