@@ -84,3 +84,9 @@ func TestSVGFilterConvolveMatrixReleasesLinearInputWhenOutputAllocationFails(t *
 		}},
 		"convolve-matrix-output")
 }
+
+func TestSVGFilterOffsetReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
+		&svgNode{name: "feOffset", attrs: map[string]string{"dx": "0.5", "dy": "0"}},
+		"offset-output")
+}
