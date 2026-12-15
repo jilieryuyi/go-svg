@@ -411,3 +411,22 @@ func TestSVGFilterFeImageFragmentInheritsStrokeProperties(t *testing.T) {
 		t.Fatalf("inherited stroke pixel = %#v, want opaque green stroke", got)
 	}
 }
+
+func TestSVGFilterFeImageFragmentDisplayNonePrimitiveIsSkipped(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feFlood flood-color="#0000ff" result="base"/>
+				<feImage href="#source" display="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("display:none feImage output = %#v, want preceding blue result unchanged", got)
+	}
+}
