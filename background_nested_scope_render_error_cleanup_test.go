@@ -239,8 +239,14 @@ func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
 		t.Fatalf("inner scope exit damaged outer cache accounting: entries=%d cachePixels=%d reserved=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
-	if _, ok := cache.entries[patternContextKey{definitionID: pattern.definitionID}]; ok {
-		t.Fatal("cache unexpectedly contains a context-free key for this Pattern")
+	outerEntryFound := false
+	for key, entry := range cache.entries {
+		if key.background == outer && entry.tile == outerTile {
+			outerEntryFound = true
+		}
+	}
+	if !outerEntryFound {
+		t.Fatal("inner scope exit removed the outer Background cache entry")
 	}
 	if pattern.lastContextTile != nil || pattern.lastContextValid ||
 		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
