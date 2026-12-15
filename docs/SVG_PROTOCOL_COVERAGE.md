@@ -1696,3 +1696,6 @@ L144 mixed-unit regression increment (2026-12-15): added two-host Marker context
 
 
 L144 host declaration-order regression (2026-12-15): added eight raster-equivalence subtests spanning all four Pattern tile/content coordinate combinations and both context paint channels. Each compares two non-overlapping host paths rendered in forward and reversed DOM order to detect accidental shared contextual state. This checks order independence only; absolute mixed-unit band/gap phase and clipping controls remain outstanding. Not executed; L144 remains OPEN.
+
+
+L144 marker viewport clipping tests (2026-12-15): added separate context-fill and context-stroke Pattern fixtures with marker child geometry extending beyond the marker viewBox. Tests compare default marker overflow against explicit hidden overflow, assert visible red pixels within the viewport, and check exterior alpha controls. Source only; not executed or independently validated. L144 remains OPEN.
