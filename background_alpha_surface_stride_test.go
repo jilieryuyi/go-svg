@@ -23,9 +23,7 @@ func TestMakeBackgroundAlphaSurfaceRespectsPaddedBackdropStride(t *testing.T) {
 
 	budget := &temporarySurfaceBudget{}
 	alpha, release, err := makeBackgroundAlphaSurface(
-		budget, bounds, &backgroundContext{
-			mode: enableBackgroundNew, available: true, surface: backdrop,
-		},
+		budget, bounds, backdrop,
 	)
 	if err != nil {
 		t.Fatalf("make BackgroundAlpha from padded backdrop: %v", err)
