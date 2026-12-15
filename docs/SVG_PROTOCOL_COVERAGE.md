@@ -1782,3 +1782,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## Filter Effects protocol increment — feDropShadow default input parity (2026-12-16)
 
 `filter_dropshadow_default_input_render_test.go` checks first-primitive omitted-`in` parity with `SourceGraphic`, and later-primitive omitted-`in` parity with an explicitly named previous `feFlood` result. Both assertions compare the complete pixel buffer. Tests are authored but not executed. The validation and render dispatch inventories were also cross-checked: both contain the same 17 supported primitive names.
+
+## feComponentTransfer: empty tableValues identity (2026-12-16)
+
+Implemented the Filter Effects empty-list rule for `feFuncR/G/B/A`: empty `tableValues` with `type="table"` or `type="discrete"` is an identity transfer. Parser no longer rejects the empty list; evaluators explicitly return the input channel for zero entries. Added `filter_component_transfer_empty_table_identity_test.go` for omitted and whitespace-only values and complete rendered pixel-buffer equivalence with explicit identity. Tests authored, not executed. Spec reference: [Filter Effects 1.2 component transfer functions](https://www.w3.org/TR/SVGFilter/) and [MDN tableValues](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/tableValues).
