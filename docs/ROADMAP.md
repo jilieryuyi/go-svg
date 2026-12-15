@@ -879,3 +879,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 - Additional detection coverage: added table-driven regression cases for BackgroundImage in a primitive `in`, BackgroundAlpha in `in2`, BackgroundImage in `feMergeNode in`, whitespace-trimmed inputs, and ordinary named intermediate results that must not trigger backdrop snapshots.
+
+
+- Snapshot lifecycle regression: added coverage proving an accumulate container's private Background snapshot owns an independent surface and Pattern cache identity, does not mutate its ancestor backdrop, invalidates/releases only snapshot-owned Pattern tiles on restore, and leaves the ancestor tile reusable with correct temporary-pixel accounting.
