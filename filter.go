@@ -1970,7 +1970,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	octaves := 1
 	if raw := strings.TrimSpace(node.attrs["numOctaves"]); raw != "" {
 		octaves, err = strconv.Atoi(raw)
-		if err != nil || octaves < 1 || octaves > 8 {
+		if err != nil || octaves < 1 || octaves > 9 {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence numOctaves")
 		}
 	}
@@ -2198,7 +2198,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		stitch      turbulenceStitchInfo
 		amplitude   float64
 	}
-	var octaveConfigs [8]octaveConfig
+	var octaveConfigs [9]octaveConfig
 	amplitude := 1.0
 	stitch := turbulenceStitchInfo{}
 	if cfg.stitch {
