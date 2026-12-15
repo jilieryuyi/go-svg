@@ -370,3 +370,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The fixture also crosses objectBoundingBox filter/primitive units, a fractional primitive subregion, PointLight coordinates, and linearRGB output. It is included in the existing librsvg-versus-project comparison script at its declared 128×96 output size.
 - This is reference-corpus expansion, not a conformance result. Run the complete comparison harness in a provisioned Go+librsvg environment; inspect alpha bounds and per-channel differences separately. Record renderer/toolchain versions and investigate any mismatch before acceptance.
 - Next: add the corresponding SpecularLighting anisotropic-kernel fixture, then execute all reference fixtures and focused/full Go validation. Keep the runner-allocation CI waiver unchanged.
+
+### L34 Affine anisotropic SpecularLighting reference fixture (2026-12-15)
+
+- Added `testdata/filter-lighting-reference/specular-affine-anisotropic-kernel.svg`, pairing the L33 diffuse fixture with `feSpecularLighting`, SpotLight cone/focus behavior, fractional anisotropic `kernelUnitLength`, objectBoundingBox primitive coordinates, and a translated/rotated/skewed target.
+- Registered the fixture in the same independent-renderer harness. The reference corpus now has matching affine anisotropic-kernel cases for both lighting primitives, while retaining all three light-source families across the overall matrix.
+- No renderer output or test pass is claimed until the harness and Go tests execute. When run, inspect alpha coverage, highlight premultiplication, color-space behavior, and transformed boundary pixels separately.
+- Next: execute the reference harness and focused/full Go validation in a provisioned environment; use concrete mismatches to drive fixes rather than broad speculative changes. Then audit other SVG 1.1 filter primitives and non-lighting modules against normative requirements.
