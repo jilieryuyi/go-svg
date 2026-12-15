@@ -2,7 +2,6 @@ package svg2image
 
 import (
 	"image/color"
-	"math"
 	"testing"
 )
 
@@ -79,5 +78,4 @@ func TestParseCSSLabFamiliesClampAndRejectMalformedSyntax(t *testing.T) {
 	}
 	if got := parseColor("oklab(0.5 none none)"); got == nil { t.Error("none components should resolve as zero") }
 	if got := parseColor("lch(50 0 none)"); got == nil { t.Error("powerless hue none should be accepted") }
-	if math.IsNaN(0) { t.Fatal("unreachable") }
 }
