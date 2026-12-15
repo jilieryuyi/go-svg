@@ -331,6 +331,12 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 	copyBounds := bounds.Intersect(owner.surface.Bounds()).Intersect(surface.Bounds())
 	for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
 		for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
+			// A snapshot is an independent Background input, so pixels outside
+			// the owner's explicit region must not become observable through
+			// consumers that inspect the snapshot surface directly.
+			if !backgroundPixelInRegion(owner, x, y) {
+				continue
+			}
 			si, di := owner.surface.PixOffset(x, y), surface.PixOffset(x, y)
 			copy(surface.Pix[di:di+4], owner.surface.Pix[si:si+4])
 		}
