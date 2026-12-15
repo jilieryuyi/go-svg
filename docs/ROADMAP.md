@@ -4315,3 +4315,10 @@ Next: cover the semantic distinction between an explicitly defined empty named r
 Added a public-render regression that defines an empty named result, advances the current result to a distinct region, and then combines the empty result with another named input. The test asserts that the empty result contributes no region and does not fall back to CURRENT. Execution and independent-renderer comparison remain pending.
 
 Next: inspect and test dual-input region propagation for `feDisplacementMap`, followed by mixed empty/non-empty input unions.
+
+
+### L124 progress — displacement-map dual input bounds
+
+Added direct tests for `feDisplacementMap` default-region resolution: disjoint named input regions must be unioned, and an empty defined input must not suppress a non-empty peer input. This isolates region calculation; an end-to-end displacement sampling fixture remains outstanding. Test execution and independent-renderer comparison remain pending.
+
+Next: L125 targets mixed empty/non-empty inputs across multi-input filter primitives and adds observable public-render coverage where feasible.
