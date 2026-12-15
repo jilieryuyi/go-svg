@@ -1563,3 +1563,15 @@ Added `use_context_paint_pattern_content_context_paint_render_test.go`:
 The cases sample repeated colored stripes and transparent tile gaps, targeting the previously open interaction where Pattern tile content itself uses SVG2 context paint.
 
 Status: **Regression-authored — unverified**. Confirm SVG2 semantics and expected pixels through focused Go execution and an independent conforming renderer.
+
+
+
+## L143 — href-derived Pattern paint in Marker Context Paint (2026-12-15)
+
+Added `pattern_marker_context_href_render_test.go`:
+- `TestHrefDerivedPatternFillFlowsIntoMarkerContextFill`: a host path's fill uses an href-derived Pattern, which is consumed by the marker through context-fill.
+- `TestHrefDerivedPatternStrokeFlowsIntoMarkerContextStroke`: the host path's stroke uses an href-derived Pattern, which is consumed by the marker through context-stroke.
+
+These extend direct Pattern-to-marker handoff coverage to Pattern template inheritance through href.
+
+Status: **Regression-authored — unverified**. Run focused Go tests and compare marker paint-server output with an independent SVG renderer before acceptance.
