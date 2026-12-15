@@ -1795,3 +1795,10 @@ Status: regression authored and committed directly to `main`; Go execution and i
 Added `filter_named_result_redefinition_subregion_render_test.go`. Two `feFlood` primitives deliberately reuse the same `result` identifier with disjoint primitive subregions and different colors. A downstream `feColorMatrix` consumes that identifier; assertions require the latest definition's pixels and subregion to replace the earlier definition. The fixture uses sRGB explicitly to keep the expected color deterministic.
 
 Status: regression authored and committed directly to `main`; execution and independent-renderer comparison remain pending. Next: exercise named results as the two inputs to `feComposite`, `feBlend`, and `feTile`, including distinct source subregions.
+
+
+### L118 — multi-input primitive default region union (2026-12-16)
+
+Added `filter_composite_named_input_union_subregion_render_test.go`. Two `feFlood` primitives create disjoint named input regions; a downstream `feComposite` with no explicit subregion consumes both. Pixel assertions require both input areas to survive and all pixels outside their union to remain transparent. This exercises the region-union rule for multi-input primitives through the public `Render` API.
+
+Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison remain pending. Next: repeat the multi-input region matrix for `feBlend` and validate named-source tiling with `feTile`.
