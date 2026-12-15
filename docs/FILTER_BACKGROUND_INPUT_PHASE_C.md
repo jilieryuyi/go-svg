@@ -1796,3 +1796,12 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - Covers a first-primitive `feMerge` whose first `feMergeNode` omits `in` (therefore defaults to `SourceGraphic`) and whose second node explicitly reads `BackgroundImage`.
 - The merge declares a strict user-space subregion. Pixels inside must show the opaque blend of the source graphic and the half-alpha backdrop; pixels outside must remain the unchanged half-alpha backdrop.
 - This complements the nested-fragment case by exercising first-primitive default input resolution and backdrop discovery together. The test is authored but not executed; compile/runtime behavior and renderer parity remain unverified. Phase C remains OPEN.
+
+
+### feMerge node ordering + transparent final input within explicit subregion (2026-12-16)
+
+- Added `filter_merge_ordered_alpha_subregion_render_test.go`.
+- Combines ordered alpha compositing of three named inputs (half-alpha red, half-alpha blue, fully transparent lime) with an explicit user-space primitive subregion.
+- The in-region expected premultiplied pixel remains approximately (64, 0, 128, 191): the final transparent node must not erase earlier contributions, and node order must remain observable.
+- Every pixel outside the declared merge subregion must remain transparent. This joins previously separate alpha-order and region-clipping coverage.
+- Source-level regression only; runtime Go execution and independent SVG renderer parity are pending. Phase C remains OPEN.
