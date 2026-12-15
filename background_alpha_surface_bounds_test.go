@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"testing"
@@ -46,7 +47,7 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 	if budget.usedPixels != int64(requestedBounds.Dx()*requestedBounds.Dy()) {
 		t.Fatalf("reserved pixels = %d, want %d", budget.usedPixels, requestedBounds.Dx()*requestedBounds.Dy())
 	}
-	if !equalBytes(backdrop.Pix, backdropBefore) {
+	if !bytes.Equal(backdrop.Pix, backdropBefore) {
 		t.Fatal("BackgroundAlpha snapshot mutated the offset backdrop")
 	}
 	release()
