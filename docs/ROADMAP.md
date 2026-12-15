@@ -2699,3 +2699,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added pixel-equivalence tests for PointLight and SpotLight under combined non-uniform scale, shear, and translation, covering both diffuse and specular renderers.
 - The reference render uses equivalent device-space light and spotlight target coordinates. Runtime verification remains pending.
+
+
+### Scale-normalized lighting normal transforms (2026-12-15)
+
+- Lighting normal conversion now evaluates affine invertibility using a scale-normalized determinant instead of a fixed absolute threshold, avoiding false rejection from determinant underflow/overflow.
+- The inverse-transpose normal direction is assembled with determinant-aware scaling to avoid overflow for near-singular but invertible matrices.
+- Added source regressions for extreme uniform scales and near-singular transforms. Runtime verification remains pending.
