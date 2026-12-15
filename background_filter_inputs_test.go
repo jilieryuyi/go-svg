@@ -723,3 +723,33 @@ func TestBackgroundImageNamedResultPreservesPrimitiveSubregion(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="dual-backdrop">
+			<feComposite in="BackgroundImage" in2="BackgroundAlpha" operator="in"
+				x="1" y="1" width="2" height="2"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="6" height="4" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="6" height="4" fill="blue" filter="url(#dual-backdrop)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render combined BackgroundImage/BackgroundAlpha primitive subregion: %v", err)
+	}
+
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 160}); got != want {
+		t.Fatalf("pixel inside dual-input primitive subregion = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside dual-input primitive subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
