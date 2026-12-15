@@ -846,3 +846,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The GitHub Actions workflow uses `go-version-file: go.mod`, so its selected Go version follows the module directive automatically; no separate workflow pin needs to be changed.
 - Historical roadmap entries mentioning Go 1.27.0 describe the former requirement and are superseded by this decision. Validation must now be run with Go 1.23.0 or newer, recording the exact patch version and commit.
 - Next: run focused Pattern/Background tests, `go test ./...`, `go vet ./...`, and race checks using Go 1.23.2. If compilation exposes APIs newer than Go 1.23, replace them with compatible standard-library or project-local implementations.
+
+
+### Go 1.23 compatibility source audit (2026-12-15)
+
+- Reviewed all 16 non-test Go source files in the repository tree at the current `main` commit, including the renderer, Filter, Pattern, parser, CLI, and image encoders. The targeted audit found no use of known Go 1.24+ standard-library additions such as `os.OpenRoot`, `testing.T.Chdir`, `testing.T.Context`, `strings.SplitSeq`, `sync.WaitGroup.Go`, or `runtime.AddCleanup`.
+- This is a static compatibility review only; it does not establish that the full source and test suite compile on Go 1.23.0. The available Go 1.23.2 toolchain now satisfies the declared minimum.
+- Attempted a fresh shallow clone of `main` to run the documented validation, but this environment cannot resolve `github.com`. No checkout was obtained and no Go tests, vet, race checks, or renderer comparisons were run.
+- Next: obtain the current `main` source in an environment with GitHub access, record the exact commit and `go version`, then run focused Pattern/Background tests, `go test ./...`, `go vet ./...`, and `go test -race ./...`. Phase C remains OPEN until those results and independent SVG 1.1 comparisons are recorded.
