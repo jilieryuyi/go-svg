@@ -56,3 +56,13 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Pixel assertions require distinct outer/inner backdrop-dependent output and verify the nested Pattern sees the nested lime contribution rather than reusing the outer Pattern tile.
 - Committed directly to `main` as `d32c818953303321b18e82d736c3bb7cb50204c9`.
 - Runtime Go execution and independent renderer comparison remain pending; this is source-level regression coverage only.
+
+
+## Nested new / accumulate / new Pattern cache unwind
+
+- Added `background_nested_new_accumulate_new_pattern_cache_test.go` with `TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind`.
+- The regression reuses one contextual Pattern through an outer `new` frame, an `accumulate` descendant, a nested `new` frame, and an inner `accumulate` publication.
+- It verifies that accumulate frames preserve the nearest-new cache identity, the nested new frame owns a distinct tile, publication refreshes only the inner generation, and ordered unwind restores the still-live outer tile.
+- Final teardown asserts all Pattern entries, fast-path owners, and temporary-pixel reservations are released.
+- Committed directly to `main` as `9b60403859b641662e213750f5e4627edfb198e8`.
+- Runtime Go execution, vet/race checks, and independent renderer comparison remain pending; this source-level test is not evidence of a passing runtime result.
