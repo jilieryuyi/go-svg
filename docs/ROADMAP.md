@@ -3755,3 +3755,7 @@ Status: regression-authored — unverified. Next: inventory the SVG 1.1 and SVG 
 ### L80 — feComponentTransfer empty tableValues identity semantics (2026-12-16)
 
 Found and fixed a Filter Effects conformance gap: an empty `tableValues` list for `type="table"` or `type="discrete"` represents an identity transfer, but the parser previously rejected it and the evaluator had no zero-entry guard. `parseComponentTransferTableValues` now preserves the empty list, and both evaluators return the original channel value when the list is empty. Added parser and pixel-buffer parity tests for omitted and whitespace-only values. Next: audit tableValues numeric domain/clamping and the remaining transfer-function defaults and child content model.
+
+### L81 — duplicate feFunc channel elements use last occurrence (2026-12-16)
+
+Filter Effects specifies that when multiple transfer-function elements of the same channel are present, the last occurrence is used. Updated `parseComponentTransfer` to parse children in document order and overwrite the channel function rather than rejecting duplicates. Added parser and pixel-buffer regression tests, including order reversal. Next: continue the per-primitive content-model and attribute audit, including which child elements are legal and whether repeated child elements are permitted by each specification version.
