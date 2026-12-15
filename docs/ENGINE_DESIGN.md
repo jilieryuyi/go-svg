@@ -132,3 +132,6 @@ The target-relative Pattern content transform applies the same finite-derived-wi
 
 
 For `stitchTiles="stitch"`, the base frequencies are adjusted to integer cycle counts over the primitive tile using the nearest relative-frequency candidate. Each octave doubles the adjusted frequency, and the corresponding lattice periods are precomputed for the tile dimensions.
+
+
+The Perlin lookup adds the 4096 lattice offset before integer-cell selection. In stitch mode, `nWrapX` and `nWrapY` include the tile origin, and lattice coordinates at or beyond those thresholds subtract the octave's stitch width or height before applying the 255 mask. Per octave, stitch dimensions double and wrap thresholds update with `2 * wrap - 4096`; this is deliberately different from modulo-wrapping raster coordinates.
