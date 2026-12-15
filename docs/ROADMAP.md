@@ -4031,3 +4031,7 @@ Refined the feImage nested-SVG transform regression to assert both painted inter
 ### L105 progress — omitted nested SVG dimensions
 
 Added a public Render regression for a feImage-referenced nested SVG with omitted width/height and an explicit viewBox. Pixel samples cover the full expected viewport. Committed on `main`; test execution remains unverified. Next, focus on reference-cycle/depth coverage and viewport-origin cases.
+
+### L105 progress — mixed feImage/use cycle coverage
+
+Added a regression for a cyclic reference graph that crosses `<use>` and `feImage`, complementing the direct recursive-feImage case. The validation path is expected to reject the graph before raster rendering. Committed on `main`; execution remains unverified.
