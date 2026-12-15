@@ -374,3 +374,40 @@ func TestSVGFilterFeImageFragmentInheritsCurrentColor(t *testing.T) {
 		t.Fatalf("currentColor fragment pixel = %#v, want opaque green inherited from feImage", got)
 	}
 }
+
+
+func TestSVGFilterFeImageFragmentInheritsFillOpacity(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" fill-opacity="0.5"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("inherited fill-opacity pixel = %#v, want red with approximately 50%% alpha", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentInheritsStrokeProperties(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="2" y="2" width="4" height="4" fill="none"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" stroke="#00ff00" stroke-width="2"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 3)).(color.RGBA)
+	if got.G < 200 || got.R > 20 || got.B > 20 || got.A < 200 {
+		t.Fatalf("inherited stroke pixel = %#v, want opaque green stroke", got)
+	}
+}
