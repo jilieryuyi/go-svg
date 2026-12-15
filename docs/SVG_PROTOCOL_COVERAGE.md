@@ -2036,3 +2036,10 @@ Status: geometry-level regression authored and committed to `main`; Go execution
 Added `filter_feimage_object_bbox_rotated_render_test.go`. The test exercises the public `Render` API with an embedded SVG data URI, negative objectBoundingBox x/y percentages, width/height above 100%, and a quarter-turn transform on the filtered target. Pixel assertions cover both halves of the embedded source image and transparent pixels beyond the expanded primitive region.
 
 Status: authored and committed to `main`; execution and independent renderer parity remain pending. Skew/non-uniform-scale public rendering and multi-primitive propagation remain open.
+
+
+### Public Render: skewed out-of-range objectBoundingBox feImage (L115, 2026-12-16)
+
+Added `filter_feimage_object_bbox_skew_render_test.go`, covering an embedded SVG data URI used by feImage with negative x/y percentages, width/height greater than 100%, and a skewed target transform. Pixel checks cover both source colors and transparent samples outside the transformed region.
+
+Evidence status: test authored and committed; execution and independent renderer parity have not yet been established. Non-uniform scale remains to be covered.
