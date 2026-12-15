@@ -1,6 +1,6 @@
 package svg2image
 
-import "testing"
+import ("bytes"\n"testing" )
 
 // This fixture deliberately paints only the first quarter of each half-bbox
 // Pattern tile. The marker rectangle covers the sample row for both context
@@ -197,5 +197,51 @@ func TestMixedPatternUnitsMarkerContextStrokeHasPerHostPaintAndGap(t *testing.T)
 			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 6, 3, 10, 7, "first host mixed-unit context-stroke")
 			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 18, 7, 22, 11, "second host mixed-unit context-stroke")
 		})
+	}
+}
+
+
+// renderMixedUnitMarkerPatternOrder keeps two disjoint marker hosts identical
+// while allowing their DOM declaration order to be reversed.
+func renderMixedUnitMarkerPatternOrder(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint string, reverse bool) []byte {
+	t.Helper()
+	first := `<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>`
+	second := `<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>`
+	paths := first + second
+	if reverse { paths = second + first }
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>` + paths + `
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMixedPatternUnitsMarkerContextIsIndependentOfHostDeclarationOrder(t *testing.T) {
+	modes := []struct{name, patternUnits, contentUnits, tile, content string}{
+		{name: "objectBoundingBox/objectBoundingBox", patternUnits: "objectBoundingBox", contentUnits: "objectBoundingBox", tile: `width=".5" height=".5"`, content: `width=".25" height="1"`},
+		{name: "userSpaceOnUse/userSpaceOnUse", patternUnits: "userSpaceOnUse", contentUnits: "userSpaceOnUse", tile: `width="2" height="4"`, content: `width="1" height="4"`},
+		{name: "objectBoundingBox/userSpaceOnUse", patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse", tile: `width=".5" height=".5"`, content: `width="1" height="10"`},
+		{name: "userSpaceOnUse/objectBoundingBox", patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox", tile: `width="2" height="4"`, content: `width=".25" height="1"`},
+	}
+	channels := []struct{name, paint string}{
+		{name: "context-fill", paint: `fill="url(#paint)" stroke="none"`},
+		{name: "context-stroke", paint: `fill="none" stroke="url(#paint)" stroke-width=".5"`},
+	}
+	for _, mode := range modes {
+		for _, channel := range channels {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				forward := renderMixedUnitMarkerPatternOrder(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, false)
+				reversed := renderMixedUnitMarkerPatternOrder(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, true)
+				if !bytes.Equal(forward, reversed) { t.Fatalf("%s raster changes when disjoint host declaration order is reversed", channel.name) }
+			})
+		}
 	}
 }
