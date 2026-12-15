@@ -117,3 +117,9 @@ Remaining feTurbulence audit: numeric-domain restrictions for baseFrequency and 
 L199 update (2026-12-16): removed undocumented feTurbulence numeric caps that rejected finite positive baseFrequency above 4 and finite seeds beyond ±1e9. Added a bounds/octave-aware coordinate representability guard to prevent integer lattice overflow, and a float-based seed normalization path that truncates toward zero and safely applies the PRNG modulus rules before int64 conversion. Added `filter_turbulence_numeric_domain_test.go` and `filter_turbulence_numeric_domain_render_test.go` for numeric boundaries and public-Render coverage. Tests are authored but not executed; independent renderer comparison pending.
 
 Remaining feTurbulence work: public-Render defaults and non-origin/non-square stitchTiles region verification, followed by complete comparison with SVG 1.1 and Filter Effects Level 1 algorithms.
+
+
+
+L200 update (2026-12-16): added `filter_turbulence_defaults_stitch_render_test.go`. Public Render now has authored cases comparing omitted feTurbulence attributes to all five initial values and exercising parsed stitchTiles on a non-square primitive region with non-zero origin and non-integral axis frequencies. The fixture checks deterministic output, stitch/noStitch distinction, and transparent pixels outside the primitive subregion. Tests are authored but not executed; independent renderer comparison pending.
+
+Next: L201 independent audit of feTurbulence PRNG, channel gradient tables, interpolation, octave accumulation, alpha premultiplication, and color-space behavior.
