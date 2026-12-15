@@ -471,3 +471,19 @@ Next acceptance criteria:
 - Compare height-field sampling around transformed boundaries.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L53 — inherited lighting bounds under fractional and non-uniform transforms (2026-12-15)
+
+Added `filter_lighting_fractional_transform_inherited_input_region_render_test.go` for diffuse and specular lighting. A named objectBoundingBox input is consumed by a lighting primitive with omitted region attributes; the filtered target uses fractional translation and non-uniform scaling.
+
+Acceptance assertions:
+- The inherited primitive output follows the transformed named-input bounds.
+- Output alpha is confined to the expected device-space rectangle.
+- Pixels outside that rectangle remain transparent.
+
+Acceptance status: **Implemented — unverified**. Run focused tests and compare transformed clipping with an independent browser renderer.
+
+Next acceptance criteria:
+- Sheared inherited input bounds and conservative device-space clipping.
+- Height-field samples at fractional transformed edges.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
