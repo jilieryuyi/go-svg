@@ -135,3 +135,10 @@ L37 — arithmetic channel semantics and Porter-Duff boundaries (2026-12-15):
 - Added a targeted regression demonstrating arithmetic RGB values greater than output alpha, and ten transparent-source/opaque-destination plus opaque-source/transparent-destination boundary cases covering over/in/out/atop/xor.
 - Rationale: Filter Effects specifies arithmetic per component and clamps results to [0,1] (https://www.w3.org/TR/filter-effects-1/#feCompositeElement); W3C discussion records historical concerns about invalid premultiplied pixels (https://lists.w3.org/Archives/Public/www-svg/2012Feb/0033.html). Do not silently change this to RGB<=alpha without an explicit compatibility decision and renderer evidence.
 - Verification status: source and tests committed; not executed locally. Independent renderer comparison remains required, particularly for downstream primitives consuming arithmetic output.
+
+SVG 2 coverage increment — `feComposite operator="lighter"` (2026-12-15):
+- Added `lighter` to both feComposite operator validation paths and mapped it to premultiplied source-plus-destination for RGBA channels, saturating each output channel at 1.
+- Added direct pixel tests for unsaturated and saturated addition, plus an SVG-level Render acceptance test.
+- This keyword belongs to the Filter Effects/SVG 2 operator set; it is an extension beyond the SVG 1.1 five Porter-Duff operators and arithmetic. Keep the distinction explicit in conformance reporting.
+- Arithmetic component-wise clamp correction and transparent/opaque edge tests are also committed.
+- Status: source/tests authored, not executed. Verify with Go tests and a reference renderer before marking conformant. In particular compare `lighter` behavior and arithmetic outputs in both sRGB and linearRGB.
