@@ -2783,3 +2783,17 @@ Audit decision:
 Status: audit and regression authored and committed directly to `main`; no production code change was needed because the existing named-color parser already rejects these environment-dependent identifiers. Test execution and browser/WPT comparison remain outstanding. System-color support is explicitly not claimed.
 
 Next L222: audit the invalid/unsupported color-value path across `color`, `fill`, `stroke`, SVG2 paint-server fallbacks, `flood-color`, and lighting color consumers. Verify that unsupported system colors do not accidentally become hard-coded colors, bypass fallback semantics, or corrupt inherited computed style; add public-Render regressions for the normative invalid-at-computed-value-time behavior.
+
+
+### L222 — system-color invalid-value propagation through SVG paint (2026-12-16)
+
+Source audit: `parseColor` rejects environment-dependent system-color keywords; `parsePaintColor` propagates that unsupported result; `styleFor` leaves inherited `color`, `fill`, and `stroke` values unchanged when the declaration cannot produce a computed color. This is consistent with the CSS invalid-at-computed-value-time behavior for these inherited properties. The SVG 2 paint-server parser also rejects an unsupported system-color fallback instead of treating it as a concrete fallback color.
+
+Added `color_css4_system_color_style_test.go`:
+- verifies unsupported `color: CanvasText`, `fill: AccentColor`, and `stroke: VisitedText` retain the parent's computed values;
+- verifies a system-color value is rejected by `parsePaintColor`;
+- verifies `url(#paint) CanvasText` is not accepted as a valid SVG 2 paint-server fallback.
+
+Status: source-audited regression tests committed directly to `main`; no production change was required by this slice. Focused/full Go execution and browser/WPT comparison remain outstanding. This does not establish system-color support or complete CSS cascade conformance.
+
+Next L223: audit the `currentColor` value across fill/stroke, SVG2 paint-server fallback, filter flood colors, lighting colors, and inherited style boundaries. Confirm that it resolves from the element's computed `color` at the correct point in the cascade, and add cross-consumer public-Render tests where coverage is missing.
