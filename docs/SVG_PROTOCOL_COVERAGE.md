@@ -661,3 +661,22 @@ Next:
 - Check named-result and primitive-subregion behavior when only one of the two input attributes is omitted.
 - Add SVG-level arithmetic coefficient cases and audit invalid/non-finite coefficient handling.
 - Run focused and full Go suites and independent pixel comparisons before marking feComposite accepted.
+
+
+## L77 — feBlend and feDisplacementMap omitted in2 defaults (2026-12-15)
+
+Corrected both remaining two-input primitives to follow the Filter Effects input default: omitted `in2` resolves to SourceGraphic on the first filter primitive, and to the previous primitive result thereafter. Removed validation paths that incorrectly required an explicit `in2`; runtime lookup now uses the current surface when the attribute is omitted. Also corrected first-primitive SourceGraphic discovery so an omitted second input cannot skip SourceGraphic allocation when the primary input is a different standard input.
+
+Added:
+- `filter_blend_omitted_in2_previous_result_render_test.go`: compares omitted `in2` with an explicit reference to the preceding flood result, and checks first-primitive fallback to SourceGraphic.
+- `filter_displacement_map_omitted_in2_previous_result_render_test.go`: compares omitted `in2` with an explicit reference to the preceding flood result.
+
+The default is shared by all three two-input primitives, as documented by MDN and the Filter Effects specification: https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/in2 and https://www.w3.org/TR/filter-effects-1/.
+
+Status: **Implemented — unverified**. Changes and regression tests are committed on `main`; Go tests and independent renderer comparisons have not been run.
+
+Next:
+- Add first-primitive omitted-`in2` tests for `feComposite` and `feDisplacementMap`, including a non-SourceGraphic primary input to exercise SourceGraphic discovery.
+- Audit omitted primary `in` and omitted `in2` together for each two-input primitive.
+- Continue SVG-level arithmetic coefficient and filter primitive subregion coverage, then move to remaining Filter Effects primitives.
+- Run focused and full Go suites plus independent renderer comparisons before marking these paths accepted.
