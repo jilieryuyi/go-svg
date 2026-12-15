@@ -576,15 +576,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
 				if len(useStack) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
-				useStack[stackKey] = true
-				renderErr := renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
-				delete(useStack, stackKey)
-				if renderErr != nil { release(); return renderErr }
-				// Same-document element references render with use-like semantics:
-				// keep the referenced element's user-space position and crop the
-				// result to the filter primitive subregion. The feImage viewport
-				// and preserveAspectRatio fitting are for external image sources.
-				clipFilterSurface(out, primitiveRegion)
+				renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
+					return renderNode(out, target, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				})
+				if renderErr != nil { return renderErr }
 			}
 		case "feTile":
 			out, release, err = budget.allocate(dst.Bounds()); if err != nil { return err }
@@ -1463,6 +1458,26 @@ func decodeFilterImageDataURI(uri string, budget *temporarySurfaceBudget) (image
 	}
 	return img, release, nil
 }
+// renderFeImageFragment scopes a same-document feImage reference-stack entry
+// to the nested render. The allocated surface is retained only on success;
+// errors and panics both unwind the reference key and release the surface.
+func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map[string]bool, stackKey string, release func(), render func() error) (err error) {
+	useStack[stackKey] = true
+	keepSurface := false
+	defer func() {
+		delete(useStack, stackKey)
+		if !keepSurface && release != nil {
+			release()
+		}
+	}()
+	if err = render(); err != nil {
+		return err
+	}
+	clipFilterSurface(out, region)
+	keepSurface = true
+	return nil
+}
+
 // filterTileInputRegion resolves the source tile bounds for feTile. Built-in
 // filter inputs are scoped to the filter region; named results retain the
 // subregion declared by the primitive that produced them.
