@@ -256,7 +256,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
 					value, err := parseFilterNumber(primitive.attrs[key], 0)
 					if err != nil { return err }
-					if math.Abs(value) > 16 { return fmt.Errorf("SVG feComposite coefficient exceeds limit") }
 				}
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
