@@ -2050,3 +2050,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 - Follow-up refinement: generation/frame validation is applied against an actually active render frame. Synthetic cache-only tests that intentionally model several detached frames can still exercise per-frame invalidation, while a real tile builder with a detached non-nil Background key is rejected. This preserves the focused cache test contract without weakening render-time publication checks.
+
+
+### Phase C — active Background frame transition during Pattern tile build (2026-12-15)
+
+- Added `pattern_context_cache_active_frame_transition_test.go` to simulate a nested `new` Background frame becoming active from inside a tile builder while the ancestor generation remains unchanged.
+- The in-flight tile must be rejected and its temporary-pixel reservation rolled back; the completed ancestor cache entry must remain intact and become reusable after the nested frame exits.
+- This complements the existing generation-transition test: it covers frame identity changes independently of generation changes. Runtime execution, vet/race checks, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
