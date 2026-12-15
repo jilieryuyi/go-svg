@@ -864,3 +864,33 @@ func TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundIm
 		}
 	}
 }
+
+func TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+	<defs><filter id="displace-alpha-backdrop">
+		<feDisplacementMap in="BackgroundAlpha" in2="SourceGraphic" scale="0"/>
+		<feColorMatrix type="matrix" values="
+			0 0 0 0 0
+			0 0 0 0 0
+			0 0 0 1 0
+			0 0 0 1 0"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="3" height="3" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="3" height="3" fill="blue" filter="url(#displace-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render displacement map with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			if got, want := dst.RGBAAt(x, y), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("pixel (%d,%d) = %#v, want untouched outer red %#v; unavailable BackgroundAlpha must not expose ancestor backdrop", x, y, want)
+			}
+		}
+	}
+}
