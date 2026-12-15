@@ -5330,3 +5330,12 @@ The 4×4 sampler remains an approximation. Runtime tests and reference-renderer 
 L252 adds public-render coverage for a skewed userSpaceOnUse mask quadrilateral and numerical inverse-round-trip cases for highly anisotropic and nearly singular invertible affine matrices. No production change was needed in this source-level increment.
 
 Test execution and independent renderer comparison remain pending. L253 will focus on non-commuting transform composition, skew-plus-rotation, reference-renderer parity, and reducing unnecessary full-surface work in mask compositing.
+
+
+
+
+## SVG protocol increment — L253 non-commuting transforms and bounded mask work
+
+L253 adds a public-render equivalence test for non-commuting nested translate/rotate/skew transforms and restricts mask coverage plus final compositing loops to the clipped transformed mask-region rectangle. This reduces CPU pixel-loop work but does not yet reduce full-size intermediate surface allocation.
+
+Go test execution, external renderer parity, and benchmarks remain pending. L254 will cover mixed rotate/skew with nested viewports, investigate safe bounded intermediate surfaces, and add reproducible performance measurements.
