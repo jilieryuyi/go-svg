@@ -642,3 +642,79 @@ func TestSVGFilterLightingUsesNonFlatHeightFieldWithNonZeroBounds(t *testing.T) 
 		}
 	}
 }
+
+
+func TestSVGFilterLightingRendersWithinClippedDestinationBounds(t *testing.T) {
+	bounds := image.Rect(-2, 4, 5, 11)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := src.PixOffset(x, y)
+			src.Pix[i], src.Pix[i+1], src.Pix[i+2] = 40, 70, 100
+			src.Pix[i+3] = byte(60 + (x-bounds.Min.X)*17 + (y-bounds.Min.Y)*11)
+		}
+	}
+	clip := image.Rect(-1, 5, 3, 9)
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		for _, specular := range []bool{false, true} {
+			name := kind + "/diffuse"
+			if specular {
+				name = kind + "/specular"
+			}
+			t.Run(name, func(t *testing.T) {
+				values := map[string]float64{"x": 1, "y": 8, "z": 14}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = -1, 7, 1
+					values["specularExponent"], values["limitingConeAngle"] = 5, 90
+				}
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 1.5, kernelUnitX: 1, kernelUnitY: 1,
+					lightingColor: "#a0c080",
+					light: svgFilterLightSource{kind: kind, values: values},
+				}
+				if specular {
+					parameters.specularConstant, parameters.specularExponent = 0.7, 9
+				} else {
+					parameters.diffuseConstant = 0.8
+				}
+				render := func(dst *image.RGBA) error {
+					if specular {
+						return renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+					}
+					return renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+				}
+				full := image.NewRGBA(bounds)
+				if err := render(full); err != nil {
+					t.Fatal(err)
+				}
+				backing := image.NewRGBA(image.Rect(-4, 2, 7, 13))
+				for i := range backing.Pix {
+					backing.Pix[i] = 0x5a
+				}
+				clipped := backing.SubImage(clip).(*image.RGBA)
+				if err := render(clipped); err != nil {
+					t.Fatal(err)
+				}
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						got := backing.Pix[backing.PixOffset(x, y):]
+						if image.Pt(x, y).In(clip) {
+							want := full.Pix[full.PixOffset(x, y):]
+							for channel := 0; channel < 4; channel++ {
+								if got[channel] != want[channel] {
+									t.Fatalf("clipped pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+								}
+							}
+						} else {
+							for channel := 0; channel < 4; channel++ {
+								if got[channel] != 0x5a {
+									t.Fatalf("pixel outside destination clip (%d,%d) channel %d was modified to %d", x, y, channel, got[channel])
+								}
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
