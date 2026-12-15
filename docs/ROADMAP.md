@@ -1446,3 +1446,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added single-pixel end-to-end `renderTurbulence` regression cases using seed 17, anisotropic base frequencies (0.125, 0.25), and three octaves.
 - Pinned premultiplied RGBA output for both `turbulence` and `fractalNoise`, covering octave accumulation, channel mapping, alpha generation, and RGBA premultiplication in one deterministic check.
 - These are internal deterministic regression fixtures; independent SVG renderer comparisons and stitched render fixtures remain outstanding. Phase C remains OPEN.
+
+
+### feTurbulence stitched rendered-tile seams (2026-12-15)
+
+- Added an end-to-end RGBA seam test that renders a non-zero-origin 16×16 stitch tile plus its far-edge samples, using four octaves and a fixed seed.
+- Compares every pixel on the right edge with the left edge and every pixel on the bottom edge with the top edge, after channel mapping and alpha premultiplication.
+- This extends the existing scalar-noise periodicity checks to the complete rendered image. Independent renderer comparisons and color-interpolation conformance remain outstanding; Phase C remains OPEN.
