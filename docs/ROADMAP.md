@@ -2824,3 +2824,6 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Next establish independent-renderer reference outputs for the canonical fixtures, documenting renderer/version, color profile, and rasterization tolerances. Compare pixels and alpha bounds separately so conservative allocation bounds are not mistaken for pixel coverage.
 - Review all primitiveUnits percentage and affine cases for spec ambiguities before changing implementation. Add regression tests for any demonstrated mismatch.
 - Execute focused lighting tests, full Go tests, vet, and targeted race checks when the Go toolchain/runner is available. Keep CI workflow definitions unchanged while the runner-allocation issue is waived.
+
+
+L32 progress update (2026-12-15): added partial-default inheritance cases for Lighting primitives. The matrix covers individually explicit x/y/width/height and paired x+width / y+height, while the remaining components inherit the named input subregion through a translated objectBoundingBox target. The independent renderer reference set and execution evidence are still outstanding; keep L32 open until those are recorded.
