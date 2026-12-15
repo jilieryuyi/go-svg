@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -72,7 +73,7 @@ func TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNe
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested BackgroundAlpha snapshot allocation error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if !equalBytes(dst.Pix, before) {
+	if !bytes.Equal(dst.Pix, before) {
 		t.Fatal("nested BackgroundAlpha allocation failure partially changed destination")
 	}
 	if budget.usedPixels != baseline {
