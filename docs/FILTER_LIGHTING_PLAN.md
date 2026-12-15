@@ -454,3 +454,12 @@ Next implementation/verification slice:
 - Each fixture exercises DistantLight, PointLight, and SpotLight and requires non-empty, spatially varying output.
 - Status: **Implemented — unverified**. Execution and independent renderer comparison remain pending.
 - Next: audit default filter input and named-result resolution semantics, then test primitive subregion clipping and filter-region interactions.
+
+
+### Lighting primitive subregion clipping — protocol inventory L67 (2026-12-15)
+
+- Added end-to-end clipping tests for DiffuseLighting and SpecularLighting with explicit user-space filter and primitive units.
+- Confirms visible interior pixels and transparent pixels outside the primitive's declared subregion.
+- Partial/disjoint filter-region intersection and fractional/negative subregion boundaries remain open.
+- Status: **Implemented — unverified**; execution and reference-renderer comparison are pending.
+- Next: test filter-region/primitive-subregion intersection and non-uniform alpha named-result chains.
