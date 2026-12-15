@@ -1648,3 +1648,6 @@ This closes one regression gap in transform-order observability for Marker conte
 
 
 L144 skew/translation order extension (2026-12-15): added paired Marker context-fill and context-stroke regressions comparing `skewX(25) translate(1 0)` with `translate(1 0) skewX(25)`. Each case requires visible Pattern paint and different complete pixel buffers. This supplements the scale/translation order tests with a shear-based non-commuting transform. It remains an observability regression, not a per-host absolute spatial oracle; tests are authored but unexecuted and independent renderer comparison remains pending. L144 remains OPEN.
+
+
+L144 tile-phase boundary increment (2026-12-15): added `TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase`, covering a userSpaceOnUse Pattern with negative half-unit x/y origin and explicit painted/tile-gap pixel samples across repeated tiles. Added `TestUserSpacePatternRightViewportBoundaryClipsPartialTile`, checking the final partial tile at the viewport edge and transparent gaps. These tests target phase stability and clipping, but remain authored/unexecuted; fractional antialiasing beyond the half-unit phase, transformed clipping, Go test/vet, and independent renderer comparison remain outstanding. L144 remains OPEN.
