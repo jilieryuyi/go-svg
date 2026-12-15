@@ -3599,3 +3599,10 @@ This closes a useful integration gap between transform inheritance and viewport 
 Added `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` in `pattern_marker_context_viewport_clip_render_test.go`. The fixture uses a non-uniform x-scale while keeping the Marker viewport axis-aligned in device space. Its expected viewport is `[10,18) × [5,9)`; the oversized child extends into the known exterior strip `x=[8,10)`. Both mixed Pattern coordinate modes and both context-paint channels are covered through a two-level href chain.
 
 The test checks every pixel in that exterior strip for zero alpha under `overflow="hidden"`, requires visible paint in the same strip under `overflow="visible"`, and requires opaque red Pattern paint inside the clipped viewport. This is a coordinate-specific clipping oracle, but it does not yet sample an exact alternating absolute tile band/gap phase at each host. The Go test remains unexecuted; vet, race, and independent-renderer comparison are pending. L144 remains OPEN. Status: **Regression-authored — unverified**.
+
+
+### L144 implementation increment — independent clipping strips for two transformed Marker hosts (2026-12-15)
+
+Added `pattern_marker_context_two_host_clip_render_test.go`. The regression places two disjoint Marker hosts at distinct device-space locations under the same non-uniform scale and href-derived mixed-unit Pattern. It covers both mixed `patternUnits`/`patternContentUnits` directions and both `context-fill` and `context-stroke`. For each host independently, it requires opaque Pattern paint inside that Marker viewport, zero alpha throughout its known exterior strip with hidden overflow, and visible paint in that same strip with `overflow="visible"`.
+
+This guards against one Marker instance satisfying another instance's clipping assertion or contextual paint state leaking across hosts. It remains a clipping/isolation oracle, not the outstanding absolute alternating Pattern tile-phase oracle. Focused/full Go tests, vet, and independent renderer comparison have not been run; L144 remains OPEN. Status: **Regression-authored — unverified**.
