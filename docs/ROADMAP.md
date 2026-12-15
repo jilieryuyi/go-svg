@@ -1253,3 +1253,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_transformed_nested_svg_feimage_dual_inputs_test.go` to extend transformed nested-fragment coverage from a single BackgroundAlpha consumer to consecutive BackgroundImage and BackgroundAlpha consumers at both the nested and outer Filter levels.
 - The referenced nested SVG uses a rotated viewBox transform. A paired control omits only the nested Filter; the test requires a visible difference in the outer feImage-driven Filter output while retaining unchanged visible pixels elsewhere in the outer output. This combines transformed fragment rendering, nested feImage snapshot isolation, and alternating dual-input reads.
 - Source-level regression only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Sheared nested SVG feImage with dual backdrop inputs (2026-12-15)
+
+- Added `background_sheared_nested_svg_feimage_dual_inputs_test.go` for the missing sheared counterpart to the rotated nested-feImage dual-input regression.
+- The nested SVG uses an affine shear while its Filter reads `BackgroundImage` followed by `BackgroundAlpha`; the outer Filter also reads both inputs around the referenced fragment. A paired control omits the nested Filter and checks that the nested contribution changes visible outer output without creating pixels outside the outer Filter result.
+- Go execution and independent SVG reference-renderer comparison remain pending. Phase C remains OPEN.
