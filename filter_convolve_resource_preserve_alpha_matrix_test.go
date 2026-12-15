@@ -2,7 +2,7 @@ package svg2image
 
 import (
 	"image"
-	"image/color"
+	"image/color"\n\t"math"\n\t"strings"
 	"testing"
 )
 
@@ -16,7 +16,7 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "maximum square kernel", order: "9", kernel: strings.Repeat("1 ", 80) + "1"},
-		{name: "maximum non-square kernel", order: "9 9", kernel: strings.Repeat("0 ", 80) + "1"},
+		{name: "maximum non-square kernel", order: "9 8", kernel: strings.Repeat("0 ", 71) + "1"},
 		{name: "order exceeds per-axis cap", order: "10 1", kernel: strings.Repeat("1 ", 9) + "1", wantErr: true},
 		{name: "kernel coefficient above cap", order: "1", kernel: "16.0001", wantErr: true},
 		{name: "negative kernel coefficient above cap", order: "1", kernel: "-16.0001", wantErr: true},
