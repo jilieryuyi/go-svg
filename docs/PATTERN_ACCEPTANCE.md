@@ -916,3 +916,10 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Fully omitted primitive region attributes now use the derived input subregion instead of always using the filter region.
 - Added `filter_primitive_input_subregion_test.go` with six focused cases.
 - Partial explicit primitive region attributes still need coordinate-space-aware per-component defaults. Runtime Go tests and independent renderer comparisons remain pending; this adjacent Filter work does not complete Pattern acceptance.
+
+
+### Minimum toolchain update (2026-12-15)
+
+- The module minimum has been lowered from Go 1.27.0 to Go 1.23.0 by project decision. The Actions workflow derives its version from `go.mod`.
+- Earlier Go 1.27 references in this checklist are historical notes; current test execution should use Go 1.23.0 or newer.
+- Run the Pattern focused suite and fuzz seed corpus with Go 1.23.2, then complete the full-suite and independent-renderer gates. Coverage entries remain unverified until executed.
