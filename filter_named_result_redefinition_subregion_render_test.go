@@ -27,9 +27,9 @@ func TestSVGFilterNamedResultRedefinitionReplacesSubregion(t *testing.T) {
 			insideLatest := x >= 5 && x < 7 && y == 1
 			if insideLatest {
 				// Saturation zero converts the latest blue result to opaque gray.
-				if got.R < 110 || got.R > 145 || got.G < 110 || got.G > 145 ||
-					got.B < 110 || got.B > 145 || got.A < 240 {
-					t.Errorf("latest named-result pixel (%d,%d) = %#v, want opaque gray", x, y, got)
+				if got.R < 15 || got.R > 25 || got.G < 15 || got.G > 25 ||
+					got.B < 15 || got.B > 25 || got.A < 240 {
+					t.Errorf("latest named-result pixel (%d,%d) = %#v, want opaque dark gray", x, y, got)
 				}
 			} else if got.A != 0 {
 				t.Errorf("pixel outside latest named-result subregion (%d,%d) = %#v, want transparent", x, y, got)
