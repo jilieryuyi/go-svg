@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image/color"
+	"testing"
+)
 
 func TestSVGFeFloodOpacityAcceptsPercentage(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
@@ -13,7 +16,7 @@ func TestSVGFeFloodOpacityAcceptsPercentage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render percentage flood-opacity: %v", err)
 	}
-	got := img.RGBAAt(1, 1)
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
 	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 126 || got.A > 129 {
 		t.Fatalf("center pixel = %#v, want red with 50%% alpha", got)
 	}
