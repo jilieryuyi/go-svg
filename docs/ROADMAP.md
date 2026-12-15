@@ -4175,3 +4175,12 @@ Status: committed to `main`; execution and independent renderer comparison pendi
 Recorded the compatibility boundary: SVG 2 removes `defer`; SVG 1.1 defines special inheritance only for an `image` referencing SVG content with its own `preserveAspectRatio`. The current image decoder only supports embedded PNG/JPEG/GIF data URIs, so that SVG-reference inheritance case remains unsupported. Raster image and feImage behavior is tested for pixel equivalence between prefixed and unprefixed forms; SVG 1.1 requires the prefix to be ignored for raster fallback and non-image contexts.
 
 Status: regression tests committed, execution pending. Do not count SVG-reference `defer` inheritance as covered.
+
+
+## L105 — embedded SVG resource pipeline (next implementation slice)
+
+Added an explicit `image/svg+xml` rejection message and a regression ensuring unsupported embedded SVG references do not reserve temporary pixels. This does not claim support.
+
+Next implementation slice is a shared render-scoped resource context before enabling SVG-in-SVG: cumulative byte/pixel/surface/depth limits, recursion/cycle detection, isolated child-document IDs, and correct SVG 2 root `preserveAspectRatio` override plus referencing-image viewport fitting. Legacy SVG 1.1 `defer` must be a separately gated compatibility behavior, not silently mixed into SVG 2 semantics.
+
+Status: boundary and tests committed; test execution pending.
