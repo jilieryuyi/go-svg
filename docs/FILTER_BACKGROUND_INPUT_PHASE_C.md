@@ -1754,3 +1754,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended filter_linear_rgb_single_input_allocation_failure_test.go with fractional feOffset coverage. Fractional translation activates the linearRGB conversion Surface; the constrained budget then rejects the primitive output allocation.
 - The test checks rollback of the converted input, budget baseline restoration, Filter recursion stack cleanup, unchanged destination pixels, and a successful sRGB retry under the same budget.
 - Runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C5 descriptive metadata before first feMerge (2026-12-15)
+
+- Extended `filter_metadata_content_test.go` with `TestSVGFilterMetadataBeforeFirstMergePreservesDefaultSourceGraphic`.
+- The regression compares a first-primitive `feMerge` containing an `feMergeNode` with omitted `in` against the same graph prefixed by nested descriptive `metadata`. It checks exact pixel equality and the expected opaque source color.
+- This specifically protects the special first-`feMerge` default-input path: descriptive metadata must not consume the first-primitive position, and the omitted merge-node input must still resolve to `SourceGraphic`.
+- This is source-level coverage only. Runtime Go tests, `go vet`, full-suite validation, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
