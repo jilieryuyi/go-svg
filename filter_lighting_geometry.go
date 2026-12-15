@@ -124,3 +124,60 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 	}
 	return math.Pow(math.Min(1, cosine), focusExponent), nil
 }
+
+ 
+// svgFilterAlphaHeightAt bilinearly samples the alpha height field. Samples
+// beyond the source rectangle contribute transparent black, as required for
+// filter inputs; coordinates are expressed in pixel-edge space.
+func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64 {
+	if src == nil || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(surfaceScale) || surfaceScale < 0 {
+		return 0
+	}
+	// Pixel centers are at n+0.5. Convert edge-space coordinates to the
+	// integer-index coordinate system used by PixOffset.
+	px, py := x-0.5, y-0.5
+	x0, y0 := int(math.Floor(px)), int(math.Floor(py))
+	fx, fy := px-float64(x0), py-float64(y0)
+	sample := func(ix, iy int) float64 {
+		if !image.Pt(ix, iy).In(src.Bounds()) { return 0 }
+		return float64(src.Pix[src.PixOffset(ix, iy)+3]) / 255 * surfaceScale
+	}
+	top := sample(x0, y0)*(1-fx) + sample(x0+1, y0)*fx
+	bottom := sample(x0, y0+1)*(1-fx) + sample(x0+1, y0+1)*fx
+	return top*(1-fy) + bottom*fy
+}
+
+// svgFilterSurfaceNormalForTransform calculates a device-space surface normal
+// while honoring the full affine transform. Kernel offsets are first mapped
+// from user space into device space; the resulting user-space height gradient
+// is then transformed by the inverse transpose of the affine linear part.
+func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
+	if src == nil { return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map") }
+	if !transform.finite() { return svgFilterVector3{}, fmt.Errorf("invalid SVG filter normal transform") }
+	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 ||
+		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
+		kernelUnitX <= 0 || kernelUnitY <= 0 {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG filter surface-normal parameters")
+	}
+	determinant := transform.a*transform.d - transform.b*transform.c
+	if !finiteMatrixValue(determinant) || math.Abs(determinant) <= 1e-12 {
+		return svgFilterVector3{}, fmt.Errorf("singular SVG filter normal transform")
+	}
+	cx, cy := float64(x)+0.5, float64(y)+0.5
+	dxX, dxY := transform.a*kernelUnitX, transform.b*kernelUnitX
+	dyX, dyY := transform.c*kernelUnitY, transform.d*kernelUnitY
+	left := svgFilterAlphaHeightAt(src, cx-dxX, cy-dxY, surfaceScale)
+	right := svgFilterAlphaHeightAt(src, cx+dxX, cy+dxY, surfaceScale)
+	top := svgFilterAlphaHeightAt(src, cx-dyX, cy-dyY, surfaceScale)
+	bottom := svgFilterAlphaHeightAt(src, cx+dyX, cy+dyY, surfaceScale)
+	du := (right-left)/(2*kernelUnitX)
+	dv := (bottom-top)/(2*kernelUnitY)
+	// For device gradient g, user gradient is A^T*g. Therefore
+	// g = inverse(A^T)*[du,dv].
+	gx := (transform.d*du-transform.b*dv)/determinant
+	gy := (-transform.c*du+transform.a*dv)/determinant
+	normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:1}).normalized()
+	if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
+	return normal, nil
+}
