@@ -3316,3 +3316,12 @@ No production changes were made in this increment: the existing bounded destinat
 Added `mask_region_user_space_bounded_fractional_clip_filter_render_test.go`. The public-render regression compares nested translate/rotate plus skew against the equivalent composed affine matrix while a fractional userSpaceOnUse Mask contains both a ClipPath and an offset Filter. It also requires partial-alpha edge pixels and opaque interior pixels, so transform equivalence alone cannot pass with an entirely empty result.
 
 Status: **Implemented — unverified**. The fixture is authored but not executed; no independent browser/reference-renderer comparison is claimed. L258 will inspect Filter primitive input/output expansion at bounded Mask edges, especially whether source pixels outside the final Mask region can contribute to filtered pixels inside it, and add a focused regression before changing allocation bounds.
+
+
+### L258 — preserve Filter source outside the final bounded Mask region (2026-12-16)
+
+Source audit found an ordering defect in the bounded Mask optimization: Filter SourceGraphic was being rasterized into the already-clipped Mask-region surface. A Filter such as `feOffset` can legitimately move source pixels from just outside the final Mask region into it, so clipping the source surface before Filter evaluation loses required input pixels.
+
+Added `mask_region_user_space_bounded_filter_expansion_render_test.go`, where a clipped source pixel immediately outside the Mask region is shifted into the region and must become visible. Updated `engine.go` with a conservative correctness fallback: ordinary Mask content continues to use bounded intermediates, but when the target subtree or Mask-content subtree contains a Filter, the intermediate surfaces retain destination bounds so Filter input is available before final Mask-region clipping.
+
+Status: implementation and regression committed, **unverified**. No Go test execution or independent renderer comparison is claimed. The fallback deliberately prioritizes correctness over the bounded-allocation optimization for Filter-containing Mask subtrees. L259 will audit whether Filter influence bounds can be computed safely to recover bounded allocations without truncating SourceGraphic, including offsets, blur, morphology, and nested Filter chains.
