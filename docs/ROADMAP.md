@@ -4751,3 +4751,12 @@ Source inspection found a concrete feOffset deviation: fractional offsets conver
 This is a source-level correction backed by a new test, not yet verified by execution or independent renderer comparison. feImage, feTile, and feFlood were also checked in the dispatch: no color-space conversion is performed in their execution branches.
 
 Next L183: build the per-primitive applicability matrix for color-sensitive operations, with particular attention to feDisplacementMap (only in2), multi-input operations (each input independently), and primitives whose output is generated in the selected interpolation space.
+
+
+### L183 — per-primitive color-interpolation-filters applicability matrix (2026-12-16)
+
+Created [FILTER_COLOR_SPACE_MATRIX.md](FILTER_COLOR_SPACE_MATRIX.md). The matrix distinguishes primitives that convert one or more inputs and convert their outputs back, primitives that generate output in the selected space, and explicit no-effect exceptions. It records the critical feDisplacementMap rule (only in2 is affected) and the per-node conversion requirement for feMerge.
+
+The matrix is based on source inspection and Filter Effects Module Level 1 §10. It does not claim complete pixel-level conformance: explicit displacement-map input-isolation and feMerge partial-alpha cases remain planned, and tests have not been executed.
+
+Next L184: add focused public-render cases for the feDisplacementMap in2-only rule and feMerge per-input color-space handling; audit feDropShadow and both lighting primitives against independent pixel calculations.
