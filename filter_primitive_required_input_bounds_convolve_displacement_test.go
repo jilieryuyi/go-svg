@@ -74,3 +74,12 @@ func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementRejectsInvalidScale(t 
 		t.Fatalf("invalid displacement scale should fail analysis, supported=%v err=%v", ok, err)
 	}
 }
+
+func TestSVGFilterPrimitiveSecondaryInputBoundsDisplacementMap(t *testing.T) {
+	output := image.Rect(20, 14, 28, 19)
+	primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "8"}}
+	got, ok, err := filterPrimitiveSecondaryInputBounds(primitive, output)
+	if err != nil || !ok || got != output {
+		t.Fatalf("secondary displacement input bounds = %v, supported=%v, err=%v; want %v", got, ok, err, output)
+	}
+}
