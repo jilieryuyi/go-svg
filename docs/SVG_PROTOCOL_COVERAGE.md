@@ -1048,3 +1048,18 @@ Next:
 - Add equivalent transformed-axis coverage for DistantLight direction vectors and reflection/rotation combinations at the full filter-pipeline level.
 - Run the focused Lighting test, then `go test ./...`, `go vet ./...`, race checks, and the existing librsvg reference corpus in a provisioned environment.
 - Record renderer/toolchain versions and pixel tolerances before changing any lighting equations or edge-sampling behavior.
+
+
+## L104 — DistantLight direction under nested rotation/reflection (2026-12-15)
+
+Added `filter_lighting_distant_transform_render_test.go`:
+- Exercises both `feDiffuseLighting` and `feSpecularLighting` through the complete SVG filter pipeline.
+- Compares nested ancestor/element transforms with their explicitly composed affine matrices for a reflected/sheared case and a rotated/sheared case.
+- Requires visible output as well as full pixel-buffer equivalence, avoiding vacuous equality between empty renders.
+- Covers CTM composition and transformed DistantLight rendering; it is not an independent renderer comparison and does not establish full DistantLight conformance.
+
+Status: **Implemented — unverified**. The test is committed to `main`; local Go execution remains pending.
+
+Next:
+- Add analytical end-to-end checks for transformed DistantLight direction values (including translation invariance and preservation of the Z component) rather than relying only on nested-versus-composed equivalence.
+- Run focused Lighting tests, the full Go suite, vet/race checks, and the versioned librsvg reference corpus when the environment is available.
