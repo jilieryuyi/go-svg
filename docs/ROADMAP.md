@@ -1157,3 +1157,11 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestSVGFilterPartialCompositeRegionInheritsNamedInputUnion` alongside the partial blend and merge integration fixtures.
 - Two disjoint named `feFlood` results feed `feComposite operator="over"`; only `width` is explicit. Pixel assertions check both source islands and require transparency elsewhere, exercising inherited x/y/height bounds from the union of both inputs.
 - This covers the two-input composite execution path independently of blend and structured merge. The test is committed as source-level evidence only; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Partial feDisplacementMap primitive-region inheritance (2026-12-15)
+
+- Added `TestSVGFilterDisplacementMapPartialRegionInheritsBothNamedInputs` to `filter_primitive_input_subregion_render_test.go`.
+- The displacement source and displacement-map image are separate named results with disjoint subregions. The primitive specifies only `x`; omitted `y`, `width`, and `height` inherit the bounding union of both inputs.
+- A zero displacement scale keeps the source pixels deterministic while the map input still participates in primitive-region derivation. Pixel assertions ensure the source result is preserved and no pixels leak outside it.
+- This is committed source-level regression coverage only; Go test execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
