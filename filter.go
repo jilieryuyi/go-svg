@@ -1165,9 +1165,13 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 			subregion = filterRegion
 		default:
 			value, ok := named[name]
-			if !ok {				continue
+			if !ok {
+				// Match lookup(): unresolved and forward result references use CURRENT.
+				subregion = current
+			} else {
+				// A defined empty result remains empty; it is not a missing result.
+				subregion = value
 			}
-			subregion = value
 		}
 		if !resolvedInput {
 			union = subregion
