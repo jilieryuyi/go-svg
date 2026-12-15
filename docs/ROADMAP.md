@@ -5267,3 +5267,12 @@ Next L245 covers mask-type inheritance/CSS-wide keyword behavior and mask region
 L245 adds `mask_region_negative_oversized_bounds_render_test.go` for negative and greater-than-100% objectBoundingBox mask region values, plus a userSpaceOnUse region that clips part of a target at its explicit boundary. This is public-render test source, not a verified pass.
 
 Next L246 broadens region geometry to percentage bases on non-square viewports, transformed targets, fractional boundaries, and defaulted region attributes. Continue documenting test execution and external renderer comparison as pending until actually performed.
+
+
+
+
+## Active SVG conformance increment — L246 source coverage added; L247 next
+
+L246 adds `mask_region_user_space_percentage_viewport_test.go`, checking percentage resolution against the separate horizontal and vertical dimensions of a non-square viewport and clipping beyond all four region edges. The test is committed but not executed here.
+
+Next L247 covers userSpaceOnUse mask regions under translated, scaled, and rotated target transforms, with device-space pixel checks.
