@@ -2764,7 +2764,9 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 	if err != nil { return matrix{}, false, err }
 	local := matrix{a: 1, d: 1, e: x, f: y}
 	if hasViewBox {
-		
+		// A zero viewBox extent makes this SVG element non-rendering. A
+		// negative extent is handled by parseViewBox as an absent viewBox.
+		if viewWidth == 0 || viewHeight == 0 { return parent, false, nil }
 		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
 		scaleX, scaleY := width/viewWidth, height/viewHeight
 		align, mode, err := parsePreserveAspectRatio(n.attrs["preserveAspectRatio"])
@@ -3154,8 +3156,11 @@ func parseViewBox(raw string) (x, y, width, height float64, present bool, err er
 	if len(values) != 4 {
 		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: expected four numbers, got %d", raw, len(values))
 	}
-	if values[2] <= 0 || values[3] <= 0 {
-		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: width and height must be positive", raw)
+	// SVG 2 distinguishes negative and zero extents: a negative extent
+	// invalidates the viewBox (as if it were absent), while a zero extent
+	// remains a present viewBox that disables rendering of the element.
+	if values[2] < 0 || values[3] < 0 {
+		return 0, 0, 0, 0, false, nil
 	}
 	return values[0], values[1], values[2], values[3], true, nil
 }
@@ -3194,6 +3199,10 @@ func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 func renderTree(root *svgNode,dst *image.RGBA) (float64,float64,error) {
 	vx, vy, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return 0, 0, viewBoxErr }
+	if hasViewBox && (vw == 0 || vh == 0) {
+		// A zero viewBox extent disables rendering of the root SVG element.
+		return 0, 0, nil
+	}
 	if !hasViewBox {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()))}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
