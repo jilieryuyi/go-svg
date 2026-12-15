@@ -1267,3 +1267,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_feMerge_default_source_input_test.go` to cover a first-primitive `feMerge` that mixes an explicit `BackgroundAlpha` node with an omitted `in` node.
 - The omitted node must resolve to `SourceGraphic` when there is no preceding primitive. The integration assertion checks the exact composited pixel, while helper-level cases verify that source rendering is required for this mixed graph but can be skipped when every first-primitive merge node explicitly consumes backdrop inputs.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 dual-backdrop feBlend input coverage (2026-12-15)
+
+- Added `background_blend_two_input_regression_test.go` for a first-primitive `feBlend` consuming `BackgroundImage` and `BackgroundAlpha` together.
+- The render fixture verifies a non-transparent, red-dominant result derived from the backdrop inputs. Helper-level cases assert that backdrop-only blend graphs do not allocate/render SourceGraphic, while an explicit SourceGraphic in either input slot does.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
