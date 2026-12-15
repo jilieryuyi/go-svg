@@ -425,3 +425,10 @@ The next development action is validation-environment setup and evidence collect
 - The regression attempts to restore an outer private Background snapshot while an inner snapshot is still active. It requires the premature restore to leave the active child, both owned surfaces, and pixel accounting unchanged.
 - It then restores the child, retries the parent restore, and verifies original-owner restoration plus complete surface and pixel-budget release.
 - This pins strict LIFO cleanup under an out-of-order defer/restore attempt. The test is committed on `main`; runtime Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
+
+
+### One-shot Background snapshot restoration across later scopes (2026-12-15)
+
+- Added `background_snapshot_restore_is_one_shot_test.go` with `TestBackgroundSnapshotRestoreIsOneShotAcrossNewerScope`.
+- The regression restores a private snapshot, opens a newer Background scope, and invokes the old snapshot restore closure again. It verifies that the newer scope remains active and temporary-pixel accounting is unchanged, then confirms normal cleanup restores the original owner.
+- This complements the nested LIFO/out-of-order restore cases by checking stale-closure safety after a successful restore. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
