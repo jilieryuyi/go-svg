@@ -3422,3 +3422,6 @@ L144 follow-up: cover explicit `patternTransform="none"` reset of a non-identity
 
 
 L144 next validation increment: assert that a derived non-identity transform override and a derived `none` reset each change rendered pixels relative to the inherited base transform, for both marker context-fill and context-stroke. This adds negative controls against silently ignored overrides. Continue with per-instance spatial pixel checks and reference-renderer comparison; tests remain unverified.
+
+
+L144 next increment (2026-12-15): added userSpaceOnUse href-derived Pattern coverage for both marker context-fill and context-stroke with two distinct host bounds under a transformed ancestor group, non-zero Pattern origin, non-square tile, and derived patternTransform override. Continue toward direct spatial assertions, transform-order controls, Go execution/vet, and named reference-renderer comparison. Keep L144 OPEN.
