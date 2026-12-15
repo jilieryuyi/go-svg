@@ -870,3 +870,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - A clause-level SVG 1.1 §15.6 review identified a missing case: descendant filters inside a nested `enable-background:accumulate` container must see earlier siblings within that container, while the container's own opacity/filter/mask/clip effects remain post-render effects.
 - Added a budgeted private snapshot for containers whose descendants reference `BackgroundImage` or `BackgroundAlpha`, with transactional publication to the enclosing backdrop after successful completion. Added a focused pixel regression.
 - Runtime execution and independent renderer parity are still required; this does not close Phase C.
+
+
+- Backdrop-consumer discovery now skips uninstantiated `defs` subtrees and follows only actual local `use` instances. This avoids allocating private snapshots merely because a container happens to contain an unused filter definition. Added a unit regression for the unused-definition case.
