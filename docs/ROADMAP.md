@@ -2675,3 +2675,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added specular-lighting coverage comparing sRGB and linearRGB with a tinted mid-gray lighting color and a nontrivial half-vector contribution.
 - The regression checks the encoded output alpha and premultiplied channel, complementing the existing diffuse-lighting color-space test.
 - Runtime Go tests and independent-renderer comparison remain pending.
+
+
+### Point-light distance semantics coverage (2026-12-15)
+
+- Added diffuse and specular regressions proving that moving a point light along the same ray does not introduce distance falloff into the lighting result.
+- This guards against accidentally applying physical inverse-square attenuation to SVG filter lighting. Runtime and reference-renderer verification remain pending.
