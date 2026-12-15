@@ -321,3 +321,10 @@ Added `filter_blend_disjoint_translucent_inputs_render_test.go`. The test covers
 Normative basis: Filter Effects §9.4 and §9.5 (https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveSubRegion and https://drafts.csswg.org/filter-effects-1/#feBlendElement).
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
+
+
+## L51 — feBlend mode formulas with unequal alpha (2026-12-15)
+
+Added `filter_blend_unequal_alpha_pixel_test.go`. The test covers all five currently supported modes (normal, multiply, screen, darken, lighten) using distinct premultiplied colors and unequal input alpha values, checking expected output RGBA channels.
+
+Status: **Implemented — unverified**. Go execution remains outstanding.
