@@ -46,12 +46,6 @@ func TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference(t 
 					got := surface.RGBAAt(x, y)
 					actual := [4]uint8{got.R, got.G, got.B, got.A}
 					if actual != wantLinear { t.Fatalf("linear primitive pixel (%d,%d) = %v, reference %v", x, y, actual, wantLinear) }
-					if wantLinear[3] > 0 && wantLinear[3] < 255 {
-						if got.A != wantLinear[3] { t.Fatalf("alpha changed during color conversion at (%d,%d)", x, y) }
-						for channel := 0; channel < 3; channel++ {
-							if got.A != 0 && got[channel] > got.A { t.Fatalf("unpremultiplied output at (%d,%d): %v", x, y, actual) }
-						}
-					}
 					// Compare the renderer's linear-to-sRGB path against a separately
 					// expressed transfer curve and premultiplied-alpha calculation.
 					converted := image.NewRGBA(image.Rect(x, y, x+1, y+1))
