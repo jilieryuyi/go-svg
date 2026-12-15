@@ -2578,3 +2578,9 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added non-zero-origin image.Rectangle coverage for 1×N and N×1 alpha height maps. The fixtures verify that singleton-axis normal calculation respects Bounds().Min rather than assuming an origin of (0,0), while preserving the analytically expected remaining-axis slope.
 - This is source-level regression coverage only. Local Go test execution and independent SVG renderer comparison remain outstanding; Filter lighting L5 acceptance and Background Inputs Phase C remain open.
+
+
+### Specular point-light surface-height regression (2026-12-15)
+
+- Added an analytical specular-lighting regression proving that point-light direction uses the alpha-derived surface Z coordinate, and that the resulting highlight alpha and premultiplied RGB match the expected half-vector calculation.
+- This supplements the existing diffuse point-light surface-height regression. It remains source-level evidence until local Go execution and independent SVG renderer comparison; lighting L5 acceptance remains open.
