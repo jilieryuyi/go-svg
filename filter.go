@@ -165,13 +165,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
-	availableMergeInputs := map[string]bool{
-		"SourceGraphic": true, "SourceAlpha": true,
-		"FillPaint": true, "StrokePaint": true,
-		// SVG 1.1 specifies transparent black when no enabled new-scope
-		// ancestor makes a background buffer available.
-		"BackgroundImage": true, "BackgroundAlpha": true,
-	}
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
@@ -345,9 +338,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
         // unresolved references are not fatal: Filter Effects treats them
         // as if no result were specified, so execution falls back to the
         // primitive's default input.
-		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
-			availableMergeInputs[result] = true
-		}
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight);if err!=nil{return err}
