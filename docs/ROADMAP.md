@@ -3783,8 +3783,8 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 
 - `feImage` now accepts RFC 2397 non-Base64 percent-encoded payloads as well as the existing Base64 form, for the supported PNG/JPEG/GIF MIME subset.
 - Percent decoding preserves literal `+` characters by using URL path decoding semantics; malformed escapes fail before allocation.
-- Encoded URI length and decoded byte limits remain bounded; decoded image format/MIME agreement and pixel-budget accounting are unchanged.
+- Encoded URI length and decoded byte limits remain bounded; syntactically valid MIME parameters are accepted, malformed declarations are rejected, and decoded image format/MIME agreement and pixel-budget accounting are unchanged.
 - Added a one-pixel PNG pixel-equivalence regression and malformed-escape/no-reservation regression.
 - Normative basis: RFC 2397 Sections 2–3 (https://www.rfc-editor.org/rfc/rfc2397/).
-- Status: implementation, tests, and docs committed; local Go execution, `go vet`, and independent renderer comparison remain unverified. MIME parameters and external resource resolution remain outside the current supported profile.
+- Status: implementation, tests, and docs committed; local Go execution, `go vet`, and independent renderer comparison remain unverified. External resource resolution remains outside the current supported profile.
 - Next: audit `feImage` MIME parameter and fragment-resource semantics, then `feMergeNode` and `feComponentTransfer` content models and attribute defaults.
