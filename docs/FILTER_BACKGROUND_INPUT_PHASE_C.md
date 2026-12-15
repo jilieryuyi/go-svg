@@ -1678,3 +1678,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_nested_snapshot_published_accumulate_failure_retry_test.go` with `TestNestedSnapshotAllocationFailurePreservesPublishedAccumulateGenerationForRetry`.
 - The test publishes a contribution through an `accumulate` child of an outer private snapshot, records the updated generation and Pattern cache entries, then forces a nested snapshot allocation failure by exhausting the temporary-pixel budget.
 - It verifies the failure leaves the active stack, published pixels, generation, and existing Pattern cache tiles intact. After restoring the reservation baseline, retry must create a nested snapshot containing the same published contribution and generation; unwinding must not leak that private contribution into the original owner. Runtime Go execution remains pending; Phase C remains OPEN.
+
+
+### Accumulate generation invalidates stale Pattern fast paths (2026-12-15)
+
+- Added `background_accumulate_pattern_cache_generation_invalidation_test.go` with `TestAccumulatePublicationInvalidatesOnlyStalePatternGeneration`.
+- The test creates a Pattern tile and fast-path owner for the original Background generation, publishes a contribution through an `accumulate` scope, and requests the corresponding tile for the new generation.
+- It verifies the old entry and fast-path reference are released, the new-generation tile remains cached, the replaced tile's temporary-pixel reservation is reclaimed, and leaving the accumulate scope preserves the ancestor's current-generation entry. Final cleanup must release all resources. Phase C remains OPEN; runtime Go validation is pending.
