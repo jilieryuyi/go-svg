@@ -3277,3 +3277,12 @@ Added `mask_region_user_space_skew_inverse_stability_test.go`:
 No production change was justified by source inspection in this increment. These are committed test sources; Go execution and external renderer comparisons remain pending. The fixed 4×4 sampling grid still provides only a discrete approximation, not analytical edge coverage.
 
 Next L253: add non-commuting ancestor/target transform equivalence tests (nested transform list versus one composed matrix), exercise skew combined with rotation, and establish executable reference-renderer pixel comparisons. Also inspect the mask path's iteration bounds and avoid scanning full-size intermediate surfaces when only a small region is active.
+
+
+### L253 — non-commuting transforms and bounded mask work (2026-12-16)
+
+Added `mask_region_user_space_noncommuting_transform_equivalence_test.go`. It compares public `Render` output for nested `translate + rotate` on an ancestor followed by target `skewX` against a single matrix produced by the repository's transform parser and matrix multiplication. This explicitly exercises non-commuting composition order in the Mask path.
+
+Optimized `engine.go` so mask-region coverage evaluation and final masked compositing iterate only the clipped transformed-region rectangle, rather than scanning the full destination bounds. Mask content outside the active region is irrelevant to the result and is no longer cleared in a full-surface pass. Intermediate surfaces are still allocated at destination size and the masked target itself is still rendered over its normal surface; this increment reduces CPU pixel-loop work, not peak allocation size.
+
+Go test execution, reference-renderer parity, and performance benchmarks remain pending. Next L254: add mixed rotate/skew and nested viewport cases, inspect whether mask intermediate allocation can safely use a bounded origin-aware surface, and build deterministic performance benchmarks for small masks on large canvases.
