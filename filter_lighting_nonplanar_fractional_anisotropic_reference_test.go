@@ -39,23 +39,50 @@ func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testin
 		kx, ky = 0.65, 1.35
 		surfaceScale = 2.25
 	)
-	// Independently apply the interior Sobel stencils to explicitly
-	// interpolated samples at the fractional, anisotropic offsets.
-	var sumX, sumY float64
-	for row := -1; row <= 1; row++ {
-		for col := -1; col <= 1; col++ {
-			sample := lightingTestBilinearAlpha(src,
-				float64(x)+0.5+float64(col)*kx,
-				float64(y)+0.5+float64(row)*ky)
-			wx := []float64{-1, -2, -1}[row+1] * []float64{-1, 0, 1}[col+1]
-			wy := []float64{-1, 0, 1}[row+1] * []float64{-1, -2, -1}[col+1]
-			sumX += wx * sample
-			sumY += wy * sample
-		}
+	transforms := []struct {
+		name string
+		m matrix
+	}{
+		{"identity", matrix{a: 1, d: 1}},
+		{"rotation", matrix{a: 0, b: 1, c: -1, d: 0}},
+		{"non-uniform-scale", matrix{a: 2, d: 0.5}},
+		{"shear", matrix{a: 1, b: 0.4, c: 0.7, d: 1}},
 	}
-	du := surfaceScale * sumX / (4 * kx)
-	dv := surfaceScale * sumY / (4 * ky)
-
+	for _, test := range transforms {
+		t.Run(test.name, func(t *testing.T) {
+			m := test.m
+			var sumX, sumY float64
+			for row := -1; row <= 1; row++ {
+				for col := -1; col <= 1; col++ {
+					sx := float64(x) + 0.5 + float64(col)*m.a*kx + float64(row)*m.c*ky
+					sy := float64(y) + 0.5 + float64(col)*m.b*kx + float64(row)*m.d*ky
+					sample := lightingTestBilinearAlpha(src, sx, sy)
+					wx := []float64{1, 2, 1}[row+1] * []float64{-1, 0, 1}[col+1]
+					wy := []float64{-1, 0, 1}[row+1] * []float64{1, 2, 1}[col+1]
+					sumX += wx * sample
+					sumY += wy * sample
+				}
+			}
+			du := surfaceScale * sumX / (4 * kx)
+			dv := surfaceScale * sumY / (4 * ky)
+			got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kx, ky, m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			det := m.a*m.d - m.b*m.c
+			gx := (m.d*du - m.b*dv) / det
+			gy := (-m.c*du + m.a*dv) / det
+			want, ok := (svgFilterVector3{x: -gx, y: -gy, z: 1}).normalized()
+			if !ok {
+				t.Fatal("failed to normalize independently calculated normal")
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal = %+v, independently calculated reference = %+v (du=%v dv=%v)", got, want, du, dv)
+			}
+		})
+	}
 	transforms := []struct {
 		name string
 		m matrix
