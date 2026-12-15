@@ -1575,3 +1575,17 @@ Added `pattern_marker_context_href_render_test.go`:
 These extend direct Pattern-to-marker handoff coverage to Pattern template inheritance through href.
 
 Status: **Regression-authored — unverified**. Run focused Go tests and compare marker paint-server output with an independent SVG renderer before acceptance.
+
+
+### SVG protocol coverage — L144: href-derived Pattern coordinate frames in Marker Context Paint (2026-12-15)
+
+**Plan first.** L143 added href-derived Pattern paint-server handoff tests for marker context-fill and context-stroke. The next slice audits whether the Pattern's coordinate system remains anchored to the marker host when the paint is sampled inside marker geometry.
+
+Scope:
+- Compare href-derived Pattern references with equivalent explicit Pattern definitions for both context-fill and context-stroke.
+- Cover inherited Pattern geometry/content attributes with a derived patternTransform override, then verify the transform is applied exactly once.
+- Cover both userSpaceOnUse and objectBoundingBox tile units with non-degenerate host geometry bounds.
+- Include repeated marker instances on distinct hosts to detect accidental cross-instance coordinate/bounds reuse.
+- Preserve deterministic external-IRI rejection/fallback; do not add network loading.
+
+Acceptance: render-level paired fixtures, complete pixel-buffer comparisons, focused/full Go tests and vet, plus named independent renderer comparison. Status: **Planned**; no implementation or execution is claimed by this plan entry.
