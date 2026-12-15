@@ -3286,3 +3286,12 @@ Added `mask_region_user_space_noncommuting_transform_equivalence_test.go`. It co
 Optimized `engine.go` so mask-region coverage evaluation and final masked compositing iterate only the clipped transformed-region rectangle, rather than scanning the full destination bounds. Mask content outside the active region is irrelevant to the result and is no longer cleared in a full-surface pass. Intermediate surfaces are still allocated at destination size and the masked target itself is still rendered over its normal surface; this increment reduces CPU pixel-loop work, not peak allocation size.
 
 Go test execution, reference-renderer parity, and performance benchmarks remain pending. Next L254: add mixed rotate/skew and nested viewport cases, inspect whether mask intermediate allocation can safely use a bounded origin-aware surface, and build deterministic performance benchmarks for small masks on large canvases.
+
+
+### L254 — bounded mask intermediates and small-region benchmark (2026-12-16)
+
+Changed the userSpaceOnUse Mask path in `engine.go` to allocate both the target layer and mask layer using the clipped transformed `region` bounds instead of the full destination bounds. Go's `image.RGBA` retains the rectangle's non-zero origin, so existing device-space coordinates and `PixOffset` calls remain valid while temporary pixel-budget consumption scales with the active region.
+
+Added `mask_region_user_space_bounded_surface_render_test.go` to verify inside/outside pixels for a small mask whose origin is non-zero on a 64×48 canvas. Added `mask_region_user_space_benchmark_test.go` for a repeatable 512×512 canvas / 16×16 mask benchmark with allocation reporting.
+
+The benchmark has been added but not executed; no measured allocation or latency improvement is claimed. Go tests and independent renderer parity remain pending. Next L255: cover rotated/skewed bounded surfaces with fractional origins, exercise nested clip/filter content against the reduced destination bounds, and compare benchmark allocations with a recorded baseline.
