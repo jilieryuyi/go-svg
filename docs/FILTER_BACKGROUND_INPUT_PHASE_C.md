@@ -1836,3 +1836,11 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - The fixture creates separated left/right named inputs, combines them with `feComposite operator="over"`, then consumes the named composite result and the right input in `feBlend`.
 - Pixel assertions verify both separated contributions survive the chain and the gap between their input regions remains transparent. This exercises multi-input region propagation across consecutive primitives rather than testing each primitive in isolation.
 - Source-level regression only; runtime Go execution and independent renderer parity remain pending. Phase C remains OPEN.
+
+
+### feComposite arithmetic constant with fractional primitive bounds (2026-12-16)
+
+- Added `filter_composite_arithmetic_fractional_subregion_render_test.go`.
+- Uses disjoint named input bounds with arithmetic `k4=0.25`, proving the constant term remains visible throughout the explicit primitive subregion even where neither input contributes.
+- The primitive region has fractional x/y/width/height. Pixel assertions check the conservative rasterized subregion and ensure no output leaks outside it.
+- This complements the existing integer-bound arithmetic constant and disjoint-input tests. Source-level regression only; runtime Go execution and independent renderer parity remain pending. Phase C remains OPEN.
