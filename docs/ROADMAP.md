@@ -1567,3 +1567,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added discrete-function interval-boundary checks, including the final input endpoint, to guard floor-based bucket selection.
 - Added linear slope/intercept calculations and default-parameter identity coverage.
 - These are focused unit regressions only; Go test execution and independent renderer comparison remain pending. Phase C remains OPEN.
+
+### feComponentTransfer combined rendering regression (2026-12-15)
+
+- Added an end-to-end SVG Render regression combining gamma on red, linear on green, table interpolation on blue, and discrete transfer on alpha in one feComponentTransfer primitive.
+- The fixture explicitly selects sRGB filter interpolation and checks the resulting premultiplied pixel channels, exercising independent channel functions and alpha re-premultiplication together.
+- The test source and roadmap entry are committed; runtime Go tests and external renderer comparison have not been run. Phase C remains OPEN.
