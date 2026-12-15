@@ -47,6 +47,10 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 	if budget.usedPixels != 0 || budget.patternContexts != nil {
 		t.Fatalf("render cache close did not release resources: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
 	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || len(firstCache.fastPatterns) != 0 {
+		t.Fatal("render cache close retained the Pattern fast-path tile reference")
+	}
 
 	// Reuse the same Pattern definition identity with changed content in the
 	// next render. A stale fast-cache entry or aliased tile would either return
@@ -76,8 +80,13 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 		t.Fatal("second render changed the prior render's tile before cache cleanup")
 	}
 
+	secondCache := budget.patternContexts
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
 		t.Fatalf("second render cache close retained %d reserved pixels", budget.usedPixels)
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid || pattern.lastContextCache != nil ||
+		secondCache != nil && len(secondCache.fastPatterns) != 0 {
+		t.Fatal("second render cache close retained the Pattern fast-path tile reference")
 	}
 }
