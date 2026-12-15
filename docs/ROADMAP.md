@@ -3853,3 +3853,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added parser tests across all three light-source types and negative nested/direct-child cases.
 - Status: committed; Go tests/vet and independent renderer comparison unverified.
 - Next: continue structured primitive audit and `feComponentTransfer` numeric edge cases.
+
+
+### SVG protocol coverage — L93: component-transfer clamping and numeric containment (2026-12-16)
+
+- Added regression coverage for linear, table, and gamma transfer outputs outside [0,1], verifying final clipping.
+- Added a defensive non-finite intermediate regression; `filterByte` already contains NaN at byte conversion.
+- No production code change required in this slice; existing unpremultiply/transfer/re-premultiply path remains unchanged.
+- Status: committed, unverified (Go tests/vet and renderer comparison not run).
+- Next: test exact rounding/clipping thresholds, transparent/near-transparent alpha, and table/discrete endpoint equations.
