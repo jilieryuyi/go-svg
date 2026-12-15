@@ -177,3 +177,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added a focused snapshot-helper test using a non-zero-origin parent RGBA image and a bounded subimage. It verifies that the clone preserves the exact logical rectangle and every RGBA sample while producing a compact independent stride.
 - Existing overlapping-subimage tests cover inherited parent stride and shifted source/destination rectangles. The helper is therefore now exercised with both non-zero origins and non-compact source rows.
 - Resource accounting is not yet wired into the direct lighting renderer signatures. The repository's temporary-surface budget is owned by the filter execution pipeline; adding a safe budget-aware lighting snapshot requires plumbing that budget through the primitive dispatch rather than inventing an untracked local limit. Keep this as an explicit follow-up before L5 acceptance.
+
+
+### L5 budgeted source snapshot integration (2026-12-15)
+
+- Filter-pipeline DiffuseLighting and SpecularLighting now allocate the source-height snapshot through the existing `temporarySurfaceBudget` auxiliary-surface allocator. The snapshot is released with the primitive's auxiliary resources on both success and error paths.
+- The filter pipeline calls internal render entry points with an already-stable source, avoiding the previous second unbudgeted clone. The standalone renderer entry points retain their defensive snapshot behavior for direct callers that may provide aliased surfaces.
+- Added a paired budget-exhaustion regression: SourceGraphic and output allocation fit, but the additional snapshot does not; both lighting primitives must return `ErrTemporaryPixelLimit`, preserve destination bytes, restore the pixel budget, and unwind the filter stack.
+- Go tests have not been executed in this environment. L5 remains open pending executable tests and independent SVG renderer comparison.
