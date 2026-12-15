@@ -3147,7 +3147,18 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
 			alpha := float64(src.Pix[si+3]) / 255
 			if alpha == 0 {
-				clear(dst.Pix[di:di+4])
+				// When unpremultiplying a zero-alpha sample, its stored
+				// premultiplied component is retained as the unassociated
+				// component. This matters for feComposite arithmetic, which
+				// can produce nonzero RGB with zero alpha and feed it to a
+				// later primitive.
+				for channel := 0; channel < 3; channel++ {
+					value := float64(src.Pix[si+channel]) / 255
+					var converted float64
+					if toLinear { converted = srgbToLinear(value) } else { converted = linearToSRGB(value) }
+					dst.Pix[di+channel] = filterByte(converted * 255)
+				}
+				dst.Pix[di+3] = 0
 				continue
 			}
 			for channel := 0; channel < 3; channel++ {
