@@ -1685,3 +1685,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_accumulate_pattern_cache_generation_invalidation_test.go` with `TestAccumulatePublicationInvalidatesOnlyStalePatternGeneration`.
 - The test creates a Pattern tile and fast-path owner for the original Background generation, publishes a contribution through an `accumulate` scope, and requests the corresponding tile for the new generation.
 - It verifies the old entry and fast-path reference are released, the new-generation tile remains cached, the replaced tile's temporary-pixel reservation is reclaimed, and leaving the accumulate scope preserves the ancestor's current-generation entry. Final cleanup must release all resources. Phase C remains OPEN; runtime Go validation is pending.
+
+
+### Repeated accumulate publications reclaim every prior Pattern generation (2026-12-15)
+
+- Added `background_repeated_accumulate_pattern_generation_reclamation_test.go` with `TestRepeatedAccumulatePublicationsReclaimEachPriorPatternGeneration`.
+- The test performs three consecutive `accumulate` publications against one ancestor Background frame. After each generation advance, it requests the same contextual Pattern definition and verifies the preceding cache entry and fast-path owner are invalidated, the replacement tile is distinct, and cache/reservation accounting remains bounded to one live tile.
+- Each scope restore must retain the ancestor's latest generation. Final cache and Background cleanup must return all temporary pixels to zero. Phase C remains OPEN; runtime Go validation is pending.
