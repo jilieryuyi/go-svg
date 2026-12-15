@@ -3376,3 +3376,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 
 - L122 (2026-12-15): added a discriminating `context-stroke` + `userSpaceOnUse` Pattern regression. The referenced root is translated independently of the `<use>` context; the sampled pixel distinguishes the expected Pattern phase from accidental rebasing through the referenced-root transform. Status: **Regression-authored — unverified**; focused/full Go execution and independent renderer comparison remain pending.
 - L88 planned: complete the `<use>` shadow-tree context-paint matrix across fill/stroke, Gradient/Pattern, objectBoundingBox/userSpaceOnUse; then validate nested-use inheritance, non-commuting transforms, unresolved local paint-server fallback, and no-context behavior. Keep L87 open until the acceptance evidence is recorded.
+
+- L123 (2026-12-15): added nested-use recursive context-stroke inheritance regression. It checks that an intermediate `stroke=context-stroke` resolves to the outer use's paint for multiple descendant elements. Status: **Regression-authored — unverified**; focused/full execution and independent renderer comparison pending.
