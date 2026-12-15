@@ -242,3 +242,41 @@ func TestTurbulenceColorValueDoesNotNormalizeOctaveSum(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseTurbulenceBaseFrequencyNumberPairSyntax(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		wantX float64
+		wantY float64
+		wantErr bool
+	}{
+		{name: "single value applies to both axes", raw: "0.125", wantX: 0.125, wantY: 0.125},
+		{name: "comma separated pair", raw: "0.125, 0.25", wantX: 0.125, wantY: 0.25},
+		{name: "whitespace separated pair", raw: "0.125 0.25", wantX: 0.125, wantY: 0.25},
+		{name: "adjacent signed pair", raw: "1e-2+2e-2", wantX: 0.01, wantY: 0.02},
+		{name: "adjacent signed decimal pair", raw: "0.125+.25", wantX: 0.125, wantY: 0.25},
+		{name: "duplicate comma rejected", raw: "0.125,,0.25", wantErr: true},
+		{name: "missing second value rejected", raw: "0.125,", wantErr: true},
+		{name: "extra value rejected", raw: "0.125 0.25 0.5", wantErr: true},
+		{name: "invalid separator rejected", raw: "0.125x0.25", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotX, gotY, err := parseTurbulenceBaseFrequency(tt.raw)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("parseTurbulenceBaseFrequency(%q) unexpectedly succeeded", tt.raw)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(gotX-tt.wantX) > 1e-12 || math.Abs(gotY-tt.wantY) > 1e-12 {
+				t.Fatalf("parseTurbulenceBaseFrequency(%q) = (%g, %g), want (%g, %g)", tt.raw, gotX, gotY, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
