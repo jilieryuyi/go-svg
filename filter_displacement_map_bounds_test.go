@@ -95,3 +95,61 @@ func TestDisplacementMapTreatsNonzeroOriginOutsideSourceAsTransparent(t *testing
 		t.Fatalf("pixel beyond source end = %#v, want transparent", got)
 	}
 }
+
+
+func TestDisplacementMapZeroScalePreservesSource(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 2)
+	source := image.NewRGBA(bounds)
+	mapImage := image.NewRGBA(bounds)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(20 + x*40), G: uint8(30 + y*50), A: 255})
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 0, B: 127, A: 255})
+		}
+	}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 0, 0, 1)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if got, want := dst.RGBAAt(x, y), source.RGBAAt(x, y); got != want {
+				t.Fatalf("zero-scale pixel (%d,%d) = %#v, want source %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestDisplacementMapSmallerMapUsesTransparentInputOutsideItsBounds(t *testing.T) {
+	sourceBounds := image.Rect(0, 0, 4, 1)
+	source := image.NewRGBA(sourceBounds)
+	for x := 0; x < 4; x++ {
+		source.SetRGBA(x, 0, color.RGBA{R: uint8(40 + x*50), A: 255})
+	}
+	mapImage := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	for x := 0; x < 2; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 255, A: 255})
+	}
+	dst := image.NewRGBA(sourceBounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
+
+	if got, want := dst.RGBAAt(1, 0), source.RGBAAt(2, 0); got != want {
+		t.Fatalf("inside-map sample = %#v, want %#v", got, want)
+	}
+	if got, want := dst.RGBAAt(3, 0), source.RGBAAt(2, 0); got != want {
+		t.Fatalf("outside-map sample = %#v, want %#v", got, want)
+	}
+}
+
+func TestDisplacementMapTransparentMapUsesZeroColorChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 1)
+	source := image.NewRGBA(bounds)
+	for x := 0; x < 4; x++ {
+		source.SetRGBA(x, 0, color.RGBA{B: uint8(40 + x*50), A: 255})
+	}
+	mapImage := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 3)
+
+	if got, want := dst.RGBAAt(2, 0), source.RGBAAt(1, 0); got != want {
+		t.Fatalf("transparent-map sample = %#v, want %#v", got, want)
+	}
+}
