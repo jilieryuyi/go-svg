@@ -970,3 +970,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Covers both mixed Pattern coordinate modes, `context-fill` and `context-stroke`, negative fractional Pattern origin, and composed affine host transforms.
 - Compares full pixel buffers for direct base Pattern references against equivalent two-level attribute-free href chains.
 - This validates href inheritance equivalence in transformed Marker context paint, but does not establish absolute per-host tile phase or clipping behavior. Focused/full Go execution, vet, race checks, and independent renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Nearest Pattern transform inheritance through transformed Marker context paint (2026-12-15)
+
+- Extended `pattern_marker_context_transformed_href_mixed_units_render_test.go`.
+- Base Pattern uses `patternTransform="translate(1 0)"`; the middle href node overrides it with `translate(2 0)`; the leaf inherits the nearest value.
+- Both mixed coordinate modes and both `context-fill` / `context-stroke` channels compare complete rasters against a direct Pattern with the effective transform.
+- This covers nearest-definition transform override propagation in transformed Marker context paint, not absolute phase or clipping-edge behavior. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
