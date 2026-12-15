@@ -100,3 +100,39 @@ func TestSVGFilterCompositeArithmeticClampsChannelsIndependently(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterCompositePorterDuffTransparentOpaqueBoundaries(t *testing.T) {
+	tests := []struct {
+		name string
+		op   string
+		src  [4]uint8
+		dst  [4]uint8
+		want [4]uint8
+	}{
+		{name: "transparent-source-over-opaque-destination", op: "over", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "transparent-source-in-opaque-destination", op: "in", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{}},
+		{name: "transparent-source-out-opaque-destination", op: "out", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{}},
+		{name: "transparent-source-atop-opaque-destination", op: "atop", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "transparent-source-xor-opaque-destination", op: "xor", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "opaque-source-over-transparent-destination", op: "over", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+		{name: "opaque-source-in-transparent-destination", op: "in", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{}},
+		{name: "opaque-source-out-transparent-destination", op: "out", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+		{name: "opaque-source-atop-transparent-destination", op: "atop", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{}},
+		{name: "opaque-source-xor-transparent-destination", op: "xor", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			out := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			copy(a.Pix, tt.src[:])
+			copy(b.Pix, tt.dst[:])
+			compositeFilterSurfaces(out, a, b, tt.op, [4]float64{})
+			for channel, expected := range tt.want {
+				if got := out.Pix[channel]; got != expected {
+					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got, expected, out.Pix)
+				}
+			}
+		})
+	}
+}
