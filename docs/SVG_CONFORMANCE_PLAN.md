@@ -2353,3 +2353,12 @@ Added `filter_blend_public_render_pixel_matrix_test.go`: public Render exercises
 Status: authored, not executed; independent renderer comparison pending.
 
 Next L192: add fixed public-Render pixel oracles for all feComposite operators and arithmetic coefficient combinations, covering translucent overlap and disjoint input regions.
+
+
+### L192 — feComposite all-operator public-Render pixel matrix (2026-12-16)
+
+Added `filter_composite_public_render_pixel_matrix_test.go`: public Render checks expected RGBA values for over, in, out, atop, xor, lighter, and arithmetic using overlapping half-transparent named inputs. The arithmetic case exercises all four coefficients with a fixed pixel oracle.
+
+Status: authored, not executed; independent renderer comparison pending.
+
+Next L193: add public-Render pixel oracles for feColorMatrix matrix, saturate, hueRotate, and luminanceToAlpha, including alpha and values-list boundary behavior.
