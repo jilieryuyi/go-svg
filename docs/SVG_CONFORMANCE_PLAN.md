@@ -1605,3 +1605,10 @@ Extended `nested_svg_preserve_aspect_ratio_render_test.go` with public-render eq
 Added public-render regressions for negative and zero `viewBox` width/height. Per SVG 2 Coordinate Systems §8.6, a negative extent makes the `viewBox` invalid and it is treated as absent (so the nested SVG viewport still renders without viewBox mapping); a zero extent disables rendering of the element. The cases exercise both width and height independently.
 
 **Status: tests committed, unverified.** Local Go execution and independent-renderer comparison remain outstanding. Normative reference: https://www.w3.org/TR/SVG/coords.html#ViewBoxAttribute.
+
+
+### L105 implementation — SVG 2 negative/zero viewBox extent semantics (2026-12-16)
+
+Fixed `parseViewBox` and its root/nested rendering consumers. A negative width or height now makes the viewBox absent rather than returning a fatal parse error; a zero width or height remains a present viewBox and suppresses rendering of the affected root or nested SVG element. Added root-level regressions in `engine_viewport_test.go`; the previously committed nested regressions now exercise the same shared parser and nested viewport path.
+
+**Status: implementation and tests committed, unverified.** The Go test suite has not been executed here. Next: validate default and negative-viewBox fallback with the Go suite, then compare the root/nested behavior with an independent SVG renderer. Keep malformed viewBox syntax as an explicit parse error unless the relevant SVG parsing rule requires recovery.
