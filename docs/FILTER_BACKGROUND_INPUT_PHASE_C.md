@@ -1536,3 +1536,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The caller filter evaluates a nested `feImage` target whose own filter reads BackgroundAlpha, then continues with two caller-side `feComposite` primitives that read BackgroundImage and BackgroundAlpha in sequence.
 - The expected final alpha is approximately 144, derived from the nested half-alpha image and the caller's original half-alpha backdrop inputs. This verifies that nested fragment evaluation does not replace the caller's pinned backdrop snapshot before later primitives execute.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+### C5 nested feImage BackgroundAlpha snapshot allocation failure and retry (2026-12-15)
+
+- Added `TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry`.
+- The budget boundary permits the outer `feImage` output and nested `SourceGraphic`, but rejects allocation of the nested Filter's `BackgroundAlpha` snapshot itself. This isolates an earlier failure point than the existing late-primitive cleanup cases.
+- The regression checks destination transactionality, release of outer and nested temporary surfaces, restoration of the caller background and reference stacks, and a successful retry after restoring capacity.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
