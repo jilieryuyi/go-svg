@@ -3458,3 +3458,6 @@ This improves transform-order observability but does not establish the normative
 
 
 L144 transform-order extension (2026-12-15): added skewX-plus-translation non-commuting transform-order regressions for both Marker context-fill and context-stroke, alongside the existing non-uniform scale/translation cases. These prove order sensitivity only, not normative per-host tile phase. Next: implement marker-only coordinate samples and tile-gap controls across all four tile/content unit combinations; then run focused/full Go tests, vet, and compare against a named independent renderer. Keep L144 OPEN; status Regression-authored — unverified.
+
+
+L144 tile-boundary increment (2026-12-15): added negative fractional Pattern-origin phase checks and right-viewport partial-tile clipping checks in `pattern_test.go`, with explicit painted and transparent sample coordinates. Next extend to transformed viewport clipping and fractional tile dimensions, then run focused Go tests/vet and compare with a named independent renderer. This is test coverage only; no runtime pass is claimed. Keep L144 OPEN.
