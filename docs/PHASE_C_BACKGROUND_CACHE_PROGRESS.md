@@ -66,3 +66,13 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Final teardown asserts all Pattern entries, fast-path owners, and temporary-pixel reservations are released.
 - Committed directly to `main` as `9b60403859b641662e213750f5e4627edfb198e8`.
 - Runtime Go execution, vet/race checks, and independent renderer comparison remain pending; this source-level test is not evidence of a passing runtime result.
+
+
+## Nested Pattern Filter failure preserves ancestor cache and retries
+
+- Added `background_nested_pattern_filter_failure_retry_cache_test.go` with `TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries`.
+- The test first populates an ancestor Background frame's contextual Pattern tile, then enters a nested `enable-background:new` frame and attempts to build a parent Pattern containing a nested Pattern whose Filter deliberately fails on an unsupported primitive.
+- The failed build must publish neither parent nor child tiles, retain the ancestor tile and pixels unchanged, and unwind Pattern-build/Filter stacks without leaks.
+- After repairing only the nested Filter, the same Pattern definitions, cache, and live Background frames must successfully build both nested tiles. Leaving the inner scope must evict only its entries and restore ancestor cache reuse.
+- Committed directly to `main` as `b2fa52bd3899dc090b06da2c4241091530d6903e`; budget assertion correction committed as `3fffcc107b2078b90d7930e5816a3ba875212e8d`.
+- Runtime Go execution, vet/race checks, and independent renderer comparison remain pending. This source-level regression is not a passing runtime result.
