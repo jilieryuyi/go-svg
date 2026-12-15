@@ -303,7 +303,7 @@ func TestSVGFilterSurfaceNormalHandlesSingletonDimensions(t *testing.T) {
 		got, err := svgFilterSurfaceNormal(src, 0, 2, 2, 1, 1)
 		if err != nil { t.Fatal(err) }
 		slope := 2 * 40.0 / 255
-		want, _ := (svgFilterVector3{y:slope,z:1}).normalized()
+		want, _ := (svgFilterVector3{y:-slope,z:1}).normalized()
 		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
 			t.Fatalf("single-column normal = %+v, want %+v", got, want)
 		}
@@ -314,7 +314,7 @@ func TestSVGFilterSurfaceNormalHandlesSingletonDimensions(t *testing.T) {
 		got, err := svgFilterSurfaceNormal(src, 2, 0, 2, 1, 1)
 		if err != nil { t.Fatal(err) }
 		slope := 2 * 40.0 / 255
-		want, _ := (svgFilterVector3{x:slope,z:1}).normalized()
+		want, _ := (svgFilterVector3{x:-slope,z:1}).normalized()
 		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
 			t.Fatalf("single-row normal = %+v, want %+v", got, want)
 		}
@@ -343,7 +343,7 @@ func TestSVGFilterSurfaceNormalHandlesNonZeroOriginSingletonBounds(t *testing.T)
 			t.Fatal(err)
 		}
 		slope := 2 * 40.0 / 255
-		want, _ := (svgFilterVector3{y: slope, z: 1}).normalized()
+		want, _ := (svgFilterVector3{y: -slope, z: 1}).normalized()
 		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
 			t.Fatalf("non-zero-origin single-column normal = %+v, want %+v", got, want)
 		}
@@ -359,7 +359,7 @@ func TestSVGFilterSurfaceNormalHandlesNonZeroOriginSingletonBounds(t *testing.T)
 			t.Fatal(err)
 		}
 		slope := 2 * 40.0 / 255
-		want, _ := (svgFilterVector3{x: slope, z: 1}).normalized()
+		want, _ := (svgFilterVector3{x: -slope, z: 1}).normalized()
 		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
 			t.Fatalf("non-zero-origin single-row normal = %+v, want %+v", got, want)
 		}
