@@ -657,3 +657,23 @@ Next:
 - Test `lighting-color` presentation-style inheritance and determine `currentColor` support from the style/computed-value model before adding expected behavior.
 - Add named filter-result input and explicit primitive subregion tests for both Lighting primitives.
 - Continue malformed values, zero/empty region behavior, and resource-limit coverage.
+
+
+## L63 — Lighting-color alpha semantics (2026-12-15)
+
+Added `filter_lighting_color_alpha_semantics_render_test.go` with complete SVG rendering checks for both `feDiffuseLighting` and `feSpecularLighting`.
+
+The fixtures compare opaque `#ff8040` with translucent `#ff804080`:
+- Diffuse output must remain opaque and be identical for both lighting-color alpha values.
+- Specular output alpha must be derived from the maximum resulting RGB component, and must not be multiplied by the lighting-color alpha.
+- Both tests compare the full center-pixel RGBA tuple, not only parsed color values.
+
+This follows the Filter Effects lighting definitions: diffuse lighting produces alpha 1 everywhere, while specular alpha is max(Sr, Sg, Sb); the lighting-color property supplies the light RGB components. References: Filter Effects Module Level 1 sections 9.10, 9.19, and 11.5.
+
+Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
+
+Next:
+- Add end-to-end `currentColor` resolution for `lighting-color` using the primitive's computed `color` value; currentColor support in ordinary paint does not yet establish lighting-property support.
+- Verify inherited CSS color declarations, style order, and CSS color function forms on lighting primitives.
+- Add named filter-result input and primitive subregion interaction cases with non-uniform/transparent alpha fields, beyond existing flat-field coverage.
+- Continue malformed property values, empty-region behavior, and resource-boundary checks.
