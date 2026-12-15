@@ -3188,3 +3188,15 @@ The vectors exercise the renderer's existing `styleProperty` resolution path (in
 Status: regression source committed directly to `main`; Go execution and independent browser/reference rendering remain pending.
 
 Next L245: cover mask-type inheritance from a mask element into mask content where applicable, initial/inherit/unset handling, malformed/unsupported values, and default mask region boundaries (negative offsets and oversized extents) for both `objectBoundingBox` and `userSpaceOnUse`. Keep stylesheet selector support explicitly separate from inline style support.
+
+
+### L245 — mask region negative offsets and oversized extents (2026-12-16)
+
+Added `mask_region_negative_oversized_bounds_render_test.go` with public-render pixel checks:
+- `maskUnits="objectBoundingBox"` accepts negative x/y offsets and width/height above 100%, while objectBoundingBox mask content still paints the target interior.
+- `maskUnits="userSpaceOnUse"` applies an explicitly negative x origin and finite width as a real region boundary; target pixels inside the region remain visible and pixels beyond its right edge are clipped.
+- Transparent pixels outside the masked targets remain transparent.
+
+This is a focused region-boundary pair, not exhaustive coverage of percentages, transforms, default regions, or every combination of `maskUnits` and `maskContentUnits`. Runtime execution and independent SVG renderer comparison remain pending.
+
+Next L246: expand mask region tests to percentage resolution on non-square viewports, transformed targets, fractional/outward-rounded boundaries, and omitted x/y/width/height defaults for both coordinate systems. Add inheritance and CSS-wide keyword cases for mask-type only where the SVG/CSS property model defines them; do not infer stylesheet selector support from inline style tests.
