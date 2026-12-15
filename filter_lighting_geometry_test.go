@@ -137,3 +137,19 @@ func TestSVGFilterSurfaceNormalRejectsSingularAffineTransform(t *testing.T) {
 		t.Fatal("expected singular affine transform to be rejected")
 	}
 }
+
+ 
+func TestSVGFilterAlphaHeightAtUsesBilinearTransparentBoundary(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	setLightingAlpha(src, 0, 0, 255)
+	setLightingAlpha(src, 1, 0, 0)
+	if got := svgFilterAlphaHeightAt(src, 1, 0.5, 1); math.Abs(got-0.5) > 1e-12 {
+		t.Fatalf("halfway alpha sample = %v, want 0.5", got)
+	}
+	if got := svgFilterAlphaHeightAt(src, 0, 0.5, 1); math.Abs(got-0.5) > 1e-12 {
+		t.Fatalf("transparent-edge alpha sample = %v, want 0.5", got)
+	}
+	if got := svgFilterAlphaHeightAt(src, 1e300, 0.5, 1); got != 0 {
+		t.Fatalf("far out-of-bounds alpha sample = %v, want 0", got)
+	}
+}
