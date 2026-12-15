@@ -3473,3 +3473,6 @@ L144 transformed fractional-period increment (2026-12-15): added a scale(2 1) Pa
 
 
 L144 rotated Pattern lattice increment (2026-12-15): added a quarter-turn `patternTransform` fixture with absolute painted-band and transparent-gap samples over an 8×8 viewport, including tiles intersecting the viewport from outside its left edge. Next: verify arbitrary-angle and fractional-period clipping, then establish Marker per-instance absolute coordinates across all four unit combinations; execute focused/full Go tests, vet, and independent renderer comparison. No runtime pass claimed; L144 remains OPEN.
+
+
+L144 shear Pattern lattice increment (2026-12-15): added a skewX(45) userSpaceOnUse fixture with row-varying painted/gap coordinates over multiple tile rows. It targets the transformed repeat lattice, not only transformed child geometry. Next: combine shear/rotation with fractional periods and clipping, then finish per-host Marker absolute coordinate assertions across all four unit combinations; run focused/full Go tests, vet, and independent renderer comparison. No test pass claimed; L144 remains OPEN.
