@@ -128,3 +128,6 @@ Spotlight protocol test update (2026-12-15): added analytical tests for limiting
 
 
 Lighting color-space coverage update (2026-12-15): added a specular-lighting regression comparing sRGB and linearRGB for a mid-gray lighting color under a nontrivial half-vector. The test checks the expected larger encoded linearRGB highlight and premultiplied channel. This complements existing diffuse coverage; it does not yet certify end-to-end color-space conversion across the complete filter graph.
+
+
+Point-light protocol coverage update (2026-12-15): added paired DiffuseLighting and SpecularLighting tests comparing point lights at different distances along the same ray. Both assert identical output, guarding SVG filter lighting against non-normative inverse-square attenuation. Tests remain unexecuted; independent renderer comparison is outstanding.
