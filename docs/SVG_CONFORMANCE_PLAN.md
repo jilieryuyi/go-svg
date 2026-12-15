@@ -1656,3 +1656,13 @@ This is an intentional safety boundary, not SVG conformance. Supporting embedded
 Normative references: SVG 2 Embedded Content and preserveAspectRatio; SVG 1.1 §7.8 for legacy `defer`. https://www.w3.org/TR/2026/CR-SVG2-20261006/embedded.html ; https://www.w3.org/TR/SVG11/REC-SVG11-20110816/.
 
 **Status: explicit rejection behavior committed and regression added; unverified. Embedded SVG rendering remains unsupported.**
+
+
+### L105 implementation slice — SVG intrinsic aspect-ratio calculation (2026-12-16)
+
+Added svgIntrinsicAspectRatio as a standalone SVG 2 sizing primitive for a parsed embedded SVG root:
+- two positive absolute root dimensions take precedence and are converted through the renderer's existing CSS absolute-length unit handling;
+- otherwise, a valid positive-extent viewBox supplies the ratio, including when width/height are missing, auto, or percentages;
+- zero/negative viewBox extents, malformed viewBox values, absent sizing metadata, and nil roots produce no intrinsic ratio.
+
+This helper is groundwork only: embedded SVG parsing and image rendering remain unsupported, and the helper is not yet wired into drawSVGImage. The behavior follows SVG 2 §8.12. Tests are committed but not executed.
