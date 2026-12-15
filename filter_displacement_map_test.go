@@ -50,6 +50,44 @@ func TestDisplacementMapAlphaSelectorUsesAlphaWithoutUnpremultiplying(t *testing
 	}
 }
 
+func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{R: 0, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{R: 100, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{R: 200, A: 255})
+
+	mapImage := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 64})
+	}
+	linearMap := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+
+	// The selected red value is interpreted in the primitive's interpolation
+	// space: encoded sRGB 128 becomes a substantially lower linear-light value.
+	srgbOutput, linearOutput := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbOutput, source, mapImage, 2, 0, 0)
+	displacementMapRGBA(linearOutput, source, linearMap, 2, 0, 0)
+	if got, want := srgbOutput.RGBAAt(1, 0).R, uint8(100); got != want {
+		t.Fatalf("sRGB-selected center red = %d, want neutral sample %d", got, want)
+	}
+	if got := linearOutput.RGBAAt(1, 0).R; got == srgbOutput.RGBAAt(1, 0).R {
+		t.Fatalf("linearRGB red-channel selection produced %d, want a different displaced sample", got)
+	}
+
+	// Alpha is not gamma-corrected, so selecting A must yield identical
+	// displacement regardless of whether the map surface is converted.
+	srgbAlpha, linearAlpha := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbAlpha, source, mapImage, 2, 3, 3)
+	displacementMapRGBA(linearAlpha, source, linearMap, 2, 3, 3)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		if got, want := linearAlpha.RGBAAt(x, 0), srgbAlpha.RGBAAt(x, 0); got != want {
+			t.Fatalf("alpha-selected pixel at x=%d = %#v, want unchanged %#v", x, got, want)
+		}
+	}
+}
+
 func TestParseDisplacementMapDefaultsChannelSelectorsToAlpha(t *testing.T) {
 	node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "4"}}
 	scale, xChannel, yChannel, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10))
