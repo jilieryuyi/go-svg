@@ -247,3 +247,37 @@ func TestParseSVGFilterDistantLightAcceptsAzimuthWrapAndElevationEndpoints(t *te
 		})
 	}
 }
+
+
+func TestParseSVGFilterLightingAcceptsInertAnimationChildrenOnLightSource(t *testing.T) {
+	for _, name := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
+		t.Run(name, func(t *testing.T) {
+			light := lightingNode(name, nil,
+				lightingNode("title", nil),
+				lightingNode("animate", map[string]string{"attributeName": "x"}),
+				lightingNode("script", nil),
+				lightingNode("set", map[string]string{"attributeName": "y"}))
+			primitive := lightingNode("feDiffuseLighting", nil, light)
+			if _, err := parseSVGFilterLighting(primitive); err != nil {
+				t.Fatalf("expected permitted inert light-source children: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsUnsupportedLightSourceChild(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("fePointLight", nil, lightingNode("feOffset", nil)))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected unsupported light-source child to be rejected")
+	}
+}
+
+func TestParseSVGFilterLightingRejectsAnimationDirectlyOnPrimitive(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("animate", nil),
+		lightingNode("fePointLight", nil))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected animation directly inside lighting primitive to be rejected")
+	}
+}
