@@ -370,3 +370,15 @@ Next feBlend audit slice:
 - Add a complete five-mode × alpha-edge matrix for no-composite, including fully opaque and partially transparent source/backdrop combinations.
 - Add named-result chaining and primitive/filter-region interaction coverage for no-composite.
 - After the feBlend contract matrix is complete, move to the next SVG 1.1 Filter Effects primitive contract rather than treating the current five blend modes as complete filter coverage.
+
+
+## L56 — feBlend no-composite alpha matrix (2026-12-15)
+
+Added `filter_blend_no_composite_alpha_matrix_test.go`. The direct surface regression crosses all five implemented blend modes with three non-zero source alpha levels and four backdrop alpha levels, including a fully transparent backdrop and fully opaque backdrop. It asserts that no-composite always retains source alpha, preserves the source exactly when backdrop alpha is zero, and maintains valid premultiplied RGB channels.
+
+Status: **Implemented — unverified**. The test is committed but has not been executed; independent renderer comparison remains outstanding.
+
+Next:
+- Add end-to-end SVG render coverage for no-composite with named-result chaining and disjoint/overlapping input regions.
+- Verify keyword parsing behavior for case and surrounding whitespace against the normative attribute grammar.
+- Then close the remaining feBlend contract gaps and continue the primitive-by-primitive Filter Effects audit.
