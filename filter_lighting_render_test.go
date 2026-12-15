@@ -95,3 +95,34 @@ func TestSVGFilterDiffuseLightingRendersThroughFilterPipeline(t *testing.T) {
 		t.Fatalf("diffuse-lit center pixel = %#v, want opaque #ff8040", pixel)
 	}
 }
+
+func TestSVGFilterDiffuseLightingSpotLightAndLinearRGB(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 0.5,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10,
+			"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+			"specularExponent": 1,
+		}},
+	}
+	srgb := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterDiffuseLighting(srgb, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	linear := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterDiffuseLighting(linear, src, parameters, identity(), "linearRGB"); err != nil {
+		t.Fatal(err)
+	}
+	si, li := srgb.PixOffset(1, 1), linear.PixOffset(1, 1)
+	if srgb.Pix[si+3] != 255 || srgb.Pix[si] < 63 || srgb.Pix[si] > 65 {
+		t.Fatalf("sRGB spot-light red = %d (alpha %d), want approximately 64/255", srgb.Pix[si], srgb.Pix[si+3])
+	}
+	if linear.Pix[li+3] != 255 || linear.Pix[li] < 91 || linear.Pix[li] > 95 {
+		t.Fatalf("linearRGB spot-light red = %d (alpha %d), want approximately 93/255", linear.Pix[li], linear.Pix[li+3])
+	}
+}
