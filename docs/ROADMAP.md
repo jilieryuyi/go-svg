@@ -2719,3 +2719,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Made DistantLight affine direction mapping scale-safe across the complete 3D vector. The normalization scale includes the unchanged Z component so that the transformed XY-to-Z ratio remains correct.
 - Added regressions for 1e-300 and 1e300 uniform affine scales, including Z-dominance checks. This closes a source-level numeric-range gap; it is not runtime or renderer conformance evidence.
 - Continue with affine edge cases, execute focused/full Go tests when a working Go environment is available, and compare canonical lighting fixtures with an independent SVG renderer. Keep GitHub CI infrastructure failures waived as requested.
+
+
+### Lighting follow-up — DistantLight anisotropic affine matrices (2026-12-15)
+
+- Extended DistantLight transform regression coverage to extreme anisotropic scale, large/small sheared reflection, and near-singular invertible matrices.
+- The new tests verify finite normalized direction output. Exact vector expectations and independent-renderer fixtures remain follow-up work; do not mark the lighting feature complete on these tests alone.
+- Next: audit PointLight/SpotLight coordinate transforms at extreme ranges, then execute focused/full Go tests and compare canonical fixtures with an independent SVG renderer. CI infrastructure failures remain temporarily waived.
