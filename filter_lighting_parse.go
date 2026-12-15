@@ -90,7 +90,8 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 	for _, child := range primitive.children {
 		switch child.name {
 		case "title", "desc", "metadata":
-			if len(child.children) != 0 { return result, fmt.Errorf("SVG lighting descriptive element %s must not contain child elements", child.name) }
+			// Descriptive content is ignored by filter evaluation. In particular,
+			// metadata may contain arbitrary nested XML elements.
 		case "feDistantLight", "fePointLight", "feSpotLight":
 			if light != nil { return result, fmt.Errorf("SVG lighting primitive must contain exactly one light source") }
 			if len(child.children) != 0 { return result, fmt.Errorf("SVG %s must not contain child elements", child.name) }
