@@ -903,3 +903,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_blend_dual_input_order_test.go` to render feBlend with `BackgroundImage` and `BackgroundAlpha` in both input orders.
 - The regression checks that swapping the two backdrop inputs changes the rendered pixel result, guarding against accidental input aliasing or order loss.
 - Detailed acceptance coverage is recorded in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Chained feBlend backdrop named results (2026-12-15)
+
+- Added a two-stage feBlend regression: the first stage writes a named backdrop-derived result, and the second consumes it alongside `BackgroundAlpha`.
+- Covers both rendered output and SourceGraphic allocation planning for the named-result chain. Runtime execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
