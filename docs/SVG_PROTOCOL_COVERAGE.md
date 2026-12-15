@@ -520,3 +520,18 @@ Next:
 - Add filter primitive region clipping cases where the computed union crosses the filter boundary.
 - Run focused filter tests and the full Go suite in a provisioned environment; compare representative Porter-Duff and arithmetic outputs with an independent renderer.
 - Continue the primitive-by-primitive Filter Effects contract audit; keep feComposite unaccepted until validation evidence is recorded.
+
+
+## L67 — feComposite arithmetic zero-alpha named-result chaining (2026-12-15)
+
+Added `filter_composite_arithmetic_zero_alpha_chain_render_test.go`. The first arithmetic primitive subtracts a half-alpha blue flood from a half-alpha red flood, producing a named intermediate with nonzero red RGB and zero alpha. A second arithmetic primitive consumes that named result and adds a constant so the preserved red component becomes observable in the final SVG render. The test checks that the final sample is visible, retains a stronger red contribution than green/blue, and remains clipped to the one-pixel input region.
+
+This covers the complete path through arithmetic component evaluation, named-result publication/lookup, zero-alpha color-space conversion, a subsequent arithmetic primitive, and final output. It complements the earlier direct color-space and chaining regressions with a focused SVG-level case.
+
+Status: **Implemented — unverified**. The test is committed on `main`; Go execution and independent renderer comparison remain outstanding.
+
+Next:
+- Add an end-to-end feComposite case where the default input-region union crosses the filter region and verify the final pixels are clipped exactly at the filter boundary.
+- Add explicit SVG-level named-result chaining for Porter-Duff operators, including a transparent named input.
+- Verify default `operator="over"` output pixels (not only parser acceptance).
+- Run focused filter tests and the complete Go suite in a provisioned environment; compare representative Porter-Duff and arithmetic fixtures with an independent renderer.
