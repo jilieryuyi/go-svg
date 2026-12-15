@@ -1762,3 +1762,21 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The regression compares a first-primitive `feMerge` containing an `feMergeNode` with omitted `in` against the same graph prefixed by nested descriptive `metadata`. It checks exact pixel equality and the expected opaque source color.
 - This specifically protects the special first-`feMerge` default-input path: descriptive metadata must not consume the first-primitive position, and the omitted merge-node input must still resolve to `SourceGraphic`.
 - This is source-level coverage only. Runtime Go tests, `go vet`, full-suite validation, and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Next implementation slice — nested feImage + feMerge primitive-region propagation (2026-12-16)
+
+Status: planned; Phase C remains OPEN.
+
+The next code increment is a focused SVG-level regression for the interaction between an internal-fragment `feImage`, a nested Filter that reads `BackgroundAlpha`, an outer `feMerge` that also reads `BackgroundImage`, and the merge primitive's explicit subregion.
+
+Implementation sequence:
+
+1. Start from the existing nested-fragment Filter/feMerge fixture rather than creating a parallel test harness.
+2. Constrain the outer `feMerge` with explicit user-space `x`, `y`, `width`, and `height` smaller than the filter region.
+3. Verify the nested named-image contribution is present inside the merge subregion and absent outside it.
+4. Verify pixels outside the subregion retain the prior sibling backdrop, including both color and alpha; do not accept a result that merely clips the final visible target while allowing the named result to leak.
+5. Add a failure/retry variant only if the new path allocates a previously untested surface or exposes a cleanup gap. Preserve the shared temporary-surface budget and caller snapshot invariants.
+6. Record exact focused test commands and independent-renderer parity status. Source additions alone do not close C3.
+
+Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...`, `go vet ./...`, and comparison against an independent SVG 1.1 renderer. GitHub Actions runner-allocation failures remain waived for feature progress only; they are not test-pass evidence.
