@@ -1238,3 +1238,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 
 
 - Follow-up coverage: added `background_alpha_tile_input_region_test.go` for the paired `feTile in="BackgroundAlpha"` path. It uses the same narrow-prior-intermediate setup and verifies that the alpha-only backdrop source also retains the full filter region rather than repeating the previous primitive's subregion. Both BackgroundImage and BackgroundAlpha tile cases now have dedicated pixel assertions; runtime and independent-renderer validation remain pending.
+
+
+### C3 feTile input-region selection centralization (2026-12-15)
+
+- Extracted `filterTileInputRegion` from the `feTile` execution branch so source-region selection has one directly testable rule.
+- Built-in inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`) resolve against the full filter region; named results preserve their producing primitive's subregion; omitted inputs retain the current-result region.
+- Added `filter_tile_input_region_test.go` covering all six built-ins, omitted/whitespace inputs, named-result lookup and trimming, and the fallback for an unresolved name. This complements the BackgroundImage/BackgroundAlpha pixel-level feTile integration fixtures.
+- Runtime Go execution remains pending; Phase C remains OPEN.
