@@ -4910,3 +4910,13 @@ Added `filter_turbulence_defaults_stitch_render_test.go`. Public-Render tests co
 Status: authored and committed; not executed; independent renderer comparison pending.
 
 Next L201: independently audit the turbulence random generator initialization and shuffle, four channel gradient tables, Perlin interpolation, octave sum, alpha premultiplication, and color-interpolation-filters against the SVG 1.1 / Filter Effects reference algorithm. Prioritize independent reference vectors rather than expected values copied from current implementation output.
+
+
+
+### L201 — independent W3C turbulence algorithm oracle
+
+Reviewed the production feTurbulence algorithm against the C reference in Filter Effects Level 1 §9.21. Added `filter_turbulence_w3c_reference_test.go`, which separately implements the Park–Miller generator with direct multiplication/modulus, reconstructs the four channel gradient tables and shared permutation, and computes reference Perlin noise. It compares the complete extended tables and multiple samples for all four channels across five seeds. Source review found no production divergence in PRNG sequence, channel order, shuffle, or interpolation, so this slice adds an independent test oracle rather than speculative production changes.
+
+Status: test committed; not executed; browser/reference-renderer comparison pending.
+
+Next L202: independent stitched sampling and octave accumulation reference checks, including non-zero origins, adjusted frequencies, wrap thresholds, and final premultiplied RGBA mapping.
