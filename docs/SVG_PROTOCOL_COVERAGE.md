@@ -1901,3 +1901,10 @@ The optional meetOrSlice token is now consistently ignored for `align=none` in r
 Normative basis: SVG 2 §8.7 https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
 
 Status: code, tests and docs committed directly to `main`; Go execution and reference-renderer comparison remain outstanding. The legacy `defer` keyword remains a separate compatibility audit item.
+
+
+## SVG protocol increment — legacy preserveAspectRatio defer boundary (2026-12-16)
+
+Added raster equivalence regressions for `image` and `feImage`: `defer xMidYMid meet` must produce the same output as `xMidYMid meet` when the referenced content is raster. Documented the explicit gap: embedded SVG references and SVG 1.1's special image-to-referenced-SVG `preserveAspectRatio` inheritance are unsupported; SVG 2 removes the legacy `defer` keyword.
+
+The decoder currently accepts embedded PNG/JPEG/GIF data URIs only and rejects external resources. Tests are committed but not executed.
