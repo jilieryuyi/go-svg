@@ -1218,3 +1218,8 @@ L144 incremental update (2026-12-15): added per-host marker-region color asserti
 
 
 L144 incremental update (2026-12-15): added explicit alpha-zero exterior controls around both marker instances for objectBoundingBox Pattern context-fill/context-stroke. The controls detect paint escaping the intended marker/host region but must not be mistaken for internal Pattern tile-gap assertions. Tests remain authored/unverified; exact spatial oracle, focused/full execution, and named renderer comparison are still acceptance gates. L144 stays OPEN.
+
+
+
+
+L144 incremental update (2026-12-15): added `pattern_marker_context_fractional_phase_render_test.go` with paired Marker context-fill/context-stroke cases for a userSpaceOnUse Pattern using a negative fractional origin (`x=-1.8`), fractional tile period (`width=2.5`), and a one-unit painted span. The Marker viewBox sample row asserts an absolute painted/gap/ gap/painted phase at pixel centers, rather than only comparing two renderings. The expected phase follows the authored Pattern lattice intervals [3.2,4.2) and [5.7,6.7) within the viewport. These fixtures are **Regression-authored — unverified**: focused Go execution, full-suite/vet checks, and exact-coordinate comparison with a named independent renderer remain outstanding. Keep L144 OPEN; this does not establish the objectBoundingBox mapping or all four Pattern unit combinations.
