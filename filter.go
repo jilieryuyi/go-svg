@@ -759,28 +759,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			displacementInput, displacementMap := in1, in2
-			var releaseInput, releaseMap func()
+			displacementMap := in2
+			var releaseMap func()
 			if colorSpace == "linearRGB" {
-				displacementInput, releaseInput, e = allocateAuxiliarySurface()
-				if e != nil { return e }
+				// Filter Effects applies color-interpolation-filters to in2 only.
+				// The displaced source image in1 remains in its existing color space.
 				displacementMap, releaseMap, e = allocateAuxiliarySurface()
-				if e != nil { releaseInput(); return e }
-				convertFilterSurfaceColorSpace(displacementInput, in1, true)
+				if e != nil { return e }
 				convertFilterSurfaceColorSpace(displacementMap, in2, true)
 			}
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseMap != nil { releaseMap() }
-				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			displacementMapRGBA(out, displacementInput, displacementMap, scale, xChannel, yChannel)
-			if colorSpace == "linearRGB" {
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
+			displacementMapRGBA(out, in1, displacementMap, scale, xChannel, yChannel)
 			if releaseMap != nil { releaseMap() }
-			if releaseInput != nil { releaseInput() }
 		case "feDropShadow":
 			dx, e := parseFilterNumber(p.attrs["dx"], 2)
 			if e != nil { return e }
