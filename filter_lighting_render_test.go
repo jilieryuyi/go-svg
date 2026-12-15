@@ -303,3 +303,41 @@ func TestSVGFilterDiffuseLightingSnapshotsAliasedSource(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingHandlesOverlappingSubImages(t *testing.T) {
+	backing := image.NewRGBA(image.Rect(0, 0, 8, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			i := backing.PixOffset(x, y)
+			backing.Pix[i], backing.Pix[i+1], backing.Pix[i+2] = byte(x*11), byte(y*17), 80
+			backing.Pix[i+3] = byte(25 + x*19 + y*13)
+		}
+	}
+	source := backing.SubImage(image.Rect(0, 0, 6, 5)).(*image.RGBA)
+	destination := backing.SubImage(image.Rect(2, 0, 8, 5)).(*image.RGBA)
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "#c08040",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 3, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(source)
+	want := image.NewRGBA(destination.Bounds())
+	if err := renderSVGFilterDiffuseLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterDiffuseLighting(destination, source, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for y := destination.Bounds().Min.Y; y < destination.Bounds().Max.Y; y++ {
+		for x := destination.Bounds().Min.X; x < destination.Bounds().Max.X; x++ {
+			got := destination.Pix[destination.PixOffset(x, y):]
+			expected := want.Pix[want.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != expected[channel] {
+					t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], expected[channel])
+				}
+			}
+		}
+	}
+}
