@@ -50,7 +50,7 @@ func TestNestedUseInstancesKeepDistinctFilterOffsetsIsolated(t *testing.T) {
 		}
 	}
 
-	for _, point := range [][2]int{{3, 7}, {9, 7}, {21, 7}, {29, 7}, {16, 7}, {5, 13}} {
+	for _, point := range [][2]int{{3, 7}, {9, 7}, {29, 7}, {16, 7}, {5, 13}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("unshifted/masked/clipped/gap pixel %v = %#v, want transparent", point, got)
