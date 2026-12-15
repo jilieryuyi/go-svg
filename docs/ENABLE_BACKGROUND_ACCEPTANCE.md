@@ -453,3 +453,11 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_blend_linear_rgb_inputs_test.go` with `TestFeBlendBackgroundInputsHonorLinearRGBInterpolation`.
 - Renders a backdrop-only feBlend using the same BackgroundImage/BackgroundAlpha inputs under `sRGB` and `linearRGB` interpolation, verifying both produce non-transparent output and that the selected interpolation space affects the result.
 - Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### linearRGB feBlend backdrop output-allocation failure and retry (2026-12-15)
+
+- Added `background_blend_linear_rgb_output_allocation_failure_test.go`.
+- Forces the final feBlend output-surface allocation to fail after BackgroundAlpha materialization and both linearRGB input conversions have consumed the available temporary-pixel budget.
+- Verifies all temporary allocations return to the caller's baseline, the destination and immutable backdrop remain unchanged, Filter recursion state is cleared, and a retry with recovered capacity succeeds using the same backdrop.
+- Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
