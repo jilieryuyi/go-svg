@@ -2584,3 +2584,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 - Added an analytical specular-lighting regression proving that point-light direction uses the alpha-derived surface Z coordinate, and that the resulting highlight alpha and premultiplied RGB match the expected half-vector calculation.
 - This supplements the existing diffuse point-light surface-height regression. It remains source-level evidence until local Go execution and independent SVG renderer comparison; lighting L5 acceptance remains open.
+
+
+### Lighting preflight atomicity follow-up (2026-12-15)
+
+- Extended the L5 preflight from affine invertibility to sampling inputs: finite non-negative surface scale, positive finite kernel units, and valid spotlight focus exponent, limiting cone angle, and target direction are validated before raster iteration.
+- Added paired diffuse/specular destination-atomicity regressions for invalid surface scale and spotlight focus exponent. This prevents known per-pixel validation failures from occurring after earlier pixels have already been written.
+- Filter Lighting L5 remains open pending Go test execution, full-suite/vet/race checks, allocation-failure strategy, and independent SVG renderer comparison.
