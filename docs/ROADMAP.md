@@ -5001,3 +5001,12 @@ This is syntax/conversion coverage only within the current concrete 8-bit sRGB r
 Status: code, regression tests, and conformance/coverage documentation committed to `main`; local Go test/vet execution and independent renderer comparison remain outstanding. GitHub CI runner failures remain deferred per the development validation policy.
 
 Next: L220 audits CSS Color 4 missing-component (`none`) semantics and system colors. Then continue remaining Filter Effects and SVG 1.1/SVG 2 static-rendering gaps using normative references and focused pixel-level tests.
+
+
+## SVG protocol increment — CSS Color 4 missing-component rendering (L220, 2026-12-16)
+
+Aligned concrete color parsing with CSS Color 4 missing-component rendering: `none` RGB/XYZ components and modern slash alpha resolve to zero when rendered directly, while legacy comma-separated alpha does not accept `none`. Added focused parser regressions.
+
+Status: source, tests, and documentation committed directly to `main`; tests and WPT/browser comparison remain unexecuted. Missing-component metadata for interpolation/serialization and system-color resolution remain unsupported.
+
+Next: L221 audits system color keywords and the absence of an explicit color-scheme context. Continue SVG 1.1/SVG 2 static-rendering coverage after that audit.
