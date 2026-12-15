@@ -1484,3 +1484,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The fixture reads `BackgroundImage` as the displacement primitive's primary input inside an unavailable nested new scope, then uses a color matrix to make any leaked red ancestor backdrop observable as blue output. The expected result remains the untouched outer red backdrop at every pixel.
 - This specifically exercises the runtime input resolver for `feDisplacementMap`, rather than only testing scope selection or primitive-region calculation.
 - Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C5 unavailable nested BackgroundAlpha in feDisplacementMap (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- The test uses `BackgroundAlpha` as `feDisplacementMap`'s primary input in an unavailable nested new scope, then maps the resulting alpha channel into blue with `feColorMatrix`. If the renderer incorrectly reads the opaque outer backdrop alpha, blue appears; the expected result remains the untouched outer red backdrop.
+- Runtime Go execution and independent renderer comparison remain pending; Phase C remains OPEN.
