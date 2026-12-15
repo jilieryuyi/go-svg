@@ -1832,3 +1832,8 @@ Added public Render regression cases for four same-document feImage reference ru
 ### SVG protocol coverage — L99: feImage inherited paint properties (2026-12-16)
 
 Added Render regressions for `fill-opacity` and the inherited `stroke` / `stroke-width` properties on a same-document feImage fragment. These exercise the L97 inherited style context and existing style application without changing production code. Filter Effects Level 1 §9.15 lists these as feImage presentation attributes and specifies use-element rendering for same-document references: https://www.w3.org/TR/filter-effects-1/#feImageElement. The tests are committed but have not been executed or compared against an independent renderer. The semantics of `display:none` on the feImage primitive itself are deliberately left open for a separate spec audit; this is distinct from `display:none` on the referenced target, already tested in L98.
+
+ 
+### SVG protocol coverage — L100: feImage display:none (2026-12-16)
+
+The filter execution loop now skips primitives whose computed `display` is `none`. The skipped primitive does not allocate an output surface, does not publish a `result`, and does not replace the preceding current input. Added a public Render regression with an input-independent blue feFlood followed by a hidden same-document feImage; the visible output must remain blue. The distinction is grounded in SVG 2 Rendering Model §3.2.3: display:none removes normally rendered elements from the rendering tree but does not make an element unreferenceable; Filter Effects Level 1 lists display as an feImage presentation attribute. Structural validation remains strict even for skipped primitives. Test execution and independent-renderer comparison are still pending.
