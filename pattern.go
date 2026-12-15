@@ -160,6 +160,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		// the unpublished tile reservation, and the caller can retry using a
 		// key for the now-current frame/generation.
 		if activeBackgroundFrame(budget) != key.background ||
+			nearestBackgroundNewFrame(budget) != expectedScope ||
 			(key.background != nil && key.background.generation != key.backgroundGeneration) {
 			return nil, false
 		}
