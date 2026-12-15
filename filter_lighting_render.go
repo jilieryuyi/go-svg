@@ -54,15 +54,9 @@ func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svg
 		if err != nil {
 			return err
 		}
-		distant = svgFilterVector3{
-			x: transform.a*distant.x + transform.c*distant.y,
-			y: transform.b*distant.x + transform.d*distant.y,
-			z: distant.z,
-		}
-		var ok bool
-		distant, ok = distant.normalized()
-		if !ok {
-			return fmt.Errorf("invalid transformed SVG distant-light direction")
+		distant, err = svgFilterTransformDistantLightDirection(distant, transform)
+		if err != nil {
+			return err
 		}
 	case "fePointLight", "feSpotLight":
 		values := parameters.light.values
