@@ -69,7 +69,7 @@ Normative baseline: SVG 1.1 Second Edition, Filter Effects sections 15.8 and 15.
 - Added focused parser tests for all three light-source types and malformed structures/values. These tests have been committed but have not yet been executed in a local Go environment; L1 is therefore implemented but not accepted.
 - L2 now has reusable alpha-height sampling, central-difference surface-normal generation, distant/point light direction vectors, and spot-light angular attenuation helpers. The raster paths now sample along transformed kernel vectors and convert the height gradient with the affine inverse transpose, rather than approximating non-uniform scale using independent axis magnitudes. Focused unit tests cover flat/ramp height maps, invalid samples, normalized directions, and spot cone behavior.
 - The geometry helpers are now connected to the filter raster pipeline for `feDiffuseLighting`. The first diffuse renderer uses the alpha height map and supports distant, point, and spot light direction/cone evaluation. Focused source-level tests cover a flat surface, a back-facing opaque-black sample, point and spot lighting, sRGB versus linearRGB evaluation, and end-to-end filter dispatch.
-- This implementation has not yet been executed locally or compared with an independent renderer. L2/L3 are implementation-in-progress, not accepted; L4 specular execution and L5 safety/conformance remain pending.
+- This implementation has not yet been executed locally or compared with an independent renderer. L2/L3 remain implementation-in-progress, not accepted; L4 has an initial raster implementation and focused source-level tests but is not accepted; L5 safety/conformance remains pending.
 
 ## Acceptance checklist
 
