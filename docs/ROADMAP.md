@@ -4980,3 +4980,13 @@ Added `filter_turbulence_filter_region_intersection_render_test.go`: one public-
 Status: committed, not executed; browser/reference-renderer comparison pending.
 
 Next L208: verify turbulence named-result references, forward/unresolved names, empty named results, and input-subregion propagation.
+
+
+
+### L208 — feTurbulence named-result reference and empty region
+
+Added `filter_turbulence_named_result_reference_render_test.go`: verifies forward/unresolved result references fall back to the current preceding turbulence output, and an explicitly empty named result remains empty when consumed by feGaussianBlur.
+
+Status: committed, not executed; independent browser/reference-renderer comparison pending.
+
+Next L209: exercise multi-input subregion union semantics, mixed empty/non-empty inputs, result-name token handling, and display:none result propagation.
