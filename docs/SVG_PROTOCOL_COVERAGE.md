@@ -1971,3 +1971,8 @@ Status: tests committed directly to `main`, not executed. This records MIME/pars
 The `feImage` data-URI path now accepts `image/svg+xml` and reuses the secure embedded-SVG decoder. This covers SVG-in-filter image sources without introducing network or filesystem access. The embedded document remains isolated and nested `image`/`feImage` references are rejected. Added tests cover decoding and pixel output, release of temporary resources, validator acceptance, nested-reference rejection, and complete `Render` integration.
 
 Status: implementation and regression tests committed; execution is pending. A known sizing follow-up remains: when the embedded SVG has no intrinsic ratio, the fallback should use the actual feImage primitive subregion dimensions, not a neutral 1:1 ratio. This increment is partial feImage coverage, not a claim of complete Filter Effects conformance.
+
+
+## SVG protocol increment — feImage embedded SVG fallback sizing (L105, 2026-12-16)
+
+The `feImage` SVG data-URI decoder now derives fallback sizing from the computed primitive subregion instead of a hard-coded 1:1 viewport. Intrinsic width/height and viewBox ratios remain authoritative when present. Regression coverage checks a ratio-less 8:4 primitive region, an intrinsic 3:2 viewBox, and an end-to-end `feImage` render. Tests are committed but not executed; this is a targeted sizing correction, not full feImage conformance.
