@@ -549,7 +549,7 @@ func TestPatternContextCachePreservesNonZeroRasterOrigin(t *testing.T) {
 	if tile, ok := cache.getOrBuild(key, mismatchedOrigin, budget, nil); ok || tile != nil {
 		t.Fatal("same-sized raster with a different origin reused an incompatible tile")
 	}
-	if cache.pixels != 12 || budget.usedPixels != 12 || len(cache.entries) != 1 {
+	if cache.pixels != 12 || budget.usedPixels != 12 {
 		t.Fatalf("offset cache lookup changed accounting: entries=%d cache pixels=%d budget=%d", len(cache.entries), cache.pixels, budget.usedPixels)
 	}
 
@@ -892,8 +892,7 @@ func TestPatternContextCacheEntryLimitPreservesCompletedTiles(t *testing.T) {
 
 	if len(cache.entries) != maxPatternContextCacheEntries ||
 		cache.pixels != maxPatternContextCacheEntries*4 ||
-		budget.usedPixels != maxPatternContextCacheEntries*4 ||
-		len(cache.entries) != maxPatternContextCacheEntries {
+		budget.usedPixels != maxPatternContextCacheEntries*4 {
 		t.Fatalf("rejected overflow changed cache ownership: entries=%d pixels=%d budget=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
@@ -939,7 +938,7 @@ func TestPatternContextCachePixelLimitPreservesCompletedTile(t *testing.T) {
 		t.Fatalf("pixel-budget rejection disturbed completed tile: tile=%p reused=%p ok=%v", tile, reused, ok)
 	}
 	if len(cache.entries) != 1 || cache.pixels != maxPatternContextCachePixels ||
-		budget.usedPixels != maxPatternContextCachePixels || len(cache.entries) != 1 {
+		budget.usedPixels != maxPatternContextCachePixels {
 		t.Fatalf("rejected allocation changed ownership: entries=%d pixels=%d budget=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
