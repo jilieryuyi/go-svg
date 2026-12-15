@@ -2757,8 +2757,10 @@ func filterColorInterpolation(primitive, filter *svgNode) (string, error) {
 	for _, node := range []*svgNode{primitive, filter} {
 		if node == nil { continue }
 		value := strings.TrimSpace(nodeProperty(node, "color-interpolation-filters"))
-		if value == "" || strings.EqualFold(value, "inherit") { continue }
+		if value == "" || strings.EqualFold(value, "inherit") || strings.EqualFold(value, "unset") { continue }
 		switch strings.ToLower(value) {
+		case "initial":
+			return "linearRGB", nil
 		case "linearrgb", "auto":
 			// "auto" permits the user agent to choose either supported
 			// interpolation space. Choose linearRGB for deterministic output.
