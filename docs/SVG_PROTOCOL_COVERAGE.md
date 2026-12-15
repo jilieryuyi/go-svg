@@ -113,3 +113,6 @@ Lighting protocol coverage update (2026-12-15): added end-to-end DiffuseLighting
 
 
 Lighting sampling coverage update (2026-12-15): added parser checks for single-value and anisotropic two-value fractional `kernelUnitLength`, plus surface-normal regressions using fractional/non-integer X/Y sampling distances and non-uniform affine scale. The tests assert that a planar alpha height field retains its analytic normal for fractional spacings and the expected affine-scaled normal under non-uniform transforms. Runtime execution and independent renderer comparison remain pending.
+
+
+Lighting regression inventory update (2026-12-15): `filter_lighting_affine_kernel_regression_test.go` adds a planar-height analytic check for fractional anisotropic kernel spacing under rotation, non-uniform scale, shear, and reflection. This improves source-level coverage of SVG 1.1 §15.14 transformed sampling; it does not change the lighting acceptance status. Local execution and independent-renderer comparison remain required.
