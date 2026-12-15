@@ -1730,3 +1730,7 @@ Added focused raster-placement tests for non-origin primitive rectangles, subreg
 ### L106 — feImage objectBoundingBox subregion integration (2026-12-16)
 
 Added an end-to-end embedded-SVG `feImage` render case with `primitiveUnits="objectBoundingBox"` and percentage `x/y/width/height`. The expected pixels verify target-relative placement and clipping to the computed primitive subregion. Execution remains pending; this case must be run before treating the behavior as verified.
+
+### L107 — negative and fractional feImage primitive bounds (2026-12-16)
+
+Added unit coverage for `userSpaceOnUse` `feImage` primitive rectangles with negative coordinates and fractional edges. The cases verify outward floor/ceil rounding, clipping against the filter region, and preservation of negative viewport coordinates when they remain in bounds. The tests have not yet been executed.
