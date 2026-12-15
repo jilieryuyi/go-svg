@@ -1124,3 +1124,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Tightened `background_nested_feimage_narrow_alpha_region_test.go`: it now checks both preservation outside the nested primitive region (right column matches the no-inner-filter control) and an observable effect inside the nested region (left column differs from that control).
 - This guards against a vacuous region-isolation assertion. Go tests and independent renderer comparison remain pending; Phase C remains OPEN.
+
+### Distinguish nested primitive and Filter regions (2026-12-15)
+
+- Refined `background_nested_feimage_narrow_alpha_region_test.go`: the nested Filter region is now 4×2, while only its `feComposite` primitive subregion is 1×2.
+- The test therefore isolates primitive-subregion clipping from Filter-region clipping. It also retains the inside-region effect assertion and outside-region outer-snapshot preservation assertion.
+- Updated the acceptance matrix. Go test execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
