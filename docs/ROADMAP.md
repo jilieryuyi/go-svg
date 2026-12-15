@@ -3529,3 +3529,10 @@ L144 Pattern-gap/Marker-viewport interaction (2026-12-15): added context-fill an
 
 
 L144 viewport sample-coordinate audit (2026-12-15): source review of `nestedSVGViewportMatrix` and Marker placement established that the marker viewport is translated to the host endpoint (3,3), spanning user-space [3,7) × [3,7) in the untransformed fixture. Corrected all interior band/gap scans to pixel rows 3–6 and moved exterior alpha controls to rows 2 and 7. Earlier rows 1–4 included pixels outside the viewport and could falsely satisfy the tile-gap assertion; this is now corrected. The test suite remains unexecuted, so color phase and raster behavior are still unverified.
+
+
+### L144 implementation increment — transformed Marker host isolation (2026-12-15)
+
+Added `pattern_marker_context_transformed_host_render_test.go`. The new render matrix applies a non-uniform affine host transform (translation plus x-scale) to two spatially disjoint Marker hosts and covers all four `patternUnits` × `patternContentUnits` combinations through both `context-fill` and `context-stroke`. For each case it reverses host declaration order, compares the complete raster, and checks each transformed Marker viewport independently for both Pattern paint and transparent tile gaps.
+
+This closes a transformed-host isolation regression slice, but the region scans are not yet an independent absolute tile-phase oracle. L144 remains OPEN. Next: derive per-host absolute painted/gap coordinates for both mixed-unit modes under non-commuting host transforms, include viewport-edge controls, then execute focused Go tests, `go test ./...`, `go vet ./...`, and compare with a named independent SVG renderer. Status: **Regression-authored — unverified**; no test pass or global SVG conformance percentage is claimed.
