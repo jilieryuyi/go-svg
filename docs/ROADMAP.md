@@ -3244,3 +3244,12 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Both Lighting primitives and both backdrop built-ins are compared against equivalent transformed filter-local height maps.
 - Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
 - Next: transform-list ordering and nested transformed-scope composition, followed by FillPaint/StrokePaint alpha interactions.
+
+
+### SVG protocol coverage — L80: Lighting transform order and nested scope composition (2026-12-15)
+
+- Added transform-list versus equivalent matrix comparisons for translate/scale order permutations.
+- Added nested translated/scaled scope versus flattened affine-matrix coverage for enable-background ownership.
+- Both Lighting primitives and both backdrop built-ins are included.
+- Status: **Implemented — unverified**; Go tests and independent renderer comparison have not been run.
+- Next: audit FillPaint/StrokePaint alpha semantics, including paint-server alpha and fallback behavior.
