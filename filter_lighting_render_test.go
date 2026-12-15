@@ -718,3 +718,56 @@ func TestSVGFilterLightingRendersWithinClippedDestinationBounds(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterDiffuseLightingUsesAnalyticAffineDistantDirectionAndIgnoresTranslation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{
+			"azimuth": 35, "elevation": 25,
+		}},
+	}
+
+	azimuth := 35 * math.Pi / 180
+	elevation := 25 * math.Pi / 180
+	userDirection := svgFilterVector3{
+		x: math.Cos(azimuth) * math.Cos(elevation),
+		y: math.Sin(azimuth) * math.Cos(elevation),
+		z: math.Sin(elevation),
+	}
+	linear := matrix{a: -1.25, b: 0.5, c: 0.75, d: 2}
+	transformed := svgFilterVector3{
+		x: linear.a*userDirection.x + linear.c*userDirection.y,
+		y: linear.b*userDirection.x + linear.d*userDirection.y,
+		z: userDirection.z,
+	}
+	length := transformed.length()
+	if length == 0 {
+		t.Fatal("invalid expected transformed direction")
+	}
+	wantRed := uint8(math.Round(255 * transformed.z / length))
+
+	first := image.NewRGBA(src.Bounds())
+	second := image.NewRGBA(src.Bounds())
+	withTranslation := linear
+	withTranslation.e, withTranslation.f = 1e6, -1e6
+	if err := renderSVGFilterDiffuseLighting(first, src, parameters, linear, "sRGB"); err != nil {
+		t.Fatalf("render affine distant light: %v", err)
+	}
+	if err := renderSVGFilterDiffuseLighting(second, src, parameters, withTranslation, "sRGB"); err != nil {
+		t.Fatalf("render translated affine distant light: %v", err)
+	}
+
+	center := first.PixOffset(1, 1)
+	if got := first.Pix[center : center+4]; got[0] != wantRed || got[1] != wantRed || got[2] != wantRed || got[3] != 255 {
+		t.Fatalf("affine distant-light pixel = %v, want opaque gray %d from analytic transformed Z component", got, wantRed)
+	}
+	if !bytes.Equal(first.Pix, second.Pix) {
+		t.Fatal("affine translation changed DistantLight output; translation must not affect a direction vector")
+	}
+}
