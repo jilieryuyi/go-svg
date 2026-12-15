@@ -4683,3 +4683,14 @@ This is a behavior-focused regression increment based on the morphology neighbor
 Status for L172–L174: committed; Go execution and independent browser comparison remain pending.
 
 Next L175: add displacement-map boundary tests for displaced source samples outside the input surface and map pixels outside the map surface. Then audit fractional offsets and channel unpremultiplication around low alpha.
+
+
+### L175 progress — feDisplacementMap source/map boundary sampling
+
+Added `filter_displacement_map_boundary_test.go`. The first case uses a positive horizontal displacement to move source pixels across the output surface and verifies that samples beyond the source surface become transparent. The second gives the displacement-map surface a smaller extent than the destination; missing map pixels are treated as transparent black channel values, and the resulting displaced source lookup is checked for transparency.
+
+The implementation audit confirms that map-channel values are read only inside map bounds, absent map pixels default to zero, and source sampling is performed by the bilinear sampler which clears output before rejecting coordinates outside the source surface. No production change was made.
+
+Status: committed; Go execution and independent browser comparison remain pending.
+
+Next L176: test fractional displacement interpolation and low-alpha map channel unpremultiplication, then add combined filter/primitive region cases to validate map/source input bounds and output clipping together.
