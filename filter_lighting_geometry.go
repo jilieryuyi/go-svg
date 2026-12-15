@@ -200,6 +200,56 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
 	}
 
+	// The normative 3x3 tables assume at least two samples along each axis.
+	// For a singleton dimension, there is no measurable slope along that
+	// dimension. Estimate the remaining axis with a centered or one-sided
+	// derivative rather than treating transparent out-of-bounds pixels as
+	// real height samples.
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 1 || height == 1 {
+		cx, cy := float64(x)+0.5, float64(y)+0.5
+		center := svgFilterAlphaHeightAt(src, cx, cy, 1)
+		du, dv := 0.0, 0.0
+		if width > 1 {
+			before, after := center, center
+			distance := kernelUnitX
+			if x > bounds.Min.X {
+				before = svgFilterAlphaHeightAt(src, cx-transform.a*kernelUnitX, cy-transform.b*kernelUnitX, 1)
+			}
+			if x < bounds.Max.X-1 {
+				after = svgFilterAlphaHeightAt(src, cx+transform.a*kernelUnitX, cy+transform.b*kernelUnitX, 1)
+			}
+			if x == bounds.Min.X || x == bounds.Max.X-1 {
+				if x == bounds.Min.X { du = -surfaceScale*(after-center)/distance } else { du = -surfaceScale*(center-before)/distance }
+			} else {
+				du = -surfaceScale*(after-before)/(2*distance)
+			}
+		}
+		if height > 1 {
+			before, after := center, center
+			distance := kernelUnitY
+			if y > bounds.Min.Y {
+				before = svgFilterAlphaHeightAt(src, cx-transform.c*kernelUnitY, cy-transform.d*kernelUnitY, 1)
+			}
+			if y < bounds.Max.Y-1 {
+				after = svgFilterAlphaHeightAt(src, cx+transform.c*kernelUnitY, cy+transform.d*kernelUnitY, 1)
+			}
+			if y == bounds.Min.Y || y == bounds.Max.Y-1 {
+				if y == bounds.Min.Y { dv = -surfaceScale*(after-center)/distance } else { dv = -surfaceScale*(center-before)/distance }
+			} else {
+				dv = -surfaceScale*(after-before)/(2*distance)
+			}
+		}
+		gx := (transform.d*du-transform.b*dv)/determinant
+		gy := (-transform.c*du+transform.a*dv)/determinant
+		normal, ok := (svgFilterVector3{x:-gx, y:-gy, z:1}).normalized()
+		if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
+		return normal, nil
+	}
+
+		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
+	}
+
 	// Sobel coefficients are the normative SVG 1.1 15.14 tables. The
 	// factors account for the different support available at image edges.
 	var kx, ky [3][3]float64
