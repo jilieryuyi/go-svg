@@ -2594,3 +2594,20 @@ The existing L210 presentation-attribute fixture remains coverage for `display="
 Status: two public-`Render` fixtures committed. Go execution and independent-renderer comparison pending. No production code change was made; the added cases characterize the existing referenced-effect and primitive-suppression paths.
 
 Next L213: inspect filter primitive child rendering-tree participation for `visibility:hidden` versus `display:none`, then audit stylesheet cascade support for filter primitive presentation properties. Add only cases supported by the implemented CSS selector/cascade model; keep unsupported stylesheet behavior explicit rather than conflating it with inline style.
+
+### L213 — visibility does not suppress filter primitive execution (2026-12-16)
+
+Normative review of SVG 2 Rendering Model §3.2.3 ([Controlling visibility](https://www.w3.org/TR/SVG/render.html#VisibilityAndDisplayProperty)) corrects an important scope distinction: `visibility` directly affects graphics elements, text content elements, and the specified text-child links; it is not a general switch for arbitrary elements. Filter primitives are not graphics elements. Therefore `visibility:hidden` or `visibility:collapse` on a filter primitive must not be treated like `display:none` and must not remove the primitive from filter processing. The inherited nature of `visibility` does not expand the set of element types to which it directly applies.
+
+Added `filter_primitive_visibility_does_not_suppress_rendering_test.go`:
+
+- `TestSVGFilterPrimitiveVisibilityHiddenDoesNotSuppressPrimitive`: presentation attribute `visibility="hidden"` on `feFlood` does not suppress its red result.
+- `TestSVGFilterPrimitiveInlineVisibilityCollapseDoesNotSuppressPrimitive`: inline CSS `visibility: collapse` does not suppress its blue result.
+
+This complements L210/L212: `display:none` excludes a filter primitive, while `visibility` does not directly suppress a non-graphics filter primitive. The general SVG renderer already tests inherited visibility on graphics descendants; these tests specifically pin the filter primitive boundary.
+
+CSS stylesheet selectors remain unsupported/unverified in the current style-resolution path: `styleProperty` resolves inline declarations and presentation attributes, and no stylesheet rule matching/cascade stage was found in the renderer entry path. Do not claim stylesheet coverage until a selector/cascade implementation exists and has its own conformance tests.
+
+Status: two public-`Render` regression cases committed; Go tests and reference-renderer comparison pending. No production change was needed because the filter pipeline correctly does not consult primitive visibility when deciding whether to execute it.
+
+Next L214: audit the remaining filter-element and primitive presentation properties against Filter Effects Level 1 property applicability and inheritance, especially `color-interpolation-filters`, `flood-color`, `flood-opacity`, `lighting-color`, `image-rendering`, and `transform` where applicable. Identify incorrect raw-attribute-only reads versus computed-style reads, then add focused inheritance/inline-style regression tests and make production fixes only where normative behavior requires them.
