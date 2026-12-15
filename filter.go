@@ -1040,7 +1040,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			mergeNodes:=0
 			for _,child:=range p.children {
-				if child.name=="title" || child.name=="desc" || child.name=="metadata" { continue }
+				if isSVGFilterInertChildElement(child.name) { continue }
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=current
