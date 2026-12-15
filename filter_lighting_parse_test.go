@@ -194,3 +194,29 @@ func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testin
 		t.Fatalf("explicit limitingConeAngle=180 stored as (%v, present %v), want (180, true)", angle, exists)
 	}
 }
+
+
+func TestParseSVGFilterLightingExpandsKernelUnitLengthComponents(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		wantX, wantY float64
+	}{
+		{name: "single value expands to both axes", raw: "1.25", wantX: 1.25, wantY: 1.25},
+		{name: "comma-separated anisotropic values", raw: "0.5, 2.75", wantX: 0.5, wantY: 2.75},
+		{name: "whitespace-separated anisotropic values", raw: "0.75 3.5", wantX: 0.75, wantY: 3.5},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting",
+				map[string]string{"kernelUnitLength": tc.raw},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.kernelUnitX != tc.wantX || got.kernelUnitY != tc.wantY {
+				t.Fatalf("kernelUnitLength = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
