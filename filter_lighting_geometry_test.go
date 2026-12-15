@@ -503,3 +503,32 @@ func TestSVGFilterPointLightDirectionNormalizesExtremeFiniteDistances(t *testing
 		})
 	}
 }
+
+
+func TestSVGFilterPointLightDirectionAvoidsSubtractionOverflow(t *testing.T) {
+	direction, distance, ok := svgFilterPointLightDirection(
+		svgFilterVector3{x: 1e308, y: 1e308, z: 1e308},
+		svgFilterVector3{x: -1e308, y: -1e308, z: -1e308},
+	)
+	if !ok { t.Fatal("finite coordinates with a nonzero direction must remain usable") }
+	want := 1 / math.Sqrt(3)
+	if math.Abs(direction.x-want) > 1e-12 ||
+		math.Abs(direction.y-want) > 1e-12 ||
+		math.Abs(direction.z-want) > 1e-12 {
+		t.Fatalf("direction = %+v, want equal positive components near %v", direction, want)
+	}
+	if !math.IsInf(distance, 1) {
+		t.Fatalf("unrepresentable distance = %v, want +Inf while retaining direction", distance)
+	}
+}
+
+func TestSVGFilterSpotLightDirectionAvoidsSubtractionOverflow(t *testing.T) {
+	light := svgFilterVector3{x: -1e308, y: -1e308, z: -1e308}
+	target := svgFilterVector3{x: 1e308, y: 1e308, z: 1e308}
+	surface := svgFilterVector3{x: 1e308, y: 1e308, z: 1e308}
+	factor, err := svgFilterSpotLightFactor(light, target, surface, 4, nil)
+	if err != nil { t.Fatal(err) }
+	if math.Abs(factor-1) > 1e-12 {
+		t.Fatalf("spot factor = %v, want 1 for aligned extreme finite vectors", factor)
+	}
+}
