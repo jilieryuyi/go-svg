@@ -7,11 +7,11 @@ import (
 )
 
 func TestPatternCacheRejectsTileWhenBackgroundGenerationChangesDuringBuild(t *testing.T) {
-	budget := &temporarySurfaceBudget{}
-	cache := &patternContextCache{}
 	frame := &backgroundContext{
 		mode: enableBackgroundNew, available: true, generation: 1,
 	}
+	budget := &temporarySurfaceBudget{background: frame}
+	cache := &patternContextCache{}
 	bounds := image.Rect(0, 0, 2, 2)
 	oldKey := patternContextKey{
 		definitionID: "generation-mutates-during-build",
