@@ -98,3 +98,6 @@ Lighting input-hardening update (2026-12-15): direct renderer calls now prefligh
 
 
 Lighting aliasing update (2026-12-15): diffuse and specular renderers now read from an immutable snapshot of the source surface, preventing destination writes from changing later alpha-height neighborhood samples when source and destination share pixel storage. New in-place point-light regressions compare results against independent-source rendering. This remains source-level evidence pending runtime tests and resource-allocation review.
+
+
+Lighting overlap regression update (2026-12-15): added diffuse and specular coverage for partially overlapping source/destination subimages backed by one parent RGBA surface. The tests exercise differing image bounds and inherited row stride, comparing the intersecting output region with an independent-source reference. Tests have not yet been executed.
