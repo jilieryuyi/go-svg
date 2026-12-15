@@ -1635,3 +1635,4 @@ The next test increment must:
 - Record expected RGBA samples, exact fixture coordinates, local test/vet output, and independent renderer name/version.
 
 Status remains **Regression-authored — unverified**. L144 stays OPEN; no global SVG conformance percentage is inferred from this slice.
+L144 test increment (2026-12-15): added an objectBoundingBox Pattern regression fixture with non-uniform scale and translation in both non-commuting transform-list orders. Expected painted and transparent sample intervals are asserted independently for each order. This tests absolute Pattern placement and catches order reversal; it does not yet verify marker-only regions for each Marker host. Status remains Regression-authored — unverified pending Go test/vet and independent-renderer execution.
