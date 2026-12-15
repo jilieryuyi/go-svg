@@ -81,3 +81,9 @@ L192 update (2026-12-16): added `filter_composite_public_render_pixel_matrix_tes
 L193 update (2026-12-16): added `filter_color_matrix_public_render_pixel_matrix_test.go`. The public-Render pixel matrix covers all four feColorMatrix types (matrix, saturate, hueRotate, luminanceToAlpha), and a separate public-Render regression verifies alpha transformation and RGB re-premultiplication. The matrix case exercises comma/whitespace value-list parsing. Existing parser tests cover malformed lists and type-specific cardinality. These tests are authored but not executed; independent renderer comparison remains pending. The feColorMatrix row remains open until execution, full values/type boundary review, and reference comparison are complete.
 
 Next: L194 public-Render expected-pixel matrix for feComponentTransfer function types and alpha/channel behavior.
+
+
+
+L194 update (2026-12-16): added `filter_component_transfer_public_render_pixel_matrix_test.go`. Public-Render expected-pixel cases cover identity, table, discrete, linear, and gamma transfer functions, plus alpha-channel transfer with RGB re-premultiplication. Existing tests provide complementary boundary, table grammar, duplicate-channel, clamping, and near-transparent coverage. New tests are authored but not executed; independent renderer comparison remains pending. The feComponentTransfer row remains open until its complete normative matrix and verification gates are met.
+
+Next: L195 audit cross-primitive color-space, named-result, alpha, and subregion interactions for feColorMatrix and feComponentTransfer.
