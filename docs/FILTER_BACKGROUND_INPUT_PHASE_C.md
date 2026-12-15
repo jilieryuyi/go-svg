@@ -1288,3 +1288,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_composite_two_input_regression_test.go` for a first-primitive `feComposite` consuming `BackgroundImage` and `BackgroundAlpha` together with the Porter-Duff `over` operator.
 - The render fixture asserts that output comes from the red backdrop rather than the filtered element's blue SourceGraphic. Helper-level cases cover backdrop-only source planning and explicit SourceGraphic in either input slot.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 arithmetic feComposite backdrop-input coverage (2026-12-15)
+
+- Added `background_composite_arithmetic_regression_test.go` for arithmetic `feComposite` with `BackgroundImage` and `BackgroundAlpha`, using the identity coefficient set `k2=1` to copy the first input.
+- The render fixture checks that the copied result is the red backdrop, not the filtered element's blue SourceGraphic. A helper-level assertion confirms that this backdrop-only arithmetic graph does not require SourceGraphic.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
