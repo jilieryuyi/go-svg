@@ -1042,3 +1042,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_alpha_parent_child_region_intersection_test.go` with `TestNestedBackgroundAlphaPublicationIntersectsParentAndChildRegions`.
 - Gives the parent scope region `[0,2) × [0,1)` and the nested scope region `[1,3) × [0,1)`. The child can consume the seeded parent backdrop only in their overlap; its completed contribution is then published through the parent's own region boundary.
 - A later outer sibling checks the updated alpha in the overlap, the unchanged parent alpha in the parent-only area, and absence of parent BackgroundAlpha outside the parent region. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Contained nested BackgroundAlpha region publication (2026-12-15)
+
+- Added `background_nested_alpha_contained_child_region_publication_test.go` with `TestNestedBackgroundAlphaPublicationKeepsContainedChildRegion`.
+- The child explicit region `[1,2) × [0,1)` is fully contained by its parent's `[0,3) × [0,1)` region. The outer consumer verifies that only the child pixel receives the nested contribution, parent-only pixels retain the seeded backdrop, and pixels outside the parent region remain unavailable.
+- This complements the partial-overlap case by checking the opposite containment relation. Runtime Go execution and independent SVG 1.1 renderer comparison remain pending; Phase C remains OPEN.
