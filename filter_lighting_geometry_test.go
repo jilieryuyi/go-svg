@@ -593,3 +593,73 @@ func TestSVGFilterLightingSurfaceNormalHandlesNearSingularTransform(t *testing.T
 		t.Fatalf("near-singular transformed normal = %+v, want approximately (-1,0,0)", normal)
 	}
 }
+
+
+func TestSVGFilterDistantLightDirectionTransformsAffineLinearPart(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		transform matrix
+		want svgFilterVector3
+	}{
+		{
+			name: "rotation",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 40, f: -20},
+			want: svgFilterVector3{x: -direction.y, y: direction.x, z: direction.z},
+		},
+		{
+			name: "reflection",
+			transform: matrix{a: -1, d: 1, e: 100, f: 50},
+			want: svgFilterVector3{x: -direction.x, y: direction.y, z: direction.z},
+		},
+		{
+			name: "non-uniform scale and shear",
+			transform: matrix{a: 2, b: 0.5, c: 1.25, d: 0.75, e: -300, f: 900},
+			want: svgFilterVector3{
+				x: 2*direction.x + 1.25*direction.y,
+				y: 0.5*direction.x + 0.75*direction.y,
+				z: direction.z,
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			want, ok := tc.want.normalized()
+			if !ok {
+				t.Fatal("invalid expected direction")
+			}
+			got, err := svgFilterTransformDistantLightDirection(direction, tc.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("transformed distant-light direction = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDistantLightDirectionIgnoresTranslation(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(120, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 0, f: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 1e6, f: -1e6})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(first.x-second.x) > 1e-12 ||
+		math.Abs(first.y-second.y) > 1e-12 ||
+		math.Abs(first.z-second.z) > 1e-12 {
+		t.Fatalf("translation changed distant-light direction: %+v vs %+v", first, second)
+	}
+}
