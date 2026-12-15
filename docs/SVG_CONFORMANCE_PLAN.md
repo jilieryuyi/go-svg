@@ -3144,3 +3144,18 @@ This complements L240's inherited fill-opacity coverage. Source inspection confi
 Execution status: tests and documentation committed, but Go tests have not been run locally. No passing-test claim is made. No production implementation change was made in this increment.
 
 Next L242: test opacity through mask/filter/clip combinations, especially mask luminance versus alpha and group opacity application order. Add boundary vectors for partially transparent mask colors and verify filter color-interpolation-filters behavior against reference pixels.
+
+
+### L242 — Mask luminance, alpha coverage, and group opacity composition (2026-12-16)
+
+Added `mask_luminance_opacity_compositing_render_test.go` with public `Render` pixel regressions:
+- An alpha mask with half-opacity white is checked independently of luminance.
+- A luminance mask with half-opacity black must contribute zero coverage.
+- A half-opacity `#808080` luminance mask checks that encoded sRGB gray is linearized before Rec.709 luminance is multiplied by mask alpha (expected output alpha approximately 27/255).
+- A group with two overlapping opaque children, group opacity 0.5, and alpha-mask coverage 0.5 checks that the group is first composited, then group opacity and mask coverage each apply once (approximately 25% output alpha).
+
+Source audit: mask processing renders the target to an isolated layer, renders mask content separately, derives luminance from unpremultiplied sRGB channels using the sRGB transfer function and Rec.709 coefficients, multiplies by mask alpha, then applies mask coverage. Group opacity uses a separate offscreen surface and one-time composite. No production change was justified by inspection; these pixel tests capture the ordering and partial-alpha boundaries.
+
+Execution status: tests are committed but not run locally. Expected values are reference-derived and remain unverified in this environment.
+
+Next L243: test Filter + Mask + ClipPath on the same group/shape with partial alpha, verify filter input/output alpha and color-interpolation-filters in linearRGB versus sRGB, and add independent renderer reference vectors. Inspect mask-type CSS presentation/inheritance and unsupported mask region edge cases.
