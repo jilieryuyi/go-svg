@@ -66,7 +66,10 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
 	}
 	restoreOuter := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
-	backdrop := image.NewRGBA(bounds)
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate ancestor Background surface: %v", err)
+	}
+	backdrop := budget.background.surface
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
 	if err := renderNode(backdrop, ids["pattern-backdrop"], base, identity(),
 		gradients, patterns, ids, useStack, clipStack, budget); err != nil {
@@ -138,8 +141,9 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 		}
 	}
 	releasePressure()
-	if budget.usedPixels != cache.pixels {
-		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
+	ancestorPixels := int64(bounds.Dx() * bounds.Dy())
+	if budget.usedPixels != cache.pixels+ancestorPixels {
+		t.Fatalf("budget after pressure release = %d, want ancestor surface plus cache reservations %d", budget.usedPixels, cache.pixels+ancestorPixels)
 	}
 	if err := render(); err != nil {
 		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
@@ -151,8 +155,8 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
 		t.Fatal("successful retry mutated the outer contextual Pattern tile")
 	}
-	if budget.usedPixels != cache.pixels {
-		t.Fatalf("budget after successful retry = %d, want retained ancestor cache pixels %d", budget.usedPixels, cache.pixels)
+	if budget.usedPixels != cache.pixels+ancestorPixels {
+		t.Fatalf("budget after successful retry = %d, want retained ancestor surface and cache pixels %d", budget.usedPixels, cache.pixels+ancestorPixels)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
 		t.Fatal("successful retry changed caller Background context or backdrop")
