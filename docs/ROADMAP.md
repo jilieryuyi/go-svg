@@ -2944,3 +2944,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; Go execution and independent browser comparison remain pending.
 - Next: negative fractional origins, fractional vertical extents, transformed bounds, then lighting input/output overlap.
 
+### SVG protocol coverage — L40 follow-up: lighting disjoint input region (2026-12-15)
+
+- Added a render regression for both diffuse and specular lighting where the named height-map region does not overlap the primitive output subregion.
+- Checks the lighting output bounds independently from the input bounds and transparent height-field sampling outside the named source.
+- Status: **Implemented — unverified**; Go execution and browser-reference checks remain pending.
+- Next: partial overlap, input larger than output, then fractional/transformed lighting input bounds.
+
