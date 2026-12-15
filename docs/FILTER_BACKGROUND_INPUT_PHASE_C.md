@@ -1162,3 +1162,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The fixture paints spatially distinct red and lime backdrop regions before a blue filtered target, then compares the rendered output byte-for-byte against a `SourceGraphic` displacement-map control. This complements the existing `BackgroundAlpha` / alpha-channel displacement test and exercises color-channel lookup through the real filter graph.
 - Corrected the shared test file's missing standard-library `bytes` import, required by the existing BackgroundAlpha differential assertion and the new BackgroundImage comparison.
 - These are source-level regression additions only. Runtime Go execution, full-suite/vet/race checks, and independent SVG 1.1 renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### C4 displacement map default primary input with BackgroundImage (2026-12-15)
+
+- Added an end-to-end SVG regression where the first `feDisplacementMap` omits `in` but explicitly uses `BackgroundImage` as `in2`.
+- The output is compared byte-for-byte with an otherwise identical render that explicitly sets `in="SourceGraphic"`. This verifies that the first primitive's omitted primary input retains the SVG default while the secondary input resolves to the active backdrop.
+- This is source-level coverage only; Go runtime tests remain unexecuted in this environment. Phase C remains OPEN.
