@@ -1175,3 +1175,4 @@ Next:
 - Run the focused L144 tests, full go test ./..., and go vet ./... locally when available; compare the same exact sample coordinates with a named independent renderer and record its version.
 
 Keep L144 **OPEN** until every oracle is executed and the independent renderer agrees. This plan does not claim that current regression-authored tests have passed.
+L144 implementation increment (2026-12-15): pattern_object_bbox_transform_order_test.go now includes a non-commuting scale(2 1) translate(.25 0) versus translate(.25 0) scale(2 1) fixture. It asserts the distinct absolute painted/transparent pixel intervals for both orders on a known 8×2 host geometry. This strengthens the Pattern transform oracle, but is not a substitute for marker-only per-host samples; L144 remains OPEN until focused/full tests and an independent renderer comparison are recorded.
