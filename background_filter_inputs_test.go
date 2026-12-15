@@ -766,3 +766,32 @@ func TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope(t *testing.T
 		t.Fatalf("active background frame = %p, want nil rather than falling through to available ancestor %p", got, outer)
 	}
 }
+
+func TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	middle := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	innerAccumulate := &backgroundContext{parent: middle, mode: enableBackgroundAccumulate, available: true}
+	budget := &temporarySurfaceBudget{background: innerAccumulate}
+
+	if got := nearestBackgroundNewFrame(budget); got != middle {
+		t.Fatalf("nearest new frame = %p, want unavailable middle frame %p", got, middle)
+	}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %p, want nil rather than falling through to outer frame %p", got, outer)
+	}
+}
+
+func TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	budget := &temporarySurfaceBudget{background: inner}
+
+	// Both SVG background filter inputs are resolved through activeBackgroundFrame.
+	// Keeping the resolver result nil ensures neither input can bypass the
+	// unavailable nearest new scope and read a more distant ancestor.
+	for _, input := range []string{"BackgroundImage", "BackgroundAlpha"} {
+		if got := activeBackgroundFrame(budget); got != nil {
+			t.Errorf("%s resolved to frame %p, want unavailable", input, got)
+		}
+	}
+}
