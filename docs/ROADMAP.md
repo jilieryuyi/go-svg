@@ -3434,3 +3434,17 @@ L144 next increment: cover both mixed Pattern coordinate modes in transformed mu
 
 
 Next L144 increment completed: added observable transform-override controls in both mixed coordinate-unit modes and both Marker context paint channels; added forward/reversed host-order pixel comparisons for context-fill and context-stroke. Next work should replace equivalence-only checks with per-host pixel-region expectations and a non-commuting transform-order oracle. Keep L144 open until tests execute and a reference renderer agrees.
+
+### L144 next execution plan — normative spatial oracle and transform order (2026-12-15)
+
+The current L144 matrix has mixed-unit coverage, href-derived transform override/reset controls, and host declaration-order checks. Those checks are useful regression guards but remain equivalence-based; they do not prove that either host receives the correct absolute Pattern phase. Keep L144 **OPEN**.
+
+Next implementation slice:
+
+1. Replace the single global “color exists” guard with per-host marker-region assertions. For each host, assert at least one expected painted sample and at least one expected transparent sample in the marker-only region; also assert the same samples against a nearby tile-gap/control coordinate. Keep host rectangles spatially disjoint and test both declaration orders.
+2. Add a non-commuting transform oracle. Use a non-uniform scale plus translation (and, separately, a shear or rotation) so reversing multiplication order changes the expected sample coordinates. A pair of translations is not a sufficient order test.
+3. Derive expected sample coordinates from the context element, not the marker child: for objectBoundingBox, use the context element's tight geometric bounds to construct B = translate(minX,minY) × scale(width,height); for userSpaceOnUse, use the context element's user coordinate system. Apply the SVG 2 rule that patternTransform is post-multiplied to the implicit unit-to-user transform. Keep tile placement and content-coordinate transforms distinct in mixed-unit cases.
+4. Cover both context-fill and context-stroke and all four patternUnits/patternContentUnits combinations. Retain href-derived versus explicit-equivalent comparisons as secondary checks, not as the oracle.
+5. Record the exact SVG 2 clause, test fixture coordinates, expected RGBA samples, renderer name/version, and actual local command results before changing L144 to accepted.
+
+No implementation or runtime pass is implied by this plan update. Continue on main; do not wait for GitHub Actions runner allocation, and do not weaken the workflow.
