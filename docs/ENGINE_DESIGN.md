@@ -135,3 +135,6 @@ For `stitchTiles="stitch"`, the base frequencies are adjusted to integer cycle c
 
 
 The Perlin lookup adds the 4096 lattice offset before integer-cell selection. In stitch mode, `nWrapX` and `nWrapY` include the tile origin, and lattice coordinates at or beyond those thresholds subtract the octave's stitch width or height before applying the 255 mask. Per octave, stitch dimensions double and wrap thresholds update with `2 * wrap - 4096`; this is deliberately different from modulo-wrapping raster coordinates.
+
+
+The octave accumulator follows the SVG reference without dividing by the sum of amplitudes. `turbulence` accumulates absolute Perlin noise at amplitudes 1, 1/2, 1/4, and so on, then converts the raw sum to a channel. `fractalNoise` accumulates signed noise and converts with `sum * 0.5 + 0.5`; channel-byte conversion clamps out-of-range values.
