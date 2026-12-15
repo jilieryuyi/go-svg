@@ -346,3 +346,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - The fixture uses a planar alpha ramp and asserts the same analytically normalized surface normal at every position, verifying edge/corner coefficient tables and PixOffset handling when both origin coordinates are non-zero (including a negative X origin).
 - Existing tests already cover zero-origin edge tables and non-zero-origin singleton dimensions; this closes the ordinary 2D offset-origin matrix gap.
 - Next: test transformed Sobel stencils at boundary positions and add render-level fractional primitive-region tests. External renderer comparison remains pending.
+
+
+### L25 Affine Sobel edge sampling on offset-origin surfaces (2026-12-15)
+
+- Added a full nine-position corner/edge/interior matrix on a non-zero-origin alpha plane, with a mild shear (`matrix{a:1,b:0,c:0.2,d:1}`).
+- The test verifies that affine-mapped Sobel kernel offsets and inverse-transpose normal conversion recover the same device-space plane normal at all nine positions.
+- This supplements the identity-transform offset-origin matrix and the existing interior affine inverse-transpose test. It is a synthetic geometry regression, not an external renderer conformance result.
+- Next: extend affine boundary coverage to rotation/reflection and non-unit anisotropic kernelUnitLength, then verify primitive subregion edge pixels through the complete filter graph.
