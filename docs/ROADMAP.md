@@ -1196,3 +1196,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `TestDisplacementMapUnpremultipliesSemiTransparentRGBChannels` to verify that a half-alpha white map pixel is unpremultiplied before R/G channel selection.
 - The fixture uses premultiplied RGBA storage values (128, 128, 128, 128). Correct recovery produces full-intensity RGB channels and a positive one-pixel displacement on both axes; using stored premultiplied values directly would sample a different source location.
 - This is source-level regression coverage; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
+
+
+### Bilinear sampling at non-zero source bounds (2026-12-15)
+
+- Added `TestSampleFilterBilinearUsesTransparentPixelsOutsideNonZeroSourceBounds` to exercise source images whose rectangle has a non-zero origin.
+- Half-pixel sampling beyond the left edge and quarter-pixel sampling beyond the top-left corner verify that out-of-bounds neighbors contribute transparent zero values while in-bounds premultiplied pixels retain the expected interpolation weights.
+- This is source-level regression coverage; Go execution and independent SVG renderer comparison remain pending. Phase C remains OPEN.
