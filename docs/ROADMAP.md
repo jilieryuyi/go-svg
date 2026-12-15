@@ -1411,4 +1411,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added deterministic table, seed separation, unit-vector, nonzero-vector, lattice-range, and mirrored-table regression coverage.
 
 - Corrected octave accumulation to consume the signed Perlin result directly: `turbulence` accumulates its absolute value, while `fractalNoise` accumulates the signed value and maps the normalized sum from [-1, 1] to [0, 1].
+- Implemented stitch-mode base-frequency adjustment before octave setup: the renderer selects an integer number of cycles across each primitive-tile axis using the smaller relative frequency change, then doubles those adjusted frequencies for successive octaves. Added table-driven tests for exact, lower/upper candidate, minimum-positive, zero, and empty-extent cases.
+- Stitch boundary coordinate wrapping and pixel-level seam equivalence still require independent reference validation.
 - Remaining conformance work includes exact stitch wrap-boundary handling, Perlin coordinate offset/selector semantics, and cross-checking pixel output against independent SVG implementations. Runtime Go tests and reference-renderer comparison remain pending; Phase C remains OPEN.
