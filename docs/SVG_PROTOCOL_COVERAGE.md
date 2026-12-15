@@ -1864,3 +1864,10 @@ Added a regression for a referenced symbol with a non-square viewBox fitted into
 Added `nested_svg_preserve_aspect_ratio_render_test.go` with public `Render` pixel assertions for all nine `preserveAspectRatio` alignments under both `meet` and `slice`. The non-zero-origin viewBox and off-center painted rectangle expose horizontal letterbox placement for `meet` and vertical crop placement for `slice`, including viewport and painted-content boundaries.
 
 Status: regression authored and committed directly to `main`; Go execution and independent-renderer comparison are pending. No global coverage percentage is inferred.
+
+
+## Nested SVG viewport protocol increment — default and degenerate semantics (2026-12-16)
+
+Extended `nested_svg_preserve_aspect_ratio_render_test.go` with complete pixel-buffer equivalence checks for default `xMidYMid meet`, `preserveAspectRatio="none"` ignoring `meet`/`slice`, and `preserveAspectRatio` being ignored when no `viewBox` is present. Added transparent-output checks for nested SVG viewports with zero width or zero height.
+
+Status: authored and committed directly to `main`; local Go execution and independent renderer comparison remain pending. No global SVG coverage percentage is inferred.
