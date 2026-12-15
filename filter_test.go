@@ -466,6 +466,31 @@ func TestFilterPrimitiveInputValuesFollowConsumedSlots(t *testing.T) {
 	}
 }
 
+func TestFilterNeedsSourceGraphicUsesOnlyConsumedInputSlots(t *testing.T) {
+	cases := []struct {
+		name string
+		filter *svgNode
+		want bool
+	}{
+		{name: "flood ignores stray source graphic", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feFlood", attrs: map[string]string{"in": "SourceGraphic"}}}}},
+		{name: "merge later omitted node defaults to source graphic", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			{name: "feMergeNode"},
+		}}}}, want: true},
+		{name: "merge explicit backdrop nodes do not need source graphic", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+		}}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tc.filter); got != tc.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
