@@ -1875,3 +1875,10 @@ Go execution and independent-renderer comparison remain pending. Next: L128 cove
 Added `filter_displacement_map_channel_matrix_test.go` covering R/G/B/A as the selected displacement channel and a partially transparent map pixel whose stored premultiplied red channel must be unpremultiplied before calculating displacement. Fixtures keep source rows identical and choose a neutral orthogonal map channel to isolate the selected axis. Go execution and independent-renderer comparison remain pending.
 
 Next: L129 adds public-`Render` fixtures for non-zero displacement with named source/map results, including a partially transparent map and a channel selector other than R. Then validate displacement sampling with the renderer's full filter primitive subregion and color-space pipeline.
+
+
+### L129 — public-render partial-alpha displacement map (2026-12-16)
+
+Added `filter_displacement_map_partial_alpha_render_test.go`. A half-opacity red flood is used as the named displacement map, with R selected for X and A selected for Y. The test expects the map's premultiplied stored red channel to be unpremultiplied before channel selection: straight red 255 produces +1px horizontal displacement while alpha 128 remains neutral vertically. The public `Render` assertion checks that the left output pixel samples the green source pixel. Go execution and independent-renderer comparison remain pending.
+
+Next: L130 validates the full non-zero displacement matrix end-to-end for positive/negative offsets, edge sampling, and explicit `in`/`in2` named results; then inspect adjacent filter primitives for similar input-color-space conversion mistakes.
