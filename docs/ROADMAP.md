@@ -5130,3 +5130,14 @@ This confirms a normative in-gamut conversion baseline without claiming wide-gam
 Status: reference tests and docs committed directly to `main`; Go test execution remains pending. No production code change was needed for this reference vector.
 
 Next L233: audit wide-gamut conversion and clipping boundaries across display-p3, A98-RGB, Rec.2020, ProPhoto RGB, and XYZ, with independent matrix/transfer-function checks and final sRGB clipping tests.
+
+
+## SVG protocol increment — Display-P3 conversion reference (L233, 2026-12-16)
+
+Added `color_css4_display_p3_reference_render_test.go` using CSS Color 4's equivalent encoded and linear Display-P3 coordinates. Both are required to render the same full pixel buffer, with the reference sRGB pixel (165, 5, 66, 255); Display-P3 D65 white is also compared with sRGB white.
+
+The implementation's transfer-function and D65 matrix paths were source-audited against the specification; this reference vector did not justify a production change.
+
+Status: tests and docs committed directly to `main`; Go tests and WPT/browser comparison remain pending. No claim is made for perceptual mapping of out-of-sRGB colors.
+
+Next L234: independently validate A98-RGB, Rec.2020, and ProPhoto RGB transfer functions and RGB-to-XYZ matrices, including neutral white and encoded/linear equivalence vectors; verify ProPhoto's D50 adaptation separately.
