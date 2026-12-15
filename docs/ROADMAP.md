@@ -3008,3 +3008,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Applies a shear to the filtered target and checks the conservative device-space output rectangle, transparency outside, and diffuse/specular alpha invariants.
 - Status: **Implemented — unverified**; Go execution and independent browser-reference comparison remain outstanding.
 - Next: add non-uniform alpha height samples across sheared fractional boundaries, then compare exact edge behavior with a named/versioned renderer.
+
+
+### SVG protocol coverage — L49 follow-up: non-uniform sheared fractional Lighting height field (2026-12-15)
+
+- Added diffuse/specular coverage using deterministic turbulence and discrete alpha levels through a named height-map result.
+- Applies fractional primitive subregions and a fractional translated shear transform; asserts clipping, alpha invariants, and visible height-field variation.
+- Status: **Implemented — unverified**; focused Go tests and independent renderer comparison remain pending.
+- Next: hand-authored alpha-step edge fixture and browser-reference pixel comparison.
