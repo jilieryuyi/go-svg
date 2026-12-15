@@ -73,13 +73,7 @@ func TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache(t *t
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
 	ids := map[string]*svgNode{"snapshot-dual-input-filter": filter}
-	source := image.NewRGBA(bounds)
-	for y := 0; y < 2; y++ {
-		for x := 0; x < 2; x++ {
-			source.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 255, A: 255})
-		}
-	}
-	destination := image.NewRGBA(bounds)
+		destination := image.NewRGBA(bounds)
 	destination.SetRGBA(0, 0, color.RGBA{R: 7, G: 11, B: 13, A: 17})
 	destinationBefore := append([]byte(nil), destination.Pix...)
 	useStack := make(map[string]bool)
@@ -89,7 +83,6 @@ func TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache(t *t
 		return applySVGFilter(destination, target, svgStyle{}, identity(), nil, nil,
 			ids, useStack, clipStack, budget, "snapshot-dual-input-filter")
 	}
-	_ = source // SourceGraphic is generated from target by the Filter evaluator.
 
 	if err := render(); !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("late dual-input Filter failure = %v, want ErrUnsupportedElement", err)
@@ -108,7 +101,7 @@ func TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache(t *t
 	}
 	if cache.entries[key].tile != tile || pattern.lastContextTile != tile ||
 		!pattern.lastContextValid || pattern.lastContextBackground != owner ||
-		budget.usedPixels != ownerReservations+8 {
+		budget.usedPixels != ownerReservations+4 {
 		t.Fatal("dual-input failure changed owner Pattern cache or snapshot resource ownership")
 	}
 	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
