@@ -83,3 +83,6 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 
 
 Lighting regression follow-up (2026-12-15): added 1×N and N×1 fixtures with non-zero image bounds origins to verify that singleton-dimension Sobel fallback uses the source rectangle's actual coordinates. This supplements the existing zero-origin singleton fixtures; it is source-level evidence only and does not change the lighting acceptance status.
+
+
+Lighting regression follow-up (2026-12-15): the specular point-light path now has a focused analytical regression for alpha-derived surface height and premultiplied highlight output. This closes a test-inventory gap between diffuse and specular point-light height handling, but does not establish runtime or independent-renderer acceptance.
