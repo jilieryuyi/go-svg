@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -11,6 +12,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
 	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
 	filter := &svgNode{
 		name: "filter",
@@ -33,6 +35,8 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 7, G: 13, B: 19, A: 23})
+	destinationBefore := append([]byte(nil), dst.Pix...)
 	useStack := make(map[string]bool)
 
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
@@ -44,6 +48,12 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	}
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter stack after failed evaluation = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, destinationBefore) {
+		t.Fatalf("destination changed after failed BackgroundImage filter: got %v, want %v", dst.Pix, destinationBefore)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+		t.Fatal("failed BackgroundImage filter mutated the caller backdrop or replaced its background context")
 	}
 
 	// A retry in the same scope must observe the changed BackgroundImage,
@@ -58,6 +68,9 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	}
 	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+		t.Fatal("successful BackgroundImage retry mutated the caller backdrop or replaced its background context")
 	}
 	if len(budget.filterStack) != 0 || len(useStack) != 0 {
 		t.Fatalf("reference stacks after retry: filter=%v feImage=%v, want empty", budget.filterStack, useStack)
