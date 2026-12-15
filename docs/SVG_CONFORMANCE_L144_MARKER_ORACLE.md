@@ -45,3 +45,10 @@ Acceptance remains blocked on executing the focused tests and comparing exact sa
 Added `pattern_marker_context_object_bbox_per_host_oracle_test.go` with separate marker-only samples for the two disjoint host instances. The tests exercise both context-fill and context-stroke using an objectBoundingBox Pattern and assert opaque red at the two independently selected end-marker samples, rather than searching the full image for a color somewhere.
 
 These coordinates are based on the fixture geometry and the end-marker triangle extending above each host's top endpoint. **Regression-authored — unverified**: the sample placement must be confirmed by running the focused tests and checking the same pixels in a named independent renderer. If either sample is not inside the marker-only region under the implementation's marker orientation, correct the fixture from the SVG geometry and independent renderer—not by weakening the assertion to whole-image color presence.
+
+
+## Geometry audit: marker probe coordinates
+
+The per-host pixel fixture now uses open paths and `orient="0"` explicitly. This removes ambiguity from closed-subpath marker placement and automatic tangent bisectors: each `marker-end` is at the final explicit path vertex and points along +x. The probe centers are below the host geometry and within the marker triangle.
+
+A separate audit item remains for the earlier non-commuting-transform marker tests: those fixtures use closed paths with `orient="auto"`. SVG 2 defines marker-end at the final vertex of path data and automatic orientation at non-open-subpath vertices using the directions of adjacent segments. Therefore their assumed marker-only pixel at (0,0) must not be treated as geometrically established until recalculated against the exact path vertex, tangent bisector, marker viewport clipping, and pixel-center convention. Keep those tests marked unverified pending that audit and independent renderer comparison.
