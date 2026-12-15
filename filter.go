@@ -40,6 +40,13 @@ func isSVGFilterInertChildElement(name string) bool {
 	return isSVGDescriptiveElement(name) || name == "script"
 }
 
+// isSVGFilterAnimationChildElement accepts the animation content permitted
+// inside transfer-function and merge-node elements. A static renderer keeps
+// these nodes inert rather than evaluating time-dependent animation.
+func isSVGFilterAnimationChildElement(name string) bool {
+	return isSVGFilterInertChildElement(name) || name == "animate" || name == "set"
+}
+
 // isSVGDescriptiveElement reports the SVG descriptive elements that do not
 // participate in static filter evaluation.
 func isSVGDescriptiveElement(name string) bool {
@@ -380,7 +387,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
 				}
 				for _, nested := range child.children {
-					if !isSVGFilterInertChildElement(nested.name) {
+					if !isSVGFilterAnimationChildElement(nested.name) {
 						return fmt.Errorf("%w: feMergeNode child %s", ErrUnsupportedElement, nested.name)
 					}
 				}
@@ -2602,7 +2609,7 @@ func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, e
 
 func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, error) {
 	for _, child := range node.children {
-		if !isSVGFilterInertChildElement(child.name) {
+		if !isSVGFilterAnimationChildElement(child.name) {
 			return componentTransferFunction{}, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, node.name, child.name)
 		}
 	}
