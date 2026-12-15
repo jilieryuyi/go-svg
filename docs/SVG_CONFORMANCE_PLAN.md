@@ -96,3 +96,12 @@ Classify SVG features that cannot be represented by a single static raster outpu
 - Run go test ./..., go vet ./..., and focused fuzz/race checks when a compatible Go environment is available. Record only checks actually executed.
 - Temporarily ignore GitHub Actions runner-allocation failures as requested; do not modify workflows to conceal them.
 - A source-level commit is not a test pass, and an authored fixture is not independent-renderer evidence.
+
+
+## L36 — Filter primitive contract matrix (2026-12-15)
+
+L35 source-level lighting parser coverage is in place, but no execution or reference-renderer acceptance is claimed. L36 begins the next normative slice: audit SVG 1.1 Filter Effects primitives individually, beginning with default-value equivalence for feBlend (omitted mode versus mode="normal"). The regression is in filter_blend_default_mode_test.go.
+
+Acceptance for each primitive row requires: normative clause/reference; parsed defaults and required attributes; input/result ordering and defaulting; primitive/filter region and unit behavior; color-interpolation behavior; invalid and unsupported input handling; bounded resource behavior; focused positive/negative/render tests; successful local Go execution; and independent renderer comparison where pixel semantics apply.
+
+The next sequence is feComposite and feOffset defaults, then flood/color-matrix/blur/morphology/convolution/displacement/turbulence/tile/image/merge contracts, followed by lighting and cross-primitive interactions. This sequence is an implementation queue, not a claim that the listed primitives are fully audited. The global coverage denominator remains deferred to S0.
