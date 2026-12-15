@@ -185,3 +185,6 @@ Lighting transform coverage update (2026-12-15): expanded the transformed Sobel 
 
 
 Lighting subregion update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting fixtures with fractional primitive region x=2.25, y=1.5, width=3.5, height=4.25. The assertions verify the renderer's documented conservative integer raster bounds (floor minima, ceil maxima) and transparent pixels outside the subregion. Both lighting primitives are exercised independently; execution and independent renderer comparison remain pending.
+
+
+Lighting primitiveUnits update (2026-12-15): added render-level DiffuseLighting and SpecularLighting matrices for objectBoundingBox fractional coordinates, objectBoundingBox percentage coordinates, and userSpaceOnUse viewport-relative percentages. Each case asserts the expected clipped raster rectangle and transparent output outside it. The objectBoundingBox fixtures use a non-origin target rectangle so normalized primitive coordinates must be mapped through the target geometry bounds. Tests are committed but execution and independent renderer comparison remain pending.
