@@ -2504,3 +2504,13 @@ Added `filter_turbulence_colorspace_reference_test.go`. For both turbulence and 
 Status: test committed; Go execution and browser/reference-renderer comparison pending.
 
 Next L205: add independent fixed-output checks through public Render, including filter primitive subregion clipping and output compositing. Investigate any renderer integration mismatch before changing production code; preserve the current conversion path unless a reproducible standards discrepancy is demonstrated.
+
+
+
+### L205 — feTurbulence public Render pixel oracle (2026-12-16)
+
+Added `filter_turbulence_public_render_reference_test.go`. It renders both turbulence and fractalNoise through the public `Render` API at a fixed 13×9 viewport, with explicit user-space filter/primitive regions, four octaves, a fixed seed and non-integral X/Y base frequencies. Every output pixel is compared against the independent W3C noise/octave/RGBA oracle. Both sRGB and linearRGB are exercised; the linearRGB expected pixels are independently converted to the renderer's sRGB output representation with premultiplied-alpha handling.
+
+Status: test committed; Go execution and browser/reference-renderer comparison pending. The fixture deliberately isolates the turbulence primitive and does not claim general filter-chain compositing coverage.
+
+Next L206: extend independent public-Render fixtures to non-origin primitive subregions and transparent clipping, then verify subsequent filter primitives consume turbulence output with correct premultiplied alpha and interpolation semantics.
