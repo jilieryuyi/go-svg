@@ -427,8 +427,18 @@ type svgStyle struct {
 	strokeRef string
 	contextFill color.Color
 	contextFillRef string
+	contextFillBounds floatBounds
+	contextFillTransform matrix
 	contextStroke color.Color
 	contextStrokeRef string
+	contextStrokeBounds floatBounds
+	contextStrokeTransform matrix
+	fillPaintContext bool
+	fillPaintBounds floatBounds
+	fillPaintTransform matrix
+	strokePaintContext bool
+	strokePaintBounds floatBounds
+	strokePaintTransform matrix
 	currentColor color.Color
 	visibility string
 	colorInterpolationFilters string
@@ -1597,13 +1607,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.fill, s.fillRef = parent.contextFill, parent.contextFillRef
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = true, parent.contextFillBounds, parent.contextFillTransform
 		case strings.EqualFold(v, "context-stroke"):
 			s.fill, s.fillRef = parent.contextStroke, parent.contextStrokeRef
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.fill, s.fillRef = parent.fill, parent.fillRef
+			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform = parent.fillPaintContext, parent.fillPaintBounds, parent.fillPaintTransform
 		case strings.EqualFold(v, "initial"):
 			s.fill, s.fillRef = color.Black, ""
+			s.fillPaintContext = false
 		default:
+			s.fillPaintContext = false
 			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
 				s.fillRef, s.fill = reference, fallback
 			} else if reference := parseGradientReference(v); reference != "" {
@@ -1617,13 +1632,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.stroke, s.strokeRef = parent.contextFill, parent.contextFillRef
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = true, parent.contextFillBounds, parent.contextFillTransform
 		case strings.EqualFold(v, "context-stroke"):
 			s.stroke, s.strokeRef = parent.contextStroke, parent.contextStrokeRef
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = true, parent.contextStrokeBounds, parent.contextStrokeTransform
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
+			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform
 		case strings.EqualFold(v, "initial"):
 			s.stroke, s.strokeRef = nil, ""
+			s.strokePaintContext = false
 		default:
+			s.strokePaintContext = false
 			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
 				s.strokeRef, s.stroke = reference, fallback
 			} else if reference := parseGradientReference(v); reference != "" {
@@ -2919,6 +2939,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useContext := s
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
+			// Context paints use the complete referenced instance geometry as
+			// their objectBoundingBox frame, not each descendant's local bounds.
+			contextBounds, boundsErr := nodeGeometryBounds(instance, ids, make(map[string]bool))
+			if boundsErr != nil { return boundsErr }
+			contextTransform, transformErr := nodeTransform(instance)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			useContext.contextFillBounds, useContext.contextFillTransform = contextBounds, contextFrameTransform
+			useContext.contextStrokeBounds, useContext.contextStrokeTransform = contextBounds, contextFrameTransform
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
 			})
