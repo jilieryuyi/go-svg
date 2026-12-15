@@ -2871,19 +2871,25 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // so its child filters can observe preceding siblings without publishing
 // partial content to the enclosing backdrop if the container later fails.
 func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
-	var filterUsesBackground func(*svgNode) bool
-	filterUsesBackground = func(filter *svgNode) bool {
+	isBackgroundInput := func(value string) bool {
+		switch strings.TrimSpace(value) {
+		case "BackgroundImage", "BackgroundAlpha":
+			return true
+		default:
+			return false
+		}
+	}
+	filterUsesBackground := func(filter *svgNode) bool {
 		if filter == nil || filter.name != "filter" {
 			return false
 		}
 		for _, primitive := range filter.children {
-			if primitive.attrs["in"] == "BackgroundImage" || primitive.attrs["in"] == "BackgroundAlpha" ||
-				primitive.attrs["in2"] == "BackgroundImage" || primitive.attrs["in2"] == "BackgroundAlpha" {
+			if isBackgroundInput(primitive.attrs["in"]) || isBackgroundInput(primitive.attrs["in2"]) {
 				return true
 			}
 			if primitive.name == "feMerge" {
 				for _, child := range primitive.children {
-					if child.attrs["in"] == "BackgroundImage" || child.attrs["in"] == "BackgroundAlpha" {
+					if isBackgroundInput(child.attrs["in"]) {
 						return true
 					}
 				}
@@ -2891,23 +2897,42 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 		}
 		return false
 	}
-	var visit func(*svgNode) bool
-	visit = func(node *svgNode) bool {
+	var visit func(*svgNode, map[string]bool, bool) bool
+	visit = func(node *svgNode, useStack map[string]bool, checkSelf bool) bool {
 		if node == nil {
 			return false
 		}
-		for _, child := range node.children {
-			if ref := parseGradientReference(strings.TrimSpace(nodeProperty(child, "filter"))); ref != "" &&
+		if checkSelf {
+			if ref := parseGradientReference(strings.TrimSpace(nodeProperty(node, "filter"))); ref != "" &&
 				filterUsesBackground(ids[ref]) {
 				return true
 			}
-			if visit(child) {
+			if node.name == "use" {
+				href := strings.TrimSpace(node.attrs["href"])
+				if href == "" {
+					href = strings.TrimSpace(node.attrs["xlink:href"])
+				}
+				id := strings.TrimPrefix(strings.Trim(href, "'\\""), "#")
+				if id != "" && id != href && !useStack[id] {
+					if target := ids[id]; target != nil {
+						useStack[id] = true
+						found := visit(target, useStack, true)
+						delete(useStack, id)
+						if found {
+							return true
+						}
+					}
+				}
+			}
+		}
+		for _, child := range node.children {
+			if visit(child, useStack, true) {
 				return true
 			}
 		}
 		return false
 	}
-	return visit(n)
+	return visit(n, make(map[string]bool), false)
 }
 
 // renderNodeWithBackgroundCapture establishes the child-compositing boundary
