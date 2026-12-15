@@ -1284,3 +1284,8 @@ Added `filter_blend_nonseparable_modes_test.go` for normative formula vectors, c
 Status: **Implemented — unverified**. Go tests and independent SVG renderer comparisons have not run. Additional acceptance work remains for sRGB/linearRGB parity, broad alpha combinations, and external conformance fixtures.
 
 Normative reference: https://www.w3.org/TR/compositing-1/#blending.
+
+
+### L57 follow-up — Complete standard blend-mode keyword set
+
+A final keyword audit found that `overlay` was the remaining standard blend mode not yet represented in the implementation. Added the W3C Overlay formula (equivalent to Hard Light with source/backdrop roles exchanged), wired it into both compositing paths and validators, and added formula, pixel-bound, and SVG acceptance coverage. The standard 16-mode feBlend keyword set is now represented in dispatch and validation. Status remains **implemented — unverified** pending Go test execution and independent renderer comparisons.
