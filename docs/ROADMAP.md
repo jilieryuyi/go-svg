@@ -4327,3 +4327,11 @@ Next: L125 targets mixed empty/non-empty inputs across multi-input filter primit
 ### L125 progress — mixed empty and non-empty input regions
 
 Added table-driven resolver coverage for `feBlend`, `feComposite`, `feDisplacementMap`, and `feMerge`, confirming that an empty named input does not erase a non-empty peer's region. Also covered unresolved-name fallback to `CURRENT`. The next step is an end-to-end displacement-map sampling fixture with deterministic pixel expectations; test execution and independent-renderer comparison remain pending.
+
+
+
+### L126 progress — displacement-map zero-scale public rendering (2026-12-16)
+
+Added a public-`Render` regression for named source/map inputs with `feDisplacementMap scale="0"`. It verifies source pixel preservation and transparent output outside the source result, providing an end-to-end baseline for displacement sampling. Execution and independent-renderer comparison remain pending.
+
+Next: L127 targets controlled non-zero displacement offsets and channel-selector behavior with deterministic pixel expectations.
