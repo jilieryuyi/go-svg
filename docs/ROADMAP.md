@@ -4447,3 +4447,10 @@ Next: continue auditing bilinear source sampling at exact centers and fractional
 Added `filter_bilinear_sampling_precision_test.go` for exact pixel centers, adjacent float64 coordinates around a center, negative/non-zero source origins, and a half-pixel sample outside a source edge. The edge assertion verifies premultiplied color and alpha are reduced together by the transparent neighbor. No production change was needed.
 
 Next: test transparent colored texels, rectangular/non-zero source bounds, and extreme finite sample coordinates for safe coordinate conversion and bounded memory access. Go execution and independent-renderer comparison remain pending.
+
+
+### L141 progress — bilinear sampling coordinate guards (2026-12-16)
+
+Added `filter_bilinear_sampling_bounds_test.go` for NaN, infinities, and extreme finite sample coordinates. The destination must be cleared to transparent black and no unsafe integer conversion or out-of-bounds access may occur. The production sampler already contains the required early guards; this test protects that contract.
+
+Next: audit scale bounds and coordinate generation at the `feDisplacementMap` primitive boundary, including maximum accepted displacement and just-over-limit rejection. Test execution remains pending.
