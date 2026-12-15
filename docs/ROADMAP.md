@@ -2090,3 +2090,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_unavailable_nested_pattern_filter_isolation_test.go`, an end-to-end SVG regression where an outer available `new` scope paints a red backdrop, an inner unavailable `new` scope paints a Pattern, and the Pattern's own Filter reads both `BackgroundImage` and `BackgroundAlpha`.
 - The expected output preserves the outer red pixels: Pattern-content Filter evaluation must see the unavailable nearest scope as transparent and must not fall through to the ancestor backdrop.
 - This complements the direct cache-identity tests with traversal, Pattern rasterization, and Filter-input integration coverage. The test is committed but not runtime-verified; Phase C remains OPEN.
+
+
+### Phase C — nested Pattern-chain Filter backdrop isolation (2026-12-15)
+
+- Added `background_unavailable_nested_pattern_chain_filter_isolation_test.go` to extend unavailable-scope integration coverage through two levels of nested Pattern definitions.
+- The deepest Pattern child applies a Filter that consumes `BackgroundAlpha`; the test asserts that this nested paint-server traversal cannot escape the nearest unavailable `new` scope and expose the available red ancestor backdrop.
+- This is an additional authored regression, not a runtime test result. Phase C remains OPEN; local Go test, vet/race, and renderer-comparison verification remain outstanding.
