@@ -1660,3 +1660,6 @@ L144 fractional-period regression (2026-12-15): added `TestUserSpacePatternFract
 
 
 L144 transformed fractional-period increment (2026-12-15): added `TestUserSpacePatternTransformScalesFractionalTilePeriod`, applying `patternTransform="scale(2 1)"` to a 2.5-unit tile period and 1.5-unit painted span. It asserts explicit painted and transparent interior samples across three transformed repeats, checking that the complete tile lattice scales coherently. Regression authored but unexecuted; transformed clipping under rotation/shear and independent renderer comparison remain pending. L144 remains OPEN.
+
+
+L144 rotated-lattice clipping increment (2026-12-15): added `TestUserSpacePatternQuarterTurnClipsTransformedTileLattice`. A 90-degree `patternTransform` rotates the full 4×4 user-space tile lattice; explicit purple/transparent samples across two repeats check the viewport intersection of tiles whose transformed origins extend beyond the left edge. Regression authored but unexecuted; rotated fractional periods, arbitrary-angle clipping, Go test/vet, and independent renderer comparison remain pending. L144 remains OPEN.
