@@ -2421,7 +2421,21 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	return m,nil
 }
 
+const (
+	// maxEmbeddedSVGResourceBytes bounds the aggregate decoded source bytes
+	// retained by one render, including recursively referenced SVG documents.
+	maxEmbeddedSVGResourceBytes int64 = 16 << 20
+	// maxEmbeddedSVGReferenceDepth bounds nested SVG image documents separately
+	// from use/clip/mask/filter reference traversal.
+	maxEmbeddedSVGReferenceDepth = 16
+)
+
 type temporarySurfaceBudget struct {
+	// Embedded SVG subresources will share this render-scoped budget instead of
+	// recursively creating independent Render operations.
+	usedEmbeddedSVGBytes int64
+	embeddedSVGStack map[string]bool
+	embeddedSVGDepth int
 	background *backgroundContext
 	backgroundCaptureOwner *backgroundContext
 	usedPixels int64
@@ -2430,6 +2444,50 @@ type temporarySurfaceBudget struct {
 	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
 	patternContexts *patternContextCache
 	patternContextFailureGeneration uint64
+}
+
+// reserveEmbeddedSVGBytes accounts source bytes cumulatively for embedded SVG
+// documents during a render. The returned release callback is idempotent.
+func (b *temporarySurfaceBudget) reserveEmbeddedSVGBytes(size int64) (func(), error) {
+	if b == nil || size < 0 || b.usedEmbeddedSVGBytes < 0 ||
+		b.usedEmbeddedSVGBytes > maxEmbeddedSVGResourceBytes ||
+		size > maxEmbeddedSVGResourceBytes-b.usedEmbeddedSVGBytes {
+		return nil, ErrInputTooLarge
+	}
+	b.usedEmbeddedSVGBytes += size
+	released := false
+	return func() {
+		if released { return }
+		released = true
+		b.usedEmbeddedSVGBytes -= size
+	}, nil
+}
+
+// enterEmbeddedSVGReference detects recursive resource cycles and bounds
+// nested embedded SVG documents. The returned callback always unwinds one
+// stack frame and is safe to call more than once.
+func (b *temporarySurfaceBudget) enterEmbeddedSVGReference(resourceID string) (func(), error) {
+	if b == nil || strings.TrimSpace(resourceID) == "" {
+		return nil, errors.New("invalid embedded SVG resource identity")
+	}
+	if b.embeddedSVGDepth >= maxEmbeddedSVGReferenceDepth {
+		return nil, errors.New("embedded SVG nesting depth limit exceeded")
+	}
+	if b.embeddedSVGStack == nil {
+		b.embeddedSVGStack = make(map[string]bool)
+	}
+	if b.embeddedSVGStack[resourceID] {
+		return nil, errors.New("cyclic embedded SVG image reference")
+	}
+	b.embeddedSVGStack[resourceID] = true
+	b.embeddedSVGDepth++
+	released := false
+	return func() {
+		if released { return }
+		released = true
+		delete(b.embeddedSVGStack, resourceID)
+		b.embeddedSVGDepth--
+	}, nil
 }
 
 // activeSVGReferenceDepth counts all simultaneously active SVG reference
