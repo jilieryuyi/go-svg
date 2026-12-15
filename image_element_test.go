@@ -587,14 +587,14 @@ func TestEmbeddedImageDecodeRejectsUnsupportedOrMismatchedMIME(t *testing.T) {
 
 
 func TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG(t *testing.T) {
-	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#ff0000\"/></svg>"
+	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMidYMid meet\"><rect width=\"10\" height=\"10\" fill=\"#ff0000\"/></svg>"
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
 	budget := &temporarySurfaceBudget{}
 	img, release, err := decodeEmbeddedSVGImage(uri, budget, 20, 10)
 	if err != nil { t.Fatalf("decodeEmbeddedSVGImage rejected secure SVG data URI: %v", err) }
 	if img == nil || release == nil { t.Fatalf("decodeEmbeddedSVGImage returned image %v and release %v", img, release) }
-	if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 1024 { t.Fatalf("embedded SVG raster bounds = %v, want square 1024px working raster", img.Bounds()) }
-	if got := color.RGBAModel.Convert(img.At(512, 512)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG pixel = %#v, want opaque red", got) }
+	if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 512 { t.Fatalf("embedded SVG raster bounds = %v, want 2:1 1024x512 working raster", img.Bounds()) }
+	if got := color.RGBAModel.Convert(img.At(512, 256)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG pixel = %#v, want opaque red", got) }
 	release()
 	if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 { t.Fatalf("resource budget leaked: bytes=%d pixels=%d", budget.usedEmbeddedSVGBytes, budget.usedPixels) }
 }
@@ -822,4 +822,16 @@ func TestDecodeEmbeddedSVGDocumentRejectsInvalidXMLAndBudgetOverflow(t *testing.
 			if img != nil || release != nil { t.Fatalf("image/release = %v/%v, want nil", img, release) }
 		})
 	}
+}
+
+
+func TestDrawSVGImageRendersEmbeddedSVGDataURI(t *testing.T) {
+	markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#00ff00\"/></svg>"
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	node := &svgNode{name:"image", attrs:map[string]string{"href":uri,"width":"20","height":"10","preserveAspectRatio":"none"}}
+	dst := image.NewRGBA(image.Rect(0,0,20,10))
+	budget := &temporarySurfaceBudget{}
+	if err := drawSVGImage(dst,node,identity(),1,budget); err != nil { t.Fatalf("drawSVGImage: %v",err) }
+	if got := color.RGBAModel.Convert(dst.At(10,5)).(color.RGBA); got.G != 255 || got.R != 0 || got.B != 0 || got.A == 0 { t.Fatalf("drawn embedded SVG pixel = %#v, want opaque green",got) }
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 { t.Fatalf("resource budget leaked after draw: pixels=%d bytes=%d",budget.usedPixels,budget.usedEmbeddedSVGBytes) }
 }
