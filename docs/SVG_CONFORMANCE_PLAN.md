@@ -1333,3 +1333,8 @@ This closes a gap not covered by the existing coefficient matrix and zero-alpha 
 Added low-level transfer-function regression tests for two important nonstandard-but-valid intermediate samples that can arise in filter pipelines: transparent pixels retaining nonzero RGB components, and arithmetic `feComposite` pixels whose RGB components exceed alpha. The transparent case verifies sRGB→linearRGB conversion, unchanged zero alpha, and an in-place linearRGB→sRGB round trip. The extended-component case verifies that conversion does not clamp RGB down to alpha and preserves alpha across both directions; its chosen values remain within the 8-bit channel range to avoid conflating alpha preservation with unavoidable byte saturation.
 
 These tests target the conversion boundary used before and after `feComposite` and protect subsequent primitives from silently losing arithmetic output. Status: **committed, execution unverified**; Go tests and external renderer comparisons have not been run.
+
+
+## L63 — arithmetic transparent-RGB named chain through feColorMatrix (2026-12-16)
+
+Added an SVG-level integration regression that creates a zero-alpha/nonzero-RGB result with arithmetic `feComposite`, passes that named result through an identity `feColorMatrix` under `linearRGB`, then consumes it in a second arithmetic composite. The assertions check that the downstream result remains visible, retains the red contribution, and stays within the primitive region. This complements the L62 helper-level transfer tests by exercising allocation, named-result lookup, color-space conversion, and subsequent primitive consumption together. Status: **committed, execution unverified**.
