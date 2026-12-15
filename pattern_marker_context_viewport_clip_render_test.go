@@ -36,7 +36,7 @@ func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
 		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-fill Pattern")
 	}
 	foundRed := false
-	for y := 1; y < 5; y++ {
+	for y := 3; y < 7; y++ {
 		for x := 3; x < 7; x++ {
 			o := (y*12 + x) * 4
 			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
@@ -47,7 +47,7 @@ func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
 	if !foundRed {
 		t.Fatal("context-fill Pattern produced no red pixels inside the Marker viewBox")
 	}
-	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 0}, {6, 5}} {
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 2}, {6, 7}} {
 		o := (p[1]*12 + p[0]) * 4
 		if defaultOverflow[o+3] != 0 {
 			t.Fatalf("context-fill Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
@@ -62,7 +62,7 @@ func TestMarkerContextStrokePatternIsClippedToMarkerViewBox(t *testing.T) {
 		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-stroke Pattern")
 	}
 	foundRed := false
-	for y := 1; y < 5; y++ {
+	for y := 3; y < 7; y++ {
 		for x := 3; x < 7; x++ {
 			o := (y*12 + x) * 4
 			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
@@ -73,7 +73,7 @@ func TestMarkerContextStrokePatternIsClippedToMarkerViewBox(t *testing.T) {
 	if !foundRed {
 		t.Fatal("context-stroke Pattern produced no red pixels inside the Marker viewBox")
 	}
-	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 0}, {6, 5}} {
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 2}, {6, 7}} {
 		o := (p[1]*12 + p[0]) * 4
 		if defaultOverflow[o+3] != 0 {
 			t.Fatalf("context-stroke Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
@@ -157,7 +157,7 @@ func TestTransformedMarkerContextStrokeOverflowVisibleChangesViewportClip(t *tes
 func assertMarkerViewportContainsPatternBandAndGap(t *testing.T, pixels []byte, label string) {
 	t.Helper()
 	painted, gap := false, false
-	for y := 1; y < 5; y++ {
+	for y := 3; y < 7; y++ {
 		for x := 3; x < 7; x++ {
 			offset := (y*12 + x) * 4
 			if pixels[offset+3] == 0 {
