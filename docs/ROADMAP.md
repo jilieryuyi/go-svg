@@ -3659,3 +3659,8 @@ Added direct no-composite mixing-formula assertions for normal and multiply with
 ### L60 — feComposite operator and coefficient regression matrix (2026-12-16)
 
 Added unequal-alpha Porter–Duff reference factors for over/in/out/atop/xor/lighter, arithmetic component formula and clamp vectors, and SVG-number grammar coverage for k1–k4 coefficient parsing. The implementation already supports all seven Filter Effects Level 1 operators; this increment adds focused regression tests rather than claiming new operator support. Status: committed; execution and independent renderer comparison are pending.
+
+
+### L61 — feComposite arithmetic color-space integration (2026-12-16)
+
+Added an SVG pixel test distinguishing arithmetic interpolation in sRGB (mid-gray plus black at equal weights, expected about 64) from linearRGB (expected about 92), and verifying that an omitted color-interpolation-filters value uses the linearRGB default. This tests the integration path, not just the low-level arithmetic helper. Status: committed; execution and independent renderer comparison remain pending.
