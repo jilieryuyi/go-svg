@@ -129,3 +129,6 @@ A dedicated key-completeness test mutates each of the 16 geometric inputs indepe
 Cache-key construction also rejects finite endpoints whose subtraction overflows, because a nominally positive target width or height must itself remain finite before it can describe a usable geometry context. Both axes have explicit regression coverage.
 
 The target-relative Pattern content transform applies the same finite-derived-width/height guard as the contextual cache key, rejecting finite endpoints whose bounding-box extent overflows before composing the objectBoundingBox mapping.
+
+
+For `stitchTiles="stitch"`, the base frequencies are adjusted to integer cycle counts over the primitive tile using the nearest relative-frequency candidate. Each octave doubles the adjusted frequency, and the corresponding lattice periods are precomputed for the tile dimensions.
