@@ -2228,3 +2228,14 @@ Source audit confirms map bounds checks, zero-initialized missing map channels, 
 Status: Implemented — unverified; Go execution and independent browser comparison pending.
 
 Next L176: cover fractional displacement interpolation and low-alpha map channel unpremultiplication, followed by combined filter-region/primitive-subregion tests.
+
+
+### L176 — feDisplacementMap fractional sampling and low-alpha channels (2026-12-16)
+
+Added `filter_displacement_map_interpolation_test.go`. It checks a fractional horizontal displacement produces a bilinear blend and verifies low-alpha premultiplied map channels are unpremultiplied before channel-selector math, preserving a neutral displacement.
+
+Source audit found the existing helper already uses floating-point sample coordinates and unpremultiplies RGB channels; no production change was made.
+
+Status: Implemented — unverified; Go execution and independent browser comparison pending.
+
+Next L177: combine displacement-map input boundaries with explicit primitive output clipping through public Render, then extend morphology coverage for SourceAlpha and infinite-extent/periodic inputs where supported.
