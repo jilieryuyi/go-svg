@@ -22,8 +22,8 @@ func TestSVGFilterMergeNodeOmittedInputUsesCurrentResultRegion(t *testing.T) {
 func TestSVGFilterBlendOmittedPrimaryInputUsesCurrentResultRegion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
 		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="1" primitiveUnits="userSpaceOnUse">
-			<feFlood flood-color="blue" x="4" y="0" width="1" height="1"/>
 			<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="left"/>
+			<feFlood flood-color="blue" x="4" y="0" width="1" height="1"/>
 			<feBlend in2="left" mode="normal"/>
 		</filter></defs>
 		<rect width="5" height="1" fill="white" filter="url(#f)"/>
