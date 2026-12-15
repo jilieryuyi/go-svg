@@ -231,3 +231,11 @@ Added `filter_blend_filter_region_intersection_test.go`. The filter region is a 
 Normative basis: Filter Effects §8 and §9.4 specify that the filter region clips primitive inputs and that intermediate surfaces are bounded by the intersection of filter and primitive subregions. See https://www.w3.org/TR/filter-effects-1/#FilterRegion and https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion.
 
 Status: **Implemented — unverified**. Test execution and independent renderer comparison remain outstanding. Next: exercise partial-overlap inputs and pixel-edge rounding at the intersection boundary.
+
+L47 — feBlend partially overlapping input regions (2026-12-15)
+
+Added `filter_blend_partial_input_overlap_render_test.go`. Two named feFlood inputs occupy partially overlapping horizontal regions. The test checks the normal-mode source-over result in the first-input region, the second input where the first is transparent, and transparent pixels outside the union. This exercises the default primitive subregion derived from the union of referenced input subregions.
+
+Normative basis: Filter Effects §9.4 defines the default primitive subregion as the union of referenced input subregions; §9.5 defines `in` as source and `in2` as backdrop, with normal mode combined with Source Over. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement.
+
+Status: **Implemented — unverified**. Test execution and independent renderer comparison remain pending. Next: add translucent partial-overlap cases to validate premultiplied alpha at the shared boundary.
