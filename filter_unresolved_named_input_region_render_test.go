@@ -17,8 +17,9 @@ func TestSVGFilterBlendForwardInputRegionMatchesOmittedCurrentInput(t *testing.T
 				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="far"/>
 				<feFlood flood-color="blue" x="7" y="1" width="2" height="2"/>
 				<feBlend` + inAttr + ` in2="far" mode="normal" result="combined"/>
-				<feOffset in="combined" dx="0" dy="0"/>
+				<feOffset in="combined" dx="0" dy="0" result="preserved"/>
 				<feFlood flood-color="green" result="defined-later"/>
+				<feOffset in="preserved" dx="0" dy="0"/>
 			</filter></defs>
 			<rect width="12" height="6" fill="white" filter="url(#forward-region)"/>
 		</svg>`
