@@ -2453,25 +2453,11 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 	switch fn.kind {
 	case "identity":
 	case "table", "discrete":
-		raw := strings.TrimSpace(node.attrs["tableValues"])
-		if raw == "" { return fn, fmt.Errorf("%s requires tableValues", fn.kind) }
-		// SVG number lists permit a comma separator, but not empty entries.
-		// Reject malformed comma placement before normalizing comma-wsp.
-		for i, r := range raw {
-			if r != ',' { continue }
-			left := strings.TrimSpace(raw[:i])
-			right := strings.TrimSpace(raw[i+1:])
-			if left == "" || right == "" || strings.Contains(left, ",") && strings.TrimSpace(left[strings.LastIndex(left, ",")+1:]) == "" {
-				return fn, fmt.Errorf("invalid %s tableValues list", fn.kind)
-			}
+		values, err := parseComponentTransferTableValues(node.attrs["tableValues"])
+		if err != nil {
+			return fn, fmt.Errorf("%s tableValues: %w", fn.kind, err)
 		}
-		fields := strings.Fields(strings.ReplaceAll(raw, ",", " "))
-		if len(fields) == 0 || len(fields) > 256 { return fn, fmt.Errorf("invalid tableValues count") }
-		for _, field := range fields {
-			v, err := parseFilterNumber(field, 0); if err != nil { return fn, err }
-			if math.Abs(v) > 16 { return fn, fmt.Errorf("table value exceeds limit") }
-			fn.values = append(fn.values, v)
-		}
+		fn.values = values
 	case "linear":
 		var err error
 		fn.slope, err = parseFilterNumber(node.attrs["slope"], 1); if err != nil { return fn, err }
@@ -2489,6 +2475,49 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		if math.Abs(v) > 16 { return fn, fmt.Errorf("component transfer parameter exceeds limit") }
 	}
 	return fn, nil
+}
+
+// parseComponentTransferTableValues parses the SVG number-list grammar used
+// by tableValues. In addition to comma-wsp, SVG permits adjacent numbers when
+// the following number begins with an explicit sign (for example, "0.2-0.4").
+func parseComponentTransferTableValues(raw string) ([]float64, error) {
+	values := make([]float64, 0, 8)
+	offset := skipSVGWhitespace(raw, 0)
+	if offset == len(raw) {
+		return nil, fmt.Errorf("value list is empty")
+	}
+	for {
+		value, next, err := parseSVGNumberAt(raw, offset)
+		if err != nil {
+			return nil, fmt.Errorf("invalid SVG number at byte %d", offset)
+		}
+		if math.Abs(value) > 16 {
+			return nil, fmt.Errorf("table value exceeds limit")
+		}
+		values = append(values, value)
+		if len(values) > 256 {
+			return nil, fmt.Errorf("table value count exceeds limit")
+		}
+
+		offset = next
+		whitespaceStart := offset
+		offset = skipSVGWhitespace(raw, offset)
+		hasWhitespace := offset > whitespaceStart
+		if offset == len(raw) {
+			return values, nil
+		}
+		if raw[offset] == ',' {
+			offset++
+			offset = skipSVGWhitespace(raw, offset)
+			if offset == len(raw) || raw[offset] == ',' {
+				return nil, fmt.Errorf("invalid comma separator")
+			}
+			continue
+		}
+		if !hasWhitespace && raw[offset] != '+' && raw[offset] != '-' {
+			return nil, fmt.Errorf("invalid number separator at byte %d", offset)
+		}
+	}
 }
 
 func (fn componentTransferFunction) apply(v float64) float64 {
