@@ -1695,3 +1695,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added a regression that reads both BackgroundImage and BackgroundAlpha in a nested feImage target, then fails a later primitive allocation after both inputs have been consumed.
 - Mutate backdrop color and alpha before retrying the same graph; require the retry to produce the new opaque green result, proving invocation-local input caches and surfaces do not leak across failed calls. Runtime validation remains pending; Filter Background Inputs Phase C remains OPEN.
+
+
+### Unavailable backdrop fallback cache budget regression (2026-12-15)
+
+- Added `background_unavailable_inputs_reuse_fallback_budget_test.go` to exercise repeated `BackgroundImage` / `BackgroundAlpha` reads without an active `enable-background="new"` scope.
+- The exact temporary-pixel allowance accounts for two 2×2 primitive outputs and one shared transparent fallback. Reversed input order across consecutive primitives verifies the fallback is reused rather than repeatedly allocated.
+- This closes a focused source-level budget-coverage gap only; it does not close Filter Background Inputs Phase C. Go execution, full-suite/vet validation, and independent SVG 1.1 renderer comparison remain pending.
