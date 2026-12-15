@@ -450,3 +450,17 @@ Next:
 - Verify omitted arithmetic coefficients behave as zero, and reject malformed/non-finite coefficient values.
 - Test Porter-Duff output extents with disjoint inputs and arithmetic behavior with transparent inputs.
 - Continue feComposite named-result chaining and primitive-region coverage.
+
+
+## L62 — feComposite coefficient SVG number parsing (2026-12-15)
+
+Updated both feComposite validation and execution to parse `k1`–`k4` with the SVG decimal-number grammar rather than Go's broader `strconv.ParseFloat` grammar. Omitted/empty coefficients retain the specified initial value of zero. The new `filter_composite_coefficient_parser_test.go` covers signed decimals, exponent notation, leading/trailing decimal points, omitted values, and rejection of hexadecimal floats, NaN/Infinity, malformed exponents, unit suffixes, multiple tokens, and non-ASCII digits.
+
+Normative basis: Filter Effects Module Level 1 §9.8 defines each coefficient as an SVG `<number>` and gives each an initial value of zero; SVG number syntax is decimal/exponent syntax, not Go-specific hexadecimal floating-point syntax. https://www.w3.org/TR/filter-effects-1/#feCompositeElement
+
+Status: **Implemented — unverified**. Go tests have not been executed.
+
+Next:
+- Add SVG-level default/explicit operator rendering tests and verify invalid operator behavior against parser conventions.
+- Test primitive subregion and output extents for non-overlapping inputs.
+- Cover alpha-zero inputs and named-result chaining.
