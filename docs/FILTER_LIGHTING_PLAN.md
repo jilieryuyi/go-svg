@@ -322,3 +322,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Multiple interior pixels are compared to exercise local Sobel gradients and ensure the test is not limited to a flat surface's constant normal.
 - Filter primitive subregion clipping and independent renderer comparison are still separate pending work. Go test execution remains unverified.
 - Next: add explicit primitive-region clipping/offset tests and verify sampling behavior at source boundaries.
+
+
+### L22 Lighting destination intersection and clipped-subimage checks (2026-12-15)
+
+- Added a destination-clipping regression matrix for PointLight and SpotLight in both DiffuseLighting and SpecularLighting.
+- The fixture uses non-zero/negative source bounds and a smaller destination SubImage backed by a larger sentinel-filled RGBA image. Pixels inside the destination clip are compared byte-for-byte with a full-bounds render; pixels outside the clip must remain untouched.
+- This validates the primitive renderer's dst/src bounds intersection and SubImage PixOffset handling. It is not the SVG filter primitive x/y/width/height subregion pipeline; that remains a separate follow-up.
+- Next: trace the filter pipeline's primitive-region application and add end-to-end x/y/width/height clipping tests, including fractional boundaries and filterUnits/objectBoundingBox cases. Go execution and external renderer comparison remain pending.
