@@ -406,3 +406,19 @@ Next acceptance criteria:
 - Compare height-field edge sampling and alpha behavior with browser output.
 - Keep CI workflow files unchanged during the temporary CI waiver.
 
+## L49 — directional overlap at lighting output edges (2026-12-15)
+
+Added `filter_lighting_directional_overlap_region_render_test.go` for diffuse and specular lighting. The fixture matrix covers input regions extending past the output's left/top edges and right/bottom edges.
+
+Acceptance assertions:
+- Lighting output alpha remains opaque throughout the declared output subregion.
+- No pixels outside the primitive output subregion become non-transparent.
+- Input bounds extending across individual output edges do not redefine the primitive output rectangle.
+
+Acceptance status: **Implemented — unverified**. Run focused Go tests and compare edge behavior with an independent browser renderer before claiming conformance.
+
+Next acceptance criteria:
+- Negative/fractional input origins and extents.
+- Transformed input bounds and edge sampling.
+- Keep CI workflow files unchanged during the temporary CI waiver.
+
