@@ -102,3 +102,33 @@ func TestSVGFilterCompositeRequiresSecondInput(t *testing.T) {
 		t.Fatal("feComposite without required in2 must be rejected")
 	}
 }
+
+func TestSVGFilterCompositeDefaultInputUsesPreviousPrimitiveResult(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttribute := ""
+		if input != "" {
+			inputAttribute = ` in="` + input + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite` + inputAttribute + ` in2="SourceGraphic"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(input=%q): %v", input, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("backdrop")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feComposite in after a primitive must default to its previous result")
+	}
+}
