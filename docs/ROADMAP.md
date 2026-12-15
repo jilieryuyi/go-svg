@@ -4056,3 +4056,10 @@ Committed directly to `main`; execution remains unverified. Next verify the exac
 Added `filter_feimage_reference_stack_test.go` to cover active-key cleanup after a returned render error, cleanup during panic unwinding, and temporary-surface release when a fragment render fails. The tests target the shared reference-scope and feImage cleanup helpers.
 
 Committed directly to `main`; tests remain unverified. Next extend coverage from helper-level behavior to an observable public `Render` failure/recovery path, then verify the exact mixed-reference depth boundary.
+
+
+### L105 progress — mixed feImage/use depth accounting (2026-12-16)
+
+Extended `filter_feimage_reference_depth_test.go` with an alternating same-document `feImage`/ `<use>` chain that exceeds the shared reference-depth limit. The public `Render` assertion expects `ErrDocumentTooComplex`, exercising the combined preflight accounting rather than isolated stack counts.
+
+Committed directly to `main`; execution remains unverified. Next verify exact-limit behavior and public-render recovery after nested fragment errors, then move to non-zero parent `viewBox` percentage origins.
