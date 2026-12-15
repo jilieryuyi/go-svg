@@ -2163,3 +2163,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 - Added `background_nested_feimage_unavailable_caller_frame_test.go` to cover the inverse of the available-caller case: the outer Filter pins an unavailable Background frame, then nested `feImage` rendering creates and reads from its own available Background scope.
 - The caller's later `BackgroundAlpha` lookup must remain transparent rather than adopting the nested frame. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — caller BackgroundAlpha-first lookup ordering across nested feImage (2026-12-15)
+
+- Added `background_nested_feimage_pins_caller_background_pair_alpha_first_test.go` to cover the inverse lookup order: the caller resolves `BackgroundAlpha`, renders a nested `feImage` whose own Filter reads `BackgroundImage`, then resolves caller `BackgroundImage`.
+- The caller's two inputs must remain paired to its original frame in either lookup order. Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
