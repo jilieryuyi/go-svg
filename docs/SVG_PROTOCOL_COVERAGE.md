@@ -723,3 +723,23 @@ Next:
 - Audit the input semantics of less-common supported primitives, especially `feTile`, lighting primitives, `feDropShadow`, and `feImage` (which has distinct resource semantics).
 - Add subregion tests where omitted inputs resolve to SourceGraphic versus a preceding named result, ensuring default input resolution and input-region unions remain aligned.
 - Continue protocol coverage for unsupported or partially supported Filter Effects attributes and error handling.
+
+
+## L80 — Special filter primitive input semantics audit (2026-12-15)
+
+Audited the current input-discovery and execution paths for `feTile`, `feDiffuseLighting`, `feSpecularLighting`, `feDropShadow`, and `feImage`.
+
+Findings:
+- `feTile` is a primary-input primitive. Its omitted `in` resolves through the shared current-input path; its reference tile region is separately selected by `filterTileInputRegion`. Its output target is the tile primitive subregion, so the general input-region helper intentionally does not substitute the tile's reference-region calculation.
+- `feDiffuseLighting` and `feSpecularLighting` consume the primary input as a bump map. They use the shared primary-input default and then perform lighting on a snapshot of that input.
+- `feDropShadow` consumes the primary input and follows the shared primary-input default before its alpha/blur/offset/color composition pipeline.
+- `feImage` is distinct: it obtains content from its `href`/internal fragment or supported data URI and is not an `in`-consuming primitive. It therefore must not be treated as a missing-`in` SourceGraphic consumer.
+
+The normative Filter Effects specification lists `in` on the lighting and tile primitives and defines their input image roles; `feImage` instead has resource-reference semantics. See https://www.w3.org/TR/filter-effects-1/ and https://www.w3.org/TR/filter-effects/#elementdef-feimage.
+
+Status: **Audit recorded — additional regression tests pending**. No renderer code was changed in this stage. Attempts to create the new GitHub regression-test file did not return a successful commit response, so no test creation is claimed.
+
+Next:
+- Add pixel-equivalence tests for omitted versus explicit `in` on `feTile`, both lighting primitives, and `feDropShadow`, at first and later primitive positions.
+- Add a focused `feImage` test proving its resource comes from `href` and is independent of a stray `in` attribute, or reject unsupported combinations consistently.
+- Add mixed-input subregion cases where SourceGraphic's filter region and a named result's primitive subregion differ, especially for tile and lighting inputs.
