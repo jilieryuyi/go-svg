@@ -36,7 +36,7 @@ func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
 		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-fill Pattern")
 	}
 	foundRed := false
-	for y := 3; y < 7; y++ {
+	for y := 1; y < 5; y++ {
 		for x := 3; x < 7; x++ {
 			o := (y*12 + x) * 4
 			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
