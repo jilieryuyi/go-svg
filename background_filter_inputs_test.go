@@ -753,3 +753,16 @@ func TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion(t *testing
 		}
 	}
 }
+
+func TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	budget := &temporarySurfaceBudget{background: inner}
+
+	if got := nearestBackgroundNewFrame(budget); got != inner {
+		t.Fatalf("nearest new frame = %p, want unavailable inner frame %p", got, inner)
+	}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %p, want nil rather than falling through to available ancestor %p", got, outer)
+	}
+}
