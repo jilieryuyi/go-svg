@@ -821,3 +821,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected the nested Filter budget assertions to include the static Pattern base-tile reservations created by `buildPatterns`; teardown now releases those reservations explicitly before checking that the shared temporary-surface budget reaches zero.
 
 - Added a focused BackgroundAlpha allocation-failure boundary regression: SourceGraphic fits, BackgroundAlpha materialization fails, all transient reservations and Filter state must unwind, and the same Filter must succeed after capacity recovery. Runtime execution remains pending.
+
+- BackgroundAlpha offset-surface boundary coverage: added `background_alpha_surface_bounds_test.go` for partial overlap across negative/non-zero image origins and fully disjoint source/destination bounds. The cases verify alpha-only copying, transparent non-overlap, backdrop immutability, and reservation release. Recorded in `docs/ENABLE_BACKGROUND_ACCEPTANCE.md`; source-level only, with focused/full Go execution and independent SVG 1.1 comparison still pending. Phase C remains OPEN.
