@@ -248,3 +248,6 @@ L36 progress update (2026-12-15): added filter_offset_default_displacement_test.
 Added `filter_composite_default_input_region_render_test.go`: two named `feFlood` inputs occupy disjoint subregions, then `feComposite operator="over"` omits its own region attributes. The pixel assertions require the effective default primitive region to include both input regions while remaining transparent outside their clipped union. This is end-to-end source-level evidence and complements the existing region-helper unit tests.
 
 Status: **Implemented — unverified**. Go execution, broader operator/input contract review, color-interpolation checks, and independent-renderer comparison remain outstanding.
+
+
+feComposite operator contract follow-up (2026-12-15): `filter_composite_operator_contract_test.go` covers all six SVG 1.1 operator keywords, isolates SVG 2 `lighter` as an edition-specific extension, rejects an unknown operator, and checks that arithmetic coefficients are ignored when the operator is not `arithmetic`. Status remains **Implemented — unverified** pending Go execution and independent renderer comparison.
