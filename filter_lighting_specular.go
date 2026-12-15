@@ -66,7 +66,7 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 0
 			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY, transform)
 			if err != nil { return err }
-			surface := svgFilterVector3{x: float64(x)+0.5, y: float64(y)+0.5}
+			surface := svgFilterVector3{x: float64(x) + 0.5, y: float64(y) + 0.5, z: svgFilterAlphaHeightAt(src, float64(x)+0.5, float64(y)+0.5, parameters.surfaceScale)}
 			direction := distant
 			spotFactor := 1.0
 			if parameters.light.kind != "feDistantLight" {
