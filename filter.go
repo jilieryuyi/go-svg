@@ -889,7 +889,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseB != nil { releaseB() }
 				return err
 			}
-			blendFilterSurfaces(out, blendA, blendB, mode)
+			if _, noComposite := p.attrs["no-composite"]; noComposite {
+				blendFilterSurfacesNoComposite(out, blendA, blendB, mode)
+			} else {
+				blendFilterSurfaces(out, blendA, blendB, mode)
+			}
 			if releaseA != nil {
 				releaseA()
 				releaseB()
@@ -3034,6 +3038,61 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 				if dst.Pix[di+ch] > alpha {
 					dst.Pix[di+ch] = alpha
 				}
+			}
+		}
+	}
+}
+
+// blendFilterSurfacesNoComposite applies the blend mixing step without
+// the Source Over compositing step. The source alpha is retained because the
+// result is the source image with its color blended in place.
+func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
+	bounds := dst.Bounds()
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8
+			if image.Pt(x, y).In(aBounds) {
+				i := a.PixOffset(x, y)
+				copy(ap[:], a.Pix[i:i+4])
+			}
+			if image.Pt(x, y).In(bBounds) {
+				i := b.PixOffset(x, y)
+				copy(bp[:], b.Pix[i:i+4])
+			}
+			di := dst.PixOffset(x, y)
+			aa, ba := float64(ap[3])/255, float64(bp[3])/255
+			dst.Pix[di+3] = ap[3]
+			if aa == 0 {
+				dst.Pix[di] = 0
+				dst.Pix[di+1] = 0
+				dst.Pix[di+2] = 0
+				continue
+			}
+			for ch := 0; ch < 3; ch++ {
+				cs := float64(ap[ch]) / 255 / aa
+				cb := 0.0
+				if ba > 0 {
+					cb = float64(bp[ch]) / 255 / ba
+				}
+				mixed := cs
+				if ba > 0 {
+					var blended float64
+					switch mode {
+					case "multiply":
+						blended = cs * cb
+					case "screen":
+						blended = cs + cb - cs*cb
+					case "darken":
+						blended = math.Min(cs, cb)
+					case "lighten":
+						blended = math.Max(cs, cb)
+					default:
+						blended = cs
+					}
+					mixed = (1-ba)*cs + ba*blended
+				}
+				dst.Pix[di+ch] = filterByte(mixed * aa * 255)
 			}
 		}
 	}
