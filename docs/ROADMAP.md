@@ -3037,3 +3037,9 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added end-to-end checks that diffuse Lighting ignores source RGB and that SourceGraphic and SourceAlpha produce equivalent height fields for identical alpha geometry.
 - Compares full output pixel buffers across RGB variants.
 - Status: **Implemented — unverified**; run focused tests and extend the equivalence matrix to specular Lighting and named intermediate results.
+
+
+### SVG protocol coverage — L53 follow-up: Specular Lighting alpha-input semantics (2026-12-15)
+
+- Added specular Lighting tests for RGB independence and equivalence among SourceGraphic, SourceAlpha, and a named identity-alpha intermediate.
+- Status: **Implemented — unverified**; run the diffuse/specular input matrix and extend to color-interpolation and additional light-source variants.
