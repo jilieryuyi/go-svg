@@ -122,3 +122,6 @@ Lighting protocol correction (2026-12-15): the Sobel and degenerate-singleton no
 
 
 Lighting protocol correction (2026-12-15): diffuse and specular coefficient products are no longer clamped before multiplication by the lighting-color channels. The final per-channel output is saturated instead, matching the SVG 1.1 lighting equations for any permitted non-negative constant, including values above 1. New tinted-light tests cover both primitives. Runtime and independent-renderer verification remain pending.
+
+
+Spotlight protocol test update (2026-12-15): added analytical tests for limiting cone angles of 0° and 180°, covering on-axis/off-axis behavior, forward-hemisphere restriction, and focus exponent attenuation. These tests extend source-level boundary coverage; they do not certify the pixel-level antialiasing approximation or runtime behavior.
