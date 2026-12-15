@@ -1285,6 +1285,13 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### Nested feImage reference cleanup on abnormal unwind (2026-12-15)
+
+- Refactored same-document `feImage` fragment rendering through `renderFeImageFragment`. The helper scopes the recursion-stack key to the nested render and releases the newly allocated output surface if rendering returns an error or panics; successful output remains owned by the Filter pipeline.
+- Added focused regressions for ordinary nested-render errors, panics, and successful surface handoff. These tests verify reference-stack cleanup and exact temporary-pixel accounting.
+- Go execution and broader integration validation remain pending. Phase C remains OPEN.
+
+
 ### Pattern cache eviction after Background snapshot generation changes (2026-12-15)
 
 - Updated `patternContextCache.getOrBuild` to retire entries for the same Background frame when their snapshot generation is stale. Retiring an entry releases its temporary-surface reservation and cache pixel accounting before a replacement tile is built.
