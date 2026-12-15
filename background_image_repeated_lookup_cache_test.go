@@ -10,7 +10,7 @@ import (
 func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 200, G: 40, B: 80, A: 128})
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 100, G: 20, B: 40, A: 128})
 	backdropPixels := append([]byte(nil), backdrop.Pix...)
 	background := &backgroundContext{
 		mode: enableBackgroundNew, available: true, surface: backdrop,
@@ -20,6 +20,7 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 		attrs: map[string]string{
 			"filterUnits": "userSpaceOnUse",
 			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "sRGB",
 		},
 		children: []*svgNode{
 			{name: "feComposite", attrs: map[string]string{
@@ -55,7 +56,7 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 		make(map[string]bool), budget, "repeated-image"); err != nil {
 		t.Fatalf("filter with repeated BackgroundImage reads around BackgroundAlpha: %v", err)
 	}
-	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 200, G: 40, B: 80, A: 32}); got != want {
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 25, G: 5, B: 10, A: 32}); got != want {
 		t.Fatalf("repeated BackgroundImage output = %#v, want %#v", got, want)
 	}
 	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
