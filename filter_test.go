@@ -455,6 +455,7 @@ func TestFilterPrimitiveInputValuesFollowConsumedSlots(t *testing.T) {
 		{name: "turbulence ignores input attributes", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"in": "SourceGraphic"}}},
 		{name: "single input primitive", primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "BackgroundImage", "in2": "BackgroundAlpha"}}, want: []string{"BackgroundImage"}},
 		{name: "two input primitive", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha"}}, want: []string{"SourceGraphic", "BackgroundAlpha"}},
+		{name: "displacement map consumes both inputs", primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "BackgroundImage", "in2": "BackgroundAlpha"}}, want: []string{"BackgroundImage", "BackgroundAlpha"}},
 		{name: "merge node inputs only", primitive: &svgNode{name: "feMerge", attrs: map[string]string{"in": "BackgroundImage"}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}}, {name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}}}}, want: []string{"BackgroundAlpha", "SourceGraphic"}},
 	}
 	for _, tc := range cases {

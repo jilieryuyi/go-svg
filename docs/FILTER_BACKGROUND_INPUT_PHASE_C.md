@@ -1140,3 +1140,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Extended the nested accumulate differential fixture to cover both `BackgroundAlpha` and `BackgroundImage`.
 - The BackgroundImage variant uses `feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"`, so the filtered blue child must reproduce the preceding half-alpha red sibling's color and alpha. Each actual variant is compared byte-for-byte against a color-matched explicit-opacity reference.
 - This is source-level test coverage only until run under Go 1.23; Phase C remains OPEN.
+
+
+### C3 displacement-map input-slot coverage (2026-12-15)
+
+- Added explicit input-slot coverage for `feDisplacementMap`: its primary `in` and displacement-map `in2` are both consumed inputs, and a BackgroundAlpha value in `in2` must be detected as a descendant backdrop consumer.
+- This guards the shared input-slot contract used by filter validation/execution and backdrop snapshot discovery. It does not claim end-to-end displacement rendering correctness.
+- Runtime execution remains pending in a complete Go 1.23 checkout; Phase C remains OPEN.
