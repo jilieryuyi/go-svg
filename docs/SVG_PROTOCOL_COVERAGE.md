@@ -1852,3 +1852,8 @@ Same-document feImage references whose target is a `symbol` now create a tempora
 ### SVG protocol coverage — L103: symbol nested use and reference cycles (2026-12-16)
 
 Confirmed that a feImage-instantiated symbol is traversed as an SVG viewport and its descendants enter the ordinary use-element rendering path. Added Render regressions for a symbol containing a use reference and for a self-referential use subtree. The static renderer suppresses the recursive use edge and returns a bounded transparent result. Existing active-reference depth accounting includes active feImage and use entries. Runtime tests remain pending; this is implementation-level coverage, not a claim of full SVG 1.1 conformance.
+
+
+### SVG protocol coverage — L104: symbol preserveAspectRatio
+
+Added a regression for a referenced symbol with a non-square viewBox fitted into a square feImage instance viewport using symbol-level `xMidYMid meet`. The assertions distinguish centered painted content from transparent letterbox bands. This covers the current renderer's symbol viewport path only; exact feImage fragment sizing and preserveAspectRatio conformance still require normative comparison and runtime execution.
