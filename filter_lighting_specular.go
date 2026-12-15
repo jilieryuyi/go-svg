@@ -1,0 +1,102 @@
+package svg2image
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+)
+
+// renderSVGFilterSpecularLighting evaluates the SVG specular-lighting
+// primitive. The output is a premultiplied highlight surface: its alpha is
+// the maximum straight-color component, as required by SVG lighting filters.
+func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string) error {
+	if dst == nil || src == nil {
+		return fmt.Errorf("SVG specular lighting requires input and output surfaces")
+	}
+	if !transform.finite() {
+		return fmt.Errorf("invalid SVG specular-lighting transform")
+	}
+	parsed := parseColor(parameters.lightingColor)
+	if parsed == nil {
+		return fmt.Errorf("invalid SVG lighting color")
+	}
+	lightColor := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+	lightRGB := [3]float64{float64(lightColor.R) / 255, float64(lightColor.G) / 255, float64(lightColor.B) / 255}
+	if colorSpace == "linearRGB" {
+		for i := range lightRGB { lightRGB[i] = srgbToLinear(lightRGB[i]) }
+	}
+
+	var distant, point, spotTarget svgFilterVector3
+	var spotExponent float64
+	var limitingCone *float64
+	switch parameters.light.kind {
+	case "feDistantLight":
+		var err error
+		distant, err = svgFilterDistantLightDirection(parameters.light.values["azimuth"], parameters.light.values["elevation"])
+		if err != nil { return err }
+		distant = svgFilterVector3{x: transform.a*distant.x + transform.c*distant.y, y: transform.b*distant.x + transform.d*distant.y, z: distant.z}
+		var ok bool
+		distant, ok = distant.normalized()
+		if !ok { return fmt.Errorf("invalid transformed SVG distant-light direction") }
+	case "fePointLight", "feSpotLight":
+		values := parameters.light.values
+		px, py := transform.point(values["x"], values["y"])
+		point = svgFilterVector3{x: px, y: py, z: values["z"]}
+		if parameters.light.kind == "feSpotLight" {
+			tx, ty := transform.point(values["pointsAtX"], values["pointsAtY"])
+			spotTarget = svgFilterVector3{x: tx, y: ty, z: values["pointsAtZ"]}
+			spotExponent = values["specularExponent"]
+			if angle, ok := values["limitingConeAngle"]; ok { limitingCone = &angle }
+		}
+	default:
+		return fmt.Errorf("unsupported SVG lighting source %q", parameters.light.kind)
+	}
+
+	kernelX := parameters.kernelUnitX * math.Hypot(transform.a, transform.b)
+	kernelY := parameters.kernelUnitY * math.Hypot(transform.c, transform.d)
+	if !finiteMatrixValue(kernelX) || !finiteMatrixValue(kernelY) || kernelX <= 0 || kernelY <= 0 {
+		return fmt.Errorf("invalid transformed SVG lighting kernel unit")
+	}
+
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	viewer := svgFilterVector3{z: 1}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			offset := dst.PixOffset(x, y)
+			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 0
+			normal, err := svgFilterSurfaceNormal(src, x, y, parameters.surfaceScale, kernelX, kernelY)
+			if err != nil { return err }
+			surface := svgFilterVector3{x: float64(x)+0.5, y: float64(y)+0.5}
+			direction := distant
+			spotFactor := 1.0
+			if parameters.light.kind != "feDistantLight" {
+				var ok bool
+				direction, _, ok = svgFilterPointLightDirection(point, surface)
+				if !ok { continue }
+				if parameters.light.kind == "feSpotLight" {
+					spotFactor, err = svgFilterSpotLightFactor(point, spotTarget, surface, spotExponent, limitingCone)
+					if err != nil { return err }
+				}
+			}
+			halfVector, ok := (svgFilterVector3{x: direction.x+viewer.x, y: direction.y+viewer.y, z: direction.z+viewer.z}).normalized()
+			if !ok { continue }
+			highlight := parameters.specularConstant * math.Pow(math.Max(0, normal.dot(halfVector)), parameters.specularExponent) * spotFactor
+			if !finiteMatrixValue(highlight) || highlight <= 0 { continue }
+			highlight = math.Min(1, highlight)
+			var straight [3]float64
+			for channel := range straight {
+				value := math.Min(1, lightRGB[channel]*highlight)
+				if colorSpace == "linearRGB" { value = linearToSRGB(value) }
+				straight[channel] = math.Max(0, math.Min(1, value))
+			}
+			alpha := math.Max(straight[0], math.Max(straight[1], straight[2]))
+			if alpha <= 0 { continue }
+			for channel := range straight {
+				dst.Pix[offset+channel] = filterByte(straight[channel] * alpha * 255)
+			}
+			dst.Pix[offset+3] = filterByte(alpha * 255)
+		}
+	}
+	return nil
+}
