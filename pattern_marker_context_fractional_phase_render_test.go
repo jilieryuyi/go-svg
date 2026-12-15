@@ -10,8 +10,8 @@ func renderMarkerFractionalPatternPhase(t *testing.T, hostPaint, markerPaint str
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
 		<defs>
 			<pattern id="phase" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
-				x="-0.5" y="0" width="2.5" height="4">
-				<rect x="0" y="0" width="1.5" height="4" fill="red"/>
+				x="-1.8" y="0" width="2.5" height="4">
+				<rect x="0" y="0" width="1" height="4" fill="red"/>
 			</pattern>
 			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" overflow="hidden">
@@ -30,16 +30,16 @@ func renderMarkerFractionalPatternPhase(t *testing.T, hostPaint, markerPaint str
 func assertFractionalMarkerPatternPhase(t *testing.T, pixels []byte, label string) {
 	t.Helper()
 	// The marker viewport occupies [3,7) in the output. Pixel centers at
-	// x=3.5 and 5.5 lie in the Pattern's painted intervals [2,3.5) and
-	// [4.5,6); x=4.5 and 6.5 lie in the intervening transparent gaps.
+	// x=3.5 and 6.5 lie in the Pattern's painted intervals [3.2,4.2) and
+	// [5.7,6.7); x=4.5 and 5.5 lie in the intervening transparent gaps.
 	for _, sample := range []struct {
 		x       int
 		painted bool
 	}{
 		{x: 3, painted: true},
 		{x: 4, painted: false},
-		{x: 5, painted: true},
-		{x: 6, painted: false},
+		{x: 5, painted: false},
+		{x: 6, painted: true},
 	} {
 		offset := (4*12 + sample.x) * 4
 		got := pixels[offset : offset+4]
