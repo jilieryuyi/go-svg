@@ -142,3 +142,5 @@ SVG 2 coverage increment — `feComposite operator="lighter"` (2026-12-15):
 - This keyword belongs to the Filter Effects/SVG 2 operator set; it is an extension beyond the SVG 1.1 five Porter-Duff operators and arithmetic. Keep the distinction explicit in conformance reporting.
 - Arithmetic component-wise clamp correction and transparent/opaque edge tests are also committed.
 - Status: source/tests authored, not executed. Verify with Go tests and a reference renderer before marking conformant. In particular compare `lighter` behavior and arithmetic outputs in both sRGB and linearRGB.
+
+Correction — actual `compositeFilterSurfaces` path (2026-12-15): a source audit showed the earlier conditional clamp was not present in the helper used by the feComposite renderer. The actual helper has now been corrected: arithmetic skips the additional RGB<=alpha clamp; Porter-Duff operators retain it. The existing pixel regression `TestSVGFilterCompositeArithmeticClampsChannelsIndependently` exercises this helper. Status: source-level correction committed, test execution and reference-renderer verification pending.
