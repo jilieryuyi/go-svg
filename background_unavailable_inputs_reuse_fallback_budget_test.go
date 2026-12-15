@@ -12,6 +12,7 @@ func TestUnavailableBackgroundInputsReuseOneTransparentSurface(t *testing.T) {
 		name: "filter",
 		attrs: map[string]string{
 			"filterUnits": "userSpaceOnUse",
+			"color-interpolation-filters": "sRGB",
 			"x": "0", "y": "0", "width": "2", "height": "2",
 		},
 		children: []*svgNode{
