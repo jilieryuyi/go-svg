@@ -2073,3 +2073,12 @@ Added `filter_blend_named_input_union_subregion_render_test.go`. Two named input
 ### feTile named input source subregion (L120, 2026-12-16)
 
 Added `filter_tile_named_result_subregion_render_test.go`. `feTile` consumes a named one-pixel result while a later named result occupies a different location and has a different color. The repeated output must use the selected named result, not the latest current surface. Execution and renderer parity remain pending.
+
+
+### feMerge multi-input region union (L121, 2026-12-16)
+
+Added `filter_merge_named_input_union_subregion_render_test.go`. Two named inputs occupy disjoint rectangles and are supplied through distinct `feMergeNode` elements. The expected result retains both input colors while the exterior remains transparent, covering merge-node region union through public `Render`.
+
+### Chained named-result subregion propagation (L122, 2026-12-16)
+
+Added `filter_named_subregion_primitive_chain_render_test.go`. A bounded named result passes through two `feColorMatrix` primitives with new result names, then participates in a two-input composite. The output checks that its original subregion is propagated through each stage and included in the final union. Execution and reference-renderer parity remain pending.
