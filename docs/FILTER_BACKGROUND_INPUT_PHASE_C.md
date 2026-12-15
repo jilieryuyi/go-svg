@@ -1626,3 +1626,11 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_snapshot_dual_inputs_pattern_cache_failure_retry_test.go` with `TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache`.
 - The regression creates an owner Background surface and contextual Pattern cache entry, then pushes a private snapshot. It mutates the owner backdrop after the snapshot is captured and exercises a nested Filter that reads both `BackgroundImage` and `BackgroundAlpha` before a deliberate late unsupported primitive.
 - The failed Filter must not publish partial destination pixels, mutate the private snapshot, disturb the owner Pattern cache/fast path, or leak Filter/reference scopes. Removing only the late failure must allow a successful retry against the same snapshot. Restoring the snapshot must preserve the owner cache; final cache/scope cleanup must return all temporary reservations to zero. Runtime Go validation and independent renderer comparison remain pending; Phase C remains OPEN.
+
+
+### Transformed region survives private snapshot publication (2026-12-15)
+
+- Added `background_snapshot_transformed_region_test.go` with `TestBackgroundSnapshotPreservesTransformedRegionAndPublishedPixels`.
+- The fixture configures a rotated, translated explicit `enable-background:new` region, publishes a full-surface foreground layer, and verifies that only pixel centers inside the transformed user-space region enter the owner backdrop.
+- It then pushes a private snapshot and checks that the snapshot retains the exact region transform, inverse, clipped device bounds, and pixel-membership behavior, while preserving the already-published alpha pixels.
+- The test also verifies snapshot restoration and complete temporary-surface budget cleanup. Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
