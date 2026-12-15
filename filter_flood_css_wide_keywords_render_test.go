@@ -55,3 +55,11 @@ func TestSVGFilterFloodColorInlineStyleOverridesPresentationAttribute(t *testing
 		t.Fatalf("inline flood-color override = %v, want %v", got, want)
 	}
 }
+
+func TestSVGFilterFloodColorAcceptsCSSColorFunction(t *testing.T) {
+	got := renderFloodWideKeywordFixture(t, "feFlood", "color(srgb 1 0 0)", "", "")
+	want := renderFloodWideKeywordFixture(t, "feFlood", "#ff0000", "", "")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("color(srgb 1 0 0) = %v, literal red = %v", got, want)
+	}
+}
