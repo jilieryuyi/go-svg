@@ -3061,3 +3061,26 @@ Conformance qualification: this is a first constant-hue chroma-reduction impleme
 Status: production change, regression tests, and docs committed directly to `main`; Go execution and browser/WPT comparison remain pending.
 
 Next L237: complete the selected Binary Search with Local MINDE algorithm, including deltaEOK computation, the 0.02 JND threshold, clipping behavior at each iteration, epsilon/termination rules, and lightness endpoint handling. Validate against CSS Color 4 pseudocode and published Display-P3/OKLCH examples, then add exhaustive in-gamut-preservation and alpha tests.
+
+
+### L237 — Binary Search Gamut Mapping with Local MINDE (2026-12-16)
+
+Normative basis: [CSS Color 4 §14.2.1–14.2.2](https://www.w3.org/TR/css-color-4/#binary-search-gamut-mapping). Completed the first L236 mapper to follow the published algorithm:
+- Convert the out-of-gamut destination color to OKLab/OKLCH and preserve hue/lightness during chroma search.
+- Use Euclidean ΔEOK in OKLab.
+- Apply the JND threshold 0.02 and epsilon 0.0001.
+- Clip candidate linear-sRGB channels for the local-MINDE comparison.
+- Return the clipped candidate when the local difference is below JND; otherwise continue the chroma interval search.
+- Preserve the specification's lightness endpoint behavior (L ≤ 0 → black; L ≥ 1 → white).
+- Leave in-gamut colors unchanged and preserve alpha in the caller.
+
+Production update: `mapSRGBGamutOKLCH` now contains the local-MINDE checks, rather than the L236 plain chroma-only search.
+
+Added `color_css4_local_minde_boundary_test.go`:
+- alpha preservation and lightness endpoints;
+- exact pass-through for an in-gamut sRGB color;
+- ΔEOK identity and 0.02 threshold vectors.
+
+The Display-P3 yellow reference regression from L236 remains the end-to-end example. Go execution and cross-browser/WPT comparisons have not yet been performed, so the algorithm is implemented from the published pseudocode but not yet runtime-validated in this repository. Numerical behavior near the JND/epsilon boundary remains a priority for L238.
+
+Next L238: validate the Local-MINDE implementation against the full CSS Color 4 example vectors and WPT coverage, probe just-below/at/above JND and epsilon boundaries, and audit numerical stability for near-neutral colors, extreme valid channel values, and alpha compositing.
