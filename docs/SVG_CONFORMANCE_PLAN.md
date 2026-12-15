@@ -2812,3 +2812,24 @@ Both fixtures exercise unresolved paint-server fallback through the actual filte
 Status: regression authored and committed directly to `main`; Go execution and independent browser/WPT comparison remain outstanding. No production change was made because source inspection showed the existing `parsePaintColor` / paint-input path already routes the fallback through the computed current color. This is not a claim of complete currentColor conformance.
 
 Next L224: audit currentColor in gradient and pattern content, marker subtrees, mask/clip content, `use` shadow trees, and nested SVG viewport boundaries. Compare computed color inheritance with the corresponding SVG tree/instance tree rules; add only missing public-Render pixel cases and fix production behavior only when a reproducible mismatch is found.
+
+
+### L224 — currentColor through gradient, pattern, and marker definition trees (2026-12-16)
+
+Source audit found a concrete gap in `gradient.go`: gradient stops parsed `stop-color` with `parseColor` directly, so the valid CSS value `currentColor` fell through to black. The stop's computed `color` was also not evaluated from the gradient definition's ancestor chain or stop-local style.
+
+Production fix:
+- Build the computed style of the gradient definition using `inheritedSVGStyleForNode`.
+- Resolve each stop's own computed style with `styleFor`, so stop-local `color` overrides and inherited `color` are respected.
+- Resolve the winning presentation/CSS `stop-color` through `styleProperty` and `parsePaintColor`, including `currentColor`.
+- Preserve existing black initial fallback, opacity handling, stop ordering, and href-inherited stop behavior.
+
+Added:
+- `gradient_current_color_render_test.go`: inherited definition-ancestor color and stop-local color override, compared pixel-buffer-wise with equivalent literal stop colors.
+- `paint_server_current_color_tree_render_test.go`: currentColor inside pattern content and marker content, compared with equivalent literal colors.
+
+Source audit also confirmed pattern content and marker descendants already receive computed style contexts through `styleFor`; these new public-Render cases pin the relevant definition-tree inheritance paths. Existing `use` coverage was reviewed but no currentColor-specific production divergence was established in this slice.
+
+Status: production fix, regression tests, and documentation committed directly to `main`; Go tests and independent renderer comparisons remain outstanding. Do not mark these tests passed until executed.
+
+Next L225: audit currentColor in `use` instance/shadow trees and nested SVG viewport boundaries, including referenced definition ancestry versus instance ancestry. Add focused expected-pixel tests for the winning inheritance source and correct any source-backed divergence.
