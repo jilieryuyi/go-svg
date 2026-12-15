@@ -819,3 +819,5 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Corrected the nested-viewport Filter regression's warm-up accounting while synthetic pressure remains held, and require both red- and blue-dominant pixels so both child Pattern definitions are observably rendered before scope cleanup. Focused Go execution remains pending.
 
 - Corrected the nested Filter budget assertions to include the static Pattern base-tile reservations created by `buildPatterns`; teardown now releases those reservations explicitly before checking that the shared temporary-surface budget reaches zero.
+
+- Added a focused BackgroundAlpha allocation-failure boundary regression: SourceGraphic fits, BackgroundAlpha materialization fails, all transient reservations and Filter state must unwind, and the same Filter must succeed after capacity recovery. Runtime execution remains pending.
