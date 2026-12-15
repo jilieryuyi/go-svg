@@ -294,3 +294,38 @@ func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtEdges(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterSurfaceNormalHandlesSingletonDimensions(t *testing.T) {
+	t.Run("single column preserves vertical slope", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 5))
+		for y := 0; y < 5; y++ { setLightingAlpha(src, 0, y, uint8(y*40)) }
+		got, err := svgFilterSurfaceNormal(src, 0, 2, 2, 1, 1)
+		if err != nil { t.Fatal(err) }
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{y:slope,z:1}).normalized()
+		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
+			t.Fatalf("single-column normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single row preserves horizontal slope", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 5, 1))
+		for x := 0; x < 5; x++ { setLightingAlpha(src, x, 0, uint8(x*40)) }
+		got, err := svgFilterSurfaceNormal(src, 2, 0, 2, 1, 1)
+		if err != nil { t.Fatal(err) }
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{x:slope,z:1}).normalized()
+		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
+			t.Fatalf("single-row normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single pixel is flat", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		setLightingAlpha(src, 0, 0, 255)
+		got, err := svgFilterSurfaceNormal(src, 0, 0, 8, 1, 1)
+		if err != nil { t.Fatal(err) }
+		if math.Abs(got.x)>1e-12 || math.Abs(got.y)>1e-12 || math.Abs(got.z-1)>1e-12 {
+			t.Fatalf("single-pixel normal = %+v, want (0,0,1)", got)
+		}
+	})
+}
