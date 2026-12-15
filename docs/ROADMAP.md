@@ -3425,3 +3425,6 @@ L144 next validation increment: assert that a derived non-identity transform ove
 
 
 L144 next increment (2026-12-15): added userSpaceOnUse href-derived Pattern coverage for both marker context-fill and context-stroke with two distinct host bounds under a transformed ancestor group, non-zero Pattern origin, non-square tile, and derived patternTransform override. Continue toward direct spatial assertions, transform-order controls, Go execution/vet, and named reference-renderer comparison. Keep L144 OPEN.
+
+
+L144 next increment: verify that href-derived userSpaceOnUse Pattern transform overrides remain observable after a non-identity host CTM, independently for context-fill and context-stroke. The negative controls compare override output with the inherited base transform. Continue with a coordinate-specific oracle and transform-order comparison against a named renderer; keep L144 OPEN until executed and independently validated.
