@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"math"
@@ -614,5 +615,46 @@ func TestFilterDisplacementMapConsumesBackgroundAlphaAsAlphaChannel(t *testing.T
 	}
 	if changed == 0 {
 		t.Fatal("no output pixel changed when displacement map input switched to BackgroundAlpha")
+	}
+}
+
+
+func TestFilterDisplacementMapConsumesBackgroundImageColorChannels(t *testing.T) {
+	render := func(t *testing.T, mapInput string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs>
+				<filter id="backdrop-displacement">
+					<feDisplacementMap in="SourceGraphic" in2="` + mapInput + `"
+						scale="2" xChannelSelector="R" yChannelSelector="G"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red"/>
+				<rect x="2" y="0" width="2" height="3" fill="lime"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with %s: %v", mapInput, err)
+		}
+		return dst
+	}
+
+	backgroundImage := render(t, "BackgroundImage")
+	sourceGraphic := render(t, "SourceGraphic")
+	if bytes.Equal(backgroundImage.Pix, sourceGraphic.Pix) {
+		t.Fatal("BackgroundImage displacement map produced the same pixels as SourceGraphic control; backdrop color channels did not affect displacement")
+	}
+	changed := 0
+	for i := 0; i < len(backgroundImage.Pix); i += 4 {
+		if !bytes.Equal(backgroundImage.Pix[i:i+4], sourceGraphic.Pix[i:i+4]) {
+			changed++
+		}
+	}
+	if changed == 0 {
+		t.Fatal("no output pixel changed when displacement map input switched to BackgroundImage")
 	}
 }
