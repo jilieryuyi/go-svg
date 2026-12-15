@@ -5216,3 +5216,12 @@ Added `opacity_inheritance_compositing_render_test.go`. Public Render tests veri
 Status: tests committed directly to `main`; not executed locally. No production code change was indicated by source inspection. GitHub Actions remains non-blocking under the current development waiver.
 
 Next L241: add stroke-opacity inheritance and override vectors, then exercise opacity with mask/filter/clip and mask luminance alpha edge cases. Continue normative SVG/CSS Color coverage rather than treating parser acceptance as conformance.
+
+
+## SVG protocol increment — stroke opacity inheritance and independent paint channels (L241, 2026-12-16)
+
+Added `stroke_opacity_inheritance_render_test.go` with full-pixel-buffer public Render comparisons. It checks group-inherited `stroke-opacity`, child override to full opacity, and independent application of `fill-opacity` versus `stroke-opacity` by comparing combined fill/stroke output against each isolated paint component.
+
+Status: tests and docs committed directly to `main`; not executed locally. No production code change in this increment. The next work moves to opacity interaction with masks, filters, and clipping, including luminance/alpha mask edge cases.
+
+Next L242: add partial-alpha mask reference vectors, group opacity with mask/filter/clip, and filter interpolation-space checks.
