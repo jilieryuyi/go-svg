@@ -266,3 +266,11 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added paired DiffuseLighting and SpecularLighting regressions for PointLight and SpotLight under a combined non-uniform scale, shear, and translation.
 - Each transformed-user-space case is compared pixel-for-pixel with an identity-transform case whose light position and (for SpotLight) target are pre-mapped into device coordinates. This isolates light-coordinate transformation semantics from surface-normal behavior.
 - The tests are committed but not executed. Follow up with rotation/reflection cases and independent renderer comparison.
+
+
+### L16 scale-normalized affine normal transforms (2026-12-15)
+
+- Replaced the absolute determinant cutoff (1e-12) with a determinant computed after normalizing the affine linear matrix by its largest coefficient. This accepts invertible transforms across very small and very large finite coordinate scales while still rejecting singular matrices.
+- The inverse-transpose normal is constructed without forming the raw determinant. For small normalized determinants, the equivalent direction is scaled by the determinant magnitude before normalization, avoiding overflow in near-singular cases.
+- Added regressions for uniform scales of 1e-200 and 1e200, a small nonzero determinant, and a near-singular normal whose unscaled inverse would overflow.
+- Tests are committed but not executed. Continue with transformed DistantLight direction fixtures and independent renderer comparison.
