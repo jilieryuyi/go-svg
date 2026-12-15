@@ -1026,3 +1026,25 @@ L87 coordinate-frame split (2026-12-15): `<use>` context paint now retains two f
 
 
 L87 follow-up (2026-12-15): code review caught and corrected a malformed `context-stroke` style propagation assignment introduced during the coordinate-frame split; the stroke paint transform is now carried separately from its user-space transform. Added `TestUseContextStrokeUserSpaceGradientUsesUseCoordinateSystem` and `TestUseContextFillUserSpacePatternUsesUseCoordinateSystem` to extend the translated referenced-root regression to context stroke and Pattern. Both tests are authored but not executed. Verify the user-space Pattern tile/content phase against an independent SVG renderer before treating this behavior as conformant. Also audit `context-stroke` user-space Pattern and nested-use inheritance.
+
+
+L87 completion gate update (2026-12-15): the coordinate-frame implementation now has targeted regressions for objectBoundingBox Gradient/Pattern and userSpaceOnUse Gradient plus context-fill Pattern/context-stroke Gradient. The userSpaceOnUse context-stroke Pattern case is being added separately. L87 remains **open / unverified** until the full matrix (including nested-use frame inheritance and invalid/empty geometry), focused/full Go execution, and independent renderer comparisons are recorded.
+
+## L88 — use-shadow-tree paint-server coordinate continuity (2026-12-15)
+
+Objective: close the remaining SVG 2 context-paint coordinate and inheritance gaps before expanding to another protocol family.
+
+Scope:
+- Complete the 2 × 2 context channel / paint-server matrix: context-fill and context-stroke × Gradient and Pattern, for both objectBoundingBox and userSpaceOnUse.
+- Distinguish the use context element CTM from transforms on the referenced root and nested referenced descendants; include non-commuting affine transforms and supplemental x/y translation.
+- Verify nested use behavior for locally established context paint versus recursively inherited context-fill/context-stroke, including sibling instance isolation.
+- Verify paint-server fallback for missing/wrong-type local references and context paint with no context element; external IRIs remain unsupported and must be tested as deterministic unresolved references, not network fetches.
+- Preserve the context element's instance-wide object bounding box while keeping descendant geometry bounds for coverage and ordinary paint.
+
+Acceptance:
+- Pixel-buffer or discriminating pixel assertions for every matrix cell and transform/inheritance boundary.
+- No test is marked passed until focused and full Go suites execute successfully.
+- Compare pinned fixtures against an independent SVG renderer; record renderer/version and any intentional implementation boundary.
+- Keep status **Implemented — unverified** until both execution and reference comparison are complete.
+
+First task: add the missing userSpaceOnUse context-stroke Pattern phase regression, then add nested-use and fallback cases before changing rendering semantics further.
