@@ -1805,3 +1805,12 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 - The in-region expected premultiplied pixel remains approximately (64, 0, 128, 191): the final transparent node must not erase earlier contributions, and node order must remain observable.
 - Every pixel outside the declared merge subregion must remain transparent. This joins previously separate alpha-order and region-clipping coverage.
 - Source-level regression only; runtime Go execution and independent SVG renderer parity are pending. Phase C remains OPEN.
+
+
+### feMerge omitted node input defaults to previous result under subregion (2026-12-16)
+
+- Added `filter_merge_omitted_node_current_subregion_render_test.go`.
+- The first primitive creates a named half-alpha blue result. A subsequent `feMergeNode` omits `in`, so it must consume the immediately preceding result (the current primitive result), then composites an explicit `BackgroundAlpha` node.
+- The merge is constrained to a smaller explicit user-space subregion. The test checks the expected alpha accumulation and blue-dominant composite inside, with transparent pixels outside.
+- This distinguishes the first-primitive omitted-node default (`SourceGraphic`) from the later-primitive omitted-node default (previous result/current).
+- Source-level test only; execution and independent renderer parity are not yet verified. Phase C remains OPEN.
