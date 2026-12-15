@@ -1,7 +1,6 @@
 package svg2image
 
 import (
-	"image"
 	"testing"
 )
 
@@ -107,5 +106,4 @@ func TestMultipleContextualPatternsRecoverAfterNestedScopeBudgetFailure(t *testi
 		t.Fatalf("final cache close changed released state: cache=%p reserved=%d",
 			budget.patternContexts, budget.usedPixels)
 	}
-	_ = image.Rect(0, 0, 2, 2) // keep the raster dimensions explicit in this regression.
 }
