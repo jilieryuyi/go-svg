@@ -53,10 +53,9 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 		return fmt.Errorf("unsupported SVG lighting source %q", parameters.light.kind)
 	}
 
-	kernelX := parameters.kernelUnitX * math.Hypot(transform.a, transform.b)
-	kernelY := parameters.kernelUnitY * math.Hypot(transform.c, transform.d)
-	if !finiteMatrixValue(kernelX) || !finiteMatrixValue(kernelY) || kernelX <= 0 || kernelY <= 0 {
-		return fmt.Errorf("invalid transformed SVG lighting kernel unit")
+	if !finiteMatrixValue(parameters.kernelUnitX) || !finiteMatrixValue(parameters.kernelUnitY) ||
+		parameters.kernelUnitX <= 0 || parameters.kernelUnitY <= 0 {
+		return fmt.Errorf("invalid SVG lighting kernel unit")
 	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
@@ -65,7 +64,7 @@ func renderSVGFilterSpecularLighting(dst, src *image.RGBA, parameters svgFilterL
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			offset := dst.PixOffset(x, y)
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 0
-			normal, err := svgFilterSurfaceNormal(src, x, y, parameters.surfaceScale, kernelX, kernelY)
+			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY, transform)
 			if err != nil { return err }
 			surface := svgFilterVector3{x: float64(x)+0.5, y: float64(y)+0.5}
 			direction := distant
