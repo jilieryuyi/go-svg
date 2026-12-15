@@ -46,7 +46,7 @@ func TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender(t *testing.T) {
 				}
 
 				yStart := map[string]int{"YMin": 10, "YMid": 5, "YMax": 0}[alignment[4:]]
-				visibleBottom := yStart + 15
+				visibleBottom := 10 + yStart + 15
 				insideY := visibleBottom - 1
 				if got := img.RGBAAt(11, insideY); got != red {
 					t.Fatalf("slice aligned interior pixel (%d,%d) = %#v, want %#v", 11, insideY, got, red)
