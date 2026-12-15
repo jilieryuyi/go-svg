@@ -1,0 +1,75 @@
+package svg2image
+
+import (
+	"image"
+	"testing"
+)
+
+func TestSVGFilterSpecularLightingProducesPremultipliedHighlight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0.5, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#804020",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+	i := dst.PixOffset(1, 1)
+	got := dst.Pix[i:i+4]
+	// Straight highlight color is #402010 and alpha is its maximum channel
+	// (64/255); stored RGB must be premultiplied by that alpha.
+	if got[0] != 16 || got[1] != 8 || got[2] != 4 || got[3] != 64 {
+		t.Fatalf("specular highlight = %v, want premultiplied [16 8 4 64]", got)
+	}
+}
+
+func TestSVGFilterSpecularLightingExponentShapesHighlight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(exponent float64) uint8 {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: exponent,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 0}},
+		}
+		if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		return dst.Pix[dst.PixOffset(1, 1)+3]
+	}
+	soft, sharp := render(1), render(8)
+	if soft <= sharp { t.Fatalf("specular exponent did not sharpen highlight: exponent 1 alpha=%d, exponent 8 alpha=%d", soft, sharp) }
+}
+
+func TestSVGFilterSpecularLightingZeroConstantIsTransparent(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+	for i := 3; i < len(dst.Pix); i += 4 {
+		if dst.Pix[i] != 0 { t.Fatalf("zero-constant output alpha = %d, want 0", dst.Pix[i]) }
+	}
+}
+
+func TestSVGFilterSpecularLightingRendersThroughFilterPipeline(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light">
+			<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#804020">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect x="1" y="1" width="6" height="6" fill="#102030" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil { t.Fatalf("Render specular-lighting filter: %v", err) }
+	pixel := got.RGBAAt(4, 4)
+	if pixel.R < 62 || pixel.R > 66 || pixel.G < 30 || pixel.G > 34 || pixel.B < 14 || pixel.B > 18 || pixel.A < 62 || pixel.A > 66 {
+		t.Fatalf("specular-lit center pixel = %#v, want approximately straight #402010 at alpha 64", pixel)
+	}
+}
