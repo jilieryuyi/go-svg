@@ -1622,3 +1622,16 @@ L144 mixed-coordinate-unit expansion (2026-12-15): added four href-derived Patte
 
 
 L144 follow-up (2026-12-15): added mixed-unit Pattern transform-override negative controls for context-fill and context-stroke, plus host declaration-order reversal checks for both channels. The order-reversal fixtures use disjoint host geometries and compare complete pixel buffers, guarding against target-specific Pattern cache/state leakage between host instances. These remain regression controls, not an exact coordinate oracle; Go test/vet and independent renderer execution remain pending.
+
+### L144 next acceptance increment — exact spatial and matrix-order oracle (2026-12-15)
+
+The current matrix is broad in combinations but its strongest assertions are still paired-output equality, global color presence, override observability, and host-order invariance. None alone proves the absolute tile phase at a particular marker instance.
+
+The next test increment must:
+- Define marker-only sample regions for each host and assert per-host expected painted and transparent coordinates (including a tile-gap control); avoid sampling the host geometry itself.
+- Compute the reference mapping from the context element's geometry frame. For objectBoundingBox, form the bbox-to-user matrix from the tight geometric bounds (stroke excluded). For userSpaceOnUse, retain the context element's user-space frame. Marker-local child coordinates must not become the paint-server bbox.
+- Use non-commuting transforms (non-uniform scale + translation, then shear/rotation) to distinguish the required matrix order. Verify the SVG 2 §14.3.1 rule that patternTransform is post-multiplied to the implicit objectBoundingBox-to-user-space transform.
+- Apply the oracle to both context-fill/context-stroke and all four tile/content unit combinations; preserve the existing href-equivalence and declaration-order controls as supplementary assertions.
+- Record expected RGBA samples, exact fixture coordinates, local test/vet output, and independent renderer name/version.
+
+Status remains **Regression-authored — unverified**. L144 stays OPEN; no global SVG conformance percentage is inferred from this slice.
