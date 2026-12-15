@@ -2115,3 +2115,12 @@ Repository-history review found that L89 already includes an end-to-end regressi
 Added `filter_primitive_input_region_in2_test.go`. A single-input `feOffset` with a narrow named `in` and irrelevant `in2="SourceGraphic"` must retain only the named input region. A `feBlend` control confirms the two real input slots still produce a union. Source inspection found the existing resolver already follows this distinction, so the change is regression-only. Status: Implemented — unverified; Go execution and independent-renderer comparison remain pending.
 
 Next L163: verify through public `Render` that a defined empty named result remains empty when consumed by a single-input primitive, even if an irrelevant `in2` names a non-empty source.
+
+
+### L163 — empty named result with irrelevant in2 through public rendering (2026-12-16)
+
+Added `filter_single_input_empty_region_in2_render_test.go`. A zero-width named `feFlood` result is followed by a distinct non-empty current result, then consumed by single-input `feOffset` with irrelevant `in2="SourceGraphic"`. Public-render assertions require the entire output to remain transparent. This verifies that a defined empty named input is not confused with a missing result and that an unused secondary input cannot widen the primitive's default region.
+
+Status: Implemented — unverified. Go execution and independent renderer comparison remain outstanding.
+
+Next L164: compare omitted, unresolved, and forward-reference `in` values across representative single-input primitives, checking pixel fallback and region fallback consistency.
