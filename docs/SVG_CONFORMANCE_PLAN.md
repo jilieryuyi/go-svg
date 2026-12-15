@@ -1563,3 +1563,10 @@ Added `TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox` to `
 Added `TestNestedSVGOwnTransformComposesWithNonzeroViewBox`. This public-`Render` regression combines a nested SVG's own `translate` transform, x/y placement, a non-zero-origin viewBox, non-uniform viewBox scaling via `preserveAspectRatio="none"`, and viewport clipping. It checks interior pixels and all four viewport edges, complementing the exact helper-level affine matrix assertion.
 
 **Status: regression test committed, unverified.** The test still needs execution and comparison against a conforming reference renderer. The expected bounds are derived from the transform order in the current implementation; runtime verification is outstanding.
+
+ 
+### L105 implementation checkpoint — nested transform with meet/slice alignment (2026-12-16)
+
+Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTransformComposesWithViewBoxSlice`. Both exercise the public `Render` path with a nested SVG transform, non-square viewport, square viewBox, and centered aspect-ratio alignment. The assertions cover visible content and viewport clipping edges; the `meet` case checks letterbox exclusion while the `slice` case checks cropping of oversized content.
+
+**Status: regression tests committed, unverified.** Pixel expectations have not been executed locally or compared against an independent SVG renderer.
