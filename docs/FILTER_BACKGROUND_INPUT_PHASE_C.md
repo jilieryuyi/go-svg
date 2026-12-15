@@ -1817,3 +1817,6 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 
 
 - Follow-up maintenance: aligned the new regression with the repository's established `renderDocument(strings.NewReader(...), dst)` test harness rather than assuming an exported byte-slice `Render` API. Runtime execution is still pending.
+
+
+- Follow-up assertion correction: the omitted-node subregion fixture has a half-alpha red sibling backdrop in an `enable-background` scope. Pixels outside the merge subregion must therefore preserve that backdrop (rather than be transparent); the regression now asserts the unchanged red/alpha backdrop outside and the blue-dominant accumulated result inside. Runtime execution remains pending.
