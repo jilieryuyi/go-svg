@@ -1011,3 +1011,6 @@ L87 follow-up regression additions (2026-12-15): added `TestUseContextFillObject
 
 
 L87 nested-use follow-up (2026-12-15): added `TestNestedUseContextFillEstablishesItsOwnInstanceFrame` for a nested use with an explicit Gradient, and adjusted context-frame propagation so a computed fill/stroke that is itself context-derived retains its originating frame instead of being unconditionally rebased to the nested instance. This distinction is required when nested use inherits `context-fill` / `context-stroke` from an outer context. Status: **Implementation-authored and regression-authored — unverified**; the focused suite has not been executed. Continue with a discriminating nested inherited-context fixture and Pattern coordinate-space cases before considering this path stable.
+
+
+L87 nested inherited-frame regression (2026-12-15): added `TestNestedUseInheritedContextFillRetainsOuterGradientFrame`. The fixture deliberately places nested geometry inside a larger referenced instance and uses a sharp Gradient transition so rebasing the inherited context frame changes the expected sample. Status: **regression-authored — unverified**; execution and independent renderer comparison remain outstanding. Pattern-backed context paints and userSpaceOnUse transform semantics remain separate follow-ups.
