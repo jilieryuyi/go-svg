@@ -191,3 +191,6 @@ Lighting primitiveUnits update (2026-12-15): added render-level DiffuseLighting 
 
 
 Lighting affine primitive-region update (2026-12-15): added end-to-end DiffuseLighting and SpecularLighting tests using primitiveUnits=objectBoundingBox under target translation, quarter-turn rotation, non-uniform scale, shear, and fractional translation. The fixtures assert the transformed conservative raster bounds and transparent pixels outside them. This extends the earlier untransformed objectBoundingBox/percentage matrix; omitted-component inheritance and independent renderer comparisons remain open. Test execution is pending.
+
+
+Lighting input-subregion inheritance update (2026-12-15): added render-level DiffuseLighting and SpecularLighting fixtures with all four primitive-region attributes omitted. Both explicit named input (in="height") and implicit current input inherit a preceding feFlood's objectBoundingBox subregion through a translated target. The assertions verify the inherited device-space region and transparent output outside it. Independent renderer comparison and executable test validation remain outstanding.
