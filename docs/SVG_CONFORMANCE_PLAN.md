@@ -1847,3 +1847,10 @@ Added `filter_multi_input_empty_peer_subregion_test.go`. A table-driven resolver
 ### L126 — displacement-map end-to-end sampling
 
 Next, add a public `Render` fixture for `feDisplacementMap` with named source and map inputs, checking deterministic pixel output for zero displacement and a non-zero displacement case. Ensure expected coordinates account for channel normalization and sampling outside the source surface; do not infer region coverage from transparent pixels alone.
+
+
+### L126 progress — displacement-map public rendering at zero scale (2026-12-16)
+
+Added `filter_displacement_map_zero_scale_render_test.go`. Two disjoint named `feFlood` results feed `feDisplacementMap` with `scale="0"`; the public `Render` assertion requires the source result's red pixels to remain unchanged and all pixels outside that source to remain transparent. This adds observable sampling coverage without relying on ambiguous non-zero displacement coordinate direction. Go execution and independent-renderer comparison remain pending.
+
+Next: L127 will cover a non-zero displacement with a controlled map and explicit channel selectors. Derive expected source sample coordinates from the implementation/spec formula and verify both positive and negative channel offsets before accepting the case.
