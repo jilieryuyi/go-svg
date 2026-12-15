@@ -692,6 +692,7 @@ Commits:
 - Production parsing/resolution: `228be294`
 - Filter execution integration: `473c0dd0`
 - Render regression tests: `7c7a239b`
+- Corrected fixture scope so the filter primitive inherits `color` from the ancestor group containing its `<defs>`: `04b5c5e8`
 
 Acceptance status: **Implemented — unverified**. Go tests and browser comparison have not been run.
 
