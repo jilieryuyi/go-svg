@@ -417,3 +417,11 @@ The next development action is validation-environment setup and evidence collect
 - Added `background_nested_snapshot_copy_on_write_test.go` for direct nested Background snapshot coverage.
 - Verifies copy-on-write isolation at both nesting levels, correct parent restoration, unchanged original backdrop pixels, and release of all snapshot budget reservations.
 - Runtime execution remains pending; Phase C remains OPEN.
+
+
+### Nested snapshot out-of-order restore guard (2026-12-15)
+
+- Added `background_nested_snapshot_out_of_order_restore_test.go` with `TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot`.
+- The regression attempts to restore an outer private Background snapshot while an inner snapshot is still active. It requires the premature restore to leave the active child, both owned surfaces, and pixel accounting unchanged.
+- It then restores the child, retries the parent restore, and verifies original-owner restoration plus complete surface and pixel-budget release.
+- This pins strict LIFO cleanup under an out-of-order defer/restore attempt. The test is committed on `main`; runtime Go execution and independent SVG 1.1 renderer comparison remain pending. Phase C remains OPEN.
