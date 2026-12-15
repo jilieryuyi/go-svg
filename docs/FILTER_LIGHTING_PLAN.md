@@ -568,3 +568,13 @@ Next implementation/verification slice:
 - Compares each transformed backdrop-derived height field against an equivalent filter-local half-alpha flood under the same group transform.
 - Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
 - Next: verify transform-list ordering and nested transformed scope composition, then cover FillPaint/StrokePaint alpha.
+
+
+### Lighting transform-list ordering and nested scope composition — protocol inventory L80 (2026-12-15)
+
+- Added `filter_lighting_background_transform_order_scope_render_test.go`.
+- Compares translate-then-scale and scale-then-translate transform lists with their corresponding affine matrices; the differing translation components make order observable.
+- Compares nested translated/scaled enable-background scopes with the equivalent flattened matrix transform.
+- Covers DiffuseLighting and SpecularLighting with both BackgroundImage and BackgroundAlpha.
+- Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
+- Next: audit FillPaint/StrokePaint alpha semantics for Lighting, including paint-server alpha and fallback behavior.
