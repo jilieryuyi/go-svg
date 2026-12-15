@@ -1820,3 +1820,11 @@ Acceptance gate: focused nested-feImage/feMerge/background tests, `go test ./...
 
 
 - Follow-up assertion correction: the omitted-node subregion fixture has a half-alpha red sibling backdrop in an `enable-background` scope. Pixels outside the merge subregion must therefore preserve that backdrop (rather than be transparent); the regression now asserts the unchanged red/alpha backdrop outside and the blue-dominant accumulated result inside. Runtime execution remains pending.
+
+
+### feMerge fractional negative primitive subregion clipping (2026-12-16)
+
+- Added `filter_merge_fractional_negative_subregion_render_test.go`.
+- Exercises an explicit user-space `feMerge` primitive region with a negative fractional x origin and fractional y/width/height, intersected with a separately fractional filter region.
+- The regression asserts that visible output is confined to the conservative raster bounds of the intersection and that no pixels leak beyond the clipped region.
+- This extends the existing fractional/negative clipping coverage from lighting primitives to the merge primitive specifically. Source-level only; runtime execution and independent renderer parity remain pending. Phase C remains OPEN.
