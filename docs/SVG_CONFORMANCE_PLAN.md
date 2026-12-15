@@ -108,3 +108,12 @@ The next sequence is feComposite and feOffset defaults, then flood/color-matrix/
 
 
 L36 progress (2026-12-15): authored render-equivalence regressions for two default contracts: feBlend omitted mode versus mode="normal", and feOffset omitted dx/dy versus explicit zero displacement. Both remain Implemented — unverified until focused/full Go checks run; independent renderer comparisons are also outstanding. Next implement feComposite default operator/coefficients and then continue through the primitive matrix.
+
+
+## L37 — feComposite default contract (2026-12-15)
+
+Normative contract slice: SVG 1.1 Filter Effects defines the default `feComposite` operator as `over`; for `operator="arithmetic"`, omitted `k1`, `k2`, `k3`, and `k4` each default to zero. The implementation already normalizes these defaults in both validation and execution. Added `filter_composite_default_test.go` with two render-equivalence regressions:
+- omitted operator versus explicit `operator="over"`;
+- omitted arithmetic coefficients versus explicit `k1="0" k2="0" k3="0" k4="0"`.
+
+Status: Implemented — unverified. The tests have been committed to `main`, but local execution and independent-renderer comparison remain outstanding. This is one default-contract row, not full feComposite acceptance. Next audit the primitive's omitted `in` behavior, required `in2`, input naming/order, coefficient validation, subregion and color-space behavior, and bounded failure paths before marking the primitive complete. Continue with the next smallest normative default/input slice; do not publish a global percentage until S0 defines the denominator and exclusions.
