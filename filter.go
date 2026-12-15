@@ -462,6 +462,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
+			var auxiliaryReleases []func()
+			defer func() {
+				for i := len(auxiliaryReleases)-1; i >= 0; i-- {
+					auxiliaryReleases[i]()
+				}
+			}()
+			allocateAuxiliarySurface := func() (*image.RGBA, func(), error) {
+				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
+				if allocErr == nil { auxiliaryReleases = append(auxiliaryReleases, releaseSurface) }
+				return surface, releaseSurface, allocErr
+			}
 			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
 				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
 				if allocErr == nil { pendingRelease = releaseSurface }
@@ -494,7 +505,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			blurInput := in1
 			var releaseLinearInput func()
 			if colorSpace == "linearRGB" && (sx != 0 || sy != 0) {
-				blurInput, releaseLinearInput, e = budget.allocate(dst.Bounds())
+				blurInput, releaseLinearInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(blurInput, in1, true)
 			}
@@ -508,7 +519,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			} else if sx == 0 || sy == 0 {
 				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
 			} else {
-				tmp, releaseTmp, e := budget.allocate(dst.Bounds())
+				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
 					release()
 					if releaseLinearInput != nil { releaseLinearInput() }
@@ -532,7 +543,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			matrixInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" {
-				matrixInput, releaseInput, e = budget.allocate(dst.Bounds())
+				matrixInput, releaseInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(matrixInput, in1, true)
 			}
@@ -551,7 +562,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			transferInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" {
-				transferInput, releaseInput, e = budget.allocate(dst.Bounds())
+				transferInput, releaseInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(transferInput, in1, true)
 			}
@@ -603,9 +614,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			displacementInput, displacementMap := in1, in2
 			var releaseInput, releaseMap func()
 			if colorSpace == "linearRGB" {
-				displacementInput, releaseInput, e = budget.allocate(dst.Bounds())
+				displacementInput, releaseInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
-				displacementMap, releaseMap, e = budget.allocate(dst.Bounds())
+				displacementMap, releaseMap, e = allocateAuxiliarySurface()
 				if e != nil { releaseInput(); return e }
 				convertFilterSurfaceColorSpace(displacementInput, in1, true)
 				convertFilterSurfaceColorSpace(displacementMap, in2, true)
@@ -644,7 +655,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
-			alphaSurface, releaseAlpha, e := budget.allocate(dst.Bounds())
+			alphaSurface, releaseAlpha, e := allocateAuxiliarySurface()
 			if e != nil { release(); return e }
 			for y := in1.Bounds().Min.Y; y < in1.Bounds().Max.Y; y++ {
 				for x := in1.Bounds().Min.X; x < in1.Bounds().Max.X; x++ {
@@ -657,7 +668,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			} else if sx == 0 || sy == 0 {
 				gaussianBlurRGBAOneAxis(out, alphaSurface, sx, sy)
 			} else {
-				blurTmp, releaseBlurTmp, blurErr := budget.allocate(dst.Bounds())
+				blurTmp, releaseBlurTmp, blurErr := allocateAuxiliarySurface()
 				if blurErr != nil { releaseAlpha(); release(); return blurErr }
 				gaussianBlurRGBA(out, blurTmp, alphaSurface, sx, sy)
 				releaseBlurTmp()
@@ -686,7 +697,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorSpace == "linearRGB" {
 				// Drop-shadow compositing is performed in the primitive's filter
 				// color space, just like the other color-sensitive filter ops.
-				sourceLinear, releaseSourceLinear, linearErr := budget.allocate(dst.Bounds())
+				sourceLinear, releaseSourceLinear, linearErr := allocateAuxiliarySurface()
 				if linearErr != nil { release(); return linearErr }
 				convertFilterSurfaceColorSpace(out, out, true)
 				convertFilterSurfaceColorSpace(sourceLinear, in1, true)
@@ -711,7 +722,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			convolveInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" {
-				convolveInput, releaseInput, e = budget.allocate(dst.Bounds())
+				convolveInput, releaseInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(convolveInput, in1, true)
 			}
@@ -761,7 +772,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			morphologyInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {
-				morphologyInput, releaseInput, e = budget.allocate(dst.Bounds())
+				morphologyInput, releaseInput, e = allocateAuxiliarySurface()
 				if e != nil { return e }
 				convertFilterSurfaceColorSpace(morphologyInput, in1, true)
 			}
@@ -775,7 +786,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			} else if rx == 0 || ry == 0 {
 				morphologyRGBAOneAxis(out, morphologyInput, max(rx, ry), rx != 0, operator == "dilate")
 			} else {
-				tmp, releaseTmp, allocErr := budget.allocate(dst.Bounds())
+				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
 				if allocErr != nil {
 					release()
 					if releaseInput != nil { releaseInput() }
@@ -795,7 +806,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			colorSpace,e:=filterColorInterpolation(p,filter);if e!=nil{return e}			offsetInput:=in1
 			var releaseInput func()
 			if colorSpace=="linearRGB" && (dx!=math.Trunc(dx)||dy!=math.Trunc(dy)) {
-				offsetInput,releaseInput,e=budget.allocate(dst.Bounds());if e!=nil{return e}
+				offsetInput,releaseInput,e=allocateAuxiliarySurface();if e!=nil{return e}
 				convertFilterSurfaceColorSpace(offsetInput,in1,true)
 			}
 			out,release,err=allocatePrimitiveSurface()
@@ -822,9 +833,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			blendA, blendB := in1, in2
 			var releaseA, releaseB func()
 			if colorSpace == "linearRGB" {
-				blendA, releaseA, e = budget.allocate(dst.Bounds())
+				blendA, releaseA, e = allocateAuxiliarySurface()
 				if e != nil { return e }
-				blendB, releaseB, e = budget.allocate(dst.Bounds())
+				blendB, releaseB, e = allocateAuxiliarySurface()
 				if e != nil { releaseA(); return e }
 				convertFilterSurfaceColorSpace(blendA, in1, true)
 				convertFilterSurfaceColorSpace(blendB, in2, true)
@@ -854,8 +865,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// like arithmetic compositing. Convert both inputs to the selected
 			// interpolation space before applying any feComposite operator.
 			if colorSpace=="linearRGB" {
-				compositeA,releaseA,e=budget.allocate(dst.Bounds());if e!=nil{return e}
-				compositeB,releaseB,e=budget.allocate(dst.Bounds());if e!=nil{releaseA();return e}
+				compositeA,releaseA,e=allocateAuxiliarySurface();if e!=nil{return e}
+				compositeB,releaseB,e=allocateAuxiliarySurface();if e!=nil{releaseA();return e}
 				convertFilterSurfaceColorSpace(compositeA,in1,true)
 				convertFilterSurfaceColorSpace(compositeB,in2,true)
 			}
