@@ -117,3 +117,51 @@ func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformedBounds(t *testing
 		t.Fatalf("transformed primitive bounds error = %v, want non-finite region error", err)
 	}
 }
+
+
+func TestSVGFilterPrimitiveRegionRoundsFractionalDeviceBoundsOutward(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "8",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "fractional interior edges",
+			attrs: map[string]string{"x": "1.25", "y": "2.5", "width": "2.5", "height": "1.25"},
+			want: image.Rect(1, 2, 4, 4),
+		},
+		{
+			name: "negative left edge clipped to filter region",
+			attrs: map[string]string{"x": "-1.25", "y": "1.2", "width": "3", "height": "2"},
+			want: image.Rect(0, 1, 2, 4),
+		},
+		{
+			name: "right edge clipped to filter region",
+			attrs: map[string]string{"x": "6.5", "y": "1", "width": "3", "height": "2"},
+			want: image.Rect(6, 1, 8, 3),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tt.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				target, filter, primitive, identity(), nil, 8, 8,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive region = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
