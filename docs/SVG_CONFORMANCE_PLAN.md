@@ -1176,3 +1176,15 @@ Next:
 
 Keep L144 **OPEN** until every oracle is executed and the independent renderer agrees. This plan does not claim that current regression-authored tests have passed.
 L144 implementation increment (2026-12-15): pattern_object_bbox_transform_order_test.go now includes a non-commuting scale(2 1) translate(.25 0) versus translate(.25 0) scale(2 1) fixture. It asserts the distinct absolute painted/transparent pixel intervals for both orders on a known 8×2 host geometry. This strengthens the Pattern transform oracle, but is not a substitute for marker-only per-host samples; L144 remains OPEN until focused/full tests and an independent renderer comparison are recorded.
+
+## Current incremental conformance note — L144 Marker Pattern context paint (2026-12-15)
+
+The active slice remains L144; it is not accepted. The latest regression increment adds non-commuting Pattern transform-list order checks through both Marker `context-fill` and `context-stroke`. These checks establish that transform order affects output, but they do not establish the absolute normative tile phase at each host.
+
+Next acceptance work remains:
+1. Add per-host marker-only painted and transparent pixel coordinates plus a tile-gap control.
+2. Exercise all four `patternUnits`/`patternContentUnits` combinations and both contextual paint channels.
+3. Record the normative matrix mapping and compare exact samples against a named independent SVG renderer.
+4. Run focused and full Go tests plus `go vet ./...` when a local Go environment is available.
+
+Status remains **Regression-authored — unverified**. No coverage percentage or conformance acceptance is claimed.
