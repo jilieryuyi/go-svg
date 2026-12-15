@@ -2846,3 +2846,19 @@ Added `use_nested_svg_current_color_render_test.go`:
 Status: source audit and public-Render regressions committed directly to `main`; tests and independent browser/WPT comparison remain unexecuted. This is a targeted inheritance slice, not complete use-shadow-tree or nested-viewport conformance.
 
 Next L226: audit CSS `color` inheritance and currentColor behavior through gradient/pattern href template chains, including a referencing paint host with a different color from the definition tree; verify whether inherited stop/content values are computed at definition time and remain stable across multiple paint hosts. Add multi-host expected-pixel regressions for both linearGradient and pattern templates.
+
+
+### L226 — currentColor across gradient/pattern href templates and multiple paint hosts (2026-12-16)
+
+Source audit confirmed two distinct inheritance rules that must not be conflated:
+- Gradient href inheritance copies the referenced gradient's resolved stops. A stop's `currentColor` is therefore computed in the source gradient definition tree and remains attached to those inherited stop values.
+- Pattern href inheritance copies eligible content into the referencing pattern, while presentation/style are not template attributes; cloned content inherits from the referencing pattern's computed style tree. The referencing pattern's `color` therefore controls `currentColor` in inherited content.
+- Neither paint server should change its computed definition content merely because different target elements with different `color` values reference it.
+
+Added `paint_server_current_color_href_hosts_render_test.go`:
+- Gradient base stop `currentColor` under a red definition ancestor, inherited by a derived gradient under a different color, then sampled by two differently colored hosts; compared with an explicit red stop.
+- Pattern base content `currentColor`, inherited into a derived pattern under a green definition ancestor, then sampled by two differently colored hosts; compared with explicit green content.
+
+Status: source-audited semantics and public-Render regression fixtures committed directly to `main`; test execution and independent browser/WPT comparison remain outstanding.
+
+Next L227: audit CSS-wide keywords and currentColor interactions in gradient stop and pattern content style resolution, especially `inherit`, `initial`, `unset`, declaration precedence, and `!important`. Ensure the new computed-color path does not regress stop-color opacity or existing presentation/style cascade semantics.
