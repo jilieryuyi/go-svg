@@ -85,9 +85,14 @@ func TestTurbulenceNoiseTableIsDeterministicAndSeeded(t *testing.T) {
 	if first == other {
 		t.Fatal("different seeds produced the same turbulence table")
 	}
-	for i := 0; i < 256; i++ {
-		if first.lattice[i] < 0 || first.lattice[i] >= 256 {
+	seen := [256]bool{}
+	for i := 0; i < 258; i++ {
+		if i < 256 && (first.lattice[i] < 0 || first.lattice[i] >= 256) {
 			t.Fatalf("lattice selector[%d] = %d, outside [0, 255]", i, first.lattice[i])
+		}
+		if i < 256 {
+			if seen[first.lattice[i]] { t.Fatalf("lattice selector contains duplicate value %d", first.lattice[i]) }
+			seen[first.lattice[i]] = true
 		}
 		if first.lattice[i] != first.lattice[i+256] {
 			t.Fatalf("lattice selector extension differs at index %d", i)
