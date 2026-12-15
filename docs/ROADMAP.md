@@ -5321,3 +5321,12 @@ The implementation is an approximation; no test or external-renderer pass is cla
 L251 adds nested ancestor/target transform coverage and a rotated non-square mask-region quadrilateral regression. The mask sampler now uses the shared robust affine inverse helper for checked subpixel point mapping.
 
 The 4×4 sampler remains an approximation. Runtime tests and reference-renderer comparison are pending; skew, non-commuting transform order, near-singular transforms, and performance evaluation move to L252.
+
+
+
+
+## SVG protocol increment — L252 skew and affine inverse stability
+
+L252 adds public-render coverage for a skewed userSpaceOnUse mask quadrilateral and numerical inverse-round-trip cases for highly anisotropic and nearly singular invertible affine matrices. No production change was needed in this source-level increment.
+
+Test execution and independent renderer comparison remain pending. L253 will focus on non-commuting transform composition, skew-plus-rotation, reference-renderer parity, and reducing unnecessary full-surface work in mask compositing.
