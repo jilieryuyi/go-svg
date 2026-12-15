@@ -2913,3 +2913,12 @@ L41 feComposite default-region integration (2026-12-15): added `filter_composite
 
 
 L41 feComposite operator contract update (2026-12-15): added `filter_composite_operator_contract_test.go`. It exercises acceptance of all six SVG 1.1 operators (over, in, out, atop, xor, arithmetic), separately records the SVG 2 `lighter` extension, rejects an unknown operator, and verifies that arithmetic-only coefficient parsing is not applied to non-arithmetic operators. This is parser/render-entry contract coverage; it does not replace pixel-formula tests or independent renderer comparison. Tests remain unexecuted.
+
+### SVG protocol coverage — L36 follow-up: special filter input defaults (2026-12-15)
+
+- Added first-primitive and subsequent-primitive omitted-`in` equivalence tests for `feTile`, `feDiffuseLighting`, `feSpecularLighting`, and `feDropShadow`.
+- Added an `feImage` regression proving that `href`, not a stray `in` attribute, selects its resource content.
+- These tests complete the source-level regression gap recorded in protocol inventory L80. They are **Implemented — unverified**; no local Go execution or independent-renderer pass is claimed.
+- Next stage: test input-region unions and primitive-subregion clipping for `feTile` and Lighting when implicit SourceGraphic and named-result regions differ; then continue the remaining Filter Effects primitive contract matrix.
+- Preserve direct development on `main`, standard-library-only dependencies, bounded resource behavior, and the temporary CI waiver. Do not alter workflows to mask runner allocation failures.
+
