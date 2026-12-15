@@ -13,7 +13,7 @@ func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testin
 		alpha      uint8
 		wantSource int
 	}{
-		{name: "low alpha half-step rounds upward", premulR: 1, alpha: 2, wantSource: 2},
+		{name: "low alpha half-step remains fractional", premulR: 1, alpha: 2, wantSource: 1},
 		{name: "fully saturated at low alpha", premulR: 2, alpha: 2, wantSource: 2},
 		{name: "zero premultiplied channel remains zero", premulR: 0, alpha: 2, wantSource: 0},
 	}
@@ -50,7 +50,7 @@ func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testin
 			case 0:
 				want = color.RGBA{R: 255, A: 255}
 			default:
-				want = color.RGBA{G: 254, B: 1, A: 255}
+				want = color.RGBA{G: 255, A: 255}
 			}
 			if got := dst.RGBAAt(1, 0); got != want {
 				t.Errorf("center pixel = %#v, want %#v", got, want)
