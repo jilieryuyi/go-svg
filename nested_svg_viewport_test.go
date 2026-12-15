@@ -464,3 +464,28 @@ func TestTemporarySurfaceBudgetNestedViewportContextSupportsNestedScopes(t *test
 		t.Fatalf("root viewport context after outer restore = (%v, %v)", budget.viewportWidth, budget.viewportHeight)
 	}
 }
+
+
+func TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox(t *testing.T) {
+	n := &svgNode{
+		name: "svg",
+		attrs: map[string]string{
+			"x": "10", "y": "20",
+			"width": "40", "height": "30",
+			"viewBox": "5 6 10 10",
+			"preserveAspectRatio": "none",
+		},
+	}
+	parent := matrix{a: 2, d: 3, e: 5, f: 7}
+	got, visible, err := nestedSVGViewportMatrix(n, parent, 100, 100, 100, 100)
+	if err != nil {
+		t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
+	}
+	if !visible {
+		t.Fatal("nestedSVGViewportMatrix() visible = false, want true")
+	}
+	want := matrix{a: 8, d: 9, e: -15, f: 13}
+	if got != want {
+		t.Fatalf("nestedSVGViewportMatrix() = %#v, want %#v", got, want)
+	}
+}
