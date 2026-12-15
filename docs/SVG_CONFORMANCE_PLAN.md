@@ -1048,3 +1048,6 @@ Acceptance:
 - Keep status **Implemented — unverified** until both execution and reference comparison are complete.
 
 First task: add the missing userSpaceOnUse context-stroke Pattern phase regression, then add nested-use and fallback cases before changing rendering semantics further.
+
+
+L88 recursive context-paint follow-up (2026-12-15): added `TestNestedUseContextStrokeRecursivelyInheritsOuterPaint`. An outer `<use>` supplies a solid stroke, an intermediate nested `<use>` specifies `stroke="context-stroke"`, and two descendant shapes consume `context-stroke`. Both instances are sampled to ensure the recursive paint reference reaches the outer context rather than disappearing at the intermediate use. Regression-authored — unverified; run focused/full Go tests and compare with an independent renderer before acceptance.
