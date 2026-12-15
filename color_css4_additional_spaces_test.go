@@ -12,6 +12,7 @@ func TestParseCSSColorFunctionAdditionalPredefinedSpaces(t *testing.T) {
 	}{
 		{"linear Display-P3 neutral", "color(display-p3-linear 0.5 0.5 0.5)", color.NRGBA{R:188, G:188, B:188, A:255}},
 		{"missing RGB components resolve to zero", "color(display-p3-linear none 0.5 none)", color.NRGBA{G:191, A:255}},
+		{"missing alpha resolves to zero", "color(xyz-d65 0.9504559271 1 1.08905775 / none)", color.NRGBA{}},
 		{"ProPhoto RGB mixed reference", "color(prophoto-rgb 0.5 0.25 0.75)", color.NRGBA{R:158, G:52, B:215, A:255}},
 		{"XYZ D50 reference white", "color(xyz-d50 0.96422 1 0.82521)", color.NRGBA{R:255, G:255, B:255, A:255}},
 		{"XYZ D65 reference white", "color(xyz-d65 0.9504559271 1 1.08905775)", color.NRGBA{R:255, G:255, B:255, A:255}},
@@ -50,6 +51,7 @@ func TestParseCSSColorFunctionAdditionalSpacesClampAndRejectInvalid(t *testing.T
 		"color(xyz-d65 1 0 Inf)",
 		"color(prophoto-rgb 1, 0, 0)",
 		"color(xyz-d60 1 1 1)",
+		"rgba(1, 2, 3, none)",
 	} {
 		if got := parseColor(input); got != nil {
 			t.Errorf("parseColor(%q) = %#v, want nil", input, got)
