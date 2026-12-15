@@ -57,3 +57,22 @@ func TestContainerHasDescendantBackgroundFilterFollowsUseReference(t *testing.T)
 		t.Fatal("descendant filter in locally referenced use content was not detected")
 	}
 }
+
+
+func TestContainerHasDescendantBackgroundFilterIgnoresUninstantiatedDefs(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha"}},
+	}}
+	container := &svgNode{name: "g", children: []*svgNode{
+		{name: "defs", children: []*svgNode{
+			{name: "filter", attrs: map[string]string{"id": "unused-backdrop-filter"}},
+				filter,
+			}},
+		{name: "rect", attrs: map[string]string{"fill": "red"}},
+	}}
+	if containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
+		"unused-backdrop-filter": filter,
+	}) {
+		t.Fatal("uninstantiated filter definition caused an unnecessary backdrop snapshot")
+	}
+}
