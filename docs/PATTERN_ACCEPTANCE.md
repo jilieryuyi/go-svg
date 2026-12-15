@@ -994,3 +994,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Covers both mixed coordinate modes, `context-fill` and `context-stroke`, an attribute-free href-derived Pattern, and a composed translate/rotate/skew/non-uniform-scale host transform.
 - Requires default Marker overflow to match explicit `hidden`; requires `visible` to change the complete raster.
 - This is an integration-level clipping control, not an exact exterior-edge pixel oracle. Absolute transformed phase samples and runtime/reference-renderer verification remain pending. Status: regression-authored — unverified.
+
+
+#### Pattern transform href precedence under transformed Marker clipping (2026-12-15)
+
+- Added `TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow`.
+- Combines two mixed Pattern coordinate modes, both context-paint channels, base/middle/leaf `patternTransform` precedence, transformed Marker host geometry, and an oversized Marker child.
+- Requires direct effective-transform and href-chain renders to match with hidden overflow; default must match hidden; visible must change the raster.
+- This is an integration equivalence/control test, not an absolute phase or exact exterior-edge pixel oracle. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
