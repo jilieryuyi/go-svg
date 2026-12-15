@@ -1687,3 +1687,6 @@ L144 remains **OPEN / unverified**. Required before acceptance: complete both co
 
 
 L144 test increment (2026-12-15): `pattern_marker_context_tile_phase_render_test.go` adds per-host absolute pixel assertions for both the painted band and transparent gap of a partial objectBoundingBox Pattern, separately for marker context-fill and context-stroke. This is regression-authored source evidence only. The expected coordinates, focused/full Go suite, vet, and independent renderer comparison remain unverified; L144 stays OPEN.
+
+
+L144 test refinement (2026-12-15): the Marker fixture now uses a rectangular context-paint target with a widened marker context-stroke, ensuring sampled stroke-channel pixels are within the stroke geometry. The test file also adds userSpaceOnUse/userSpaceOnUse absolute per-host Pattern band and transparent-gap assertions for context-fill and context-stroke. These changes are not yet executed or independently renderer-validated; L144 remains OPEN.
