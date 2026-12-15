@@ -4027,3 +4027,7 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 ### L105 progress — strengthen nested transform oracle (2026-12-16)
 
 Refined the feImage nested-SVG transform regression to assert both painted interior pixels and a transparent pre-translation edge pixel. This makes the test sensitive to loss of the nested SVG transform rather than only confirming that the fragment paints. Committed on `main`; test execution remains unverified.
+
+### L105 progress — omitted nested SVG dimensions
+
+Added a public Render regression for a feImage-referenced nested SVG with omitted width/height and an explicit viewBox. Pixel samples cover the full expected viewport. Committed on `main`; test execution remains unverified. Next, focus on reference-cycle/depth coverage and viewport-origin cases.
