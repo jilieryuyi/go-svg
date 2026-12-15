@@ -63,3 +63,6 @@ L184–L186 update (2026-12-16): public-`Render` regression tests have been auth
 
 
 L187–L188 update (2026-12-16): strengthened lighting color-space public-Render tests for both diffuse and specular lighting using a non-gray lighting color, and authored no-effect equality tests for feFlood, feImage (internal fragment), and feTile. feOffset's no-effect test was added in L182. All newly authored tests remain unexecuted; no conformance status is promoted to verified.
+
+
+L189 update (2026-12-16): completed a static source audit of per-primitive color-space conversion boundaries and scratch-surface reuse/release patterns. No new implementation change was made. This does not close runtime verification; all authored color-space regressions remain unexecuted and independent renderer comparison is outstanding.
