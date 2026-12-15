@@ -55,7 +55,7 @@ func TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion(t *testi
 			got := render(true)
 			want := render(false)
 			if !bytes.Equal(got, want) {
-				t.Fatal("Lighting from ` + backdropInput + ` differs from an equivalent half-alpha height map clipped to the explicit enable-background region")
+				t.Fatalf("Lighting from %s differs from an equivalent half-alpha height map clipped to the explicit enable-background region", backdropInput)
 			}
 			})
 		}
