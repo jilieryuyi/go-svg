@@ -2203,3 +2203,12 @@ Updated `engine.go` to use the shared scale-normalized affine inverse helper for
 Added `mask_region_user_space_skew_inverse_stability_test.go`. Its public-render case checks `skewX(30)` region membership against the actual quadrilateral rather than its AABB. Its numerical cases exercise inverse round trips for a highly anisotropic finite matrix and a nearly singular but invertible matrix.
 
 No runtime pass is claimed: Go tests and independent renderer parity remain pending. The 4×4 boundary coverage is still approximate.
+
+
+
+
+### Non-commuting nested transforms and bounded mask-region loops (L253, 2026-12-16)
+
+Added `mask_region_user_space_noncommuting_transform_equivalence_test.go`, comparing nested ancestor `translate + rotate` and target `skewX` against the equivalent composed affine matrix through public `Render`.
+
+Optimized `engine.go` to limit mask-region coverage and final masked compositing loops to the clipped transformed-region rectangle. This avoids full-destination pixel scans for those two stages; intermediate surfaces remain destination-sized. Runtime test execution, external renderer parity, and measured benchmark results are still pending.
