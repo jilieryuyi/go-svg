@@ -4868,3 +4868,13 @@ Reviewed the existing convolve suite: defaults, order/kernel grammar, target bou
 Status: authored and committed; not executed; independent renderer comparison pending. This adds public-pipeline coverage but does not establish complete feConvolveMatrix conformance.
 
 Next L197: audit feMorphology operator/default/radius semantics, fractional and zero radii, channel/alpha processing, edge behavior, and primitive-subregion clipping; add missing public-Render expected-pixel cases only where the current suite lacks normative evidence. Continue directly on main and defer unrelated GitHub CI failures.
+
+
+
+### L197 — feMorphology explicit primitive-subregion public-Render regression (2026-12-16)
+
+Reviewed the morphology test inventory: default operator, independent radii, 2D rendering, transparent gaps, SourceAlpha, edge behavior, reference comparisons, color-space handling, and scratch allocation failure already have focused coverage. Added `filter_morphology_primitive_subregion_render_test.go` for the missing case where dilation expands the source but an explicit 1×1 primitive subregion must clip the result back to that region. The fixed public-Render oracle checks the single allowed pixel and transparency outside it.
+
+Status: authored and committed; not executed; independent renderer comparison pending.
+
+Next L198: audit feTurbulence seed, stitchTiles, fractalNoise/turbulence, octave accumulation, baseFrequency, tile seams, and selected color-space semantics against Filter Effects. Add missing deterministic public-Render pixel cases. Keep GitHub CI runner failures deferred.
