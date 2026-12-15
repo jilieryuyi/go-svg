@@ -106,6 +106,7 @@ func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *tes
 			} else {
 				if linear[3] <= linear[0] || srgb[3] <= srgb[0] {
 					t.Fatalf("specular alpha must be the maximum straight channel and exceed premultiplied red: linear=%v sRGB=%v", linear, srgb)
-				}	})
+				}
+		})
 	}
 }
