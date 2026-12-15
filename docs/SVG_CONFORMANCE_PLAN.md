@@ -2514,3 +2514,13 @@ Added `filter_turbulence_public_render_reference_test.go`. It renders both turbu
 Status: test committed; Go execution and browser/reference-renderer comparison pending. The fixture deliberately isolates the turbulence primitive and does not claim general filter-chain compositing coverage.
 
 Next L206: extend independent public-Render fixtures to non-origin primitive subregions and transparent clipping, then verify subsequent filter primitives consume turbulence output with correct premultiplied alpha and interpolation semantics.
+
+
+
+### L206 — feTurbulence primitive subregion and named-result composition (2026-12-16)
+
+Added `filter_turbulence_subregion_composite_render_test.go`. The first public-Render fixture checks a non-origin, non-square primitive subregion against the independent fractalNoise pixel oracle and requires transparent output outside the primitive bounds. The second compares a direct turbulence result with the same named result passed through an identity arithmetic feComposite, checking every output byte for unchanged output.
+
+Status: fixtures committed, not executed. Browser/reference-renderer comparison remains pending. The feTurbulence acceptance row remains open until execution, broader normative boundary review, and independent renderer parity are complete.
+
+Next L207: cover filter-region intersection with primitive subregions, including partially out-of-filter bounds and empty intersections, then audit named-result resolution/fallback around turbulence.
