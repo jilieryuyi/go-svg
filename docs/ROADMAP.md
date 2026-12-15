@@ -4016,3 +4016,10 @@ Next after L105: use the audit results to implement only confirmed mismatches, t
 - This isolates percentage dimension resolution from the feImage primitive's own x/y/width/height placement.
 - Test committed on `main`; execution remains unverified.
 - Next: test omitted nested-SVG dimensions, percentage origins under a non-zero parent viewBox, and nested transform composition. Keep viewport defaults and overflow behavior grounded in the applicable SVG rules and existing renderer architecture.
+
+### L105 progress — nested SVG transform through feImage (2026-12-16)
+
+- Added a public Render pixel regression for a translated referenced nested SVG rendered through feImage.
+- The fixture checks that fragment-local transform content survives the feImage reference boundary.
+- Test committed on `main`; execution and transform-order conformance remain unverified.
+- Next: strengthen the oracle with transformed edge/bounds assertions, then cover omitted nested-SVG dimensions and mixed use/feImage reference depth and cycles.
