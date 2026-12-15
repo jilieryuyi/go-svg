@@ -966,3 +966,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Audited Background-scope invalidation and found that although each tile reservation was released, its release closure remained in a render-cache-wide slice until final cache close. Repeated short-lived Background scopes could therefore grow cleanup metadata without bound even while live entry count and pixel usage returned to zero.
 - Removed the redundant release-closure slice. The cache now owns release closures only through live entries; scope invalidation removes the entry and its closure together, while final cache close releases the remaining entries directly.
 - Added a 32-cycle regression that repeatedly creates a Background surface and contextual Pattern tile, exits the scope while keeping the render cache open, and checks that entries, fast-path owners, cache pixels, and total reserved pixels return to zero on every cycle. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 nested Background scope exit preserves ancestor Pattern cache entries (2026-12-15)
+
+- Added a nested-scope lifecycle regression using the same long-lived contextual Pattern in an outer and inner `enable-background="new"` scope. Each scope owns an independent Background surface and cache key/tile.
+- On inner-scope exit, only the inner surface and tile reservation must be released. The outer cache entry and its pixel reservation remain live, even though the Pattern's single fast-path slot is cleared because it referenced the ended inner frame.
+- Sampling the Pattern again after returning to the outer scope must recover the exact outer cached tile without allocating another tile or changing the outer reservation. Exiting the outer scope then releases the final entry and surface. Source-level coverage only; Go execution and independent SVG 1.1 renderer comparison remain pending.
