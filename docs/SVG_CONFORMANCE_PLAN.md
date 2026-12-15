@@ -1051,3 +1051,6 @@ First task: add the missing userSpaceOnUse context-stroke Pattern phase regressi
 
 
 L88 recursive context-paint follow-up (2026-12-15): added `TestNestedUseContextStrokeRecursivelyInheritsOuterPaint`. An outer `<use>` supplies a solid stroke, an intermediate nested `<use>` specifies `stroke="context-stroke"`, and two descendant shapes consume `context-stroke`. Both instances are sampled to ensure the recursive paint reference reaches the outer context rather than disappearing at the intermediate use. Regression-authored — unverified; run focused/full Go tests and compare with an independent renderer before acceptance.
+
+
+L88 context-fill recursion follow-up (2026-12-15): added `TestNestedUseContextFillRecursivelyInheritsOuterPaint`, mirroring the stroke-side nested-use regression. An outer `<use>` supplies red fill; an intermediate `<use>` uses `fill="context-fill"`; two descendant rectangles consume `context-fill`. This isolates recursive fill inheritance from stroke geometry and paint-server coordinate behavior. Regression-authored — unverified; execute focused/full Go tests and compare against an independent SVG renderer before acceptance.
