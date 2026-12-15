@@ -2062,3 +2062,14 @@ Added `filter_gaussian_blur_filter_region_intersection_render_test.go` with publ
 Added `filter_convolve_edge_mode_preserve_alpha_matrix_test.go`. It exercises all three supported edge modes (`duplicate`, `wrap`, `none`) with both values of `preserveAlpha`, using non-zero image origins and partially transparent premultiplied input. For each edge mode, the preserved-alpha result must retain the original per-pixel alpha while keeping the same convolved RGB as the ordinary result. This complements the existing separate edge-mode and preserve-alpha tests with their cross-product. Runtime execution remains pending.
 
 Next L155: public SVG rendering combinations for `kernelUnitLength` with each `edgeMode`, including fractional sample spacing and viewport edges. L156: validate `preserveAlpha` parsing and behavior with non-square kernels, explicit targets, and non-default divisors. Continue separating normative SVG behavior from implementation resource caps.
+
+
+### L155 — fractional kernelUnitLength × edgeMode at viewport boundaries (2026-12-16)
+
+Added `filter_convolve_kernel_unit_length_edge_modes_test.go` and `filter_convolve_kernel_unit_length_viewport_render_test.go`. The sampling-level matrix uses a non-zero, negative image origin and fractional horizontal spacing (1.5 units), checking `duplicate`, `wrap`, and `none` at the right edge. The public SVG rendering fixture verifies fractional spacing at the viewport edge for duplicate versus none. These cases complement the existing integer-spacing and edge-mode tests. Execution and independent renderer comparison remain pending.
+
+### L156 — non-square kernel, explicit target, and non-default divisor
+
+Added `filter_convolve_non_square_target_divisor_test.go`. It covers a 3×2 kernel, explicit asymmetric target coordinates, and divisor 1.5 at both the convolution primitive level and through public SVG `Render`. The selected source sample and resulting channel scaling are asserted. Execution remains pending.
+
+Next L157: audit convolution kernel parsing and resource boundaries together (order dimensions, coefficient count, finite coefficients, divisor, bias, and extreme but finite values), with tests proving invalid inputs fail before expensive allocation. Then L158: expand `preserveAlpha` coverage for non-square kernels, explicit targets, and non-default divisors across partially transparent inputs.
