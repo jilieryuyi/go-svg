@@ -117,3 +117,89 @@ func TestRenderFeImageWithoutIntrinsicRatioUsesPrimitiveRegion(t *testing.T) {
 	}
 }
 
+func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	source.Set(0, 0, color.NRGBA{R: 255, A: 255})
+	source.Set(1, 0, color.NRGBA{G: 255, A: 255})
+
+	tests := []struct {
+		name       string
+		preserve   string
+		check      func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "default meet centers and leaves transparent letterbox",
+			preserve: "",
+			check: func(t *testing.T, got *image.RGBA) {
+				assertPixel := func(x, y int, want color.NRGBA) {
+					t.Helper()
+					pixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					if pixel != want { t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, pixel, want) }
+				}
+				assertPixel(0, 0, color.NRGBA{})
+				assertPixel(0, 1, color.NRGBA{R: 255, A: 255})
+				assertPixel(3, 1, color.NRGBA{G: 255, A: 255})
+				assertPixel(0, 3, color.NRGBA{})
+			},
+		},
+		{
+			name: "slice fills and crops horizontally",
+			preserve: "xMidYMid slice",
+			check: func(t *testing.T, got *image.RGBA) {
+				left := color.NRGBAModel.Convert(got.At(0, 1)).(color.NRGBA)
+				right := color.NRGBAModel.Convert(got.At(3, 1)).(color.NRGBA)
+				if left.R != 255 || left.A != 255 || right.G != 255 || right.A != 255 {
+					t.Fatalf("slice edge pixels = %#v and %#v, want red and green", left, right)
+				}
+			},
+		},
+		{
+			name: "none stretches independently",
+			preserve: "none",
+			check: func(t *testing.T, got *image.RGBA) {
+				for y := 0; y < 4; y++ {
+					left := color.NRGBAModel.Convert(got.At(0, y)).(color.NRGBA)
+					right := color.NRGBAModel.Convert(got.At(3, y)).(color.NRGBA)
+					if left.R != 255 || right.G != 255 || left.A != 255 || right.A != 255 {
+						t.Fatalf("none mode row %d edge pixels = %#v and %#v", y, left, right)
+					}
+				}
+			},
+		},
+		{
+			name: "xMinYMin meet anchors content at region origin",
+			preserve: "xMinYMin meet",
+			check: func(t *testing.T, got *image.RGBA) {
+				top := color.NRGBAModel.Convert(got.At(0, 0)).(color.NRGBA)
+				bottom := color.NRGBAModel.Convert(got.At(0, 3)).(color.NRGBA)
+				if top.R != 255 || top.A != 255 || bottom.A != 0 {
+					t.Fatalf("aligned meet pixels = %#v and %#v, want content at top and transparent bottom", top, bottom)
+				}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			if err := drawFilterRaster(dst, source, dst.Bounds(), tt.preserve); err != nil {
+				t.Fatalf("drawFilterRaster() error = %v", err)
+			}
+			tt.check(t, dst)
+		})
+	}
+}
+
+func TestDrawFilterRasterRejectsInvalidPreserveAspectRatio(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	for _, value := range []string{"", "xMidYMid unknown", "xBogusYMid meet", "none meet extra", "defer"} {
+		if value == "" { continue } // Empty means the SVG default.
+		t.Run(value, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			if err := drawFilterRaster(dst, source, dst.Bounds(), value); err == nil {
+				t.Fatalf("drawFilterRaster(..., %q) unexpectedly succeeded", value)
+			}
+		})
+	}
+}
+
