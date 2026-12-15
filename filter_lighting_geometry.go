@@ -6,6 +6,22 @@ import (
 	"math"
 )
 
+// cloneSVGFilterLightingSource snapshots the source pixels before rendering.
+// SVG lighting repeatedly samples neighboring alpha values; dst may alias src
+// (including through overlapping subimages), so writes must not affect later
+// height-map reads.
+func cloneSVGFilterLightingSource(src *image.RGBA) *image.RGBA {
+	snapshot := image.NewRGBA(src.Bounds())
+	bounds := src.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		srcOffset := src.PixOffset(bounds.Min.X, y)
+		dstOffset := snapshot.PixOffset(bounds.Min.X, y)
+		rowBytes := bounds.Dx() * 4
+		copy(snapshot.Pix[dstOffset:dstOffset+rowBytes], src.Pix[srcOffset:srcOffset+rowBytes])
+	}
+	return snapshot
+}
+
 type svgFilterVector3 struct {
 	x, y, z float64
 }
