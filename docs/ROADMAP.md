@@ -2554,3 +2554,6 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 Lighting correction (2026-12-15): point/spot light vectors in both renderers now use the actual alpha-derived surface height (`surfaceScale`) as the sample's Z coordinate, not a fixed z=0 plane. A direct diffuse point-light regression covers the 3D vector calculation. Runtime verification remains pending.
+
+
+SVG lighting update (2026-12-15): Spotlight follow-up: added exact limiting-cone boundary and focus-exponent unit tests, invalid target/focus rejection tests, and a diffuse raster regression proving that a zero-degree cone illuminates only the on-axis sample. Corrected the lighting parser comment to reflect its preflight and raster role. These are committed source-level regressions; runtime execution remains pending.
