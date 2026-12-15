@@ -2612,3 +2612,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Added paired diffuse/specular regressions for partially overlapping source and destination subimages sharing a parent pixel buffer, including differing bounds and non-compact row stride.
 - Assertions compare the rendered intersection against an independent-source reference; pixels outside the source/destination intersection are intentionally excluded because the renderer does not write them.
 - Snapshot allocation/resource policy and runtime test execution remain outstanding; L5 is not yet accepted.
+
+
+### Lighting snapshot bounds and resource-accounting follow-up (2026-12-15)
+
+- Added direct coverage for cloning a non-zero-origin subimage whose source stride is inherited from a wider parent surface; verify logical bounds and pixel-for-pixel preservation.
+- Resource-limit integration remains deliberately unresolved. The filter pipeline already owns a temporary-surface pixel budget, but direct diffuse/specular renderers currently do not receive it. Follow up by threading the existing budget through lighting primitive allocation/dispatch; do not add a second independent hard-coded cap.
+- Filter Lighting L5 remains open pending budget integration, executable tests, and independent SVG renderer comparison.
