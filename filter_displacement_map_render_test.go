@@ -84,3 +84,45 @@ func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T)
 		t.Fatal("sRGB and linearRGB displacement chains should produce different pixels for non-uniform source content")
 	}
 }
+
+
+func TestSVGColorMatrixDisplacementChainUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" style="` + rootStyle + `">
+			<defs><filter id="matrix-map" style="` + filterStyle + `">
+				<feFlood flood-color="#808080" result="raw-map"/>
+				<feColorMatrix in="raw-map" type="matrix" values="1 0 0 0 0.2  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#matrix-map)">
+					<rect width="4" height="8" fill="#d02020"/>
+					<rect x="4" width="4" height="8" fill="#20d040"/>
+					<rect x="8" width="4" height="8" fill="#2040d0"/>
+					<rect x="12" width="4" height="8" fill="#e0c020"/>
+				</g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(source, opts)
+		if err != nil { t.Fatal(err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition sRGB")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition linearRGB")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("matrix-generated displacement map should produce different pixels in sRGB and linearRGB")
+	}
+}
+
