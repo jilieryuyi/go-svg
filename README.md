@@ -12,6 +12,10 @@ The initial native renderer supports SVG documents with `svg`, `g`, `rect`, `cir
 
 This is an incremental implementation, not a claim of complete SVG 1.1/2.0 compatibility. Solid-color and gradient fills and strokes now share a common internal Paint sampling contract; stroke outlines are union-rasterized before per-pixel paint sampling, keeping paint evaluation separate from geometry coverage and providing an extension point for pattern paints. The native engine now supports elliptical arc (`A`) commands, adaptively flattened cubic/quadratic curves, and nested affine transforms (`matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY`), `preserveAspectRatio` alignment modes, transformed ellipse geometry, nonzero/evenodd path fill rules, alpha compositing, adaptively flattened Bezier curves and ellipses with output-scale-aware tolerance, stroke caps and joins, stroke dash arrays, rounded rectangle corner radii with SVG radius inheritance and clamping, and 4x4 subpixel coverage sampling for primitive, path-fill, and line-stroke edges; Primitive and Path geometry retain floating-point transformed coordinates through fill and stroke rasterization. Gradient inheritance and local `<use>` references are implemented for the supported element subset. Basic `clipPath` rendering supports geometry-based masks in `userSpaceOnUse` and `objectBoundingBox`, target geometry bounds for supported primitive/path/group shapes and local `<use>` instances, transforms, `clip-rule`, and CSS/presentation `clip-path` references. Clip masks use filled geometry rather than stroke outlines. Isolated group and root SVG opacity are composited once and compose with clip masks. Text remains planned; the supported SVG filter primitives and their current limits are listed above.
 
+## Go version
+
+The module supports Go 1.23.0 and newer. The GitHub Actions workflow reads the minimum version from `go.mod`.
+
 ## Install
 
 ```sh
