@@ -4454,3 +4454,10 @@ Next: test transparent colored texels, rectangular/non-zero source bounds, and e
 Added `filter_bilinear_sampling_bounds_test.go` for NaN, infinities, and extreme finite sample coordinates. The destination must be cleared to transparent black and no unsafe integer conversion or out-of-bounds access may occur. The production sampler already contains the required early guards; this test protects that contract.
 
 Next: audit scale bounds and coordinate generation at the `feDisplacementMap` primitive boundary, including maximum accepted displacement and just-over-limit rejection. Test execution remains pending.
+
+
+### L142 progress — displacement scale validation (2026-12-16)
+
+Added `filter_displacement_map_scale_validation_test.go` for positive/negative accepted scale limits, just-over-limit and non-finite rejection, default scale zero, default A/A selectors, and invalid X/Y selector values. The tests protect both SVG defaults and the implementation's viewport-derived resource limit.
+
+Next: exercise accepted extreme and negative scales through public rendering, including displacement direction and clipping, then move to the next Filter Effects primitive family. Test execution and independent-renderer comparison remain pending.
