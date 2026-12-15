@@ -1285,6 +1285,15 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 
 
 
+### Combined SVG reference-depth enforcement (2026-12-15)
+
+- Runtime reference entry now uses one combined active-depth count across `<use>`, same-document `feImage`, ClipPath, Mask, and Filter. The per-kind maps remain separate for cycle detection and scoped cleanup, but they can no longer each consume the full depth allowance independently.
+- Updated the depth guards in `renderNode` and Filter rendering to count all simultaneously active reference scopes before entering another reference.
+- Added `reference_stack_depth_test.go` to cover combined counts, nil/empty stacks, and a mixed-mechanism stack reaching the configured limit.
+- The geometry-bounds traversal retains its own `useStack` limit because it is a separate, non-rendering traversal and does not carry the render budget or other active reference scopes.
+- Go tests have not been executed in this environment. Phase C remains OPEN.
+
+
 ### ClipPath reference-stack cleanup on abnormal unwind (2026-12-15)
 
 - Replaced ClipPath's mixed deferred/manual recursion-key deletion with the shared `enterSVGReferenceStack` scope. All exits—including nested render errors, transform errors, allocation failures after entry, and panics—now unwind the ClipPath key through one deferred cleanup.
