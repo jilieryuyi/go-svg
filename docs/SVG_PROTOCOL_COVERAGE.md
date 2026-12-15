@@ -877,3 +877,17 @@ Next:
 - Add fractional input/output boundary overlap cases and transformed named-input bounds.
 - Compare edge height-field sampling and clipping behavior against browser output.
 
+## L90 — fractional lighting input/output overlap edges (2026-12-15)
+
+Added `filter_lighting_fractional_input_output_overlap_render_test.go`:
+- Exercises `feDiffuseLighting` and `feSpecularLighting`.
+- Uses fractional named height-map origins and extents.
+- Covers input extending beyond the output's left/top edges, right/bottom edges, and all four sides.
+- Checks that the explicit integer primitive output subregion remains the output clip.
+
+Status: **Implemented — unverified**. Focused Go execution and independent browser comparison remain outstanding; this fixture validates output bounds, not exact fractional edge height samples.
+
+Next:
+- Test transformed input-producing content and compare rasterized source bounds.
+- Add edge-sample value assertions after establishing browser-reference pixels.
+
