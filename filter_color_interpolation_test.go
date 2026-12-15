@@ -196,3 +196,25 @@ func TestSVGFilterColorInterpolationValidatedForEmptyRegion(t *testing.T) {
 		})
 	}
 }
+
+func TestFilterColorSpaceConversionPreservesArithmeticRGBAboveAlpha(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	// This is a valid [0,1]-clamped arithmetic result, although its red
+	// component is greater than alpha and therefore not premultiplied-valid.
+	src.Pix = []uint8{128, 0, 0, 64}
+
+	convertFilterSurfaceColorSpace(dst, src, false)
+	if dst.Pix[0] <= dst.Pix[3] {
+		t.Fatalf("linearRGB-to-sRGB conversion clamped arithmetic red to alpha: got %v", dst.Pix)
+	}
+	if dst.Pix[3] != src.Pix[3] {
+		t.Fatalf("color conversion changed alpha: got %d, want %d", dst.Pix[3], src.Pix[3])
+	}
+
+	roundTrip := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	convertFilterSurfaceColorSpace(roundTrip, dst, true)
+	if roundTrip.Pix[0] < 124 || roundTrip.Pix[0] > 132 {
+		t.Fatalf("color-space round trip lost arithmetic red component: got %d, want approximately 128", roundTrip.Pix[0])
+	}
+}
