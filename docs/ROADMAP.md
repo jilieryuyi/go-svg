@@ -2302,3 +2302,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `pattern_context_cache_close_before_scope_restore_test.go` with `TestPatternCacheCloseThenBackgroundScopeRestoreIsSafe`.
 - The test uses the production `pushBackgroundScope` restore closure for an unavailable root `new` scope, creates a Pattern tile owned by that scope, closes the render-scoped cache first, and only then invokes the deferred scope restore, matching `renderTree` teardown order.
 - It verifies cache close clears the Pattern fast path and pixel reservation, scope restoration tolerates the already-closed cache, and a repeated cache close does not double-release accounting. Runtime Go validation remains pending; Phase C remains OPEN.
+
+
+### Phase C — static Pattern definitions versus contextual cache teardown order (2026-12-15)
+
+- Added `pattern_context_cache_static_definition_teardown_order_test.go` with `TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown`.
+- Exercises the same LIFO ownership sequence registered by `renderTree`: release pre-rasterized Pattern definitions, close contextual Pattern cache (including fast-path references), then restore the root Background scope.
+- Verifies each stage releases only its own pixel reservation and that invoking the static-definition release closure again is safe because allocation releases are one-shot. Runtime Go validation remains pending; Phase C remains OPEN.
