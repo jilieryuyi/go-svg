@@ -2379,3 +2379,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `filter_dropshadow_blur_scratch_budget_test.go` with `TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive`.
 - The regression explicitly selects sRGB for `feDropShadow` so the two-axis Gaussian-blur path peaks at exactly 16 pixels (SourceGraphic, initial output, promoted alpha output, and blur scratch); the blur scratch must be released before the following primitive. A linearRGB `feBlend` then fails when its two converted inputs and output exceed the same allowance. After unwind, an sRGB retry must succeed with the same budget.
 - This complements the zero-deviation promoted-output test by covering the additional blur scratch allocation and its release before the next primitive. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
+
+### Phase C — feDropShadow one-axis blur budget boundary (2026-12-15)
+
+- Added `filter_dropshadow_one_axis_budget_test.go` with `TestSVGFilterDropShadowOneAxisBlurFitsWithoutScratchSurface`.
+- The regression exercises `stdDeviation="1 0"` under an exact 12-pixel allowance for a 2×2 filter. SourceGraphic, the initial primitive output, and the alpha surface account for the peak; the one-axis Gaussian path writes directly to the output and must not reserve the extra scratch surface used by the two-axis path.
+- The test checks successful rendering, nontransparent output, recursion-stack cleanup, and restoration of the shared temporary-pixel baseline. This is source-level coverage only; no Go test was executed. Phase C remains OPEN.
