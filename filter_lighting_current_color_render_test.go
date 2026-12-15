@@ -61,6 +61,11 @@ func TestSVGFilterDiffuseLightingResolvesCurrentColor(t *testing.T) {
 	if !bytes.Equal(styled, want) {
 		t.Fatalf("diffuse lighting style currentColor = %v, literal inherited color = %v", styled, want)
 	}
+	localOverride := renderLightingCurrentColorFixture(t, "feDiffuseLighting", `style="color:#e04020; lighting-color:currentColor"`)
+	localLiteral := renderLightingLiteralColorFixture(t, "feDiffuseLighting", "#e04020")
+	if !bytes.Equal(localOverride, localLiteral) {
+		t.Fatalf("diffuse lighting primitive-local color override = %v, literal local color = %v", localOverride, localLiteral)
+	}
 }
 
 func TestSVGFilterSpecularLightingResolvesCurrentColor(t *testing.T) {
@@ -72,5 +77,10 @@ func TestSVGFilterSpecularLightingResolvesCurrentColor(t *testing.T) {
 	styled := renderLightingCurrentColorFixture(t, "feSpecularLighting", `style="color:#12a0e0; lighting-color:currentColor"`)
 	if !bytes.Equal(styled, want) {
 		t.Fatalf("specular lighting style currentColor = %v, literal inherited color = %v", styled, want)
+	}
+	localOverride := renderLightingCurrentColorFixture(t, "feSpecularLighting", `style="color:#e04020; lighting-color:currentColor"`)
+	localLiteral := renderLightingLiteralColorFixture(t, "feSpecularLighting", "#e04020")
+	if !bytes.Equal(localOverride, localLiteral) {
+		t.Fatalf("specular lighting primitive-local color override = %v, literal local color = %v", localOverride, localLiteral)
 	}
 }
