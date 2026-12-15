@@ -4077,3 +4077,10 @@ The test is committed directly to `main`, but remains unverified until Go tests 
 Added a pixel-level regression for percentage-based nested SVG position and size inside a parent whose `viewBox` has non-zero x/y minima. It verifies the nested viewport's interior and right/bottom clipping boundaries, complementing the existing origin-only case.
 
 Committed directly to `main`; execution and renderer parity remain outstanding.
+
+ 
+### L105 progress — public-render exact mixed-reference boundary (2026-12-16)
+
+Added a public-`Render` regression for an alternating same-document `feImage`/`<use>` chain at exactly `maxSVGReferenceDepth`. This now pairs with the over-limit public-render rejection and direct preflight exact-boundary acceptance, checking both sides of the depth budget at the validator and rendering layers.
+
+Committed directly to `main`; tests remain unverified pending local Go execution. Next continue with render-error recovery and nested SVG viewport/viewBox transform combinations.
