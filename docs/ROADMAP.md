@@ -3016,3 +3016,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Applies fractional primitive subregions and a fractional translated shear transform; asserts clipping, alpha invariants, and visible height-field variation.
 - Status: **Implemented — unverified**; focused Go tests and independent renderer comparison remain pending.
 - Next: hand-authored alpha-step edge fixture and browser-reference pixel comparison.
+
+
+### SVG protocol coverage — L50 follow-up: deterministic alpha-step interpolation (2026-12-15)
+
+- Added a hand-authored transparent/opaque alpha step with fractional samples spanning the discontinuity.
+- Verifies independently calculated bilinear height values at sample positions mapped through a shear.
+- Status: **Implemented — unverified**; execute the focused Go test and add a complete transformed SVG/browser-reference fixture next.
