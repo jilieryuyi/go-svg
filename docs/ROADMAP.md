@@ -3390,3 +3390,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L128 (2026-12-15): added nested objectBoundingBox Gradient regressions for context-fill and context-stroke, checking that paint forwarded through an intermediate `<use>` retains the outer instance frame. Status: **Regression-authored — unverified**.
 
 - L129 (2026-12-15): added context-fill/context-stroke Gradient regressions combining outer `<use>` x/y placement and scaling across nested use forwarding. Status: **Regression-authored — unverified**.
+
+- L130 (2026-12-15): added sibling `<use>` isolation regressions for context-fill and context-stroke, ensuring different sibling instance paints do not leak through nested use forwarding. Status: **Regression-authored — unverified**.
