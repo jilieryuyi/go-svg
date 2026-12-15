@@ -1170,3 +1170,19 @@ Next:
 - Audit filter primitive default input behavior and named-result lookup/scope, including missing/forward references and result reuse.
 - Add primitive subregion clipping and filter-region interaction coverage for Lighting.
 - Run focused/full Go validation and pinned librsvg fixtures before marking Lighting complete.
+
+
+## L112 — Lighting primitive subregion clipping (2026-12-15)
+
+Added end-to-end Render tests for DiffuseLighting and SpecularLighting:
+- Uses explicit `filterUnits="userSpaceOnUse"` and `primitiveUnits="userSpaceOnUse"` to make the filter and primitive coordinate spaces unambiguous.
+- Restricts the lighting primitive to a 3×3 region within an 8×8 filter surface.
+- Requires a visible sample inside the primitive subregion and transparent samples outside its left, right, and bottom edges.
+- This verifies primitive output clipping for the two lighting primitives; intersection with a separately restricted filter region and fractional/negative subregion geometry remain follow-up cases.
+
+Status: **Implemented — unverified**. Tests committed to `main`; no local execution is claimed.
+
+Next:
+- Cover intersection between primitive subregion and filter region, including partial overlap and fully disjoint regions.
+- Verify omitted/explicit input defaults and named-result chains specifically with non-uniform alpha sources.
+- Execute focused Lighting tests and independent renderer comparisons before accepting this area.
