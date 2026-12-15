@@ -15,7 +15,7 @@ func TestSVGFilterFeMergeUnresolvedAndForwardInputsFallBackToCurrent(t *testing.
 		},
 		{
 			name: "forward reference falls back to previous primitive result",
-			filter: `<feFlood flood-color="lime"/><feMerge><feMergeNode in="defined-later"/></feMerge><feFlood flood-color="blue" result="defined-later"/>`,
+			filter: `<feFlood flood-color="lime"/><feMerge result="merge-result"><feMergeNode in="defined-later"/></feMerge><feFlood flood-color="blue" result="defined-later"/><feMerge><feMergeNode in="merge-result"/></feMerge>`,
 			want: [3]uint8{0, 255, 0},
 		},
 	}
