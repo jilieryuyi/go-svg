@@ -1424,3 +1424,13 @@ Added `sibling_use_context_paint_isolation_render_test.go`:
 Two sibling instances reference the same nested-use subtree but provide different context paints (red and blue). Pixel assertions verify each instance retains its own computed context-fill/context-stroke without cross-instance leakage.
 
 Status: **Regression-authored — unverified**. Per-instance isolation coverage is now authored for both context paint channels; execution and independent renderer comparison remain open.
+
+
+## L131 — Context Paint without a context element (2026-12-15)
+
+Added `context_paint_without_context_element_render_test.go`:
+- `TestContextPaintWithoutContextElementResolvesToNone`
+
+The test uses context-fill and context-stroke on ordinary root descendants, without a referencing `<use>` element, and checks that both resolve to no paint (transparent pixels).
+
+Status: **Regression-authored — unverified**. Runtime execution and independent renderer comparison remain open.
