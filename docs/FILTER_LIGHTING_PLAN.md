@@ -619,3 +619,16 @@ Next implementation/verification slice:
 - Compares complete pixel buffers against SourceGraphic for both DiffuseLighting and SpecularLighting.
 - Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
 - Next: audit SVG2 paint fallback parsing and its invalid/missing-server boundary behavior, then expand patternTransform matrix coverage.
+
+
+### SVG2 paint-server fallback parsing and filter input integration — L85 (2026-12-15)
+
+- Updated `engine.go` with a dedicated SVG paint-server parser for local-fragment `url(...)` values and optional color/`none` fallback.
+- Supports quoted local fragment URLs, CSS functional-color fallback values, and `currentColor`.
+- Distinguishes omitted/`none` fallback (transparent when the server is unresolved) from malformed declarations.
+- Invalid paint declarations leave the inherited paint unchanged; valid unresolved references use their explicit fallback rather than an inherited paint.
+- Added `paint_fallback_test.go` for grammar, malformed URL/fallback rejection, style resolution, and inheritance behavior.
+- Added `paint_fallback_render_test.go` to compare filtered FillPaint/StrokePaint output from unresolved references against equivalent literal colors.
+- Existing Lighting fallback regression cases now exercise the corrected style parser as well.
+- Status: **Implemented — unverified**; Go tests and independent SVG renderer comparison remain pending.
+- Next: verify successful paint-server resolution takes precedence over fallback; extend fallback behavior to pattern/gradient reference cycles and Lighting's full-pixel output.
