@@ -2029,3 +2029,10 @@ Status: geometry-level regression authored and committed to `main`; execution an
 Extended `filter_primitive_object_bbox_out_of_range_transform_test.go` with a partial primitive-region default test under a quarter-turn target transform. It supplies only `x`; `y`, `width`, and `height` must be inherited by inverse-mapping the device-space input subregion through the target transform and objectBoundingBox mapping. The input subregion deliberately extends beyond the target bounding box. Expected device-space bounds validate the result.
 
 Status: geometry-level regression authored and committed to `main`; Go execution remains pending. Public-Render pixel coverage and named-result propagation remain open.
+
+
+### Public Render: rotated out-of-range objectBoundingBox feImage (L114, 2026-12-16)
+
+Added `filter_feimage_object_bbox_rotated_render_test.go`. The test exercises the public `Render` API with an embedded SVG data URI, negative objectBoundingBox x/y percentages, width/height above 100%, and a quarter-turn transform on the filtered target. Pixel assertions cover both halves of the embedded source image and transparent pixels beyond the expanded primitive region.
+
+Status: authored and committed to `main`; execution and independent renderer parity remain pending. Skew/non-uniform-scale public rendering and multi-primitive propagation remain open.
