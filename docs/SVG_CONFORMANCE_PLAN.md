@@ -1738,3 +1738,7 @@ Added unit coverage for `userSpaceOnUse` `feImage` primitive rectangles with neg
 ### L108 — fractional percentage primitive bounds (2026-12-16)
 
 Added a `userSpaceOnUse` `feImage` region test using fractional percentage values on a non-square viewport with non-round dimensions. It checks axis-specific percentage resolution and outward floor/ceil conversion to pixel bounds. Execution remains pending.
+
+### L109 — transformed objectBoundingBox primitive regions (2026-12-16)
+
+Added a geometry-level regression test for an `objectBoundingBox` `feImage` subregion under a combined non-uniform scale, skew, and translation matrix. The expected device-space bounds verify four-corner transformation and outward pixel rounding. Test execution remains pending.
