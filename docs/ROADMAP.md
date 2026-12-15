@@ -1275,3 +1275,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - The inner Filter consumes both `BackgroundAlpha` and `BackgroundImage`; the complete nested chain is allowed to finish before the outer Filter's final primitive allocation is forced over the shared temporary-pixel limit.
 - The test checks destination and caller backdrop preservation, temporary-pixel baseline, recursion-stack cleanup, restoration to the exact innermost caller-owned frame, a successful retry with the same scope chain, and exact parent restoration while unwinding all three scopes.
 - This is regression coverage only; Go tests have not been executed in this environment. Phase C remains OPEN.
+
+
+### Pattern cache preservation across mixed-scope feImage failure (2026-12-15)
+
+- Added `background_mixed_scope_feimage_failure_pattern_cache_test.go`. It creates live contextual Pattern tiles in an ancestor `new` scope and a nested `new` scope separated by `accumulate`, then injects an unsupported primitive inside a referenced nested feImage Filter.
+- The regression checks that the failed nested evaluation preserves the exact active Background frame, recursion-stack cleanup, both live cache entries and their pixel accounting, and reuse of both ancestor and active-scope tiles. It then unwinds the nested scopes and verifies only the exited scope's cache resources are released while the ancestor entry remains reusable.
+- This complements the mixed-scope failure test by checking Pattern cache ownership and fast-path invalidation, not only Surface and temporary-pixel cleanup. Go tests have not been executed in this environment; Phase C remains OPEN.
