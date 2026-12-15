@@ -3759,3 +3759,7 @@ Found and fixed a Filter Effects conformance gap: an empty `tableValues` list fo
 ### L81 — duplicate feFunc channel elements use last occurrence (2026-12-16)
 
 Filter Effects specifies that when multiple transfer-function elements of the same channel are present, the last occurrence is used. Updated `parseComponentTransfer` to parse children in document order and overwrite the channel function rather than rejecting duplicates. Added parser and pixel-buffer regression tests, including order reversal. Next: continue the per-primitive content-model and attribute audit, including which child elements are legal and whether repeated child elements are permitted by each specification version.
+
+### L82 — descriptive children in Filter Effects containers (2026-12-16)
+
+The Filter Effects content models allow descriptive elements in `feComponentTransfer`, its `feFunc*` transfer-function children, and `feMerge`. The static renderer now ignores `title`, `desc`, and `metadata` in these positions while continuing to reject dynamic/unsupported children such as `animate` rather than pretending to execute them. `feMerge` validation and execution both skip descriptive children without changing merge-node order or the requirement for at least one `feMergeNode`. Added parser and pixel-equivalence regressions, including rejection of an animation child and an empty descriptive-only merge. Next: audit descriptive/script content models in lighting and other structured filter primitives, then verify SVG 1.1 vs SVG 2 differences.
