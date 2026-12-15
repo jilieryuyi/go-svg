@@ -1577,3 +1577,10 @@ Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTr
 Added `TestNestedSVGOwnTransformComposesWithViewBoxMeet` and `TestNestedSVGOwnTransformComposesWithViewBoxSlice`. Both exercise public `Render` with a translated nested SVG, a non-square viewport, a square viewBox, and centered aspect-ratio alignment. The `meet` case checks letterbox exclusion; the `slice` case checks cropping of oversized content at the transformed viewport boundary.
 
 **Status: regression tests committed, unverified.** Pixel expectations have not been executed locally or compared against an independent SVG renderer.
+
+ 
+### L105 implementation checkpoint — full preserveAspectRatio alignment matrix (2026-12-16)
+
+Added `TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments`, covering all nine legal x/y alignment positions under both `meet` and `slice` for a non-square nested viewport and non-zero viewBox origin. Expected affine matrices are independently derived from scale and alignment offsets, including negative slice offsets.
+
+**Status: test committed, unverified.** The new test has not been executed; this checkpoint does not claim complete SVG conformance.
