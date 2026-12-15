@@ -64,25 +64,9 @@ All three are public-`Render` tests. They are authored, not executed; independen
 These tests are authored but have not been executed. Independent renderer comparison remains outstanding.
 
 
-## L189 — conversion-boundary and scratch-lifecycle source audit (2026-12-16)
-
-Reviewed the execution branches in `filter.go` and the lighting renderers:
-
-- Single-input color operations (`feComponentTransfer`, `feConvolveMatrix`, `feMorphology`, and the blur/matrix paths) use a separate linearRGB input surface and convert the operation result back when the selected space is linearRGB. Zero-radius morphology avoids an unnecessary conversion because it performs a pixel copy.
-- Multi-input blend/composite paths convert their participating inputs independently. `feMerge` reuses one scratch surface, reconverts it for each node, composites in node order, then converts the merged output back.
-- `feDisplacementMap` converts only its map input and releases that temporary after sampling; the primary input is not passed through the color transfer.
-- `feDropShadow` converts the generated shadow and source for composition, then returns the result to renderer storage.
-- `feDiffuseLighting` and `feSpecularLighting` decode lighting-color channels in linearRGB when selected and encode their generated color for renderer storage. Their height field remains alpha-derived; source RGB does not determine surface normals.
-- `feFlood`, `feImage`, `feTile`, and `feOffset` have no selected-space conversion in their execution branches, matching the explicit no-effect rule.
-
-This was a source audit, not runtime proof. Temporary allocation failure paths and all in-place conversion cases still require executed tests. No additional production change was made in L189 because the inspected paths follow the intended per-primitive conversion model.
-
-Next L190: reconcile every row against Filter Effects §10, remove stale work-queue items, and publish a truthful coverage status. Execute the focused suite when a local Go environment is available; compare pixel-sensitive cases with an independent SVG renderer.
-
-
 ## L189 conversion-boundary and temporary-surface audit (2026-12-16)
 
-Reviewed the color-space conversion sites in `filter.go` for blur, color matrix, component transfer, displacement map, drop shadow, turbulence, convolution, morphology, blend, composite, lighting, and merge.
+Reviewed the color-space conversion sites in `filter.go` for blur, color matrix, component transfer, displacement map, drop shadow, turbulence, convolution, morphology, blend, composite, lighting, and merge. The current `main` source includes the feMerge output-release correction from commit `2ba5e875aa0d2c23b941c2f947a410f74a8865db`.
 
 - Single-input color operations use a temporary converted input and convert their output back before it is exposed as a named filter result.
 - Multi-input blend/composite convert both inputs; feMerge converts each node input through a reusable scratch surface and converts the completed merge back.
@@ -98,3 +82,17 @@ This is a source audit, not runtime proof. Tests remain unexecuted and reference
 Reconciled the primitive inventory against Filter Effects Module Level 1 §10 and the per-primitive rules in §9. The matrix now distinguishes source-audited conversion behavior from authored-but-unexecuted pixel tests. The normative no-effect list is feOffset, feImage, feTile, and feFlood; feDisplacementMap converts only in2; feMerge converts every node input. No numeric SVG protocol coverage percentage is claimed because the complete conformance denominator and executed evidence are not yet available.
 
 Status vocabulary for this work: source-audited = inspected implementation path; authored = regression exists; executed = test actually run; reference-verified = compared against an independent renderer. Current newly added regressions are authored only.
+
+
+## L190 — normative matrix reconciliation and verification status (2026-12-16)
+
+The matrix now records the explicit Filter Effects §10 no-effect set, the feDisplacementMap in2-only rule, per-input conversion for multi-input primitives, and selected-space lighting color handling. The four no-effect primitives are feOffset, feImage, feTile, and feFlood.
+
+Evidence status:
+- Authored public-Render tests: L182 and L184–L188, including the new lighting and no-effect cases.
+- Existing allocation-failure coverage: feMerge linearRGB scratch allocation tests exercise reservation rollback and sRGB retry.
+- Source-level fixes/audits: feOffset conversion correction and feMerge scratch-output release correction are present on main.
+- Executed tests: none verified in this work session.
+- Independent renderer comparisons: outstanding.
+
+No SVG or Filter Effects coverage percentage is claimed. The project still needs a defined normative feature denominator/profile and executed test evidence before a 100% claim is meaningful.
