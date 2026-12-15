@@ -267,3 +267,10 @@ This note tracks incremental regression work for Phase C of the Background Filte
 - Added `background_feMerge_repeated_dual_background_snapshot_budget_test.go` with `TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot`.
 - The regression alternates `BackgroundImage` and `BackgroundAlpha` twice in one sRGB `feMerge`. A constrained temporary-pixel budget allows exactly the merge output and one lazily materialized alpha snapshot, proving repeated alpha nodes reuse the same snapshot and image nodes borrow the immutable backdrop.
 - It also verifies backdrop immutability, budget restoration, filter-stack cleanup, and non-empty output. Committed directly to `main`; runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
+
+
+## Repeated dual Background feMerge cleanup after a later primitive failure
+
+- Added `background_feMerge_repeated_dual_background_late_failure_retry_test.go` with `TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure`.
+- The filter alternates `BackgroundImage` and `BackgroundAlpha` twice in one `feMerge`, then proceeds to a `feBlend`. A constrained budget is sized for SourceGraphic, the merge output, and one shared alpha snapshot, forcing the subsequent primitive output allocation to fail.
+- The regression checks destination atomicity, caller backdrop immutability, temporary-pixel rollback, filter-stack cleanup, and a successful retry using the same filter graph and caller backdrop. Runtime Go tests, vet/race checks, and independent renderer comparison remain pending. Phase C remains OPEN.
