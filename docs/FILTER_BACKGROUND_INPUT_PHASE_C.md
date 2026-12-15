@@ -917,3 +917,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Strengthened `background_nested_viewport_dual_background_pattern_cache_budget_failure_retry_test.go` to snapshot the pixel buffers of both the pre-existing outer contextual Pattern tile and the nested viewport's newly materialized contextual tile.
 - Every deterministic temporary-pixel-budget failure attempt now checks that neither retained cache tile's pixel content changes, in addition to preserving tile identity, caller Background snapshot, destination bytes, cache reservations, and recursion state.
 - The successful retry also verifies both cached tile buffers remain byte-for-byte unchanged. This distinguishes cache-entry identity stability from actual cached-image immutability. Source-level regression only; focused/full Go execution and independent SVG 1.1 renderer comparison remain pending.
+
+
+### C3 cross-render contextual Pattern tile pixel isolation (2026-12-15)
+
+- Strengthened `pattern_context_cache_lifetime_test.go` to retain a byte-for-byte snapshot of the completed tile from the first render, close that render's cache, then change the Pattern content while keeping its definition identity and render bounds unchanged.
+- The subsequent render must build a distinct tile with different pixels, while the old tile's pixel buffer must remain byte-for-byte unchanged both during and after the new render.
+- This covers stale fast-cache reuse and cross-render backing-image mutation, beyond cache-object identity and budget-release assertions. Source-level regression only; Go execution and independent SVG 1.1 renderer comparison remain pending.
