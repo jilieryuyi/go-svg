@@ -578,3 +578,13 @@ Next implementation/verification slice:
 - Covers DiffuseLighting and SpecularLighting with both BackgroundImage and BackgroundAlpha.
 - Status: **Implemented — unverified**; Go execution and independent renderer comparison remain pending.
 - Next: audit FillPaint/StrokePaint alpha semantics for Lighting, including paint-server alpha and fallback behavior.
+
+
+### Lighting FillPaint/StrokePaint alpha semantics — protocol inventory L81 (2026-12-15)
+
+- Added `filter_lighting_fill_stroke_paint_alpha_render_test.go`.
+- Covers FillPaint and StrokePaint alpha against SourceGraphic for both DiffuseLighting and SpecularLighting.
+- Exercises fill-opacity, stroke-opacity, element opacity, gradient stop opacity, and paint-component independence when the opposite fill/stroke component also contributes to SourceGraphic.
+- Full pixel-buffer comparisons verify that Lighting height fields follow the selected built-in input's alpha rather than its RGB values or the other paint component.
+- Status: **Implemented — unverified**; Go execution and independent SVG renderer comparison remain pending.
+- Next: add pattern paint-server alpha holes and fallback/none paint cases, then verify paint alpha under clip, mask, and transforms.
