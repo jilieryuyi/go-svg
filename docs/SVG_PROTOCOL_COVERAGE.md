@@ -344,3 +344,14 @@ Status: **Implemented — unverified**. Go execution and independent browser com
 Added `filter_blend_no_composite_modes_render_test.go` to exercise all five implemented blend modes with `no-composite` through SVG rendering. The fixture checks source-only and overlap pixels, retained source alpha, and transparent backdrop-only output.
 
 Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
+
+
+## L54 — feBlend no-composite keyword and alpha edges (2026-12-15)
+
+The implementation now activates `no-composite` only when its value is the normative keyword `no-composite`; empty and invalid values no longer accidentally disable Source Over. Existing render fixtures were corrected to use the specified keyword.
+
+Added `filter_blend_no_composite_alpha_edge_test.go` for transparent source, transparent backdrop, and invalid keyword fallback behavior.
+
+Normative basis: Filter Effects §9.5 and Compositing and Blending §6/§10 (https://www.w3.org/TR/filter-effects-1/#feBlendElement and https://www.w3.org/TR/compositing-1/#generalformula).
+
+Status: **Implemented — unverified**. Go execution and independent browser comparison remain outstanding.
