@@ -3392,3 +3392,5 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L129 (2026-12-15): added context-fill/context-stroke Gradient regressions combining outer `<use>` x/y placement and scaling across nested use forwarding. Status: **Regression-authored — unverified**.
 
 - L130 (2026-12-15): added sibling `<use>` isolation regressions for context-fill and context-stroke, ensuring different sibling instance paints do not leak through nested use forwarding. Status: **Regression-authored — unverified**.
+
+- L131 (2026-12-15): added a no-context-element regression for context-fill and context-stroke, asserting that neither paints when no context element is available. Status: **Regression-authored — unverified**.
