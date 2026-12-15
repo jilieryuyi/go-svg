@@ -3000,3 +3000,11 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Status: **Implemented — unverified**; focused Go and browser-reference checks remain outstanding.
 - Next: sheared bounds and transformed height-field edge sampling.
 
+
+
+### SVG protocol coverage — L48 follow-up: sheared inherited Lighting bounds (2026-12-15)
+
+- Added a diffuse/specular regression using a named objectBoundingBox height-map whose bounds are inherited by Lighting.
+- Applies a shear to the filtered target and checks the conservative device-space output rectangle, transparency outside, and diffuse/specular alpha invariants.
+- Status: **Implemented — unverified**; Go execution and independent browser-reference comparison remain outstanding.
+- Next: add non-uniform alpha height samples across sheared fractional boundaries, then compare exact edge behavior with a named/versioned renderer.
