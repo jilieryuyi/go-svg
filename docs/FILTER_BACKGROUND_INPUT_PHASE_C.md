@@ -1747,3 +1747,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added filter_linear_rgb_single_input_allocation_failure_test.go. Its shared fixture covers feColorMatrix (saturate), feComponentTransfer, and feConvolveMatrix (identity kernel) with a budget that admits SourceGraphic and the linearRGB converted input but rejects the primitive output. It verifies input scratch release, budget baseline restoration, Filter stack cleanup, destination atomicity, and successful same-budget sRGB retries.
 - Added filter_morphology_linear_rgb_scratch_allocation_failure_test.go. The 2×2 fixture admits SourceGraphic, converted input, and output but rejects the additional two-axis morphology scratch surface. It verifies all reservations are rolled back and the destination remains unchanged; an sRGB retry succeeds because it does not need the converted input surface.
 - Runtime Go execution and independent SVG renderer comparison remain pending.
+
+
+### C3 resource rollback — fractional feOffset output allocation (2026-12-15)
+
+- Extended filter_linear_rgb_single_input_allocation_failure_test.go with fractional feOffset coverage. Fractional translation activates the linearRGB conversion Surface; the constrained budget then rejects the primitive output allocation.
+- The test checks rollback of the converted input, budget baseline restoration, Filter recursion stack cleanup, unchanged destination pixels, and a successful sRGB retry under the same budget.
+- Runtime Go execution and independent SVG renderer comparison remain pending.
