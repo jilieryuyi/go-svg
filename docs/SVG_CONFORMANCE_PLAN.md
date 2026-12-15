@@ -1619,3 +1619,12 @@ Fixed `parseViewBox` and its root/nested rendering consumers. A negative width o
 Corrected `parsePreserveAspectRatio`: when alignment is `none`, a syntactically valid optional `meet` or `slice` token is accepted and ignored, as required by SVG 2 §8.7. Invalid mode tokens remain errors. The public-render equivalence regressions added earlier for `none`, `none meet`, and `none slice` now directly cover this behavior.
 
 Normative reference: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute. **Status: implementation committed; tests remain unexecuted.**
+
+
+### L105 follow-up — consistent `none` handling across image, feImage and Pattern (2026-12-16)
+
+The earlier parser correction accepted `none meet` and `none slice` for nested/root SVG, but the image validation/drawing and feImage raster paths still rejected them. This inconsistency is now fixed: `image`, `feImage`, nested/root SVG and Pattern paths accept the optional token and ignore it when alignment is `none`. Added render-equivalence tests for image and feImage, and expanded Pattern valid-form coverage.
+
+Normative reference: SVG 2 §8.7 states that the optional meetOrSlice value is ignored when align is `none`: https://www.w3.org/TR/SVG/coords.html#PreserveAspectRatioAttribute.
+
+**Status: implementation and regressions committed; unverified.** Go tests and independent-renderer comparisons have not run. Next inspect image `defer` compatibility separately: SVG 2 removes `defer`, while SVG 1.1 defines special referenced-content behavior for image elements; do not silently claim that legacy behavior is fully implemented.
