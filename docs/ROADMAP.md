@@ -4351,3 +4351,11 @@ Next: cover G/B selectors and partially transparent displacement-map pixels, the
 Corrected `feDisplacementMap` so `color-interpolation-filters="linearRGB"` converts only `in2`, not the displaced source `in`. Added a public-render regression for sRGB midpoint interpolation to prevent source-color conversion. Test execution and independent-renderer comparison remain pending.
 
 Next: L128 expands R/G/B/A channel-selector and partial-alpha map coverage.
+
+
+
+### L128 progress — displacement channel matrix and map alpha handling (2026-12-16)
+
+Added coverage for all four channel selectors and partial-alpha unpremultiplication in the displacement map. The tests isolate channel selection from the orthogonal axis and sampling bounds. Execution and independent-renderer comparison remain pending.
+
+Next: L129 adds end-to-end public-render coverage for non-zero displacement and partial-alpha maps.
