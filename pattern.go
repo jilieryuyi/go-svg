@@ -127,6 +127,16 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		if err := build(tile); err != nil {
 			return nil, false
 		}
+		// A nested render may publish an accumulate contribution while this
+		// tile is being rasterized. Do not publish pixels under the snapshot
+		// generation captured before the build: the result may have observed
+		// more than one Background version. The deferred release rolls back
+		// the unpublished tile reservation, and the caller can retry using a
+		// key for the now-current frame/generation.
+		if activeBackgroundFrame(budget) != key.background ||
+			(key.background != nil && key.background.generation != key.backgroundGeneration) {
+			return nil, false
+		}
 	}
 	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
 	c.pixels += pixels
