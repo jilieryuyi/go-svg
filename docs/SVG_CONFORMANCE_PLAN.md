@@ -2001,3 +2001,10 @@ Next: L146 audits `color-interpolation-filters` for Gaussian blur and whether ho
 Added `filter_gaussian_blur_color_space_test.go`. It blurs a hard black/white edge in encoded sRGB and in linear-light RGB (using the same premultiplied surface conversion path as the filter pipeline), then verifies the linearRGB midpoint is brighter while preserving neutral channels and full opacity. This establishes a focused regression for the color-space distinction used by `feGaussianBlur`. The implementation already converts the input surface to linearRGB before convolution and converts the output back afterward; no production change was justified by this audit. Test execution and independent-browser rendering comparison remain pending.
 
 Next: L147 will examine two-axis convolution and intermediate 8-bit quantization, including whether the separable horizontal pass loses precision before the vertical pass. Then exercise transparent colored pixels and filter-region clipping through public SVG rendering.
+
+
+### L147 — anisotropic two-axis Gaussian convolution precision (2026-12-16)
+
+Added `filter_gaussian_blur_2d_precision_test.go` for an impulse response with different horizontal and vertical standard deviations on a non-zero-origin surface. It compares every output pixel against the separable product of the normalized X/Y kernels, allowing at most one 8-bit level for the intermediate quantization inherent in the current byte-backed temporary surface. It also checks neutral RGB and premultiplied channel/alpha equality for the opaque white impulse. No production change is made until test execution and a reference-render comparison can distinguish implementation defects from expected quantization. Both remain pending.
+
+Next: L148 adds semi-transparent edge and transparent-sample coverage; L149 exercises filter primitive subregion clipping through public SVG rendering and checks that blur does not paint outside the primitive region.
