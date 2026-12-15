@@ -1310,3 +1310,9 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - The regression checks that each nested snapshot owns an independent surface, copies the currently active parent snapshot (not a stale ancestor), and does not mutate its parent or original owner.
 - It also checks strict LIFO restoration, one-shot restore behavior, and temporary-pixel-budget recovery after both nested snapshots are released.
 - Runtime Go execution remains pending; Phase C remains OPEN.
+
+### C4 backdrop-only filter without an active new scope (2026-12-15)
+
+- Added `background_filter_inputs_unavailable_scope_test.go` with an end-to-end filter that consumes only `BackgroundImage` and `BackgroundAlpha` when no `enable-background:new` scope is active.
+- The rendered target must remain fully transparent, pinning the SVG 1.1 transparent-black fallback and ensuring backdrop-only input planning does not allocate or expose SourceGraphic.
+- Added a direct source-planning assertion for the same backdrop-only graph. Runtime Go execution and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
