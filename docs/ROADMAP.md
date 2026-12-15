@@ -1641,3 +1641,9 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added a regression where an early primitive materializes BackgroundAlpha successfully and a later primitive fails due to an unresolved input.
 - The test checks transactional destination behavior, invocation-scoped temporary-surface release, preservation of the pinned backdrop, and successful retry using the same budget after correcting the input.
 - Runtime Go tests and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
+
+### Unavailable nested BackgroundAlpha in feBlend (2026-12-15)
+
+- Added `TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundAlpha` to `background_filter_inputs_test.go`.
+- The multiply-blend fixture distinguishes transparent-black fallback from an incorrect ancestor-alpha lookup: unavailable BackgroundAlpha preserves the blue source, while an opaque alpha-only ancestor input would produce black.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
