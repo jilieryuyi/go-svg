@@ -1908,3 +1908,12 @@ Status: code, tests and docs committed directly to `main`; Go execution and refe
 Added raster equivalence regressions for `image` and `feImage`: `defer xMidYMid meet` must produce the same output as `xMidYMid meet` when the referenced content is raster. Documented the explicit gap: embedded SVG references and SVG 1.1's special image-to-referenced-SVG `preserveAspectRatio` inheritance are unsupported; SVG 2 removes the legacy `defer` keyword.
 
 The decoder currently accepts embedded PNG/JPEG/GIF data URIs only and rejects external resources. Tests are committed but not executed.
+
+
+## SVG protocol increment — embedded SVG image boundary (2026-12-16)
+
+`data:image/svg+xml` now receives an explicit unsupported-resource error, with a regression confirming no decoded image, release callback, or temporary pixel reservation escapes rejection. This is a documented limitation, not a conformance claim.
+
+Embedded SVG rendering is deferred until a shared render-scoped resource context can enforce cumulative input, pixel, surface, nesting-depth, and recursion/cycle limits. The future implementation must isolate the referenced document's ID namespace and apply SVG 2 image rules: the referenced root's own `preserveAspectRatio` is ignored/treated as `none`, while the referencing image controls fitting and clipping.
+
+Tests are committed but not executed.
