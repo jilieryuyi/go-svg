@@ -3372,3 +3372,7 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 - L87: split contextual paint frames for `<use>`: objectBoundingBox retains the referenced instance geometry frame; userSpaceOnUse uses the `<use>` context CTM. Added translated-root gradient regression; authored but not executed. Pattern/userSpace and nested context propagation still require coverage and independent verification.
 
 - L87 follow-up: corrected context-stroke transform propagation after review; added translated-root userSpaceOnUse regressions for context-stroke Gradient and context-fill Pattern. Tests are authored, not executed; Pattern phase and nested inheritance require independent renderer comparison.
+
+
+- L122 (2026-12-15): added a discriminating `context-stroke` + `userSpaceOnUse` Pattern regression. The referenced root is translated independently of the `<use>` context; the sampled pixel distinguishes the expected Pattern phase from accidental rebasing through the referenced-root transform. Status: **Regression-authored — unverified**; focused/full Go execution and independent renderer comparison remain pending.
+- L88 planned: complete the `<use>` shadow-tree context-paint matrix across fill/stroke, Gradient/Pattern, objectBoundingBox/userSpaceOnUse; then validate nested-use inheritance, non-commuting transforms, unresolved local paint-server fallback, and no-context behavior. Keep L87 open until the acceptance evidence is recorded.
