@@ -89,7 +89,7 @@ func renderSVGFilterDiffuseLighting(dst, src *image.RGBA, parameters svgFilterLi
 			offset := dst.PixOffset(x, y)
 			// SVG diffuse lighting defines an opaque output; a back-facing or
 			// zero-intensity sample is opaque black, not transparent.
-			dst.Pix[offset+3] = 255
+			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 255
 			normal, err := svgFilterSurfaceNormal(src, x, y, parameters.surfaceScale, kernelX, kernelY)
 			if err != nil {
 				return err
