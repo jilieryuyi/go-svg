@@ -1188,3 +1188,6 @@ Next acceptance work remains:
 4. Run focused and full Go tests plus `go vet ./...` when a local Go environment is available.
 
 Status remains **Regression-authored — unverified**. No coverage percentage or conformance acceptance is claimed.
+
+
+L144 incremental update (2026-12-15): the transform-order regression set now includes both non-uniform scale/translation and skewX/translation order pairs for Marker context-fill and context-stroke. This adds a shear-based non-commuting case. It does not replace the required per-host absolute RGBA oracle, tile-gap control, four coordinate-unit combinations, or independent renderer comparison. Status remains Regression-authored — unverified; L144 remains OPEN.
