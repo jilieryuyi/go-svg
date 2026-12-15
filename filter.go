@@ -101,8 +101,8 @@ func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
 
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
-	inheritedInterpolation := inheritedSVGStyleForNode(filter.parent).colorInterpolationFilters
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
+	inheritedInterpolation := inheritedSVGStyleForNode(filter.parent).colorInterpolationFilters
 	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
 	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
 	if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
