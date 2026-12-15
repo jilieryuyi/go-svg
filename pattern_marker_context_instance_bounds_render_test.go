@@ -240,3 +240,61 @@ func TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHo
 	}
 }
 
+
+
+func TestMixedUnitPatternMarkerContextFillUserSpaceTileObjectBoundingBoxContent(t *testing.T) {
+	derived := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="3" height="2" patternTransform="translate(.5 0)"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="derived" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="3" height="2" patternTransform="translate(1 0)"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "mixed-unit userSpace tile/objectBoundingBox content context-fill")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived mixed-unit Pattern changed transformed marker context-fill output")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextStrokeUserSpaceTileObjectBoundingBoxContent(t *testing.T) {
+	derived := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="3" height="2" patternTransform="translate(.5 0)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="derived" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="3" height="2" patternTransform="translate(1 0)"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "mixed-unit userSpace tile/objectBoundingBox content context-stroke")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived mixed-unit Pattern changed transformed marker context-stroke output")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextFillObjectBoundingBoxTileUserSpaceContent(t *testing.T) {
+	derived := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.2 0)"><rect width="1" height="1" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "mixed-unit objectBoundingBox tile/userSpace content context-fill")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived mixed-unit Pattern changed transformed marker context-fill output")
+	}
+}
+
+func TestMixedUnitPatternMarkerContextStrokeObjectBoundingBoxTileUserSpaceContent(t *testing.T) {
+	derived := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.2 0)"><rect width="1" height="1" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "mixed-unit objectBoundingBox tile/userSpace content context-stroke")
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived mixed-unit Pattern changed transformed marker context-stroke output")
+	}
+}
+
