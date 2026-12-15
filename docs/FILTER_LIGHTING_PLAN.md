@@ -163,3 +163,10 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Both diffuse and specular lighting renderers now snapshot the source RGBA surface before writing output. This preserves the original alpha height field when callers pass the same image as source and destination, or use overlapping subimages backed by shared pixels.
 - Added in-place point-light regressions for both primitives. Each compares aliased rendering byte-for-byte against rendering from an independent source snapshot.
 - The snapshot currently uses a straightforward row copy for correctness. Allocation/resource-limit policy and runtime Go test execution remain open; this change does not close L5.
+
+
+### L5 overlapping subimage regression coverage (2026-12-15)
+
+- Added diffuse and specular tests using source and destination as horizontally shifted subimages of the same backing RGBA image. These cases exercise partial memory overlap, non-zero destination bounds, and parent-image row stride rather than only exact in-place aliasing.
+- Each test compares the shared-storage render against an independent-source reference over the destination/source intersection.
+- Runtime execution remains pending. Snapshot allocation policy and broader resource limits remain open.
