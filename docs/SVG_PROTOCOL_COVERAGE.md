@@ -164,3 +164,6 @@ Non-flat/non-zero-origin lighting update (2026-12-15): added a render-equivalenc
 
 
 Lighting clipping update (2026-12-15): added destination-bound intersection tests for PointLight/SpotLight across diffuse and specular paths. A smaller non-zero-origin destination SubImage is compared against a full render, while sentinel pixels outside the clip are required to remain unchanged. This covers renderer destination bounds and PixOffset semantics only; SVG primitive subregion attribute processing and fractional region mapping remain unverified. Go tests have not been executed.
+
+
+Filter primitive region update (2026-12-15): added tests for fractional x/y/width/height conversion to device bounds, negative fractional origins, and clipping at the right filter-region edge. The current contract is outward integer bounds followed by intersection. This does not yet establish fractional edge pixel-coverage or antialias behavior; transformed fractional regions still need render-level conformance tests.
