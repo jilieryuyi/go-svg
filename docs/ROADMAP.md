@@ -3844,3 +3844,12 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Added Render regressions for `feFlood` and negative cases for `feMerge` / `feComponentTransfer`.
 - Status: committed; Go tests/vet and independent renderer comparison unverified.
 - Next: finish structured primitive child-model audit, then test `feComponentTransfer` numeric edge cases.
+
+
+### SVG protocol coverage — L92: lighting light-source child content (2026-12-16)
+
+- Accept descriptive, `animate`, `script`, and `set` children inside `feDistantLight`, `fePointLight`, and `feSpotLight`.
+- Preserve the lighting primitive's separate model: descriptive/script plus exactly one light source; direct animation children remain rejected.
+- Added parser tests across all three light-source types and negative nested/direct-child cases.
+- Status: committed; Go tests/vet and independent renderer comparison unverified.
+- Next: continue structured primitive audit and `feComponentTransfer` numeric edge cases.
