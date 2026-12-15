@@ -198,3 +198,10 @@ Acceptance remains blocked until focused and full Go tests are actually executed
 
 
 L40 progress update (2026-12-15): added `filter_blend_contract_test.go` with render-equivalence checks for omitted `in` on the first feBlend (SourceGraphic) and after a prior primitive (the previous result), plus rejection of missing required `in2`. Added direct default-subregion tests proving feBlend unions both named input regions and includes the current previous-result region when `in` is omitted, clipping the union to the filter region. These fixtures are authored and committed but have not been executed. Explicit color-interpolation coverage, end-to-end disjoint-region pixel checks, and independent-renderer comparisons remain open; L40 is not accepted.
+
+
+## L41 — feBlend color-interpolation contract (2026-12-15)
+
+Added `filter_blend_color_interpolation_test.go` with render-level assertions for the Filter Effects default `linearRGB`, equivalence between omitted and explicit `linearRGB`, explicit `sRGB` producing a distinct result for translucent red/blue inputs, and primitive-level `linearRGB` overriding filter-level `sRGB`.
+
+Status: **Implemented — unverified**. The regression is committed to `main`; focused/full Go execution and independent-renderer comparison remain outstanding. This closes one L40 source-level test-inventory gap, not the full feBlend acceptance matrix. Next: add rendered disjoint-input/subregion clipping cases and continue cross-primitive named-result/color-space interactions.
