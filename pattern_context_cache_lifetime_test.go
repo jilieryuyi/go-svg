@@ -89,3 +89,63 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 		t.Fatal("second render cache close retained the Pattern fast-path tile reference")
 	}
 }
+
+
+func TestPatternContextCacheCloseClearsEveryFastPathOwner(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 4, height: 4, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{
+				name: "rect",
+				attrs: map[string]string{
+					"width": "1", "height": "1", "fill": fill,
+				},
+			}},
+			budget: budget,
+		}
+	}
+	first := newPattern("shared-cache-first", "red")
+	second := newPattern("shared-cache-second", "blue")
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+
+	if first.contextualTile(bounds, identity()) == nil {
+		t.Fatal("first Pattern tile build failed")
+	}
+	if second.contextualTile(bounds, identity()) == nil {
+		t.Fatal("second Pattern tile build failed")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 2 || len(cache.fastPatterns) != 2 {
+		t.Fatalf("shared render cache state: cache=%p entries=%d fast owners=%d, want 2/2",
+			cache, len(cache.entries), len(cache.fastPatterns))
+	}
+	if budget.usedPixels != 32 {
+		t.Fatalf("shared cache reserved pixels=%d, want 32", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	for name, pattern := range map[string]*svgPattern{"first": first, "second": second} {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+			pattern.lastContextBackgroundGeneration != 0 {
+			t.Errorf("%s Pattern retained a fast-path reference after shared cache close", name)
+		}
+	}
+	if len(cache.fastPatterns) != 0 || len(cache.entries) != 0 || cache.pixels != 0 ||
+		budget.usedPixels != 0 || budget.patternContexts != nil {
+		t.Fatalf("shared cache was not fully cleared: owners=%d entries=%d cachePixels=%d reserved=%d",
+			len(cache.fastPatterns), len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	// Cache close is also used by deferred cleanup paths. Repeating it must
+	// not release the same temporary surfaces twice or resurrect references.
+	cache.close()
+	if budget.usedPixels != 0 || first.lastContextTile != nil ||
+		second.lastContextTile != nil || len(cache.fastPatterns) != 0 {
+		t.Fatal("repeated cache close changed the fully released state")
+	}
+}
