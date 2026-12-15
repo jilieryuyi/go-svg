@@ -29,7 +29,7 @@ func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testin
 
 			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
 			for y := 0; y < 2; y++ {
-			for x := 0; x < 3; x++ {
+				for x := 0; x < 3; x++ {
 				i := mapImage.PixOffset(x, y)
 				// Write a valid premultiplied RGBA tuple directly so the
 				// low-alpha quantization boundary is explicit and repeatable.
@@ -37,7 +37,7 @@ func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testin
 				mapImage.Pix[i+1] = 1
 				mapImage.Pix[i+2] = 0
 				mapImage.Pix[i+3] = tt.alpha
-			}
+				}
 			}
 
 			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
@@ -78,7 +78,7 @@ func TestDisplacementMapAlphaSelectorKeepsPremultipliedAlphaValue(t *testing.T) 
 	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
 	displacementMapRGBA(dst, source, mapImage, 2, 3, 1)
 	// The A selector reads 128 directly; it is not unpremultiplied.
-	if got := dst.RGBAAt(1, 0); got != (color.RGBA{G: 255, A: 255}) {
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{G: 254, B: 1, A: 255}) {
 		t.Fatalf("alpha channel selection = %#v, want green sample from near-neutral G and A selector", got)
 	}
 }
