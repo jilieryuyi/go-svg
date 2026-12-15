@@ -3023,3 +3023,10 @@ L41 feComposite operator contract update (2026-12-15): added `filter_composite_o
 - Added a hand-authored transparent/opaque alpha step with fractional samples spanning the discontinuity.
 - Verifies independently calculated bilinear height values at sample positions mapped through a shear.
 - Status: **Implemented — unverified**; execute the focused Go test and add a complete transformed SVG/browser-reference fixture next.
+
+
+### SVG protocol coverage — L51 follow-up: end-to-end sheared alpha-step Lighting (2026-12-15)
+
+- Added an SVG-level alpha step using adjacent opacity levels and applies both diffuse and specular Lighting to the group's SourceGraphic under shear.
+- Checks conservative transformed clipping and output alpha/color invariants without assuming exact fractional edge rasterization.
+- Status: **Implemented — unverified**; next validate group SourceGraphic alpha, run focused tests, and capture a versioned browser reference.
