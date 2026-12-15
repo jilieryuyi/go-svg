@@ -1535,3 +1535,10 @@ Added `TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit` to exercise `val
 Added `TestNestedSVGPercentageSizeUsesParentViewBoxDimensions`. It checks percentage-based nested SVG `x`, `y`, `width`, and `height` against a parent `viewBox` with a non-zero minimum, including interior pixels and the right/bottom viewport boundaries. This complements the existing percentage-origin regression, which used absolute nested dimensions.
 
 **Status: regression test committed, unverified.** Pixel assertions still require local execution and reference-renderer comparison.
+
+ 
+### L105 implementation checkpoint — public-render exact mixed-reference boundary (2026-12-16)
+
+Added `TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit`. This complements the direct validator boundary test by constructing the same alternating `<use>`/`feImage` chain and sending it through public `Render`, asserting success at exactly `maxSVGReferenceDepth`. The over-limit case continues to assert `ErrDocumentTooComplex` through public `Render`.
+
+**Status: regression test committed, unverified.** The exact-boundary public render, over-limit public render, and direct preflight acceptance tests must all be executed together to establish parity.
