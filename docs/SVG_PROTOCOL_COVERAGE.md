@@ -59,3 +59,6 @@ The initial `feSpecularLighting` raster path is now connected to filter executio
 
 
 Lighting follow-up (2026-12-15): diffuse and specular surface normals now use the full affine inverse-transpose transform, with bilinear alpha-height sampling along transformed kernel vectors. A shear regression and singular-transform rejection test were added. This remains implementation progress only; do not mark lighting as fully supported until local tests and independent renderer comparisons pass.
+
+
+Lighting correction (2026-12-15): point/spot light vectors in both renderers now use the actual alpha-derived surface height (`surfaceScale`) as the sample's Z coordinate, not a fixed z=0 plane. A direct diffuse point-light regression covers the 3D vector calculation. Runtime verification remains pending.
