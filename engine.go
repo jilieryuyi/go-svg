@@ -885,6 +885,94 @@ func number(s string, fallback float64) float64 {
 	return v
 }
 
+
+func parseCSSLabComponent(raw string, percentageScale float64) (float64, bool) {
+	if strings.EqualFold(raw, "none") {
+		return 0, true
+	}
+	if strings.HasSuffix(raw, "%") {
+		v, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) { return 0, false }
+		return v * percentageScale / 100, true
+	}
+	v, err := strconv.ParseFloat(raw, 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) { return 0, false }
+	return v, true
+}
+
+func cssLabToSRGB(L, a, b float64) [3]float64 {
+	fy := (L + 16) / 116
+	fx := fy + a/500
+	fz := fy - b/200
+	const epsilon = 216.0 / 24389.0
+	const kappa = 24389.0 / 27.0
+	inverse := func(v float64) float64 {
+		if v*v*v > epsilon { return v*v*v }
+		return (116*v - 16) / kappa
+	}
+	x := 0.96422 * inverse(fx)
+	y := 1.0
+	if L > kappa*epsilon { y = math.Pow((L+16)/116, 3) } else { y = L/kappa }
+	z := 0.82521 * inverse(fz)
+
+	// Linear Bradford chromatic adaptation from the Lab D50 white to D65.
+	x65 := 0.9555766*x - 0.0230393*y + 0.0631636*z
+	y65 := -0.0282895*x + 1.0099416*y + 0.0210077*z
+	z65 := 0.0122982*x - 0.0204830*y + 1.3299098*z
+	return [3]float64{
+		encodeSRGB(3.2409699419045226*x65 - 1.537383177570094*y65 - 0.498610760293*z65),
+		encodeSRGB(-0.9692436362808796*x65 + 1.8759675015077202*y65 + 0.04155505740717559*z65),
+		encodeSRGB(0.05563007969699366*x65 - 0.20397695888897652*y65 + 1.0569715142428786*z65),
+	}
+}
+
+func cssOKLabToSRGB(L, a, b float64) [3]float64 {
+	l := math.Pow(L+0.3963377774*a+0.2158037573*b, 3)
+	m := math.Pow(L-0.1055613458*a-0.0638541728*b, 3)
+	s := math.Pow(L-0.0894841775*a-1.2914855480*b, 3)
+	return [3]float64{
+		encodeSRGB(4.0767416621*l - 3.3077115913*m + 0.2309699292*s),
+		encodeSRGB(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s),
+		encodeSRGB(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s),
+	}
+}
+
+func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
+	if len(fields) != 3 { return nil }
+	lightnessScale := 100.0
+	if name == "oklab" || name == "oklch" { lightnessScale = 1 }
+	L, ok := parseCSSLabComponent(fields[0], lightnessScale)
+	if !ok { return nil }
+	L = math.Max(0, math.Min(lightnessScale, L))
+	var a, b float64
+	if name == "lab" || name == "oklab" {
+		axisScale := 125.0
+		if name == "oklab" { axisScale = 0.4 }
+		a, ok = parseCSSLabComponent(fields[1], axisScale); if !ok { return nil }
+		b, ok = parseCSSLabComponent(fields[2], axisScale); if !ok { return nil }
+	} else {
+		chromaScale := 150.0
+		if name == "oklch" { chromaScale = 0.4 }
+		chroma, valid := parseCSSLabComponent(fields[1], chromaScale); if !valid { return nil }
+		chroma = math.Max(0, chroma)
+		hue, valid := parseHue(fields[2]); if !valid { return nil }
+		radians := hue * 2 * math.Pi
+		a, b = chroma*math.Cos(radians), chroma*math.Sin(radians)
+	}
+	var rgb [3]float64
+	if name == "lab" || name == "lch" {
+		rgb = cssLabToSRGB(L, a, b)
+	} else {
+		rgb = cssOKLabToSRGB(L, a, b)
+	}
+	return color.NRGBA{
+		R:uint8(clampUnit(rgb[0])*255+0.5),
+		G:uint8(clampUnit(rgb[1])*255+0.5),
+		B:uint8(clampUnit(rgb[2])*255+0.5),
+		A:uint8(clampUnit(alpha)*255+0.5),
+	}
+}
+
 func parseColor(s string) color.Color {
  s=strings.TrimSpace(strings.ToLower(s))
  switch s {
@@ -925,7 +1013,7 @@ func parseColor(s string) color.Color {
   name:=strings.TrimSpace(s[:i]);body:=strings.TrimSpace(s[i+1:len(s)-1]);
   // HWB is defined with space-separated components; unlike legacy RGB/HSL,
   // comma-separated HWB syntax is not part of CSS Color 4.
-  if (name=="hwb" || name=="color") && strings.Contains(body,",") { return nil }
+  if (name=="hwb" || name=="color" || name=="lab" || name=="lch" || name=="oklab" || name=="oklch") && strings.Contains(body,",") { return nil }
   body=strings.ReplaceAll(body,","," ");body=strings.ReplaceAll(body,"/"," / ");fields:=strings.Fields(body)
   alpha:=1.0;slash:=-1;for j,v:=range fields {if v=="/" {slash=j;break}}
   if slash>=0 {if slash+1>=len(fields)||slash+2!=len(fields){return nil};var ok bool;alpha,ok=parseCSSAlpha(fields[slash+1]);if !ok{return nil};fields=fields[:slash]}
@@ -941,6 +1029,9 @@ func parseColor(s string) color.Color {
   }
   if name=="hsl"||name=="hsla" {
    h,ok:=parseHue(fields[0]);if !ok{return nil};sat,ok:=parsePercent(fields[1]);if !ok{return nil};light,ok:=parsePercent(fields[2]);if !ok{return nil};r,g,b:=hslToRGB(h,sat,light);return color.NRGBA{R:r,G:g,B:b,A:uint8(clampUnit(alpha)*255+0.5)}
+  }
+  if name=="lab" || name=="lch" || name=="oklab" || name=="oklch" {
+   return parseCSSLabColor(name, fields, alpha)
   }
   if name=="hwb" {
    h,ok:=parseHue(fields[0]);if !ok{return nil}
