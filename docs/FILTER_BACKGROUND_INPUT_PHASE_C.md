@@ -1274,3 +1274,10 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 - Added `background_blend_two_input_regression_test.go` for a first-primitive `feBlend` consuming `BackgroundImage` and `BackgroundAlpha` together.
 - The render fixture verifies a non-transparent, red-dominant result derived from the backdrop inputs. Helper-level cases assert that backdrop-only blend graphs do not allocate/render SourceGraphic, while an explicit SourceGraphic in either input slot does.
 - Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### C3 dual-backdrop feDisplacementMap input coverage (2026-12-15)
+
+- Added `background_displacement_two_input_regression_test.go` for `feDisplacementMap in="BackgroundImage" in2="BackgroundAlpha"`.
+- The render fixture uses a neutral displacement scale and verifies the output is derived from the backdrop image rather than the filtered element's blue SourceGraphic. Source-planning cases cover backdrop-only inputs and explicit SourceGraphic in either input slot.
+- Runtime Go execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
