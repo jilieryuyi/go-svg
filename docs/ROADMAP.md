@@ -5161,3 +5161,16 @@ No production change was justified by this reference audit. The 8-bit sRGB NRGBA
 Status: tests and docs committed directly to `main`; Go execution and WPT/browser comparison remain pending.
 
 Next L236: define and test the renderer's out-of-sRGB gamut-mapping policy against CSS Color 4 requirements, separating valid color parsing from device/output gamut conversion.
+
+
+## SVG protocol increment — initial OKLCH gamut mapping for sRGB output (L236, 2026-12-16)
+
+Added linear-sRGB/OKLab conversion and a constant-lightness, constant-hue OKLCH chroma-reduction search in `engine.go`. Lab-family and `color()` color-space values now pass through this mapping immediately before 8-bit sRGB quantization. Already-in-gamut colors bypass the mapper unchanged, and alpha is preserved.
+
+Added `color_css4_gamut_mapping_render_test.go` for the CSS Color 4 Display-P3 yellow example, an in-gamut Display-P3 unchanged-color baseline, and public-Render smoke cases for other out-of-gamut color spaces.
+
+Conformance qualification: this is the initial chroma-reduction path, not the complete CSS Color 4 Binary Search with Local MINDE algorithm. The per-iteration deltaEOK/JND branch and exact termination rules remain for L237. Do not claim full CSS gamut-mapping conformance yet. Output remains 8-bit sRGB, not wide gamut.
+
+Status: implementation, tests, and docs committed directly to `main`; Go tests and WPT/browser comparison remain pending.
+
+Next L237: complete and validate Binary Search with Local MINDE, including deltaEOK, JND 0.02, clipped-candidate handling, termination/epsilon, and boundary cases.
