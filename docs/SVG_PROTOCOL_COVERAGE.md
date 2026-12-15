@@ -1786,3 +1786,7 @@ Added `filter_unresolved_named_input_region_render_test.go`, comparing a forward
 ## feComponentTransfer: empty tableValues identity (2026-12-16)
 
 Implemented the Filter Effects empty-list rule for `feFuncR/G/B/A`: empty `tableValues` with `type="table"` or `type="discrete"` is an identity transfer. Parser no longer rejects the empty list; evaluators explicitly return the input channel for zero entries. Added `filter_component_transfer_empty_table_identity_test.go` for omitted and whitespace-only values and complete rendered pixel-buffer equivalence with explicit identity. Tests authored, not executed. Spec reference: [Filter Effects 1.2 component transfer functions](https://www.w3.org/TR/SVGFilter/) and [MDN tableValues](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/tableValues).
+
+## feComponentTransfer: duplicate channel function last-wins (2026-12-16)
+
+Conformance fix: repeated `feFuncR/G/B/A` children are no longer rejected. The last occurrence for a channel now wins, preserving document order as required by Filter Effects. Added `filter_component_transfer_duplicate_last_wins_test.go`: parser assertion, pixel-buffer parity against a document containing only the last definition, and order-reversal behavior. Tests authored but not executed. Normative reference: [Filter Effects Module Level 1 — feComponentTransfer](https://drafts.csswg.org/filter-effects-1/#feComponentTransfer), which specifies that the last occurrence is used when more than one transfer function of the same kind is specified.
