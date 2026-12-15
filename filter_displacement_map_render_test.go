@@ -58,7 +58,7 @@ func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T)
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
 			</filter></defs>
 			<g style="` + targetStyle + `">
-				<rect width="16" height="16" fill="#d08030" filter="url(#combined)"/>
+				<g filter="url(#combined)"><rect x="0" width="4" height="16" fill="#d02020"/><rect x="4" width="4" height="16" fill="#20d040"/><rect x="8" width="4" height="16" fill="#2040d0"/><rect x="12" width="4" height="16" fill="#e0c020"/></g>
 			</g>
 		</svg>`)
 		opts := DefaultOptions()
@@ -72,7 +72,15 @@ func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T)
 
 	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
 	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
 	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
 		t.Fatal("turbulence and displacement primitives should use inherited filter-definition sRGB despite conflicting target style")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition linearRGB despite conflicting target style")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("sRGB and linearRGB displacement chains should produce different pixels for non-uniform source content")
 	}
 }
