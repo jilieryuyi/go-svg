@@ -3352,3 +3352,6 @@ Status: **Planned**. Start with a minimal marker → use → referenced path fix
 
 
 - L87 regression follow-up (2026-12-15): added `TestUseContextPaintIsIsolatedAcrossSiblingInstances` to verify that two sibling `use` instances referencing the same geometry retain independent computed context-fill values (red versus blue). Status: **Regression-authored — unverified**; no Go test execution is claimed. This checks per-instance value isolation only and does not resolve the documented context paint server coordinate-space/bounding-box limitation. Next: Gradient-backed fixtures and explicit propagation of context-element geometry bounds/transforms for objectBoundingBox and transformed userSpaceOnUse paint servers; keep L87 open.
+
+
+- L87 regression follow-up (2026-12-15): added Gradient-backed `context-fill` and `context-stroke` rendering fixtures for `use` instances using a horizontal `userSpaceOnUse` linear Gradient, with left/right pixel samples checking the paint server is preserved. Status: **Regression-authored — unverified**. These tests do not prove objectBoundingBox or arbitrary transformed-instance coordinate semantics. Next: add objectBoundingBox Gradient cases with distinct context/host bounds and implement context-element geometry/transform propagation; no test execution or independent renderer comparison is claimed.
