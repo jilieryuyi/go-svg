@@ -1344,3 +1344,13 @@ Next:
 - Add nested-use context-stroke Pattern inheritance and non-commuting transform coverage.
 - Add unresolved/wrong-type context paint-server fallback cases and verify no-context behavior.
 - Execute focused/full tests and compare pinned fixtures against an independent SVG renderer.
+
+
+## L123 — recursive context-stroke through nested use (2026-12-15)
+
+Added `nested_use_context_stroke_inheritance_render_test.go`:
+- Outer `<use>` supplies a solid red stroke.
+- The referenced group contains a nested `<use>` whose stroke is `context-stroke`.
+- Two separated descendant shapes also use `context-stroke`; both must resolve recursively to the outer paint.
+
+Status: **Regression-authored — unverified**. This targets SVG 2 Painting's explicit recursive contextual-reference rule; no execution or independent renderer result is claimed. See https://svgwg.org/svg2-draft/painting.html#context-paint.
