@@ -3479,3 +3479,6 @@ L144 shear Pattern lattice increment (2026-12-15): added a skewX(45) userSpaceOn
 
 
 L144 fractional-period shear increment (2026-12-15): added a skewX(45) Pattern regression combining a 2.5-unit tile period with a 1.5-unit painted span and row-based absolute pixel samples. This extends shear coverage beyond integral periods. Next: cover combined rotation/shear and viewport clipping, then complete Marker per-host absolute coordinate oracles across all four Pattern unit combinations. Focused/full Go tests, vet, and named independent renderer comparison remain outstanding; no pass claimed.
+
+
+L144 marker-instance validation increment (2026-12-15): added region-scoped pixel assertions for both host marker instances, separately covering context-fill and context-stroke with objectBoundingBox Pattern paint. This strengthens multi-host coverage beyond global color presence. Remaining: exact expected painted and transparent tile-gap coordinates per marker, all four pattern unit combinations, focused/full Go tests, vet, and named independent renderer comparison. No runtime pass claimed.
