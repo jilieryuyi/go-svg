@@ -2200,3 +2200,20 @@ Source review found the current sampler implements these edge modes and target p
 Status: Implemented — unverified; Go tests and independent renderer comparison remain pending.
 
 Next L172: combine convolution edge sampling with explicit primitive-subregion clipping through public `Render`, then audit morphology boundary behavior.
+
+
+### L172 — feConvolveMatrix result clipping (2026-12-16)
+
+Added `filter_convolve_matrix_primitive_subregion_render_test.go`. A public-`Render` fixture applies a two-cell convolution and restricts its primitive subregion to a narrow strip. It checks visible output inside and transparency outside the primitive subregion.
+
+Status: Implemented — unverified; Go execution and browser comparison pending.
+
+### L173–L174 — feMorphology finite-surface edge behavior (2026-12-16)
+
+Added `filter_morphology_edge_behavior_test.go`. Horizontal and vertical cases verify component-wise dilation using available edge samples and erosion to transparent black when the neighborhood extends beyond the finite input surface. The test checks edge and interior pixels on an opaque RGBA source.
+
+The current implementation is explicitly finite-surface based; infinite-extent constant inputs and periodic feTile inputs remain separate conformance cases.
+
+Status: Implemented — unverified; Go execution and browser comparison pending.
+
+Next L175: verify feDisplacementMap samples outside the source surface as transparent and defines behavior when the displacement map is outside its own surface; then cover fractional offsets and low-alpha unpremultiplication.
