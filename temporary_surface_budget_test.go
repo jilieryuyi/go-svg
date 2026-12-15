@@ -174,7 +174,8 @@ func TestEmbeddedSVGReferenceStackDetectsCyclesAndUnwinds(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	leaveA, err := budget.enterEmbeddedSVGReference("resource-a")
 	if err != nil { t.Fatal(err) }
-	if _, err := budget.enterEmbeddedSVGReference("resource-b"); err != nil { t.Fatal(err) }
+	leaveB, err := budget.enterEmbeddedSVGReference("resource-b")
+	if err != nil { t.Fatal(err) }
 	if _, err := budget.enterEmbeddedSVGReference("resource-a"); err == nil {
 		t.Fatal("expected recursive resource cycle to be rejected")
 	}
@@ -182,7 +183,6 @@ func TestEmbeddedSVGReferenceStackDetectsCyclesAndUnwinds(t *testing.T) {
 	if budget.embeddedSVGDepth != 1 || budget.embeddedSVGStack["resource-a"] {
 		t.Fatalf("stack after outer unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
 	}
-	leaveB := func() { delete(budget.embeddedSVGStack, "resource-b"); budget.embeddedSVGDepth-- }
 	leaveB()
 	if budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
 		t.Fatalf("stack after unwind: depth=%d stack=%v", budget.embeddedSVGDepth, budget.embeddedSVGStack)
