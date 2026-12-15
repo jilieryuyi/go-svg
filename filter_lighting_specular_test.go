@@ -467,3 +467,63 @@ func TestSVGFilterSpecularLightingTransformsPointAndSpotCoordinates(t *testing.T
 		})
 	}
 }
+
+
+func TestSVGFilterSpecularLightingUsesAnalyticAffineDistantHalfVector(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 4,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{
+			"azimuth": 35, "elevation": 25,
+		}},
+	}
+
+	azimuth := 35 * math.Pi / 180
+	elevation := 25 * math.Pi / 180
+	userDirection := svgFilterVector3{
+		x: math.Cos(azimuth) * math.Cos(elevation),
+		y: math.Sin(azimuth) * math.Cos(elevation),
+		z: math.Sin(elevation),
+	}
+	linear := matrix{a: -1.25, b: 0.5, c: 0.75, d: 2}
+	direction := svgFilterVector3{
+		x: linear.a*userDirection.x + linear.c*userDirection.y,
+		y: linear.b*userDirection.x + linear.d*userDirection.y,
+		z: userDirection.z,
+	}
+	direction, ok := direction.normalized()
+	if !ok {
+		t.Fatal("invalid expected transformed DistantLight direction")
+	}
+	half, ok := (svgFilterVector3{x: direction.x, y: direction.y, z: direction.z + 1}).normalized()
+	if !ok {
+		t.Fatal("invalid expected specular half vector")
+	}
+	highlight := math.Pow(math.Max(0, half.z), parameters.specularExponent)
+	wantAlpha := uint8(math.Round(highlight * 255))
+	wantPremultiplied := uint8(math.Round(highlight * highlight * 255))
+
+	first := image.NewRGBA(src.Bounds())
+	second := image.NewRGBA(src.Bounds())
+	withTranslation := linear
+	withTranslation.e, withTranslation.f = -1e6, 1e6
+	if err := renderSVGFilterSpecularLighting(first, src, parameters, linear, "sRGB"); err != nil {
+		t.Fatalf("render affine specular DistantLight: %v", err)
+	}
+	if err := renderSVGFilterSpecularLighting(second, src, parameters, withTranslation, "sRGB"); err != nil {
+		t.Fatalf("render translated affine specular DistantLight: %v", err)
+	}
+
+	center := first.PixOffset(1, 1)
+	got := first.Pix[center : center+4]
+	if got[3] != wantAlpha || got[0] != wantPremultiplied || got[1] != wantPremultiplied || got[2] != wantPremultiplied {
+		t.Fatalf("specular affine pixel = %v, want premultiplied [%d %d %d %d] from analytic half vector", got, wantPremultiplied, wantPremultiplied, wantPremultiplied, wantAlpha)
+	}
+	if !bytes.Equal(first.Pix, second.Pix) {
+		t.Fatal("affine translation changed specular DistantLight output")
+	}
+}
