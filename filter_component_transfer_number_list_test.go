@@ -46,6 +46,7 @@ func TestParseComponentTransferTableValuesRejectsMalformedNumberLists(t *testing
 		"0.1x0.2",
 		"0.1e",
 		"0.1e+",
+		"0.1\u00a00.2",
 	} {
 		t.Run(raw, func(t *testing.T) {
 			_, err := parseComponentTransferFunction(&svgNode{
@@ -67,5 +68,19 @@ func TestParseComponentTransferTableValuesEnforcesCountLimit(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected more than 256 table values to be rejected")
+	}
+}
+
+func TestParseComponentTransferTableValuesAcceptsCountLimit(t *testing.T) {
+	raw := strings.Repeat("0 ", 256)
+	got, err := parseComponentTransferFunction(&svgNode{
+		name: "feFuncA",
+		attrs: map[string]string{"type": "table", "tableValues": raw},
+	})
+	if err != nil {
+		t.Fatalf("expected exactly 256 table values to be accepted: %v", err)
+	}
+	if len(got.values) != 256 {
+		t.Fatalf("table value count = %d, want 256", len(got.values))
 	}
 }
