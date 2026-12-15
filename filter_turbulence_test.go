@@ -220,3 +220,25 @@ func TestTurbulenceNoiseStitchWrapIncludesTileOrigin(t *testing.T) {
 		}
 	}
 }
+
+
+func TestTurbulenceColorValueDoesNotNormalizeOctaveSum(t *testing.T) {
+	tests := []struct {
+		name string
+		sum float64
+		fractal bool
+		want float64
+	}{
+		{name: "turbulence keeps accumulated absolute sum", sum: 1.25, want: 1.25},
+		{name: "turbulence preserves values above one for final clamping", sum: 1.5, want: 1.5},
+		{name: "fractal noise maps signed sum", sum: -0.5, fractal: true, want: 0.25},
+		{name: "fractal noise maps positive signed sum", sum: 0.5, fractal: true, want: 0.75},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := turbulenceColorValue(tt.sum, tt.fractal); got != tt.want {
+				t.Fatalf("turbulenceColorValue(%g, %t) = %g, want %g", tt.sum, tt.fractal, got, tt.want)
+			}
+		})
+	}
+}
