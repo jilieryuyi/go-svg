@@ -3485,3 +3485,20 @@ L144 marker-instance validation increment (2026-12-15): added region-scoped pixe
 
 
 L144 validation increment (2026-12-15): added transparent exterior control samples for each of the two marker instances, for both context-fill and context-stroke objectBoundingBox Pattern cases. This guards against paint leaking beyond host/marker geometry; it does not yet prove the internal repeated-tile gap phase. Next: derive and assert exact per-instance painted and transparent samples, then cover the remaining coordinate-unit combinations and run Go tests/vet plus an independent renderer.
+
+
+### SVG protocol coverage — L144 next increment: absolute marker tile phase matrix (2026-12-15)
+
+The latest L144 regressions now include two-host marker-region paint and transparent-exterior controls for both `context-fill` and `context-stroke`, plus non-commuting Pattern transform-order checks. They still do not prove the absolute repeated-tile phase inside each marker. Keep L144 **OPEN**.
+
+Normative basis: SVG 2 Painting, §13.2 “Specifying paint” (context paint layers use the context element's coordinate space and bounding box) and §13.7 “Markers” (marker-local coordinate system and viewport clipping): https://www.w3.org/TR/SVG2/painting.html
+
+Next implementation/test slice:
+
+1. Replace the full-tile red objectBoundingBox fixture with a deliberately partial tile (painted band plus transparent gap). For each of two spatially disjoint marker hosts, assert one absolute painted sample, one absolute tile-gap sample, and one exterior/viewport-clipping control.
+2. Derive expected coordinates independently for the host's geometric bounds and CTM. Do not derive the oracle from the marker child geometry or from equality with an equivalent SVG.
+3. Complete the four `patternUnits` × `patternContentUnits` combinations for both context channels: objectBoundingBox/objectBoundingBox, userSpaceOnUse/userSpaceOnUse, and both mixed directions. Include href-derived transform override and explicit `none` reset where applicable.
+4. Add at least one nested non-commuting host transform (non-uniform scale plus translation or shear) and reverse host declaration order to detect accidental shared-state/cache contamination.
+5. Keep test status **Regression-authored — unverified** until focused tests, `go test ./...`, `go vet ./...`, and a named independent renderer comparison have actually run. Do not infer a global SVG conformance percentage from this work.
+
+No production behavior is declared accepted by this plan entry. Continue directly on `main`; leave the GitHub Actions runner-allocation issue waived without modifying the workflow.
