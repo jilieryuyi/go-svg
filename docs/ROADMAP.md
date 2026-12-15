@@ -2150,3 +2150,10 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Added `background_nested_snapshot_allocation_failure_retry_test.go` to exhaust the temporary-pixel budget between outer and inner Background snapshot creation.
 - A failed inner allocation must leave the outer snapshot active and unchanged; after releasing budget pressure, retry must succeed, copy the current outer pixels, restore the parent frame correctly, and release all reservations.
 - Progress details are recorded in `docs/PHASE_C_BACKGROUND_CACHE_PROGRESS.md`. Runtime tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
+
+
+### Phase C — preserve caller Background input pairing across nested feImage (2026-12-15)
+
+- Added `background_nested_feimage_pins_caller_background_pair_test.go` to exercise the ordering-sensitive case where an outer Filter resolves `BackgroundImage`, performs a transformed nested `feImage` render with its own backdrop-reading Filter, and then resolves `BackgroundAlpha`.
+- The caller's two inputs must remain tied to the same pre-nested frame; nested Filter evaluation may affect its own feImage pixels but must not switch the caller's alpha source.
+- Runtime Go tests, vet/race checks, and independent SVG renderer comparison remain outstanding; Phase C remains OPEN.
