@@ -83,3 +83,13 @@ func TestSVGFilterPrimitiveSecondaryInputBoundsDisplacementMap(t *testing.T) {
 		t.Fatalf("secondary displacement input bounds = %v, supported=%v, err=%v; want %v", got, ok, err, output)
 	}
 }
+
+func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementUsesScaleNotOutputSize(t *testing.T) {
+	primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "20"}}
+	output := image.Rect(4, 4, 5, 5)
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, identity())
+	want := image.Rect(-7, -7, 16, 16)
+	if err != nil || !ok || got != want {
+		t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v", got, ok, err, want)
+	}
+}
