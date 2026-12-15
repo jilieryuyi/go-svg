@@ -2524,3 +2524,13 @@ Added `filter_turbulence_subregion_composite_render_test.go`. The first public-R
 Status: fixtures committed, not executed. Browser/reference-renderer comparison remains pending. The feTurbulence acceptance row remains open until execution, broader normative boundary review, and independent renderer parity are complete.
 
 Next L207: cover filter-region intersection with primitive subregions, including partially out-of-filter bounds and empty intersections, then audit named-result resolution/fallback around turbulence.
+
+
+
+### L207 — feTurbulence filter/primitive region intersection (2026-12-16)
+
+Added `filter_turbulence_filter_region_intersection_render_test.go`. The partial-overlap fixture independently checks every public-Render pixel against the turbulence reference over the exact intersection of a non-origin filter region and a separately positioned primitive subregion; all pixels outside the intersection must be transparent. A disjoint-region fixture requires the complete output to remain transparent. Both are end-to-end SVG inputs.
+
+Status: authored and committed, not executed. Reference-renderer comparison remains pending. L207 does not close turbulence acceptance; named-result invalid/forward-reference behavior and broader region boundary cases remain open.
+
+Next L208: test turbulence named-result references including forward/unresolved names and empty named results, and compare the region propagation rules against the normative input-subregion model.
