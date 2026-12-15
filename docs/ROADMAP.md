@@ -1630,8 +1630,8 @@ This is a bounded inline-declaration parsing increment. Full tokenization, custo
 - Runtime Go execution and independent SVG renderer comparison remain outstanding. Filter Background Inputs Phase C remains OPEN.
 
  
-### Filter invocation pins paired backdrop-input frame (2026-12-15)
+### Filter invocation pins paired backdrop-input surface (2026-12-15)
 
-- Filter input lookup now pins the nearest active `new` background frame on first BackgroundImage/BackgroundAlpha access and reuses it for the rest of that invocation.
-- This keeps paired backdrop inputs coherent across nested `feImage` work that temporarily changes the background context. The derived alpha surface remains lazily allocated and invocation-scoped.
-- Existing nested snapshot and failure/retry regressions provide surrounding coverage; Go runtime tests and independent renderer comparison remain pending. Filter Background Inputs Phase C remains OPEN.
+- Filter input lookup now captures the actual backdrop surface on first BackgroundImage/BackgroundAlpha access, not merely the mutable scope-context pointer.
+- BackgroundImage and the lazily generated BackgroundAlpha therefore derive from the same surface for the entire Filter invocation, even if nested rendering changes context fields.
+- Go runtime tests and independent renderer comparison remain pending; Filter Background Inputs Phase C remains OPEN.
