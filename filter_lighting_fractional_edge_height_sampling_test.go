@@ -26,7 +26,7 @@ func TestSVGFilterAlphaHeightAtFractionalSamplesAcrossAllBoundaries(t *testing.T
 		{name: "top edge fractional x", x: 7.75, y: 11, want: (255*0.75+64*0.25)/255},
 		{name: "top-right corner", x: 9, y: 11, want: 64*0.25*2/255},
 		{name: "left edge fractional y", x: 7, y: 11.75, want: (255*0.75+128*0.25)/255},
-		{name: "interior fractional x and y", x: 7.75, y: 11.25, want: 2*(255*0.75*0.75+64*0.25*0.75+128*0.75*0.25)/255},
+		{name: "interior fractional x and y", x: 7.75, y: 11.75, want: 2*(255*0.75*0.75+64*0.25*0.75+128*0.75*0.25)/255},
 		{name: "right edge fractional y", x: 9, y: 11.75, want: 64*0.5*0.75*2/255},
 		{name: "bottom-left corner", x: 7, y: 13, want: 128*0.25*2/255},
 		{name: "bottom edge fractional x", x: 7.75, y: 13, want: 128*0.75/255},
