@@ -153,3 +153,6 @@ An end-to-end stitch regression renders a 16×16 tile at a non-zero origin with 
 
 
 Color-space regression tests cover `feTurbulence`'s inherited `color-interpolation-filters` resolution and the premultiplied surface conversion between sRGB and linearRGB. They pin representative transfer-function values, verify alpha preservation and transparent-pixel clearing, and allow one byte of round-trip error for partial-alpha quantization. These helper-level tests do not replace full-document comparisons with an independent SVG renderer.
+
+
+Document-level `feTurbulence` tests render the same SVG under different filter and primitive `color-interpolation-filters` declarations. They verify default `linearRGB`, filter-level inheritance, primitive overrides in both directions, and the `inherit` keyword, while confirming that the final rendered pixels differ between sRGB and linearRGB.
