@@ -149,3 +149,6 @@ DistantLight affine-coordinate coverage update (2026-12-15): centralized directi
 
 
 Lighting numeric-range update (2026-12-15): DistantLight affine mapping now normalizes the input direction and applies a shared scale across transformed X/Y and unchanged Z before multiplication and final normalization. This preserves 3D direction ratios while avoiding overflow/underflow at extreme finite affine scales. Added 1e-300 and 1e300 regression cases. Tests remain unexecuted; lighting conformance acceptance is still pending.
+
+
+DistantLight affine matrix coverage update (2026-12-15): added regression cases for extreme anisotropic scale, large/small sheared reflections, and a near-singular but representable determinant. Current assertions cover acceptance, finiteness, and unit normalization. Runtime execution and independent SVG renderer comparison remain pending; these cases do not establish full affine conformance.
