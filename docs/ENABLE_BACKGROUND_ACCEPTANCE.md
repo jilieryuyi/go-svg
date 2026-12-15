@@ -386,3 +386,9 @@ The next development action is validation-environment setup and evidence collect
 
 - Added `background_blend_two_input_regression_test.go` to cover simultaneous `BackgroundImage` and `BackgroundAlpha` inputs, plus source-surface planning for backdrop-only versus explicit SourceGraphic blend inputs.
 - This adds a dedicated feBlend case alongside existing BackgroundAlpha feComposite and feMerge coverage. Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
+
+
+### feDisplacementMap dual backdrop inputs (2026-12-15)
+
+- Added `background_displacement_two_input_regression_test.go` to cover simultaneous BackgroundImage and BackgroundAlpha inputs, including the requirement that SourceGraphic be omitted for backdrop-only graphs but retained when either input explicitly references it.
+- Runtime execution and independent SVG renderer comparison remain pending; Phase C remains OPEN.
