@@ -1077,3 +1077,6 @@ C3 remains **implementation/source-coverage in progress** until the runtime and 
 
 
 - Follow-up hardening: descendant-filter discovery also follows local `use` / `xlink:href` references with cycle protection, so a container that instantiates referenced content containing a BackgroundImage/BackgroundAlpha filter receives the same private snapshot treatment.
+
+
+- Backdrop-consumer discovery now skips uninstantiated `defs` subtrees and follows only actual local `use` instances. This avoids allocating private snapshots merely because a container happens to contain an unused filter definition. Added a unit regression for the unused-definition case.
