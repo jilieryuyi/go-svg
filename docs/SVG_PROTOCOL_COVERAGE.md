@@ -1122,3 +1122,18 @@ Status: **Implemented — unverified**. Both tests are committed to `main`; loca
 Next:
 - Add end-to-end SVG pipeline cases that cross named intermediate and SourceAlpha inputs with both color spaces for PointLight and DistantLight, while reusing existing SpotLight cases.
 - Validate the complete matrix against a pinned independent renderer and record pixel/alpha tolerances.
+
+
+## L109 — end-to-end Lighting input and color-space equivalence (2026-12-15)
+
+Added full SVG `Render` pipeline regressions for both `feDiffuseLighting` and `feSpecularLighting`:
+- Crosses `SourceGraphic`, `SourceAlpha`, and a named `feFlood` result (`height-map`) with both `sRGB` and `linearRGB`.
+- Uses equivalent half-opacity source alpha and named flood alpha so the lighting height field should be identical regardless of whether it is sourced from SourceGraphic, SourceAlpha, or the named intermediate.
+- Asserts visible output and exact center-pixel RGBA equivalence across the three input forms independently in each color space.
+- These are focused end-to-end equivalence checks with DistantLight; they do not yet complete the Cartesian product with PointLight and SpotLight.
+
+Status: **Implemented — unverified**. Tests committed to `main`; execution and independent renderer comparison remain pending.
+
+Next:
+- Extend the end-to-end input/color-space equivalence matrix to PointLight and SpotLight where semantics permit, and verify input alpha handling with non-uniform alpha height fields.
+- Run focused tests, full Go suite, vet/race checks, and the pinned librsvg corpus; record exact toolchain and renderer versions.
