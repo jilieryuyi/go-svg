@@ -92,3 +92,6 @@ Lighting resource-safety follow-up (2026-12-15): both diffuse and specular light
 
 
 Lighting safety update (2026-12-15): diffuse and specular renderers now preflight surface scale, kernel units, and spotlight focus/cone/target geometry before raster writes. Four new output-sentinel regressions cover invalid surface scale and spotlight focus exponent in both paths, verifying failure does not partially alter the destination. Source-level coverage only; runtime and independent-renderer validation remain outstanding.
+
+
+Lighting input-hardening update (2026-12-15): direct renderer calls now preflight point/spot light coordinates and lighting coefficients for finite values and normative ranges. New diffuse/specular sentinel tests cover NaN coefficients and NaN/Inf point-light positions, confirming invalid direct-call inputs are rejected before destination mutation. This is source-level coverage; runtime and reference-renderer checks remain pending.
