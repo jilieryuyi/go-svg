@@ -2,21 +2,35 @@ package svg2image
 
 import "testing"
 
-// The host rectangle starts at (1,1), so pixel (0,0) is outside the host
-// geometry and can only be painted by its marker. The marker's auto-oriented
-// triangle covers that pixel. A narrow user-space Pattern stripe makes the
-// two non-commuting transform orders distinguishable at this exact sample:
-// scale(2 1) translate(.5 0) maps the sample back to x=1.75 (modulo
-// the 2-unit tile), while translate(.5 0) scale(2 1) maps it back to x=0.
+// The open host path ends at (1,0.5) and approaches from the right, so
+// orient="auto" points the marker along -x. Pixel (0,0) has center (0.5,0.5):
+// it is exactly 0.5 user units behind the endpoint on the marker's centerline,
+// outside the host's degenerate fill geometry and inside the marker triangle.
+// The marker's refY=2 maps that centerline to pattern y=2.
+//
+// At this sample, the marker-local pattern x is 0.5. Inverting
+// scale(2 1) translate(.5 0) gives x=1.75 modulo the 2-unit tile (transparent);
+// inverting translate(.5 0) scale(2 1) gives x=0 (opaque red).
 func TestMarkerContextFillPatternUsesNonCommutingTransformOrder(t *testing.T) {
 	render := func(transform string) []byte {
 		t.Helper()
-		return renderMarkerPatternContextFixture(t,
-			`<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
-				<rect width=".25" height="2" fill="red"/>
-			</pattern>
-			<pattern id="derived" href="#base" patternTransform="`+transform+`"/>`,
-			`fill="url(#derived)" stroke="none"`)
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+			<defs>
+				<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+					<rect width=".25" height="2" fill="red"/>
+				</pattern>
+				<pattern id="derived" href="#base" patternTransform="`+transform+`"/>
+				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="2" markerWidth="4" markerHeight="4">
+					<path d="M0 0 L4 2 L0 4 Z" fill="context-fill" stroke="none"/>
+				</marker>
+			</defs>
+			<path d="M2 .5 L1 .5" fill="url(#derived)" stroke="none" marker-end="url(#tip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 12, Height: 8})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
 	}
 
 	scaleThenTranslate := render("scale(2 1) translate(.5 0)")
