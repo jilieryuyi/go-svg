@@ -296,3 +296,11 @@ Added `filter_blend_partial_input_overlap_render_test.go`. The render fixture ha
 Normative basis: Filter Effects §9.4 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion and https://www.w3.org/TR/filter-effects-1/#feBlendElement).
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
+
+## L48 — feBlend translucent partial-overlap alpha (2026-12-15)
+
+Added `filter_blend_translucent_partial_overlap_render_test.go`. The fixture blends two half-opacity named flood inputs with a partial overlap and checks premultiplied pixel values in source-only, overlap, and backdrop-only regions. The overlap expectation is approximately RGBA (128, 0, 64, 191) for normal source-over.
+
+Normative basis: Filter Effects §9.1 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveOverview and https://www.w3.org/TR/filter-effects-1/#feBlendElement).
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
