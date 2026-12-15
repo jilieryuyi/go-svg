@@ -304,3 +304,11 @@ Added `filter_blend_translucent_partial_overlap_render_test.go`. The fixture ble
 Normative basis: Filter Effects §9.1 and §9.5 (https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveOverview and https://www.w3.org/TR/filter-effects-1/#feBlendElement).
 
 Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
+
+## L49 — feBlend unequal-alpha overlap (2026-12-15)
+
+Added `filter_blend_unequal_alpha_overlap_render_test.go`. The test exercises partially overlapping named inputs with 25% source opacity and 75% backdrop opacity, checking premultiplied RGBA in source-only, overlap, and backdrop-only pixels. The normal-mode overlap expectation is approximately (64, 0, 143, 207).
+
+Normative basis: Filter Effects §9.1 and §9.5 (https://drafts.csswg.org/filter-effects-1/#FilterPrimitiveOverview and https://drafts.csswg.org/filter-effects-1/#feBlendElement).
+
+Status: **Implemented — unverified**. Go execution and independent renderer comparison remain outstanding.
