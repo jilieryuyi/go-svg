@@ -125,3 +125,28 @@ func TestUseContextStrokeUsesComputedUsePaintThroughNestedUse(t *testing.T) {
 		t.Fatalf("nested use context-stroke pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestUseContextPaintIsIsolatedAcrossSiblingInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><rect id="shape" width="3" height="2" fill="context-fill"/></defs>
+		<g>
+			<use href="#shape" x="0" y="1" fill="red"/>
+			<use href="#shape" x="4" y="1" fill="blue"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if red.R < 240 || red.G > 10 || red.B > 10 || red.A < 240 {
+		t.Fatalf("first use context-fill pixel = %#v, want opaque red", red)
+	}
+	blue := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
+	if blue.B < 240 || blue.R > 10 || blue.G > 10 || blue.A < 240 {
+		t.Fatalf("second use context-fill pixel = %#v, want opaque blue", blue)
+	}
+}
