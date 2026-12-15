@@ -3891,3 +3891,13 @@ The Filter Effects light-source content models (`feDistantLight`, `fePointLight`
 - Normative references: SVG 1.1 Second Edition §15.18 (https://www.w3.org/TR/SVG11/filters.html#feImage) and Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement).
 - Status: implementation, tests, and documentation committed to main; local Go tests/vet and independent-renderer comparison remain unverified. External URI fetching remains intentionally unsupported.
 - Next: audit same-document target rendering against use-element semantics (especially referenced elements with inherited styles, display/visibility, and nested viewport behavior), then check feImage's SVG 2 content-model additions without weakening the SVG 1.1 profile.
+
+
+### L97 — feImage same-document use-style inheritance (2026-12-16)
+
+- SVG Filter Effects §9.15 specifies that a same-document SVG fragment referenced by feImage is rendered according to use-element behavior. SVG 1.1's use model makes referenced content inherit from the use host rather than the referenced element's original DOM parent; the feImage host therefore supplies the inherited presentation style for the fragment render.
+- Fixed the same-document fragment render path to pass `styleFor(feImage, parent)` as the referenced target's parent style. Explicit presentation attributes on the referenced subtree still override inherited values through the normal style cascade.
+- Added public Render pixel regressions: a source rect with no explicit fill inherits red from feImage rather than blue from the filtered element; `visibility="hidden"` on feImage suppresses the referenced fragment output.
+- Normative references: Filter Effects Level 1 §9.15 (https://www.w3.org/TR/filter-effects-1/#feImageElement), SVG 1.1 Second Edition use-element style inheritance (https://www.w3.org/TR/SVG11/struct.html#UseElement), and SVG 2 rendering rules for referenced elements (https://www.w3.org/TR/SVG/render.html#VisibilityAndDisplayProperties).
+- Status: implementation/tests/docs committed to main; Go tests/vet and independent renderer comparison remain unverified. This increment addresses inherited presentation properties, not full CSS cascade/shadow-tree semantics.
+- Next: add tests for referenced target's own explicit style overriding feImage inherited style, visibility visible override, display:none reference behavior, and inherited currentColor; then review use instance transforms and symbol/nested viewport semantics before moving to feMerge.
