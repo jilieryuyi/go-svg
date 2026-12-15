@@ -1697,3 +1697,10 @@ Regression tests now cover a successful embedded SVG render, output pixels, root
 Added `embedded_svg_resource_cleanup_test.go` to verify render-scoped accounting across the embedded-SVG decode lifecycle. Failure cases cover malformed child XML, rejected nested `image` and `feImage`, and raster allocation failure after source parsing. Each case asserts that temporary pixel reservations return to their prior value, cumulative embedded-source bytes are released, and the active-resource stack/depth unwind to empty. The success case asserts that source bytes and the reference stack are released after decoding while raster pixels remain reserved until the caller invokes the returned release callback; repeated release is also checked.
 
 **Status: tests committed, unverified.** No Go test, vet, fuzz, or independent-renderer run is claimed. This closes a source-level test gap in L105 resource lifecycle coverage, not the L105 stage itself. Next: test SVG image data-URI MIME parameters and malformed base64 boundaries, then continue the secure-reference audit for the parent `feImage` path and nested-document feature policy. Keep the global coverage denominator deferred to S0.
+
+
+### L105 follow-up — embedded SVG data-URI MIME boundaries (2026-12-16)
+
+Added regressions for case-insensitive `image/svg+xml` media types with MIME parameters before the `;base64` marker, malformed base64 payloads, and percent-encoded (non-base64) SVG data URIs. The tests also assert that rejected payloads do not retain source-byte, pixel, or active-reference reservations. The accepted form remains deliberately constrained to base64 data URIs; this increment does not broaden resource loading.
+
+**Status: tests committed, unverified.** Go execution and independent-renderer comparison remain outstanding.
