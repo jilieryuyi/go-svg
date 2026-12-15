@@ -99,5 +99,5 @@ This plan does not add animation, DOM scripting, external resource fetching, or 
 - Replaced the axis-magnitude kernel approximation in both lighting raster paths with a full affine-aware surface-normal calculation.
 - Bilinearly samples the alpha height field along the two transformed user-space kernel vectors; samples outside the input bounds contribute transparent black.
 - Converts the user-space height gradient to device-space using the inverse transpose of the affine linear transform. This correctly accounts for rotation, shear, non-uniform scale, and reflection; singular transforms fail deterministically.
-- Added regression coverage for a sheared transform whose expected device-space normal has no Y component, plus singular-transform rejection.
+- Added regression coverage for a sheared transform whose expected device-space normal has no Y component, singular-transform rejection, fractional bilinear samples, transparent-edge interpolation, and extreme out-of-bounds coordinates.
 - This is source-level implementation only; Go execution and independent renderer comparison remain pending.
