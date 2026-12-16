@@ -2823,3 +2823,8 @@ L415 implementation evidence (2026-12-16): the nested SVG wrapper previously sub
 ### L416 — Root SVG viewport sizing audit
 
 Next slice separates the output raster dimensions from the root SVG viewport and the root viewBox user coordinate system. Audit root `width` / `height` handling for absent values, physical units, and percentages against the Render API's actual containing-viewport contract before changing behavior. Keep scalar length cases in the existing `length_units_test.go` and integration cases in `engine_viewport_test.go`; do not create a new test file. Percentage sizing remains an explicit open question until the containing viewport semantics are grounded.
+
+
+### L416 — Root SVG intrinsic dimensions and output sizing (2026-12-16)
+
+Implemented a bounded correction to omitted output-dimension inference in `Render`: a complete pair of positive absolute root `width` / `height` lengths now supplies the intrinsic ratio, including CSS absolute units; otherwise a usable root `viewBox` supplies the ratio. Context-dependent percentage lengths are not parsed as absolute dimensions because `Render` does not receive an external containing viewport. With no viewBox, the existing output-dimension fallbacks remain. Grouped public API tests were added to the existing `svg2image_test.go`; test-file count unchanged. This separates output raster sizing from viewBox user-coordinate mapping but does not claim full SVG intrinsic-sizing conformance for embedding, CSS sizing, or percentage viewport resolution. Tests remain unexecuted and status remains Partial / unverified.
