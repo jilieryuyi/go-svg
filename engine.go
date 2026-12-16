@@ -4852,6 +4852,7 @@ type temporarySurfaceBudget struct {
 	// Embedded SVG subresources will share this render-scoped budget instead of
 	// recursively creating independent Render operations.
 	usedEmbeddedSVGBytes int64
+	preferredLanguages []string
 	embeddedSVGStack map[string]bool
 	embeddedSVGDepth int
 	background *backgroundContext
@@ -5501,6 +5502,31 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 	return result, true, nil
 }
 
+// systemLanguageMatches evaluates SVG 2 language matching. A preferred user
+// language matches a candidate tag exactly or as a hyphen-delimited prefix.
+func systemLanguageMatches(value string, preferred []string) bool {
+	tags := strings.Split(value, ",")
+	for _, rawTag := range tags {
+		tag := lowerASCII(strings.TrimSpace(rawTag))
+		if tag == "" { continue }
+		for _, rawLanguage := range preferred {
+			language := lowerASCII(strings.TrimSpace(rawLanguage))
+			if language == "" { continue }
+			if tag == language || strings.HasPrefix(tag, language+"-") { return true }
+		}
+	}
+	return false
+}
+
+// switchChildConditionMatches returns false for extensions this renderer does
+// not advertise. SVG 2 treats absent conditional attributes as true.
+func switchChildConditionMatches(n *svgNode, preferred []string) bool {
+	if n == nil { return false }
+	if value, present := n.attrs["requiredExtensions"]; present && strings.TrimSpace(value) == "" { return false }
+	if _, present := n.attrs["requiredExtensions"]; present { return false }
+	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
+	return true
+}
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
@@ -5777,10 +5803,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if n.name == "switch" {
 		children = nil
 		for _, candidate := range n.children {
-			// Without a configured extension/language profile, do not guess
-			// conditional matches; unconditional children remain eligible.
-			if _, ok := candidate.attrs["requiredExtensions"]; ok { continue }
-			if _, ok := candidate.attrs["systemLanguage"]; ok { continue }
+			if !switchChildConditionMatches(candidate, budget.preferredLanguages) { continue }
 			children = []*svgNode{candidate}
 			break
 		}
