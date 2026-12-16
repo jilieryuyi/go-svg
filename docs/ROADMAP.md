@@ -5567,3 +5567,19 @@ Added `gradient_href_precedence_test.go`:
 Status: production fix and regression tests committed directly to `main`. Tests have not been executed here. This is a targeted href precedence correction, not a claim of complete Gradient URI processing or full SVG 2 conformance.
 
 Next: inspect Gradient reference target typing and invalid/external URI handling; then audit the corresponding href precedence rules for other SVG reference-bearing elements and resource elements.
+
+
+## SVG protocol increment — Gradient href target-type isolation
+
+Added `gradient_href_target_type_test.go`.
+
+- A Gradient href pointing to an existing non-Gradient element must not inherit that element's descendants as Gradient stops; the referencing Gradient's own stops remain available.
+- A missing local fragment target must not discard the referencing Gradient's own stop list.
+
+Reviewed the existing Gradient collector: only `linearGradient` and `radialGradient` definitions enter the Gradient template lookup, so a non-Gradient element cannot become a template source. The tests lock down that target-type isolation and preservation of local content.
+
+Related resource audit: `feImage` already has explicit same-document fragment URI parsing (including UTF-8 percent decoding and literal plus handling), malformed/external URI rejection, combined `use`/`feImage` depth-boundary tests, and reference-stack cleanup tests. These existing tests were inspected but not executed in this session.
+
+Status: new Gradient target-type tests committed directly to `main`; no production code changed and Go execution remains pending. Gradient URI support still does not claim external-document fetching; current `feImage` handling intentionally limits references to same-document fragments or supported data URIs.
+
+Next: continue auditing SVG resource URL handling against the actual supported resource model, particularly Marker (which uses marker-* URL-valued properties rather than href inheritance), Mask and ClipPath reference behavior, and CSS URL parsing. Prefer explicit unsupported/external-reference tests over silently implying full external-resource support.
