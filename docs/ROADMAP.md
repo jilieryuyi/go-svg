@@ -8065,3 +8065,13 @@ Status: rendered source regressions committed on `main`; execution and reference
 - Preserve separation between helper-derived expectation and end-to-end rendering evidence; runtime and independent renderer validation remain required.
 
 Status: source regression committed on `main`; execution and reference-renderer validation pending.
+
+
+## L542 — SVG 2 arc marker position semantics (2026-12-16)
+
+- Verify that `auto-start-reverse` reverses the analytic arc tangent only for `marker-start`.
+- Compare `marker-end` and an intermediate `marker-mid` at an arc-to-arc join against ordinary `auto` orientation.
+- Keep rendered raster comparisons in the existing `marker_test.go`; no new test file.
+- Preserve the distinction between source-authored regression coverage and runtime/independent-renderer conformance.
+
+Status: rendered regression source committed on `main`; execution and reference-renderer validation pending.
