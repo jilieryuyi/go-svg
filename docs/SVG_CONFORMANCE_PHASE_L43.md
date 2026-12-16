@@ -281,3 +281,20 @@ L43 remains open.
 5. Build the SVG 2 clause-to-test evidence table; run focused/full tests and vet when Go execution is available.
 
 L43 remains open.
+
+
+### L530 — Isolated transforms and use style inheritance (2026-12-16)
+
+- Added TestUseSymbolPercentageDimensionsUnderIndividualTransforms with independent rotate-only and skew-only cases, each compared against equivalent absolute viewport dimensions.
+- Added TestUseSymbolPresentationStyleInheritance for use presentation attributes, inline style, and stylesheet-computed fill inherited by symbol descendants.
+- This is source-level coverage only; test execution and reference-renderer comparison remain pending.
+
+## Next implementation plan — L531
+
+1. Audit font-relative length semantics and correct ex/rem test baselines against computed root and element font sizes.
+2. Verify stylesheet cascade precedence and CSS overflow behavior for symbol and use instances, including default overflow clipping.
+3. Add malformed, non-finite, negative, zero, and extreme use/symbol viewport dimension tests; review allocation limits.
+4. Inspect nested SVG viewport overflow clipping under transforms and non-zero viewBox origins.
+5. Build the SVG 2 clause-to-test evidence table and run focused/full Go tests plus vet when execution is available.
+
+L43 remains open.
