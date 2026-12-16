@@ -268,3 +268,13 @@ The following SVG feature families have not yet been systematically compared aga
 | Pattern href leaf patternTransform overrides values from all ancestors | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefLeafOverridesIntermediatePatternTransform` | Execute; verify transform-list parsing and attribute-presence semantics |
 | Pattern href leaf children replace inherited Pattern content | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefLeafChildrenReplaceInheritedPatternContent` | Execute; cover multiple children and non-graphics children |
 | Pattern href intermediate children replace base content and flow to empty leaf | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefMiddleChildrenReplaceBasePatternContent` | Execute; verify content selection at every chain depth |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Pattern href `patternUnits` independent override | Regression test authored (unexecuted) | `TestPatternHrefPatternUnitsOverridesIndependently` | Execute with mixed units and objectBoundingBox targets |
+| Pattern href `patternContentUnits` independent override | Regression test authored (unexecuted) | `TestPatternHrefPatternContentUnitsOverridesIndependently` | Execute with viewBox and mixed coordinate systems |
+| Pattern href independent `x` override | Regression test authored (unexecuted) | `TestPatternHrefXOverrideDoesNotChangeOtherGeometry` | Execute; add percentage and invalid values |
+| Pattern href independent `y` override | Regression test authored (unexecuted) | `TestPatternHrefYOverrideDoesNotChangeOtherGeometry` | Execute; add percentage and invalid values |
+| Pattern href independent `width` override | Regression test authored (unexecuted) | `TestPatternHrefWidthOverrideDoesNotChangeOtherGeometry` | Execute; cover zero, negative, and malformed lengths |
+| Pattern href independent `height` override | Regression test authored (unexecuted) | `TestPatternHrefHeightOverrideDoesNotChangeOtherGeometry` | Execute; cover zero, negative, and malformed lengths |
