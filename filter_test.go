@@ -36861,3 +36861,57 @@ func TestSVGFilterPrimitiveRegionNumericEdgeCases(t *testing.T) {
 		})
 	}
 }
+
+
+// L576: failed later primitives must not expose partially computed filter
+// intermediates by mutating the caller-owned destination surface.
+func TestSVGFilterLaterPrimitiveFailureLeavesDestinationUnchanged(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(2, 3, 6, 7))
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			dst.SetRGBA(x, y, color.RGBA{
+				R: uint8(20 + x*7), G: uint8(30 + y*5),
+				B: uint8(x + y), A: 255,
+			})
+		}
+	}
+	before := append([]byte(nil), dst.Pix...)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "transactional-filter"},
+		children: []*svgNode{
+			{
+				name: "feFlood",
+				attrs: map[string]string{
+					"flood-color": "red", "x": "2", "y": "3",
+					"width": "2", "height": "2", "result": "first",
+				},
+			},
+			{name: "feUnsupportedPrimitive"},
+		},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "2", "y": "3", "width": "4", "height": "4",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(
+		dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"transactional-filter": filter},
+		make(map[string]bool), make(map[string]bool), budget,
+		"transactional-filter",
+	)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("applySVGFilter() error = %v, want ErrUnsupportedElement", err)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination pixels changed after a later filter primitive failed")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after failure", budget.usedPixels)
+	}
+}
