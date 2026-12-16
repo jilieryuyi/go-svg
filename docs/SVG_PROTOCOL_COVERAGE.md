@@ -2675,3 +2675,7 @@ Runtime validation remains pending.
 ### L393 — declaration parser boundaries
 
 Regression coverage now exercises quoted and nested semicolon/colon values, escaped property identifiers, custom-property strings containing priority-like text, and malformed delimiters followed by valid declarations. Unmatched closing delimiters invalidate the current declaration rather than silently resetting the scanner.
+
+### L394 — directionality pseudo-class
+
+The stylesheet matcher now supports :dir(ltr) and :dir(rtl) from explicit inherited dir attributes. It deliberately does not infer auto direction from text. Grouped regressions cover inherited and overridden values plus invalid forms.
