@@ -3348,3 +3348,60 @@ func TestSVGStylesheetGeometryBoundsMatchRenderedPixels(t *testing.T) {
 		if !tc.check(got) { t.Errorf("%s pixel (%d,%d) = %#v, unexpected fill", tc.id, tc.x, tc.y, got) }
 	}
 }
+
+
+// L711: CSS min/max constraints alter the used geometry size on SVG hosts
+// that accept width/height, and are shared by measurement and raster paint.
+func TestSVGGeometryMinMaxSizingConstraints(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
+		<style>
+			#box { x: 10px; y: 10px; width: 60px; height: 30px;
+				min-width: 70px; max-width: 80px; min-height: 25px; max-height: 20px; }
+		</style>
+		<rect id="box" fill="red"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var box *svgNode
+	for _, child := range root.children {
+		if child.attrs["id"] == "box" { box = child; break }
+	}
+	if box == nil { t.Fatal("missing constrained rect") }
+	if got := svgConstrainGeometrySize(box, "width", 60, 120, 16, 16); got != 70 {
+		t.Errorf("constrained width = %g, want min-width 70", got)
+	}
+	// CSS sizing constraints resolve contradictory min/max by honoring min.
+	if got := svgConstrainGeometrySize(box, "height", 30, 80, 16, 16); got != 25 {
+		t.Errorf("constrained height = %g, want min-height 25 to win over max-height 20", got)
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(box, nil, nil, 120, 80, 16, 16)
+	if err != nil { t.Fatalf("bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 80 || bounds.maxY != 35 {
+		t.Fatalf("constrained rect bounds = %#v, want (10,10)-(80,35)", bounds)
+	}
+	img, err := Render(src, Options{Width:120, Height:80})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(75, 30)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("pixel inside min/max-expanded rect = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(85, 30)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel outside max-width-constrained rect = %#v, want transparent", outside)
+	}
+}
+
+func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
+	parent := &svgNode{name:"svg", namespaceURI:svgNS}
+	nested := &svgNode{name:"svg", namespaceURI:svgNS, parent:parent,
+		attrs:map[string]string{"width":"30", "height":"20"},
+		style:map[string]string{"width":"90px", "min-width":"100px", "max-width":"120px"}}
+	use := &svgNode{name:"use", namespaceURI:svgNS,
+		attrs:map[string]string{"width":"30", "height":"20"},
+		style:map[string]string{"width":"90px", "min-width":"100px"}}
+	for _, node := range []*svgNode{nested, use} {
+		if got := svgConstrainGeometrySize(node, "width", 30, 200, 16, 16); got != 30 {
+			t.Errorf("%s CSS min/max width changed XML-only width: got %g, want 30", node.name, got)
+		}
+	}
+}
