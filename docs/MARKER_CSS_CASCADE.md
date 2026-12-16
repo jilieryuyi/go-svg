@@ -133,3 +133,22 @@ These tests document the implementation's intended distinction between importanc
 2. Exercise the full computed Marker resolution path and end-to-end SVG rendering for these cascade cases.
 3. Audit other SVG presentation properties for shared cascade helper inconsistencies.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: computed Marker rollback coverage
+
+Extended the existing test suite to exercise `computedMarkerProperty`, not only the lower-level cascade selector:
+- A nested `revert-layer` exposes a lower nested layer's Marker value, then resolves its CSS custom property.
+- Inline `revert-layer !important` exposes a named-layer important Marker value through the computed-property path.
+- Reopening the same nested layer reuses its identity; rolling back that layer excludes all declarations in it, including earlier declarations from the same named layer, and therefore falls through to inheritance when no lower layer supplies a value.
+
+The last case deliberately expects the inherited value: `revert-layer` rolls back the entire current layer, not merely the latest declaration in that layer. This guards against treating repeated declarations of the same layer name as distinct cascade layers.
+
+These tests are committed but have **not** been executed. They validate computed-value plumbing but do not replace raster-level end-to-end verification.
+
+## Next steps
+
+1. Add a render-level SVG fixture proving that a computed Marker selected through nested-layer rollback is actually painted.
+2. Check marker inheritance and cascade on `g`, `use`, and nested `svg` boundaries.
+3. Audit shared presentation-property cascade paths for differences from the Marker-specific path.
+4. Run focused Go tests and the full test/vet suites when execution is available.
