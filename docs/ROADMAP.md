@@ -8543,3 +8543,24 @@ Status: source-level implementation and regression authored on `main`. Runtime G
 - Retain conservative fallback for invalid parameters, unsupported transforms, and unresolved dependency graphs. Keep allocation cropping disabled until reference-renderer comparison validates every supported path.
 
 Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and independent-renderer comparison are required before acceptance.
+
+
+## L585 — SVG Filter Effects wrapped-edge sampling dependencies (completed 2026-12-16)
+
+- Added a shared complete-input-region resolver for non-local filter sampling dependencies. Named and CURRENT inputs use the resolved producer primitive subregion; built-in inputs use the full filter region; explicitly empty producer regions remain empty.
+- Extended reverse dependency propagation for `feGaussianBlur edgeMode="wrap"` and `feConvolveMatrix edgeMode="wrap"`. Both now retain the complete input region because wrapped samples can reach the opposite edge of the source image.
+- Added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInput` to the existing `filter_test.go`, covering named and CURRENT Gaussian inputs plus named and built-in ConvolveMatrix inputs at non-zero origins.
+- Existing local-support behavior for `none`, `duplicate`, and `mirror` is unchanged. Allocation cropping remains disabled.
+- No new test file was created.
+
+Status: source-level implementation and regression authored on `main`. Runtime Go tests, `go vet ./...`, and independent-renderer comparisons remain pending.
+
+## L586 — Filter Effects edge-extension and reverse-bound conformance matrix (planned, 2026-12-16)
+
+- Build a consolidated matrix comparing reverse dependency rectangles with actual sampling footprints for Gaussian Blur, ConvolveMatrix, Morphology, DisplacementMap, Offset, and DropShadow.
+- Include `none`, `duplicate`, `mirror`, and `wrap` where defined; verify bilinear fringes, negative/non-zero origins, one-pixel axes, degenerate inputs, and transformed targets.
+- Exercise chains and fan-out (named results, CURRENT, Merge, Blend, Composite) so dependency unions cannot drop a source branch.
+- Keep the matrix in `filter_test.go`; do not add per-primitive test files. Add an implementation fix only when a concrete mismatch is exposed.
+- Continue to keep reverse analysis advisory until Go tests and independent reference-renderer comparisons establish conservative bounds. Do not enable allocation cropping in this phase.
+
+Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and reference-renderer comparisons are required before acceptance.
