@@ -2974,3 +2974,8 @@ Added two render-level cases in `marker_test.go` using distinct red/green/blue m
 ### L485 — Marker orientation at starts and sharp joins
 
 Added two asymmetric-marker raster equivalence tests to `marker_test.go`: `auto-start-reverse` versus explicit `180deg` at marker-start, and `auto` versus explicit `-45deg` at an east-to-north sharp join. Runtime execution and independent renderer comparison remain pending; no production change.
+
+
+### L486 — Explicit angle units and closed-path seam orientation
+
+Added grouped raster checks for explicit angle-unit equivalence (`deg`, `grad`, `rad`, `turn`) and auto orientation at a closed-subpath seam, using asymmetric marker artwork. Runtime and independent-renderer validation remain pending; no production change.
