@@ -5537,3 +5537,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** preserve endpoint marker tangents for exact major-axis diameter arcs when extreme eccentricity causes the normalized minor radius to underflow.
 
 **Progress:** arcEndpointTangents now has a narrow analytic fallback for both major-axis orientations. Added TestArcMarkerTangentsSurviveExtremeEccentricScaling, covering both sweep directions and checking unit, opposite endpoint tangent directions for radius ratios up to 1e600. **Status: Implemented — unverified.** Next examine near-diameter non-exact chords at the same representability boundary.
+
+
+## S4 marker directionality plan — L174 (2026-12-17)
+
+**Scope:** preserve marker endpoint tangent directions for near-diameter arcs when extreme eccentricity causes common-scale normalization to underflow the minor radius and chord component.
+
+**Progress:** arcEndpointTangents now has an ellipse-space fallback for the normalization-underflow path. Added TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity, covering both minor-axis orientations, both large-arc choices, and both sweep directions. **Status: Implemented — unverified.** Next add an independent direction oracle and rotated fixtures.
