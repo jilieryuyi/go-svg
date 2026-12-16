@@ -3957,3 +3957,8 @@ Extracted `parseSVGDataURIHeader` and routed ordinary embedded images plus feIma
 ## L334 — Same-document fragment identifier regression coverage (2026-12-16)
 
 Added focused tests for fragment-only URI decoding: ASCII IDs, percent-encoded punctuation, percent-encoded UTF-8 identifiers, literal plus preservation, empty fragments, malformed percent escapes, and rejection of non-fragment-only references. Added href precedence tests covering modern `href`, legacy `xlink:href` fallback, whitespace trimming, and the important rule that an explicitly present empty `href` does not fall back to `xlink:href`. Tests are consolidated in the existing filter image test module. Runtime execution pending.
+
+
+## L335 — `<use>` percent-encoded fragment integration (2026-12-16)
+
+Added an end-to-end render regression in the existing `use_test.go` module. It resolves both a percent-encoded punctuation ID (`shape%2Done`) and a percent-encoded UTF-8 ID (`%E2%9C%93`) through `<use href="#…">`, then checks rendered pixels. This verifies the fragment decoder is connected to actual element lookup, not only its helper. Runtime test execution remains pending. Follow-up: reconcile empty `href` fallback behavior across `<use>`, gradient references, and filter image helpers against the applicable SVG2 rules before changing behavior.
