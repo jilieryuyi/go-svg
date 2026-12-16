@@ -267,7 +267,6 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
-			if v[0]<0||v[1]<0{return nil,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
 			end:=point(v[5],v[6])
 			remainingPoints:=maxSVGPathPoints-pointCount
