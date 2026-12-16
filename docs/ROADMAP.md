@@ -9365,3 +9365,6 @@ Status: committed, not executed. Next audit custom-property cascade ordering and
 - Added grouped regressions for cascade precedence, layer important reversal, escaped names, and case-sensitive fallback.
 
 Status: committed, not executed. Continue with nested/unlayered layer ordering and custom-property CSS-wide keywords.
+
+
+L651 verification refinement — corrected escaped-name test fixtures and added an escaped declaration-name case; tests remain unexecuted.

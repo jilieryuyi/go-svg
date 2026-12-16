@@ -727,3 +727,6 @@ Status: source and regression tests committed — not executed. The cascade mode
 3. Resolve CSS-wide keywords on custom properties, including guaranteed-invalid initial values and inherited unset.
 4. Add stylesheet-level invalid d declaration regressions and ensure CSS declaration parsing is shared consistently.
 5. Run gofmt and focused/full tests when a local Go checkout is available.
+
+
+L509 test-fixture correction: CSS escaped custom-property references and declaration names use a single CSS backslash in the Go test string, so the regression exercises identifier escape decoding rather than an escaped literal backslash.

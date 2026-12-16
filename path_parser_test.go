@@ -4331,7 +4331,8 @@ func TestSVGPathGeometryCustomPropertyCascadeAndEscapedNames(t *testing.T) {
   {name:"inline custom property beats stylesheet normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\"; }", want:"M1 1 H4 V4 Z"},
   {name:"stylesheet important beats inline normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\" !important; }", want:"M5 5 H9 V9 Z"},
   {name:"important earlier layer beats later layer", style:"d: path(var(--shape))", stylesheet:"@layer first { .shape { --shape: \"M2 2 H6 V6 Z\" !important; } } @layer second { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }", want:"M2 2 H6 V6 Z"},
-  {name:"escaped custom property reference", style:"d: path(var(--sh\\\\61 pe))", stylesheet:".shape { --shape: \"M3 3 H8 V8 Z\"; }", want:"M3 3 H8 V8 Z"},
+  {name:"escaped custom property reference", style:"d: path(var(--sh\\61 pe))", stylesheet:".shape { --shape: \"M3 3 H8 V8 Z\"; }", want:"M3 3 H8 V8 Z"},
+  {name:"escaped custom property declaration name", style:"d: path(var(--shape))", stylesheet:".shape { --sh\\61 pe: \"M4 4 H9 V9 Z\"; }", want:"M4 4 H9 V9 Z"},
   {name:"custom property names are case sensitive", style:"--Shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape, \"M6 6 H9 V9 Z\"))", want:"M6 6 H9 V9 Z"},
  }
  for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
