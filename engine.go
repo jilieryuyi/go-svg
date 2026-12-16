@@ -4168,8 +4168,20 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	var bounds floatBounds
 	style := styleFor(n, nil)
 	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
+	var nestedViewport matrix
+	hasNestedViewport := false
 	if n.name == "svg" {
 		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+		var visible bool
+		var err error
+		nestedViewport, visible, err = nestedSVGViewportMatrix(n, identity(), childViewportWidth, childViewportHeight, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+		if err != nil {
+			return floatBounds{}, err
+		}
+		if !visible {
+			return floatBounds{}, nil
+		}
+		hasNestedViewport = true
 	} else if n.name == "symbol" {
 		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
 			return floatBounds{}, err
@@ -4189,6 +4201,13 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		if err := bounds.addBoundsChecked(childBounds, childTransform); err != nil {
 			return bounds, err
 		}
+	}
+	if hasNestedViewport {
+		var mapped floatBounds
+		if err := mapped.addBoundsChecked(bounds, nestedViewport); err != nil {
+			return mapped, err
+		}
+		bounds = mapped
 	}
 	return bounds, nil
 }
