@@ -4933,3 +4933,14 @@ L522 follow-up (2026-12-16): added TestMarkerTransformedHostPreservesPatternCont
 - Acceptance requires focused/full Go tests plus a named independent renderer comparison.
 
 L523 implementation update (2026-12-16): added TestMarkerContextFillPatternContentClipsAtTileEdges to marker_test.go. The fixture passes a userSpaceOnUse Pattern through context-fill into Marker content; its Pattern child intentionally extends beyond the four-unit tile and pixel assertions check tile clipping and repeat boundaries. This is an authored regression only. Pixel coordinates, Go execution, and independent renderer parity remain unverified.
+
+
+## L524 — Marker context-stroke Pattern tile clipping (2026-12-16)
+
+- Add the context-stroke counterpart to L523 in marker_test.go.
+- Exercise a Pattern whose stroke crosses its tile edge, then transfer it through the referencing path's context-stroke into Marker content.
+- Assert that Marker output contains the host Pattern paint; retain the L523 context-fill edge-clipping assertions as the direct tile-leakage check.
+- Next validate transformed tile phase and Marker viewport overflow clipping with boundary-focused pixel assertions.
+- Acceptance remains blocked on focused/full Go execution and independent renderer comparison.
+
+L524 implementation update (2026-12-16): added TestMarkerContextStrokePatternContentClipsAtTileEdges. The fixture routes a userSpaceOnUse Pattern stroke through Marker context-stroke and checks that the Marker region receives the host's red Pattern paint. This is a transfer/rendering regression, not yet a definitive tile-leakage assertion; tile-edge isolation is still pending stronger boundary assertions. Runtime and independent renderer checks remain unverified.
