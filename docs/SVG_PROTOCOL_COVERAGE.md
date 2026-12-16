@@ -3229,4 +3229,6 @@ Updated `filterPrimitiveRequiredInputBounds` so Gaussian blur validates its edge
 
 This is source-level implementation and regression evidence only. Runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
 
+L580 follow-up: expanded the same grouped `filter_test.go` matrix with rotated fractional-`kernelUnitLength` cases for convolution `duplicate` and `mirror`, plus a non-uniformly scaled Gaussian blur case. These assert the transformed local support rather than only identity-transform bounds.
+
 Next: L581 — audit transformed blur/convolution dependency bounds at fractional kernel positions and primitive-subregion boundaries, including negative/non-zero origins and one-pixel inputs. Confirm the local support expansion remains conservative after inverse/forward transform rounding; add only missing cases to `filter_test.go` and keep allocation cropping disabled.
