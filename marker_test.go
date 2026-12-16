@@ -8109,3 +8109,32 @@ func TestMarkerPatternTileGradientComposesWithinViewport(t *testing.T) {
 		t.Fatalf("pixel beyond marker viewport = %#v, want transparent", outside)
 	}
 }
+
+
+// L145 — a host clipPath clips the marker paint as part of its referencing element.
+func TestHostClipPathRestrictsMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<clipPath id="host-marker-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="5" height="6"/>
+			</clipPath>
+			<marker id="host-clipped-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+				preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none"
+			clip-path="url(#host-marker-clip)" marker-end="url(#host-clipped-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil { t.Fatalf("Render(host clipPath on Marker host): %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside host clipPath = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel outside host clipPath = %#v, want transparent", outside)
+	}
+}
