@@ -171,3 +171,20 @@ The test is committed but has **not** been executed, so the expected raster coor
 2. Add render-level cases for shorthand rollback and presentation-attribute restoration.
 3. Compare Marker cascade behavior with the generic presentation-property cascade implementation and consolidate shared logic only where semantics match.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: inherited Marker rendering across SVG tree boundaries
+
+Added render-level fixtures in the existing `marker_test.go`:
+- A Marker inherited from a `g` ancestor is painted by its child path.
+- A Marker inherited through a nested `svg` viewport is painted by the descendant path.
+- A `use` host's Marker property is applied to the referenced path instance.
+
+The fixtures assert a concrete raster pixel, extending coverage beyond style-value selection. These tests are committed but have **not** been executed; in particular, the `use` instance inheritance behavior and raster sample coordinate require runtime confirmation.
+
+## Next steps
+
+1. Test ancestor stylesheet `revert-layer` and presentation-attribute restoration through descendants.
+2. Test inherited Marker shorthand and independent longhand overrides on `g`, `use`, and nested `svg`.
+3. Audit generic presentation-property cascade against Marker cascade and document any intentional differences.
+4. Run focused Go tests and the full test/vet suites when execution is available.
