@@ -248,3 +248,5 @@ Implementation and grouped tests are committed on main. Tests remain in color_te
 ### Next increment L400
 
 Audit CSS namespace declarations and selector preprocessing end-to-end: escaped prefix decoding, duplicate/redeclared prefixes, malformed URI tokens, default namespace reset, and nested pseudo selector-list forgiving/strict behavior after namespace resolution. Check invalid prefixed selectors are discarded without affecting sibling selector-list entries. Keep regressions in color_test.go.
+
+L399 follow-up: namespace resolution now retains the selector-list error policy of functional pseudo-classes. Invalid members are discarded for forgiving `:is()` / `:where()` lists, while an invalid member invalidates strict `:not()` lists. Added grouped regression coverage in color_test.go.
