@@ -1411,3 +1411,41 @@ func TestViewportPercentageLengthsForCircleEllipseAndLine(t *testing.T) {
 		t.Fatalf("percentage line sample = %#v, want visible green stroke", green)
 	}
 }
+
+
+func TestRectCornerRadiiUseSVG2AutoPercentagesAndClamping(t *testing.T) {
+	tests := []struct {
+		name, rx, ry string
+		wantRX, wantRY float64
+	}{
+		{name:"both auto", wantRX:0, wantRY:0},
+		{name:"rx percentage and ry auto", rx:"20%", ry:"auto", wantRX:20, wantRY:20},
+		{name:"rx auto and ry percentage", rx:"auto", ry:"25%", wantRX:15, wantRY:15},
+		{name:"independent viewport axes", rx:"10%", ry:"25%", wantRX:10, wantRY:15},
+		{name:"clamped to half dimensions", rx:"40%", ry:"40%", wantRX:20, wantRY:15},
+		{name:"negative resolves as auto", rx:"-4", ry:"8", wantRX:8, wantRY:8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name,func(t *testing.T){
+			rx,ry:=svgRectCornerRadii(tt.rx,tt.ry,100,60,40,30,16,16)
+			if math.Abs(rx-tt.wantRX)>1e-9||math.Abs(ry-tt.wantRY)>1e-9 {
+				t.Fatalf("radii=(%g,%g), want (%g,%g)",rx,ry,tt.wantRX,tt.wantRY)
+			}
+		})
+	}
+
+	// CSS geometry properties override presentation attributes, and the
+	// resulting used radii are applied by the actual rectangle rasterizer.
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<rect x="10" y="10" width="40" height="30" rx="1" ry="1"
+			style="rx:10%; ry:25%;" fill="red"/>
+	</svg>`)
+	img,err:=Render(src,Options{Width:100,Height:60})
+	if err!=nil{t.Fatalf("Render() error = %v",err)}
+	corner:=color.NRGBAModel.Convert(img.At(11,11)).(color.NRGBA)
+	if corner.A!=0{t.Fatalf("rounded corner pixel = %#v, want transparent",corner)}
+	center:=color.NRGBAModel.Convert(img.At(30,25)).(color.NRGBA)
+	if center.R<200||center.G>30||center.B>30||center.A<240{
+		t.Fatalf("rectangle center = %#v, want opaque red",center)
+	}
+}
