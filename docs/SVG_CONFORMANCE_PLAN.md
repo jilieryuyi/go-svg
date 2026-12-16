@@ -3758,3 +3758,9 @@ Next: cover context-fill/context-stroke with pattern paint servers, including ne
 Added `TestNestedUseContextFillPreservesPatternPaintServer`. An outer `<use>` supplies a userSpaceOnUse Pattern; a wrapper group instantiates a leaf through a nested `<use>`, and the leaf consumes the inherited paint through `context-fill`. Alternating red tile coverage and transparent gaps verify that the Pattern remains a paint server across the nested instance boundary rather than collapsing to a solid fallback. Existing focused fixtures also cover direct context-fill/context-stroke Pattern resolution and Pattern content's reciprocal context paints. This new fixture is committed but not executed.
 
 Next: add the symmetric nested context-stroke Pattern case, then test transformed/nested Pattern coordinate frames and Pattern content that itself references context paints.
+
+### L305 — nested use preserves Pattern context-stroke paint server (2026-12-16)
+
+Added `TestNestedUseContextStrokePreservesPatternPaintServer`. A userSpaceOnUse Pattern is supplied as the outer use's stroke; a nested leaf path consumes it through `context-stroke`. Blue tile coverage and transparent gaps check preservation of the Pattern paint server through the nested instance chain. Committed but not executed; verify stroke rasterization and tile phase by running the test.
+
+Next: exercise nested Pattern paint servers under non-identity transforms, including translated/rotated use instances and Pattern `patternTransform`.
