@@ -370,3 +370,52 @@ func TestSVGFilterFeImageDataURIMediaParametersAndEncodings(t *testing.T) {
 		})
 	}
 }
+
+
+// L563: malformed RFC 2397 metadata and payloads must fail closed in feImage.
+// Keep the negative cases beside the positive Data URI matrix above.
+func TestSVGFilterFeImageRejectsMalformedDataURIs(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		href string
+	}{
+		{name: "missing comma separator", href: "data:image/svg+xml"},
+		{name: "malformed media type parameter", href: "data:image/svg+xml;charset"},
+		{name: "empty media type", href: "data:,%3Csvg%2F%3E"},
+		{name: "unsupported media type", href: "data:text/plain,not-svg"},
+		{name: "malformed percent escape", href: "data:image/svg+xml,%3Csvg%2"},
+		{name: "malformed percent escape in attribute", href: "data:image/svg+xml,%3Csvg%20id%3D%22bad%ZZ%22%2F%3E"},
+		{name: "invalid Base64 alphabet", href: "data:image/svg+xml;base64,%%%"},
+		{name: "truncated Base64 quantum", href: "data:image/svg+xml;base64,PHN2Zw"},
+		{name: "Base64 payload is not SVG XML", href: "data:image/svg+xml;base64,aGVsbG8="},
+		{name: "MIME declares SVG but payload is PNG", href: "data:image/svg+xml;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="},
+		{name: "MIME declares PNG but payload is SVG", href: "data:image/png;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4="},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+					<feImage href="` + tc.href + `" x="0" y="0" width="8" height="8"/>
+				</filter></defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+				t.Fatalf("malformed feImage Data URI %q must be rejected", tc.href)
+			}
+		})
+	}
+}
+
+func TestSVGDataURIHeaderRejectsMalformedMetadata(t *testing.T) {
+	for _, uri := range []string{
+		"data:image/svg+xml",
+		"data:image/svg+xml;charset",
+		"data:image/svg+xml;=utf-8,payload",
+		"data:image/svg+xml;charset=\"utf-8,payload",
+	} {
+		t.Run(uri, func(t *testing.T) {
+			if _, _, _, err := parseSVGDataURIHeader(uri); err == nil {
+				t.Fatalf("parseSVGDataURIHeader(%q) unexpectedly succeeded", uri)
+			}
+		})
+	}
+}
