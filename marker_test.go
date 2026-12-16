@@ -10189,3 +10189,29 @@ func TestMarkerCascadeRevertUsesUserAgentInitialValue(t *testing.T) {
 		}
 	})
 }
+
+
+// A stylesheet declaration that reverts its unlayered cascade layer must
+// expose SVG presentation hints again; hints are lower-priority author
+// declarations, not members of the unlayered stylesheet layer.
+func TestMarkerCascadeRevertLayerRestoresPresentationHints(t *testing.T) {
+	tests := []struct {
+		name, property, presentation, stylesheet, inherited, want string
+	}{
+		{name: "marker-start longhand", property: "marker-start", presentation: "marker-start", stylesheet: ".shape { marker-start: revert-layer; }", inherited: "url(#parent)", want: "url(#hint)"},
+		{name: "marker-mid longhand", property: "marker-mid", presentation: "marker-mid", stylesheet: ".shape { marker-mid: revert-layer; }", inherited: "url(#parent)", want: "url(#hint)"},
+		{name: "marker-end longhand", property: "marker-end", presentation: "marker-end", stylesheet: ".shape { marker-end: revert-layer; }", inherited: "url(#parent)", want: "url(#hint)"},
+		{name: "marker shorthand", property: "marker-start", presentation: "marker", stylesheet: ".shape { marker: revert-layer; }", inherited: "url(#parent)", want: "url(#hint)"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			attrs := map[string]string{"class": "shape", tt.presentation: "url(#hint)"}
+			node := &svgNode{name: "path", parent: root, attrs: attrs}
+			if got := markerCascadeProperty(node, tt.property, tt.inherited); got != tt.want {
+				t.Fatalf("%s after revert-layer = %q, want presentation hint %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
