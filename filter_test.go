@@ -38624,3 +38624,54 @@ func TestSVGFilterRequiredPrimitiveInputRegionsSecondaryDefaultAndBuiltInAliases
 		}
 	})
 }
+
+// L591: dependency planning preserves each built-in input token even though
+// region propagation stores built-in inputs in one shared external bucket.
+func TestSVGFilterDependencyPlanPreservesBuiltInInputIdentityMatrix(t *testing.T) {
+	builtins := []string{
+		"SourceGraphic", "SourceAlpha", "BackgroundImage",
+		"BackgroundAlpha", "FillPaint", "StrokePaint",
+	}
+	for _, input := range builtins {
+		t.Run("Blend primary "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feBlend", attrs: map[string]string{"in": input, "in2": "SourceAlpha"}},
+			}}
+			got, err := svgFilterDependencyPlan(filter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 2 {
+				t.Fatalf("dependency count = %d, want 2: %#v", len(got), got)
+			}
+			if got[0].InputName != input || got[0].InputSlot != "in" || got[0].SourceIndex != -1 {
+				t.Errorf("primary built-in dependency = %#v; want %q/in/external", got[0], input)
+			}
+			if got[1].InputName != "SourceAlpha" || got[1].InputSlot != "in2" || got[1].SourceIndex != -1 {
+				t.Errorf("secondary built-in dependency = %#v; want SourceAlpha/in2/external", got[1])
+			}
+			wantSource := input == "SourceGraphic" || input == "SourceAlpha"
+			if needs := filterNeedsSourceGraphic(filter); needs != wantSource {
+				t.Errorf("filterNeedsSourceGraphic(%q) = %v; want %v", input, needs, wantSource)
+			}
+		})
+		t.Run("MergeNode "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": input}},
+				}},
+			}}
+			got, err := svgFilterDependencyPlan(filter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 1 || got[0].InputName != input || got[0].InputSlot != "merge" || got[0].SourceIndex != -1 {
+				t.Errorf("MergeNode dependency = %#v; want %q/merge/external", got, input)
+			}
+			wantSource := input == "SourceGraphic" || input == "SourceAlpha"
+			if needs := filterNeedsSourceGraphic(filter); needs != wantSource {
+				t.Errorf("filterNeedsSourceGraphic(MergeNode %q) = %v; want %v", input, needs, wantSource)
+			}
+		})
+	}
+}
