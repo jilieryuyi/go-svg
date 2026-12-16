@@ -5142,3 +5142,13 @@ CSS Cascade filters declarations whose property/value pair is not valid before s
 - CSS cascade layers and `revert-layer` remain unsupported by the current stylesheet parser (which skips at-rules); do not claim conformance for these cases. Implement layer parsing as a separate cross-cutting CSS milestone.
 
 Status: marker-specific declaration filtering committed; Go execution and browser comparison pending.
+
+
+## L553 — Basic CSS cascade layers for marker overflow (2026-12-16)
+
+- Parse named top-level `@layer` block rules and comma-separated layer-order statements in style elements.
+- Attach layer identity/order to stylesheet rules and apply CSS normal/important layer ordering to marker overflow: later layers win for normal declarations, earlier layers win for important declarations, and unlayered normal declarations outrank layered normal declarations.
+- Add four raster regressions to the existing `marker_test.go`.
+- Scope limitation: this first increment covers named top-level layers only. Nested layers, anonymous-layer identity across separate stylesheets, conditional group rules, imports, and `revert-layer` remain follow-up work. Do not claim complete CSS Cascade Level 5 support.
+
+Status: parser and marker cascade changes committed; Go execution and independent browser comparison pending.
