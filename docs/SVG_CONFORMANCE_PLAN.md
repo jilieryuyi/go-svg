@@ -5378,3 +5378,9 @@ Status: **Implemented — unverified**. Next inspect any failure in the local te
 Added a direct-group versus transformed-`use` parity regression for Marker hosts under nested transformed ancestors and inherited user-space clipping. The test is consolidated in `marker_test.go`; it compares complete raster outputs and explicit inside/outside clip samples.
 
 Status: **Implemented — unverified**. Next cover Marker clipping/order interactions with Mask, then test nested SVG viewport boundaries and marker overflow behavior. Keep same-module regressions in the existing Marker test file.
+
+## S4 marker composition progress — L149 (2026-12-17)
+
+Added a host-level alpha Mask regression for marker paint in `marker_test.go`. This complements existing tests that apply Mask to descendants inside Marker content: the new case applies Mask to the referencing path and probes marker pixels inside and outside the mask region.
+
+Status: **Implemented — unverified**. Next add a combined host ClipPath + Mask case to verify their intersection on marker paint, then continue into nested SVG viewport clipping and marker overflow. Keep all Marker-specific tests consolidated.
