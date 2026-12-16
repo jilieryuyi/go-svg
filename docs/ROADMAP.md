@@ -9269,3 +9269,14 @@ Specification references: https://www.w3.org/TR/SVG/geometry.html and https://ww
 Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://www.w3.org/TR/SVG2/shapes.html.
 
 **Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
+
+
+### L641 follow-up — legacy geometry-bounds path consistency (2026-12-17)
+
+- Aligned the legacy `nodeGeometryBounds` path for Rect/Image, Circle, Ellipse, and Line with the shared CSS geometry-property cascade.
+- Rect/Image x/y/width/height and Line x1/y1/x2/y2 now resolve percentage lengths against the active viewport stored in the render budget. Circle/Ellipse centers use the corresponding viewport axes; Circle `r` uses the normalized viewport diagonal.
+- Legacy Circle/Ellipse bounds now share the SVG 2 radius helpers used by viewport-aware bounds and rendering. Invalid/negative circle radii disable the circle; Ellipse auto/negative radius handling is consistent with the viewport-aware path. Zero radii no longer create non-empty bounds.
+- Added `TestLegacyGeometryBoundsUseCSSShapeProperties` to the existing `engine_viewport_test.go`, covering CSS cascade, ellipse auto radii, negative Circle radius, and percentage Circle geometry with an explicit render viewport.
+- The legacy API has no independent viewport parameter; percentage bases are available when its caller supplies the render-scoped `temporarySurfaceBudget`. Calls without that context retain zero as the viewport percentage basis. The viewport-aware bounds API remains preferred for nested SVG contexts.
+
+**Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
