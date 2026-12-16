@@ -640,3 +640,10 @@ This slice does not claim complete closed-path marker conformance.
 | A closed subpath inherits the outgoing tangent from a following cubic or quadratic continuation segment | Regression added; unverified | marker_test.go — TestClosedPathMarkerOrientationUsesFollowingCurveTangent | Execute focused tests and compare reference renderer output |
 | A zero-length quadratic at the start of the continuation does not hide the next usable curve tangent | Regression added; unverified | Same table-driven test | Execute focused tests; include zero-length arc continuation cases |
 | Chained closed subpaths each inherit the first segment direction of their own immediate continuation | Regression added; unverified | marker_test.go — TestClosedPathMarkerOrientationChainsImplicitContinuations | Execute tests and verify marker-mid raster placement across chained boundaries |
+
+## L432 — Marker bisector for near-reversal tangents
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| An incoming/outgoing tangent sum falls back to the incoming direction only when the normalized vector sum is exactly zero | Implementation + regression added; unverified | marker.go markerOrientation; marker_test.go — TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal | Execute focused tests; compare near-cusp rendering against SVG reference renderers |
+| Nearly opposite tangents with a non-zero sum retain their actual angle bisector rather than being collapsed by an arbitrary epsilon | Regression added; unverified | Same test, positive and negative near-reversal cases | Exercise through parsed curve cusp geometry and raster comparison |
