@@ -2777,3 +2777,26 @@ func TestSVGRelativeMovetoResetsSmoothCurveControlState(t *testing.T) {
 		})
 	}
 }
+
+// L461 — compact smooth-command grammar rejects malformed separators and arity.
+func TestSVGCompactSmoothCommandRejectsMalformedArguments(t *testing.T) {
+	invalid := []struct {
+		name, path string
+	}{
+		{name: "double comma in T", path: "M0 0 Q1 2 3 4 T5,,6"},
+		{name: "comma immediately after T", path: "M0 0 Q1 2 3 4 T,5 6"},
+		{name: "trailing comma in T", path: "M0 0 Q1 2 3 4 T5 6,"},
+		{name: "incomplete T pair", path: "M0 0 Q1 2 3 4 T5"},
+		{name: "double comma in S", path: "M0 0 C1 2 3 4 5 6 S7,,8 9 10"},
+		{name: "comma immediately after S", path: "M0 0 C1 2 3 4 5 6 S,7 8 9 10"},
+		{name: "trailing comma in S", path: "M0 0 C1 2 3 4 5 6 S7 8 9 10,"},
+		{name: "incomplete S group", path: "M0 0 C1 2 3 4 5 6 S7 8 9"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parsePath(tc.path); err == nil {
+				t.Fatalf("parsePath(%q) succeeded; expected malformed smooth-command arguments to fail", tc.path)
+			}
+		})
+	}
+}
