@@ -868,3 +868,35 @@ func TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox(t *testing.T) {
 		t.Fatalf("outside nested symbol use clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: nested SVG x/y and viewBox mapping inside a referenced symbol must
+// participate in the geometry frame used by objectBoundingBox clipping.
+func TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<symbol id="tile" viewBox="0 0 20 10" preserveAspectRatio="none">
+				<svg x="50%" y="0" width="50%" height="100%" viewBox="0 0 10 10">
+					<rect width="10" height="10"/>
+				</svg>
+			</symbol>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#tile" x="10" y="5" width="20" height="10"
+			fill="purple" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(22, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(27, 8)).(color.NRGBA)
+	if inside.R < 100 || inside.B < 100 || inside.A < 240 {
+		t.Fatalf("nested SVG symbol clip interior = %#v, want opaque purple", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside nested SVG symbol clip = %#v, want transparent", outside)
+	}
+}
