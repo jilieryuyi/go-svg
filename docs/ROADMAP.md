@@ -7509,3 +7509,8 @@ Added differential render coverage in the existing `marker_test.go` for zero-len
 ## 2026-12-16 — L494 Rounded-rectangle Marker endpoints
 
 Added rounded-rectangle endpoint comparisons in the existing `marker_test.go`, covering independent corner radii, `rx` inheritance, and radii clamping against equivalent cubic Path outlines. No production implementation was changed. Tests are authored but not executed; their cubic fixtures must be verified by Go tests and an independent renderer. Next: inspect negative dimensions and invalid basic-shape geometry against SVG normative behavior before adding assertions.
+
+
+## 2026-12-16 — L495 Rounded-rectangle Marker intermediate vertices
+
+Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` in `marker_test.go`. The test compares marker-mid rendering for rounded rectangles against cubic Path equivalents, covering inherited, independent, and clamped radii with automatic, auto-start-reverse, and fixed-angle orientation. No production code was changed. Tests are authored but unexecuted. Next: audit negative rectangle dimensions and invalid basic-shape values against SVG semantics before deciding whether they should be ignored, rejected, or rendered as degenerate geometry.
