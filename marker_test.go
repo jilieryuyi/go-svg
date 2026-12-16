@@ -8821,3 +8821,85 @@ func TestSymbolMarkerUseHostClipMaskWithNonZeroViewBox(t *testing.T) {
 		t.Fatalf("non-zero-origin symbol marker beyond nested viewport = %#v, want transparent", viewportExcluded)
 	}
 }
+
+// L160 — non-uniform symbol viewport mapping and rotation preserve host clip/mask coordinates.
+func TestSymbolMarkerUseHostClipMaskWithNonUniformViewportAndRotation(t *testing.T) {
+	render := func(useSymbol bool) (image.Image, error) {
+		host := `<g transform="translate(1 1) rotate(15)"
+			clip-path="url(#symbol-marker-rotated-clip)"
+			mask="url(#symbol-marker-rotated-mask)">
+			<path d="M1.25 2 L1.25 2" fill="none" stroke="none"
+				marker-end="url(#symbol-marker-rotated-marker)"/>
+		</g>`
+		if useSymbol {
+			host = `<use href="#symbol-marker-rotated-host" x="0" y="0" width="10" height="4"
+				transform="translate(1 1) rotate(15)"
+				clip-path="url(#symbol-marker-rotated-clip)"
+				mask="url(#symbol-marker-rotated-mask)"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+			<defs>
+				<symbol id="symbol-marker-rotated-host" viewBox="10 20 8 4">
+					<path d="M11 22 L11 22" fill="none" stroke="none"
+						marker-end="url(#symbol-marker-rotated-marker)"/>
+				</symbol>
+				<clipPath id="symbol-marker-rotated-clip" clipPathUnits="userSpaceOnUse">
+					<path d="M3 1 H7 V9 H3 Z"/>
+				</clipPath>
+				<mask id="symbol-marker-rotated-mask" maskUnits="userSpaceOnUse"
+					maskContentUnits="userSpaceOnUse" x="4" y="1" width="4" height="8"
+					mask-type="alpha">
+					<path d="M4 1 H8 V9 H4 Z" fill="white"/>
+				</mask>
+				<marker id="symbol-marker-rotated-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<svg x="2" y="1" width="6" height="8" overflow="hidden">` + host + `</svg>
+		</svg>`)
+		return Render(src, Options{Width: 14, Height: 12})
+	}
+	direct, err := render(false)
+	if err != nil {
+		t.Fatalf("Render(direct rotated Marker host): %v", err)
+	}
+	instanced, err := render(true)
+	if err != nil {
+		t.Fatalf("Render(non-uniform symbol viewport with rotated use host): %v", err)
+	}
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 14; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/non-uniform rotated symbol output differs at (%d,%d): direct=%#v symbol=%#v", x, y, want, got)
+			}
+		}
+	}
+	redPixels := 0
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 14; x++ {
+			pixel := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			if pixel.R > 240 && pixel.G < 20 && pixel.B < 20 && pixel.A > 240 {
+				redPixels++
+			}
+		}
+	}
+	if redPixels == 0 {
+		t.Fatal("rotated symbol Marker produced no fully opaque red pixels in the ClipPath/Mask intersection")
+	}
+	maskExcluded := color.NRGBAModel.Convert(instanced.At(3, 5)).(color.NRGBA)
+	if maskExcluded.A != 0 {
+		t.Fatalf("rotated symbol marker outside Mask = %#v, want transparent", maskExcluded)
+	}
+	clipExcluded := color.NRGBAModel.Convert(instanced.At(7, 5)).(color.NRGBA)
+	if clipExcluded.A != 0 {
+		t.Fatalf("rotated symbol marker outside ClipPath = %#v, want transparent", clipExcluded)
+	}
+	viewportExcluded := color.NRGBAModel.Convert(instanced.At(8, 5)).(color.NRGBA)
+	if viewportExcluded.A != 0 {
+		t.Fatalf("rotated symbol marker beyond nested viewport = %#v, want transparent", viewportExcluded)
+	}
+}
