@@ -2072,7 +2072,10 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 		}
 	}
 	if name == "{*}*" {
-		return len(n.attrs) > 0
+		for _, value := range n.attrs {
+			if matchesValue(value) { return true }
+		}
+		return false
 	}
 	if name == "*" {
 		for key, value := range n.attrs {
@@ -2575,10 +2578,11 @@ func matchCSSCompound(n *svgNode,s string)bool{
 			name, end, valid := cssQualifiedNameEnd(s, i); if !valid { return false }; i = end
 			parts := strings.SplitN(name, "\x00", 2)
 			if len(parts) == 1 {
-				if parts[0] == "*" { return true }
-				if n.namespaceURI != parts[0] { return false }
-			} else {
-				if parts[0] == "*" { if n.name != parts[1] && !strings.HasSuffix(n.name, "}"+parts[1]) { return false } } else if n.namespaceURI != parts[0] || strings.TrimPrefix(n.name, "{"+parts[0]+"}") != parts[1] && n.name != parts[1] { return false }
+				if parts[0] != "*" && n.namespaceURI != parts[0] { return false }
+			} else if parts[0] == "*" {
+				if parts[1] != "*" && n.name != parts[1] && !strings.HasSuffix(n.name, "}"+parts[1]) { return false }
+			} else if n.namespaceURI != parts[0] || parts[1] != "*" && strings.TrimPrefix(n.name, "{"+parts[0]+"}") != parts[1] && n.name != parts[1] {
+				return false
 			}
 		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;name,valid:=decodeCSSIdentifier(s[st:i]);if !valid||n.name!=name{return false}
 		}
