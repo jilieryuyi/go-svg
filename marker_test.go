@@ -10787,3 +10787,24 @@ func TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer(t *testing.T) {
 		t.Fatalf("presentation-attribute marker pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<style>.shape { marker: revert-layer; }</style>
+		<defs>
+			<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+		</defs>
+		<path class="shape" marker="url(#blue)" d="M1 2 L4 2" fill="none" stroke="none"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("shorthand presentation-attribute marker pixel = %#v, want opaque blue", got)
+	}
+}
