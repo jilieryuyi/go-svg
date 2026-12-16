@@ -6074,3 +6074,10 @@ The test is committed but unexecuted. Transformed viewport clip edges, explicit 
 Added `TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement`. A referenced `<rect>` has a native 2×2 geometry while its `<use>` instance supplies width=6 and height=4. Assertions verify that only the x/y translation is applied and that the referenced rectangle retains its native dimensions. The renderer currently applies use width/height overrides only when cloning a referenced `<symbol>` into an SVG viewport, so no production change was required.
 
 The test is committed but unexecuted. CSS geometry-property cascade, explicit zero/negative dimensions on ordinary targets, and nested use chains remain open. Next: test nested `<use>` inheritance and dimension overrides.
+
+
+### SVG protocol increment — L293 nested use and symbol viewport inheritance
+
+Added `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`. The outer `<use>` references an inner `<use>`; the inner instance references a `<symbol>` and supplies its own x/y and 3×2 viewport override. Assertions verify that the two translations compose, the inner symbol viewport controls the rendered size, and width/height on the outer use do not resize its referenced `<use>` (which does not itself establish a viewport).
+
+This is a regression-coverage increment; no production change was made. The test is committed but unexecuted. Remaining work includes percentage dimensions through nested use chains, transform composition, and style/context inheritance.
