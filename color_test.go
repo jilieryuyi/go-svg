@@ -1465,3 +1465,26 @@ func TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames(t *testing.T) {
 		t.Error("escaped pipe in class identifier was rejected by specificity parser")
 	}
 }
+
+
+func TestCSSNamespaceQualifiedUniversalTypeSelectors(t *testing.T) {
+	svg := &svgNode{name: "rect", namespaceURI: "http://www.w3.org/2000/svg"}
+	custom := &svgNode{name: "{urn:custom}rect", namespaceURI: "urn:custom"}
+	plain := &svgNode{name: "rect"}
+	cases := []struct { selector string; node *svgNode; want bool }{
+		{`{http://www.w3.org/2000/svg}*`, svg, true},
+		{`{http://www.w3.org/2000/svg}*`, custom, false},
+		{`{*}*`, custom, true},
+		{`{*}*`, plain, true},
+		{`{}*`, plain, true},
+		{`{}*`, svg, false},
+		{`{*}\x00rect`, svg, true},
+		{`{*}\x00rect`, custom, true},
+		{`{*}\x00circle`, custom, false},
+	}
+	for _, tc := range cases {
+		if got := matchCSSCompound(tc.node, tc.selector); got != tc.want {
+			t.Errorf("matchCSSCompound(%q, %q) = %v; want %v", tc.selector, tc.node.name, got, tc.want)
+		}
+	}
+}
