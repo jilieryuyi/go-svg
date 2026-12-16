@@ -3490,3 +3490,12 @@ Added `TestSVGFilterOutputRespectsRotatedNestedViewportUnderTranslatedParent`. I
 This is a targeted parent-translation plus child-rotation composition. It does not yet prove arbitrary non-commuting affine stacks, skew, non-uniform scaling, or `use`-instantiated nested viewport behavior. Test source is committed but not executed. No production rendering or allocation code changed.
 
 Next: add a non-commuting parent rotation/child translation case and verify Filter output with Mask and clipPath applied to the same nested-viewport target. Retain conservative full-region behavior until the combined matrix is validated.
+
+
+### L272 — non-commuting nested viewport transforms (2026-12-16)
+
+Added `TestSVGFilterOutputRespectsNonCommutingNestedViewportTransforms`, composing a parent-group rotation with a child nested-SVG translation before applying the nested viewport clip. The test checks an interior pixel, an exterior pixel under default overflow, and the same exterior pixel with `overflow="visible"`.
+
+This is one targeted transform-order fixture; it does not establish arbitrary affine composition, skew, non-uniform scale, or `use`-instantiated nested viewport behavior. Test source is committed but not executed. No production rendering or allocation code changed.
+
+Next: add Filter + Mask + clipPath composition at a transformed nested viewport boundary, then compare transformed `use` instances against direct nested SVG rendering. Keep conservative full-region Filter behavior until these cases are verified.
