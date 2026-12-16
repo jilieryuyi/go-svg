@@ -5583,3 +5583,6 @@ L521 symbol-instance follow-up: `nodeGeometryBounds` now includes symbol child g
 
 
 L521 nested-use follow-up: geometry-bound traversal now carries viewport/font context into nested `<use>` references, and symbol descendants with a valid `viewBox` resolve nested percentage positioning against that viewBox coordinate space. Added `TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox` to the existing `clip_test.go`. Implementation commits: `43df98c`, `de34ca1`; regression commit: `aed1057`. **Status: Implemented — unverified.**
+
+
+L521 nested-SVG follow-up: viewport-aware geometry traversal now maps nested `<svg>` descendants through the nested viewport's x/y placement, width/height, viewBox, and preserveAspectRatio transform. Added `TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport` to the existing `clip_test.go`, covering a percentage-sized nested SVG inside a referenced symbol. Implementation commit: `98e55ed`; regression commit: `d5b5c26`. **Status: Implemented — unverified.**
