@@ -2566,3 +2566,18 @@ Implemented an initial bounded stylesheet path in the shared style lookup:
 Grouped regressions were added to existing `color_test.go` for selector specificity, inline precedence, source order, and `!important`. No new test file was added.
 
 Known exclusions: descendant/child/sibling combinators, attribute selectors, pseudo-classes, escaped identifiers, at-rules, media queries, external stylesheets, and full CSS tokenization are not implemented. The current parser is a deliberately limited static subset, not full CSS conformance. Tests are authored but not executed; gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
+
+
+### L379 — CSS combinator and attribute selector subset (2026-12-16)
+
+Extended the bounded selector matcher in `engine.go`:
+- descendant combinator (whitespace);
+- child combinator (`>`);
+- attribute presence and exact-value selectors;
+- attribute token (`~=`), language-prefix (`|=`), prefix (`^=`), suffix (`$=`), and substring (`*=`) matching;
+- specificity accounting for attribute selectors;
+- quoted attribute values.
+
+Grouped regressions were added to the existing `color_test.go` for nested descendant/child matching and representative attribute matching. No test file was added.
+
+Known limitations remain: adjacent/general sibling combinators, pseudo-classes/elements, namespace-qualified selectors, CSS escapes, case-sensitivity flags, and standards-complete tokenization. This is a bounded static subset only. Tests have not been executed; gofmt, focused/full tests, vet, and browser comparisons remain outstanding.
