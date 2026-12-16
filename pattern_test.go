@@ -17014,3 +17014,36 @@ func TestPatternUseCustomPropertiesRespectShadowTreeBoundary(t *testing.T) {
 		t.Fatalf("referenced target root custom property did not override use host: %#v", got)
 	}
 }
+
+
+// L624: dependency discovery and instance rendering must agree at the shared
+// local-reference depth limit: the exact boundary is accepted and one extra
+// use edge is rejected deterministically.
+func TestPatternNestedUseReferenceDepthBoundary(t *testing.T) {
+	buildDocument := func(chainLength int) []byte {
+		var src strings.Builder
+		src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs>`)
+		for i := 0; i < chainLength; i++ {
+			fmt.Fprintf(&src, `<g id="chain-%d">`, i)
+			if i+1 < chainLength {
+				fmt.Fprintf(&src, `<use href="#chain-%d"/>`, i+1)
+			} else {
+				src.WriteString(`<rect width="2" height="2" fill="blue"/>`)
+			}
+			src.WriteString(`</g>`)
+		}
+		src.WriteString(`<pattern id="depth-pattern" patternUnits="userSpaceOnUse" width="2" height="2"><use href="#chain-0"/></pattern></defs><rect width="2" height="2" fill="url(#depth-pattern)"/></svg>`)
+		return []byte(src.String())
+	}
+
+	img, err := Render(buildDocument(maxSVGReferenceDepth), Options{Width: 2, Height: 2})
+	if err != nil { t.Fatalf("exact use reference-depth boundary should render: %v", err) }
+	if got := img.RGBAAt(0, 0); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("exact reference-depth boundary rendered unexpected pixel: %#v", got)
+	}
+
+	_, err = Render(buildDocument(maxSVGReferenceDepth+1), Options{Width: 2, Height: 2})
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("one reference beyond the depth limit should fail with ErrDocumentTooComplex, got %v", err)
+	}
+}
