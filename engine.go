@@ -10,6 +10,7 @@ import (
 	"io"
 	"math"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -3161,8 +3162,6 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	byFirstDeclaration(topLevel)
 	for parent := range children { byFirstDeclaration(children[parent]) }
 	ordered := make(map[string]int, len(layerOrder))
-	appendTree := func(name string, visit func(string)) {}
-	_ = appendTree
 	var visitLayer func(string)
 	nextOrder := 0
 	visitLayer = func(name string) {
