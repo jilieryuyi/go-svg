@@ -4994,8 +4994,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, err
 	}
-	useX := nestedSVGLengthWithFont(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
-	useY := nestedSVGLengthWithFont(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
+	useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
+	useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
 	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
@@ -5027,8 +5027,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, 16, 16)
-		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
+		x := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, 16, 16)
+		y := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, 16, 16)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
 		// For rect, negative width/height compute to auto and use zero.
@@ -5088,7 +5088,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
-				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(svgGeometryProperty(n, "x"), 0), f: number(svgGeometryProperty(n, "y"), 0)}, tm)
+				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(svgUseGeometryAttribute(n, "x"), 0), f: number(svgUseGeometryAttribute(n, "y"), 0)}, tm)
 				if composeErr != nil {
 					return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
 				}
@@ -5344,8 +5344,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				}
 				useStyle := styleFor(n, parent)
 				rootFontSize := rootComputedFontSize(n)
-				useX := nestedSVGLengthWithFont(svgGeometryProperty(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
-				useY := nestedSVGLengthWithFont(svgGeometryProperty(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
+				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
+				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
 				useOffset:=matrix{a:1,d:1,e:useX,f:useY}
 				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
 				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
@@ -5734,6 +5734,11 @@ func nestedSVGLength(raw string, fallback, reference float64) float64 {
 // validUseViewportDimensionOverride reports whether a use-level dimension is
 // a valid non-negative value. SVG 2 ignores negative or malformed overrides,
 // allowing the referenced svg/symbol dimension to remain the used value.
+func svgUseGeometryAttribute(n *svgNode, key string) string {
+	if n == nil { return "" }
+	return strings.TrimSpace(n.attrs[key])
+}
+
 func validUseViewportDimensionOverride(raw string, fontSize, rootFontSize float64) bool {
 	value := nestedSVGLengthWithFont(raw, math.NaN(), 1, fontSize, rootFontSize)
 	return finiteMatrixValue(value) && value >= 0
@@ -5774,6 +5779,12 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 }
 
 func nestedSVGViewportProperty(n *svgNode, key string) string {
+	if n == nil { return "" }
+	// Nested SVG width/height are XML attributes, not CSS sizing properties.
+	// The outermost SVG viewport remains CSS-sizeable.
+	if n.name == "svg" && n.parent != nil {
+		return strings.TrimSpace(n.attrs[key])
+	}
 	value, ok := styleProperty(n, key)
 	if !ok { return "" }
 	resolved, err := resolveCSSVariables(n, value)
@@ -6138,8 +6149,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := nestedSVGLengthWithFont(svgGeometryProperty(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
-			useY := nestedSVGLengthWithFont(svgGeometryProperty(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
+			useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
+			useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			// A use instance is a reference to the target, not a direct rendering
 			// of the referenced element. SVG 2 explicitly says conditional
