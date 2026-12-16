@@ -5129,7 +5129,7 @@ func TestRenderMarkerContextStrokeUsesHostGradientAndPattern(t *testing.T) {
 
 // L519 — cyclic Marker references terminate without leaking state to sibling hosts.
 func TestMarkerReferenceCyclesTerminateAndRemainIsolated(t *testing.T) {
-	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
 		<defs>
 			<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				viewBox="0 0 4 4" refX="0" refY="2" orient="0">
@@ -5139,7 +5139,7 @@ func TestMarkerReferenceCyclesTerminateAndRemainIsolated(t *testing.T) {
 		</defs>
 		<path d="M2 8 L10 8" fill="none" stroke="red" stroke-width="2" marker-end="url(#a)"/>
 		<path d="M14 8 L22 8" fill="none" stroke="blue" stroke-width="2" marker-end="url(#a)"/>
-	</svg>\`)
+	</svg>`)
 	img, err := Render(src, Options{Width: 32, Height: 16})
 	if err != nil {
 		t.Fatalf("Render(self-referential Marker): %v", err)
@@ -5161,7 +5161,7 @@ func TestMarkerReferenceCyclesTerminateAndRemainIsolated(t *testing.T) {
 
 // L519 — a mutual Marker cycle must terminate without poisoning a later use.
 func TestMutualMarkerReferenceCycleDoesNotLeakToLaterHost(t *testing.T) {
-	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="16">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="16">
 		<defs>
 			<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				viewBox="0 0 4 4" refX="0" refY="2" orient="0">
@@ -5176,7 +5176,7 @@ func TestMutualMarkerReferenceCycleDoesNotLeakToLaterHost(t *testing.T) {
 		</defs>
 		<path d="M2 8 L10 8" fill="none" stroke="red" stroke-width="2" marker-end="url(#a)"/>
 		<path d="M18 8 L26 8" fill="none" stroke="blue" stroke-width="2" marker-end="url(#b)"/>
-	</svg>\`)
+	</svg>`)
 	img, err := Render(src, Options{Width: 36, Height: 16})
 	if err != nil {
 		t.Fatalf("Render(mutually-referential Markers): %v", err)
