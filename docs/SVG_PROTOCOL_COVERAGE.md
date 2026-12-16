@@ -3124,3 +3124,10 @@ Added a grouped render regression matrix in the existing `pattern_test.go` cover
 The shared parseSVGLocalFragmentReference path used by Gradient href inheritance, Pattern href templating, and use now has a consolidated regression matrix for whitespace trimming, percent-decoding, literal-plus preservation, UTF-8 identifiers, malformed escapes, invalid UTF-8, empty fragments, CSS url() wrappers, and external-document references. Module-local render/parser regressions verify that #shared%2Btarget resolves the literal ID shared+target in all three modules. Malformed fragment escapes do not resolve a different target; Gradient and Pattern preserve their own valid content, while use paints no referenced instance.
 
 These are source-level regression additions only. Do not mark runtime conformance or increase a measured protocol-coverage percentage until local Go tests and applicable independent-renderer comparisons have executed.
+
+
+## CSS resource URL fragment audit (L561, 2026-12-16)
+
+The CSS url() parser used by ClipPath, Mask, Marker, and Filter references is covered for quoted and unquoted local fragments, percent-encoded UTF-8 identifiers, literal-plus preservation, malformed percent escapes, and external-document rejection. New render regressions in the existing ClipPath, Mask, and Marker test files verify that a percent-encoded UTF-8 fragment resolves to the intended local resource. Existing image-element tests already establish that external image URLs are rejected, SVG data URIs are parsed as isolated documents, and nested image / feImage references are rejected.
+
+This increment adds source-level regression evidence only. Runtime Go test execution and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
