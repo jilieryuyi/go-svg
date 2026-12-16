@@ -6975,3 +6975,30 @@ func TestMarkerNonScalingStrokeReferenceAndViewportUnderNonUniformScale(t *testi
 		if got!=want {t.Fatalf("non-scaling marker differs under non-uniform host scale at (%d,%d): got %#v want %#v",x,y,got,want)}
 	}}
 }
+
+
+// L537 — SVG 2 auto-start-reverse only reverses marker-start orientation.
+func TestMarkerAutoStartReverseOrientation(t *testing.T) {
+	points := []pathPoint{{x: 2, y: 3}, {x: 8, y: 3}, {x: 8, y: 9}}
+	incoming := []pathPoint{{}, {x: 6, y: 0}, {x: 0, y: 6}}
+	outgoing := []pathPoint{{x: 6, y: 0}, {x: 0, y: 6}, {}}
+	for _, tc := range []struct {
+		name string
+		position int
+		closed bool
+	}{
+		{name: "start", position: 0},
+		{name: "mid", position: 1},
+		{name: "end", position: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			auto := markerOrientation("auto", points, incoming, outgoing, tc.position, tc.closed, tc.position)
+			reverse := markerOrientation("auto-start-reverse", points, incoming, outgoing, tc.position, tc.closed, tc.position)
+			want := auto
+			if tc.position == 0 { want += 180 }
+			if math.Abs(reverse-want) > 1e-9 {
+				t.Fatalf("auto-start-reverse at %s = %v degrees, want %v (auto=%v)", tc.name, reverse, want, auto)
+			}
+		})
+	}
+}
