@@ -3752,4 +3752,12 @@ Status: **Implemented — unverified**. No production change was made. gofmt, fo
 
 Planned work: test transform composition when nested graphics groups contain nested SVG viewports with viewBox and preserveAspectRatio. Compare nested viewport transforms against explicitly composed matrices for meet, slice, and none, including non-zero viewBox origins. Verify clipping occurs in the correct viewport coordinate space after parent and child transforms, and that siblings remain unaffected. Reuse nested_test.go and existing viewport tests.
 
-Status: **Planned**. L519 nested-vs-flattened transform rendering regressions are committed but unverified.
+L520 adds render-level transform-chain comparisons for nested viewports with non-zero viewBox origins and preserveAspectRatio none, meet, and slice. Each nested parent-group transform plus nested-SVG transform is compared pixel-for-pixel with an equivalent flattened transform on the nested viewport. A separate regression checks that the transformed nested viewport does not alter a sibling or the surrounding background.
+
+Status: **Implemented — unverified**. No production change was made. gofmt, focused nested viewport tests, full Go suite, go vet, and independent SVG renderer comparison remain outstanding.
+
+## SVG transform propagation through referenced and clipped content — L521
+
+Planned work: audit transform propagation through SVG use, symbol, clipPath, and referenced geometry. Compare equivalent transform placement on the referencing element, referenced container, and referenced child where SVG semantics permit. Verify userSpaceOnUse clip geometry follows the correct current user coordinate system under nested transforms, while objectBoundingBox clips remain tied to target bounds. Include nested references and malformed transforms; reuse existing use/clip test files.
+
+Status: **Planned**. L520 nested viewport transform-chain regressions are committed but unverified.
