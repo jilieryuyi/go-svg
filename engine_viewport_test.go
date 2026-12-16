@@ -1135,3 +1135,37 @@ func TestNestedPreserveAspectRatioExplicitInheritAndUnset(t *testing.T) {
 		})
 	}
 }
+
+
+// L427: CSS-wide keywords survive stylesheet parsing, and explicit inherit
+// follows computed values through intermediate elements without declarations.
+func TestNestedPreserveAspectRatioStylesheetKeywordsAndIntermediateInheritance(t *testing.T) {
+	for _,tc:=range []struct{name,keyword string; painted,gutter [2]int; wantError bool}{
+		{name:"stylesheet inherit through group",keyword:"inherit",painted:[2]int{5,40},gutter:[2]int{115,40}},
+		{name:"stylesheet initial",keyword:"initial",painted:[2]int{60,40},gutter:[2]int{5,40}},
+		{name:"stylesheet unset",keyword:"unset",painted:[2]int{60,40},gutter:[2]int{5,40}},
+		{name:"invalid child value is rejected",keyword:"sideways",wantError:true},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" preserveAspectRatio="xMinYMin meet">
+			<style>#nested { preserveAspectRatio: `+tc.keyword+`; }</style>
+			<g><svg id="nested" width="120" height="80" viewBox="0 0 100 100"><rect width="100" height="100" fill="red"/></svg></g>
+			</svg>`)
+			img,err:=Render(src,Options{Width:120,Height:80})
+			if tc.wantError {if err==nil {t.Fatal("Render() error = nil, want invalid preserveAspectRatio error")};return}
+			if err!=nil {t.Fatalf("Render() error = %v",err)}
+			if got:=img.RGBAAt(tc.painted[0],tc.painted[1]);got!=(color.RGBA{R:255,A:255}){t.Errorf("painted pixel = %#v",got)}
+			if got:=img.RGBAAt(tc.gutter[0],tc.gutter[1]);got!=(color.RGBA{}){t.Errorf("gutter pixel = %#v",got)}
+		})
+	}
+}
+
+// L427: a root-level inherit has no parent computed value and therefore uses
+// the property's initial value.
+func TestRootPreserveAspectRatioInheritUsesInitialValue(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" style="preserveAspectRatio: inherit"><rect width="100" height="100" fill="red"/></svg>`)
+	img,err:=Render(src,Options{Width:120,Height:80})
+	if err!=nil {t.Fatalf("Render() error = %v",err)}
+	if got:=img.RGBAAt(60,40);got!=(color.RGBA{R:255,A:255}){t.Errorf("center pixel = %#v, want opaque red",got)}
+	if got:=img.RGBAAt(5,40);got!=(color.RGBA{}){t.Errorf("left gutter = %#v, want transparent",got)}
+}
