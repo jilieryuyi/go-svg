@@ -10961,3 +10961,61 @@ func TestMarkerCustomPropertyUseHostFallbackScopes(t *testing.T) {
 		})
 	}
 }
+
+
+// L666: marker shorthand and longhands share the same CSS-wide keyword
+// computed-value behavior. Marker properties are inherited, so inherit,
+// unset, revert, and a layer rollback with no lower declaration expose the
+// parent's computed value; initial resets the property to none.
+func TestComputedMarkerPropertyCSSWideKeywords(t *testing.T) {
+	tests := []struct {
+		name, declaration, inherited, want string
+	}{
+		{name: "longhand inherit", declaration: "marker-end: inherit", inherited: "url(#parent)", want: "url(#parent)"},
+		{name: "longhand unset", declaration: "marker-end: unset", inherited: "url(#parent)", want: "url(#parent)"},
+		{name: "longhand initial", declaration: "marker-end: initial", inherited: "url(#parent)", want: "none"},
+		{name: "longhand revert", declaration: "marker-end: revert", inherited: "url(#parent)", want: "none"},
+		{name: "longhand revert-layer", declaration: "marker-end: revert-layer", inherited: "url(#parent)", want: "url(#parent)"},
+		{name: "shorthand inherit", declaration: "marker: inherit", inherited: "url(#parent)", want: "url(#parent)"},
+		{name: "shorthand unset", declaration: "marker: unset", inherited: "url(#parent)", want: "url(#parent)"},
+		{name: "shorthand initial", declaration: "marker: initial", inherited: "url(#parent)", want: "none"},
+		{name: "shorthand revert", declaration: "marker: revert", inherited: "url(#parent)", want: "none"},
+		{name: "shorthand revert-layer", declaration: "marker: revert-layer", inherited: "url(#parent)", want: "url(#parent)"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parent := &svgNode{name: "g", attrs: map[string]string{"style": "marker-end: " + tt.inherited}}
+			node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tt.declaration}}
+			if got := computedMarkerProperty(node, "marker-end", "none", nil); got != tt.want {
+				t.Fatalf("computed marker-end = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// CSS-wide keywords on the marker shorthand must expand consistently to all
+// three longhands, not just marker-end.
+func TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands(t *testing.T) {
+	for _, keyword := range []string{"initial", "inherit", "unset", "revert", "revert-layer"} {
+		t.Run(keyword, func(t *testing.T) {
+			parent := &svgNode{name: "g", attrs: map[string]string{
+				"style": "marker-start: url(#start); marker-mid: url(#mid); marker-end: url(#end)",
+			}}
+			node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": "marker: " + keyword}}
+			want := []string{"none", "none", "none"}
+			if keyword == "inherit" || keyword == "unset" || keyword == "revert-layer" {
+				want = []string{"url(#start)", "url(#mid)", "url(#end)"}
+			}
+			got := []string{
+				computedMarkerProperty(node, "marker-start", "none", nil),
+				computedMarkerProperty(node, "marker-mid", "none", nil),
+				computedMarkerProperty(node, "marker-end", "none", nil),
+			}
+			for i := range want {
+				if got[i] != want[i] {
+					t.Errorf("computed marker longhand[%d] = %q, want %q", i, got[i], want[i])
+				}
+			}
+		})
+	}
+}

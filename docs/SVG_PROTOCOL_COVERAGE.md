@@ -4077,3 +4077,12 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 - Tests remain grouped in the existing `marker_test.go`; no new test file was added.
 
 **Status: test source committed, not executed.** Continue with CSS-wide keyword behavior for marker shorthand and longhands, then audit cascade-origin rollback and cross-resource interactions.
+
+
+### L666 progress — Marker shorthand and longhand CSS-wide keywords (2026-12-17)
+
+- Added a grouped computed-value matrix for `inherit`, `unset`, `initial`, `revert`, and `revert-layer` on both `marker-end` and the `marker` shorthand.
+- Added coverage that shorthand CSS-wide keywords consistently affect marker-start, marker-mid, and marker-end.
+- Kept all tests in the existing `marker_test.go`; no additional test file was created.
+
+**Status: test source committed, not executed.** The next step is to validate cascade-origin rollback against available style origins and then test marker references combined with clip paths, masks, and patterns.

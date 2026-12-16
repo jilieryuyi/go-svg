@@ -9456,3 +9456,8 @@ Evidence status: tests committed; execution, full Go validation, and independent
 ### L665 progress — Marker custom properties across <use> scopes (2026-12-17)
 
 Added grouped render regressions for use-host fallback, nested-use nearest-host precedence, and referenced-subtree local custom-property precedence. All cases remain in `marker_test.go`. Tests are committed but not executed; the next focus is marker shorthand/longhand CSS-wide keyword consistency and cascade-origin rollback.
+
+
+### L666 progress — Marker CSS-wide keyword consistency (2026-12-17)
+
+Added grouped unit coverage for CSS-wide keywords on marker shorthand and longhands, including all three longhands receiving shorthand-wide values. Tests remain in `marker_test.go`. Execution remains pending; next audit cascade-origin rollback and marker cross-resource interactions.
