@@ -8381,3 +8381,24 @@ Next: L577 — filter primitive output isolation matrix. Audit each primitive fa
 Status: L577 regression coverage authored on main; runtime and independent-renderer verification remain pending. GitHub Actions remains temporarily waived per user direction.
 
 Next: L578 — audit filter input/output alias boundaries for auxiliary scratch surfaces. Trace in-place color-space conversion, blur scratch reuse, and multi-input primitive allocation failure; add only a missing observable regression to `filter_test.go` and change production ownership only if an aliasing defect is demonstrated.
+
+
+## L578 — Filter auxiliary-surface alias and reuse boundaries (2026-12-16)
+
+- Traced filter-local allocation and cleanup for color-space conversion, Gaussian blur, DropShadow, Blend, Composite, and Merge scratch surfaces.
+- Confirmed that the conversion and blur intermediates are distinct from live upstream inputs; the blur horizontal pass initializes its complete scratch extent before the vertical pass reads it.
+- Confirmed the temporary-pixel release callbacks are idempotent, allowing a primitive to release a scratch surface early while the primitive-level deferred cleanup safely runs afterward.
+- Added `TestSVGFilterAuxiliaryScratchReusePreservesInputs` to the existing `filter_test.go`. The test reuses conversion and blur scratch surfaces across two unrelated non-origin source images, compares against fresh-scratch output, and verifies that source pixels remain unchanged.
+- No production change and no new test file were needed.
+
+Status: L578 source-level regression committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
+
+## L579 — Filter input dependency and default-input conformance audit (planned)
+
+- Cross-check the dependency planner and execution lookup against the same SVG Filter Effects input-resolution rules.
+- Cover single-input primitives, `feBlend`, `feComposite`, `feDisplacementMap` (including its independent `in2` slot), `feMergeNode` lists, and built-in inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`).
+- Verify omitted inputs, explicit empty values, forward references, unresolved names, and repeated named-result definitions/consumers without changing the established fallback behavior.
+- Add only missing table-driven/parser/render cases to the existing `filter_test.go`; do not add a dedicated test file.
+- Keep reverse input-region analysis conservative. Do not use its output to crop allocations until every dependency edge and primitive subregion interaction has a demonstrated safe bound.
+
+Status: planned; no coverage percentage is inferred from unexecuted tests.
