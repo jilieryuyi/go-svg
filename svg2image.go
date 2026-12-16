@@ -37,6 +37,8 @@ type Options struct {
 	Background color.Color
 	MaxInputBytes int64
 	MaxPixels int64
+	// Languages lists preferred BCP 47 language tags in priority order for SVG systemLanguage tests.
+	Languages []string
 }
 
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
@@ -132,7 +134,8 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if int64(w) > limit/int64(h) { return nil, ErrPixelLimit }
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	if opts.Background != nil { draw.Draw(dst, dst.Bounds(), &image.Uniform{C: opts.Background}, image.Point{}, draw.Src) }
-	if _, _, e = renderTree(root, dst); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
+	languageBudget := &temporarySurfaceBudget{preferredLanguages: append([]string(nil), opts.Languages...)}
+	if _, _, e = renderTreeWithBudget(root, dst, languageBudget); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
 	return dst, nil
 }
 
