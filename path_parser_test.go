@@ -3255,3 +3255,42 @@ func TestCorrectArcRadiiAtChordFeasibilityBoundary(t *testing.T) {
 		})
 	}
 }
+
+
+// L497 — compare automatic radius correction with an independent scaled hypot oracle.
+func TestCorrectArcRadiiForTwoComponentRotatedChords(t *testing.T) {
+	tests := []struct {
+		name string
+		rx, ry float64
+		xRatio, yRatio float64
+	}{
+		{name: "balanced components below boundary", rx: 10, ry: 2, xRatio: 0.6, yRatio: 0.7},
+		{name: "balanced components above boundary", rx: 10, ry: 2, xRatio: 0.800001, yRatio: 0.600001},
+		{name: "x normalized component dominates", rx: 1e120, ry: 1e-120, xRatio: 1.000001, yRatio: 1e-6},
+		{name: "y normalized component dominates", rx: 1e-120, ry: 1e120, xRatio: 1e-6, yRatio: 1.000001},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			xp, yp := tc.rx*tc.xRatio, tc.ry*tc.yRatio
+			// Scale first so the oracle does not depend on the production
+			// correctArcRadii quotient/hypot evaluation path.
+			scale := math.Max(math.Abs(xp), math.Max(math.Abs(yp), math.Max(tc.rx, tc.ry)))
+			nx, ny := (xp/scale)/(tc.rx/scale), (yp/scale)/(tc.ry/scale)
+			wantFactor := math.Hypot(nx, ny)
+			if wantFactor < 1 {
+				wantFactor = 1
+			}
+			gotRX, gotRY, err := correctArcRadii(xp, yp, tc.rx, tc.ry)
+			if err != nil {
+				t.Fatalf("correctArcRadii() error = %v", err)
+			}
+			if !finitePositive(gotRX) || !finitePositive(gotRY) {
+				t.Fatalf("invalid corrected radii: %g, %g", gotRX, gotRY)
+			}
+			if math.Abs(gotRX/tc.rx-wantFactor) > 1e-11*wantFactor ||
+				math.Abs(gotRY/tc.ry-wantFactor) > 1e-11*wantFactor {
+				t.Errorf("corrected scale = %g/%g, want %g", gotRX/tc.rx, gotRY/tc.ry, wantFactor)
+			}
+		})
+	}
+}
