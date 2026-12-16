@@ -28,6 +28,19 @@ type svgGradient struct {
 	stops []gradientStop
 }
 
+func parseGradientPercentageValue(raw string) (float64, bool) {
+	raw = strings.TrimSpace(raw)
+	if !strings.HasSuffix(raw, "%") {
+		return 0, false
+	}
+	numberText := strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+	value, end, err := parseSVGNumberAt(numberText, 0)
+	if err != nil || end != len(numberText) {
+		return 0, false
+	}
+	return value / 100, true
+}
+
 func parseGradientNumber(raw string, fallback float64) float64 {
 	raw=strings.TrimSpace(raw)
 	if strings.HasSuffix(raw,"%") { return number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),fallback*100)/100 }
@@ -163,13 +176,13 @@ func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight flo
 		for _, g := range resolved {
 			if g == nil || g.units != "userSpaceOnUse" || g.kind != "radialGradient" { continue }
 			for key, target := range map[string]*float64{"cx":&g.cx,"fx":&g.fx} {
-				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*viewportWidth }
+				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportWidth }
 			}
 			for key, target := range map[string]*float64{"cy":&g.cy,"fy":&g.fy} {
-				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*viewportHeight }
+				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportHeight }
 			}
 			for key, target := range map[string]*float64{"r":&g.r,"fr":&g.fr} {
-				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*diagonal }
+				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*diagonal }
 			}
 		}
 	}
