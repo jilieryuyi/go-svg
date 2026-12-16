@@ -4055,7 +4055,7 @@ Evidence status: plan authored; implementation and tests not yet completed or ex
 
 Implemented the SVG 2 `fr` field with initial value zero, href/xlink:href template inheritance and explicit override, and focal-circle interpolation. The existing `gradient_test.go` now contains direct and pixel-level coverage for concentric/offset circles, first-stop/focal-circle behavior, template inheritance, explicit override, malformed inherited values, negative `fr`, transparent cone regions, fully containing start circles, and non-finite solver inputs. The solver uses relative-coordinate normalization and bounded arithmetic; no new test file was added.
 
-Source and regression commits are on `main`; gofmt, focused/full Go tests, go vet, and reference-renderer comparison remain unexecuted. This slice is Implemented — unverified, not Accepted. Remaining radial-gradient gaps include multi-level invalid `r/fr` template cases, focal-point-on-end-circle plus `spreadMethod="repeat"` weighted-average behavior, and broader SVG 1.1/SVG 2 coordinate/reference parity.
+Source and regression commits are on `main`; gofmt, focused/full Go tests, go vet, and reference-renderer comparison remain unexecuted. This slice is Implemented — unverified, not Accepted. Remaining radial-gradient gaps include broader SVG 1.1/SVG 2 coordinate/reference parity and formal runtime/reference-renderer validation. Multi-level invalid `r/fr` template cases and focal-point-on-end-circle plus `spreadMethod="repeat"` weighted-average behavior now have grouped source regressions.
 
 
 ### L349 implementation progress — radial-gradient boundary repeat behavior (2026-12-16)
