@@ -9206,3 +9206,65 @@ func TestSymbolMarkerUseHostClipMaskCSSVariables(t *testing.T) {
 		})
 	}
 }
+
+
+// L490 — zero-length marker directions stay within their subpath and wrap only at a closed seam.
+func TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams(t *testing.T) {
+	tests := []struct {
+		name string
+		points []pathPoint
+		incoming []pathPoint
+		outgoing []pathPoint
+		index int
+		closed bool
+		position int
+		want float64
+	}{
+		{
+			name: "fully degenerate open subpath uses positive X instead of borrowing next moveto",
+			points: []pathPoint{{2, 2}, {2, 2}},
+			incoming: []pathPoint{{}, {}},
+			outgoing: []pathPoint{{}, {}},
+			index: 1,
+			position: 1,
+			want: 0,
+		},
+		{
+			name: "following open subpath uses its own outgoing direction",
+			points: []pathPoint{{8, 2}, {8, 8}},
+			incoming: []pathPoint{{}, {0, 6}},
+			outgoing: []pathPoint{{0, 6}, {}},
+			index: 0,
+			position: 1,
+			want: 90,
+		},
+		{
+			name: "closed seam skips repeated leading and trailing zero-length segments",
+			points: []pathPoint{{2, 2}, {2, 2}, {8, 2}, {2, 2}, {2, 2}},
+			incoming: []pathPoint{{}, {}, {6, 0}, {-6, 0}, {}},
+			outgoing: []pathPoint{{}, {}, {6, 0}, {}, {}},
+			index: 0,
+			closed: true,
+			position: 0,
+			want: 180,
+		},
+		{
+			name: "closed seam end marker wraps to the same subpath outgoing direction",
+			points: []pathPoint{{2, 2}, {2, 2}, {8, 2}, {2, 2}, {2, 2}},
+			incoming: []pathPoint{{}, {}, {6, 0}, {-6, 0}, {}},
+			outgoing: []pathPoint{{}, {}, {6, 0}, {}, {}},
+			index: 4,
+			closed: true,
+			position: 2,
+			want: 180,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := markerOrientation("auto", tt.points, tt.incoming, tt.outgoing, tt.index, tt.closed, tt.position)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("markerOrientation(auto) = %v degrees, want %v", got, tt.want)
+			}
+		})
+	}
+}
