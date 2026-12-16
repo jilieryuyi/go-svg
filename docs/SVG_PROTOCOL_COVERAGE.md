@@ -2754,3 +2754,9 @@ Evidence status: regression test authored and committed, not executed. Formattin
 Parser-level retention of per-element `xml:space` values (`preserve` / `default`) is covered in the existing `xml_test.go`. The rendering engine does not currently consume this attribute, and SVG `text` / `tspan` layout is not implemented. Effective whitespace-preservation behavior is therefore unsupported, not complete. The text layout plan now explicitly requires `xml:space` inheritance semantics in its compatibility contract before text rendering is enabled.
 
 Evidence status: source audit and documentation only; no production behavior change or runtime validation. Do not count this as SVG text / whitespace conformance.
+
+### L407 — SVG 1.1 Paths and Basic Shapes clause inventory seed (2026-12-16)
+
+Added a bounded normative inventory aligned to SVG 1.1 Second Edition Chapters 8 and 9, with SVG 2 Geometry Properties tracked separately. The first rows map path command families, `rect`, `circle`, `ellipse`, `line`, `polyline`, and `polygon` to `engine.go` and the existing grouped `path_parser_test.go` / `geometry_bounds_test.go` evidence. Each row records a partial status and concrete normative gaps; no chapter-wide conformance claim or percentage is made.
+
+Audit finding: `parseFloatPoints` currently tokenizes on whitespace/commas and silently drops malformed or non-finite coordinate pairs. This behavior needs comparison with the normative points grammar and error handling before it can be classified as accepted. `rect` rounded-corner coupling (`rx` / `ry`) also remains an explicit audit item.
