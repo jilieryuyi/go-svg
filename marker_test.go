@@ -2286,3 +2286,66 @@ func TestNestedMarkerReferencesRespectReferenceDepthLimit(t *testing.T) {
 		t.Errorf("pattern context cache was not closed after failed render")
 	}
 }
+
+// L448 — rendered marker orientation for every SVG elliptical-arc flag pair.
+// The marker is the only painted content, so raster differences isolate the
+// endpoint tangent selected by large-arc and sweep semantics.
+func TestArcMarkerRenderingCoversAllLargeArcAndSweepFlagPairs(t *testing.T) {
+	render := func(largeArc, sweep bool) []byte {
+		t.Helper()
+		largeFlag, sweepFlag := "0", "0"
+		if largeArc { largeFlag = "1" }
+		if sweep { sweepFlag = "1" }
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="52" viewBox="0 0 64 52">
+			<defs>
+				<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="M12 18 A22 13 35 %s %s 48 32" fill="none" stroke="none" marker-end="url(#tip)"/>
+		</svg>`, largeFlag, sweepFlag))
+		img, err := Render(src, Options{Width: 64, Height: 52})
+		if err != nil {
+			t.Fatalf("Render(large-arc=%s, sweep=%s): %v", largeFlag, sweepFlag, err)
+		}
+		visible := 0
+		for y := 20; y < 45; y++ {
+			for x := 35; x < 61; x++ {
+				if color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A != 0 {
+					visible++
+				}
+			}
+		}
+		if visible < 5 {
+			t.Fatalf("large-arc=%s sweep=%s produced only %d visible marker pixels near its endpoint",
+				largeFlag, sweepFlag, visible)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	type flagCase struct {
+		name string
+		largeArc, sweep bool
+	}
+	cases := []flagCase{
+		{name: "small-arc sweep", largeArc: false, sweep: true},
+		{name: "small-arc reverse-sweep", largeArc: false, sweep: false},
+		{name: "large-arc sweep", largeArc: true, sweep: true},
+		{name: "large-arc reverse-sweep", largeArc: true, sweep: false},
+	}
+	rasters := make([][]byte, len(cases))
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rasters[i] = render(tc.largeArc, tc.sweep)
+		})
+	}
+	for i := range rasters {
+		for j := i + 1; j < len(rasters); j++ {
+			if bytes.Equal(rasters[i], rasters[j]) {
+				t.Errorf("%q and %q produced identical marker rasters; expected distinct arc endpoint tangents",
+					cases[i].name, cases[j].name)
+			}
+		}
+	}
+}
