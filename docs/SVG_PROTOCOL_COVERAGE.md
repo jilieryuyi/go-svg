@@ -2581,3 +2581,12 @@ Extended the bounded selector matcher in `engine.go`:
 Grouped regressions were added to the existing `color_test.go` for nested descendant/child matching and representative attribute matching. No test file was added.
 
 Known limitations remain: adjacent/general sibling combinators, pseudo-classes/elements, namespace-qualified selectors, CSS escapes, case-sensitivity flags, and standards-complete tokenization. This is a bounded static subset only. Tests have not been executed; gofmt, focused/full tests, vet, and browser comparisons remain outstanding.
+
+
+### L380 — stylesheet custom properties in gradient var() resolution (2026-12-16)
+
+Gradient custom-property lookup now consults the stylesheet cascade on each node in the ancestor walk, while preserving case-sensitive custom-property names. Inline custom-property declarations retain precedence over stylesheet normal declarations; stylesheet `!important` declarations beat inline normal declarations. Existing recursive `var()` expansion therefore sees stylesheet-defined values and inherited ancestor values instead of only XML attributes and inline style declarations.
+
+Added one grouped regression to the existing `gradient_test.go` for a class-selected ancestor custom property, inherited lookup from a gradient descendant, fractional CSS Color 4 payload preservation, and custom-property case sensitivity. No new test file was added.
+
+Evidence remains source-only: no gofmt, Go test, vet, or independent browser comparison has been run in this environment.
