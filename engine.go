@@ -2033,6 +2033,9 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 		fromEnd:=name=="nth-last-child"||name=="nth-last-of-type"
 		ofType:=name=="nth-of-type"||name=="nth-last-of-type"
 		return cssNthMatches(cssNthPosition(n,fromEnd,ofType),a,b)
+	case "first-of-type": return cssNthPosition(n,false,true)==1
+	case "last-of-type": return cssNthPosition(n,true,true)==1
+	case "empty": return len(n.children)==0 && strings.TrimSpace(n.text)==""
 	default: return false
 	}
 }
@@ -2048,13 +2051,31 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 		argument=strings.TrimSpace(s[i+1:j]);i=j+1
 	}
 	switch name {
-	case "root","first-child","last-child","only-child":
+	case "root","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
-	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type":
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where":
 		if argument==""{return "","",start,false}
 	default: return "","",start,false
 	}
 	return name,argument,i,true
+}
+func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
+	parts,valid:=parseCSSSelector(strings.TrimSpace(selector));if !valid{return 0,0,0,false}
+	for _,part:=range parts { a,b,c,valid:=cssCompoundSpecificity(part.compound);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c }
+	return ids,classes,types,true
+}
+func cssMaxSpecificity(selector string)(ids,classes,types int,ok bool) {
+	ok=false
+	for _,candidate:=range splitCSSSelectorList(selector) {
+		a,b,c,valid:=cssSpecificity(candidate);if !valid{continue}
+		if !ok||a>ids||a==ids&&(b>classes||b==classes&&c>types){ids,classes,types=a,b,c;ok=true}
+	}
+	return
+}
+func splitCSSSelectorList(raw string) []string {
+	var out []string;start:=0;depth:=0;bracket:=0;quote:=byte(0)
+	for i:=0;i<len(raw);i++ { ch:=raw[i];if quote!=0{if ch==quote{quote=0};continue};if ch=='"'||ch=='\\''{quote=ch;continue};if ch=='['{bracket++};if ch==']'{bracket--};if bracket==0 {if ch=='('{depth++};if ch==')'{depth--};if ch==','&&depth==0{out=append(out,strings.TrimSpace(raw[start:i]));start=i+1}} }
+	out=append(out,strings.TrimSpace(raw[start:]));return out
 }
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	for i:=0;i<len(s);{
@@ -2064,7 +2085,8 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
 		case ':':
-			name,_,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next;classes++
+			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next
+			switch name {case "where": case "not","is": a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c;default:classes++}
 		case '*': i++
 		default:
 			st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
@@ -2081,7 +2103,13 @@ func matchCSSCompound(n *svgNode,s string)bool{
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
 		case ':':
-			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid||!cssPseudo(n,name,arg){return false};i=next
+			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return false}
+			switch name {
+			case "not","is","where":
+				matched:=false;for _,candidate:=range splitCSSSelectorList(arg){if matchCSSSelector(n,candidate){matched=true;break}}
+				if name=="not"&&matched||name!="not"&&!matched{return false}
+			default: if !cssPseudo(n,name,arg){return false}
+			};i=next
 		case '*':i++
 		default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
 		}
