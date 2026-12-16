@@ -4633,3 +4633,8 @@ Added `TestNonScalingStrokeMarkerMatchesEquivalentTransformedPath` to `marker_te
 ## L444 — Recursive marker reference cycle termination (2026-12-16)
 
 Added `TestMarkerReferenceCyclesTerminate` to the consolidated `marker_test.go`. The grouped self-reference and mutual-reference fixtures ensure recursive marker descendants terminate safely and do not suppress the outer marker's own painted content. This covers the marker ID use-stack guard along the nested render path without creating additional test files. Status: authored, not executed. Next: exercise the maximum SVG reference-depth guard using a deliberately deep but acyclic marker chain, and verify that temporary marker surfaces are released on error paths.
+
+
+## L445 — Acyclic nested marker reference chain (2026-12-16)
+
+Added `TestNestedMarkerReferencesRenderAcyclicChain` to the consolidated `marker_test.go`. Three marker definitions form an acyclic nested reference chain; each level paints a distinct color and references the next level through a descendant path's `marker-end`. The test verifies that all three levels contribute visible pixels, complementing L444's self- and mutual-cycle termination cases. Status: authored, not executed. Next: inspect the shared SVG reference-depth guard and add a boundary-focused regression using the actual configured limit rather than assuming a numeric threshold.
