@@ -39188,3 +39188,44 @@ func TestNestedFeImageFailureAllowsRetryWithSameRenderState(t *testing.T) {
 		t.Fatal("successful retry changed caller background state")
 	}
 }
+
+
+// L599: the shared reference-depth guard must be recoverable when an outer
+// reference scope unwinds, without replacing the caller's render state.
+func TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feFlood",
+			attrs: map[string]string{"flood-color": "red"},
+		}},
+	}
+	ids := map[string]*svgNode{"depth-filter": filter}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		useStack[fmt.Sprintf("outer-reference-%d", i)] = true
+	}
+	budget := &temporarySurfaceBudget{filterStack: make(map[string]bool)}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	dst := image.NewRGBA(bounds)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "depth-filter")
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("applySVGFilter() at shared reference-depth limit error = %v, want ErrDocumentTooComplex", err)
+	}
+	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != maxSVGReferenceDepth {
+		t.Fatalf("depth rejection mutated caller stacks: filter=%v clip=%v use-depth=%d", budget.filterStack, clipStack, len(useStack))
+	}
+
+	delete(useStack, "outer-reference-0")
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "depth-filter"); err != nil {
+		t.Fatalf("applySVGFilter() after outer scope unwound failed with same render state: %v", err)
+	}
+	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != maxSVGReferenceDepth-1 {
+		t.Fatalf("successful retry left reference state behind: filter=%v clip=%v use-depth=%d", budget.filterStack, clipStack, len(useStack))
+	}
+}
