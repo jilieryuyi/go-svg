@@ -1,10 +1,13 @@
 package svg2image
 
 import (
+	"errors"
+	"image"
 	"image/color"
 	"testing"
 )
 
+// Consolidated from clip_test.go
 func TestClipPathCircleClipsRectangle(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
 	<defs><clipPath id="round"><circle cx="20" cy="20" r="10"/></clipPath></defs>
@@ -141,5 +144,243 @@ func TestSharedObjectBoundingBoxClipPathUsesEachTargetBounds(t *testing.T) {
 				t.Errorf("%s at %v should be transparent: %#v", tc.name, tc.point, got)
 			}
 		}
+	}
+}
+
+// Consolidated from clip_rule_test.go
+func TestClipPathEvenOddRuleCreatesHole(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+	<defs><clipPath id="ring"><path clip-rule="evenodd" d="M2 2H28V28H2Z M10 10H20V20H10Z"/></clipPath></defs>
+	<rect width="30" height="30" fill="green" clip-path="url(#ring)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=30;opts.Height=30
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	ring:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
+	hole:=color.NRGBAModel.Convert(img.At(15,15)).(color.NRGBA)
+	if ring.G<100||ring.A==0{t.Fatalf("ring should be painted: %#v",ring)}
+	if hole.A!=0{t.Fatalf("evenodd clip hole should be transparent: %#v",hole)}
+}
+
+// Consolidated from clip_use_test.go
+func TestClipPathObjectBoundingBoxSupportsUseInstance(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+	<defs>
+		<rect id="shape" x="4" y="2" width="20" height="10"/>
+		<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
+	</defs>
+	<use href="#shape" x="10" y="3" fill="purple" clip-path="url(#half)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=40;opts.Height=20
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inside:=color.NRGBAModel.Convert(img.At(19,8)).(color.NRGBA)
+	outside:=color.NRGBAModel.Convert(img.At(29,8)).(color.NRGBA)
+	if inside.A==0{t.Fatalf("use instance's first half should be visible: %#v",inside)}
+	if outside.A!=0{t.Fatalf("use instance's second half should be clipped: %#v",outside)}
+}
+
+// Consolidated from clip_group_test.go
+func TestClipPathAndGroupOpacityComposeAsSingleLayer(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+	<defs><clipPath id="c"><circle cx="10" cy="10" r="8"/></clipPath></defs>
+	<g opacity="0.5" clip-path="url(#c)">
+		<rect width="15" height="20" fill="red"/>
+		<rect x="5" width="15" height="20" fill="blue"/>
+	</g></svg>`)
+	opts:=DefaultOptions();opts.Width=20;opts.Height=20
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inside:=color.NRGBAModel.Convert(img.At(10,10)).(color.NRGBA)
+	outside:=color.NRGBAModel.Convert(img.At(1,1)).(color.NRGBA)
+	if inside.A<120||inside.A>136{t.Fatalf("clipped group alpha = %d, want about 128",inside.A)}
+	if inside.B<200||inside.R>30{t.Fatalf("top child should be blue: %#v",inside)}
+	if outside.A!=0{t.Fatalf("outside clip should remain transparent: %#v",outside)}
+}
+
+// Consolidated from clip_path_object_bbox_rotated_target_test.go
+func TestObjectBoundingBoxClipPathFollowsRotatedTargetTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">
+		<defs>
+			<clipPath id="first-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="10" y="5" width="20" height="10" fill="green"
+			transform="rotate(90 20 10)" clip-path="url(#first-half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 30
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The target's local left half [10, 20] rotates into the upper
+	// half of the vertical device-space rectangle.
+	inside := color.NRGBAModel.Convert(img.At(20, 5)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(20, 15)).(color.NRGBA)
+	if inside.G < 150 || inside.A < 200 {
+		t.Fatalf("rotated first half of object bounding box should be painted: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("rotated second half of object bounding box should be clipped: %#v", outside)
+	}
+}
+
+// Consolidated from clip_path_object_bbox_skewed_target_test.go
+func TestObjectBoundingBoxClipPathFollowsSkewedTargetTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30" viewBox="0 0 50 30">
+		<defs>
+			<clipPath id="first-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="10" y="5" width="20" height="10" fill="blue"
+			transform="skewX(45)" clip-path="url(#first-half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 50, 30
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// At y=10, skewX(45) maps the target's local x range [10, 30]
+	// to [20, 40]. The clipped local first half maps to [20, 30].
+	inside := color.NRGBAModel.Convert(img.At(25, 10)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(35, 10)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 200 {
+		t.Fatalf("skewed first half of object bounding box should be painted: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("skewed second half of object bounding box should be clipped: %#v", outside)
+	}
+}
+
+// Consolidated from clip_path_object_bbox_group_transform_test.go
+func TestObjectBoundingBoxClipPathAppliesNestedGroupTransformInNormalizedSpace(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<clipPath id="shifted" clipPathUnits="objectBoundingBox">
+				<g transform="translate(0.25 0) scale(0.5 1)">
+					<rect width="0.5" height="1"/>
+				</g>
+			</clipPath>
+		</defs>
+		<rect x="10" y="5" width="20" height="10" fill="red" clip-path="url(#shifted)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 20
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The normalized child [0, 0.5] is scaled to [0, 0.25], then
+	// translated to [0.25, 0.5] within the target bounding box.
+	left := color.NRGBAModel.Convert(img.At(12, 10)).(color.NRGBA)
+	middle := color.NRGBAModel.Convert(img.At(17, 10)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(25, 10)).(color.NRGBA)
+	if left.A != 0 {
+		t.Fatalf("outside normalized transformed clip should be transparent: %#v", left)
+	}
+	if middle.R < 200 || middle.A < 200 {
+		t.Fatalf("transformed normalized clip interior should be painted: %#v", middle)
+	}
+	if right.A != 0 {
+		t.Fatalf("outside target bounding-box clip should be transparent: %#v", right)
+	}
+}
+
+// Consolidated from clip_path_pattern_object_bbox_test.go
+func TestObjectBoundingBoxClipPathRestrictsPatternOnSkewedTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30" viewBox="0 0 50 30">
+		<defs>
+			<pattern id="tiles" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<clipPath id="first-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="10" y="5" width="20" height="10" fill="url(#tiles)"
+			transform="skewX(45)" clip-path="url(#first-half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 50, 30
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// At y=10 the skewed target spans x=[20, 40], and its local
+	// first half spans x=[20, 30]. Pattern paint must remain clipped
+	// to that transformed object-bounding-box region.
+	inside := color.NRGBAModel.Convert(img.At(25, 10)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(35, 10)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("Pattern paint inside the transformed clip should be visible: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("Pattern paint outside the transformed clip must remain transparent: %#v", outside)
+	}
+}
+
+// Consolidated from clip_path_nested_render_error_test.go
+func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+			"clip-path": "url(#outer)",
+		},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "foreignObject",
+		}},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "1", "height": "1",
+				"clip-path": "url(#inner)",
+			},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNode error=%v, want ErrUnsupportedElement", err)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("nested clip recursion state leaked after descendant error: %#v", clipStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary surfaces leaked after descendant error: %d pixels", budget.usedPixels)
+	}
+
+	// Repair the failing definition and retry with the same recursion map and
+	// budget. A leaked marker would silently bypass one of the clip paths.
+	inner.children = []*svgNode{{
+		name: "rect",
+		attrs: map[string]string{"width": "1", "height": "1"},
+	}}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("nested clip retry after descendant error failed: %v", err)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("nested clip recursion state leaked after successful retry: %#v", clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful nested clip retry did not composite target content")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("successful retry retained %d temporary pixels", budget.usedPixels)
 	}
 }
