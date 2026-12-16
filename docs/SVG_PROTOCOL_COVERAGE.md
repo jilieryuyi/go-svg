@@ -2636,3 +2636,8 @@ Added CSS attribute selector `i` and `s` flags. The `i` flag applies ASCII case-
 ### L386 — CSS escaped selector identifiers (2026-12-16)
 
 Added CSS identifier escape consumption and decoding for simple escapes and one-to-six-digit hexadecimal escapes, including the optional whitespace terminator. Escaped identifiers are decoded before matching ID, class, and element type selectors; the selector scanner preserves escaped whitespace and escaped combinator characters as part of the identifier. Added grouped regression coverage in `color_test.go` for punctuation, whitespace, hexadecimal Unicode escapes, type names, and escaped-selector specificity. CSS string escapes inside attribute values and complete CSS tokenization remain future work. Runtime validation remains outstanding.
+
+
+### L387 — CSS attribute selector escapes (2026-12-16)
+
+Extended CSS escape handling to attribute selectors. Attribute names and unquoted identifier values now decode simple and hexadecimal escapes; quoted values decode CSS string escapes, including escaped quotes, hexadecimal escapes, and escaped newline continuations. Attribute-selector scanning now respects escaped closing brackets and quoted delimiters. Added grouped tests in `color_test.go` for escaped attribute names/values and string continuation. Full CSS tokenizer behavior and namespace-qualified attributes remain outstanding. Runtime validation remains outstanding.
