@@ -4795,3 +4795,21 @@ func TestComputedFontSizeResolvesRelativeAndAbsoluteUnits(t *testing.T) {
 		})
 	}
 }
+
+
+func TestRenderMarkerFontRelativeReferenceMatchesAbsoluteCoordinate(t *testing.T) {
+	render:=func(t *testing.T, refX string) image.Image {
+		t.Helper()
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="10"
+				viewBox="0 0 20 10" font-size="10px" refX="`+refX+`" refY="5" orient="0">
+				<rect x="0" y="0" width="5" height="10" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 L32 12" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img,err:=Render(src,Options{Width:48,Height:24})
+		if err!=nil { t.Fatalf("Render(refX=%q): %v",refX,err) }
+		return img
+	}
+	assertMarkerImagesEqual(t,render(t,"1em"),render(t,"10"),"1em reference coordinate equals 10 user units at 10px font size")
+}
