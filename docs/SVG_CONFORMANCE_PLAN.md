@@ -3481,3 +3481,12 @@ Added `TestSVGFilterOutputRespectsRotatedNestedViewportOverflow` to exercise a n
 This adds a targeted rotation case alongside the earlier translation case. It does not establish arbitrary-angle rotation, skew, non-uniform scale, non-commuting ancestor transforms, or `use`-instantiated viewport behavior. The test is committed but has not been executed; no production rendering or allocation code changed.
 
 Next: test a rotated nested viewport under a transformed parent and add a Filter + Mask + clipPath boundary composition fixture. Keep destination-sized Filter intermediates until these clipping/transform combinations and conservative fallbacks are verified.
+
+
+### L271 — rotated nested viewport under transformed parent (2026-12-16)
+
+Added `TestSVGFilterOutputRespectsRotatedNestedViewportUnderTranslatedParent`. It composes a parent-group translation with a 90-degree nested-viewport rotation and checks Filter output at an interior pixel and beyond the transformed viewport boundary. The same exterior pixel is checked with `overflow="visible"` as a control.
+
+This is a targeted parent-translation plus child-rotation composition. It does not yet prove arbitrary non-commuting affine stacks, skew, non-uniform scaling, or `use`-instantiated nested viewport behavior. Test source is committed but not executed. No production rendering or allocation code changed.
+
+Next: add a non-commuting parent rotation/child translation case and verify Filter output with Mask and clipPath applied to the same nested-viewport target. Retain conservative full-region behavior until the combined matrix is validated.
