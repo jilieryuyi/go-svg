@@ -6260,3 +6260,12 @@ Consolidated the previously fragmented Pattern href test files by behavior rathe
 - `pattern_href_multilevel_viewbox_render_test.go`: multi-level viewBox, preserveAspectRatio, negative viewBox extents, and content-units interactions (absorbed the separate viewBox/content-units file).
 
 This is a test-file organization-only change: test functions and their coverage intent are preserved; no test logic is intentionally removed. Test execution and gofmt have not been run in this environment. Follow-up consolidation will target other genuinely cohesive families (for example, Pattern viewBox geometry and Pattern context-cache lifecycle) rather than indiscriminately combining unrelated tests.
+
+
+### Test suite organization — Pattern viewBox slice consolidation (2026-12-16)
+
+Grouped 16 previously one-case Pattern viewBox slice files into two cohesive files:
+- `pattern_viewbox_slice_geometry_test.go`: alignment, clipping, clipPath/filter/mask composition, and nested content transforms (8 former files).
+- `pattern_viewbox_slice_render_test.go`: tile aspect/scale, nested group transform, vertical/horizontal alignment, and rotated/skewed target rendering (8 former files including the existing render file).
+
+Together with the Pattern href cleanup, 36 small files have been reduced to 6 cohesive files across these two related conformance families. Test functions were moved, not intentionally removed. Tests and gofmt have not been run; compilation verification remains pending.
