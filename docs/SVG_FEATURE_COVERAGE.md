@@ -629,6 +629,6 @@ This slice does not claim complete closed-path marker conformance.
 
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
-| Closed-subpath start and closing vertices inherit the first non-zero outgoing direction from a following implicit continuation subpath | Implementation + regression added; unverified | path.go marker tangent metadata propagation; marker_test.go — TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection | Execute focused tests; compare closed-boundary marker rendering with independent SVG renderers |
+| Closed-subpath start and closing vertices inherit the first non-zero outgoing direction from a following implicit continuation subpath | Implementation + unit and pixel-parity regressions added; unverified | path.go marker tangent metadata propagation; marker_test.go — TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection and TestClosedContinuationMarkerStartMatchesExplicitOrientation | Execute focused tests; compare closed-boundary marker rendering with independent SVG renderers |
 | Zero-length initial continuation segments are skipped when selecting the outgoing tangent | Regression added; unverified | Same table-driven test | Execute and compare marker pixel placement |
 | An explicit following moveto prevents tangent propagation across the subpath boundary | Regression added; unverified | Same table-driven test | Execute and verify multiple chained subpaths |
