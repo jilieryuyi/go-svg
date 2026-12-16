@@ -309,11 +309,12 @@ if nonScalingMarker {
 					// Marker content inherits from the marker's own tree, not from
 					// the referencing graphics element. Only context paint is
 					// transferred across this boundary.
-					markerStyle:=inheritedSVGStyleForNode(marker)
-					markerStyle.contextFill,markerStyle.contextFillRef=style.fill,style.fillRef
-					markerStyle.contextFillBounds,markerStyle.contextFillTransform,markerStyle.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
-					markerStyle.contextStroke,markerStyle.contextStrokeRef=style.stroke,style.strokeRef
-					markerStyle.contextStrokeBounds,markerStyle.contextStrokeTransform,markerStyle.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
+					markerContext:=inheritedSVGStyleForNode(marker.parent)
+					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
+					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
+					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
+					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
+					markerStyle:=styleFor(marker,markerContext)
 					markerOpacity:=markerStyle.opacity
 					markerStyle.opacity=1
 					for _,child:=range marker.children {
