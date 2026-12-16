@@ -9509,3 +9509,8 @@ Mask and ClipPath failure/retry tests now preserve a seeded caller-owned use-ref
 ### L675 progress — Marker included in mixed reference-depth boundary
 
 Extended the existing `mask_test.go` mixed-depth fixture so Marker, ClipPath, Mask, Filter, and `feImage` scopes overlap in one active traversal. One-below, exact-limit, over-limit, and same-budget retry cases are represented without adding a test file. Source is committed but not executed. Next: verify contextual Pattern scopes remain counted when Pattern tiles use fresh local reference maps.
+
+
+### L676 progress — contextual Pattern caller-scope boundary
+
+Added two cases to the existing `pattern_test.go` depth-boundary test: contextual Pattern builds may consume the final available reference slot, but must fail closed when caller-owned scopes are already at the limit. Both cases verify the caller counter is preserved and rejected builds do not reserve pixels or publish cache entries. Existing Marker-backed Pattern paint tests already combine Marker with host ClipPath/Mask; next add the missing host Filter/`feImage` overlap and failure/retry coverage. Test source is committed but not executed.
