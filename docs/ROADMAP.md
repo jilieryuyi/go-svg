@@ -8815,3 +8815,10 @@ L601 progress (2026-12-17): added a grouped mixed-reference 255/256/257 boundary
 L601 adds the mixed ClipPath/Mask/<use>/Filter/feImage 255/256/257 boundary, same-budget recovery after a mixed-path depth failure, and a shared depth check for contextual Pattern builds combined with an inner <use>. Marker references already share useStack; Gradient and Pattern href template resolution retain their own bounded definition-resolution paths. Tests are grouped in mask_test.go and pattern_test.go.
 
 L601 is source-implementation complete but remains unverified: local Go execution, gofmt, vet, and independent-renderer comparison have not run. Audit identified that contextual Pattern rendering creates fresh local use/clip maps, potentially hiding outer active scopes. L602 will add render-budget-owned balanced scope accounting across use, feImage, Marker, ClipPath, Mask, Filter, and contextual Pattern builds, then test cross-context 255/256/257 boundaries and retry cleanup. Keep tests in existing module files; CI runner allocation remains non-blocking.
+
+
+## 2026-12-17 — SVG conformance L602 implementation complete; L603 planned
+
+L602 adds render-budget-owned active reference-scope accounting and routes runtime scope entry/exit for use, feImage, Marker, ClipPath, Mask, Filter, and contextual Pattern builds through it. Per-kind maps remain for cycle detection; the render-wide counter preserves caller scopes across contextual Pattern's fresh local traversal maps. Added mixed outer-use/Pattern/inner-use 255/256/257 tests, same-budget Pattern retry/cleanup, Marker cleanup, and stronger mixed Mask/ClipPath/Filter/feImage cleanup assertions. Tests remain grouped in existing module files.
+
+L602 is source-implementation complete but unverified: local Go execution, formatting, vet, and independent-renderer comparison have not run. L603 will thread the shared budget through geometry-bounds prepasses so recursive <use> measurement cannot bypass active Mask/Filter/ClipPath caller scopes.
