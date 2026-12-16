@@ -9089,3 +9089,14 @@ L634 reviewed the shared same-document fragment decoder and the `<use>` renderin
 ## 2026-12-17 — L635 plan: local-reference interoperability matrix
 
 L635 will test cross-feature interactions where a referenced `<use>` subtree contains paint servers and other local references, including sibling instances and nested reference stacks. Verify that same-document URL decoding, namespace-aware XLink handling, target-type filtering, and shared depth accounting remain consistent across rendering and geometry/bounds calculations. Prefer integration cases in existing `use_test.go` and `reference_test.go`; do not add new test files. Document deliberately unsupported external-document references and bounded recursion behavior. Continue prioritizing SVG protocol coverage and defer CI runner failures as requested.
+
+
+## 2026-12-17 — L635 initial interoperability coverage
+
+L635 began with `TestUseNestedInstancesResolveReferencedPaintServersIndependently` in the existing `use_test.go`. The fixture combines an outer `<use>` instance, a nested `<use>` inside the referenced group, and a shared local Gradient paint server on the referenced graphics element. Two sibling outer instances must both paint the expected pixels without leaking paint into the gap or outside either instance. This checks the cross-feature rendering path rather than only testing the fragment parser in isolation.
+
+**Status: Integration regression added — not executed.** The test has not been run, and no gofmt, vet, or external renderer comparison has been performed. L635 remains open for complementary geometry/bounds and target-type cases.
+
+## 2026-12-17 — L636 plan: reference target and geometry parity
+
+L636 will compare `<use>` rendering with geometry/bounds resolution for the same local targets, including nested `<use>`, Gradient-painted graphics, non-renderable resource targets, and missing or malformed fragments. Confirm target-type filtering is consistent and that depth/cycle failures do not leave stale stack entries between sibling instances. Keep all regressions in the existing `use_test.go` and `reference_test.go`; do not create new test files. Continue documenting unverified cases honestly and prioritize spec-aligned SVG protocol behavior.
