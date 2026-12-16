@@ -5345,3 +5345,6 @@ L145 investigation (2026-12-17): expanded the `ex` characterization matrix acros
 
 
 L145 progress (2026-12-17): expanded marker overflow inheritance coverage to exercise parent values produced by stylesheet cascade, plus parent `initial`/`unset` CSS-wide keywords. This specifically checks that `overflow: inherit` on a marker resolves the parent's computed behavior rather than only a presentation attribute. Runtime tests remain pending.
+
+
+L145 progress (2026-12-17): added `TestMarkerViewportPercentagesAbsolutePixelProbes` to the existing `marker_test.go`. The fixture independently pins the 50% marker viewport to a 40×30 user-space region on an 80×60 root viewport, asserting interior red pixels and transparent pixels immediately beyond the right, top, and bottom bounds. This supplements percentage/absolute parity tests with absolute raster coordinates. Source-authored only; focused/full Go tests, `go vet ./...`, declaration audit, and independent renderer/version comparison remain required. Keep all Marker coverage grouped in `marker_test.go`.
