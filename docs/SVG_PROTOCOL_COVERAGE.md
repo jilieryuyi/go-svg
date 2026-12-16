@@ -3575,3 +3575,10 @@ Added TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle in marker_te
 Extreme-ratio rotated fixtures are intentionally excluded: mixing a tiny-axis component into a major-axis coordinate exceeds float64's ability to preserve the original input component. This representability limitation is documented rather than hidden by an unreliable fixture.
 
 Status: **Implemented — unverified**. No production code change was made. gofmt, focused/full Go tests, vet, and renderer comparison remain outstanding.
+
+
+## Extreme-eccentricity tangent fallback boundary audit — L501
+
+Next work item: audit arcEndpointTangents branch preconditions around normalized minor-radius underflow. Distinguish the exact major-axis diameter shortcut from the general ellipse-space fallback, add grouped threshold cases around float64 representability, and verify direction with an independent derivative oracle wherever the input coordinates preserve the minor-axis component. Reject invalid intermediate geometry without manufacturing a tangent. Keep tests in marker_test.go; avoid another standalone test file.
+
+Status: **Planned**. L500's independent derivative oracle is present but remains unverified; formatting, focused/full tests, vet, and independent SVG 2 comparison are still outstanding.
