@@ -38058,7 +38058,7 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 		src.SetRGBA(bounds.Min.X, bounds.Min.Y+y, color.RGBA{R: value, G: value, B: value, A: 255})
 	}
 	const sx, sy = 0.75, 1.25
-	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	vertical := gaussianKernel(sy)
 	for _, mode := range []string{"none", "duplicate", "wrap", "mirror"} {
 		t.Run(mode, func(t *testing.T) {
 			dst, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
