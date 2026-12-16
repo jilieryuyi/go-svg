@@ -5110,3 +5110,15 @@ The current SVG 2 Candidate Recommendation snapshot and the SVG Working Group's 
 - Preserve opacity ordering: clip the isolated marker surface before applying marker group opacity.
 
 Status: implementation and source regression committed on `main`; focused Go execution and independent renderer validation remain pending. Next audit marker overflow inheritance/CSS cascade and confirm invalid overflow values resolve through the CSS property initial-value behavior rather than introducing marker-specific parsing.
+
+
+## L550 — Marker overflow CSS cascade and CSS-wide keywords (2026-12-16)
+
+L549's initial interpretation of `overflow:auto` was incorrect. The SVG 2 snapshot specifies that `auto` renders child content without clipping when no scrolling mechanism is available; the marker's default clipping instead comes from the SVG user-agent stylesheet rule `marker { overflow: hidden; }`. The CSS initial value is `auto`, distinct from that UA rule.
+
+- Correct the L437 viewport matrix: `auto` and `visible` preserve overflow; `hidden` and `scroll` clip.
+- Resolve marker overflow through the existing author cascade, including presentation attributes, stylesheet declarations, inline declarations, and `!important` precedence.
+- Handle CSS-wide keywords for this non-inherited property: `inherit` uses the parent computed value; `initial` and `unset` resolve to initial `auto`; `revert` exposes the UA marker rule (`hidden`).
+- Keep regressions in the existing `marker_test.go`; no new test file.
+
+Status: implementation and source regressions committed on `main`; Go execution and independent-renderer validation remain pending. Next audit invalid overflow tokens and CSS cascade rollback, then test nested marker viewport interactions.
