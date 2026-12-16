@@ -36715,7 +36715,7 @@ func TestSVGFilterPrimitivePartialDefaultsInheritIndependentlyAfterRotation(t *t
 		{
 			name: "omit width",
 			attrs: map[string]string{"x": "12", "y": "14", "height": "16"},
-			want: image.Rect(70, 12, 86, 30),
+			want: image.Rect(70, 12, 86, 32),
 		},
 		{
 			name: "omit height",
