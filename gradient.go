@@ -131,12 +131,12 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
 			g.stops=append([]gradientStop(nil),parent.stops...)
 			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
-			if n.name=="linearGradient" {
+			if n.name=="linearGradient" && parent.kind=="linearGradient" {
 				g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
 				for _, key := range []string{"x1","y1","x2","y2"} {
 					if value,ok:=parent.coordinateValues[key];ok { g.coordinateValues[key]=value }
 				}
-			} else if n.name=="radialGradient" {
+			} else if n.name=="radialGradient" && parent.kind=="radialGradient" {
 				g.cx,g.cy,g.r,g.fx,g.fy,g.fr=parent.cx,parent.cy,parent.r,parent.fx,parent.fy,parent.fr
 				for _, key := range []string{"cx","cy","r","fx","fy","fr"} {
 					if value,ok:=parent.coordinateValues[key];ok { g.coordinateValues[key]=value }
