@@ -5461,4 +5461,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** cover CSS-wide keywords and cascade rollback for host-level `clip-path` and `mask` on symbol-instantiating `<use>`: `initial`, `unset`, `inherit`, and `revert` where supported. Set parent computed values deliberately, and compare each result against an explicit `none` or URL-valued control. Include at least one case where resetting only ClipPath leaves Mask active and one where resetting only Mask leaves ClipPath active, proving the properties resolve independently.
 
-**Acceptance:** keep a table-driven regression in `marker_test.go`; compare direct and use-instance rendering and assert both retained and excluded pixel coordinates. Record unsupported CSS-wide keywords as limitations rather than silently treating them as conformant. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskCSSWideKeywords` to `marker_test.go`. It covers `initial`, `unset`, explicit `inherit` from parent computed values, and `revert`, with direct/use full-raster parity and retained/excluded probes. **Status: Implemented — unverified.** Runtime cascade semantics and independent SVG 2 renderer comparison remain required.
+
+## S4 marker composition plan — L163 (2026-12-17)
+
+**Scope:** cover CSS custom properties feeding host `clip-path` and `mask` on a symbol-instantiating `<use>`. Exercise a variable declared on an ancestor and inherited through the cascade, a local override on the use host, and a missing variable with a fallback URL. Use distinct clip/mask geometry for each value so resolution and fallback are observable in rendered Marker pixels.
+
+**Acceptance:** consolidate the cases in `marker_test.go`; compare direct and symbol/use hosts, verify full-raster parity and absolute retained/excluded samples, and distinguish a resolved fallback from an unsupported/ignored declaration. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
