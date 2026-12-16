@@ -2519,3 +2519,8 @@ Evidence status: tests committed on main but not executed. Independent reference
 ### L369 — gradient stop precision through sampling (2026-12-16)
 
 Gradient stops now retain normalized float64 RGBA alongside the legacy NRGBA view. `stop-opacity` multiplication no longer rounds alpha to 8-bit at parse time; sRGB/linearRGB interpolation, solid endpoints, and radial repeat-boundary averaging return NRGBA64 so raster conversion is the quantization boundary. Tests cover fractional alpha and linear-light midpoint precision in gradient_test.go. RGB source parsing remains 8-bit and is explicitly not claimed as full-precision wide-gamut preservation. Tests have not been executed; formatting, focused/full Go tests, vet, and independent reference rendering remain pending.
+
+
+### L370 — fractional CSS Color 4 color() gradient stops (2026-12-16)
+
+Gradient `stop-color: color(...)` now has a float64 parsing path that avoids intermediate 8-bit channel quantization for sRGB, linear-sRGB, Display-P3, A98 RGB, Rec.2020, ProPhoto RGB, and XYZ variants. Existing conversion/gamut mapping is reused; stop-opacity is applied once to the unassociated alpha channel. Regression tests cover fractional sRGB channels, alpha multiplication, and fractional Display-P3 conversion in gradient_test.go. The legacy NRGBA compatibility view is still quantized, and Lab-family/HWB/legacy rgb/hsl stop syntaxes are not yet upgraded. Tests remain unexecuted; formatting, focused/full tests, vet, and independent renderer comparison are pending.
