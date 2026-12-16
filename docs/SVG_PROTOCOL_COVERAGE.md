@@ -4570,3 +4570,8 @@ SVG presentation-attribute cascade update (L698, 2026-12-17): added grouped sour
 
 
 SVG geometry presentation-attribute applicability update (L699, 2026-12-17): `engine.go` now gates geometry XML attributes by SVG namespace and the SVG 2 §6.6 element matrix: `cx`/`cy` on circle/ellipse, `r` on circle, and `x`/`y`/`width`/`height` on foreignObject/image/rect/svg/symbol/use. CSS stylesheet and style-attribute declarations remain independent of this XML-attribute gate. A grouped positive/negative matrix was added to `engine_viewport_test.go`; no test file was added. Runtime tests and independent-renderer validation remain pending. General non-geometry presentation-attribute mapping and invalid-value handling remain open for L700.
+
+
+
+
+SVG 2 presentation-attribute whitelist update (L700, 2026-12-17): `engine.go` now uses an explicit §6.6 whitelist for XML presentation-attribute fallback, including geometry-element restrictions, the animation-element `fill` exception, and `transform` / `patternTransform` / `gradientTransform` spelling mappings. The `nodeTransform` consumer now reads through the common CSS cascade. XML attribute names are case-sensitive, and `!important` in a presentation attribute invalidates its value instead of increasing priority. The SVG 1.1 `enable-background` compatibility path and the special `preserveAspectRatio` attribute remain explicit exceptions, not members of the SVG 2 presentation-attribute whitelist. Grouped tests were added to `engine_viewport_test.go`; Go execution and independent-renderer validation remain pending. Whitelist recognition is not a claim that every listed CSS property is fully implemented by the renderer.
