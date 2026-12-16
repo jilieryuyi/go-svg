@@ -8105,3 +8105,13 @@ Status: source regression committed on `main`; execution and independent rendere
 - Keep the cases grouped in the existing `marker_test.go`.
 
 Status: source regression committed on `main`; execution and independent renderer validation pending.
+
+
+## L546 — closed-path non-scaling marker seam semantics (2026-12-16)
+
+- Cover a closed path with `vector-effect="non-scaling-stroke"` under an affine matrix containing both skew terms.
+- Calculate the seam's incoming and outgoing device-space vectors, normalize them, and compare `marker-start` against the explicit reversed bisector angle.
+- Compare `marker-mid` and `marker-end` with ordinary `auto` to ensure start reversal does not leak to other positions.
+- Keep all cases in the existing `marker_test.go`.
+
+Status: source regression committed on `main`; execution and independent renderer validation pending.
