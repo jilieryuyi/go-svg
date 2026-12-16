@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"testing"
 )
 
+// Source: filter_composite_test.go
 // Source: filter_composite_test.go
 // Source: filter_composite_test.go
 // Source: filter_composite_test.go
@@ -1762,5 +1764,277 @@ func TestSVGFeCompositeAllOperatorsPublicRenderPixelMatrix(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Source: filter_composite_region_test.go
+func TestSVGFilterCompositeDefaultSubregionUnionsBothInputs(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 10, 10)
+	current := image.Rect(2, 2, 4, 4)
+	named := map[string]image.Rectangle{
+		"left":  image.Rect(1, 1, 3, 3),
+		"right": image.Rect(6, 6, 9, 9),
+	}
+	primitive := &svgNode{
+		name:  "feComposite",
+		attrs: map[string]string{"in": "left", "in2": "right"},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(1, 1, 9, 9)
+	if got != want {
+		t.Fatalf("feComposite default subregion = %v, want union %v", got, want)
+	}
+}
+
+func TestSVGFilterCompositeDefaultSubregionIncludesCurrentWhenInIsOmitted(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 10, 10)
+	current := image.Rect(2, 2, 4, 4)
+	named := map[string]image.Rectangle{
+		"right": image.Rect(6, 6, 12, 12),
+	}
+	primitive := &svgNode{
+		name:  "feComposite",
+		attrs: map[string]string{"in2": "right"},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(2, 2, 10, 10)
+	if got != want {
+		t.Fatalf("feComposite default subregion = %v, want clipped union %v", got, want)
+	}
+}
+
+// Source: filter_composite_regression_test.go
+func TestCompositeFilterSurfacesPorterDuffOperatorsFromfiltercompositeregressiontestgo(t *testing.T) {
+	// Both inputs use premultiplied RGBA storage.
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(a.Pix, []byte{100, 0, 0, 128})
+	copy(b.Pix, []byte{0, 80, 0, 160})
+
+	tests := []struct {
+		name string
+		op   string
+		want [4]uint8
+	}{
+		{name: "over", op: "over", want: [4]uint8{100, 40, 0, 208}},
+		{name: "in", op: "in", want: [4]uint8{63, 0, 0, 80}},
+		{name: "out", op: "out", want: [4]uint8{37, 0, 0, 48}},
+		{name: "atop", op: "atop", want: [4]uint8{63, 40, 0, 160}},
+		{name: "xor", op: "xor", want: [4]uint8{37, 40, 0, 127}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := image.NewRGBA(a.Bounds())
+			compositeFilterSurfaces(got, a, b, tc.op, [4]float64{})
+			for i, want := range tc.want {
+				if delta := int(got.Pix[i]) - int(want); delta < -1 || delta > 1 {
+					t.Fatalf("pixel channel %d = %d, want %d (pixel %v)", i, got.Pix[i], want, got.Pix)
+				}
+			}
+		})
+	}
+}
+
+func TestCompositeFilterSurfacesArithmeticIdentityAndClamping(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(a.Pix, []byte{90, 20, 10, 120})
+	copy(b.Pix, []byte{30, 60, 80, 100})
+
+	t.Run("k2 copies first input", func(t *testing.T) {
+		got := image.NewRGBA(a.Bounds())
+		compositeFilterSurfaces(got, a, b, "arithmetic", [4]float64{0, 1, 0, 0})
+		for i := range a.Pix {
+			if got.Pix[i] != a.Pix[i] {
+				t.Fatalf("channel %d = %d, want %d", i, got.Pix[i], a.Pix[i])
+			}
+		}
+	})
+
+	t.Run("clamps RGB to output alpha", func(t *testing.T) {
+		got := image.NewRGBA(a.Bounds())
+		compositeFilterSurfaces(got, a, b, "arithmetic", [4]float64{0, 0, 0, 0.5})
+		if got.Pix[3] != 128 {
+			t.Fatalf("alpha = %d, want 128", got.Pix[3])
+		}
+		for channel := 0; channel < 3; channel++ {
+			if got.Pix[channel] > got.Pix[3] {
+				t.Fatalf("premultiplied channel %d = %d exceeds alpha %d", channel, got.Pix[channel], got.Pix[3])
+			}
+		}
+	})
+}
+
+
+func TestFilterCompositorsTreatMissingInputPixelsAsTransparent(t *testing.T) {
+	a := image.NewRGBA(image.Rect(1, 0, 2, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.SetRGBA(1, 0, color.RGBA{R: 100, A: 100})
+	b.SetRGBA(0, 0, color.RGBA{G: 80, A: 80})
+
+	t.Run("blend", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		blendFilterSurfaces(dst, a, b, "normal")
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 80, A: 80}) {
+			t.Fatalf("pixel supplied only by second input = %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 100, A: 100}) {
+			t.Fatalf("pixel supplied only by first input = %#v", got)
+		}
+	})
+
+	t.Run("composite", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		compositeFilterSurfaces(dst, a, b, "over", [4]float64{})
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 80, A: 80}) {
+			t.Fatalf("pixel supplied only by second input = %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 100, A: 100}) {
+			t.Fatalf("pixel supplied only by first input = %#v", got)
+		}
+	})
+
+	t.Run("merge", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		dst.SetRGBA(0, 0, color.RGBA{B: 40, A: 255})
+		dst.SetRGBA(1, 0, color.RGBA{B: 60, A: 255})
+		src := image.NewRGBA(image.Rect(1, 0, 2, 1))
+		src.SetRGBA(1, 0, color.RGBA{R: 100, A: 128})
+		mergeFilterSurface(dst, src)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 40, A: 255}) {
+			t.Fatalf("destination outside source bounds changed: %#v", got)
+		}
+		if got := dst.RGBAAt(1, 0); got == (color.RGBA{B: 60, A: 255}) {
+			t.Fatalf("overlapping destination pixel was not merged: %#v", got)
+		}
+	})
+}
+
+// Source: filter_composite_second_input_allocation_failure_test.go
+func TestSVGFilterCompositeReleasesFirstLinearInputWhenSecondAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feComposite",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic", "operator": "over",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 83, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the first linearRGB conversion fit; the second
+	// converted input allocation must fail.
+	baseline := maxTemporarySurfacePixels - 8
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"composite-second-input": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite-second-input")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feComposite second input allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed second input allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed composite = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after second linearRGB composite input allocation failure")
+	}
+
+	// Without linearRGB conversion surfaces, the same remaining budget is
+	// sufficient for an sRGB retry and confirms the first scratch was released.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite-second-input"); err != nil {
+		t.Fatalf("sRGB feComposite retry after second input allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB composite retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after composite retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB composite retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFailsFromfiltercompositesecondinputallocationfailuretestgo(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feComposite",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic", "operator": "over",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 79, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and both linearRGB input conversions fit; the
+	// feComposite output allocation must fail and release both conversions.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"composite-output": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite-output")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feComposite output allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed composite output allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed composite output = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB composite output allocation failure")
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite-output"); err != nil {
+		t.Fatalf("sRGB feComposite retry after output allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB composite output retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after composite output retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB composite output retry pixel = %#v, want opaque red", got)
 	}
 }
