@@ -4025,3 +4025,8 @@ Validation remains source-level only; local Go tests and independent renderer co
 ## Marker opacity compositing (2026-12-17)
 
 Marker definitions already render into a dedicated viewport surface. The marker's computed opacity is removed from the descendant style context and applied once when that complete marker surface is composited. Added a focused overlapping-child regression in marker_test.go; this increment verifies existing behavior rather than claiming a new implementation. Execution and independent renderer comparison remain pending.
+
+
+## SVG container opacity — anchor and symbol instance (2026-12-17)
+
+The shared isolated-container opacity path now includes `a` elements. Regression coverage verifies that overlapping descendants are flattened and composited once. Symbol instantiation was audited: symbol opacity is retained when the symbol is converted to its use-instance SVG viewport root, while use opacity is applied by the host use group. A nested-opacity regression checks the expected multiplicative alpha. The switch element remains outstanding pending implementation/audit of its conditional-processing child-selection rules. Tests are committed but not executed.
