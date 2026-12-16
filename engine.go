@@ -4456,7 +4456,8 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 		if viewWidth == 0 || viewHeight == 0 { return parent, false, nil }
 		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
 		scaleX, scaleY := width/viewWidth, height/viewHeight
-		preserveAspectRatio, _ := styleProperty(n, "preserveAspectRatio")
+		preserveAspectRatio, err := computedPreserveAspectRatio(n)
+		if err != nil { return matrix{}, false, err }
 		align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
 		if err != nil { return matrix{}, false, err }
 		var tx, ty float64
@@ -4870,6 +4871,24 @@ func parseViewBox(raw string) (x, y, width, height float64, present bool, err er
 	return values[0], values[1], values[2], values[3], true, nil
 }
 
+// computedPreserveAspectRatio resolves the CSS-wide keywords for the SVG
+// viewport property. The property is not inherited by default, but an explicit
+// inherit keyword requests the parent's computed value.
+func computedPreserveAspectRatio(n *svgNode) (string, error) {
+	const initial = "xMidYMid meet"
+	value, ok := styleProperty(n, "preserveAspectRatio")
+	if !ok { return initial, nil }
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "initial", "unset", "revert":
+		return initial, nil
+	case "inherit":
+		if n.parent == nil { return initial, nil }
+		return computedPreserveAspectRatio(n.parent)
+	default:
+		return value, nil
+	}
+}
+
 func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	align, mode = "xMidYMid", "meet"
 	fields := strings.Fields(raw)
@@ -4926,7 +4945,8 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
-	preserveAspectRatio, _ := styleProperty(root, "preserveAspectRatio")
+	preserveAspectRatio, parErr := computedPreserveAspectRatio(root)
+	if parErr != nil { return 0, 0, parErr }
 	align, mode, parErr := parsePreserveAspectRatio(preserveAspectRatio)
 	if parErr != nil { return 0, 0, parErr }
 	var scaleX,scaleY,tx,ty float64
