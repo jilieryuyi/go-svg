@@ -5681,3 +5681,16 @@ Keep related cases in `mask_test.go`, `filter_test.go`, and `use_test.go`; do no
 
 
 L600 Mask depth-boundary follow-up: added `buildNestedMaskReferenceChainSVG` and a grouped 255/256/257 boundary matrix to the existing `mask_test.go`. One-below and exact-limit chains must render opaque output; one-over must return `ErrDocumentTooComplex`. The fixture isolates Mask stack accounting and complements (rather than substitutes for) the mixed feImage/use integration matrix. **Implemented — unverified**.
+
+
+## Next phase — L601: cross-mechanism reference depth and recovery
+
+L600 now has source-level coverage for successful ClipPath + Mask + <use> + Filter/feImage composition, a Mask/<use> cycle, and Mask-only 255/256/257 depth boundaries. The next slice must validate the shared reference budget across mechanisms rather than treating each per-feature boundary test as proof of cross-feature accounting.
+
+1. Trace the actual entry/exit points and shared state for Mask, ClipPath, <use>, Filter, and feImage. Derive a deterministic mixed chain whose active reference scopes exercise the shared 256-depth boundary; do not infer depth from XML node count.
+2. Add a grouped 255/256/257 integration matrix that mixes at least Mask with <use> and Filter/feImage (and includes ClipPath where it participates in the same active-scope path). Assert successful pixels below/at the limit and ErrDocumentTooComplex one over.
+3. Add a failure-then-retry regression for the combined reference path. Reuse the same lower-level budget and recursion maps where possible; verify backdrop identity/pixels, temporary-pixel accounting, and every participating stack are restored before retry.
+4. Keep cases in mask_test.go, filter_test.go, and use_test.go. Extend existing helpers rather than adding per-case test files.
+5. Record exact local execution, gofmt, go vet, declaration-audit, and independent-renderer results. GitHub Actions runner allocation remains waived and must not be described as passing.
+
+Acceptance: the mixed boundary is justified by inspected scope transitions; cleanup invariants are asserted on both failure and successful retry; all authored tests are executed locally when Go is available. Until then, label this slice Implemented — unverified.
