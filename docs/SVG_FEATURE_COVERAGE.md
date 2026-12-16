@@ -624,3 +624,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Fully degenerate quadratic curve in a closed path uses positive-X fallback | Regression case added; unverified | `marker_test.go` — `TestClosedAllZeroLengthPathMarkerOrientationFallback` | Execute parser and marker tests |
 | Zero-radius, coincident-endpoint arc in a closed path uses positive-X fallback | Regression case added; unverified | Same table-driven test | Execute; verify arc degeneracy follows the SVG path-data rules |
+
+## L430 — Marker tangent continuation after closepath without moveto
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Closed-subpath start and closing vertices inherit the first non-zero outgoing direction from a following implicit continuation subpath | Implementation + regression added; unverified | path.go marker tangent metadata propagation; marker_test.go — TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection | Execute focused tests; compare closed-boundary marker rendering with independent SVG renderers |
+| Zero-length initial continuation segments are skipped when selecting the outgoing tangent | Regression added; unverified | Same table-driven test | Execute and compare marker pixel placement |
+| An explicit following moveto prevents tangent propagation across the subpath boundary | Regression added; unverified | Same table-driven test | Execute and verify multiple chained subpaths |
