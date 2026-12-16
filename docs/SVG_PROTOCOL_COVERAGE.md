@@ -3825,3 +3825,14 @@ Evidence status: **Implemented — unverified**. The test has been authored and 
 ### Next audit slice — L599
 
 Audit mixed `feImage` and `<use>` reference recursion and their shared depth boundary. Cover boundary-adjacent depth values, nested viewport/filter scope rollback, and a successful render retry using the same state after failure. Keep tests grouped in `filter_test.go` and `use_test.go`.
+
+
+## SVG references — mixed feImage/use recursion and depth boundary (L599, 2026-12-17)
+
+Added to the existing `use_test.go`:
+- `buildMixedFeImageUseReferenceChainSVG`, which alternates nested `feImage` fragment references and `<use>` instances;
+- `TestMixedFeImageUseReferenceDepthAcceptsExactLimit`, covering exactly 256 simultaneously active reference scopes;
+- `TestMixedFeImageUseReferenceDepthRejectsOneOverLimit`, requiring `ErrDocumentTooComplex` at the next scope;
+- `TestMixedFeImageUseReferenceCycleUnwindsWithoutRecursingForever`, covering a cross-kind `feImage` → `<use>` → `feImage` cycle.
+
+Evidence status: **Implemented — unverified**. No focused/full Go execution, vet, formatting, or independent renderer comparison is claimed. Follow-up: reuse the same render state after a depth-limit failure and include nested SVG viewport scopes.
