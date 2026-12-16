@@ -2618,3 +2618,8 @@ The `of S` clause in Selectors Level 4 nth syntax, nested functional selector li
 ### L383 — functional and type structural pseudo-classes (2026-12-16)
 
 Added :not(), :is(), and :where() selector-list matching. Specificity follows the functional pseudo-class rules: :not() and :is() use the maximum argument specificity, while :where() contributes zero. Selector-list splitting respects commas nested inside functional arguments and quoted strings. Added :empty, :first-of-type, and :last-of-type. Added grouped tests to the existing color_test.go for matching and specificity. Runtime validation remains outstanding.
+
+
+### L384 — Selectors Level 4 nth-child `of S` filters (2026-12-16)
+
+Added filtered sibling indexing for `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)`. The filter accepts selector lists and evaluates matching element siblings before calculating the forward or reverse position. Specificity includes the nth pseudo-class plus the maximum specificity of the filter selector list. The `of S` clause is rejected for `nth-of-type` variants. Added grouped regressions to `color_test.go` for class, ID, attribute and selector-list filters, reverse indexing, specificity, and invalid syntax. Runtime validation remains outstanding.
