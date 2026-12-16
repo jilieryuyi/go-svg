@@ -1532,3 +1532,36 @@ func TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns(t *t
 		})
 	}
 }
+
+// L430 — a closed subpath without a following moveto takes its outgoing
+// marker tangent from the first non-zero segment of the continuation.
+func TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection(t *testing.T) {
+	tests := []struct {
+		name  string
+		d     string
+		index int
+		want  float64
+	}{
+		{name: "closed start vertex", d: "M0 0 L10 0 Z L10 10", index: 0, want: 112.5},
+		{name: "closed endpoint vertex", d: "M0 0 L10 0 Z L10 10", index: 2, want: 112.5},
+		{name: "skip zero-length continuation segment", d: "M0 0 L10 0 Z L0 0 L10 10", index: 0, want: 112.5},
+		{name: "explicit moveto prevents tangent carry", d: "M0 0 L10 0 Z M0 0 L10 10", index: 0, want: 180},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.d, err)
+			}
+			if len(paths) != 2 || !paths[0].closed {
+				t.Fatalf("paths = %#v, want closed subpath followed by continuation", paths)
+			}
+			got := markerOrientation("auto", paths[0].vertices, paths[0].incoming, paths[0].outgoing, tt.index, paths[0].closed, 1)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("closed-subpath marker angle at vertex %d = %v, want %v; outgoing=%#v next=%#v",
+					tt.index, got, tt.want, paths[0].outgoing, paths[1].outgoing)
+			}
+		})
+	}
+}
+
