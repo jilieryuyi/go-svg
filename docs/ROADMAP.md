@@ -7465,3 +7465,15 @@ Keep additions in marker_test.go and build on the existing Render-level pixel he
 - Reuse existing meet/reference and nested translate/scale tests; do not duplicate those cases.
 
 Status: added two Render-level regressions to marker_test.go. The first compares asymmetric marker content under preserveAspectRatio="xMidYMid slice" and "none", asserting the slice footprint is larger. The second compares overflow="hidden" and "visible" under combined rotate and skew ancestor transforms, asserting visible overflow paints beyond the viewport clip. Existing meet and nested translate/scale tests were reused. Changes are committed. Tests have not been executed in this workflow, so the pixel-count expectations remain unverified. Next: inspect Marker overflow defaults and transform composition for non-uniform scale plus rotation; add focused regressions for nested marker viewports and marker-start/mid/end placement where gaps remain.
+
+
+## 2026-12-16 — L480 Nested Marker viewports and rotated non-scaling geometry
+
+Keep Marker regressions grouped in the existing `marker_test.go`; do not add a new test file.
+
+- Verify a marker rendered inside another marker is clipped by the containing marker's viewport, even when the nested marker paints beyond that viewport.
+- Exercise `vector-effect="non-scaling-stroke"` marker placement under a composed non-uniform scale plus rotation, comparing it pixel-for-pixel with the equivalent geometry authored directly in world coordinates.
+- Reuse the existing marker pixel helpers and keep the fixtures deterministic.
+- Inspect marker-start/mid/end placement under the same affine composition; add cases only if the existing consolidated tests leave a real gap.
+
+Status: added two Render-level regressions to `marker_test.go`: nested marker paint must remain clipped by the outer marker viewport, and a non-scaling marker under `translate + rotate + non-uniform scale` must match an equivalent world-space path. No production change was indicated by source inspection. The tests are committed on `main` but have not been executed; pixel expectations remain unverified. GitHub Actions failures remain deferred as requested. Next: inspect marker overflow default semantics and marker transform composition for nested viewports under non-uniform scale plus rotation, then close any demonstrated marker-start/mid/end placement gaps without duplicating existing tests.
