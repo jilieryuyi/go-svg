@@ -3305,3 +3305,6 @@ Filter Effects edge-extension follow-up (2026-12-16): added a grouped Gaussian B
 - Grouped regressions remain in `filter_test.go`. Current additions are source-authored; runtime execution and independent renderer comparisons are not recorded as passed.
 - L586 still needs the full edge-extension matrix and graph/fan-out verification. L587 is planned for a focused audit of `feBlend`, `feComposite`, and `feMerge` input-region unions, including shared producers and clipped/disjoint subregions.
 - This is an implementation-progress note, not a numeric conformance score. Do not infer 100% coverage from the number of regression cases.
+
+
+L586 follow-up (2026-12-16): added a grouped multi-input producer-region matrix to the existing `filter_test.go` for `feBlend`, `feComposite`, and repeated aliases in Blend/Merge. It checks that each input edge is independently clipped to its producer subregion and that repeated references accumulate on the shared producer. Source-level only; runtime and reference-renderer validation remain pending.
