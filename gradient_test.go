@@ -1,12 +1,16 @@
 package svg2image
 
 import (
+	"bytes"
+	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 )
 
+// Consolidated from gradient_test.go
 func TestRenderLinearGradientOnRect(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20">
 	<defs><linearGradient id="paint"><stop offset="0%" stop-color="#ff0000"/><stop offset="100%" stop-color="#0000ff"/></linearGradient></defs>
@@ -261,5 +265,325 @@ func TestGradientEmptyHrefDoesNotFallBackToXLinkHref(t *testing.T) {
 	if g == nil { t.Fatal("derived gradient should remain a standalone gradient") }
 	if len(g.stops) != 0 {
 		t.Fatalf("empty SVG2 href unexpectedly inherited XLink stops: %#v", g.stops)
+	}
+}
+
+// Consolidated from gradient_current_color_render_test.go
+func renderGradientCurrentColorStop(t *testing.T, stopMarkup string) []byte {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<g color="#8040c0">
+			<defs><linearGradient id="paint">` + stopMarkup + `</linearGradient></defs>
+			<rect width="12" height="6" fill="url(#paint)"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("Render gradient stop %q: %v", stopMarkup, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestSVGGradientStopColorCurrentColorUsesInheritedColor(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="currentColor"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="#8040c0"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("gradient stop-color currentColor differs from inherited color")
+	}
+}
+
+func TestSVGGradientStopColorCurrentColorUsesStopLocalColorOverride(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="currentColor" style="color:#e04020"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="#e04020"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("gradient stop-color currentColor differs from stop-local computed color")
+	}
+}
+
+// Consolidated from gradient_current_color_cascade_render_test.go
+func TestSVGGradientStopColorCurrentColorRespectsImportantCascade(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="blue" style="stop-color:currentColor !important; stop-color:blue"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="#8040c0"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("gradient stop-color currentColor !important did not win the declaration cascade")
+	}
+}
+
+func TestSVGGradientStopColorInitialAndUnsetUseBlackInitialValue(t *testing.T) {
+	for _, keyword := range []string{"initial", "unset"} {
+		t.Run(keyword, func(t *testing.T) {
+			got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="`+keyword+`"/>`)
+			want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="black"/>`)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("stop-color:%s differs from its black initial value", keyword)
+			}
+		})
+	}
+}
+
+func TestSVGGradientCurrentColorKeepsStopOpacityCascade(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="currentColor" stop-opacity="1" style="stop-opacity:0.25"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="#8040c0" stop-opacity="0.25"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("currentColor stop parsing changed stop-opacity style handling")
+	}
+}
+
+// Consolidated from gradient_href_target_type_test.go
+func TestGradientHrefToNonGradientTargetDoesNotInheritTargetContent(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<g id="not-gradient"><stop offset="0" stop-color="blue"/></g>
+			<linearGradient id="derived" href="#not-gradient">
+				<stop offset="0" stop-color="lime"/>
+			</linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradient := parseGradients(root)["derived"]
+	if gradient == nil || len(gradient.stops) != 1 {
+		t.Fatalf("local Gradient definition should remain usable without inheriting from a non-Gradient target: %#v", gradient)
+	}
+	got := gradient.stops[0].col
+	if got.G < 200 || got.B > 10 {
+		t.Fatalf("Gradient inherited non-Gradient content: %#v, want its own lime stop", got)
+	}
+}
+
+func TestGradientMissingHrefTargetKeepsOwnStops(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="derived" href="#missing">
+				<stop offset="0" stop-color="orange"/>
+			</linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradient := parseGradients(root)["derived"]
+	if gradient == nil || len(gradient.stops) != 1 {
+		t.Fatalf("missing optional href target should not discard the Gradient's own stops: %#v", gradient)
+	}
+	if gradient.stops[0].col.R < 200 || gradient.stops[0].col.G < 80 {
+		t.Fatalf("own stop was not retained after missing href: %#v", gradient.stops[0].col)
+	}
+}
+
+// Consolidated from gradient_href_precedence_test.go
+func TestGradientHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+		<defs>
+			<linearGradient id="svg2"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="legacy"><stop offset="0" stop-color="blue"/></linearGradient>
+			<linearGradient id="derived" href="#svg2" xlink:href="#legacy"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradient := parseGradients(root)["derived"]
+	if gradient == nil || len(gradient.stops) != 1 {
+		t.Fatalf("derived gradient did not resolve SVG2 href: %#v", gradient)
+	}
+	if gradient.stops[0].col.R < 200 || gradient.stops[0].col.B > 10 {
+		t.Fatalf("SVG2 href did not take precedence over XLink href: %#v", gradient.stops[0].col)
+	}
+}
+
+func TestEmptyGradientHrefDoesNotFallBackToXLinkHref(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+		<defs>
+			<linearGradient id="legacy"><stop offset="0" stop-color="blue"/></linearGradient>
+			<linearGradient id="derived" href="" xlink:href="#legacy"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradient := parseGradients(root)["derived"]
+	if gradient == nil {
+		t.Fatal("self-contained empty Gradient definition should remain a valid definition")
+	}
+	if len(gradient.stops) != 0 {
+		t.Fatalf("empty SVG2 href incorrectly inherited XLink stops: %#v", gradient.stops)
+	}
+}
+
+// Consolidated from gradient_projection_numeric_test.go
+func TestLinearGradientParameterExtremeScales(t *testing.T) {
+	tests := []struct {
+		name                 string
+		x, x1, x2            float64
+	}{
+		{name: "ordinary", x: 5, x1: 0, x2: 10},
+		{name: "very large", x: 5e199, x1: 0, x2: 1e200},
+		{name: "very small", x: 5e-201, x1: 0, x2: 1e-200},
+		{name: "overflowing endpoint difference", x: 0, x1: -1e308, x2: 1e308},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := linearGradientParameter(tt.x, 0, tt.x1, 0, tt.x2, 0); math.Abs(got-0.5) > 1e-14 {
+				t.Fatalf("linearGradientParameter() = %g, want 0.5", got)
+			}
+		})
+	}
+}
+
+func TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow(t *testing.T) {
+	stops := []gradientStop{
+		{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+		{offset: 1, col: color.NRGBA{B: 255, A: 255}},
+	}
+	for _, scale := range []float64{1e-200, 1, 1e200} {
+		g := &svgGradient{
+			kind: "linearGradient", units: "userSpaceOnUse", spread: "pad",
+			x1: 0, y1: 0, x2: scale, y2: 0, stops: stops,
+		}
+		got := color.NRGBAModel.Convert(g.sample(scale/2, 0, image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
+		if got.A != 255 || got.R < 127 || got.R > 128 || got.B < 127 || got.B > 128 {
+			t.Fatalf("sample at %g midpoint = %#v, want opaque purple midpoint", scale, got)
+		}
+	}
+}
+
+
+func TestZeroLengthLinearGradientUsesLastStopColor(t *testing.T) {
+	stops := []gradientStop{
+		{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+		{offset: 1, col: color.NRGBA{B: 255, A: 255}},
+	}
+	g := &svgGradient{
+		kind: "linearGradient", units: "userSpaceOnUse", spread: "pad",
+		x1: 7, y1: -3, x2: 7, y2: -3, stops: stops,
+	}
+	for _, point := range [][2]float64{{0, 0}, {7, -3}, {1e200, -1e200}} {
+		for _, transform := range []matrix{identity(), {}} {
+			got := color.NRGBAModel.Convert(g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), transform)).(color.NRGBA)
+			if got != stops[len(stops)-1].col {
+				t.Fatalf("zero-length gradient at %v with transform %#v = %#v, want final stop %#v", point, transform, got, stops[len(stops)-1].col)
+			}
+		}
+	}
+}
+
+// Consolidated from gradient_numeric_safety_test.go
+func TestRadialGradientRayHitAtExtremeScales(t *testing.T) {
+	for _, scale := range []float64{1e-200, 1, 1e200} {
+		hit, ok := radialGradientRayHit(scale, 0, 0, 0, scale)
+		if !ok {
+			t.Fatalf("radialGradientRayHit(%g scale) rejected a valid intersection", scale)
+		}
+		if math.Abs(hit-1) > 1e-14 {
+			t.Fatalf("radialGradientRayHit(%g scale) = %g, want 1", scale, hit)
+		}
+	}
+}
+
+func TestRadialGradientRayHitUsesStableQuadraticRoots(t *testing.T) {
+	// The positive root is approximately 1; the direct subtraction
+	// loses precision when b is large and positive.
+	hit, ok := radialGradientRayHit(-1, 0, -1e8, 0, 1e8+1)
+	if !ok {
+		t.Fatal("radialGradientRayHit rejected a valid tangent-scale intersection")
+	}
+	if !finiteMatrixValue(hit) || math.Abs(hit-1) > 1e-6 {
+		t.Fatalf("radialGradientRayHit returned invalid hit %g", hit)
+	}
+}
+
+func TestRadialGradientRayHitRejectsNoIntersectionAndInvalidInputs(t *testing.T) {
+	if hit, ok := radialGradientRayHit(1, 0, 0, 2, 1); ok {
+		t.Fatalf("radialGradientRayHit returned %g for a ray with no intersection", hit)
+	}
+	if hit, ok := radialGradientRayHit(math.NaN(), 0, 0, 0, 1); ok {
+		t.Fatalf("radialGradientRayHit returned %g for NaN input", hit)
+	}
+}
+
+
+func TestZeroRadiusRadialGradientUsesLastStopColor(t *testing.T) {
+	last := color.NRGBA{G: 200, A: 128}
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "pad",
+		cx: 4, cy: 5, fx: 4, fy: 5, r: 0,
+		stops: []gradientStop{
+			{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+			{offset: 1, col: last},
+		},
+	}
+	// A zero-radius gradient is a solid final-stop paint and does not need
+	// an invertible gradient transform.
+	got := g.sample(10, -20, image.Rect(0, 0, 1, 1), matrix{})
+	if got != last {
+		t.Fatalf("zero-radius radial gradient = %#v, want final stop %#v", got, last)
+	}
+}
+
+func TestNegativeRadiusRadialGradientRemainsInvalid(t *testing.T) {
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", r: -1,
+		stops: []gradientStop{{offset: 1, col: color.NRGBA{A: 255}}},
+	}
+	if got := g.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("negative-radius radial gradient = %#v, want nil", got)
+	}
+}
+
+// Consolidated from gradient_reference_depth_test.go
+func buildGradientHrefChain(count int) *svgNode {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	defs := &svgNode{name: "defs", attrs: map[string]string{}}
+	root.children = []*svgNode{defs}
+	for i := 0; i < count; i++ {
+		attrs := map[string]string{"id": fmt.Sprintf("gradient-%d", i)}
+		if i+1 < count {
+			attrs["href"] = fmt.Sprintf("#gradient-%d", i+1)
+		}
+		node := &svgNode{name: "linearGradient", attrs: attrs}
+		if i+1 == count {
+			node.children = []*svgNode{
+				{name: "stop", attrs: map[string]string{"offset": "0", "stop-color": "red"}},
+				{name: "stop", attrs: map[string]string{"offset": "1", "stop-color": "blue"}},
+			}
+		}
+		defs.children = append(defs.children, node)
+	}
+	return root
+}
+
+func TestGradientHrefReferenceDepthAcceptsExactLimit(t *testing.T) {
+	gradients := parseGradients(buildGradientHrefChain(maxSVGReferenceDepth))
+	resolved := gradients["gradient-0"]
+	if resolved == nil {
+		t.Fatalf("gradient href chain at maximum supported depth %d was rejected", maxSVGReferenceDepth)
+	}
+	if len(resolved.stops) != 2 {
+		t.Fatalf("terminal stops were not inherited through maximum-depth chain: %#v", resolved.stops)
+	}
+	if resolved.inheritanceDepth != maxSVGReferenceDepth-1 {
+		t.Fatalf("resolved inheritance depth = %d, want %d", resolved.inheritanceDepth, maxSVGReferenceDepth-1)
+	}
+}
+
+func TestGradientHrefReferenceDepthRejectsOneOverLimit(t *testing.T) {
+	gradients := parseGradients(buildGradientHrefChain(maxSVGReferenceDepth + 1))
+	if gradients["gradient-0"] != nil {
+		t.Fatalf("gradient href chain beyond maximum supported depth %d was accepted", maxSVGReferenceDepth)
+	}
+}
+
+func TestGradientHrefCycleDoesNotPoisonIndependentDefinitions(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="a" href="#b"/>
+			<linearGradient id="b" href="#a"/>
+			<linearGradient id="independent"><stop offset="0" stop-color="lime"/></linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	if gradients["a"] != nil || gradients["b"] != nil {
+		t.Fatalf("cyclic gradients should not resolve: %#v / %#v", gradients["a"], gradients["b"])
+	}
+	independent := gradients["independent"]
+	if independent == nil || len(independent.stops) != 1 || independent.stops[0].col.G < 200 {
+		t.Fatalf("independent gradient was affected by unrelated cycle: %#v", independent)
 	}
 }
