@@ -2,10 +2,13 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"image"
 	"testing"
 )
 
+// Source: filter_composite_test.go
 // Source: filter_composite_test.go
 // Source: filter_composite_test.go
 // Source: filter_composite_test.go
@@ -1381,6 +1384,382 @@ func TestParseCompositeCoefficientSVGNumberGrammarFromfiltercompositeoperatormat
 		t.Run("invalid/"+raw, func(t *testing.T) {
 			if _, err := parseCompositeCoefficient(raw); err == nil {
 				t.Errorf("parseCompositeCoefficient(%q) unexpectedly succeeded", raw)
+			}
+		})
+	}
+}
+
+// Source: filter_composite_overlap_alpha_render_test.go
+func TestSVGCompositePorterDuffPartiallyTransparentOverlap(t *testing.T) {
+	tests := []struct {
+		operator string
+		sourceOnly [4]uint8
+		overlap [4]uint8
+		backdropOnly [4]uint8
+	}{
+		{operator: "over", sourceOnly: [4]uint8{128, 0, 0, 128}, overlap: [4]uint8{128, 0, 32, 160}, backdropOnly: [4]uint8{0, 0, 64, 64}},
+		{operator: "in", overlap: [4]uint8{32, 0, 0, 32}},
+		{operator: "out", sourceOnly: [4]uint8{128, 0, 0, 128}, overlap: [4]uint8{96, 0, 0, 96}},
+		{operator: "atop", overlap: [4]uint8{32, 0, 32, 64}, backdropOnly: [4]uint8{0, 0, 64, 64}},
+		{operator: "xor", sourceOnly: [4]uint8{128, 0, 0, 128}, overlap: [4]uint8{96, 0, 32, 128}, backdropOnly: [4]uint8{0, 0, 64, 64}},
+		{operator: "lighter", sourceOnly: [4]uint8{128, 0, 0, 128}, overlap: [4]uint8{128, 0, 64, 192}, backdropOnly: [4]uint8{0, 0, 64, 64}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.operator, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="2" height="1" result="source"/>
+						<feFlood flood-color="blue" flood-opacity="0.25" x="2" y="1" width="2" height="1" result="backdrop"/>
+						<feComposite in="source" in2="backdrop" operator="` + tc.operator + `"/>
+					</filter>
+				</defs>
+				<rect width="5" height="3" fill="white" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 5, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			assertPixel := func(x int, want [4]uint8, region string) {
+				t.Helper()
+				got := img.RGBAAt(x, 1)
+				actual := [4]uint8{got.R, got.G, got.B, got.A}
+				for channel := range want {
+					delta := int(actual[channel]) - int(want[channel])
+					if delta < -2 || delta > 2 {
+						t.Errorf("%s pixel at x=%d = %v, want %v (channel %d)", region, x, actual, want, channel)
+						return
+					}
+				}
+			}
+			assertPixel(1, tc.sourceOnly, "source-only")
+			assertPixel(2, tc.overlap, "overlap")
+			assertPixel(3, tc.backdropOnly, "backdrop-only")
+			for y := 0; y < 3; y++ {
+				for x := 0; x < 5; x++ {
+					if y == 1 && x >= 1 && x <= 3 {
+						continue
+					}
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Errorf("pixel outside input regions at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_partial_allocation_cleanup_test.go
+func TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic", "operator": "over",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
+	}}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 12,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"composite": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feComposite error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after failed composite output allocation = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed composite = %v, want empty", budget.filterStack)
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "composite"); err != nil {
+		t.Fatalf("sRGB feComposite retry = %v", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after composite retry = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after composite retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("composite retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_composite_pixel_test.go
+func TestSVGFilterCompositePorterDuffOperators(t *testing.T) {
+	tests := []struct {
+		name string
+		op   string
+		want [4]uint8
+	}{
+		{name: "over", op: "over", want: [4]uint8{64, 32, 0, 192}},
+		{name: "in", op: "in", want: [4]uint8{32, 0, 0, 64}},
+		{name: "out", op: "out", want: [4]uint8{32, 0, 0, 64}},
+		{name: "atop", op: "atop", want: [4]uint8{32, 32, 0, 128}},
+		{name: "xor", op: "xor", want: [4]uint8{32, 32, 0, 64}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			// Both inputs use valid premultiplied-alpha pixel values.
+			a.Pix = []uint8{64, 0, 0, 128}
+			b.Pix = []uint8{0, 64, 0, 128}
+
+			compositeFilterSurfaces(dst, a, b, tt.op, [4]float64{})
+			for channel, want := range tt.want {
+				if got := dst.Pix[channel]; got != want {
+					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got, want, dst.Pix)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterCompositeArithmeticClampsComponents(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.Pix = []uint8{64, 0, 0, 128}
+	b.Pix = []uint8{0, 64, 0, 128}
+
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, 0, 0, 2})
+	want := [4]uint8{255, 255, 255, 255}
+	for channel, expected := range want {
+		if got := dst.Pix[channel]; got != expected {
+			t.Errorf("channel %d = %d, want clamped value %d (pixel %v)", channel, got, expected, dst.Pix)
+		}
+	}
+}
+
+func TestSVGFilterCompositeOverPreservesNonOverlappingInputPixels(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(1, 0, 2, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	a.Pix = []uint8{255, 0, 0, 255}
+	b.Pix = []uint8{0, 0, 255, 255}
+
+	compositeFilterSurfaces(dst, a, b, "over", [4]float64{})
+	want := [8]uint8{255, 0, 0, 255, 0, 0, 255, 255}
+	for i, expected := range want {
+		if got := dst.Pix[i]; got != expected {
+			t.Errorf("pixel byte %d = %d, want %d (pixels %v)", i, got, expected, dst.Pix)
+		}
+	}
+}
+
+func TestSVGFilterCompositeArithmeticClampsNegativeComponents(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.Pix = []uint8{64, 0, 0, 128}
+	b.Pix = []uint8{0, 64, 0, 128}
+
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, 0, 0, -1})
+	want := [4]uint8{0, 0, 0, 0}
+	for channel, expected := range want {
+		if got := dst.Pix[channel]; got != expected {
+			t.Errorf("channel %d = %d, want lower-clamped value %d (pixel %v)", channel, got, expected, dst.Pix)
+		}
+	}
+}
+
+func TestSVGFilterCompositeArithmeticClampsChannelsIndependently(t *testing.T) {
+	a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	a.Pix = []uint8{64, 0, 0, 128}
+	b.Pix = []uint8{0, 64, 0, 128}
+
+	// The arithmetic result is component-wise: RGB may exceed alpha.
+	compositeFilterSurfaces(dst, a, b, "arithmetic", [4]float64{0, -1, 0, 0.5})
+	want := [4]uint8{64, 128, 128, 0}
+	for channel, expected := range want {
+		if got := dst.Pix[channel]; got != expected {
+			t.Errorf("channel %d = %d, want independently clamped value %d (pixel %v)", channel, got, expected, dst.Pix)
+		}
+	}
+}
+
+func TestSVGFilterCompositePorterDuffTransparentOpaqueBoundaries(t *testing.T) {
+	tests := []struct {
+		name string
+		op   string
+		src  [4]uint8
+		dst  [4]uint8
+		want [4]uint8
+	}{
+		{name: "transparent-source-over-opaque-destination", op: "over", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "transparent-source-in-opaque-destination", op: "in", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{}},
+		{name: "transparent-source-out-opaque-destination", op: "out", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{}},
+		{name: "transparent-source-atop-opaque-destination", op: "atop", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "transparent-source-xor-opaque-destination", op: "xor", src: [4]uint8{}, dst: [4]uint8{0, 0, 255, 255}, want: [4]uint8{0, 0, 255, 255}},
+		{name: "opaque-source-over-transparent-destination", op: "over", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+		{name: "opaque-source-in-transparent-destination", op: "in", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{}},
+		{name: "opaque-source-out-transparent-destination", op: "out", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+		{name: "opaque-source-atop-transparent-destination", op: "atop", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{}},
+		{name: "opaque-source-xor-transparent-destination", op: "xor", src: [4]uint8{255, 0, 0, 255}, dst: [4]uint8{}, want: [4]uint8{255, 0, 0, 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			out := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			copy(a.Pix, tt.src[:])
+			copy(b.Pix, tt.dst[:])
+			compositeFilterSurfaces(out, a, b, tt.op, [4]float64{})
+			for channel, expected := range tt.want {
+				if got := out.Pix[channel]; got != expected {
+					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got, expected, out.Pix)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterCompositeLighterAddsPremultipliedChannels(t *testing.T) {
+	tests := []struct {
+		name string
+		src  [4]uint8
+		dst  [4]uint8
+		want [4]uint8
+	}{
+		{name: "unsaturated", src: [4]uint8{64, 0, 0, 64}, dst: [4]uint8{0, 64, 0, 64}, want: [4]uint8{64, 64, 0, 128}},
+		{name: "saturated", src: [4]uint8{200, 0, 0, 200}, dst: [4]uint8{100, 50, 0, 100}, want: [4]uint8{255, 50, 0, 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			out := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			copy(a.Pix, tt.src[:])
+			copy(b.Pix, tt.dst[:])
+			compositeFilterSurfaces(out, a, b, "lighter", [4]float64{})
+			for channel, expected := range tt.want {
+				if got := out.Pix[channel]; got != expected {
+					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got, expected, out.Pix)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_porter_duff_named_chain_render_test.go
+func TestSVGCompositeDefaultOverAndPorterDuffNamedResultChain(t *testing.T) {
+	tests := []struct {
+		name     string
+		operator string
+		want     [4]uint8
+	}{
+		{name: "default-over", operator: "", want: [4]uint8{128, 0, 32, 160}},
+		{name: "explicit-over-chain", operator: "over", want: [4]uint8{128, 0, 32, 160}},
+		{name: "xor-chain", operator: "xor", want: [4]uint8{96, 0, 32, 128}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			operatorAttribute := ""
+			if tc.operator != "" {
+				operatorAttribute = ` operator="` + tc.operator + `"`
+			}
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs>
+					<filter id="porter-duff-chain" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="source"/>
+						<feFlood flood-color="blue" flood-opacity="0.25" x="1" y="1" width="1" height="1" result="backdrop"/>
+						<feFlood flood-color="white" flood-opacity="0" x="1" y="1" width="1" height="1" result="transparent"/>
+						<feComposite in="source" in2="backdrop"` + operatorAttribute + ` result="first"/>
+						<feComposite in="first" in2="transparent" operator="over"/>
+					</filter>
+				</defs>
+				<rect width="3" height="3" fill="white" filter="url(#porter-duff-chain)"/>
+			</svg>`
+
+			img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(1, 1)
+			actual := [4]uint8{got.R, got.G, got.B, got.A}
+			for channel, want := range tc.want {
+				delta := int(actual[channel]) - int(want)
+				if delta < -2 || delta > 2 {
+					t.Errorf("chained pixel = %v, want %v (channel %d)", actual, tc.want, channel)
+					break
+				}
+			}
+			for y := 0; y < 3; y++ {
+				for x := 0; x < 3; x++ {
+					if x == 1 && y == 1 {
+						continue
+					}
+					if outside := img.RGBAAt(x, y); outside.A != 0 {
+						t.Errorf("pixel outside named-result region at (%d,%d) = %#v, want transparent", x, y, outside)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_public_render_pixel_matrix_test.go
+// Each case uses two half-transparent named flood inputs. Expected values
+// follow the Porter-Duff factors or the component-wise arithmetic equation.
+func TestSVGFeCompositeAllOperatorsPublicRenderPixelMatrix(t *testing.T) {
+	tests := []struct {
+		operator string
+		attrs    string
+		want     [4]uint8
+	}{
+		{"over", "", [4]uint8{128, 0, 64, 192}},
+		{"in", "", [4]uint8{64, 0, 0, 64}},
+		{"out", "", [4]uint8{64, 0, 0, 64}},
+		{"atop", "", [4]uint8{64, 0, 64, 128}},
+		{"xor", "", [4]uint8{64, 0, 64, 128}},
+		{"lighter", "", [4]uint8{128, 0, 128, 255}},
+		{"arithmetic", `k1="1" k2="0.5" k3="0.25" k4="0.1"`, [4]uint8{90, 26, 58, 186}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.operator, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+				<defs><filter id="f" color-interpolation-filters="sRGB">
+					<feFlood flood-color="#ff0000" flood-opacity="0.5" result="source"/>
+					<feFlood flood-color="#0000ff" flood-opacity="0.5" result="backdrop"/>
+					<feComposite in="source" in2="backdrop" operator="%s" %s/>
+				</filter></defs>
+				<rect width="1" height="1" fill="white" filter="url(#f)"/>
+			</svg>`, tc.operator, tc.attrs)
+			img, err := Render([]byte(svg), Options{Width: 1, Height: 1})
+			if err != nil {
+				t.Fatalf("Render rejected valid operator %q: %v", tc.operator, err)
+			}
+			got := img.RGBAAt(0, 0)
+			pixel := [4]uint8{got.R, got.G, got.B, got.A}
+			for channel, want := range tc.want {
+				if pixel[channel] != want {
+					t.Errorf("%s channel %d = %d, want %d; pixel=%v", tc.operator, channel, pixel[channel], want, pixel)
+				}
 			}
 		})
 	}
