@@ -5360,3 +5360,9 @@ L145 progress (2026-12-17): added `TestMarkerReferenceFontRelativeCoordinatesUse
 
 
 L145 progress (2026-12-17): added `TestMarkerPatternTileGradientComposesWithinViewport` to the existing `marker_test.go`. It exercises a user-space gradient painted through a user-space Pattern tile inside Marker content, with red-dominant and blue-dominant interior probes and a transparent probe beyond the Marker viewport. This adds a focused Marker × Pattern × Gradient composition case; it is source-authored only until runtime execution and independent renderer/version comparison are completed.
+
+## S4 marker composition progress — L146 (2026-12-17)
+
+Extended the marker host-clipping slice with a transformed-host regression in the existing consolidated `marker_test.go`. A `userSpaceOnUse` clipPath is attached to a path that is translated before its marker is painted; the test asserts that marker pixels inside the transformed clip survive and pixels beyond its edge remain transparent.
+
+Status: **Implemented — unverified**. This is source-level evidence only. Do not mark marker clipping accepted until the test executes locally, the full Go suite passes, and the fixture is compared against an independent SVG renderer. The next bounded slice is nested group transforms plus direct-path/`use` parity for marker hosts. Keep related marker tests together in the existing file to avoid unnecessary test-file proliferation.
