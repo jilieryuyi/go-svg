@@ -794,3 +794,6 @@ This slice does not claim complete closed-path marker conformance.
 
 
 L506 implementation evidence: `marker_test.go` now includes `TestRenderMarkerMidIgnoresCurveSubdivisionSamples`, confirming a single cubic path segment has no interior marker-mid vertex, and `TestRenderMarkerOverflowCascadeSpecificityAndImportant`, covering type/class/ID specificity, source order, and `!important`. Status: authored, unexecuted; no production change. Remaining: audit rounded-rectangle generated semantic vertices, execute focused Marker tests, and compare against an independent SVG renderer.
+
+
+L506 implementation update: `rounded_rect.go` adds `roundedRectMarkerVertices`; `engine.go` now sends semantic rounded-rectangle vertices to Marker placement instead of the flattened paint outline. This prevents `marker-mid` at rasterization-only curve samples. Evidence: existing `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` plus new L506 regressions in `marker_test.go`. CSS cascade specificity/`!important` and single-cubic marker-mid regressions are also authored in `marker_test.go`. Status: implementation and tests authored, runtime unverified. Next gap: circle/ellipse semantic marker-mid vertices; execute focused and full Go tests and compare with an independent SVG renderer.
