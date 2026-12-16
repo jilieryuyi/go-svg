@@ -2704,6 +2704,13 @@ func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string)
 			continue
 		}
 		if ch == '"' || ch == '\'' { quote = ch; out.WriteByte(ch); continue }
+		if ch == '\\' {
+			next, ok := consumeCSSIdentifierEscape(selector, i)
+			if !ok { return "", false }
+			out.WriteString(selector[i:next])
+			i = next-1
+			continue
+		}
 		if ch != '|' || i+1 < len(selector) && selector[i+1] == '=' { out.WriteByte(ch); continue }
 		// A namespace separator is a single | between a prefix (or an empty
 		// prefix) and a local name. Attribute operators |= are handled above.
