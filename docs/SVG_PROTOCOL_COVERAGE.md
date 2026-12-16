@@ -3704,4 +3704,12 @@ Status: **Implemented — unverified**. No arc-tokenizer production change was j
 
 Planned work: compare absolute and relative command families under equivalent coordinate transforms, including repeated groups, smooth-control reflection, horizontal/vertical shorthand, and arc flags. Verify both flattened geometry and exact bounds where applicable, and exercise transitions between incompatible command families to ensure reflection state is cleared. Prefer table-driven paired inputs in existing parser tests; use marker tests only where command semantics affect tangent continuity.
 
-Status: **Planned**. L513 compact arc-flag matrix is committed but unverified.
+L514 adds paired absolute/relative geometry tests for M/L, H/V, C/S, Q/T, and A commands from a non-origin start point. Parsed flattened subpaths are compared structurally, and exact path bounds are compared for each pair. A second matrix verifies that absolute/relative horizontal and vertical shorthand, including mixed repeated groups, matches equivalent explicit line segments.
+
+Status: **Implemented — unverified**. Existing smooth-curve reset coverage remains in place; no production change was made because this stage adds conformance assertions rather than assuming a defect. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path arc geometry flag equivalence and command-state reset — L515
+
+Planned work: expand semantic equivalence across all four arc flag combinations and compare absolute/relative arcs with identical endpoints and geometry. Add transitions that switch between cubic, smooth cubic, quadratic, smooth quadratic, and line commands to prove reflected control points are reset or retained only where SVG requires. Assert marker tangents at command junctions where the flattened representation exposes them. Keep additions in path_parser_test.go and marker_test.go, and fix production behavior only if a regression is demonstrated.
+
+Status: **Planned**. L514 absolute/relative and shorthand equivalence tests are committed but unverified.
