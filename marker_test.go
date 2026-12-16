@@ -9618,3 +9618,40 @@ func TestArcMarkerTangentsSurviveExtremeEccentricScaling(t *testing.T) {
 		})
 	}
 }
+
+
+// L499 — near-diameter chords retain tangent directions when the minor
+// normalized radius underflows during common-scale normalization.
+func TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity(t *testing.T) {
+	tests := []struct {
+		name string
+		start, end pathPoint
+		rx, ry float64
+	}{
+		{
+			name: "short x axis with nonzero x chord",
+			start: pathPoint{x: -5e-301, y: -8e299}, end: pathPoint{x: 5e-301, y: 8e299},
+			rx: 1e-300, ry: 1e300,
+		},
+		{
+			name: "short y axis with nonzero y chord",
+			start: pathPoint{x: -8e299, y: -5e-301}, end: pathPoint{x: 8e299, y: 5e-301},
+			rx: 1e300, ry: 1e-300,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, largeArc := range []bool{false, true} {
+				for _, sweep := range []bool{false, true} {
+					start, end := arcEndpointTangents(tc.start, tc.end, tc.rx, tc.ry, 0, largeArc, sweep)
+					for label, got := range map[string]pathPoint{"start": start, "end": end} {
+						length := math.Hypot(got.x, got.y)
+						if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+							t.Errorf("largeArc=%v sweep=%v %s tangent invalid: %#v", largeArc, sweep, label, got)
+						}
+					}
+				}
+			}
+		})
+	}
+}
