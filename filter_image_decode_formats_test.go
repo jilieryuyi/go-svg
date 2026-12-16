@@ -365,3 +365,50 @@ func TestDecodeFilterImageDataURIPreservesLiteralPlus(t *testing.T) {
 	release()
 	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels) }
 }
+
+
+func TestDecodeFilterImageDataURIRejectsRFC2397DefaultTextMediaType(t *testing.T) {
+	for _, uri := range []string{
+		"data:,plain%20text",
+		"data:text/plain;charset=US-ASCII,plain%20text",
+	} {
+		t.Run(uri, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(uri, budget)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted non-image default media type (image %T)", img)
+			}
+			if img != nil || release != nil || budget.usedPixels != 0 {
+				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+		})
+	}
+}
+
+func TestDecodeFilterImageDataURIAcceptsMIMEParameters(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;name=fixture;base64,",
+		"data:IMAGE/PNG;charset=utf-8;BASE64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(header+payload, budget)
+			if err != nil {
+				t.Fatalf("decode MIME parameterized data URI: %v", err)
+			}
+			if img == nil || release == nil || budget.usedPixels != 1 {
+				t.Fatalf("decoded image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
