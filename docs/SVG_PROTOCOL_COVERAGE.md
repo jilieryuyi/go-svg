@@ -4006,3 +4006,10 @@ Marker shorthand and marker-start/mid/end now use layer-aware cascade selection.
 ## Marker custom-property substitution — L663 (2026-12-17)
 
 Computed marker-start/mid/end values now resolve CSS `var()` after cascade selection, including fallback scopes used for `<use>` instances. Invalid or cyclic substitutions use the inherited marker value. Unlayered `revert-layer` now excludes the complete unlayered bucket, including inline declarations and presentation hints. Regression tests committed but not executed.
+
+
+## CSS opacity inheritance correction (2026-12-17)
+
+The container render path now retains the container's computed opacity in the child style context so an explicit descendant opacity: inherit resolves correctly. Unspecified descendants continue to use the initial value (1), and group opacity remains a one-time post-composition operation. Regression cases are grouped in group_opacity_test.go.
+
+Evidence status: implementation and test source committed; local execution and independent-renderer comparison are pending. This is a targeted correction, not completion of the full CSS presentation-property cascade audit.
