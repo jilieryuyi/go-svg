@@ -4211,3 +4211,14 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - Source committed, not executed; no production change.
 
 Remaining: add sibling Marker isolation and deterministic failure inside Pattern tile construction.
+
+
+### L680 progress — Pattern tile failure, sibling isolation, and retry (2026-12-17)
+
+- Extended `TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds` in existing `pattern_test.go`.
+- After a deterministic unsupported Pattern child failure, asserts no cache entry, cache pixels, temporary reservation, build marker, or active reference scope remains.
+- Builds an independent healthy Pattern and checks its opaque green tile pixel, proving sibling isolation.
+- Repairs the original Pattern and retries with the same budget; checks the opaque blue tile pixel and scope cleanup.
+- No production change or new test file.
+
+**Status: source committed, not executed.**
