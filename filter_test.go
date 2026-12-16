@@ -37602,3 +37602,59 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesDisplacementThro
 		}
 	}
 }
+
+
+// L582: reverse region propagation must traverse more than one feMerge level,
+// preserving every leaf input as the outer merge fans out into an inner merge.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesAcrossNestedMerges(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "40", "height": "40",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "40", "height": "40",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "40", "height": "40", "result": "leaf-a",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "8", "y": "8", "width": "8", "height": "8", "result": "leaf-b",
+		}},
+		{name: "feMerge", attrs: map[string]string{"result": "inner"}, children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "leaf-a"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "leaf-b"}},
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "10", "y": "10", "width": "6", "height": "6", "result": "outer-leaf",
+		}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "inner"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "outer-leaf"}},
+		}},
+	}}
+
+	requested := image.Rect(11, 11, 13, 13)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, requested, target, filter, 4, identity(), nil, 40, 40,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("nested merge dependency graph should have finite bounds")
+	}
+	want := map[int]image.Rectangle{
+		4: requested,                         // outer merge
+		2: requested,                         // inner merge output
+		3: requested,                         // outer sibling
+		0: requested,                         // first inner input
+		1: requested,                         // second inner input
+	}
+	for index, bounds := range want {
+		if got[index] != bounds {
+			t.Errorf("required region for primitive %d = %v; want %v", index, got[index], bounds)
+		}
+	}
+}
