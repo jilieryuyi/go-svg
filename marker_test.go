@@ -4225,3 +4225,56 @@ func TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath(t *test
 		})
 	}
 }
+
+
+// L498 — verify that each SVG basic-shape branch actually paints marker artwork.
+func TestRenderMarkersAreVisibleOnAllSVGBasicShapes(t *testing.T) {
+	tests := []struct {
+		name, element string
+		start, end image.Point
+		mid *image.Point
+	}{
+		{name: "line", element: `<line x1="4" y1="10" x2="24" y2="10"/>`, start: image.Pt(4, 10), end: image.Pt(24, 10)},
+		{name: "polyline", element: `<polyline points="4,10 14,6 24,10"/>`, start: image.Pt(4, 10), end: image.Pt(24, 10), mid: pointPtr(image.Pt(14, 6))},
+		{name: "polygon", element: `<polygon points="4,6 24,6 14,20"/>`, start: image.Pt(4, 6), end: image.Pt(4, 6), mid: pointPtr(image.Pt(24, 6))},
+		{name: "rect", element: `<rect x="4" y="6" width="20" height="14"/>`, start: image.Pt(4, 6), end: image.Pt(4, 6), mid: pointPtr(image.Pt(24, 6))},
+		{name: "circle", element: `<circle cx="14" cy="13" r="8"/>`, start: image.Pt(22, 13), end: image.Pt(22, 13)},
+		{name: "ellipse", element: `<ellipse cx="14" cy="13" rx="9" ry="5"/>`, start: image.Pt(23, 13), end: image.Pt(23, 13)},
+	}
+	render := func(t *testing.T, element, property string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="3" refY="3" orient="0">
+				<rect width="6" height="6" fill="red"/>
+			</marker></defs>
+			` + element + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 28})
+		if err != nil {
+			t.Fatalf("Render() %s: %v", property, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, endpoint := range []struct {
+				property string
+				point image.Point
+			}{{"marker-start", tt.start}, {"marker-end", tt.end}} {
+				img := render(t, tt.element, endpoint.property)
+				if got := markerRedPixelsNear(img, endpoint.point.X, endpoint.point.Y); got == 0 {
+					t.Errorf("%s artwork not visible near spec endpoint %v", endpoint.property, endpoint.point)
+				}
+			}
+			if tt.mid != nil {
+				img := render(t, tt.element, "marker-mid")
+				if got := markerRedPixelsNear(img, tt.mid.X, tt.mid.Y); got == 0 {
+					t.Errorf("marker-mid artwork not visible near intermediate vertex %v", *tt.mid)
+				}
+			}
+		})
+	}
+}
+
+func pointPtr(point image.Point) *image.Point { return &point }
