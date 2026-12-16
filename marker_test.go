@@ -4678,7 +4678,7 @@ func TestRenderZeroSizeBasicShapesDoNotRenderMarkers(t *testing.T) {
 
 // L511 — marker shorthand and longhands participate in one declaration-order-aware cascade.
 func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
-	render := func(t *testing.T, css, inlineStyle, expected string) image.Image {
+	render := func(t *testing.T, css, inlineStyle string) image.Image {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
 			<style>` + css + `</style>
@@ -4686,14 +4686,13 @@ func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
 				viewBox="0 0 5 5" refX="2.5" refY="2.5" orient="0">
 				<rect width="5" height="5" fill="red"/>
 			</marker></defs>
-			<path d="M6 12 L20 12 L34 12" fill="none" stroke="none" style="` + inlineStyle + `"
+			<path id="target" d="M6 12 L20 12 L34 12" fill="none" stroke="none" style="` + inlineStyle + `"
 				marker-start="none" marker-mid="none" marker-end="none"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 40, Height: 24})
 		if err != nil { t.Fatalf("Render() css=%q inline=%q: %v", css, inlineStyle, err) }
 		return img
 	}
-	wantAll := `marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"`
 	wantStart := `marker-start="url(#m)" marker-mid="none" marker-end="none"`
 	wantNone := `marker-start="none" marker-mid="none" marker-end="none"`
 	renderExpected := func(t *testing.T, attrs string) image.Image {
@@ -4718,10 +4717,9 @@ func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := render(t, tt.css, tt.inline, "")
+			got := render(t, tt.css, tt.inline)
 			want := renderExpected(t, tt.want)
 			assertMarkerImagesEqual(t, got, want, tt.name)
 		})
 	}
-	_ = wantAll
 }
