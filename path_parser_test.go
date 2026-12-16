@@ -4451,3 +4451,45 @@ func TestSVGPathGeometryCustomPropertyNestedAndAnonymousLayerRollback(t *testing
   })
  }
 }
+
+func TestStylesheetPropertyCascadeLayerOrdering(t *testing.T) {
+ tests := []struct { name, stylesheet, want string; important bool }{
+  {
+   name: "normal declarations prefer later layer over earlier layer",
+   stylesheet: "@layer first { .shape { fill: red; } } @layer later { .shape { fill: blue; } }",
+   want: "blue",
+  },
+  {
+   name: "normal unlayered declaration outranks layered declaration",
+   stylesheet: "@layer first { .shape { fill: red; } } .shape { fill: blue; }",
+   want: "blue",
+  },
+  {
+   name: "important declarations prefer earlier layer over later layer",
+   stylesheet: "@layer first { .shape { fill: red !important; } } @layer later { .shape { fill: blue !important; } }",
+   want: "red", important: true,
+  },
+  {
+   name: "layered important declaration outranks unlayered important",
+   stylesheet: "@layer first { .shape { fill: red !important; } } .shape { fill: blue !important; }",
+   want: "red", important: true,
+  },
+  {
+   name: "layer order outranks selector specificity for normal declarations",
+   stylesheet: "@layer first { #target { fill: red; } } @layer later { path { fill: blue; } }",
+   want: "blue",
+  },
+ }
+ for _, tc := range tests {
+  t.Run(tc.name, func(t *testing.T) {
+   root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+   style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+   root.children = append(root.children, style)
+   n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "id": "target"}}
+   got, ok, important, _, _, _, _ := stylesheetProperty(n, "fill")
+   if !ok { t.Fatal("stylesheetProperty did not find fill") }
+   if got != tc.want { t.Fatalf("fill = %q, want %q", got, tc.want) }
+   if important != tc.important { t.Fatalf("important = %v, want %v", important, tc.important) }
+  })
+ }
+}
