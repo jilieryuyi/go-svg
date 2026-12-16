@@ -400,3 +400,16 @@ These are clause inventory rows, not acceptance claims. Full test execution and 
 
 No overall SVG coverage percentage is inferred from these bounded rows.
 
+
+
+## L409 — Nested SVG length resolution
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Absolute CSS/SVG length units in nested viewport helpers | Implemented in source; new regression coverage | `number`; `nestedSVGLength`; `engine_viewport_test.go` | Test execution and integration across all geometry consumers |
+| Nested viewport percentage width/height and x/y | Partial | `nestedSVGViewportSizeInParent`; `nestedSVGViewportOrigin` | Rotated/skewed containing block basis and integration-level clipping |
+| Context-dependent CSS units (`em`, `rem`, `vw`, `vh`) | Unsupported in this helper | `nestedSVGLength` fallback behavior | Requires font-size / CSS viewport context |
+| `preserveAspectRatio defer` | Legacy syntax extension | `parsePreserveAspectRatio`; `viewbox_parser_test.go` | Strict SVG 2 mode/version policy; SVG 2 removes `defer` |
+
+Do not count new unexecuted regression cases as verified runtime conformance.
+
