@@ -5643,3 +5643,6 @@ Added a mixed-reference chain builder and grouped tests to the existing `use_tes
 The expected exact-boundary depth is derived from the active scopes: the initial `<use>`, 85 nested filter/`feImage` pairs, and 85 nested `<use>` instances total 256 active references. This is source-authored only; local execution and independent renderer checks remain outstanding.
 
 **Status: Implemented — unverified.** Next extend L599 to assert same-state recovery after a depth failure and to include nested SVG viewport scope in the mixed chain. Keep tests in `use_test.go`.
+
+
+L599 viewport follow-up (2026-12-17): wrapped each node in the mixed feImage/use depth-chain fixture in a nested SVG viewport with an explicit viewBox. The exact-limit and one-over cases now exercise nested viewport scope entry/exit throughout the alternating reference chain, rather than only at the chain root. This remains source-authored and unverified; same-state retry after a low-level depth failure remains the next gap.
