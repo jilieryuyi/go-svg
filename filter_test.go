@@ -4452,3 +4452,219 @@ func TestSVGGaussianBlurSpreadIsClippedByPrimitiveSubregion(t *testing.T) {
 		t.Fatal("Gaussian blur produced no pixels inside its primitive subregion")
 	}
 }
+
+// Consolidated from filter_primitive_required_input_bounds_convolve_displacement_test.go
+func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	tests := []struct {
+		name string
+		attrs map[string]string
+		transform matrix
+		want image.Rectangle
+		supported bool
+	}{
+		{
+			name: "3 by 3 kernel with no edge extension",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 1 0 0 0 0", "edgeMode": "none"},
+			transform: identity(), want: image.Rect(18, 12, 23, 17), supported: true,
+		},
+		{
+			name: "fractional kernel unit length and rotation",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 1 0 0 0 0", "kernelUnitLength": "1.5 2", "edgeMode": "none"},
+			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
+		},
+		{
+			name: "duplicate edge mode requires global input",
+			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "duplicate"},
+			transform: identity(), supported: false,
+		},
+		{
+			name: "wrap edge mode requires global input",
+			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "wrap"},
+			transform: identity(), supported: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feConvolveMatrix", attrs: tt.attrs}
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, tt.transform)
+			if err != nil || ok != tt.supported || (ok && got != tt.want) {
+				t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v supported=%v", got, ok, err, tt.want, tt.supported)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementMap(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	for _, scale := range []string{"4", "-4", "0.5"} {
+		t.Run("scale_"+scale, func(t *testing.T) {
+			primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": scale}}
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, identity())
+			if err != nil || !ok {
+				t.Fatalf("displacement bounds unsupported: bounds=%v err=%v", got, err)
+			}
+			value, err := parseFilterNumber(scale, 0)
+			if err != nil { t.Fatal(err) }
+			radius := int(math.Ceil(math.Abs(value)/2)) + 1
+			want := image.Rect(20-radius, 14-radius, 21+radius, 15+radius)
+			if got != want {
+				t.Fatalf("required bounds = %v; want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementRejectsInvalidScale(t *testing.T) {
+	primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "NaN"}}
+	_, ok, err := filterPrimitiveRequiredInputBounds(primitive, image.Rect(0, 0, 2, 2), identity())
+	if err == nil || ok {
+		t.Fatalf("invalid displacement scale should fail analysis, supported=%v err=%v", ok, err)
+	}
+}
+
+func TestSVGFilterPrimitiveSecondaryInputBoundsDisplacementMap(t *testing.T) {
+	output := image.Rect(20, 14, 28, 19)
+	primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "8"}}
+	got, ok, err := filterPrimitiveSecondaryInputBounds(primitive, output)
+	if err != nil || !ok || got != output {
+		t.Fatalf("secondary displacement input bounds = %v, supported=%v, err=%v; want %v", got, ok, err, output)
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementUsesScaleNotOutputSize(t *testing.T) {
+	primitive := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "20"}}
+	output := image.Rect(4, 4, 5, 5)
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, identity())
+	want := image.Rect(-7, -7, 16, 16)
+	if err != nil || !ok || got != want {
+		t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v", got, ok, err, want)
+	}
+}
+
+// Consolidated from filter_primitive_required_input_bounds_drop_shadow_test.go
+func TestSVGFilterPrimitiveRequiredInputBoundsDropShadow(t *testing.T) {
+	output := image.Rect(10, 10, 11, 11)
+	tests := []struct {
+		name string
+		attrs map[string]string
+		transform matrix
+		want image.Rectangle
+	}{
+		{
+			name: "default offset and isotropic blur",
+			attrs: map[string]string{"stdDeviation": "1"},
+			transform: identity(),
+			want: image.Rect(5, 5, 12, 12),
+		},
+		{
+			name: "negative offset without blur",
+			attrs: map[string]string{"dx": "-4", "dy": "1", "stdDeviation": "0"},
+			transform: identity(),
+			want: image.Rect(10, 9, 15, 11),
+		},
+		{
+			name: "rotated offset and anisotropic blur",
+			attrs: map[string]string{"dx": "2", "dy": "0", "stdDeviation": "1 0"},
+			transform: matrix{a: 0, b: 1, c: -1, d: 0},
+			want: image.Rect(10, 5, 11, 12),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feDropShadow", attrs: tt.attrs}
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, tt.transform)
+			if err != nil || !ok || got != tt.want {
+				t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v", got, ok, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsDropShadowRejectsInvalidGeometry(t *testing.T) {
+	for _, attrs := range []map[string]string{
+		{"dx": "NaN"},
+		{"dy": "Inf"},
+		{"stdDeviation": "-1"},
+		{"stdDeviation": "65"},
+	} {
+		primitive := &svgNode{name: "feDropShadow", attrs: attrs}
+		_, ok, err := filterPrimitiveRequiredInputBounds(primitive, image.Rect(0, 0, 2, 2), identity())
+		if err == nil || ok {
+			t.Fatalf("invalid drop shadow geometry should fail analysis: attrs=%v supported=%v err=%v", attrs, ok, err)
+		}
+	}
+}
+
+// Consolidated from filter_primitive_required_input_bounds_test.go
+func TestSVGFilterPrimitiveRequiredInputBoundsOffset(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	tests := []struct {
+		name string
+		transform matrix
+		want image.Rectangle
+	}{
+		{name: "positive offset", transform: identity(), want: image.Rect(19, 14, 20, 15)},
+		{name: "negative offset", transform: identity(), want: image.Rect(21, 14, 22, 15)},
+		{name: "fractional offset rounds outward", transform: identity(), want: image.Rect(19, 14, 21, 15)},
+		{name: "rotated vector", transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(20, 13, 21, 14)},
+	}
+	values := []string{"1", "-1", "0.5", "1"}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: map[string]string{"dx": values[i], "dy": "0"}}
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, tt.transform)
+			if err != nil || !ok || got != tt.want {
+				t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v", got, ok, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsBlurAndMorphology(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "gaussian blur uses three sigma kernel support",
+			primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "1 2"}},
+			want: image.Rect(17, 8, 24, 21),
+		},
+		{
+			name: "fractional morphology radius rounds upward",
+			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"radius": "1.1 2.1", "operator": "dilate"}},
+			want: image.Rect(18, 11, 23, 18),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := filterPrimitiveRequiredInputBounds(tt.primitive, output, identity())
+			if err != nil || !ok || got != tt.want {
+				t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v", got, ok, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsRejectsUnanalyzedDependencies(t *testing.T) {
+	// Convolution and displacement now have explicit finite-input analysis;
+	// these sampling/global-input primitives still require full-region fallback.
+	for _, name := range []string{"feMerge", "feTile", "feImage", "feTurbulence"} {
+		t.Run(name, func(t *testing.T) {
+			got, ok, err := filterPrimitiveRequiredInputBounds(&svgNode{name: name, attrs: map[string]string{}}, image.Rect(0, 0, 4, 4), identity())
+			if err != nil || ok || !got.Empty() {
+				t.Fatalf("unsupported primitive bounds = %v, supported=%v, err=%v; want unsupported without error", got, ok, err)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveRequiredInputBoundsRejectsInvalidGeometry(t *testing.T) {
+	_, ok, err := filterPrimitiveRequiredInputBounds(&svgNode{name: "feOffset", attrs: map[string]string{"dx": "NaN"}}, image.Rect(0, 0, 1, 1), identity())
+	if err == nil || ok {
+		t.Fatalf("invalid offset should fail analysis, supported=%v err=%v", ok, err)
+	}
+}
