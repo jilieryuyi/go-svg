@@ -10405,3 +10405,42 @@ func TestMarkerCascadeRepeatedNestedAndDottedLayerOrder(t *testing.T) {
 		})
 	}
 }
+
+
+// Important declarations in named layers outrank important declarations in
+// the unlayered style attribute. Reverting the inline layer then exposes the
+// winning named-layer important declaration.
+func TestMarkerCascadeInlineImportantLayerPrecedence(t *testing.T) {
+	t.Run("layered important beats inline important", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+		root.children = append(root.children, &svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-start: url(#layer) !important; } }"})
+		node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+			"class": "shape", "style": "marker-start: url(#inline) !important",
+		}}
+		if got := markerCascadeProperty(node, "marker-start", "url(#inherited)"); got != "url(#layer)" {
+			t.Fatalf("inline important lost cascade-layer precedence: got %q, want layered value", got)
+		}
+	})
+
+	t.Run("inline important revert-layer exposes layered important", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+		root.children = append(root.children, &svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-mid: url(#layer) !important; } }"})
+		node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+			"class": "shape", "style": "marker-mid: revert-layer !important",
+		}}
+		if got := markerCascadeProperty(node, "marker-mid", "url(#inherited)"); got != "url(#layer)" {
+			t.Fatalf("inline important revert-layer = %q, want layered important value", got)
+		}
+	})
+
+	t.Run("inline important revert-layer falls through to normal layered declaration", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+		root.children = append(root.children, &svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-end: url(#layer); } }"})
+		node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+			"class": "shape", "style": "marker-end: revert-layer !important",
+		}}
+		if got := markerCascadeProperty(node, "marker-end", "url(#inherited)"); got != "url(#layer)" {
+			t.Fatalf("inline important revert-layer = %q, want normal layered value", got)
+		}
+	})
+}
