@@ -2682,9 +2682,30 @@ func cssReadNamespaceToken(raw string, i int) (string, int, bool) {
 		}
 		return "", i, false
 	}
-	for i < len(raw) && raw[i] != ' ' && raw[i] != '\t' && raw[i] != '\r' && raw[i] != '\n' && raw[i] != '\f' && raw[i] != ';' { i++ }
+	for i < len(raw) && raw[i] != ' ' && raw[i] != '\t' && raw[i] != '\r' && raw[i] != '\n' && raw[i] != '\f' && raw[i] != ';' {
+		if raw[i] == '\\' {
+			next, ok := consumeCSSIdentifierEscape(raw, i)
+			if !ok { return "", i, false }
+			i = next
+			continue
+		}
+		i++
+	}
 	if i == start { return "", i, false }
 	return raw[start:i], i, true
+}
+
+func decodeCSSURLUnquoted(raw string) (string, bool) {
+	for i := 0; i < len(raw); i++ {
+		if raw[i] == '\\' {
+			next, ok := consumeCSSIdentifierEscape(raw, i)
+			if !ok { return "", false }
+			i = next-1
+			continue
+		}
+		if raw[i] == '"' || raw[i] == '\'' || raw[i] == '(' || raw[i] == ')' || raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\r' || raw[i] == '\n' || raw[i] == '\f' { return "", false }
+	}
+	return decodeCSSString(raw)
 }
 
 func parseCSSNamespaceURI(token string) (string, bool) {
@@ -2697,8 +2718,7 @@ func parseCSSNamespaceURI(token string) (string, bool) {
 		if len(inside) >= 2 && (inside[0] == '"' || inside[0] == '\'') && inside[len(inside)-1] == inside[0] {
 			return decodeCSSString(inside[1:len(inside)-1])
 		}
-		if strings.ContainsAny(inside, "\"'() \t\r\n\f") { return "", false }
-		return decodeCSSString(inside)
+		return decodeCSSURLUnquoted(inside)
 	}
 	return "", false
 }
