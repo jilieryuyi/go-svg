@@ -7342,9 +7342,12 @@ func TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions(t *testin
 func TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam(t *testing.T) {
 	const transform = "matrix(1 0.25 0.4 1 8 8)"
 	const pathData = "M8 8 L20 16 L20 24 Z"
-	// The first segment vector (12, 8) maps to (15.2, 11) under
-	// the matrix's linear part. marker-start reverses that tangent.
-	startAngle := math.Atan2(11, 15.2)*180/math.Pi + 180
+	// The closing segment vector (-12, -16) maps to (-18.4, -19),
+	// while the first segment (12, 8) maps to (15.2, 11). At the
+	// closed seam, auto orientation bisects the normalized directions.
+	inX, inY := -18.4/math.Hypot(18.4, 19), -19/math.Hypot(18.4, 19)
+	outX, outY := 15.2/math.Hypot(15.2, 11), 11/math.Hypot(15.2, 11)
+	startAngle := math.Atan2(inY+outY, inX+outX)*180/math.Pi + 180
 	render := func(position, orient string) (image.Image, error) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
 			<defs><marker id="seam-arrow" markerWidth="10" markerHeight="8" refX="0" refY="4"
