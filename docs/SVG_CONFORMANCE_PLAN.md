@@ -4571,3 +4571,8 @@ Added end-to-end rendering regressions in marker_test.go for marker-mid at a rep
 ## L421 — Start/end markers on single-point boundary subpaths (2026-12-16)
 
 Added an end-to-end rendering regression in marker_test.go for a path consisting of two moveto-only single-point subpaths. It assigns distinct red marker-start and blue marker-end markers and asserts that the first path-data vertex receives marker-start (with auto-start-reverse) and the final path-data vertex receives marker-end. The existing renderMarkers enumeration selects the first vertex of the first non-empty subpath and the last vertex of the final non-empty subpath, so no production change was indicated by inspection. Tests not executed. Next verify marker-mid multiplicity at repeated coordinates and closed-path zero-length closing vertices.
+
+
+## L422 — Markers around a zero-length closing segment (2026-12-16)
+
+Added a consolidated end-to-end rendering test for path data `M1 2 L6 2 L1 2 Z`. The path's explicit return vertex coincides with its start, and Z adds a further coincident closing vertex. The test checks marker-mid at the repeated pre-close vertex and marker-end at the explicit close vertex using a fixed orientation and visible red marker geometry. No production change was made in this slice. Tests not executed. Next inspect marker orientation and stacking where multiple marker positions share the same coordinates.
