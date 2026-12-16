@@ -4246,3 +4246,8 @@ Implemented an internal normalized float64 RGBA payload on each gradient stop wh
 ### L230 — preserve fractional CSS color() stop channels (2026-12-16)
 
 Added a dedicated float64 parser for CSS Color 4 `color()` values used by gradient stops. It preserves fractional source channels and alpha while applying the existing source-space transfer functions, RGB/XYZ-to-sRGB conversion, and gamut mapping. Gradient stop construction uses this path for explicit `color()` declarations, then applies stop-opacity once; the legacy 8-bit NRGBA view remains for compatibility. Added sRGB fractional-channel and Display-P3 conversion regressions in gradient_test.go. Lab/LCH/OKLab/OKLCH and other CSS color syntaxes still use the legacy 8-bit parser and remain a known gap. Tests are committed but unexecuted; gofmt, focused/full tests, vet, and browser/reference comparisons remain outstanding.
+
+
+### L231 — float-precision Lab-family gradient stops (2026-12-16)
+
+Refactored Lab/LCH/OKLab/OKLCH conversion to expose normalized float64 sRGB plus alpha before the legacy NRGBA compatibility conversion. The gradient stop parser now accepts these functional color syntaxes through the same precision path as CSS Color 4 `color()`. Added consolidated regressions for fractional Lab-family components and alpha in gradient_test.go. HWB, rgb()/hsl(), CSS-wide/inherited precise values, and currentColor still require follow-up. Tests remain unexecuted; gofmt, focused/full tests, vet, and independent browser comparisons are outstanding.
