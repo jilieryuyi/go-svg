@@ -4561,17 +4561,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
-		markerPoints := local
-		if len(local) > 0 {
-			// SVG basic shapes are closed for marker placement: marker-end
-			// belongs at the same seam vertex as marker-start. Rounded
-			// rectangles already repeat their first point after flattening
-			// the final corner curve, so do not add a second seam vertex.
-			markerPoints = append([]pathPoint(nil), local...)
-			if markerPoints[len(markerPoints)-1] != markerPoints[0] {
-				markerPoints = append(markerPoints, markerPoints[0])
-			}
-		}
+		// Marker placement follows the rectangle's semantic path vertices,
+		// not the flattened samples used to rasterize its rounded corners.
+		markerPoints := roundedRectMarkerVertices(x, y, w, h, radiusX, radiusY)
 		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "circle","ellipse":
 		if !drawVisible { break }
