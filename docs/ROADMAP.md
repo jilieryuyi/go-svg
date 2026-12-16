@@ -7184,3 +7184,7 @@ Added a render-level regression that compares `auto-start-reverse` marker-start 
 ## 2026-12-16 — L435 analytic arc marker tangents
 
 Fixed marker direction metadata for SVG elliptical arcs. The parser previously inferred endpoint tangents from the first and last flattened chords; it now derives start/end directions from the SVG endpoint-to-center arc geometry and ellipse derivatives. Degenerate same-endpoint arcs yield zero tangents; zero-radius arcs use the straight-line direction; radii are normalized by absolute value. Added focused tests and an implicit closed-subpath arc-continuation regression in the existing marker_test.go. Execution remains pending; reverse-sweep coverage is now included; next add rotated ellipse and large-arc fixtures.
+
+## 2026-12-16 — L436 rotated and large-arc tangent coverage
+
+Added consolidated marker regressions for rotated elliptical arcs, large-arc selection, reverse sweep, and rotation-sensitive endpoint derivatives. The test rejects invalid/zero tangent vectors and checks that parameter changes which select different arc geometry do not collapse to the same tangent direction. Tests remain in marker_test.go. Execution and independent reference-vector comparison are pending.
