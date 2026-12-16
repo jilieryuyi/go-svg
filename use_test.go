@@ -3557,3 +3557,41 @@ func TestUseNestedNonCommutingTransformsMatchGeometryAndRaster(t *testing.T) {
 		}
 	}
 }
+
+
+// L685: <use> x/y and symbol viewport width/height resolve inherited
+// CSS custom properties identically in geometry measurement and painting.
+func TestUseSymbolViewportResolvesCSSCustomProperties(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<defs>
+			<symbol id="variable-symbol" viewBox="0 0 10 10" preserveAspectRatio="none">
+				<rect width="100%" height="100%" fill="red"/>
+			</symbol>
+		</defs>
+		<g style="--use-x:20%; --use-y:10%; --use-width:50%; --use-height:50%">
+			<use href="#variable-symbol"
+				style="x:var(--use-x); y:var(--use-y); width:var(--use-width); height:var(--use-height)"/>
+		</g>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := map[string]*svgNode{"variable-symbol": root.children[0].children[0]}
+	use := root.children[1].children[0]
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
+	if !bounds.valid || bounds.minX != 20 || bounds.minY != 6 || bounds.maxX != 70 || bounds.maxY != 36 {
+		t.Fatalf("use symbol custom-property bounds = %#v, want [20,6]-[70,36]", bounds)
+	}
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{21,7},{45,20},{69,35}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("use symbol interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{19,20},{71,20},{45,5},{45,37}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("use symbol exterior %v = %#v, want transparent", point, got) }
+	}
+}
