@@ -5327,3 +5327,6 @@ Status: planned after the L144 non-square viewBox matrix. No runtime or independ
 
 
 L145 implementation progress (2026-12-17): added a grouped nested-viewBox markerWidth/markerHeight percentage parity case in `marker_test.go`. Remaining work: add a nested viewport without viewBox, check percentage dimensions across rotated/skewed host transforms, and establish independent absolute pixel probes. Do not close L145 based on the metamorphic parity test alone.
+
+
+L145 follow-up (2026-12-17): grouped tests now cover nested viewport percentages both with and without viewBox, transformed hosts, and `em`/`rem` marker reference coordinates. Remaining: independently derived absolute pixel probes; investigate `ex` metrics against actual font metrics (current half-em approximation remains a known limitation); run focused/full tests, vet, declaration audit, and named independent-renderer comparison.
