@@ -5667,3 +5667,48 @@ func TestMarkerNestedUseContextFillPreservesHostPattern(t *testing.T) {
 		t.Fatal("nested-use Marker lost the second host's blue Pattern context-fill")
 	}
 }
+
+
+// L521 — host Pattern context-stroke survives a two-level use chain in Marker content.
+func TestMarkerNestedUseContextStrokePreservesHostPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+		<defs>
+			<pattern id="warm-stroke" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<pattern id="cool-stroke" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="blue"/>
+			</pattern>
+			<g id="stroke-shape"><rect x="1" y="1" width="6" height="6" fill="none" stroke="context-stroke" stroke-width="2"/></g>
+			<g id="stroke-inner"><use href="#stroke-shape" stroke="context-stroke"/></g>
+			<g id="stroke-outer"><use href="#stroke-inner" stroke="context-stroke"/></g>
+			<marker id="stroke-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
+				<use href="#stroke-outer" stroke="context-stroke"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="none" stroke="url(#warm-stroke)" stroke-width="2" marker-end="url(#stroke-marker)"/>
+		<path d="M4 21 L20 21" fill="none" stroke="url(#cool-stroke)" stroke-width="2" marker-end="url(#stroke-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(nested-use Pattern context-stroke): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if n := countColor(image.Rect(20, 0, 34, 14), color.NRGBA{R: 255, A: 255}); n == 0 {
+		t.Fatal("nested-use Marker lost the first host's red Pattern context-stroke")
+	}
+	if n := countColor(image.Rect(20, 14, 34, 28), color.NRGBA{B: 255, A: 255}); n == 0 {
+		t.Fatal("nested-use Marker lost the second host's blue Pattern context-stroke")
+	}
+}
