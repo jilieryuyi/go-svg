@@ -7795,3 +7795,15 @@ L520 nested-use edge cases: added `TestMarkerNestedUseTransformsPreserveHostCont
 
 
 L520 Pattern and cleanup-stack follow-up: added `TestMarkerNestedUseContextFillPreservesHostPattern`, which routes distinct red/blue host Patterns through a two-level `<use>` chain in Marker content. Also tightened `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` to name and inspect the actual shared `<use>` reference stack separately from the clip stack (Marker and nested `<use>` references share the former). Runtime rendering remains pending.
+
+
+## Phase L521 — Marker nested-use Pattern context-stroke parity (2026-12-16)
+
+- Extend the L520 Pattern context-fill coverage with the complementary context-stroke path through two nested `<use>` instances inside Marker content.
+- Use sibling hosts with distinct Pattern paint servers and assert host-specific rendered pixels in disjoint marker regions; this catches context loss and cross-instance leakage.
+- Keep the regression in `marker_test.go`; do not add a new test file.
+- If the new fixture exposes a production mismatch, fix the narrow paint-context transfer boundary and add a regression to the same module file.
+- Follow with Pattern coordinate-phase cases for transformed hosts, clipping/tile gaps, and failure/depth cleanup; compare with a named browser/reference renderer.
+- Acceptance remains blocked on local Go execution and independent renderer evidence. GitHub Actions runner allocation remains waived as requested.
+
+L521 implementation update (2026-12-16): added `TestMarkerNestedUseContextStrokePreservesHostPattern` in the existing `marker_test.go`. Two sibling path hosts provide red and blue userSpaceOnUse Pattern strokes; Marker content passes context-stroke through two nested `<use>` instances to a stroked rectangle. Pixel-region assertions require each marker instance to retain its own host Pattern color. No new test file and no production change were made because source inspection did not establish a production defect. Runtime tests and browser comparison remain unexecuted; the fixture is authored, not accepted.
