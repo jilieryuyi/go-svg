@@ -692,3 +692,10 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Automatic marker-start/mid/end orientation on line, polyline, polygon, rect, circle, and ellipse matches equivalent Path geometry | Render-equivalence regression authored; unverified | `marker_test.go` — `TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath` | Execute focused/full Go tests; compare with an independent SVG renderer; add auto-start-reverse and explicit-angle parity |
+
+
+## L492 — Basic-shape auto-start-reverse and fixed-angle orientation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Basic-shape marker orientation parity for `auto-start-reverse`, `90deg`, and `0.25turn` across marker-start/mid/end | Render-equivalence regression authored; unverified | `marker_test.go` — `TestRenderSVGBasicShapeMarkerOrientationsMatchEquivalentPath` | Execute focused/full Go tests and compare with an independent SVG renderer; add degenerate basic-shape cases |
