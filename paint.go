@@ -160,7 +160,7 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 
 func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern) {
 	paint := resolveStrokeSVGPaint(style, gradients, patterns)
-	if paint == nil || len(points) < 2 {
+	if paint == nil || len(points) == 0 || (len(points) < 2 && !closed) {
 		return
 	}
 	bounds, ok := geometryFloatBounds([][]pathPoint{points})
