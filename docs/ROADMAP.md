@@ -5689,3 +5689,8 @@ The regular `image` element remains on its dedicated embedded-image resource pat
 Added `reference_wrong_target_type_matrix_test.go` with actual Render-level assertions for ClipPath, Mask, and Filter type mismatches. Expected outcomes are deliberately feature-specific: ClipPath mismatch is ignored, while Mask and Filter mismatches are reported as unsupported elements. Existing tests cover Gradient inheritance from a non-Gradient target, Pattern href mismatch/failure behavior, and Marker references to non-Marker elements.
 
 Next: extend the matrix to paint-server fill/stroke, feImage, use, and cross-target combinations; check whether the current policies align with SVG error handling and fallback semantics. Run focused Go tests before treating these behaviors as validated. Then audit ID lookup/duplicate-ID handling and external fragment policy.
+
+
+### Wrong-target-type matrix — second slice
+
+Added render regressions for a paint URL targeting an ordinary shape (explicit SVG 2 fallback color must be used) and for `use` targeting a non-renderable Gradient resource (no pixels, no crash). Next extend to `feImage` targets that exist but are not valid image/graphics sources, and verify the distinction between missing IDs, wrong element types, and supported external/data resources.
