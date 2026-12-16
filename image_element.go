@@ -266,17 +266,12 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	w := svgViewportLength(n.attrs["width"], 0, viewportWidth, fontSize, rootFontSize)
 	h := svgViewportLength(n.attrs["height"], 0, viewportHeight, fontSize, rootFontSize)
 	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
-	// A zero-sized image paints nothing. Return before parsing or decoding its
-	// href so inert elements cannot consume decode time or temporary pixels.
-	if w == 0 || h == 0 { return nil }
-	// Reject NaN before decoding an image that cannot be composited reliably.
+	if !svgImageDimensionIsAuto(n.attrs["width"]) && w == 0 || !svgImageDimensionIsAuto(n.attrs["height"]) && h == 0 { return nil }
 	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
 		return errors.New("non-finite opacity on SVG image")
 	}
 	href, hasHref := n.attrs["href"]
-	if !hasHref {
-		href = n.attrs["xlink:href"]
-	}
+	if !hasHref { href = n.attrs["xlink:href"] }
 	href = strings.TrimSpace(href)
 	if err := validatePreserveAspectRatio(n); err != nil { return err }
 	inv, ok := newAffineInverse(m)
@@ -285,6 +280,10 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if err != nil { return err }
 	defer releaseSource()
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
+	w, h, err = svgImageConcreteSize(n.attrs["width"], n.attrs["height"], viewportWidth, viewportHeight,
+		fontSize, rootFontSize, float64(sw), float64(sh))
+	if err != nil { return err }
+	if w <= 0 || h <= 0 { return nil }
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.
 	ax, ay, aw, ah := x, y, w, h
