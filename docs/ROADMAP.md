@@ -8369,3 +8369,15 @@ Next: L577 — filter graph result lifetime and aliasing audit. Verify that rede
 Status: L576 source/test audit complete; existing regression coverage identified. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending and are not claimed as passing. GitHub CI remains intentionally out of scope for this pass.
 
 Next: L577 — filter primitive output isolation matrix. Audit each primitive family (single-input, generated-output, multi-input, lighting, and image/tile) against a shared invariant: every allocated output is fully initialized before clipping and publication, including error/empty-input paths. Add only missing cases to `filter_test.go`; fix implementation only when a concrete stale-pixel or partial-publication regression is demonstrated.
+
+## L577 — Filter graph result lifetime and aliasing audit (2026-12-16)
+
+- Added grouped public-\u0060Render\u0060 regressions to \u0060filter_test.go\u0060 for two previously unasserted lifetime contracts: two downstream primitives can independently consume the same named result, and redefining a result name does not mutate an earlier result snapshot already referenced by another result.
+- The multi-consumer fixture branches one \u0060feFlood\u0060 result into two \u0060feOffset\u0060 operations and merges both outputs; the pixel oracle checks both destinations and ensures the unconsumed source does not leak into the final image.
+- The redefinition fixture snapshots a red named result through \u0060feOffset\u0060, redefines the original name with a blue \u0060feFlood\u0060, and merges both. Its pixel oracle requires the earlier derived result to remain red while the redefined name resolves to blue.
+- Kept both cases in the existing consolidated Filter test file; no new test file was created.
+- Source ownership remains unchanged unless these regressions expose aliasing. Runtime execution is not available through the GitHub source-edit workflow; do not mark the tests as passed until local \u0060go test ./...\u0060 and \u0060go vet ./...\u0060 run in a Go environment.
+
+Status: L577 regression coverage authored on main; runtime and independent-renderer verification remain pending. GitHub Actions remains temporarily waived per user direction.
+
+Next: L578 — audit filter input/output alias boundaries for auxiliary scratch surfaces. Trace in-place color-space conversion, blur scratch reuse, and multi-input primitive allocation failure; add only a missing observable regression to \u0060filter_test.go\u0060 and change production ownership only if an aliasing defect is demonstrated.

@@ -36915,3 +36915,60 @@ func TestSVGFilterLaterPrimitiveFailureLeavesDestinationUnchanged(t *testing.T) 
 		t.Fatalf("temporary budget leaked %d pixels after failure", budget.usedPixels)
 	}
 }
+
+
+// L577: named filter results remain immutable snapshots while downstream
+// primitives consume the same result more than once or its name is redefined.
+func TestSVGFilterNamedResultLifetimeAndAliasing(t *testing.T) {
+	 t.Run("multiple downstream consumers reuse the same result", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+			<defs><filter id="f">
+				<feFlood flood-color="red" x="1" y="1" width="1" height="1" result="base"/>
+				<feOffset in="base" dx="3" result="left"/>
+				<feOffset in="base" dx="6" result="right"/>
+				<feMerge><feMergeNode in="left"/><feMergeNode in="right"/></feMerge>
+			</filter></defs>
+			<rect width="12" height="4" fill="white" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 12, 4
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render repeated named-result consumers: %v", err)
+		}
+		for _, point := range []image.Point{{X: 4, Y: 1}, {X: 7, Y: 1}} {
+			got := img.RGBAAt(point.X, point.Y)
+			if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+				t.Errorf("consumer output at %v = %#v, want opaque red", point, got)
+			}
+		}
+		if got := img.RGBAAt(1, 1); got.A != 0 {
+			t.Errorf("unconsumed base result leaked into final output: %#v", got)
+		}
+	})
+	 t.Run("redefining a result name preserves prior snapshots", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><filter id="f">
+				<feFlood flood-color="red" x="1" y="1" width="1" height="1" result="shared"/>
+				<feOffset in="shared" dx="3" result="oldSnapshot"/>
+				<feFlood flood-color="blue" x="1" y="1" width="1" height="1" result="shared"/>
+				<feMerge><feMergeNode in="oldSnapshot"/><feMergeNode in="shared"/></feMerge>
+			</filter></defs>
+			<rect width="8" height="4" fill="white" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 4
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render redefined named result: %v", err)
+		}
+		red := img.RGBAAt(4, 1)
+		if red.R < 240 || red.G > 10 || red.B > 10 || red.A < 240 {
+			t.Errorf("previous named-result snapshot = %#v, want opaque red", red)
+		}
+		blue := img.RGBAAt(1, 1)
+		if blue.B < 240 || blue.R > 10 || blue.G > 10 || blue.A < 240 {
+			t.Errorf("redefined named result = %#v, want opaque blue", blue)
+		}
+	})
+}
