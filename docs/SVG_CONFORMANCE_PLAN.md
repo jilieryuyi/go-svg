@@ -5816,3 +5816,22 @@ Added grouped tests to the existing `pattern_test.go`: declaration-order permuta
 5. Preserve the no-external-fetch policy and keep additions in existing test files. Run focused/full Go tests, gofmt, vet, and independent-renderer checks when executable validation is available; CI runner failures do not block implementation.
 
 Acceptance: paint servers reachable through local `<use>` content are prebuilt correctly; final-ID and depth/cycle semantics are preserved; cyclic dependencies fail closed without affecting unrelated paint servers.
+
+
+### L621 progress — dependencies through local use subtrees
+
+Implemented dependency scanning for `<use>` nodes found inside resolved Pattern content. The scanner follows local fragment targets through the final document ID map, honors SVG 2 `href` precedence over legacy `xlink:href`, and bounds recursive use traversal with a visited-ID stack and `maxSVGReferenceDepth`. Gradient/Pattern references inside the referenced target subtree are therefore discovered before Pattern tile rasterization.
+
+Added grouped tests in the existing `pattern_test.go` for: a Gradient dependency in a referenced group; a mixed Pattern → use → Pattern cycle with an unrelated valid sibling; and duplicate-ID shadowing of a use target. No test files were added.
+
+**L621 implementation complete — unverified.** No local Go tests, gofmt, vet, or independent renderer run is claimed; CI runner failures remain waived.
+
+## Next phase — L622: use-instance style inheritance and href edge cases in Pattern dependency discovery
+
+1. Compare dependency discovery's style lookup with actual `<use>` instance style semantics. Ensure inherited `fill`/`stroke` and CSS custom properties declared on the `use` host or its ancestors are considered for referenced descendants where they affect effective paint URLs.
+2. Cover a target subtree whose paint URL is supplied by a custom property inherited from the Pattern child or the `use` host, including nested `var()` fallback and invalid/cyclic custom-property values.
+3. Cover XLink-only references and the rule that an explicitly present empty SVG 2 `href` suppresses XLink fallback.
+4. Verify non-local/external references are not fetched or traversed, and wrong-type/final-ID targets do not expose stale dependencies.
+5. Keep regressions in the existing `pattern_test.go`; only touch production code where comparison with instance rendering reveals a concrete mismatch. Run focused/full Go tests, gofmt, vet, and independent renderer checks when available; CI failures do not block progress.
+
+Acceptance: dependency discovery sees the same effective paint-server references as a rendered use instance, while preserving href precedence, local-only policy, ID targeting, and reference limits.
