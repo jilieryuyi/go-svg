@@ -742,3 +742,6 @@ This slice does not claim complete closed-path marker conformance.
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Actual marker artwork dispatch on `line`, `polyline`, `polygon`, `rect`, `circle`, and `ellipse` | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` | Execute the consolidated visibility test; compare closed-shape endpoint and intermediate-vertex semantics against SVG 2 and an independent renderer; expand transformed basic-shape marker placement only where a mismatch is demonstrated. |
+
+
+| Marker overflow default and transformed viewport clipping | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute locally; verify omitted and explicit hidden are pixel-identical and visible overflow paints beyond the clipped viewport under non-commuting affine transforms. |
