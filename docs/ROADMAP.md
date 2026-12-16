@@ -6579,3 +6579,15 @@ Add grouped gradient tests for Lab/LCH, OKLab/OKLCH, HWB, XYZ and additional RGB
 ## Phase L52 — Wide-gamut stop conversion reference vectors (planned 2026-12-16)
 
 Add reference vectors for Display-P3, Display-P3-linear, A98 RGB, Rec.2020, ProPhoto RGB, XYZ D50 and XYZ D65 conversion into sRGB, including neutral-axis and primary colors. Check out-of-gamut mapping and clipping at the 8-bit boundary, and ensure stop alpha remains independent of color-space conversion. Where the implementation uses CSS Color 4 extensions, document them as extensions rather than conflating them with SVG 2 core requirements. Keep the regression suite in gradient_test.go. Acceptance requires focused/full Go tests, vet, gofmt, and independent color-reference/browser comparison.
+
+
+### L368 — Wide RGB/XYZ source-space endpoints and alpha
+
+- Added black and reference-white endpoint vectors for sRGB, linear-sRGB, Display-P3, A98 RGB, Rec.2020, ProPhoto RGB, XYZ D50, and XYZ D65.
+- Added independent alpha preservation coverage for wide-gamut RGB/XYZ stops.
+- Correctly used D50/D65 reference-white tristimulus coordinates; no new test file or production change.
+- Tests are committed on main but unexecuted; formatting, Go tests, vet, and independent reference comparison remain outstanding.
+
+## Phase L53 — Gradient interpolation precision architecture (planned 2026-12-16)
+
+Investigate early 8-bit sRGB quantization in the gradient stop representation. Build float64 reference vectors for source-space conversion, selected sRGB/linearRGB interpolation, alpha interpolation, and final output quantization. Compare current behavior with an internal high-precision representation before implementation. If beneficial, preserve unassociated RGBA precision through stop parsing, href inheritance, spread mapping, and sampling, and quantize only at the final paint/composite boundary. Ensure the change does not alter established SVG per-channel interpolation, duplicate-offset, or spread-boundary semantics. Keep regressions grouped in gradient_test.go; acceptance requires focused/full tests, vet, formatting, and independent browser/reference-renderer comparison.
