@@ -3836,7 +3836,11 @@ func (b floatBounds) finite() bool {
 }
 
 func (b floatBounds) usable() bool {
-	return b.finite() && b.maxX > b.minX && b.maxY > b.minY
+	// Finite endpoints can still have an unrepresentable span (for example,
+	// -MaxFloat64 to +MaxFloat64). Such bounds are valid coordinates but
+	// cannot safely participate in viewport/layout arithmetic.
+	return b.finite() && finiteMatrixValue(b.width()) && finiteMatrixValue(b.height()) &&
+		b.maxX > b.minX && b.maxY > b.minY
 }
 
 func (b floatBounds) width() float64 {
