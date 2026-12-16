@@ -125,13 +125,23 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 		if parent!=nil {
 			g.inheritanceDepth=parent.inheritanceDepth+1
 			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
-			g.kind=parent.kind
-			g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
-			g.cx,g.cy,g.r,g.fx,g.fy,g.fr=parent.cx,parent.cy,parent.r,parent.fx,parent.fy,parent.fr
+			// Cross-type templates share gradientUnits, gradientTransform,
+			// spreadMethod and stop content. Coordinate attributes are copied
+			// only when they belong to the referencing gradient's own type.
 			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
-			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
-			for key, value := range parent.coordinateValues { g.coordinateValues[key] = value }
 			g.stops=append([]gradientStop(nil),parent.stops...)
+			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
+			if n.name=="linearGradient" {
+				g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
+				for _, key := range []string{"x1","y1","x2","y2"} {
+					if value,ok:=parent.coordinateValues[key];ok { g.coordinateValues[key]=value }
+				}
+			} else if n.name=="radialGradient" {
+				g.cx,g.cy,g.r,g.fx,g.fy,g.fr=parent.cx,parent.cy,parent.r,parent.fx,parent.fy,parent.fr
+				for _, key := range []string{"cx","cy","r","fx","fy","fr"} {
+					if value,ok:=parent.coordinateValues[key];ok { g.coordinateValues[key]=value }
+				}
+			}
 		}
 		if n.name=="linearGradient"||n.name=="radialGradient" { g.kind=n.name }
 		if v,ok:=n.attrs["gradientUnits"];ok { g.units=v }
