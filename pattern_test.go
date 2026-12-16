@@ -16789,3 +16789,68 @@ func TestPatternDependencyCycleFailsClosedWithoutPoisoningSiblings(t *testing.T)
 		t.Fatalf("cyclic Pattern dependency poisoned independent green Pattern: %#v", got)
 	}
 }
+
+
+// L621: paint-server dependencies inside a locally referenced use subtree
+// must be discovered before the containing Pattern is rasterized.
+func TestPatternUseSubtreeDiscoversGradientDependency(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<linearGradient id="use-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g id="paint-group"><rect width="4" height="4" fill="url(#use-gradient)"/></g>
+			<pattern id="use-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use href="#paint-group"/></pattern>
+		</defs>
+		<rect width="12" height="8" fill="url(#use-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("render Pattern with Gradient dependency in use subtree: %v", err) }
+	for _, point := range [][2]int{{1, 1}, {5, 1}, {9, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("Gradient referenced through use subtree was not available at %v: %#v", point, got)
+		}
+	}
+}
+
+// L621: a Pattern -> use -> Pattern cycle must be detected before either
+// partially constructed tile can be published; an independent sibling works.
+func TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<g id="cycle-group"><rect width="4" height="4" fill="url(#cycle-pattern) red"/></g>
+			<pattern id="cycle-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use href="#cycle-group"/></pattern>
+			<pattern id="independent-use-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="green"/></pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#cycle-pattern)"/>
+		<rect x="4" width="4" height="4" fill="url(#independent-use-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render mixed Pattern/use dependency cycle: %v", err) }
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("Pattern -> use -> Pattern cycle should use red fallback, got %#v", got)
+	}
+	if got := img.RGBAAt(6, 2); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("mixed reference cycle poisoned independent Pattern: %#v", got)
+	}
+}
+
+// L621: dependency discovery must use the final ID map for use targets;
+// a stale earlier target must not make a shadowed paint server reachable.
+func TestPatternUseDependencyUsesFinalIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="shared-target"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g id="shared-target"><rect width="4" height="4" fill="green"/></g>
+			<pattern id="use-final-target" patternUnits="userSpaceOnUse" width="4" height="4"><use href="#shared-target"/></pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#use-final-target)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render Pattern using final duplicate-ID target: %v", err) }
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("use should resolve final green ID target at %v, got %#v", point, got)
+		}
+	}
+}
