@@ -4406,3 +4406,9 @@ Default namespaces now propagate into `:is()`, `:not()`, `:where()`, and `nth-ch
 Next L400: audit namespace declaration parsing, redeclarations, invalid URI tokens, and forgiving/strict selector lists after resolution.
 
 L399 follow-up: preserved forgiving versus strict functional selector-list semantics during default namespace expansion (`:is()` / `:where()` versus `:not()`). Regression tests remain in color_test.go.
+
+### L400 — namespace declaration tokenization (2026-12-16)
+
+Reworked `@namespace` parsing to tokenize quoted URI and `url(...)` values rather than splitting on whitespace. Prefix escapes are decoded; duplicate prefixes update bindings; reserved `xml`/`xmlns` handling is enforced. Invalid declarations are skipped while later declarations and rules remain available. Tests cover URI whitespace, URL values, default namespaces, escaped prefixes, redeclarations, and malformed declarations.
+
+Next L401: audit declaration ordering, style-element namespace scope, imports, and default namespace reset.
