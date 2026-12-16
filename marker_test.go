@@ -3559,3 +3559,45 @@ func TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits(t *testing.
 		}
 	}
 }
+
+
+// L482 — all marker positions on compound subpaths survive an affine transform.
+func TestRenderCompoundSubpathMarkersUnderAffineTransformMatchWorldGeometry(t *testing.T) {
+	render := func(path, transform string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+			<defs><marker id="m" markerUnits="strokeWidth" markerWidth="3" markerHeight="3"
+				viewBox="0 0 3 3" refX="0" refY="1.5" orient="auto-start-reverse">
+				<path d="M0 0 L3 1.5 L0 3 Z" fill="red"/>
+			</marker></defs>
+			<g transform="` + transform + `">
+				<path d="` + path + `" fill="none" stroke="black" stroke-width="1.5"
+					vector-effect="non-scaling-stroke" marker-start="url(#m)"
+					marker-mid="url(#m)" marker-end="url(#m)"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 32})
+		if err != nil {
+			t.Fatalf("Render() compound-subpath Marker fixture error = %v", err)
+		}
+		return img
+	}
+
+	// matrix(1.2 0.4 0.7 1.5 8 6) maps:
+	// (1,1)->(9.9,7.9), (5,1)->(14.7,9.5), (5,4)->(16.8,14),
+	// (8,2)->(18.2,12.2), (11,2)->(21.8,13.4), (11,6)->(24.6,19.4).
+	transformed := render("M1 1 L5 1 L5 4 M8 2 L11 2 L11 6",
+		"matrix(1.2 0.4 0.7 1.5 8 6)")
+	worldSpace := render("M9.9 7.9 L14.7 9.5 L16.8 14 M18.2 12.2 L21.8 13.4 L24.6 19.4",
+		"matrix(1 0 0 1 0 0)")
+
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 40; x++ {
+			got := color.NRGBAModel.Convert(transformed.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(worldSpace.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("compound-subpath affine Marker pixel (%d,%d) = %#v, world-space equivalent = %#v", x, y, got, want)
+			}
+		}
+	}
+}
