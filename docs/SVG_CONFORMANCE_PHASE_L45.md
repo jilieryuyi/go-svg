@@ -843,3 +843,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added grouped tests for inline and stylesheet custom properties, `var()` fallback and cyclic-value recovery.
 
 **Status: source and tests committed; not executed.**
+
+
+## L664 — Preserve computed opacity for explicit inheritance (2026-12-17)
+
+- Fixed isolated g/svg rendering contexts to pass the container's computed opacity value as the inherited style context for descendants. Descendant properties still resolve opacity to its initial value when absent or unset; only an explicit opacity: inherit consumes the parent's computed value.
+- Added grouped render-level regressions to the existing group_opacity_test.go: explicit inheritance on a leaf shape, explicit inheritance on a nested group, and a control proving ordinary children still receive only one group-opacity composite.
+- This preserves the distinction between the non-inherited CSS property and the separate group compositing operation.
+
+**Status: source and regression tests committed on main; not locally executed.** Run the focused opacity tests, go test ./..., and go vet ./... when a Go execution environment is available. Independent SVG renderer comparison remains outstanding.
