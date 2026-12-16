@@ -5630,9 +5630,6 @@ func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float6
 	return finiteMatrixValue(value) && value < 0
 }
 
-// svgGeometryProperty resolves SVG geometry properties through the CSS
-// cascade and substitutes custom properties at computed-value time, so
-// measurement and painting use the same winning, computed declaration.
 // svgGeometryCSSPropertyApplies enforces the SVG 2 geometry-property
 // host matrix for CSS declarations. It is intentionally separate from XML
 // presentation-attribute mapping: some viewport attributes remain meaningful
@@ -5664,6 +5661,9 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 	return false
 }
 
+// svgGeometryProperty resolves SVG geometry properties through the CSS
+// cascade and substitutes custom properties at computed-value time, so
+// measurement and painting use the same winning, computed declaration.
 func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
 	switch key {
