@@ -4554,3 +4554,10 @@ Added TestSVGZeroLengthSubpathLineCapRendering to path_parser_test.go, checking 
 ## L418 — Closed single-point zero-length subpaths (2026-12-16)
 
 Follow-up inspection found that the previous L417 all-zero stroke branch was unreachable for the valid path form `M x y Z`: parsing preserves a one-point closed subpath, but both renderStrokePaint and affineStrokePaintPolygon rejected fewer than two points before the zero-length handler. affineStrokeSolid had the same guard. Updated the three guards to allow exactly one point only when the subpath is closed; the existing all-zero handler then paints the round disk or positive-X-oriented square, while butt paints nothing. Added TestSVGClosedZeroLengthSubpathLineCapRendering in path_parser_test.go for all three cap values. Tests not executed. Remaining: verify dash-array behavior and zero-length segments embedded in non-zero paths.
+
+
+## L419 — Marker orientation across zero-length segments (2026-12-16)
+
+SVG 2 §9.4 defines the direction of zero-length segments by inheriting the nearest non-zero segment tangent: the start direction inherits the preceding segment when present, otherwise the following segment; the end direction uses the following segment when present, otherwise the preceding segment. An entirely zero-length path uses the positive X axis. Marker auto orientation at a vertex uses the incoming and outgoing directions and their bisector.
+
+Added grouped regressions in marker_test.go for a leading zero segment, trailing zero segment, a single zero segment between perpendicular segments, runs of consecutive zero segments, and an entirely zero-length path. Existing markerOrientation implementation already searches for nearest non-zero incoming/outgoing vectors; this slice records and exercises that behavior rather than changing production code. Tests not executed. Next: end-to-end marker rendering for consecutive moveto subpaths and verify marker count/placement at zero-length vertices.
