@@ -5510,3 +5510,16 @@ Source audit of the `use` renderer confirms that symbol instances are converted 
 Status: test source committed directly to `main`; Go execution and independent-renderer comparison remain pending. No production behavior or allocation strategy changed. L269 remains open pending additional use-reference cases (including transforms and inherited context), plus actual execution of the focused tests.
 
 Next: add transformed `use` and nested viewport variants with explicit pixel oracles, then audit referenced subtree style/context inheritance and reference cycles across nested SVG resources. Keep full-size Filter intermediate surfaces as the correctness baseline until these cases are executed and validated.
+
+
+## SVG protocol increment — L269 transformed use and nested context paints
+
+Added `use_transformed_nested_svg_filter_clip_render_test.go` to exercise the existing Symbol/nested-SVG/Filter/ClipPath composition with a translation on the `use` instance itself. The expected pixel region is shifted by the combined instance x/y and element transform; assertions cover both visible and clipped/outside pixels.
+
+Added `use_nested_context_paint_render_test.go` for sibling outer `use` instances that reference a subtree containing another `use`. The referenced leaf uses `context-fill` and `context-stroke`; the test asserts each outer instance supplies its own paint context rather than leaking paint between sibling instances. Fill and stroke have separate interior/edge pixel checks.
+
+Source audit in `engine.go` shows the renderer captures computed fill/stroke on each use instance and propagates the context paint frame through nested instances. Geometry bounds and the instance transform are also computed for the referenced subtree. These tests are intended to lock down observable instance isolation, not to claim full SVG2 shadow-tree conformance.
+
+Status: both regression sources are committed to `main`; no Go tests were executed and no pixel results are claimed. The context-paint fixture may need adjustment after the first actual run if raster edge sampling differs from the authored pixel oracle. No production code or Filter allocation behavior changed.
+
+Next: validate all L268/L269 fixtures with focused Go test execution; then add nested-use cycle/depth cases that include viewport/filter resources and compare output against a standards-conformant renderer. Do not integrate reverse dependency surface allocation until these composed fixtures pass.
