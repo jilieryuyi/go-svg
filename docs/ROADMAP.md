@@ -6675,3 +6675,9 @@ Integrate SVG `<style>` stylesheet declarations into computed color resolution f
 The stylesheet matcher now includes the :lang() pseudo-class with inherited XML/HTML language attributes and bounded language-range matching. Regression cases are grouped in color_test.go. The implementation remains unverified at runtime; CI runner failures are not treated as passing validation.
 
 Next: continue CSS selector edge coverage (directionality only where derivable from computed SVG values), harden selector tokenization and nested-function limits, then proceed to namespace-aware selector semantics and broader stylesheet grammar.
+
+## 2026-12-16 — SVG CSS selector increment L389
+
+Selector-list splitting and functional pseudo-class argument scanning now preserve escaped commas/parentheses, quoted delimiters, and nested function boundaries, with a bounded nesting depth. Regression cases remain grouped in color_test.go. Changes are source-only pending Go execution and independent renderer comparison.
+
+Next: namespace-aware CSS type/attribute selectors, then a focused audit of stylesheet at-rule handling and declaration-tokenization boundaries.
