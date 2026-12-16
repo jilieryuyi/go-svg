@@ -12,6 +12,7 @@ import (
 // Source: background_nested_test.go
 // Source: background_nested_test.go
 // Source: background_nested_test.go
+// Source: background_nested_test.go
 // Source: background_nested_alpha_composed_rotation_shear_publication_test.go
 func TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
@@ -4597,5 +4598,1204 @@ func TestNestedSVGMaskFilterReadsBackgroundWithoutLeakingMaskSurface(t *testing.
 	}
 	if changedPixels == 0 {
 		t.Fatal("Mask-content Filter did not affect the nested SVG contribution")
+	}
+}
+
+// Source: background_nested_svg_mask_background_image_filter_test.go
+func TestNestedSVGMaskFilterReadsBackgroundImageWithoutLeakingMaskSurface(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-background-image">
+				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-background-image)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + maskFilter + `
+			<mask id="nested-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white" ` + maskFilterRef + `/>
+			</mask>
+			<filter id="ancestor-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#nested-mask)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background-alpha)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask BackgroundImage fixture (filterMaskContent=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withMaskFilter := render(t, true)
+	withoutMaskFilter := render(t, false)
+
+	// BackgroundImage is consumed only while painting the Mask's offscreen
+	// content. Its intermediate surface must not become a sibling in the
+	// ancestor's backdrop; only the masked nested SVG contribution is
+	// published inside the nested viewport.
+	changedPixels := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got, plain := withMaskFilter.RGBAAt(x, y), withoutMaskFilter.RGBAAt(x, y); got != plain {
+				changedPixels++
+			} else {
+				t.Errorf("pixel (%d,%d) with/without Mask-content BackgroundImage Filter is unchanged: %#v", x, y, got)
+			}
+		}
+		for x := 2; x < 4; x++ {
+			got, plain := withMaskFilter.RGBAAt(x, y), withoutMaskFilter.RGBAAt(x, y)
+			if got != plain {
+				t.Errorf("pixel (%d,%d) outside nested viewport changed: with Mask Filter %#v, without %#v", x, y, got, plain)
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("Mask-content BackgroundImage Filter did not affect the nested SVG contribution")
+	}
+}
+
+// Source: background_nested_svg_mask_clip_background_filter_test.go
+func TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
+					result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + maskFilter + `
+			<mask id="nested-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white" ` + maskFilterRef + `/>
+			</mask>
+			<clipPath id="nested-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="1" height="2"/>
+			</clipPath>
+			<filter id="ancestor-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#nested-mask)" clip-path="url(#nested-clip)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask/ClipPath background fixture (filterMaskContent=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withMaskFilter := render(t, true)
+	withoutMaskFilter := render(t, false)
+	changedInsideClip := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			switch {
+			case x == 0:
+				if got == plain {
+					t.Errorf("pixel inside nested ClipPath (%d,%d) did not reflect Mask-content Background Filter: %#v", x, y, got)
+				} else {
+					changedInsideClip++
+				}
+			default:
+				if got != plain {
+					t.Errorf("Mask-content Filter escaped nested ClipPath at (%d,%d): with=%#v without=%#v", x, y, got, plain)
+				}
+			}
+			if x >= 2 && (got.A < 191 || got.A > 193) {
+				t.Errorf("pixel outside nested viewport (%d,%d) alpha=%d, want original ancestor backdrop alpha about 192", x, y, got.A)
+			}
+		}
+	}
+	if changedInsideClip == 0 {
+		t.Fatal("Mask-content Background Filter did not affect any pixel inside the nested ClipPath")
+	}
+}
+
+// Source: background_nested_svg_mask_combined_background_inputs_filter_test.go
+func TestNestedSVGMaskFilterReadsCombinedBackgroundInputsWithoutLeakingMaskSurface(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-combined-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
+					result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-combined-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + maskFilter + `
+			<mask id="nested-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white" ` + maskFilterRef + `/>
+			</mask>
+			<filter id="ancestor-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#nested-mask)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background-alpha)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask combined BackgroundAlpha/BackgroundImage fixture (filterMaskContent=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withMaskFilter := render(t, true)
+	withoutMaskFilter := render(t, false)
+
+	// The Mask content Filter reads both background channels from its active
+	// nested scope. Its offscreen result must not be published as an ancestor
+	// sibling: only the final masked nested-SVG contribution may reach the
+	// ancestor backdrop. The later ancestor Filter must therefore behave
+	// identically outside the nested viewport.
+	changedPixels := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			if got == plain {
+				t.Errorf("pixel (%d,%d) with/without combined Mask-content Background Filter is unchanged: %#v", x, y, got)
+			} else {
+				changedPixels++
+			}
+		}
+		for x := 2; x < 4; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			if got != plain {
+				t.Errorf("pixel (%d,%d) outside nested viewport changed: with combined Mask Filter %#v, without %#v", x, y, got, plain)
+			}
+			if got.A < 191 || got.A > 193 {
+				t.Errorf("pixel (%d,%d) outside nested viewport alpha = %d, want approximately 192 from original ancestor backdrop", x, y, got.A)
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("combined BackgroundAlpha/BackgroundImage Mask-content Filter did not affect nested SVG contribution")
+	}
+}
+
+// Source: background_nested_svg_mask_content_clip_background_filter_test.go
+func TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-content-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
+					result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-content-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + maskFilter + `
+			<clipPath id="mask-content-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="0" width="1" height="2"/>
+			</clipPath>
+			<mask id="nested-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"
+					clip-path="url(#mask-content-clip)" ` + maskFilterRef + `/>
+			</mask>
+			<filter id="ancestor-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#nested-mask)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask-content ClipPath/background fixture (filterMaskContent=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withMaskFilter := render(t, true)
+	withoutMaskFilter := render(t, false)
+	changedInsideClip := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			if x == 1 {
+				if got == plain {
+					t.Errorf("pixel inside Mask-content ClipPath (%d,%d) did not reflect combined Background Filter: %#v", x, y, got)
+				} else {
+					changedInsideClip++
+				}
+			} else if got != plain {
+				t.Errorf("Mask-content Background Filter escaped its ClipPath at (%d,%d): with=%#v without=%#v", x, y, got, plain)
+			}
+			if x >= 2 && (got.A < 191 || got.A > 193) {
+				t.Errorf("pixel outside nested viewport (%d,%d) alpha=%d, want original ancestor backdrop alpha about 192", x, y, got.A)
+			}
+		}
+	}
+	if changedInsideClip == 0 {
+		t.Fatal("combined BackgroundAlpha/BackgroundImage Mask-content Filter did not affect the clipped mask-content pixel")
+	}
+}
+
+// Source: background_nested_svg_mask_dual_background_inputs_isolation_test.go
+func TestNestedSVGMaskFilterConsumesBothBackgroundInputsWithoutPublishingMaskSurface(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-dual-background-inputs">
+				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-masked"/>
+				<feComposite in="image-masked" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-dual-background-inputs)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				` + maskFilter + `
+				<mask id="nested-dual-input-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+					x="0" y="0" width="2" height="2">
+					<rect width="2" height="2" fill="white" ` + maskFilterRef + `/>
+				</mask>
+				<filter id="ancestor-background-alpha">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="4" height="2" fill="red" opacity="0.5"/>
+				<svg width="2" height="2" overflow="hidden" enable-background="new">
+					<rect width="2" height="2" fill="lime" mask="url(#nested-dual-input-mask)"/>
+				</svg>
+				<rect width="4" height="2" fill="blue" filter="url(#ancestor-background-alpha)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask dual-background Filter (enabled=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withFilter := render(t, true)
+	withoutFilter := render(t, false)
+	changedInside := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got, plain := withFilter.RGBAAt(x, y), withoutFilter.RGBAAt(x, y); got != plain {
+				changedInside++
+			}
+		}
+		for x := 2; x < 4; x++ {
+			if got, plain := withFilter.RGBAAt(x, y), withoutFilter.RGBAAt(x, y); got != plain {
+				t.Errorf("pixel outside nested Mask viewport (%d,%d) changed: with=%#v without=%#v", x, y, got, plain)
+			}
+		}
+	}
+	if changedInside == 0 {
+		t.Fatal("Mask-content Filter consuming both BackgroundImage and BackgroundAlpha did not affect the nested contribution")
+	}
+}
+
+// Source: background_nested_svg_mask_snapshot_isolation_test.go
+func TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<mask id="left-half" mask-type="alpha" maskUnits="userSpaceOnUse"
+			x="0" y="0" width="2" height="2">
+			<rect x="0" y="0" width="1" height="2" fill="white"/>
+		</mask>
+		<filter id="ancestor-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<svg x="0" y="0" width="2" height="2" overflow="hidden"
+			enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="lime"
+				mask="url(#left-half)"/>
+		</svg>
+		<rect x="0" y="0" width="2" height="2" fill="blue"
+			filter="url(#ancestor-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested SVG Mask/background snapshot isolation fixture: %v", err)
+	}
+
+	// The nested SVG contributes opaque lime only in the left column. Its
+	// Mask's white geometry and its private enable-background surface must
+	// not leak into the ancestor's published backdrop. The ancestor Filter
+	// therefore sees alpha 255 on the left and only the original alpha 128
+	// red sibling on the right.
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{B: 255, A: 255}); got != want {
+		t.Errorf("ancestor-filtered pixel under visible nested Mask = %#v, want %#v", got, want)
+	}
+	if got, want := dst.RGBAAt(1, 0), (color.RGBA{R: 85, B: 170, A: 192}); got != want {
+		t.Errorf("ancestor-filtered pixel outside nested Mask = %#v, want %#v", got, want)
+	}
+}
+
+// Source: background_nested_svg_nested_masks_dual_background_isolation_test.go
+func TestNestedSVGNestedMasksKeepCombinedBackgroundFiltersInsideViewport(t *testing.T) {
+	render := func(t *testing.T, filterNestedMaskContents bool) *image.RGBA {
+		t.Helper()
+		innerFilter, outerFilter := "", ""
+		innerFilterRef, outerFilterRef := "", ""
+		if filterNestedMaskContents {
+			innerFilter = `<filter id="inner-mask-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
+					result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+			</filter>`
+			outerFilter = `<filter id="outer-mask-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
+					result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+			</filter>`
+			innerFilterRef = `filter="url(#inner-mask-background)"`
+			outerFilterRef = `filter="url(#outer-mask-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + innerFilter + outerFilter + `
+			<mask id="inner-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white" ` + innerFilterRef + `/>
+			</mask>
+			<mask id="outer-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"
+					mask="url(#inner-mask)" ` + outerFilterRef + `/>
+			</mask>
+			<filter id="ancestor-background">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#outer-mask)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG with nested Mask-content Background Filters (enabled=%t): %v", filterNestedMaskContents, err)
+		}
+		return dst
+	}
+
+	withNestedFilters := render(t, true)
+	withoutNestedFilters := render(t, false)
+	changedInside := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := withNestedFilters.RGBAAt(x, y)
+			plain := withoutNestedFilters.RGBAAt(x, y)
+			if x < 2 {
+				if got != plain {
+					changedInside++
+				}
+			} else {
+				if got != plain {
+					t.Errorf("nested Mask-content Background Filters leaked outside nested SVG at (%d,%d): with=%#v without=%#v", x, y, got, plain)
+				}
+				if got.A < 191 || got.A > 193 {
+					t.Errorf("ancestor backdrop outside nested SVG at (%d,%d) alpha=%d, want approximately 192", x, y, got.A)
+				}
+			}
+		}
+	}
+	if changedInside == 0 {
+		t.Fatal("nested Mask-content BackgroundAlpha/BackgroundImage Filters did not affect the nested SVG contribution")
+	}
+}
+
+// Source: background_nested_svg_pattern_outer_scope_snapshot_test.go
+// A contextual Pattern sampled after a nested new viewport exits must see
+// the completed contribution published to the ancestor Background frame.
+// The same Pattern definition and target geometry are used in both renders;
+// only the nested viewport's contribution changes.
+func TestPatternAfterNestedViewportExitUsesRestoredOuterBackgroundSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedColor string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="read-outer-background">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+					<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+				</filter>
+				<pattern id="outer-context-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="1" height="1">
+					<rect x="0" y="0" width="1" height="1" fill="white"
+						filter="url(#read-outer-background)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="4" height="2" fill="gray" opacity="0.5"/>
+				<svg x="0" y="0" width="2" height="2" overflow="hidden"
+					enable-background="new">
+					<rect x="0" y="0" width="2" height="2" fill="` + nestedColor + `" opacity="0.75"/>
+				</svg>
+				<rect x="0" y="0" width="4" height="2" fill="url(#outer-context-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render outer-scope Pattern after nested viewport (%s): %v", nestedColor, err)
+		}
+		return dst
+	}
+
+	redNested := render(t, "red")
+	blueNested := render(t, "blue")
+
+	changedInside := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if redNested.RGBAAt(x, y) != blueNested.RGBAAt(x, y) {
+				changedInside++
+			}
+		}
+		for x := 2; x < 4; x++ {
+			if got, want := redNested.RGBAAt(x, y), blueNested.RGBAAt(x, y); got != want {
+				t.Errorf("pixel (%d,%d) outside nested viewport changed with its backdrop color: red=%#v blue=%#v", x, y, got, want)
+			}
+		}
+	}
+	if changedInside == 0 {
+		t.Fatal("outer-scope Pattern Filter did not observe the nested viewport's completed BackgroundImage contribution")
+	}
+}
+
+ 
+// Reversing non-overlapping nested viewport traversal must not change the
+// outer Pattern's contextual result. Each viewport publishes a different
+// contribution, but the final outer snapshot is determined by the completed
+// backdrop rather than by a stale per-sibling Pattern cache entry.
+func TestOuterPatternSnapshotIsStableAcrossNestedViewportSiblingOrder(t *testing.T) {
+	render := func(t *testing.T, reverse bool) *image.RGBA {
+		t.Helper()
+		left := `<svg x="0" y="0" width="2" height="2" overflow="hidden" enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.65"/>
+		</svg>`
+		right := `<svg x="2" y="0" width="2" height="2" overflow="hidden" enable-background="new">
+			<rect x="2" y="0" width="2" height="2" fill="blue" opacity="0.8"/>
+		</svg>`
+		if reverse {
+			left, right = right, left
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="read-sibling-backdrop">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+					<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+				</filter>
+				<pattern id="sibling-order-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="1" height="1">
+					<rect x="0" y="0" width="1" height="1" fill="white"
+						filter="url(#read-sibling-backdrop)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="4" height="2" fill="gray" opacity="0.4"/>
+				` + left + right + `
+				<rect x="0" y="0" width="4" height="2" fill="url(#sibling-order-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested viewport sibling order (reverse=%t): %v", reverse, err)
+		}
+		return dst
+	}
+
+	forward := render(t, false)
+	reversed := render(t, true)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got, want := forward.RGBAAt(x, y), reversed.RGBAAt(x, y)
+			if got != want {
+				t.Errorf("pixel (%d,%d) depends on nested viewport sibling order: forward=%#v reversed=%#v", x, y, got, want)
+			}
+			if got.A == 0 {
+				t.Errorf("outer Pattern output at (%d,%d) is unexpectedly transparent", x, y)
+			}
+		}
+	}
+}
+
+
+// Paint the same Pattern target before and after a nested viewport publishes
+// its contribution. The target bounds and transform are identical, so the
+// only cache-key input expected to change is the ancestor Background generation.
+func TestOuterPatternRebuildsContextTileAfterNestedViewportContribution(t *testing.T) {
+	render := func(t *testing.T, nestedColor string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="read-changing-outer-background">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+					<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+				</filter>
+				<pattern id="changing-outer-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="1" height="1">
+					<rect x="0" y="0" width="1" height="1" fill="white"
+						filter="url(#read-changing-outer-background)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="4" height="2" fill="gray" opacity="0.25"/>
+				<rect x="0" y="0" width="4" height="2" fill="url(#changing-outer-pattern)"/>
+				<svg x="0" y="0" width="4" height="2" overflow="hidden"
+					enable-background="new">
+					<rect x="0" y="0" width="4" height="2" fill="` + nestedColor + `" opacity="0.6"/>
+				</svg>
+				<rect x="0" y="0" width="4" height="2" fill="url(#changing-outer-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render repeated outer Pattern samples around nested contribution (%s): %v", nestedColor, err)
+		}
+		return dst
+	}
+
+	redNested := render(t, "red")
+	blueNested := render(t, "blue")
+	changed := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if redNested.RGBAAt(x, y) != blueNested.RGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed == 0 {
+		t.Fatal("second same-geometry Pattern sample did not observe the nested viewport's updated ancestor Background snapshot")
+	}
+}
+
+// Source: background_nested_viewport_dual_background_pattern_cache_budget_failure_retry_test.go
+func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatternCache(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<pattern id="context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			<pattern id="second-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect x="0" y="0" width="1" height="0.5" fill="blue" opacity="0.5"/>
+			</pattern>
+			<filter id="nested-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="with-backdrop"/>
+				<feComposite in="with-backdrop" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<rect id="pattern-backdrop" x="0" y="0" width="4" height="4"
+			fill="url(#context-pattern)"/>
+		<svg id="nested-target" x="0" y="0" width="4" height="4"
+			transform="translate(1 0) rotate(90 2 2)" overflow="hidden" enable-background="new"
+			filter="url(#nested-filter)">
+			<rect x="0" y="0" width="2" height="4" fill="url(#context-pattern)"/>
+			<rect x="2" y="0" width="2" height="4" fill="url(#second-context-pattern)"/>
+		</svg>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse transformed nested Pattern/Filter fixture: %v", err)
+	}
+	ids := make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs = func(n *svgNode) {
+		if id := n.attrs["id"]; id != "" {
+			ids[id] = n
+		}
+		for _, child := range n.children {
+			collectIDs(child)
+		}
+	}
+	collectIDs(root)
+
+	bounds := image.Rect(0, 0, 4, 4)
+	gradients := parseGradients(root)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		filterStack: make(map[string]bool),
+	}
+	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+	defer releasePatterns()
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	backdrop := image.NewRGBA(bounds)
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	if err := renderNode(backdrop, ids["pattern-backdrop"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("render contextual Pattern backdrop: %v", err)
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || cache.pixels == 0 {
+		t.Fatalf("contextual Pattern cache not populated: cache=%v", cache)
+	}
+	var cacheKey patternContextKey
+	var cacheTile *image.RGBA
+	for key, entry := range cache.entries {
+		cacheKey, cacheTile = key, entry.tile
+	}
+	if cacheTile == nil {
+		t.Fatal("contextual Pattern cache entry has no tile")
+	}
+	cacheTilePixels := append([]byte(nil), cacheTile.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	budget.background = background
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+
+	// Keep the completed Pattern tile reserved, allow SourceGraphic, the
+	// nested enable-background:new backdrop surface, and the materialized
+	// BackgroundAlpha view, then reject the Filter primitive output.
+	// BackgroundImage borrows the immutable scope surface without allocation.
+	// The nested SourceGraphic now samples two distinct contextual Pattern
+	// definitions. Both completed tiles remain cached when the later Filter
+	// primitive allocation is rejected.
+	patternTilePixels := int64(2 * 8 * 8)
+	baseline := maxTemporarySurfacePixels - 3*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
+	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
+	if err != nil {
+		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
+	}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	before := append([]byte(nil), dst.Pix...)
+	render := func() error {
+		return renderNode(dst, ids["nested-target"], base, identity(),
+			gradients, patterns, ids, useStack, clipStack, budget)
+	}
+
+	nestedCacheTiles := make(map[patternContextKey]*image.RGBA)
+	nestedCachePixels := make(map[patternContextKey][]byte)
+	for attempt := 1; attempt <= 3; attempt++ {
+		err = render()
+		if !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("nested dual-background Filter failure %d = %v, want ErrTemporaryPixelLimit", attempt, err)
+		}
+		if !bytes.Equal(dst.Pix, before) {
+			t.Fatalf("failed attempt %d partially changed destination", attempt)
+		}
+		if budget.usedPixels != baseline+patternTilePixels {
+			t.Fatalf("failed attempt %d budget = %d, want baseline plus retained nested Pattern tile %d", attempt, budget.usedPixels, baseline+patternTilePixels)
+		}
+		if budget.patternContexts != cache || len(cache.entries) != 3 ||
+			cache.entries[cacheKey].tile != cacheTile {
+			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tiles: entries=%d", attempt, len(cache.entries))
+		}
+		for key, entry := range cache.entries {
+			if key == cacheKey {
+				continue
+			}
+			if entry.tile == nil {
+				t.Fatalf("failed attempt %d retained a nil nested Pattern tile", attempt)
+			}
+			if previous := nestedCacheTiles[key]; previous != nil && previous != entry.tile {
+				t.Fatalf("failed attempt %d rebuilt nested Pattern cache entry %q", attempt, key.definitionID)
+			}
+			nestedCacheTiles[key] = entry.tile
+			if nestedCachePixels[key] == nil {
+				nestedCachePixels[key] = append([]byte(nil), entry.tile.Pix...)
+			}
+		}
+		if len(nestedCacheTiles) != 2 {
+			t.Fatalf("failed attempt %d cached %d nested Pattern tiles, want two", attempt, len(nestedCacheTiles))
+		}
+		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+			t.Fatalf("failed attempt %d mutated the outer contextual Pattern tile", attempt)
+		}
+		for key, tile := range nestedCacheTiles {
+			if !bytes.Equal(tile.Pix, nestedCachePixels[key]) {
+				t.Fatalf("failed attempt %d mutated nested contextual Pattern tile %q", attempt, key.definitionID)
+			}
+		}
+		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+			t.Fatalf("failed attempt %d changed caller Background context or backdrop", attempt)
+		}
+		if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("failed attempt %d leaked scopes: filter=%v mask=%v use=%v clip=%v",
+				attempt, budget.filterStack, budget.maskStack, useStack, clipStack)
+		}
+	}
+
+	releasePressure()
+	if budget.usedPixels != cache.pixels {
+		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
+	}
+	if err := render(); err != nil {
+		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 3 ||
+		cache.entries[cacheKey].tile != cacheTile || len(nestedCacheTiles) != 2 {
+		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tiles")
+	}
+	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+		t.Fatal("successful retry mutated the outer contextual Pattern tile")
+	}
+	for key, tile := range nestedCacheTiles {
+		if cache.entries[key].tile != tile || !bytes.Equal(tile.Pix, nestedCachePixels[key]) {
+			t.Fatalf("successful retry replaced or mutated nested contextual Pattern tile %q", key.definitionID)
+		}
+	}
+	if budget.usedPixels != cache.pixels {
+		t.Fatalf("budget after successful retry = %d, want retained cache pixels %d", budget.usedPixels, cache.pixels)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatal("successful retry changed caller Background context or backdrop")
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("successful retry leaked scopes: filter=%v mask=%v use=%v clip=%v",
+			budget.filterStack, budget.maskStack, useStack, clipStack)
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful retry did not publish nested viewport dual-background output")
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 || budget.patternContexts != nil ||
+		len(cache.entries) != 0 {
+		t.Fatalf("closing render cache leaked resources: budget=%d cache=%v entries=%d",
+			budget.usedPixels, budget.patternContexts, len(cache.entries))
+	}
+}
+
+// Source: background_nested_viewport_filter_scope_cleanup_budget_failure_retry_test.go
+func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreservesAncestor(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<pattern id="ancestor-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
+				<rect x="0" y="0" width="1" height="1" fill="green" opacity="0.5"/>
+			</pattern>
+			<pattern id="context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
+				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			<pattern id="second-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="0.125" height="0.125">
+				<rect x="0" y="0" width="1" height="0.5" fill="blue" opacity="0.5"/>
+			</pattern>
+			<filter id="nested-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="8">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="with-backdrop"/>
+				<feComposite in="with-backdrop" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<rect id="pattern-backdrop" x="0" y="0" width="8" height="8"
+			fill="url(#ancestor-pattern)"/>
+		<svg id="nested-target" x="0" y="0" width="8" height="8"
+			transform="translate(1 0) rotate(90 2 2)" overflow="visible" enable-background="new"
+			filter="url(#nested-filter)">
+			<rect x="0" y="0" width="4" height="8" fill="url(#context-pattern)"/>
+			<rect x="4" y="0" width="4" height="8" fill="url(#second-context-pattern)"/>
+		</svg>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse transformed nested Pattern/Filter fixture: %v", err)
+	}
+	ids := make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs = func(n *svgNode) {
+		if id := n.attrs["id"]; id != "" {
+			ids[id] = n
+		}
+		for _, child := range n.children {
+			collectIDs(child)
+		}
+	}
+	collectIDs(root)
+
+	bounds := image.Rect(0, 0, 8, 8)
+	gradients := parseGradients(root)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 8, viewportHeight: 8,
+		filterStack: make(map[string]bool),
+	}
+	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+	defer releasePatterns()
+	patternBasePixels := budget.usedPixels
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate ancestor Background surface: %v", err)
+	}
+	backdrop := budget.background.surface
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	if err := renderNode(backdrop, ids["pattern-backdrop"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("render contextual Pattern backdrop: %v", err)
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || cache.pixels == 0 {
+		t.Fatalf("contextual Pattern cache not populated: cache=%v", cache)
+	}
+	var cacheKey patternContextKey
+	var cacheTile *image.RGBA
+	for key, entry := range cache.entries {
+		cacheKey, cacheTile = key, entry.tile
+	}
+	if cacheTile == nil {
+		t.Fatal("contextual Pattern cache entry has no tile")
+	}
+	cacheTilePixels := append([]byte(nil), cacheTile.Pix...)
+	background := budget.background
+	if cacheKey.background != background {
+		t.Fatal("ancestor Pattern cache entry is not owned by the ancestor Background frame")
+	}
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+
+	// The two nested Pattern tiles are deliberately one pixel each. Their
+	// transient peak (SourceGraphic, child Background surface, capture layer,
+	// and both tiles) fits within this headroom. After the child scope exits,
+	// SourceGraphic, the first Filter output, and BackgroundAlpha fit; the
+	// second Filter output exceeds the remaining budget. The child scope must
+	// release both Pattern tiles before Filter evaluation reaches that point.
+	baseline := maxTemporarySurfacePixels - 7*int64(bounds.Dx()*bounds.Dy())/2
+	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
+	if err != nil {
+		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
+	}
+	defer releasePressure()
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	before := append([]byte(nil), dst.Pix...)
+	renderTo := func(target *image.RGBA) error {
+		return renderNode(target, ids["nested-target"], base, identity(),
+			gradients, patterns, ids, useStack, clipStack, budget)
+	}
+	render := func() error { return renderTo(dst) }
+
+	// First exercise the exact nested viewport without its Filter. The two
+	// child Pattern definitions must paint visible pixels, then their child
+	// Background scope must evict both cache entries while retaining the
+	// independently owned ancestor Pattern entry.
+	filterValue := ids["nested-target"].attrs["filter"]
+	ids["nested-target"].attrs["filter"] = ""
+	warm := image.NewRGBA(bounds)
+	if err := renderTo(warm); err != nil {
+		t.Fatalf("warm nested viewport Pattern scope: %v", err)
+	}
+	ids["nested-target"].attrs["filter"] = filterValue
+	warmPainted, warmRed, warmBlue := false, false, false
+	for i := 0; i < len(warm.Pix); i += 4 {
+		if warm.Pix[i+3] == 0 {
+			continue
+		}
+		warmPainted = true
+		warmRed = warmRed || warm.Pix[i] > warm.Pix[i+2]
+		warmBlue = warmBlue || warm.Pix[i+2] > warm.Pix[i]
+	}
+	if !warmPainted || !warmRed || !warmBlue {
+		t.Fatalf("nested viewport Pattern warm-up did not paint both child definitions: painted=%t red=%t blue=%t",
+			warmPainted, warmRed, warmBlue)
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
+		t.Fatalf("nested viewport warm-up retained child Pattern owners: entries=%d owners=%d",
+			len(cache.entries), len(cache.fastPatterns))
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after nested viewport warm-up = %d, want pressure baseline %d",
+			budget.usedPixels, baseline)
+	}
+
+	for attempt := 1; attempt <= 3; attempt++ {
+		err = render()
+		if !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("nested dual-background Filter failure %d = %v, want ErrTemporaryPixelLimit", attempt, err)
+		}
+		if !bytes.Equal(dst.Pix, before) {
+			t.Fatalf("failed attempt %d partially changed destination", attempt)
+		}
+		if budget.usedPixels != baseline {
+			t.Fatalf("failed attempt %d budget = %d, want pressure baseline after nested-scope cleanup %d", attempt, budget.usedPixels, baseline)
+		}
+		if budget.patternContexts != cache || len(cache.entries) != 1 ||
+			len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
+			t.Fatalf("failed attempt %d discarded or replaced contextual Pattern cache tiles: entries=%d", attempt, len(cache.entries))
+		}
+
+		if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+			t.Fatalf("failed attempt %d mutated the outer contextual Pattern tile", attempt)
+		}
+		if budget.background != background || background.surface != backdrop ||
+			!bytes.Equal(backdrop.Pix, backdropPixels) {
+			t.Fatalf("failed attempt %d changed ancestor Background ownership or pixels", attempt)
+		}
+		if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+			len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("failed attempt %d leaked Filter/use/clip scopes", attempt)
+		}
+	}
+	releasePressure()
+	ancestorPixels := int64(bounds.Dx() * bounds.Dy())
+	wantRetainedPixels := patternBasePixels + cache.pixels + ancestorPixels
+	if budget.usedPixels != wantRetainedPixels {
+		t.Fatalf("budget after pressure release = %d, want static Pattern, ancestor surface, and cache reservations %d", budget.usedPixels, wantRetainedPixels)
+	}
+	if err := render(); err != nil {
+		t.Fatalf("nested dual-background Filter retry after budget recovery: %v", err)
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		len(cache.fastPatterns) != 1 || cache.entries[cacheKey].tile != cacheTile {
+		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tiles")
+	}
+	if !bytes.Equal(cacheTile.Pix, cacheTilePixels) {
+		t.Fatal("successful retry mutated the outer contextual Pattern tile")
+	}
+	if budget.usedPixels != wantRetainedPixels {
+		t.Fatalf("budget after successful retry = %d, want retained static Pattern, ancestor surface, and cache pixels %d", budget.usedPixels, wantRetainedPixels)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatal("successful retry changed caller Background context or backdrop")
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("successful retry leaked scopes: filter=%v mask=%v use=%v clip=%v",
+			budget.filterStack, budget.maskStack, useStack, clipStack)
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful retry did not publish nested viewport dual-background output")
+	}
+	restoreOuter()
+	if budget.background != nil || len(cache.entries) != 0 || len(cache.fastPatterns) != 0 {
+		t.Fatalf("ancestor scope exit retained cache owners: entries=%d owners=%d", len(cache.entries), len(cache.fastPatterns))
+	}
+	budget.closePatternContextCache()
+	releasePatterns()
+	if budget.usedPixels != 0 || budget.patternContexts != nil ||
+		len(cache.entries) != 0 {
+		t.Fatalf("closing render cache leaked resources: budget=%d cache=%v entries=%d",
+			budget.usedPixels, budget.patternContexts, len(cache.entries))
+	}
+}
+
+// Source: background_nested_viewport_pattern_alpha_refresh_test.go
+// BackgroundAlpha consumed by a Pattern child Filter must track mutations
+// inside the active nested SVG enable-background:new scope.
+func TestNestedViewportPatternContentFilterRefreshesBackgroundAlpha(t *testing.T) {
+	render := func(t *testing.T, makeBackdropOpaque bool) *image.RGBA {
+		t.Helper()
+		mutation := ""
+		if makeBackdropOpaque {
+			mutation = `<rect x="10" y="20" width="4" height="2" fill="white"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs>
+				<filter id="read-nested-background-alpha">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+				<pattern id="nested-alpha-pattern"
+					patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="10" y="20" width="4" height="2">
+					<rect x="0" y="0" width="1" height="1" fill="blue"
+						filter="url(#read-nested-background-alpha)"/>
+				</pattern>
+			</defs>
+			<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+				preserveAspectRatio="none" overflow="hidden" enable-background="new">
+				<rect x="10" y="20" width="4" height="2" fill="red" opacity="0.5"/>
+				<rect x="10" y="20" width="4" height="2" fill="url(#nested-alpha-pattern)"/>
+				` + mutation + `
+				<rect x="10" y="20" width="4" height="2" fill="url(#nested-alpha-pattern)"/>
+			</svg>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested viewport Pattern-content BackgroundAlpha fixture (opaque=%t): %v", makeBackdropOpaque, err)
+		}
+		return dst
+	}
+
+	translucent := render(t, false)
+	opaque := render(t, true)
+	before, after := translucent.RGBAAt(1, 1), opaque.RGBAAt(1, 1)
+	if before.A >= after.A {
+		t.Fatalf("nested viewport Pattern-content Filter did not observe refreshed BackgroundAlpha: translucent=%#v opaque=%#v", before, after)
+	}
+	if after.A == 0 {
+		t.Fatalf("opaque nested BackgroundAlpha produced transparent Pattern content: %#v", after)
+	}
+}
+
+// Source: background_nested_viewport_pattern_content_filter_test.go
+// A Pattern child Filter must resolve BackgroundImage against the active
+// nested SVG enable-background:new frame. Repainting the same target after a
+// backdrop mutation must therefore build a fresh contextual tile rather than
+// reuse the tile captured from the earlier nested viewport snapshot.
+func TestNestedViewportPatternContentFilterRefreshesBackgroundSnapshot(t *testing.T) {
+	render := func(t *testing.T, mutateBackdrop bool) *image.RGBA {
+		t.Helper()
+		mutation := ""
+		if mutateBackdrop {
+			mutation = `<rect x="10" y="20" width="4" height="2" fill="white"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs>
+				<filter id="read-nested-background">
+					<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+				</filter>
+				<pattern id="nested-contextual-pattern"
+					patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="10" y="20" width="4" height="2">
+					<rect x="0" y="0" width="1" height="1" fill="blue"
+						filter="url(#read-nested-background)"/>
+				</pattern>
+			</defs>
+			<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+				preserveAspectRatio="none" overflow="hidden" enable-background="new">
+				<rect x="10" y="20" width="4" height="2" fill="red" opacity="0.5"/>
+				<rect x="10" y="20" width="4" height="2" fill="url(#nested-contextual-pattern)"/>
+				` + mutation + `
+				<rect x="10" y="20" width="4" height="2" fill="url(#nested-contextual-pattern)"/>
+			</svg>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested viewport Pattern-content BackgroundImage fixture (mutation=%t): %v", mutateBackdrop, err)
+		}
+		return dst
+	}
+
+	withoutMutation := render(t, false)
+	withMutation := render(t, true)
+	before, after := withoutMutation.RGBAAt(1, 1), withMutation.RGBAAt(1, 1)
+	if before == after {
+		t.Fatalf("nested viewport Pattern-content Filter reused a stale BackgroundImage snapshot: before=%#v after=%#v", before, after)
+	}
+	if after.A == 0 {
+		t.Fatalf("refreshed nested viewport Pattern-content Filter unexpectedly became transparent: %#v", after)
+	}
+}
+
+// Source: background_nested_viewport_pattern_percentage_snapshot_test.go
+func TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+	<defs>
+		<pattern id="nested-pattern" patternUnits="userSpaceOnUse"
+			patternContentUnits="userSpaceOnUse"
+			x="10" y="20" width="50%" height="100%">
+			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
+		</pattern>
+		<filter id="observe-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+		preserveAspectRatio="none" overflow="hidden" enable-background="new">
+		<rect x="10" y="20" width="4" height="2" fill="url(#nested-pattern)"/>
+		<rect x="10" y="20" width="4" height="2" fill="red"
+			filter="url(#observe-background-alpha)"/>
+	</svg>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested-viewBox Pattern backdrop fixture: %v", err)
+	}
+
+	// The active nested viewBox is 4x2 user units mapped to an 8x4
+	// viewport. Pattern width=50% therefore produces a 2-unit tile
+	// (four device pixels); each tile paints its first one-unit column.
+	for _, point := range [][2]int{{0, 0}, {1, 3}, {4, 0}, {5, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel in nested viewport Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{2, 0}, {3, 3}, {6, 0}, {7, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel in nested viewport Pattern gap (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
 	}
 }
