@@ -484,3 +484,40 @@ func TestRenderRootIntrinsicSizingEdgeMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+func TestRenderRootSizingCascadeImportantAndInlinePrecedence(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 10 10" style="width:300px;height:200px"><style>svg { width:200px; height:100px !important; }</style><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 300 {
+		t.Fatalf("output width = %d, want 300: inline width wins while stylesheet !important height wins", got)
+	}
+}
+
+func TestRenderRootSizingCascadeSpecificityBeatsSourceOrder(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" id="root" class="wide" width="100" height="100" viewBox="0 0 10 10"><style>.wide { width:200px; } #root { width:0px; }</style><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(10, 10); got != (color.RGBA{}) {
+		t.Fatalf("higher-specificity zero width did not disable painting: %#v", got)
+	}
+}
+
+func TestRenderRootSizingCascadeLaterEqualSpecificityRuleWins(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 10 10"><style>svg { width:100px; } svg { width:200px; }</style><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 200 {
+		t.Fatalf("output width = %d, want 200 from later equal-specificity rule", got)
+	}
+}
+
+func TestRenderRootSizingCascadeOverridesZeroPresentationAttribute(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="100" viewBox="0 0 10 10"><style>svg { width:100px; }</style><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(10, 10); got != (color.RGBA{R:255,A:255}) {
+		t.Fatalf("stylesheet override should restore painting, got center pixel %#v", got)
+	}
+}
