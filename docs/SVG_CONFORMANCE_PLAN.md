@@ -4049,3 +4049,10 @@ The existing gradient model has no `fr` field, so SVG 2's focal-circle start geo
 The negative `r/fr` cases must track the radial-gradient-specific SVG WG resolution: the October 20, 2026 meeting did not apply the generic negative-value initial-value rule to radialGradient and explicitly requested more tests, including template references. Keep direct invalid values, invalid template values, and valid derived overrides as separate cases. Do not infer a universal fallback rule from other SVG attributes.
 
 Evidence status: plan authored; implementation and tests not yet completed or executed. The detailed work order and acceptance gates are in [`SVG_CONFORMANCE_PHASE_L44.md`](SVG_CONFORMANCE_PHASE_L44.md).
+
+
+### L348 implementation progress — radial-gradient focal radius (2026-12-16)
+
+Implemented the SVG 2 `fr` field with initial value zero, href/xlink:href template inheritance and explicit override, and focal-circle interpolation. The existing `gradient_test.go` now contains direct and pixel-level coverage for concentric/offset circles, first-stop/focal-circle behavior, template inheritance, explicit override, malformed inherited values, negative `fr`, transparent cone regions, fully containing start circles, and non-finite solver inputs. The solver uses relative-coordinate normalization and bounded arithmetic; no new test file was added.
+
+Source and regression commits are on `main`; gofmt, focused/full Go tests, go vet, and reference-renderer comparison remain unexecuted. This slice is Implemented — unverified, not Accepted. Remaining radial-gradient gaps include multi-level invalid `r/fr` template cases, focal-point-on-end-circle plus `spreadMethod="repeat"` weighted-average behavior, and broader SVG 1.1/SVG 2 coordinate/reference parity.
