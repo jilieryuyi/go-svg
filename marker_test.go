@@ -10306,3 +10306,57 @@ func TestMarkerCascadeNestedLayerRevertLayer(t *testing.T) {
 		})
 	}
 }
+
+
+// Marker shorthand and longhands are separate cascade candidates for each
+// expanded property. Reverting one winning layer must expose declarations
+// from other layers regardless of whether they used shorthand or longhand.
+func TestMarkerCascadeShorthandLonghandAcrossLayers(t *testing.T) {
+	tests := []struct {
+		name, property, stylesheet, want string
+	}{
+		{
+			name: "longhand revert exposes lower-layer shorthand",
+			property: "marker-start",
+			stylesheet: "@layer base { .shape { marker: url(#base); } } @layer override { .shape { marker-start: revert-layer; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "shorthand revert exposes lower-layer longhand",
+			property: "marker-start",
+			stylesheet: "@layer base { .shape { marker-start: url(#base-start); } } @layer override { .shape { marker: revert-layer; } }",
+			want: "url(#base-start)",
+		},
+		{
+			name: "shorthand revert preserves unrelated inherited longhands",
+			property: "marker-mid",
+			stylesheet: "@layer base { .shape { marker-start: url(#base-start); } } @layer override { .shape { marker: revert-layer; } }",
+			want: "url(#inherited)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := markerCascadeProperty(node, tt.property, "url(#inherited)"); got != tt.want {
+				t.Fatalf("%s shorthand/longhand cascade = %q, want %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
+
+// The style attribute participates in the unlayered author layer. Reverting
+// it must remove unlayered stylesheet declarations too, exposing named layers.
+func TestMarkerCascadeInlineRevertLayerExposesNamedLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+	root.children = append(root.children,
+		&svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-end: url(#base); } } .shape { marker-end: url(#unlayered); }"},
+	)
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+		"class": "shape", "style": "marker-end: revert-layer",
+	}}
+	if got := markerCascadeProperty(node, "marker-end", "url(#inherited)"); got != "url(#base)" {
+		t.Fatalf("inline marker-end revert-layer = %q, want named-layer value", got)
+	}
+}
