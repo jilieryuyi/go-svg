@@ -8075,3 +8075,13 @@ Status: source regression committed on `main`; execution and reference-renderer 
 - Preserve the distinction between source-authored regression coverage and runtime/independent-renderer conformance.
 
 Status: rendered regression source committed on `main`; execution and reference-renderer validation pending.
+
+
+## L543 — SVG 2 marker orientation under path transforms (2026-12-16)
+
+- Add rendered comparisons for rotation, uniform and non-uniform scaling, skewX, skewY, and a nested transform list.
+- Compare `auto-start-reverse` with the equivalent explicit local tangent angle on identical transformed path geometry.
+- Use an oblique path tangent so transform handling cannot pass solely through horizontal/vertical symmetry.
+- Keep all cases in the existing `marker_test.go`; no new test file.
+
+Status: source regression committed on `main`; execution and independent renderer validation pending.
