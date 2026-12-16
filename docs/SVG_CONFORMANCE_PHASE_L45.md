@@ -931,3 +931,13 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added tests for referenced-target eligibility, preservation of descendant conditions, URI list conjunction, whitespace tokenization, empty values, unknown URIs, and the empty renderer capability registry.
 
 **Status: implementation, tests, and documentation committed on main; Go test execution pending.**
+
+## L673 — Conditional processing in never-rendered resource subtrees (2026-12-17)
+
+- Verified SVG 2's distinction between never-rendered resource roots and their rendered child content.
+- `mask`, `clipPath`, `pattern`, and `marker` definitions are consumed as resources; their own conditional-processing attributes do not suppress the referenced graphical effect.
+- Child graphics inside those resources still pass through the shared conditional-processing gate, so language/extension tests determine whether they contribute to the mask, clip, pattern tile, or marker instance.
+- Added paired language-selection tests for child content in mask, clipPath, pattern, and marker resources.
+- Added regression coverage proving conditional attributes on mask, clipPath, pattern, and marker resource roots do not suppress the effect.
+
+**Status: tests and documentation committed on main; Go test execution pending.**
