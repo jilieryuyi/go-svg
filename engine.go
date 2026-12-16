@@ -4193,27 +4193,27 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	}
 	shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
 	if n.name == "image" {
-		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x := svgViewportLength(svgImageGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y := svgViewportLength(svgImageGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		intrinsicWidth, intrinsicHeight := 0.0, 0.0
-		if svgImageDimensionIsAuto(n.attrs["width"]) || svgImageDimensionIsAuto(n.attrs["height"]) {
+		if svgImageDimensionIsAuto(svgImageGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgImageGeometryProperty(n, "height")) {
 			href := strings.TrimSpace(n.attrs["href"])
 			if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
 			if href != "" {
 				imageBudget := budget
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
-				explicitWidth := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-				explicitHeight := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+				explicitWidth := svgViewportLength(svgImageGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+				explicitHeight := svgViewportLength(svgImageGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
 				if decodeErr != nil { return floatBounds{}, decodeErr }
 				intrinsicWidth, intrinsicHeight = float64(source.Bounds().Dx()), float64(source.Bounds().Dy())
 				release()
 			}
 		}
-		w, h, sizeErr := svgImageConcreteSize(n.attrs["width"], n.attrs["height"], viewportWidth, viewportHeight,
+		w, h, sizeErr := svgImageConcreteSize(svgImageGeometryProperty(n, "width"), svgImageGeometryProperty(n, "height"), viewportWidth, viewportHeight,
 			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight)
 		if sizeErr != nil {
-			if svgImageDimensionIsAuto(n.attrs["width"]) || svgImageDimensionIsAuto(n.attrs["height"]) {
+			if svgImageDimensionIsAuto(svgImageGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgImageGeometryProperty(n, "height")) {
 				if strings.TrimSpace(n.attrs["href"]) == "" && strings.TrimSpace(n.attrs["xlink:href"]) == "" { return floatBounds{}, nil }
 			}
 			return floatBounds{}, sizeErr
@@ -4226,10 +4226,10 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return bounds, nil
 	}
 	if n.name == "rect" {
-		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x := svgViewportLength(svgImageGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y := svgViewportLength(svgImageGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w := svgViewportLength(svgImageGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		h := svgViewportLength(svgImageGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		if w < 0 || h < 0 {
 			return floatBounds{}, errors.New("negative rectangle dimensions")
 		}
@@ -4385,10 +4385,10 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		delete(clone.attrs, "x")
 		delete(clone.attrs, "y")
-		if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+		if width, ok := svgImageGeometryProperty(n, "width"); ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
-		if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+		if height, ok := svgImageGeometryProperty(n, "height"); ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
 			clone.attrs["height"] = height
 		}
 		instance = &clone
@@ -4403,8 +4403,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, err
 	}
-	useX := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, fontSize, rootFontSize)
-	useY := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, fontSize, rootFontSize)
+	useX := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
+	useY := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
 	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
@@ -4428,7 +4428,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
 	switch n.name {
 	case "rect","image":
-		x,y,w,h:=number(n.attrs["x"],0),number(n.attrs["y"],0),number(n.attrs["width"],0),number(n.attrs["height"],0)
+		x,y,w,h:=number(svgImageGeometryProperty(n, "x"),0),number(svgImageGeometryProperty(n, "y"),0),number(svgImageGeometryProperty(n, "width"),0),number(svgImageGeometryProperty(n, "height"),0)
 		if w<0||h<0{return b,errors.New("negative rectangle dimensions")}
 		b.addPoint(x,y);b.addPoint(x+w,y+h)
 	case "circle","ellipse":
@@ -4458,7 +4458,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
-				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(n.attrs["x"], 0), f: number(n.attrs["y"], 0)}, tm)
+				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(svgImageGeometryProperty(n, "x"), 0), f: number(svgImageGeometryProperty(n, "y"), 0)}, tm)
 				if composeErr != nil {
 					return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
 				}
@@ -4710,8 +4710,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				}
 				useStyle := styleFor(n, parent)
 				rootFontSize := rootComputedFontSize(n)
-				useX := nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
-				useY := nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
+				useX := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
+				useY := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
 				useOffset:=matrix{a:1,d:1,e:useX,f:useY}
 				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
 				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
@@ -4974,6 +4974,14 @@ func svgImageDimensionIsAuto(raw string) bool {
 	return raw == "" || strings.EqualFold(raw, "auto")
 }
 
+// svgImageGeometryProperty resolves SVG image geometry through the CSS
+// cascade, so presentation attributes, stylesheet rules, and inline styles
+// use the same winning declaration in measurement and painting.
+func svgImageGeometryProperty(n *svgNode, key string) string {
+	if n == nil { return "" }
+	return nodeProperty(n, key)
+}
+
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
 func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
@@ -5060,19 +5068,19 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 }
 
 func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(n.attrs["width"], parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(n.attrs["height"], parentHeight, parentHeight, fontSize, rootFontSize)
+	return nestedSVGLengthWithFont(svgImageGeometryProperty(n, "width"), parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(svgImageGeometryProperty(n, "height"), parentHeight, parentHeight, fontSize, rootFontSize)
 }
 
 // SVG x/y percentages are resolved against the containing viewport, not this
 // nested SVG element's own width and height.
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, fontSize, rootFontSize)
+	return nestedSVGLengthWithFont(svgImageGeometryProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(svgImageGeometryProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
 }
 
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (matrix, bool, error) {
 	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize)
-	_, hasWidth := n.attrs["width"]
-	_, hasHeight := n.attrs["height"]
+	_, hasWidth := svgImageGeometryProperty(n, "width")
+	_, hasHeight := svgImageGeometryProperty(n, "height")
 	// viewportWidth/Height are already resolved against the containing
 	// viewport by nestedSVGViewportSizeInParent. Re-parsing percentages here
 	// would resolve them against the intermediate value a second time.
@@ -5200,10 +5208,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, s.fontSize, rootFontSize)
-		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, s.fontSize, rootFontSize)
-		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, s.fontSize, rootFontSize)
-		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, s.fontSize, rootFontSize)
+		x := svgViewportLength(svgImageGeometryProperty(n, "x"), 0, viewportWidth, s.fontSize, rootFontSize)
+		y := svgViewportLength(svgImageGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize)
+		w := svgViewportLength(svgImageGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize)
+		h := svgViewportLength(svgImageGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
@@ -5292,8 +5300,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
-			useY := nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
+			useX := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
+			useY := nestedSVGLengthWithFont(svgImageGeometryProperty(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			instance := target
 			if target.name == "symbol" {
@@ -5308,10 +5316,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					}
 					delete(clone.attrs, "x")
 					delete(clone.attrs, "y")
-					if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
+					if width, ok := svgImageGeometryProperty(n, "width"); ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
 						clone.attrs["width"] = width
 					}
-					if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
+					if height, ok := svgImageGeometryProperty(n, "height"); ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
 						clone.attrs["height"] = height
 					}
 					instance = &clone
