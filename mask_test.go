@@ -2,9 +2,11 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image/color"
 	"math"
+	"strings"
 	"testing"
 )
 
