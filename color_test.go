@@ -1189,9 +1189,27 @@ func TestCSSNamespaceSelectorSpecificityAndEmptyNamespace(t *testing.T) {
 			t.Errorf("specificity(%q) = (%d,%d,%d,%v), want (0,0,1,true)", selector, ids, classes, types, ok)
 		}
 	}
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>@namespace ""; |rect { fill: blue }</style><g xmlns=""><rect id="plain"/></g></svg>`))
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>@namespace ""; |rect[|role] { fill: blue }</style><g xmlns=""><rect id="plain" role="target"/></g></svg>`))
 	if err != nil { t.Fatal(err) }
 	if got, ok := styleProperty(root.children[1].children[0], "fill"); !ok || got != "blue" {
 		t.Errorf("empty namespace selector fill = %q, %v; want blue", got, ok)
 	}
+}
+
+
+func TestCSSDefaultNamespaceAppliesOnlyToTypeSelectors(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:c="urn:custom"><style>
+		@namespace "http://www.w3.org/2000/svg";
+		rect { fill: orange }
+		* { stroke: blue }
+	</style><rect id="svg"/><c:rect id="custom"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	svgRect, customRect := root.children[1], root.children[2]
+	for property, want := range map[string]string{"fill":"orange", "stroke":"blue"} {
+		if got, ok := styleProperty(svgRect, property); !ok || got != want {
+			t.Errorf("default namespace selector %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if _, ok := styleProperty(customRect, "fill"); ok { t.Error("default namespace type selector matched foreign element") }
+	if _, ok := styleProperty(customRect, "stroke"); ok { t.Error("default namespace universal selector matched foreign element") }
 }
