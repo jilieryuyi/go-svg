@@ -7879,3 +7879,11 @@ Status: regression authored; unverified.
 - Assert corresponding Marker-local red/blue samples remain stable across instances.
 - Follow with rotated Marker placement and contextual paint-server coverage.
 - Status: regression authored; Go and independent renderer verification pending.
+
+
+## L530 — Rotated Marker Pattern phase (2026-12-16)
+
+- Add horizontal and vertical host segments sharing an auto-oriented Marker and Pattern.
+- Assert Pattern color phase in Marker-local coordinates after the 90-degree orientation change.
+- Follow with contextual paint-server inheritance and rotated clipping combinations.
+- Status: regression authored; sample coordinates, Go tests, and independent renderer comparison remain unverified.
