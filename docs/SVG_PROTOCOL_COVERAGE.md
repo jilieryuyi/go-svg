@@ -2470,3 +2470,10 @@ Corrected exact-boundary sampling so the last stop in an equal-offset group cont
 Added two tests to the existing gradient_test.go for interior, first, and last duplicate offsets and samples immediately before/after an interior hard transition. No new test file was created.
 
 Evidence status: source and test committed on main, not executed. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+### L363 — Gradient spread and offset boundaries (2026-12-16)
+
+Added grouped regressions for repeat/reflect at exact negative, zero, and positive period boundaries, plus decreasing stop-offset normalization and last-stop ownership at the resulting duplicate boundary. The existing implementation's spread math matched the audited boundary expectations, so no production change was required. All cases are in gradient_test.go; no new test file.
+
+Evidence status: tests committed on main, not executed. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
