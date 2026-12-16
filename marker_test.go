@@ -6701,3 +6701,77 @@ func TestMarkerUnitsDefaultsToStrokeWidth(t *testing.T) {
 		}
 	}
 }
+
+
+// L535 — omitted marker viewport dimensions use the SVG default of 3.
+func TestMarkerViewportDimensionsDefaultToThree(t *testing.T) {
+	render := func(width, height string) (image.Image, error) {
+		attributes := ""
+		if width != "" { attributes += ` markerWidth="` + width + `"` }
+		if height != "" { attributes += ` markerHeight="` + height + `"` }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+			<defs><marker id="default-size" markerUnits="userSpaceOnUse"` + attributes + `
+				refX="0" refY="0" orient="0"><rect width="3" height="3" fill="red"/></marker></defs>
+			<path d="M4 4 H8" fill="none" stroke="none" marker-end="url(#default-size)"/>
+		</svg>`)
+		return Render(src, Options{Width: 20, Height: 16})
+	}
+	defaults, err := render("", "")
+	if err != nil { t.Fatalf("Render(default dimensions): %v", err) }
+	explicit, err := render("3", "3")
+	if err != nil { t.Fatalf("Render(explicit dimensions): %v", err) }
+	for y:=0; y<16; y++ { for x:=0; x<20; x++ {
+		got:=color.NRGBAModel.Convert(defaults.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(explicit.At(x,y)).(color.NRGBA)
+		if got!=want { t.Fatalf("default marker dimensions differ from 3×3 at (%d,%d): got %#v, want %#v",x,y,got,want) }
+	} }
+}
+
+// L535 — strokeWidth marker units scale the marker viewport as well as its
+// content; an equivalent userSpaceOnUse viewport is pixel-identical.
+func TestMarkerUnitsStrokeWidthMatchesEquivalentUserSpaceViewport(t *testing.T) {
+	render := func(units, width, height string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+			<defs><marker id="scaled" markerUnits="`+units+`" markerWidth="`+width+`" markerHeight="`+height+`"
+				refX="0" refY="0" orient="0"><rect width="4" height="4" fill="red"/></marker></defs>
+			<path d="M8 8 H12" fill="none" stroke="none" stroke-width="2" marker-end="url(#scaled)"/>
+		</svg>`)
+		return Render(src, Options{Width:32,Height:20})
+	}
+	strokeUnits,err:=render("strokeWidth","4","4")
+	if err!=nil {t.Fatalf("Render(strokeWidth units): %v",err)}
+	userUnits,err:=render("userSpaceOnUse","8","8")
+	if err!=nil {t.Fatalf("Render(userSpaceOnUse units): %v",err)}
+	for y:=0;y<20;y++ {for x:=0;x<32;x++ {
+		got:=color.NRGBAModel.Convert(strokeUnits.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(userUnits.At(x,y)).(color.NRGBA)
+		if got!=want {t.Fatalf("markerUnits scaling differs at (%d,%d): strokeWidth=%#v userSpaceOnUse=%#v",x,y,got,want)}
+	}}
+}
+
+// L535 — non-scaling-stroke keeps strokeWidth-based Marker geometry in the
+// host's transformed coordinate system rather than scaling it with the host.
+func TestMarkerNonScalingStrokeIgnoresHostScale(t *testing.T) {
+	render := func(transform, vectorEffect string) (image.Image,error) {
+		effect := ""
+		if vectorEffect!="" { effect=` vector-effect="`+vectorEffect+`"` }
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+			<defs><marker id="non-scaling" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
+				<rect width="4" height="4" fill="red"/></marker></defs>
+			<path transform="`+transform+`" d="M4 4 H8" fill="none" stroke="none" stroke-width="1"`+effect+`
+				marker-end="url(#non-scaling)"/>
+		</svg>`)
+		return Render(src,Options{Width:48,Height:32})
+	}
+	plain,err:=render("translate(4 4)","")
+	if err!=nil {t.Fatalf("Render(untransformed marker): %v",err)}
+	scaled,err:=render("translate(4 4) scale(2)","non-scaling-stroke")
+	if err!=nil {t.Fatalf("Render(non-scaling-stroke marker): %v",err)}
+	// Compare a 4×4 marker footprint at the corresponding transformed host
+	// endpoint; the surrounding SVG is intentionally otherwise transparent.
+	for y:=0;y<4;y++ {for x:=0;x<4;x++ {
+		a:=color.NRGBAModel.Convert(plain.At(12+x,8+y)).(color.NRGBA)
+		b:=color.NRGBAModel.Convert(scaled.At(12+x,8+y)).(color.NRGBA)
+		if a!=b {t.Fatalf("non-scaling marker differs at local (%d,%d): plain=%#v transformed=%#v",x,y,a,b)}
+	}}
+}
