@@ -7771,3 +7771,6 @@ L519 implementation update (2026-12-16): Marker reference admission now uses the
 
 
 L519 follow-up (2026-12-16): Added `TestMarkerNestedUseReferencesRespectCombinedDepthLimit` to exercise a Marker whose content enters a chain of `<use>` instances. The fixture is sized so the Marker reference plus nested use references cross the shared `maxSVGReferenceDepth` boundary; it expects `ErrDocumentTooComplex` and verifies temporary-surface and mask/filter cleanup. This complements the Marker + clipPath chain regression. Runtime execution remains pending.
+
+
+L519 additional depth coverage (2026-12-16): Added a Marker → nested `<use>` chain regression and direct Marker-admission boundary tests with fully active Mask and Filter stacks. The tests assert `ErrDocumentTooComplex` and that pre-existing Mask/Filter entries remain unchanged. Together with the Marker + ClipPath chain, this covers all currently counted cross-kind reference stacks at Marker admission. Runtime Go tests and independent renderer comparison remain pending.
