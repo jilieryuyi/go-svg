@@ -150,3 +150,19 @@ Status: source and tests committed on main; Go formatting/tests/vet and independ
 ### Next increment L390
 
 Audit namespace-aware selectors against the parsed XML namespace model. Define an explicit supported subset for type and attribute namespace selectors, handle default/prefixed namespace bindings and wildcard/empty namespace forms without losing namespace identity, and reject unsupported/undeclared prefixes deterministically. Keep selector tests in color_test.go and preserve the renderer's existing rule that foreign-namespace elements do not masquerade as SVG elements.
+
+## L390 — CSS namespace-aware selectors (2026-12-16)
+
+Retained each parsed element's resolved XML namespace URI and added CSS @namespace prelude parsing. Stylesheet selectors now resolve declared prefixes and support prefixed type/attribute selectors, wildcard namespace selectors (*|name and *|*), explicit empty-namespace selectors (|name), and default namespace application to unprefixed type/universal selectors. Unprefixed attribute selectors remain in no namespace, as required by CSS Namespaces semantics. Undeclared prefixes and malformed namespace declarations do not produce matching rules. Namespaced SVG/foreign element identity remains distinct.
+
+Grouped regressions were added to color_test.go for SVG/custom namespaces, prefixed attributes, wildcard attributes, default namespace, empty namespace, wildcard matching, and undeclared prefixes. No new test file was created.
+
+## L391 — balanced stylesheet rule-block scanning (2026-12-16)
+
+Replaced first-brace/first-close scanning with a quote- and escape-aware balanced CSS block scanner. Nested brace blocks and braces inside quoted declaration values no longer truncate subsequent rules. Unsupported block at-rules such as @media are skipped as a complete block rather than leaking nested declarations into the outer rule stream. A nesting budget is enforced.
+
+Grouped regressions remain in color_test.go. Source and tests are committed on main; Go tests, gofmt, vet, and independent browser comparison remain unexecuted.
+
+### Next increment L392
+
+Audit @namespace grammar and stylesheet at-rule boundaries: validate namespace URI/prefix forms and declaration ordering; explicitly handle or safely reject @import, @media, @supports, @layer, and unknown at-rules without accidentally applying nested declarations. Keep tests grouped in color_test.go.
