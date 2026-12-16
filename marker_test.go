@@ -3526,3 +3526,36 @@ func TestRenderNonScalingMarkerUnderRotatedNonUniformTransformMatchesWorldGeomet
 		}
 	}
 }
+
+
+// L481 — percentage Marker reference coordinates match equivalent viewBox user units.
+func TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits(t *testing.T) {
+	render := func(refX, refY string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="10 20 8 4" preserveAspectRatio="xMidYMid meet"
+				refX="` + refX + `" refY="` + refY + `" orient="0">
+				<rect x="10" y="20" width="8" height="4" fill="red"/>
+			</marker></defs>
+			<path d="M8 8 L8 8" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 16})
+		if err != nil {
+			t.Fatalf("Render() Marker refX=%q refY=%q error = %v", refX, refY, err)
+		}
+		return img
+	}
+
+	percentage := render("50%", "25%")
+	numeric := render("4", "1")
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			got := color.NRGBAModel.Convert(percentage.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(numeric.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("percentage reference pixel (%d,%d) = %#v, numeric viewBox-unit equivalent = %#v", x, y, got, want)
+			}
+		}
+	}
+}
