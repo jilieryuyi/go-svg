@@ -233,3 +233,25 @@ func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
 		t.Fatal("a present empty SVG 2 href must not silently fall back to xlink:href")
 	}
 }
+
+
+func TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive(t *testing.T) {
+	// URI schemes and media type tokens are case-insensitive. Keep this
+	// fixture in the existing feImage reference test file so URI behavior
+	// stays grouped with fragment and XLink resolution coverage.
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="DATA:IMAGE/SVG+XML,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%221%22%20height=%221%22%3E%3Crect%20width=%221%22%20height=%221%22%20fill=%22blue%22/%3E%3C/svg%3E" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage should accept case-insensitive data URI scheme and MIME type: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("case-insensitive SVG data URI pixel = %#v, want opaque blue", got)
+	}
+}
