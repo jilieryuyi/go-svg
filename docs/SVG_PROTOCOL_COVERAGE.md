@@ -2994,3 +2994,8 @@ Added regression tests for the SVG 2 exact-reversal rule (zero vector sum falls 
 ### L489 — Open-subpath endpoint directionality
 
 Added regression cases for leading/trailing zero-length segments at open-subpath endpoints and the positive-X direction fallback for an all-zero-length end vertex. Tests are in `marker_test.go`; production code unchanged. Runtime validation remains pending. References: [SVG 2 Path directionality](https://www.w3.org/TR/SVG/upcoming/paths.html#PathDirectionality), [SVG 2 Rendering Markers](https://www.w3.org/TR/SVG/latest/painting.html#RenderingMarkers).
+
+
+### L515 — Marker viewport dimensions
+
+Implemented source-level resolution for markerWidth/markerHeight defaults, malformed values, numeric values, percentages, and CSS absolute units. Zero disables marker painting; negative values return an SVG rendering error. Consolidated helper and render regressions are in `marker_test.go`. This remains Implemented — unverified: Go tests and independent-renderer comparisons have not run. Marker context-content style isolation and context-fill/context-stroke/currentColor ancestry remain open for L516.
