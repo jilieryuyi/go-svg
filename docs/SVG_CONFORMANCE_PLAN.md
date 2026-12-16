@@ -3947,3 +3947,8 @@ Add consolidated regressions for MIME parameters, media-type case normalization,
 ## L332 — feImage Data URI MIME parity (2026-12-16)
 
 Extend the existing filter image decoder regressions for RFC 2397 omitted media type (text/plain default), explicit text/plain rejection, MIME parameters, and case normalization. Ordinary image and feImage now both have explicit tests that non-image default media types are rejected without retaining pixel reservations. The decoders remain separate because feImage uses its own filter-image byte/pixel limits while embedded SVG document handling delegates to the shared embedded-image path. Follow-up: evaluate a shared metadata parser without merging the distinct resource-budget policies. Runtime execution pending.
+
+
+## L333 — Shared Data URI metadata parsing (2026-12-16)
+
+Extracted `parseSVGDataURIHeader` and routed ordinary embedded images plus feImage raster/SVG dispatch and validation through it. The helper centralizes case-insensitive `data:` and `;base64` handling, MIME parameter parsing, media-type normalization, and comma/payload splitting. Image decoding, SVG document parsing, encoded/decoded byte limits, and the distinct temporary-pixel budgets remain caller-owned. Existing image and filter test modules already cover MIME parameters, case variants, missing media type, and malformed inputs. Runtime Go tests and formatting remain pending.
