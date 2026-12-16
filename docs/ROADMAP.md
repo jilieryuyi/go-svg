@@ -7578,3 +7578,15 @@ Expanded closed-shape seam comparisons to include `auto-start-reverse` start mar
 ## 2026-12-16 — L505 rounded-rectangle seam and stylesheet cascade
 
 Normalized closed rectangle Marker points: append the first coordinate only when the generated outline does not already end there. This avoids a duplicate seam vertex for rounded rectangles, whose final flattened cubic already emits the first point, while preserving closure for square-corner rectangles. Added stylesheet-selector overflow precedence regressions in both directions. Tests remain unexecuted. Next: test curve-subdivision marker-mid parity, selector specificity, and `!important` handling.
+
+
+## 2026-12-16 — L506 Marker curve subdivision and overflow cascade priority
+
+Keep all Marker regressions in `marker_test.go`; do not add a new test file.
+
+- Compare `marker-mid` placement on rounded-rectangle cubic subdivisions with an equivalent explicit Path, but distinguish SVG path vertices from renderer flattening samples: do not assume every flattening point is a marker vertex.
+- Extend the existing marker overflow cascade fixture with competing stylesheet selectors (element, class, ID), source order at equal specificity, and `!important` versus normal declarations.
+- Confirm the renderer's CSS cascade behavior before changing production code; only fix a demonstrated mismatch.
+- Keep SVG protocol coverage evidence explicit: authored regressions are not passing until Go tests and reference-renderer checks actually run.
+
+Status: phase plan recorded before implementation. Next: inspect marker-mid vertex construction and computed-style cascade, then add the smallest consolidated regression set. GitHub Actions runner failures remain deferred as requested.
