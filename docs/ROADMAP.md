@@ -8491,3 +8491,14 @@ L582 follow-up — feMerge CURRENT plus named-result reverse dependencies (2026-
 
 
 L582 follow-up — built-in SourceGraphic/SourceAlpha dependency union (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsSourceGraphicAndAlpha` to the existing `filter_test.go`. A first-primitive `feDisplacementMap` reads `SourceGraphic` as its primary image and `SourceAlpha` as its secondary displacement map. Both built-in edges share the internal source sentinel, so the test verifies their distinct requirements are unioned: the primary sampling footprint is expanded while the secondary map remains output-sized. No production change or new test file was needed. Runtime Go tests, `go vet ./...`, and independent-renderer comparisons remain pending; allocation cropping remains disabled.
+
+
+## L583 — Filter Effects DropShadow reverse-input boundary audit (planned, 2026-12-16)
+
+- Extend the reverse dependency-region matrix to cover the two distinct input contributions of `feDropShadow`: the unfiltered source composited over the shadow and the offset/blurred source used to generate the shadow.
+- Verify the union under positive and negative offsets, anisotropic blur support, and non-identity target transforms; preserve outward rounding and fail closed when derived coordinates are non-finite or exceed integer bounds.
+- Verify producer-subregion clipping occurs after the DropShadow dependency union, including non-zero and negative origins and partial intersections.
+- Keep regressions in the existing `filter_test.go`; do not add a one-off test file. Change implementation only if a reproducible missing dependency or under-sized region is demonstrated.
+- Keep reverse analysis advisory: do not enable allocation cropping as part of this stage.
+
+Status: planned. Runtime Go tests, `go vet ./...`, and independent-renderer comparisons remain required before acceptance. GitHub Actions remains temporarily waived per user direction; this is not a passing test result.
