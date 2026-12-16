@@ -5646,3 +5646,10 @@ The expected exact-boundary depth is derived from the active scopes: the initial
 
 
 L599 viewport follow-up (2026-12-17): wrapped each node in the mixed feImage/use depth-chain fixture in a nested SVG viewport with an explicit viewBox. The exact-limit and one-over cases now exercise nested viewport scope entry/exit throughout the alternating reference chain, rather than only at the chain root. This remains source-authored and unverified; same-state retry after a low-level depth failure remains the next gap.
+
+
+### L599 same-state retry regression (2026-12-17)
+
+Added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` to the existing `filter_test.go`. The test first invokes `applySVGFilter` with an unresolved nested `feImage` target, checks that filter/feImage/clip stacks and temporary-pixel accounting are restored, then resolves the target and invokes the same filter again with the exact same budget, background context, and recursion maps. It verifies that the retry succeeds and leaves no residual state or backdrop mutation.
+
+This closes the previously identified same-state recovery test gap for the nested-feImage failure path. It does not yet prove recovery after the maximum-depth error path; that remains the next L599 subtask. **Implemented — unverified** pending Go execution and independent render checks.
