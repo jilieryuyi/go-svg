@@ -3297,3 +3297,11 @@ Filter dependency-analysis follow-up (2026-12-16): added grouped sheared-transfo
 
 
 Filter Effects edge-extension follow-up (2026-12-16): added a grouped Gaussian Blur regression for all four edge modes on a one-pixel-wide, non-zero-origin source. The test checks separable sampling output and the corresponding reverse dependency rectangle, including full-input fallback for `wrap`. Added to the existing `filter_test.go`; no separate test file was created. Runtime Go test and independent renderer results are not yet available.
+
+
+## Filter Effects dependency-analysis status — 2026-12-16 (L586 in progress)
+
+- Reverse input-region analysis now has explicit coverage for `feTile` complete-source sampling, wrapped `feGaussianBlur`/`feConvolveMatrix` inputs, and transformed local footprints for `feDropShadow`, `feMorphology`, `feDisplacementMap`, and `feOffset`.
+- Grouped regressions remain in `filter_test.go`. Current additions are source-authored; runtime execution and independent renderer comparisons are not recorded as passed.
+- L586 still needs the full edge-extension matrix and graph/fan-out verification. L587 is planned for a focused audit of `feBlend`, `feComposite`, and `feMerge` input-region unions, including shared producers and clipped/disjoint subregions.
+- This is an implementation-progress note, not a numeric conformance score. Do not infer 100% coverage from the number of regression cases.
