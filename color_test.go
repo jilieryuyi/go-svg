@@ -1732,7 +1732,7 @@ func TestCSSNamespaceResolutionInsideFunctionalSelectorLists(t *testing.T) {
 		<style>
 			@namespace s "http://www.w3.org/2000/svg";
 			@namespace c "urn:custom";
-			:is(s|rect, missing|rect).pick { fill: red }
+			:is(s|rect, c|rect, missing|rect).pick { fill: red }
 			:where(*|rect).pick { stroke: blue }
 			:not(s|circle, missing|circle).pick { opacity: 0.25 }
 			:nth-child(2 of :is(s|rect, c|rect), |rect).pick { color: green }
