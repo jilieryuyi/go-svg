@@ -2377,3 +2377,10 @@ Evidence status: source committed; test execution pending.
 Added a regression proving that a literal '+' in a percent-encoded feImage data URI remains the plus byte (not a space), using a valid PNG payload and checking resource-budget release. Existing malformed-percent tests remain in the same file. Production already uses url.PathUnescape, which is correct for URI semantics; no production change was required.
 
 Evidence status: test source committed, execution pending.
+
+
+### SVG image Data URI percent-encoded raster payloads (2026-12-16)
+
+Ordinary SVG `image` raster resources now accept RFC 2397 non-Base64 payloads for PNG/JPEG/GIF. Percent decoding uses URI path semantics, so literal `+` is not converted to a space; malformed escapes and oversized encoded/decoded payloads are rejected. Existing strict Base64 behavior and MIME/decoded-format matching remain in place. No network or filesystem resource loading was added. Embedded `image/svg+xml` documents remain Base64-only in this increment because they use a separately accounted source-byte budget.
+
+Added public-render and malformed-percent regressions to the existing `image_element_test.go`. Implementation and test source are committed but not executed. Independent renderer comparison is pending. This is a narrow ordinary-image Data URI increment, not full image-element URI conformance.
