@@ -2975,3 +2975,28 @@ func TestUseSymbolViewportClipMaskAndGroupOpacityComposition(t *testing.T) {
 		}
 	}
 }
+
+
+// L527: transforms on a nested SVG do not change the coordinate-space
+// reference used to resolve percentages on a descendant use viewport.
+func TestUseSymbolPercentageDimensionsUnderTransformedViewBoxParity(t *testing.T) {
+	render := func(width, height string) *image.RGBA {
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"90\">" +
+			"<defs><symbol id=\"tile\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></symbol></defs>" +
+			"<svg x=\"30\" y=\"20\" width=\"40\" height=\"20\" viewBox=\"5 7 40 20\" transform=\"skewX(20) rotate(10)\">" +
+			"<use href=\"#tile\" x=\"5\" y=\"7\" width=\"" + width + "\" height=\"" + height + "\"/>" +
+			"</svg></svg>")
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil { t.Fatalf("Render(width=%q, height=%q): %v", width, height, err) }
+		return img
+	}
+	percent := render("50%", "100%")
+	absolute := render("20", "20")
+	for y := 0; y < 90; y++ {
+		for x := 0; x < 120; x++ {
+			if got, want := percent.RGBAAt(x, y), absolute.RGBAAt(x, y); got != want {
+				t.Fatalf("transformed percentage viewport differs from equivalent absolute viewport at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
