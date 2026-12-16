@@ -2561,18 +2561,23 @@ func TestArcToPointsSameEndpointNeedsNoAdditionalPoints(t *testing.T) {
 // converts the elliptical arc to a straight segment regardless of the two
 // arc flags; coincident endpoints contribute no segment at all.
 func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
-	for _, flags := range []string{"0 0", "0 1", "1 0", "1 1"} {
-		t.Run("zero_x_radius_flags_"+strings.ReplaceAll(flags, " ", "_"), func(t *testing.T) {
-			arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A0 8 35 ` + flags + ` 12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
-			line := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 L12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
-			got, err := Render(arc, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render(arc): %v", err) }
-			want, err := Render(line, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render(line): %v", err) }
-			if !reflect.DeepEqual(got.Pix, want.Pix) {
-				t.Fatalf("zero-radius arc with flags %q differs from its required line rendering", flags)
-			}
-		})
+	for _, radius := range []struct{name, values string}{
+		{name: "zero_x_radius", values: "0 8"},
+		{name: "zero_y_radius", values: "8 0"},
+	} {
+		for _, flags := range []string{"0 0", "0 1", "1 0", "1 1"} {
+			t.Run(radius.name+"_flags_"+strings.ReplaceAll(flags, " ", "_"), func(t *testing.T) {
+				arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A` + radius.values + ` 35 ` + flags + ` 12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
+				line := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 L12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
+				got, err := Render(arc, Options{Width: 20, Height: 20})
+				if err != nil { t.Fatalf("Render(arc): %v", err) }
+				want, err := Render(line, Options{Width: 20, Height: 20})
+				if err != nil { t.Fatalf("Render(line): %v", err) }
+				if !reflect.DeepEqual(got.Pix, want.Pix) {
+					t.Fatalf("zero-radius arc %s with flags %q differs from its required line rendering", radius.name, flags)
+				}
+			})
+		}
 	}
 	for _, flags := range []string{"0 0", "0 1", "1 0", "1 1"} {
 		t.Run("coincident_endpoint_flags_"+strings.ReplaceAll(flags, " ", "_"), func(t *testing.T) {
