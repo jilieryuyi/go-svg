@@ -7054,3 +7054,6 @@ L428 follow-up (2026-12-16): extended the same viewport regression table to exer
 ## 2026-12-16 — L428 CSS-wide keyword token decoding
 
 Reuse the shared CSS identifier escape decoder when interpreting single-token CSS-wide keywords for `preserveAspectRatio`; retain multi-token alignment values unchanged. Add grouped render regressions for uppercase `INITIAL`/`UNSET` and escaped `inherit`. Cascade-origin-dependent `revert` remains partial. Implementation committed in `engine.go`; regression coverage stays in `engine_viewport_test.go` with no new file. Runtime tests remain unexecuted.
+
+
+L428 correction: normalize decoded CSS-wide keywords with ASCII-only case folding before dispatch, and cover uppercase `INHERIT` as well as `INITIAL` and `UNSET`.
