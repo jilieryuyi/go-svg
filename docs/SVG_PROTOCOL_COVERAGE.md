@@ -2623,3 +2623,6 @@ Added :not(), :is(), and :where() selector-list matching. Specificity follows th
 ### L384 — Selectors Level 4 nth-child `of S` filters (2026-12-16)
 
 Added filtered sibling indexing for `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)`. The filter accepts selector lists and evaluates matching element siblings before calculating the forward or reverse position. Specificity includes the nth pseudo-class plus the maximum specificity of the filter selector list. The `of S` clause is rejected for `nth-of-type` variants. Added grouped regressions to `color_test.go` for class, ID, attribute and selector-list filters, reverse indexing, specificity, and invalid syntax. Runtime validation remains outstanding.
+
+
+L384 follow-up: implemented the CSS attribute selector matcher used by presence and value selectors, covering `=`, `~=`, `|=`, `^=`, `$=`, and `*=` operators. Added grouped operator regressions to `color_test.go`. Also covered tabs/newlines around the nth `of` keyword. Runtime validation remains outstanding.
