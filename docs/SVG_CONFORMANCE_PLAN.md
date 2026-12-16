@@ -6438,3 +6438,22 @@ Acceptance: the candidate list is re-evaluated after each rollback, and the rema
 5. Keep tests grouped in engine_viewport_test.go and document unsupported UA/user/animation origins without overstating conformance.
 
 Acceptance: SVG presentation attributes enter the modeled cascade at their specified author-presentational-hint position; style attributes and stylesheet declarations override them according to origin/importance/layer ordering, and rollback keywords reveal only the origins/layers they are specified to reveal.
+
+### L698 progress — SVG presentation-attribute cascade and rollback (2026-12-17)
+
+- Added grouped regressions to the existing `engine_viewport_test.go`: normal and important author stylesheet declarations override SVG geometry presentation attributes; normal and important style-attribute declarations retain their element-attached precedence; unlayered and layered `revert-layer` expose the presentation hint after the winning author layer is removed; `revert` removes the author hint; CSS property names in style declarations are normalized case-insensitively.
+- Added a regression proving an XML attribute whose spelling resembles a CSS custom property (for example `--geometry-x`) is not a custom-property declaration source; `var()` therefore uses its declared fallback.
+- The existing cascade path already represents presentation attributes as the low-priority fallback beneath stylesheet and style-attribute declarations. This phase adds source-level regression evidence around the previously under-tested SVG-facing boundary; no production behavior change was necessary for these cases.
+- No new test file was created. Tests, full suite, vet, and independent browser comparison remain **not executed**. This is not runtime or full SVG conformance acceptance.
+- Normative basis: SVG 2 §6.6, Presentation attributes. They have zero specificity and precede other author-level stylesheets; non-presentation XML attributes must not affect the cascade. See https://www.w3.org/TR/SVG2/styling.html#PresentationAttributes.
+
+## Next phase — L699: presentation-attribute applicability and geometry-property element mapping
+
+1. Audit XML-attribute-to-CSS-property mapping against the SVG 2 §6.6 table: only actual presentation attributes may enter the CSS cascade; arbitrary XML attributes with matching names must not be treated as CSS properties.
+2. Enforce the geometry presentation-attribute element matrix: `cx`/`cy` only on `circle`/`ellipse`; `r` only on `circle`; `x`/`y`/`width`/`height` only on `foreignObject`, `image`, `rect`, `svg`, `symbol`, and `use`.
+3. Verify namespace gating: presentation attributes apply only to elements in the SVG namespace; similarly named attributes in foreign namespaces remain ordinary XML attributes.
+4. Keep CSS declarations for geometry properties distinct from presentation attributes: stylesheet/style declarations must still be parsed through the CSS cascade even when an element's same-named XML attribute is not a presentation attribute.
+5. Consolidate regressions in `engine_viewport_test.go`; test positive and negative element/namespace cases, including radial-gradient `r` and non-geometry elements with `x`. Do not add a new test file.
+6. Run focused tests, `go test ./...`, and `go vet ./...` when Go execution is available; compare representative computed geometry with an independent SVG renderer.
+
+Acceptance: only the SVG 2-defined presentation attributes on eligible SVG-namespace elements contribute XML attribute values to the cascade; CSS declarations remain independently applicable, and unsupported/foreign attributes are not silently reclassified as presentation hints.
