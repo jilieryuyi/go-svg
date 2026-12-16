@@ -906,8 +906,18 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 
 - Moved conditional eligibility into the common `renderNode` entry so `systemLanguage` and `requiredExtensions` are no longer switch-only; direct children, nested containers, and referenced targets now pass through the same gate.
 - Applied the same gate to the document root SVG element before painting its subtree.
-- Corrected language matching to try each preferred BCP 47 tag and progressively less-specific parent tags, then apply case-insensitive exact/prefix matching to candidate tags. This supports both `zh-Hans-CN` matching `zh-Hans` and `en-US` falling back to `en`.
+- Corrected language matching to follow SVG 2 exactly: each valid preferred language tag is compared case-insensitively for equality or as a hyphen-delimited prefix of a candidate `systemLanguage` tag. No implicit truncation of the user's preferred tag is performed; `en-US` does not match candidate `en`.
 - Added tests for non-switch elements, conditional containers, root SVG, referenced elements, and preferred-language fallback.
 - `requiredExtensions` remains false for every present value because this renderer currently advertises no extension URIs. Full BCP 47 syntax validation remains open.
+
+**Status: implementation, tests, and documentation committed on main; Go test execution pending.**
+
+## L671 — Validate BCP 47 tags and align systemLanguage matching with SVG 2 (2026-12-17)
+
+- Added syntax validation for BCP 47 language tags, including primary language, extlang, script, region, variant, extension, private-use, and grandfathered forms.
+- Malformed tags are ignored during matching; duplicate variants and extension singletons are rejected.
+- Corrected the previous increment's over-broad fallback: SVG 2 compares each user's preferred tag directly against each candidate tag, allowing equality or a preferred-tag prefix followed by `-`. It does not truncate a more-specific user preference to match a less-specific candidate.
+- Added tests for valid/invalid BCP 47 forms, malformed attributes, reverse-prefix rejection, and the normative match direction.
+- Validation is syntactic, not registry-aware canonicalization: deprecated subtags and unregistered-but-well-formed subtags are not rejected solely for registry status.
 
 **Status: implementation, tests, and documentation committed on main; Go test execution pending.**
