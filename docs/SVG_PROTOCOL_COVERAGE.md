@@ -3924,3 +3924,15 @@ Grouped regressions added to existing `pattern_test.go`:
 - `TestPatternUseHrefEmptyAndXLinkFallbackPrecedence`: XLink-only references work, while an explicitly present empty SVG 2 href suppresses XLink fallback.
 
 Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: nested use inheritance ordering and custom-property invalidation (L623).
+
+
+## Paint servers — L623 nested use custom-property scopes (2026-12-17)
+
+Implemented ordered custom-property fallback scopes across nested `<use>` instances. Nearest use hosts are checked before outer hosts, and the same fallback chain is propagated into the renderer's referenced instance style so dependency discovery and actual fill/stroke resolution can use host-provided variables consistently. Both `fill` and `stroke` use the instance-aware resolver.
+
+Grouped regressions in existing `pattern_test.go`:
+- `TestPatternNestedUseCustomPropertyScopesPreferNearestHost`: nearest inner host wins over the outer host;
+- `TestPatternNestedUseOuterVariableAndCyclicFallback`: outer-host variable crosses a nested use boundary and cyclic custom property falls back;
+- `TestPatternUseHostInheritedStrokePaintDependency`: inherited use-host stroke paint dependency is prebuilt.
+
+Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next: L624 custom-property shadow-tree semantics and reference-depth boundary coverage.
