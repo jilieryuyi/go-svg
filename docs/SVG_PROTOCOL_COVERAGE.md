@@ -3042,3 +3042,8 @@ Added `TestMarkerAutoStartReverseTransformedPathGeometry` to `marker_test.go`. A
 ### L544 — non-scaling-stroke transformed marker tangent
 
 Added `TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent` to the existing `marker_test.go`. The test applies a non-uniform scale to an oblique path with `vector-effect="non-scaling-stroke"`, then compares `auto-start-reverse` against the explicit reversed angle calculated from the transformed device-space tangent. It checks full raster equality with asymmetric marker artwork. Source coverage only; runtime and independent renderer validation remain pending.
+
+
+### L545 — non-scaling marker skew and position semantics
+
+Added `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` to `marker_test.go`. It covers skewX and skewY on an oblique path under `vector-effect="non-scaling-stroke"`. For each transform, marker-start is compared with the explicit reversed transformed tangent; marker-mid and marker-end are compared with ordinary `auto` to ensure reversal is position-specific. Source coverage only; runtime and independent renderer validation remain pending.
