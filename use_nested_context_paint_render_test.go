@@ -36,4 +36,22 @@ func TestNestedUseContextFillAndContextStrokeUseNearestInstance(t *testing.T) {
 			}
 		}
 	}
+	for _, tc := range []struct {
+		point [2]int
+		want string
+	}{
+		{point: [2]int{3, 1}, want: "blue"},
+		{point: [2]int{11, 1}, want: "purple"},
+	} {
+		got := img.RGBAAt(tc.point[0], tc.point[1])
+		if got.A < 240 {
+			t.Errorf("nested use context-stroke at %v = %#v, want opaque %s stroke", tc.point, got, tc.want)
+		}
+		if tc.want == "blue" && (got.B < 200 || got.R > 30 || got.G > 30) {
+			t.Errorf("nested use context-stroke at %v = %#v, want blue", tc.point, got)
+		}
+		if tc.want == "purple" && (got.R < 100 || got.B < 100) {
+			t.Errorf("nested use context-stroke at %v = %#v, want purple", tc.point, got)
+		}
+	}
 }
