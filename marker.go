@@ -279,3 +279,28 @@ if nonScalingMarker {
 	}
 	return nil
 }
+
+
+// ellipseMarkerGeometry returns the four quarter-arc vertices of the SVG 2
+// equivalent path for circle and ellipse, plus their analytic arc tangents.
+// Adaptive polygon samples remain exclusively a rasterization detail.
+func ellipseMarkerGeometry(cx, cy, rx, ry float64) ([]pathPoint, []pathPoint, []pathPoint) {
+	points := []pathPoint{
+		{x: cx + rx, y: cy},
+		{x: cx, y: cy + ry},
+		{x: cx - rx, y: cy},
+		{x: cx, y: cy - ry},
+		{x: cx + rx, y: cy},
+	}
+	tangents := []pathPoint{
+		{x: 0, y: ry},
+		{x: -rx, y: 0},
+		{x: 0, y: -ry},
+		{x: rx, y: 0},
+		{x: 0, y: ry},
+	}
+	incoming := append([]pathPoint(nil), tangents...)
+	outgoing := append([]pathPoint(nil), tangents...)
+	return points, incoming, outgoing
+}
+
