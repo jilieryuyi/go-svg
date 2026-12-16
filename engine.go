@@ -4267,53 +4267,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if target == nil {
 		return bounds, nil
 	}
-	useStack[id] = true
-	targetBounds, err := nodeGeometryBoundsWithViewport(target, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
-	delete(useStack, id)
-	if err != nil {
-		return bounds, err
-	}
-	targetTransform, err := nodeTransform(target)
-	if err != nil {
-		return bounds, err
-	}
-	useX := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, fontSize, rootFontSize)
-	useY := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, fontSize, rootFontSize)
-	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
-	if err != nil {
-		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-	}
-	if target.name == "symbol" {
-		// A symbol is instantiated as an SVG viewport by <use>. Its viewBox
-		// and preserveAspectRatio mapping therefore belong in the measured
-		// instance bounds, just as they do in renderNodeContent.
-		instance := *target
-		instance.name = "svg"
-		instance.attrs = make(map[string]string, len(target.attrs)+2)
-		for key, value := range target.attrs {
-			instance.attrs[key] = value
-		}
-		delete(instance.attrs, "x")
-		delete(instance.attrs, "y")
-		if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
-			instance.attrs["width"] = width
-		}
-		if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
-			instance.attrs["height"] = height
-		}
-		symbolViewportWidth, symbolViewportHeight := nestedSVGViewportSizeInParent(&instance, viewportWidth, viewportHeight, fontSize, rootFontSize)
-		viewportMatrix, visible, viewportErr := nestedSVGViewportMatrix(&instance, identity(), symbolViewportWidth, symbolViewportHeight, viewportWidth, viewportHeight, fontSize, rootFontSize)
-		if viewportErr != nil {
-			return bounds, viewportErr
-		}
-		if !visible {
-			return bounds, nil
-		}
-		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, viewportMatrix)
-		if err != nil {
-			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-		}
-	}
+	instance := target
+
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
