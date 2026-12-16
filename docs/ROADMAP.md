@@ -7978,3 +7978,6 @@ L535 implementation update (2026-12-16, continued): added consolidated cases to 
 
 
 L535 test-oracle refinement (2026-12-16): corrected the markerUnits equivalence fixture so userSpaceOnUse uses an 8×8 content rectangle when comparing against a 4×4 marker under strokeWidth=2; this makes both the viewport and painted content geometrically equivalent. Corrected the non-scaling-stroke fixture so both host paths terminate at the same device-space point, then extended the host transform to non-uniform scale(2 3). These changes improve the validity of the source-level pixel assertions; they have not been executed, so expected parity remains unverified.
+
+
+L535 implementation update (2026-12-16, dimension edge cases): expanded the existing percentage/zero-dimension test with zero markerHeight suppression, malformed markerWidth fallback equivalence to the default 3-unit width, and negative markerHeight rejection. Tests remain source-authored and unexecuted; no production behavior change is claimed.
