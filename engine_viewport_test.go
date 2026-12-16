@@ -2164,3 +2164,46 @@ func TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCSSLayerNameSegmentsAndCommentedPreludes(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw string
+		want []string
+	}{
+		{"escaped dot stays in identifier", `alpha\.beta`, []string{"alpha.beta"}},
+		{"literal dot separates nesting", "alpha.beta", []string{"alpha", "beta"}},
+		{"case remains significant", "Alpha", []string{"Alpha"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := parseCSSLayerName(tc.raw)
+			if !ok { t.Fatalf("parseCSSLayerName(%q) rejected valid name", tc.raw) }
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("parseCSSLayerName(%q) = %#v, want %#v", tc.raw, got, tc.want)
+			}
+		})
+	}
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer /* before */ commented /* after */, second;
+			@layer /* block */ commented { rect#commented { x: 17 } }
+			@layer second { rect#commented { x: 27 } }
+		</style>
+		<rect id="commented" x="1"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var target *svgNode
+	var walk func(*svgNode)
+	walk = func(n *svgNode) {
+		if n == nil || target != nil { return }
+		if n.attrs["id"] == "commented" { target = n; return }
+		for _, child := range n.children { walk(child) }
+	}
+	walk(root)
+	if target == nil { t.Fatal("target rect not found") }
+	if got := svgGeometryProperty(target, "x"); got != "27" {
+		t.Errorf("computed x = %q, want 27", got)
+	}
+}
