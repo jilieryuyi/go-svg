@@ -397,7 +397,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	// A zero-length linear gradient is also a solid final-stop paint.
 	// Resolve it before matrix inversion: no coordinate mapping is needed.
 	if g.kind!="radialGradient" && g.x1==g.x2 && g.y1==g.y2 {
-		return g.stops[len(g.stops)-1].col
+		return gradientColorFromRGBA(gradientStopRGBA(g.stops[len(g.stops)-1]))
 	}
 	base:=m
 	if g.units=="objectBoundingBox" {
