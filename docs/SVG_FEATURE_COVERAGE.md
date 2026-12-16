@@ -278,3 +278,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Pattern href independent `y` override | Regression test authored (unexecuted) | `TestPatternHrefYOverrideDoesNotChangeOtherGeometry` | Execute; add percentage and invalid values |
 | Pattern href independent `width` override | Regression test authored (unexecuted) | `TestPatternHrefWidthOverrideDoesNotChangeOtherGeometry` | Execute; cover zero, negative, and malformed lengths |
 | Pattern href independent `height` override | Regression test authored (unexecuted) | `TestPatternHrefHeightOverrideDoesNotChangeOtherGeometry` | Execute; cover zero, negative, and malformed lengths |
+
+
+### L313 — Pattern units and geometry inheritance (2026-12-16)
+
+The six rows immediately above this heading record independent href override regressions for `patternUnits`, `patternContentUnits`, `x`, `y`, `width`, and `height`. All are authored but unexecuted; no pass status or conformance percentage is inferred from their presence.
