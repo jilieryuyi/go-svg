@@ -3448,3 +3448,25 @@ func TestSharedFilterKeepsSourceGraphicIsolatedPerElement(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "4", "height": "4"}}
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage",
+		attrs: map[string]string{"href": "", "xlink:href": "#legacy"},
+	}}}
+	ids := map[string]*svgNode{
+		"legacy": {name: "rect", attrs: map[string]string{"width": "4", "height": "4", "fill": "red"}},
+		"f": filter,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, nil, budget, "f")
+	if err == nil {
+		t.Fatal("feImage with an explicitly empty SVG2 href must not fall back to xlink:href")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after rejected empty href = %d, want 0", budget.usedPixels)
+	}
+}
