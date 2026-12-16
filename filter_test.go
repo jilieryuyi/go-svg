@@ -4562,6 +4562,7 @@ func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
 		name string
 		attrs map[string]string
 		transform matrix
+		output image.Rectangle
 		want image.Rectangle
 		supported bool
 	}{
@@ -4586,6 +4587,12 @@ func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
 			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
 		},
 		{
+			name: "skewed fractional wide kernel at negative one-pixel output",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 0 0 0 1 0 0 0 0 0 0 0", "order": "5 3", "kernelUnitLength": "1.25 0.75", "edgeMode": "mirror"},
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1}, output: image.Rect(-7, -5, -6, -4),
+			want: image.Rect(-11, -8, -2, -1), supported: true,
+		},
+		{
 			name: "duplicate edge mode stays within local kernel support",
 			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "duplicate"},
 			transform: identity(), want: image.Rect(19, 13, 22, 16), supported: true,
@@ -4604,7 +4611,9 @@ func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			primitive := &svgNode{name: "feConvolveMatrix", attrs: tt.attrs}
-			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, tt.transform)
+			requested := output
+			if !tt.output.Empty() { requested = tt.output }
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, requested, tt.transform)
 			if err != nil || ok != tt.supported || (ok && got != tt.want) {
 				t.Fatalf("required bounds = %v, supported=%v, err=%v; want %v supported=%v", got, ok, err, tt.want, tt.supported)
 			}
@@ -37079,6 +37088,7 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 	tests := []struct {
 		name      string
 		edgeMode  string
+		output    image.Rectangle
 		want      image.Rectangle
 		supported bool
 		wantError bool
@@ -37089,6 +37099,7 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 		{name: "duplicate", edgeMode: "duplicate", want: image.Rect(17, 11, 24, 18), supported: true},
 		{name: "mirror", edgeMode: "mirror", want: image.Rect(17, 11, 24, 18), supported: true},
 		{name: "non-uniform scale", edgeMode: "duplicate", want: image.Rect(14, 12, 27, 17), supported: true, transform: matrix{a: 2, d: 0.5}},
+		{name: "skewed transform with negative one-pixel output", edgeMode: "mirror", output: image.Rect(-7, -5, -6, -4), want: image.Rect(-11, -10, -2, 1), supported: true, transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1}},
 		{name: "wrap", edgeMode: "wrap", supported: false},
 		{name: "invalid", edgeMode: "reflect", wantError: true},
 	}
@@ -37099,7 +37110,9 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 			}}
 			transform := tc.transform
 			if transform == (matrix{}) { transform = identity() }
-			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, output, transform)
+			requested := output
+			if !tc.output.Empty() { requested = tc.output }
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, requested, transform)
 			if tc.wantError {
 				if err == nil || supported {
 					t.Fatalf("required bounds = %v supported=%v err=%v; want invalid edgeMode error", got, supported, err)
