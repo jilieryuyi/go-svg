@@ -182,3 +182,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested `<use>` referencing another `<use>` preserves the inner symbol viewport and ignores outer width/height | Regression test authored (unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions` | Execute; cover percentage dimensions, transforms, and inherited context styles/paints |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Nested-use percentage x/y and symbol width/height resolve against containing viewport | Regression test authored (unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport` | Execute; cover transforms and inherited context paint/style through nested references |
