@@ -817,3 +817,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added grouped regression coverage in path_parser_test.go, including inherited-property and non-inherited-property contrasts.
 
 **Status: source and tests committed — not executed.** Rendering-level checks and complete property-wide keyword auditing remain outstanding.
+
+## L661 — Paint, currentColor and marker CSS-wide keywords (2026-12-17)
+
+- Added consolidated regression coverage for `fill`, `stroke`, `color` and marker-start/mid/end across `initial`, `inherit` and `unset`.
+- Verified paint references are preserved on inheritance, cleared by initial paint values, and currentColor follows inherited/initial black behavior.
+- Verified marker properties use `none` as initial value and inherit the parent marker for `inherit`/`unset`.
+
+**Status: tests committed — not executed.** The marker-specific cascade helper still needs layer and rollback integration; this increment establishes CSS-wide keyword behavior only.
