@@ -2696,3 +2696,51 @@ func TestSVGClosedZeroLengthSubpathLineCapRendering(t *testing.T) {
 		})
 	}
 }
+
+// L458 — repeated relative smooth commands accept compact comma/sign-separated groups.
+func TestSVGRepeatedRelativeSmoothCommandsCompactGrammar(t *testing.T) {
+	tests := []struct {
+		name, compact, expanded string
+	}{
+		{
+			name: "relative quadratic with comma separators",
+			compact: "m8 40 q8,-32 16,-16 t16,0",
+			expanded: "M8 40 Q16 8 24 24 T40 24",
+		},
+		{
+			name: "relative cubic with comma separators",
+			compact: "m8 12 c8,28 16,28 24,12 s16,-16 24,0",
+			expanded: "M8 12 C16 40 24 40 32 24 S56 8 56 24",
+		},
+		{
+			name: "repeated relative quadratic groups",
+			compact: "M8 40 q8,-32 16,-16 16,0 16,16",
+			expanded: "M8 40 Q16 8 24 24 Q40 24 40 40",
+		},
+		{
+			name: "repeated relative cubic groups",
+			compact: "M8 12 c8,28 16,28 24,12 8,-16 16,-16 24,0",
+			expanded: "M8 12 C16 40 24 40 32 24 C40 8 48 8 56 24",
+		},
+		{
+			name: "compact signed coordinates after smooth command",
+			compact: "M8 40 Q16 8 24 24 t+16-0",
+			expanded: "M8 40 Q16 8 24 24 t16 0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parse compact path %q: %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parse expanded path %q: %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact path parsed as %#v, want %#v", got, want)
+			}
+		})
+	}
+}
