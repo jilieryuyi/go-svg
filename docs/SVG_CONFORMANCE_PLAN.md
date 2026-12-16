@@ -4843,3 +4843,10 @@ L509 implementation update: marker properties are now carried in computed `svgSt
 ## L510 — Marker shorthand cascade and degenerate basic shapes
 
 Implement/verify shorthand and longhand cascade precedence at the same element across presentation attributes, stylesheet source order/specificity/`!important`, and inline style. Verify nested `<use>` inheritance, then audit zero-size/zero-radius shapes to ensure disabled graphics do not emit markers. Keep tests in `marker_test.go`; run focused/full Go tests and reference-renderer comparisons before marking verified. Status: planned.
+
+
+L510 implementation update: basic shapes with disabled zero dimensions/radii now skip Marker placement as well as paint: zero-width/height `rect`, zero-radius `circle`, and zero-x/y-radius `ellipse`. Added consolidated no-marker regressions. Relocated `ellipseMarkerGeometry` to `marker.go`. Remaining L510 gap: declaration-order-aware shorthand/longhand cascade on the same element; current computed helper gives an explicit longhand precedence whenever present, regardless of shorthand declaration order. Tests remain unexecuted.
+
+## L511 — Marker shorthand declaration ordering and reference edge cases
+
+Expand shorthand in declaration order for stylesheet and inline declarations, then test conflicts with longhands across selector specificity, source order, `!important`, and presentation attributes. Audit invalid/unresolved/cyclic marker references and inherited `none`. Keep regressions in `marker_test.go`; run focused/full Go tests and independent renderer comparisons. Status: planned.
