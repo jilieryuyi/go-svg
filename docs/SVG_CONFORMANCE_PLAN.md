@@ -3942,3 +3942,8 @@ Regression coverage is consolidated in `image_element_test.go`: successful publi
 ## L331 — Data URI MIME metadata regression coverage (2026-12-16)
 
 Add consolidated regressions for MIME parameters, media-type case normalization, case-insensitive `;base64` marker handling, and RFC 2397's omitted-media-type default. The current parser uses `mime.ParseMediaType`, normalizes the media type, and recognizes the Base64 marker case-insensitively. Omitted media type defaults to text/plain per RFC 2397 and remains unsupported as an image resource. No production change is made in this increment; this records and locks the current safe profile. Tests are added to the existing `image_element_test.go`. Runtime execution remains pending.
+
+
+## L332 — feImage Data URI MIME parity (2026-12-16)
+
+Extend the existing filter image decoder regressions for RFC 2397 omitted media type (text/plain default), explicit text/plain rejection, MIME parameters, and case normalization. Ordinary image and feImage now both have explicit tests that non-image default media types are rejected without retaining pixel reservations. The decoders remain separate because feImage uses its own filter-image byte/pixel limits while embedded SVG document handling delegates to the shared embedded-image path. Follow-up: evaluate a shared metadata parser without merging the distinct resource-budget policies. Runtime execution pending.
