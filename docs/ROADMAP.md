@@ -6465,3 +6465,7 @@ Nested SVG elements now establish a local gradient percentage-resolution scope f
 ### L355 — nested gradient href templates
 
 Nested SVG gradient scopes can now resolve href templates declared outside the nested subtree. The scoped map overlays only locally declared gradients, keeping outer paint servers intact. Added a regression in the existing gradient test file; no new test file. Multi-level/cycle cases and runtime/browser validation remain outstanding.
+
+### L356 — nested gradient template-chain coverage
+
+Expanded existing gradient tests for multi-level outer-to-inner href inheritance, local coordinate overrides, and cycle rejection. No new test file. Full render/browser comparison and Go runtime validation remain pending.
