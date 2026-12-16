@@ -9337,3 +9337,13 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Added grouped unit and rendered-pixel regressions in the existing `path_parser_test.go`.
 
 **Status: committed, not executed.** Next: invalid-at-computed-value cascade fallback, strict CSS `d` grammar, and correct cascade-layer/origin semantics for CSS-wide revert keywords.
+
+
+### L648 progress — CSS d grammar and invalid computed values (2026-12-17)
+
+- Added CSS Geometry Properties declaration validation for d, rejecting non-path() CSS values and unquoted path arguments before cascade storage.
+- Invalid CSS declarations are omitted during declaration parsing, retaining lower valid declarations and presentation-attribute fallback.
+- Distinguished CSS declarations from legacy SVG d attributes; unresolved/cyclic var() and invalid post-substitution CSS values now resolve to none instead of reaching SVG path parsing.
+- Added grouped grammar and fallback regressions in the existing path_parser_test.go.
+
+Status: committed, not executed. Next audit custom-property cascade ordering and escaped names, then implement layer-aware revert-layer.

@@ -1930,6 +1930,32 @@ func lowerASCII(value string) string {
 	return string(bytes)
 }
 
+// validCSSDDeclaration checks the authored CSS Geometry Properties grammar.
+// var() is deferred until computed-value time, after custom-property substitution.
+func validCSSDDeclaration(raw string) bool {
+ value := strings.TrimSpace(raw)
+ switch strings.ToLower(value) {
+ case "none", "inherit", "initial", "unset", "revert", "revert-layer":
+  return true
+ }
+ lower := strings.ToLower(value)
+ if !strings.HasPrefix(lower, "path(") || len(value) < 6 || value[len(value)-1] != ')' { return false }
+ body := strings.TrimSpace(value[5:len(value)-1])
+ if strings.Contains(strings.ToLower(body), "var(") { return true }
+ if len(body) < 2 { return false }
+ quote := body[0]
+ if (quote != '"' && quote != '\'') || body[len(body)-1] != quote { return false }
+ _, ok := decodeCSSString(body[1:len(body)-1])
+ return ok
+}
+
+func hasCSSDProperty(n *svgNode) bool {
+ if n == nil { return false }
+ if _, ok := cssDeclarations(n.attrs["style"])["d"]; ok { return true }
+ _, ok, _, _, _, _, _ := stylesheetProperty(n, "d")
+ return ok
+}
+
 // cssDeclarations resolves duplicate inline declarations using CSS's
 // important priority first and source order second.
 func cssDeclarations(raw string) map[string]string {
@@ -1942,6 +1968,7 @@ func cssDeclarations(raw string) map[string]string {
 		key, validProperty := decodeCSSPropertyName(property)
 		if !validProperty { continue }
 		value, isImportant := stripCSSImportantDeclaration(rawValue)
+		if key == "d" && !validCSSDDeclaration(value) { continue }
 		if important[key] && !isImportant { continue }
 		values[key] = value
 		important[key] = isImportant

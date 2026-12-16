@@ -740,49 +740,35 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
  // Legacy path-data attributes remain accepted; CSS path() values are unquoted
  // with the shared CSS string decoder before entering the SVG path tokenizer.
  func svgPathData(n *svgNode) (string, error) {
-  if n == nil {
-   return "", nil
-  }
+  if n == nil { return "", nil }
+  cssValue := hasCSSDProperty(n)
   raw := strings.TrimSpace(nodeProperty(n, "d"))
-  resolved, resolveErr := resolveCSSVariables(n, raw)
-  if resolveErr != nil { return "", resolveErr }
-  raw = strings.TrimSpace(resolved)
-  switch strings.ToLower(raw) {
-  case "", "none", "initial", "unset", "revert":
-   // d is a non-inherited geometry property. Its initial value is none;
-   // unset therefore resolves to the initial value as well. Revert keywords
-   // roll back the author declaration to the initial user-agent value.
-   return "", nil
-  case "inherit":
-   // Explicit inherit is distinct from the property's default non-inheritance.
-   if n.parent == nil {
+  if cssValue {
+   resolved, resolveErr := resolveCSSVariables(n, raw)
+   if resolveErr != nil { return "", nil }
+   raw = strings.TrimSpace(resolved)
+   switch strings.ToLower(raw) {
+   case "", "none", "initial", "unset", "revert":
     return "", nil
+   case "inherit":
+    if n.parent == nil { return "", nil }
+    return svgPathData(n.parent)
+   case "revert-layer":
+    return "", fmt.Errorf("CSS d revert-layer requires layer-aware cascade resolution")
    }
-   return svgPathData(n.parent)
+   if len(raw) < 6 || !strings.EqualFold(raw[:5], "path(") || raw[len(raw)-1] != ')' { return "", nil }
+   body := strings.TrimSpace(raw[5:len(raw)-1])
+   if len(body) < 2 { return "", nil }
+   quote := body[0]
+   if (quote != '"' && quote != '\'') || body[len(body)-1] != quote { return "", nil }
+   decoded, ok := decodeCSSString(body[1:len(body)-1])
+   if !ok { return "", nil }
+   return decoded, nil
   }
-  if strings.EqualFold(raw, "revert-layer") {
-   return "", fmt.Errorf("CSS d revert-layer requires layer-aware cascade resolution")
-  }
-  if len(raw) < 5 || !strings.EqualFold(raw[:5], "path(") {
-   return raw, nil
-  }
-  if raw[len(raw)-1] != ')' {
-   return "", fmt.Errorf("invalid CSS d path() value")
-  }
-  body := strings.TrimSpace(raw[5 : len(raw)-1])
-  if len(body) < 2 {
-   return "", fmt.Errorf("invalid CSS d path() string")
-  }
-  quote := body[0]
-  if (quote != '"' && quote != '\'') || body[len(body)-1] != quote {
-   return "", fmt.Errorf("CSS d path() requires a quoted string")
-  }
-  decoded, ok := decodeCSSString(body[1 : len(body)-1])
-  if !ok {
-   return "", fmt.Errorf("invalid escape in CSS d path() string")
-  }
-  return decoded, nil
- }
+  // SVG presentation attributes retain their legacy path-data grammar.
+  if strings.EqualFold(raw, "none") { return "", nil }
+  return raw, nil
+}
 
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern) error {
  scale:=matrixMaxScale(m)

@@ -691,3 +691,21 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 3. Add CSS custom property case-sensitivity, escaped-name, whitespace, and nested-function regressions.
 4. Implement layer-aware `revert-layer` and origin-aware `revert` without treating them as unconditional initial values.
 5. Keep regressions grouped in existing path/clip/marker tests; execute focused/full tests and format checks when a local Go workspace is available.
+
+
+## L508 — CSS d declaration grammar and computed-value invalidation
+
+- Added a dedicated CSS d declaration grammar gate: only none, CSS-wide keywords, and path(<quoted string>) (or deferred var() substitution) are admitted as CSS declarations.
+- Invalid authored CSS d declarations are discarded by the shared declaration parser, allowing earlier valid declarations or the SVG presentation attribute to remain effective.
+- Distinguished CSS-sourced d values from legacy presentation attributes. After variable substitution, malformed CSS values and unresolved/cyclic variables resolve to none for this non-inherited property instead of being passed to the SVG path-data parser.
+- Added grouped tests in the existing path_parser_test.go for invalid CSS fallback, variable invalidation, valid expansion, and grammar acceptance/rejection.
+
+Status: source and regression tests committed — not executed. Full CSS tokenizer conformance, layer-aware revert-layer, and origin-aware revert remain follow-up work.
+
+### Next increment L509
+
+1. Correct custom-property cascade ordering across inline declarations, stylesheet specificity, and !important; preserve custom-property case sensitivity.
+2. Add escaped custom-property names and CSS whitespace/escape regressions.
+3. Implement layer-aware revert-layer using existing parsed layer metadata where possible.
+4. Verify stylesheet declaration parsing also uses the strict d grammar gate and add stylesheet invalid-declaration fallback tests.
+5. Keep tests in existing module files and run gofmt/focused/full Go tests when a local checkout is available.

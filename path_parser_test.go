@@ -4300,3 +4300,27 @@ func TestSVGPathGeometryPropertyCustomVariableStylesheetIntegration(t *testing.T
  if got:=img.RGBAAt(12,12).A;got==0 { t.Fatal("stylesheet custom property did not resolve CSS d path geometry") }
  if got:=img.RGBAAt(2,2).A;got!=0 { t.Fatalf("legacy path attribute remained visible: alpha=%d",got) }
 }
+
+
+// CSS d grammar is validated before path-data parsing; malformed declarations
+// are ignored, while invalid computed var() substitutions resolve to none.
+func TestCSSDDeclarationGrammarAndInvalidComputedValue(t *testing.T) {
+ tests := []struct { name, style, attr, want string }{
+  {name:"invalid unquoted path falls back to presentation attribute", style:"d: path(M5 5 H10 V10 Z)", attr:"M1 1 H4 V4 Z", want:"M1 1 H4 V4 Z"},
+  {name:"invalid CSS value falls back to earlier inline declaration", style:"d: path(\"M2 2 H8 V8 Z\"); d: path(unquoted)", attr:"M1 1 H4 V4 Z", want:"M2 2 H8 V8 Z"},
+  {name:"unresolved var becomes none instead of SVG path data", style:"d: path(var(--missing))", attr:"M1 1 H4 V4 Z", want:""},
+  {name:"valid variable expansion remains CSS path", style:"--shape: \"M3 3 H9 V9 Z\"; d: path(var(--shape))", attr:"M1 1 H4 V4 Z", want:"M3 3 H9 V9 Z"},
+ }
+ for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
+  n:=&svgNode{name:"path",attrs:map[string]string{"style":tc.style,"d":tc.attr}}
+  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
+  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
+ })}
+}
+
+func TestCSSDDeclarationGrammarValidation(t *testing.T) {
+ valid:=[]string{"none","path(\"M0 0\")","path('M0 0')","path(var(--shape))","inherit","initial","unset","revert","revert-layer"}
+ for _,value:=range valid { if !validCSSDDeclaration(value){t.Errorf("valid CSS d value rejected: %q",value)} }
+ invalid:=[]string{"M0 0","path(M0 0)","path(\"M0 0\") trailing","path()","url(#shape)","path(\"unterminated)"}
+ for _,value:=range invalid { if validCSSDDeclaration(value){t.Errorf("invalid CSS d value accepted: %q",value)} }
+}
