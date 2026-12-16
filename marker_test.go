@@ -4143,3 +4143,51 @@ func TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath(t *testing.T) {
 		})
 	}
 }
+
+
+// L496 — invalid negative basic-shape dimensions are rejected before markers render.
+func TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError(t *testing.T) {
+	tests := []struct {
+		name, element, wantError string
+	}{
+		{
+			name: "negative rectangle width",
+			element: `<rect x="8" y="8" width="-4" height="6" marker-end="url(#m)"/>`,
+			wantError: "negative rectangle dimensions",
+		},
+		{
+			name: "negative rectangle height",
+			element: `<rect x="8" y="8" width="6" height="-4" marker-start="url(#m)"/>`,
+			wantError: "negative rectangle dimensions",
+		},
+		{
+			name: "negative circle radius",
+			element: `<circle cx="12" cy="12" r="-2" marker-mid="url(#m)"/>`,
+			wantError: "negative ellipse radius",
+		},
+		{
+			name: "negative ellipse x radius",
+			element: `<ellipse cx="12" cy="12" rx="-2" ry="4" marker-end="url(#m)"/>`,
+			wantError: "negative ellipse radius",
+		},
+		{
+			name: "negative ellipse y radius",
+			element: `<ellipse cx="12" cy="12" rx="4" ry="-2" marker-start="url(#m)"/>`,
+			wantError: "negative ellipse radius",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6">
+					<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+				</marker></defs>
+				` + tt.element + `
+			</svg>`)
+			_, err := Render(src, Options{Width: 28, Height: 24})
+			if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("Render() error = %v, want error containing %q", err, tt.wantError)
+			}
+		})
+	}
+}
