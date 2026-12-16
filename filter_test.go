@@ -38863,3 +38863,76 @@ func TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry(t *testing.
 		t.Fatal("successful nested backdrop retry produced no visible output")
 	}
 }
+
+
+// L595: a nested feImage reference can fail before its referenced element's
+// filter starts (unresolved fragment), or while re-entering an active
+// feImage instance (cycle). Both paths must unwind the caller's pinned
+// backdrop frame, filter/reference stacks, and temporary surfaces.
+func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		href string
+	}{
+		{name: "unresolved reference before nested filter", href: "#missing-target"},
+		{name: "cyclic reference before nested filter", href: "#nested-target"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 3, 2)
+			backdrop := image.NewRGBA(bounds)
+			backdrop.SetRGBA(0, 0, color.RGBA{R: 210, G: 35, B: 25, A: 80})
+			backdrop.SetRGBA(1, 0, color.RGBA{R: 25, G: 150, B: 65, A: 160})
+			backdrop.SetRGBA(2, 0, color.RGBA{R: 35, G: 75, B: 220, A: 240})
+			beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+			background := &backgroundContext{
+				mode: enableBackgroundNew, available: true, surface: backdrop,
+			}
+			innerFilter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+				children: []*svgNode{
+					{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply"}},
+					{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in"}},
+					{name: "feImage", attrs: map[string]string{"href": tc.href, "width": "3", "height": "2"}},
+				},
+			}
+			outerFilter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+				children: []*svgNode{
+					{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
+					{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
+					{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+					{name: "feMerge", children: []*svgNode{
+						{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
+						{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+					}},
+				},
+			}
+			nestedTarget := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "3", "height": "2", "fill": "white", "filter": "url(#inner)",
+			}}
+			target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+			ids := map[string]*svgNode{
+				"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
+			}
+			budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+			useStack, clipStack := make(map[string]bool), make(map[string]bool)
+			dst := image.NewRGBA(bounds)
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
+			if err == nil {
+				t.Fatal("nested feImage reference failure unexpectedly succeeded")
+			}
+			if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+				t.Fatal("nested reference failure mutated the caller's backdrop pixels")
+			}
+			if budget.background != background || budget.usedPixels != 0 {
+				t.Fatalf("nested reference failure changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+			}
+			if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+				t.Fatalf("nested reference failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+			}
+		})
+	}
+}
