@@ -8033,3 +8033,14 @@ Status: regression authored on `main`; runtime execution and independent-rendere
 - Acceptance remains gated on focused/full Go execution, vet, and independent-renderer pixel comparison. CI runner-allocation errors remain deferred.
 
 Status: rendered regression authored on `main`; no production change. Runtime and reference-renderer evidence remain pending.
+
+
+## L539 — Complex path tangents for SVG 2 auto-start-reverse (2026-12-16)
+
+- Extend rendered orientation checks beyond axis-aligned paths: a diagonal open start must match the explicit reversed tangent angle.
+- Cover a closed-subpath seam where the incoming and outgoing unit tangents form a bisector; validate the reversed bisector.
+- Verify a leading zero-length segment does not change the resolved start-marker orientation relative to the equivalent simplified path.
+- Keep all cases grouped in the existing `marker_test.go`; no new test file.
+- Do not change production code without a reproducible failure. Acceptance requires focused/full Go tests, vet, and independent SVG renderer comparisons; defer GitHub Actions runner-allocation errors.
+
+Status: source regressions committed on `main`; execution and independent-renderer validation remain pending.
