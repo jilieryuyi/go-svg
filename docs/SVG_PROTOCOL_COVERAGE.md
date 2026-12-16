@@ -3201,3 +3201,10 @@ The current Filter Effects editor's draft also defines `edgeMode="mirror"` for `
 ## L570 — SVG 2 feGaussianBlur mirror edge mode (planned, 2026-12-16)
 
 The current Filter Effects Level 1 editor's draft defines `feGaussianBlur edgeMode` as `duplicate | wrap | mirror | none`, with initial value `none`; `none` extends with zero RGBA. The published 2018 Recommendation lists only `duplicate | wrap | none`. Implement mirror as editor-draft coverage only, preserving the existing default and all three established modes. Mirror sampling must apply to both separable axes and the one-axis fast path, including non-zero origins and one-pixel bounds. Keep premultiplied alpha, color-interpolation-filters conversions, kernel normalization, and temporary-surface accounting unchanged. Add tests to existing `filter_test.go`, not a new file. Runtime tests and cross-renderer comparison remain pending.
+
+
+## L570 — feGaussianBlur edgeMode (2026-12-16)
+
+Implemented the four current editor-draft values `duplicate | wrap | mirror | none` for `feGaussianBlur`, with omitted `edgeMode` defaulting to `none`. The separable horizontal and vertical passes now share boundary index mapping; one-axis and two-axis paths are covered. `none` continues transparent-zero extension; duplicate clamps, wrap uses the opposite edge, and mirror uses edge-inclusive reflection. Validation runs before execution so empty primitive regions cannot bypass invalid-value checks. Existing premultiplied RGBA writes, sRGB/linearRGB conversions, temporary-surface budget, and release flow are retained. Five regression tests were added to existing `filter_test.go`; no new test file.
+
+Specification distinction: `mirror` is in the 14 December 2026 Filter Effects Level 1 editor's draft, while the published 2018 Recommendation lists only `duplicate | wrap | none`. Runtime tests and independent-renderer comparison remain pending.
