@@ -6437,3 +6437,9 @@ Source/test commits: `aae46f2`, `7758577`, `d6ee66b`, `adcb59c`, `0a42cf0`, `1b2
 Implemented the SVG 2 Working Group resolution for a zero-radius focal point on the end-circle perimeter with `spreadMethod="repeat"`: outward-half-plane samples use the offset-weighted average of the piecewise-linear stop ramp, while inward samples retain normal radial interpolation. Added grouped regressions to `gradient_test.go` for outward and inward samples plus multi-level negative `r/fr` template inheritance and valid derived overrides. No new test file was created.
 
 Status: source and test changes are committed on `main`, but gofmt, focused/full Go tests, go vet, and independent-renderer comparison have not been run. This is implementation progress, not accepted conformance. Next: validate non-uniform offsets/alpha and exact boundary tolerance, then continue radial-gradient coordinate/template parity before moving to the next paint-server family.
+
+### SVG protocol increment — L350 radial repeat-boundary averaging and tolerance
+
+Added grouped regressions to the existing `gradient_test.go` for the SVG 2 radial-gradient repeat-boundary weighted average using non-uniform stop offsets and distinct alpha values, plus ULP-scaled focal-point/end-circle tolerance. The test checks both the integrated RGBA result and multiple outward samples. No new test file was created.
+
+Status: test source and L350 progress documentation are committed on `main`. gofmt, focused/full Go tests, go vet, and independent renderer comparison remain unrun; no passing result is claimed. Continue with radial-gradient coordinate/template parity before moving to other paint-server families. Keep SVG 1.1 and SVG 2 distinctions explicit and do not report a global percentage without a fixed clause-level denominator.
