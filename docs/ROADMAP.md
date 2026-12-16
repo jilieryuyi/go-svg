@@ -9545,3 +9545,24 @@ The existing Pattern failure-generation regression now verifies that a failed ti
 5. Keep all cases in the existing viewport test file. No new test file. Run focused and full Go tests when a local Go execution environment is available; CI failures remain non-blocking per project direction.
 
 Acceptance: valid custom-property values and fallback chains affect root/nested viewport mapping consistently; failed variable substitution does not leak state or accidentally reuse a malformed declaration. Runtime and independent-renderer validation remain required.
+
+
+### L681 progress — preserveAspectRatio CSS custom-property substitution (2026-12-17)
+
+- Updated `computedPreserveAspectRatio` to resolve CSS `var()` substitutions before interpreting the viewport mapping value.
+- An unresolved or cyclic variable now follows invalid-at-computed-value behavior for this non-inherited property and uses the initial centered `xMidYMid meet` value.
+- Added one grouped test in the existing `engine_viewport_test.go` for root substitution, nested fallback, inherited custom-property values, cyclic fallback, and unresolved-variable behavior. Pixel probes distinguish left/right/center alignment.
+- No new test file was created. Source commits: `f61370e` and `ac2afbe`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+
+## Next phase — L682: root SVG width/height CSS custom-property sizing
+
+1. Audit root intrinsic-size and viewport-dimension resolution for CSS `var()` values. `rootSVGDimensionValue` currently reads the CSS cascade but does not substitute custom properties, unlike the viewport mapping path completed in L681.
+2. Add grouped public-API regressions in the existing `svg2image_test.go` for custom-property width/height pairs, nested fallback, inherited custom properties, and unresolved/cyclic values.
+3. Preserve the standalone Render contract: `Options.Width` / `Height` are output raster dimensions, not an external CSS containing block; percentages remain excluded from intrinsic absolute dimensions.
+4. Distinguish an absent CSS declaration (presentation attribute remains available) from a declared but invalid-at-computed-value `var()` (the non-inherited dimension uses its initial/auto behavior rather than reviving a lower-priority declaration).
+5. Keep all cases in the existing API test file; no new test file. Validate intrinsic-ratio inference and zero-viewport suppression separately.
+
+Acceptance: root width/height custom properties participate in CSS computed sizing without changing percentage or explicit output-surface semantics. Runtime and independent-renderer validation remain required.
