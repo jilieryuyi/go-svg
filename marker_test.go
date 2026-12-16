@@ -7982,3 +7982,34 @@ func TestMarkerViewportPercentagesAbsolutePixelProbes(t *testing.T) {
 		}
 	}
 }
+
+
+// L145 — root viewBox percentages use the active user viewport dimensions.
+func TestMarkerViewportPercentagesUseRootViewBoxDimensions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"
+		viewBox="10 20 80 60">
+		<defs><marker id="root-viewbox-percentage" markerUnits="userSpaceOnUse"
+			markerWidth="50%" markerHeight="50%" viewBox="0 0 20 10"
+			preserveAspectRatio="none" refX="0" refY="0" orient="0">
+			<rect width="20" height="10" fill="red"/>
+		</marker></defs>
+		<path d="M15 40 H20" fill="none" stroke="none"
+			marker-end="url(#root-viewbox-percentage)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 160, Height: 120})
+	if err != nil { t.Fatalf("Render(root viewBox marker percentages): %v", err) }
+	// The root viewBox maps 80x60 user units to 160x120 output pixels.
+	// A 50% marker viewport is therefore 40x30 user units (80x60 pixels).
+	for _, point := range []struct{x,y int}{{20,50},{99,99}} {
+		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
+		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red inside the 80x60 output marker viewport", point.x, point.y, got)
+		}
+	}
+	for _, point := range []struct{x,y int}{{100,50},{99,39},{99,100}} {
+		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("outside pixel (%d,%d) = %#v, want transparent beyond the root-viewBox marker viewport", point.x, point.y, got)
+		}
+	}
+}
