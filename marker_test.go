@@ -760,7 +760,7 @@ func TestUseContextFillUserSpacePatternUsesUseCoordinateSystem(t *testing.T) {
 
 func TestMarkerUnitsStrokeWidthHonorsNonScalingStroke(t *testing.T) {
     src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
-        <defs><marker id="tip" orient="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker></defs>
+        <defs><marker id="tip" orient="0"><path d="M0 -2 L3 0 L0 2 Z" fill="red"/></marker></defs>
         <path d="M2 2.5 L10 2.5" transform="scale(2)" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke" marker-end="url(#tip)"/>
         <path d="M2 5 L10 5" transform="scale(2)" fill="none" stroke="black" stroke-width="2" marker-end="url(#tip)"/>
     </svg>`)
@@ -1717,7 +1717,7 @@ func TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths(t *testing.T) {
 				x, color.NRGBAModel.Convert(img.At(x, 2)))
 		}
 	}
-	for _, x := range []int{1, 15} {
+	for _, x := range []int{1, 14} {
 		if isRed(x, 2) {
 			t.Errorf("marker-mid unexpectedly rendered at excluded first/final vertex neighborhood x=%d",
 				x)
