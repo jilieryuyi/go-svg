@@ -3541,3 +3541,10 @@ Status: **Implemented — unverified**. No production code change was made. Form
 Added two tests in existing module test files: TestCorrectArcRadiiAtChordFeasibilityBoundary in path_parser_test.go checks the radius correction factor just below, at, and just above the feasibility boundary; TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary in marker_test.go checks finite, nonzero endpoint tangents for both sweep directions with rotated eccentric geometry.
 
 Status: **Implemented — unverified**. No production code change was made. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
+
+
+## Rotated two-component arc radii correction — L497
+
+Added TestCorrectArcRadiiForTwoComponentRotatedChords in path_parser_test.go and TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents in marker_test.go. Coverage includes balanced normalized components, x-dominant and y-dominant components, rotated endpoint chords, both sweep directions, and radius ratios up to 1e240. The expected correction factor uses an independent hypot calculation over fixture-normalized coordinates to avoid test-oracle underflow.
+
+Status: **Implemented — unverified**. No production change was made. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
