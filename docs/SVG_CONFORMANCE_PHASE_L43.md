@@ -79,3 +79,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added Marker → nested `<use>` chain coverage to prove Marker and `<use>` share the same depth budget.
 - Added direct Marker admission tests with the Mask stack or Filter stack already at the configured depth limit. Both must reject the new Marker with `ErrDocumentTooComplex` and leave the pre-existing stack unchanged.
 - Tests are consolidated in `marker_test.go`. No claim of runtime pass: Go test/vet and independent renderer checks are still pending.
+
+
+#### L519 — Marker stack cleanup on error returns
+
+- Added two failure-path regressions: malformed Marker `viewBox` after reference admission, and temporary-surface allocation exhaustion after admission.
+- Both assert the active Marker ID is removed from `useStack`; the allocation case also asserts the pixel budget is unchanged.
+- Production code already explicitly unwinds these branches; this test locks the behavior. Runtime tests and independent renderer comparison remain pending.
