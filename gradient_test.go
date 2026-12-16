@@ -2709,3 +2709,15 @@ func TestGradientHrefUsesFinalCrossTypeDuplicateIDTarget(t *testing.T) {
 		t.Fatalf("derived Gradient inherited earlier shadowed stops instead of final radial target: %#v", derived.stops[0].col)
 	}
 }
+
+
+func TestCSSCustomPropertyIgnoresNonCSSXMLAttribute(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{"--paint": "url(#not-a-css-declaration)"}}
+	if value, ok := cssCustomPropertyValue(n, "--paint"); ok {
+		t.Fatalf("XML attribute unexpectedly declared CSS custom property: %q", value)
+	}
+	n.attrs["style"] = "--paint: url(#from-style)"
+	if value, ok := cssCustomPropertyValue(n, "--paint"); !ok || value != "url(#from-style)" {
+		t.Fatalf("style attribute custom property = %q, %v; want CSS declaration", value, ok)
+	}
+}
