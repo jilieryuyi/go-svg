@@ -306,11 +306,14 @@ if nonScalingMarker {
 					// refX/refY are in marker content coordinates, after viewBox mapping.
 					viewWorld,mapErr=multiplyFiniteMatrices(viewWorld,matrix{a:1,d:1,e:-refX,f:-refY})
 					if mapErr!=nil { release();delete(useStack,id);return ErrUnsupportedTransform }
-					markerContext:=style
-					markerContext.opacity=1
-					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
-					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
-					markerStyle:=styleFor(marker,markerContext)
+					// Marker content inherits from the marker's own tree, not from
+					// the referencing graphics element. Only context paint is
+					// transferred across this boundary.
+					markerStyle:=inheritedSVGStyleForNode(marker)
+					markerStyle.contextFill,markerStyle.contextFillRef=style.fill,style.fillRef
+					markerStyle.contextFillBounds,markerStyle.contextFillTransform,markerStyle.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
+					markerStyle.contextStroke,markerStyle.contextStrokeRef=style.stroke,style.strokeRef
+					markerStyle.contextStrokeBounds,markerStyle.contextStrokeTransform,markerStyle.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
 					markerOpacity:=markerStyle.opacity
 					markerStyle.opacity=1
 					for _,child:=range marker.children {
