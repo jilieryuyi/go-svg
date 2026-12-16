@@ -4344,3 +4344,15 @@ Grouped tests remain in color_test.go. Source and tests are committed but not ex
 Selector-list splitting now skips escaped identifier delimiters and quoted string contents. Functional pseudo-class argument scanning honors CSS escapes and enforces the configured CSS nesting depth. Grouped tests in color_test.go cover escaped commas, quoted commas, nested functional selectors, and over-depth rejection. Source/tests are committed but not executed; formatting, Go tests, vet, and independent renderer comparison remain outstanding.
 
 Next L390: namespace-aware type and attribute selector semantics, including default/prefixed namespaces and undeclared-prefix rejection.
+
+### L390 — CSS namespace selectors (2026-12-16)
+
+Implemented @namespace declaration parsing and namespace-aware selector matching for prefixed type/attribute names, wildcard namespace, explicit empty namespace, and default namespace on type/universal selectors. XML namespace URIs are retained on parsed nodes; foreign elements remain distinct. Undeclared prefixes are ignored rather than aliased. Grouped tests are in color_test.go.
+
+### L391 — balanced CSS rule blocks (2026-12-16)
+
+Stylesheet scanning now balances nested braces and ignores escaped/quoted brace delimiters. Unsupported block at-rules are skipped as whole blocks so their nested declarations cannot leak into ordinary style rules. Added grouped regressions in color_test.go.
+
+Runtime validation remains outstanding: Go tests, gofmt, vet, and independent renderer comparison have not been run.
+
+Next L392: harden @namespace grammar/order and at-rule handling for @import, @media, @supports, @layer, and unknown at-rules.
