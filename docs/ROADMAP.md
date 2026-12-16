@@ -6774,3 +6774,9 @@ Commit is on `main`. No formatting, Go test, vet, or browser conformance result 
 Audited `xml:space`: XML parsing retains the per-element expanded-name attribute and existing `xml_test.go` covers `preserve` / `default` retention without synthesizing inherited values. The renderer currently does not consume this attribute and SVG text layout is not implemented, so effective whitespace behavior remains unsupported. Updated `TEXT_LAYOUT_PLAN.md` to make inherited `xml:space` handling an explicit text compatibility requirement. No unused production helper was introduced.
 
 Next: L407 continues the non-text SVG protocol audit with an explicit normative clause inventory; text rendering remains gated by Pattern acceptance and the existing text-layout entry conditions.
+
+## 2026-12-16 — Normative inventory seed L407
+
+Started S0 with a bounded SVG 1.1 Second Edition Chapter 8 / Chapter 9 inventory, while tracking SVG 2 Geometry Properties separately. Added clause-linked rows for path command families and the seven basic shape elements, with source/test traceability and explicit partial gaps. Source audit identified silent dropping of malformed/non-finite `points` pairs in `parseFloatPoints`; this requires normative behavior review before changing runtime semantics. Rounded-rectangle `rx`/`ry` coupling is also queued.
+
+Next: continue S0 with coordinate systems, lengths, transforms, viewBox, and nested SVG viewport clauses; then implement the smallest confirmed shape/path gaps with tests grouped in existing geometry files.
