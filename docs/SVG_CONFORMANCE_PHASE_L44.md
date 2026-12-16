@@ -55,7 +55,7 @@ L44 implementation has started on `main`:
 Status: source and regression fixtures committed, but gofmt, focused/full Go tests, go vet, and independent-renderer comparison are still outstanding. The next L44 increment must cover negative `r/fr` across multi-level templates and focal-point-on-edge `spreadMethod="repeat"` weighted-average behavior. Do not mark this phase accepted until all validation gates are actually run.
 
 
-L44 follow-up: the radial solver now also uses the SVG 2 two-circle model when the focal point lies outside the end circle, including the cone's transparent no-intersection region. Added an outer-boundary regression for the outside-focal-point case to the existing `gradient_test.go`. The special focal-point-on-circle-edge `spreadMethod="repeat"` weighted-average rule remains open.
+L44 follow-up: the radial solver now also uses the SVG 2 two-circle model when the focal point lies outside the end circle, including the cone's transparent no-intersection region. Added an outer-boundary regression for the outside-focal-point case to the existing `gradient_test.go`. The focal-point-on-circle-edge `spreadMethod="repeat"` weighted-average rule is now implemented in the L44 follow-up; runtime and reference-renderer validation remain open.
 
 
 L44 follow-up — focal point on the end-circle edge with repeat (2026-12-16):
