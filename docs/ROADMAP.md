@@ -8302,4 +8302,13 @@ Next: L571 — cross-primitive filter edge conformance audit, including filter i
 
 Status: production code, tests, README, and protocol documentation committed on main. Runtime Go tests and independent-renderer comparison remain pending; no CI failure was used as a development blocker.
 
-Next: L571 — audit SVG filter edge extension consistently across blur, convolution, and image-sampling primitives; add SVG 2 draft conformance tests for edge modes in `feConvolveMatrix` and `feGaussianBlur`, then assess filter primitive subregion/input-region interactions and edge behavior under transforms. Keep tests grouped in `filter_test.go`.
+## L571 — cross-primitive filter edge conformance audit (2026-12-16)
+
+- Reconcile the edge-extension contract used by `feGaussianBlur` and `feConvolveMatrix`: SVG 1.1 published values (`none`, `duplicate`, `wrap`) versus the SVG 2 Filter Effects editor-draft `mirror` extension.
+- Add a shared table-driven regression in the existing `filter_test.go` proving edge-inclusive mirror index mapping is identical for blur sampling and convolution sampling, including negative/non-zero origins, repeated reflections beyond multiple image widths, and one-pixel dimensions.
+- Verify that `none` remains transparent-zero extension and that the three established SVG 1.1 modes retain their existing semantics; do not accidentally label draft-only `mirror` as SVG 1.1 conformance.
+- Audit reverse input-region propagation for edge-extended blur/convolution: conservative full-input requirements must be preserved whenever wrapped/reflected taps can depend on distant source pixels. Audit transformed and clipped primitive regions without enabling unsafe allocation cropping.
+- Add only missing regressions to `filter_test.go`; keep the existing filter tests grouped and avoid new test files.
+- Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain required when a working local Go environment is available. Do not mark source-only regressions as runtime-verified.
+
+Status: phase plan recorded on main before implementation. Next: L572 — filter primitive subregion percentage basis and transformed-coordinate clipping audit, using the SVG 1.1/SVG 2 normative text and browser/reference-renderer fixtures.
