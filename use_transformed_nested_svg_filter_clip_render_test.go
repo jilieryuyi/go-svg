@@ -40,3 +40,37 @@ func TestTransformedUseSymbolViewportComposesNestedSVGFilterAndClipPath(t *testi
 		}
 	}
 }
+
+
+func TestDirectAndUseNestedSVGFilterMaskClipRenderingParity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="10" viewBox="0 0 18 10">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="10" height="8"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="6" height="4"><rect width="6" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="1" y="0" width="4" height="4"/></clipPath>
+			<symbol id="fixture" viewBox="0 0 6 4" preserveAspectRatio="none">
+				<svg width="6" height="4" viewBox="0 0 6 4">
+					<rect x="-2" y="-2" width="10" height="8" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+				</svg>
+			</symbol>
+		</defs>
+		<svg x="1" y="2" width="6" height="4" viewBox="0 0 6 4">
+			<rect x="-2" y="-2" width="10" height="8" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+		</svg>
+		<use href="#fixture" x="10" y="2" width="6" height="4"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 10
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render(direct and use nested SVG effects): %v", err) }
+
+	for y := 2; y < 6; y++ {
+		for x := 1; x < 7; x++ {
+			direct := img.RGBAAt(x, y)
+			instanced := img.RGBAAt(x+9, y)
+			if direct != instanced {
+				t.Errorf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity", x, y, direct, x+9, y, instanced)
+			}
+		}
+	}
+}
