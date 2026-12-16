@@ -9498,3 +9498,42 @@ func TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses(t *testing.T) {
 		})
 	}
 }
+
+
+// L496 — arc tangent geometry stays finite across automatic radii-correction feasibility.
+func TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary(t *testing.T) {
+	const rx, ry, rotation = 10.0, 2.5, 37.0
+	phi := rotation * math.Pi / 180
+	rotate := func(p pathPoint) pathPoint {
+		return pathPoint{
+			x: math.Cos(phi)*p.x - math.Sin(phi)*p.y,
+			y: math.Sin(phi)*p.x + math.Cos(phi)*p.y,
+		}
+	}
+	tests := []struct {
+		name string
+		halfChord float64
+	}{
+		{name: "just below nominal diameter", halfChord: 9.999999},
+		{name: "exact nominal diameter", halfChord: 10},
+		{name: "just above nominal diameter triggers correction", halfChord: 10.000001},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			start := rotate(pathPoint{x: -tc.halfChord})
+			end := rotate(pathPoint{x: tc.halfChord})
+			for _, sweep := range []bool{false, true} {
+				out, in := arcEndpointTangents(start, end, rx, ry, rotation, false, sweep)
+				for label, tangent := range map[string]pathPoint{"start": out, "end": in} {
+					length := math.Hypot(tangent.x, tangent.y)
+					if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+						t.Errorf("sweep=%v %s tangent is invalid: %#v", sweep, label, tangent)
+					}
+				}
+				if !finitePathPoint(out) || !finitePathPoint(in) {
+					t.Errorf("sweep=%v returned non-finite tangents: %#v %#v", sweep, out, in)
+				}
+			}
+		})
+	}
+}
