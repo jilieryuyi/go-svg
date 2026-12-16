@@ -2768,3 +2768,11 @@ L407 source-audit refinement: `renderNodeContent` already implements the lone-`r
 
 Added an SVG 1.1 §7 inventory for viewBox parsing, preserveAspectRatio syntax and mapping, root/nested viewport setup, and transform-list composition. Existing implementation traces and grouped evidence are recorded with explicit partial/unverified gaps. `viewbox_parser_test.go` now includes all nine alignment positions for both `meet` and `slice`, and checks that `none` uses non-uniform scaling regardless of optional meet/slice tokens. Tests remain unexecuted in this environment; do not treat this as a verified pass.
 
+
+
+### L409 — Length-unit source audit (2026-12-16)
+
+The existing `number()` helper already resolves absolute SVG/CSS units at 96 CSS px per inch; `nestedSVGLength` delegates to it. Added grouped tests in `engine_viewport_test.go` for px/in/cm/mm/Q/pt/pc conversions, percentage reference resolution, rejection/fallback for unsupported or non-finite units, and nested SVG viewport origin/size integration. The L408 gap statement is refined: absolute units are implemented; context-dependent CSS units and transformed viewport integration remain unverified.
+
+SVG 2 removes legacy `defer` from `preserveAspectRatio` (per the SVG 2 Changes document). The current parser continues to accept it as a legacy compatibility extension; strict SVG 2 grammar conformance is therefore not claimed.
+
