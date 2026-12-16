@@ -6385,11 +6385,20 @@ func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
 func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	tests := []struct {
 		name, preserve string
-		leadingBand, trailingBand color.NRGBA
+		xStart, yStart int
 	}{
-		{name: "xMinYMin", preserve: "xMinYMin meet", leadingBand: color.NRGBA{R: 255, A: 255}, trailingBand: color.NRGBA{}},
-		{name: "xMaxYMax", preserve: "xMaxYMax meet", leadingBand: color.NRGBA{}, trailingBand: color.NRGBA{R: 255, A: 255}},
+		{name: "xMinYMin", preserve: "xMinYMin meet", xStart: 0, yStart: 0},
+		{name: "xMidYMin", preserve: "xMidYMin meet", xStart: 2, yStart: 0},
+		{name: "xMaxYMin", preserve: "xMaxYMin meet", xStart: 4, yStart: 0},
+		{name: "xMinYMid", preserve: "xMinYMid meet", xStart: 0, yStart: 2},
+		{name: "xMidYMid", preserve: "xMidYMid meet", xStart: 2, yStart: 2},
+		{name: "xMaxYMid", preserve: "xMaxYMid meet", xStart: 4, yStart: 2},
+		{name: "xMinYMax", preserve: "xMinYMax meet", xStart: 0, yStart: 4},
+		{name: "xMidYMax", preserve: "xMidYMax meet", xStart: 2, yStart: 4},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet", xStart: 4, yStart: 4},
 	}
+	red := color.NRGBA{R: 255, A: 255}
+	transparent := color.NRGBA{}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
@@ -6406,16 +6415,29 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render(Marker preserveAspectRatio=%q): %v", tt.preserve, err)
 			}
+			// A 4x4 viewBox meets a 12x8 viewport at scale 2. The
+			// painted 4x2 rectangle is therefore 8x4 device units.
 			for _, sample := range []struct {
 				name string
 				x, y int
-				want color.NRGBA
+				painted bool
 			}{
-				{"leading viewport band", 13, 9, tt.leadingBand},
-				{"trailing viewport band", 17, 9, tt.trailingBand},
+				{"top-left", 13, 9, tt.xStart <= 1 && tt.yStart <= 1},
+				{"top-middle", 15, 9, tt.xStart <= 3 && tt.yStart <= 1},
+				{"top-right", 17, 9, tt.xStart <= 5 && tt.yStart <= 1},
+				{"top-trailing", 21, 9, tt.xStart <= 9 && tt.yStart <= 1},
+				{"middle-left", 13, 11, tt.xStart <= 1 && tt.yStart <= 3},
+				{"middle-center", 15, 11, tt.xStart <= 3 && tt.yStart <= 3},
+				{"middle-right", 17, 11, tt.xStart <= 5 && tt.yStart <= 3},
+				{"bottom-left", 13, 13, tt.xStart <= 1 && tt.yStart <= 5},
+				{"bottom-center", 15, 13, tt.xStart <= 3 && tt.yStart <= 5},
+				{"bottom-right", 17, 13, tt.xStart <= 5 && tt.yStart <= 5},
+				{"bottom-trailing", 21, 15, tt.xStart <= 9 && tt.yStart <= 7},
 			} {
-				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
-					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+				want := transparent
+				if sample.painted { want = red }
+				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != want {
+					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, want)
 				}
 			}
 		})
