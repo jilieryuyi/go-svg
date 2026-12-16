@@ -2675,7 +2675,12 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		<circle id="circle" r="5" cx="6" cy="7"/>
 		<ellipse id="ellipse" cx="8" cy="9"/>
 		<rect id="rect" x="11" y="12" width="13" height="14"/>
-		<foreign:rect id="foreignRect" x="15"/>
+		<foreignObject id="foreignObject" x="17"/>
+		<image id="image" x="18"/>
+		<svg id="nestedSVG" x="19"/>
+		<symbol id="symbol" x="20"/>
+		<use id="use" x="21"/>
+		<foreign:rect id="foreignRect" x="15" style="x: 16"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2704,7 +2709,12 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		{"rect", "y", "12"},
 		{"rect", "width", "13"},
 		{"rect", "height", "14"},
-		{"foreignRect", "x", ""},
+		{"foreignObject", "x", "17"},
+		{"image", "x", "18"},
+		{"nestedSVG", "x", "19"},
+		{"symbol", "x", "20"},
+		{"use", "x", "21"},
+		{"foreignRect", "x", "16"},
 	} {
 		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
 			node := findByID(tc.id)
