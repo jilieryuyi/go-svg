@@ -6542,3 +6542,25 @@ Acceptance: the XML presentation-attribute mapping matches the current SVG 2 §6
 6. Keep tests grouped in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent browser comparison when execution is available.
 
 Acceptance: geometry values are parsed and resolved according to their property-specific CSS grammar and SVG used-value rules; unsupported unit families or math functions are documented rather than silently treated as unitless values.
+
+
+### L703 progress — invalid rectangle dimensions and length-unit boundary (2026-12-17)
+
+- Reviewed CSS Values and Units Level 4 relative-length categories. The current resolver has no font metric or line-height context, so `ch`, `cap`, `ic`, `lh`, `rlh` and root metric variants are not approximated as arbitrary fractions of em. They remain explicitly unsupported until the font/style context can resolve them correctly. Likewise, viewport-relative units need both viewport axes and are not forced through the existing single-reference length helper.
+- Corrected SVG rectangle handling: a negative used width or height now suppresses only that rectangle instead of returning a fatal render error for the entire SVG document. Added grouped render regressions for negative XML width/height, verifying that valid sibling geometry still paints.
+- Extended the absolute-unit regression to cover uppercase `Q`, which is accepted case-insensitively by the shared unit parser.
+- CSS negative width/height declarations are intentionally not asserted by the new regression yet: they require property-grammar validation at declaration parsing/cascade time so an invalid CSS declaration can be discarded and a lower-priority valid value can win. Silently treating it as a used negative value would be incorrect.
+- Tests remain in `engine_viewport_test.go`; no new test file.
+- Runtime tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L704: property-grammar validation before cascade fallback
+
+1. Add property-aware CSS value validation for SVG geometry properties so invalid declarations are discarded at the correct cascade stage rather than converted to generic zero or a renderer error.
+2. Cover negative and malformed `width`/`height`, `r`, `rx`, and `ry` separately for presentation attributes and stylesheet/inline declarations.
+3. Verify fallback to lower-priority declarations when a CSS declaration is invalid, and distinguish invalid-at-computed-value after `var()` substitution from parse-time invalid declarations.
+4. Implement font-relative units only with real computed font metrics/line-height; do not use generic em fractions as a substitute for `ch`, `cap`, `ic`, `lh`, or root variants.
+5. Introduce viewport-relative units only through a resolver that receives both viewport dimensions and the correct containing viewport; keep percentages axis-specific.
+6. Add CSS math functions only if the value parser can preserve dimensional typing and range validation.
+7. Keep regressions consolidated in `engine_viewport_test.go`; execute focused/full tests and browser comparisons when a Go runtime is available.
+
+Acceptance: invalid geometry declarations follow CSS parse/computed-value semantics and do not suppress valid fallback declarations; invalid XML geometry suppresses only the affected element, and unsupported contextual units are never misinterpreted as unitless numbers.
