@@ -28,6 +28,9 @@ var (
 	ErrNilReader = errors.New("svg2image: nil input reader")
 )
 
+// Options controls the raster surface produced by Render. Width and Height
+// are output pixel dimensions; they are not an external CSS containing block
+// for resolving percentage dimensions on the root SVG element.
 type Options struct {
 	Width int
 	Height int
