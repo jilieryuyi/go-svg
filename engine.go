@@ -4191,12 +4191,12 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n.name == "use" {
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
+	shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
 	if n.name == "rect" {
-		shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
-		x := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		w := nestedSVGLengthWithFont(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h := nestedSVGLengthWithFont(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		if w < 0 || h < 0 {
 			return floatBounds{}, errors.New("negative rectangle dimensions")
 		}
@@ -4205,6 +4205,37 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			bounds.addPoint(x, y)
 			bounds.addPoint(x+w, y+h)
 		}
+		return bounds, nil
+	}
+	if n.name == "circle" || n.name == "ellipse" {
+		cx := svgViewportLength(n.attrs["cx"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		cy := svgViewportLength(n.attrs["cy"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		rx, ry := 0.0, 0.0
+		if n.name == "circle" {
+			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), shapeStyle.fontSize, rootFontSize)
+			rx, ry = r, r
+		} else {
+			rx = svgViewportLength(n.attrs["rx"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+			ry = svgViewportLength(n.attrs["ry"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		}
+		if rx < 0 || ry < 0 {
+			return floatBounds{}, errors.New("negative ellipse radius")
+		}
+		var bounds floatBounds
+		if rx > 0 && ry > 0 {
+			bounds.addPoint(cx-rx, cy-ry)
+			bounds.addPoint(cx+rx, cy+ry)
+		}
+		return bounds, nil
+	}
+	if n.name == "line" {
+		x1 := svgViewportLength(n.attrs["x1"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y1 := svgViewportLength(n.attrs["y1"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x2 := svgViewportLength(n.attrs["x2"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y2 := svgViewportLength(n.attrs["y2"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		var bounds floatBounds
+		bounds.addPoint(x1, y1)
+		bounds.addPoint(x2, y2)
 		return bounds, nil
 	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" {
@@ -4896,6 +4927,21 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 	return number(raw, fallback)
 }
 
+func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
+	value := nestedSVGLengthWithFont(raw, fallback, reference, fontSize, rootFontSize)
+	if !finiteMatrixValue(value) {
+		return fallback
+	}
+	return value
+}
+
+func svgViewportNormalizedDiagonal(width, height float64) float64 {
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width < 0 || height < 0 {
+		return math.NaN()
+	}
+	return math.Hypot(width, height) / math.Sqrt2
+}
+
 func nestedSVGLength(raw string, fallback, reference float64) float64 {
 	return nestedSVGLengthWithFont(raw, fallback, reference, 16, 16)
 }
@@ -5083,10 +5129,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		x := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, s.fontSize, rootFontSize)
-		y := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, s.fontSize, rootFontSize)
-		w := nestedSVGLengthWithFont(n.attrs["width"], 0, viewportWidth, s.fontSize, rootFontSize)
-		h := nestedSVGLengthWithFont(n.attrs["height"], 0, viewportHeight, s.fontSize, rootFontSize)
+		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, s.fontSize, rootFontSize)
+		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, s.fontSize, rootFontSize)
+		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, s.fontSize, rootFontSize)
+		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, s.fontSize, rootFontSize)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
@@ -5104,8 +5150,21 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "circle","ellipse":
 		if !drawVisible { break }
-		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
-		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSize(n)
+		cx := svgViewportLength(n.attrs["cx"], 0, viewportWidth, s.fontSize, rootFontSize)
+		cy := svgViewportLength(n.attrs["cy"], 0, viewportHeight, s.fontSize, rootFontSize)
+		rx, ry := 0.0, 0.0
+		if n.name == "circle" {
+			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), s.fontSize, rootFontSize)
+			rx, ry = r, r
+		} else {
+			rx = svgViewportLength(n.attrs["rx"], 0, viewportWidth, s.fontSize, rootFontSize)
+			ry = svgViewportLength(n.attrs["ry"], 0, viewportHeight, s.fontSize, rootFontSize)
+		}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
@@ -5120,7 +5179,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},[][]pathPoint{markerIncoming},[][]pathPoint{markerOutgoing},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "line":
 		if !drawVisible { break }
-		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSize(n)
+		local := []pathPoint{
+			{svgViewportLength(n.attrs["x1"], 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(n.attrs["y1"], 0, viewportHeight, s.fontSize, rootFontSize)},
+			{svgViewportLength(n.attrs["x2"], 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(n.attrs["y2"], 0, viewportHeight, s.fontSize, rootFontSize)},
+		}
 		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
 		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "polygon","polyline":
