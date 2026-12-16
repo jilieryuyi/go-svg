@@ -3440,7 +3440,7 @@ func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T
 
 // L713: preserveAspectRatio token grammar is shared by root and nested SVG viewports.
 // defer is an optional image hint; none accepts but ignores meetOrSlice.
-func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
+func TestPreserveAspectRatioGrammarMatrix(t *testing.T) {
 	alignments := []string{
 		"xMinYMin", "xMidYMin", "xMaxYMin",
 		"xMinYMid", "xMidYMid", "xMaxYMid",
@@ -3462,8 +3462,6 @@ func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
 		{"xMidYMid", "xMidYMid", "meet"},
 		{"none", "none", "meet"},
 		{"none slice", "none", "slice"},
-		{"defer xMidYMid", "xMidYMid", "meet"},
-		{"defer xMaxYMin slice", "xMaxYMin", "slice"},
 	}
 	for _, tc := range valid {
 		t.Run(tc.value, func(t *testing.T) {
@@ -3474,7 +3472,7 @@ func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
 			}
 		})
 	}
-	invalid := []string{"defer", "xMinYMin meet slice", "xCenterYMid", "xMinYMin stretch", "none meet slice"}
+	invalid := []string{"defer xMidYMid", "defer xMaxYMin slice", "defer", "xMinYMin meet slice", "xCenterYMid", "xMinYMin stretch", "none meet slice"}
 	for _, value := range invalid {
 		t.Run("invalid/"+value, func(t *testing.T) {
 			if align, mode, err := parsePreserveAspectRatio(value); err == nil {
