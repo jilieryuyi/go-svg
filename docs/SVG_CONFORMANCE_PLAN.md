@@ -6081,3 +6081,21 @@ The cache implementation publishes entries only after the tile builder succeeds;
 5. Keep the regression in existing `marker_test.go` / `pattern_test.go`.
 
 Acceptance: a failed Marker/Filter dependency cannot poison an independent sibling, and a failed Pattern tile build cannot publish partial pixels.
+
+
+### L635 progress — Pattern tile failure isolation and same-budget retry
+
+Strengthened the existing `TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds` in `pattern_test.go`. The test now checks immediately after a deterministic unsupported-child failure that no Pattern cache entry was published, no cache pixels or temporary reservations remain, and both the definition-build marker and render-wide reference scope have unwound. It then builds an independent healthy Pattern and verifies its green tile pixels, followed by repair of the original Pattern and a same-budget retry whose blue tile pixels are checked. Both successful builds must leave no active build/reference scopes.
+
+This covers the Pattern-tile-internal failure phase (after contextual tile allocation/build has begun), sibling paint-server isolation, and retry in one existing grouped test. The Marker host-Filter integration test from L633/L634 separately covers the outer Filter failure boundary. No production code or new test file was added.
+
+**Status: source committed, not executed.** The grouped test still needs Go execution to validate its fixtures and pixel coordinates.
+
+## Next phase — L636: full resource-stack assertions and SVG protocol breadth
+
+1. Extend the Pattern/Marker/Filter recovery fixture to inspect caller-owned use/ClipPath/Mask stacks where the test harness exposes them, rather than checking only the shared budget counters.
+2. Add nested Pattern tile failure while a Marker and host Filter are active, if a deterministic non-flaky fixture can express the ordering.
+3. Audit adjacent SVG protocol gaps surfaced by the reference-depth and paint-server work; select the next highest-value protocol family from the coverage matrix.
+4. Keep tests grouped in existing module test files and update the coverage matrix with explicit implemented/partial/unsupported distinctions.
+
+Acceptance: nested paint-server failures restore all caller-owned state, and the next protocol-coverage increment is tied to an identified SVG specification gap rather than speculative expansion.
