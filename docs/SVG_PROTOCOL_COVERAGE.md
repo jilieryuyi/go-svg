@@ -3978,3 +3978,9 @@ Evidence status: **Source and tests committed — unverified**. No local Go exec
 The stylesheetProperty cascade now ranks layer order before selector specificity: later layers win for normal declarations; earlier layers win for important declarations; unlayered normal declarations outrank layered normal declarations; layered important declarations outrank unlayered important declarations. Grouped regressions are in path_parser_test.go.
 
 Evidence status: **Source and tests committed — unverified**. No local Go execution, vet, or independent browser comparison was performed.
+
+## CSS cascade — L658 ordinary property rollback (2026-12-17)
+
+Ordinary stylesheet properties now process `revert-layer` by excluding the winning layer and recomputing the winner. `revert` suppresses the author stylesheet value in styleProperty rather than exposing a presentation attribute. Grouped tests cover rollback of named and unlayered layers and author rollback fallback behavior.
+
+Evidence status: **Source and tests committed — unverified**. Full origin rollback and inherited/initial property-specific computation remain outstanding.
