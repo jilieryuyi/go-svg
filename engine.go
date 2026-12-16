@@ -2256,10 +2256,12 @@ func validCSSLangArgument(argument string) bool {
 	for _, raw := range items {
 		raw = strings.TrimSpace(raw)
 		if raw == "" { return false }
+		if raw == "*" { continue }
 		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
 			if _, ok := decodeCSSString(raw[1:len(raw)-1]); !ok { return false }
-		} else if _, ok := decodeCSSIdentifierToken(raw); !ok {
-			return false
+		} else {
+			identifier := strings.TrimSuffix(raw, "-*")
+			if _, ok := decodeCSSIdentifierToken(identifier); !ok { return false }
 		}
 	}
 	return true
