@@ -424,3 +424,63 @@ func TestRenderRootAutoDimensionsUseStandaloneRasterFallback(t *testing.T) {
 		t.Fatalf("center pixel = %#v, want auto root dimensions to use the supplied standalone raster surface", got)
 	}
 }
+
+
+func TestRenderRootIntrinsicSizingEdgeMatrix(t *testing.T) {
+	tests := []struct {
+		name string
+		attributes string
+		wantWidth int
+	}{
+		{
+			name: "absolute pair takes precedence over viewBox",
+			attributes: `width="200" height="100" viewBox="0 0 10 10"`,
+			wantWidth: 200,
+		},
+		{
+			name: "one percentage dimension falls back to viewBox ratio",
+			attributes: `width="100" height="50%" viewBox="0 0 30 10"`,
+			wantWidth: 300,
+		},
+		{
+			name: "two percentage dimensions fall back to viewBox ratio",
+			attributes: `width="25%" height="50%" viewBox="0 0 20 10"`,
+			wantWidth: 200,
+		},
+		{
+			name: "auto dimensions fall back to viewBox ratio",
+			attributes: `width="auto" height="auto" viewBox="0 0 30 10"`,
+			wantWidth: 300,
+		},
+		{
+			name: "omitted dimensions use viewBox ratio",
+			attributes: `viewBox="0 0 30 10"`,
+			wantWidth: 300,
+		},
+		{
+			name: "malformed dimension does not become intrinsic length",
+			attributes: `width="not-a-length" height="100" viewBox="0 0 20 10"`,
+			wantWidth: 200,
+		},
+		{
+			name: "unsupported relative unit does not become intrinsic length",
+			attributes: `width="2em" height="1em" viewBox="0 0 30 10"`,
+			wantWidth: 300,
+		},
+		{
+			name: "absolute pair works without viewBox",
+			attributes: `width="200" height="100"`,
+			wantWidth: 200,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" ` + tt.attributes + `><rect x="0" y="0" width="100%" height="100%" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 0, Height: 100})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.Bounds().Dx(); got != tt.wantWidth {
+				t.Fatalf("output width = %d, want %d", got, tt.wantWidth)
+			}
+		})
+	}
+}
