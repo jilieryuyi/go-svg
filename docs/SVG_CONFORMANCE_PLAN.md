@@ -4218,3 +4218,12 @@ Added two grouped regressions to gradient_test.go: encoded sRGB gray versus line
 Status: tests committed on main but not executed. The 8-bit NRGBA stop representation necessarily quantizes wide-gamut/high-precision input before linearRGB interpolation; preserving extended-range precision is a separate architectural task. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
 
 Next L227: audit stop-color system/currentColor and contextual paint keywords, CSS Color 4 Lab/LCH/OKLab/OKLCH and HWB gradient stop vectors, plus gamut-boundary behavior for near-neutral and highly chromatic colors. Confirm which are normative CSS color syntaxes available to SVG 2 presentation properties versus implementation extensions. Keep all tests grouped in gradient_test.go.
+
+
+### L227 — Lab-family and HWB gradient stop colors (2026-12-16)
+
+Added grouped stop-color tests for Lab, LCH, OKLab, OKLCH, and HWB syntaxes already supported by the shared color parser. Neutral reference vectors check Lab/LCH 50% lightness (approximately sRGB 119) and OKLab/OKLCH 0.5 lightness (approximately sRGB 99); HWB hue 0 with zero whiteness/blackness verifies pure red and slash alpha handling. All tests are in gradient_test.go; no production change or new test file.
+
+Status: test source committed on main but not executed. This is implementation-syntax coverage, not a claim that every CSS Color 4 function is required by the SVG 2 baseline. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
+
+Next L228: audit coordinate-space conversions and clipping for color(srgb-linear), Display-P3, XYZ D50/D65, A98 RGB, Rec.2020, and ProPhoto RGB stops; add reference vectors for representative primaries and neutral axes, and verify gamut mapping/quantization at boundaries.
