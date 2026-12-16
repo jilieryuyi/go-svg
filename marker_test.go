@@ -7843,3 +7843,37 @@ func TestMarkerReferenceFontRelativeCoordinatesMatchAbsoluteLengths(t *testing.T
 		if got != want { t.Fatalf("font-relative marker refs differ from equivalent absolute lengths at (%d,%d): got %#v want %#v", x, y, got, want) }
 	} }
 }
+
+
+// L145 — percentage reference coordinates may extend beyond the viewBox edges.
+func TestMarkerReferenceCoordinatesAllowNegativeAndOverflowPercentages(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		extent float64
+		want float64
+	}{
+		{name: "negative x percentage", raw: "-25%", extent: 40, want: -10},
+		{name: "overflow x percentage", raw: "150%", extent: 40, want: 60},
+		{name: "negative y percentage", raw: "-50%", extent: 20, want: -10},
+		{name: "overflow y percentage", raw: "175%", extent: 20, want: 35},
+		{name: "negative absolute coordinate", raw: "-12.5", extent: 40, want: -12.5},
+		{name: "greater than extent absolute coordinate", raw: "64", extent: 40, want: 64},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := markerReferenceCoordinate(tt.raw, tt.extent, 7)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("markerReferenceCoordinate(%q, %v) = %v, want %v", tt.raw, tt.extent, got, tt.want)
+			}
+		})
+	}
+}
+
+// L145 — records the current ex conversion separately from SVG font-metric conformance.
+func TestMarkerReferenceExUnitUsesDocumentedHalfEmApproximation(t *testing.T) {
+	got := markerReferenceCoordinateWithFontMetrics("2ex", 100, 7, 12, 16)
+	if math.Abs(got-12) > 1e-9 {
+		t.Fatalf("current 2ex conversion = %v, want documented 12px half-em approximation", got)
+	}
+}
