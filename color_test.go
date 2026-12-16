@@ -1605,3 +1605,20 @@ func TestCSSDefaultNamespaceEmptyURIResetsToNoNamespace(t *testing.T) {
 	got, ok = applyCSSDefaultNamespace(`*`, "")
 	if !ok || got != `{}*` { t.Errorf("empty default universal namespace transform = %q, %v", got, ok) }
 }
+
+
+func TestCSSUniversalNamespaceSelectorsRespectRemainingCompoundAndValue(t *testing.T) {
+	node := &svgNode{name: "{urn:foreign}rect", namespaceURI: "urn:foreign", attrs: map[string]string{
+		"class": "shape",
+		"{urn:foreign}role": "presentation",
+		"{urn:other}title": "target",
+	}}
+	if !matchCSSCompound(node, `{*}*.shape`) { t.Error("wildcard namespace type selector should continue checking class constraints") }
+	if matchCSSCompound(node, `{*}*.missing`) { t.Error("wildcard namespace type selector bypassed a failing class constraint") }
+	if !matchCSSAttribute(node, `[{*}*="target"]`) { t.Error("universal namespace attribute selector failed to find matching value") }
+	if matchCSSAttribute(node, `[{*}*="absent"]`) { t.Error("universal namespace attribute selector matched without a matching value") }
+	if !matchCSSAttribute(node, `[{*}*]`) { t.Error("universal namespace attribute presence selector failed") }
+	if matchCSSAttribute(&svgNode{attrs: map[string]string{"plain": "other"}}, `[{*}*="target"]`) {
+		t.Error("universal namespace attribute value selector matched unrelated value")
+	}
+}
