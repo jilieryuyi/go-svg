@@ -37658,3 +37658,51 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesAcrossNestedMerg
 		}
 	}
 }
+
+
+// L582: an omitted feMergeNode input resolves to the immediately preceding
+// primitive (CURRENT), while a sibling node may independently reference an
+// earlier named result. Reverse propagation must preserve both producer edges.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedMergeCurrentAndNamedInputs(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "4", "y": "4", "width": "8", "height": "8", "result": "earlier",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "8", "y": "8", "width": "8", "height": "8",
+		}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode"}, // omitted in => CURRENT (primitive 1)
+			{name: "feMergeNode", attrs: map[string]string{"in": "earlier"}},
+		}},
+	}}
+
+	requested := image.Rect(9, 9, 11, 11)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, requested, target, filter, 2, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("merge with CURRENT and named inputs should have finite dependency bounds")
+	}
+	want := map[int]image.Rectangle{
+		2: requested, // merge output
+		1: requested, // omitted node input resolves to previous primitive
+		0: requested, // explicit named node input resolves to earlier producer
+	}
+	for index, bounds := range want {
+		if got[index] != bounds {
+			t.Errorf("required region for primitive %d = %v; want %v", index, got[index], bounds)
+		}
+	}
+}
