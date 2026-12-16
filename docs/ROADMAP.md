@@ -7339,3 +7339,9 @@ No new test file or production change. Status: authored, not executed. The token
 Added `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` to the existing `marker_test.go`. It checks the exact bisector angle at a closed subpath's initial/closing vertex for `auto`, and the 180-degree reversal for `auto-start-reverse`.
 
 No new test file or production change. Status: authored, not executed. The test supplies explicit incoming/outgoing vectors at the closure seam to isolate marker orientation semantics. Next: add degenerate closed-curve and zero-length segment cases, then inspect whether extreme finite curve flattening stays within point budgets.
+
+## 2026-12-16 — L469 zero-length closed-seam Marker tangents
+
+Added `TestClosedSubpathZeroLengthSeamInheritsMarkerTangents` to the existing `marker_test.go`. It checks Start, Mid at a duplicate seam vertex, and End orientation when a zero-length segment borders the closure seam; each must inherit the nearest non-zero incoming/outgoing directions.
+
+No new test file or production change. Status: authored, not executed. Next: inspect extreme finite curve flattening and aggregate point-budget enforcement, then attempt focused Go tests if an executable checkout is available.
