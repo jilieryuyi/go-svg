@@ -8632,3 +8632,6 @@ L586 progress (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsCli
 
 
 L586 follow-up (2026-12-16): corrected the clipped reverse-region path so `feTile`, wrapped `feGaussianBlur`, and wrapped `feConvolveMatrix` request the complete resolved input domain before producer-subregion clipping. The earlier full-region handling existed in the unclipped analysis path but was missing from the subregion-aware path. Extended the existing grouped clipped-sampling regression with `feTile`, and added a Blend default-input case covering CURRENT plus SourceGraphic. Changes are source-authored; runtime tests and independent renderer checks remain pending. L586 remains open until those validations and remaining edge/fan-out checks are complete.
+
+
+L587 implementation started (2026-12-16): extended the grouped dependency-region matrix with a chained fan-in case where one named producer feeds both a direct `feBlend` secondary input and an `feOffset`-transformed primary input. The expected region is the union of the direct and translated dependencies, guarding against last-edge-wins behavior. Kept in `filter_test.go`. Runtime verification remains pending; continue with empty/disjoint producer regions, multi-node Merge chains, and graph fallback boundaries.
