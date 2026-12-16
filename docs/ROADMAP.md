@@ -6737,3 +6737,9 @@ Extended default namespace processing into functional selector lists and nth-chi
 Next: audit namespace declaration parsing and selector-list error isolation.
 
 L399 follow-up: retained strict `:not()` and forgiving `:is()` / `:where()` semantics during nested default namespace processing.
+
+## 2026-12-16 — CSS namespace declarations L400
+
+Improved `@namespace` tokenization, URI parsing, escaped prefix decoding, prefix redeclaration, reserved-prefix handling, and invalid-declaration isolation. Added grouped regressions in color_test.go.
+
+Next: audit namespace declaration ordering and stylesheet scope.
