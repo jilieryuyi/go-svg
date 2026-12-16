@@ -8403,12 +8403,23 @@ Status: L578 source-level regression committed on main. Go tests, `go vet ./...`
 
 Status: source-level fix and regression committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
 
-## L580 — Filter input-region propagation with edge-extended sampling (planned)
+## L580 — Filter input-region propagation with edge-extended sampling (2026-12-16)
 
-- Audit reverse input-region bounds for `feGaussianBlur` and `feConvolveMatrix` under all supported edge modes: `none`, `duplicate`, `wrap`, and the separately identified editor-draft `mirror` extension.
-- Check transformed sampling, non-zero image origins, kernels wider than the source, one-pixel axes, and primitive-subregion clipping.
-- Prove whether each mode can be bounded by a local expansion or requires the full source extent; keep the analyzer conservative when a proof is unavailable.
+- Audited reverse dependency bounds for `feGaussianBlur` and `feConvolveMatrix` across `none`, `duplicate`, `wrap`, and `mirror` edge modes.
+- Kept `wrap` on the conservative full-input path because it can read from the opposite edge of the source.
+- Corrected Gaussian blur analysis, which previously treated every edge mode as local: `wrap` now reports no finite local bound; `none`, `duplicate`, and `mirror` use transformed kernel support. Invalid Gaussian edge-mode tokens are rejected by the analyzer.
+- Corrected convolution analysis to permit local support for `duplicate` and `mirror`; `wrap` remains unsupported for local bounds. Transparent `none` behavior is unchanged.
+- Expanded the existing `filter_test.go` convolution table and added `TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode`. No new test file was created.
+- Kept analyzer results disconnected from allocation cropping; the change improves analysis correctness without changing current surface allocation behavior.
+
+Status: source-level implementation and regressions committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
+
+## L581 — Transformed filter dependency bounds at subregion boundaries (planned)
+
+- Audit fractional `kernelUnitLength`, transformed blur/convolution support, and rounding at primitive-subregion boundaries.
+- Include negative and non-zero origins, one-pixel source axes, kernels wider than the source, and quarter-turn/skew/non-uniform transforms.
+- Verify that inverse/forward transform rounding cannot exclude a bilinear sample or an edge-reflected source pixel.
 - Add only missing grouped cases to the existing `filter_test.go`; no new test file.
-- Do not connect analyzer output to allocation cropping during this audit.
+- Keep allocation cropping disabled until independent evidence proves the analyzer conservative for every supported combination.
 
 Status: planned; no coverage percentage is inferred from source-only tests.
