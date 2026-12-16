@@ -7683,3 +7683,15 @@ L512 implementation update: audited marker viewport setup, viewBox mapping, pres
 - Verify context-fill/context-stroke, currentColor, and inherited style through nested marker/use instances.
 - Add regressions to `marker_test.go` only.
 - Run focused/full Go tests and browser/reference-renderer comparisons; keep CI runner failures non-blocking.
+
+
+L513 implementation update: added computed `fontSize` to `svgStyle` with inherited defaults and parsing for absolute CSS font-size units, `em`, `ex`, percentages, `larger`, and `smaller`. Marker reference-coordinate resolution now supports `em`, `ex`, and `rem` in addition to the absolute units from L512; `renderMarkers` resolves `refX`/`refY` through computed marker style rather than raw XML attributes. Added direct unit tests for relative font sizing and a rendered equivalence regression (`1em` at 10px equals `10`). All tests remain in `marker_test.go`. Important limitations: `ex` currently uses a 0.5em approximation rather than actual font x-height, and `rem` currently assumes a 16px root size; these are explicitly not full CSS font metric/root-style conformance. Runtime tests remain unexecuted.
+
+## L514 — Marker CSS property semantics and font metric correctness
+
+- Replace fixed `ex` approximation with font-metric-aware x-height if the renderer's text/font subsystem exposes metrics; otherwise document a deliberate unsupported fallback.
+- Resolve `rem` against the computed root font size rather than a hard-coded 16px.
+- Audit whether `refX`/`refY` CSS properties are read consistently from computed style and validate CSS-wide values.
+- Check markerUnits, markerWidth/markerHeight invalid and negative values against SVG2 parsing behavior.
+- Verify context-fill/context-stroke/currentColor propagation through nested marker and `<use>` contexts.
+- Keep regressions in `marker_test.go`; run Go tests and reference-renderer comparisons when execution is available.
