@@ -1987,15 +1987,74 @@ func parseCSSAttribute(s string)(name,op,value string,ok bool){
  inner:=strings.TrimSpace(s[1:len(s)-1]);for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if i:=strings.Index(inner,candidate);i>=0{name=strings.TrimSpace(inner[:i]);value=strings.TrimSpace(inner[i+len(candidate):]);if len(value)>=2&&(value[0]=='"'&&value[len(value)-1]=='"'||value[0]=='\''&&value[len(value)-1]=='\''){value=value[1:len(value)-1]};if name==""||value==""{return "","","",false};return name,candidate,value,true}}
  if inner==""||strings.ContainsAny(inner," \t\r\n"){return "","","",false};return inner,"","",true
 }
-func cssPseudo(n *svgNode, name string) bool {
+func cssNthMatches(position, a, b int) bool {
+	if position < 1 { return false }
+	if a == 0 { return position == b }
+	delta := position-b
+	if delta%a != 0 { return false }
+	return delta/a >= 0
+}
+func parseCSSNthExpression(raw string) (int,int,bool) {
+	s:=strings.ToLower(strings.ReplaceAll(strings.TrimSpace(raw)," ",""))
+	switch s {
+	case "odd": return 2,1,true
+	case "even": return 2,0,true
+	}
+	if s=="" { return 0,0,false }
+	if strings.Contains(s,"n") {
+		if strings.Count(s,"n")!=1 { return 0,0,false }
+		parts:=strings.SplitN(s,"n",2); a:=0
+		switch parts[0] { case "", "+": a=1; case "-": a=-1; default: v,err:=strconv.Atoi(parts[0]);if err!=nil{return 0,0,false};a=v }
+		b:=0
+		if parts[1]!="" { v,err:=strconv.Atoi(parts[1]);if err!=nil{return 0,0,false};b=v }
+		return a,b,true
+	}
+	b,err:=strconv.Atoi(s);if err!=nil{return 0,0,false};return 0,b,true
+}
+func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
+	if n==nil||n.parent==nil{return 0};position:=0
+	for i,sibling:=range n.parent.children {
+		if ofType&&sibling.name!=n.name { continue }
+		position++
+		if sibling==n { if fromEnd { total:=0;for _,candidate:=range n.parent.children{if !ofType||candidate.name==n.name{total++}};return total-position+1 };return position }
+		_ = i
+	}
+	return 0
+}
+func cssPseudo(n *svgNode, name, argument string) bool {
 	if n == nil { return false }
 	switch name {
 	case "root": return n.parent == nil
-	case "first-child": return n.parent != nil && len(n.parent.children)>0 && n.parent.children[0] == n
-	case "last-child": return n.parent != nil && len(n.parent.children)>0 && n.parent.children[len(n.parent.children)-1] == n
-	case "only-child": return n.parent != nil && len(n.parent.children)==1 && n.parent.children[0] == n
+	case "first-child": return cssNthPosition(n,false,false)==1
+	case "last-child": return cssNthPosition(n,true,false)==1
+	case "only-child": return cssNthPosition(n,false,false)==1 && cssNthPosition(n,true,false)==1
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type":
+		a,b,ok:=parseCSSNthExpression(argument);if !ok{return false}
+		fromEnd:=name=="nth-last-child"||name=="nth-last-of-type"
+		ofType:=name=="nth-of-type"||name=="nth-last-of-type"
+		return cssNthMatches(cssNthPosition(n,fromEnd,ofType),a,b)
 	default: return false
 	}
+}
+func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok bool) {
+	i:=start+1;begin:=i
+	for i<len(s)&&cssNameByte(s[i]){i++}
+	if i==begin{return "","",start,false}
+	name=s[begin:i]
+	if i<len(s)&&s[i]=='(' {
+		depth:=1;j:=i+1;quote:=byte(0)
+		for ;j<len(s);j++ { ch:=s[j];if quote!=0{if ch==quote{quote=0};continue};if ch=='"'||ch=='\''{quote=ch;continue};if ch=='('{depth++};if ch==')'{depth--;if depth==0{break}} }
+		if j>=len(s)||depth!=0{return "","",start,false}
+		argument=strings.TrimSpace(s[i+1:j]);i=j+1
+	}
+	switch name {
+	case "root","first-child","last-child","only-child":
+		if argument!=""{return "","",start,false}
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type":
+		if argument==""{return "","",start,false}
+	default: return "","",start,false
+	}
+	return name,argument,i,true
 }
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	for i:=0;i<len(s);{
@@ -2005,7 +2064,7 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
 		case ':':
-			i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};name:=s[st:i];if name!="root"&&name!="first-child"&&name!="last-child"&&name!="only-child"{return 0,0,0,false};classes++
+			name,_,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next;classes++
 		case '*': i++
 		default:
 			st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
@@ -2022,7 +2081,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
 		case ':':
-			i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||!cssPseudo(n,s[st:i]){return false}
+			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid||!cssPseudo(n,name,arg){return false};i=next
 		case '*':i++
 		default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
 		}
