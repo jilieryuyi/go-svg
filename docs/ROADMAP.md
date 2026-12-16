@@ -6268,4 +6268,4 @@ Grouped 16 previously one-case Pattern viewBox slice files into two cohesive fil
 - `pattern_viewbox_slice_geometry_test.go`: alignment, clipping, clipPath/filter/mask composition, and nested content transforms (8 former files).
 - `pattern_viewbox_slice_render_test.go`: tile aspect/scale, nested group transform, vertical/horizontal alignment, and rotated/skewed target rendering (8 former files including the existing render file).
 
-Together with the Pattern href cleanup, 36 small files have been reduced to 6 cohesive files across these two related conformance families. Test functions were moved, not intentionally removed. Tests and gofmt have not been run; compilation verification remains pending.
+Together with the Pattern href cleanup, 37 small files have been reduced to 6 cohesive files across these two related conformance families. Test functions were moved, not intentionally removed. Tests and gofmt have not been run; compilation verification remains pending.
