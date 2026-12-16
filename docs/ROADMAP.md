@@ -7417,3 +7417,15 @@ Keep Marker regressions in marker_test.go.
 - Change production code only for reproducible non-finite orientation results.
 
 Status: reproduced and fixed both arithmetic edges in marker.go. Fallback tangent construction now uses direct differences when representable and scales coordinates before subtraction when opposite finite extremes would overflow. parseMarkerAngle now rejects non-finite converted degree values with the existing safe zero fallback. Added two regressions to the existing marker_test.go: extreme finite fallback tangent direction and rad/turn conversion overflow. Changes are committed; tests have not been executed in this workflow. Next: audit Marker transform composition and marker viewport/reference arithmetic for overflow from finite inputs, then add render-level Path+Marker cases.
+
+
+## 2026-12-16 — L476 Marker reference and transformed tangent safety
+
+Keep regressions in marker_test.go.
+
+- Guard percentage refX/refY arithmetic against overflow while retaining finite valid percentages.
+- Keep transformed Marker tangent vectors finite for large but finite transform coefficients and input vectors; these vectors affect orientation, not geometry position.
+- Add direct boundary tests for reference coordinates and transformed tangent direction.
+- Inspect marker viewport transform composition and ensure existing checked matrix multiplication continues to reject unsupported overflow.
+
+Status: planned. Audit found markerReferenceCoordinate can overflow for finite percentage/extent inputs, and transformMarkerVectors can overflow while transforming tangent directions even when the resulting direction is representable. Tests have not been executed in this workflow.
