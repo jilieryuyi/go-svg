@@ -7780,3 +7780,6 @@ L519 error-unwind regression (2026-12-16): Added `TestMarkerReferenceStackIsRest
 
 
 L519 follow-up: added `TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError`. It forces a Marker descendant to fail transform parsing after the Marker viewport surface has been allocated, then checks `ErrUnsupportedTransform`, an empty active Marker reference stack, and zero outstanding temporary pixels. This covers cleanup after child rendering begins, complementing the earlier viewBox and allocation-failure cases. Runtime execution remains pending.
+
+
+L520 context-paint isolation: added `TestMarkerContextPaintIsolatedAcrossMultipleNestedUses`. A Marker now exercises two successive `<use>` instantiation levels before painting a rectangle with `context-fill` and `context-stroke`; two sibling hosts supply distinct fill/stroke colors. Pixel assertions target each host's marker fill and stroke independently to detect context loss or cross-host leakage. Runtime execution and pixel-coordinate confirmation remain pending.
