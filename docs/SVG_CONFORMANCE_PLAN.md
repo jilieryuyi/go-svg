@@ -5201,3 +5201,15 @@ A review of the L556 regression matrix reconfirmed the CSS ordering: nested chil
 - Keep all cases in the existing Marker test module.
 
 The implementation uses unique anonymous path segments and a tree-order pass. This stage adds targeted regressions; full CSS tokenization, conditional group handling, `@import layer()`, and broader property coverage remain open. Go execution and independent renderer comparison pending.
+
+
+## L558 — Nested and unlayered `revert-layer` rollback (2026-12-16)
+
+The cascade previously treated an unlayered author `revert-layer` as an unconditional rollback to the Marker UA default. Unlayered author rules form the implicit outer layer; rolling that layer back must expose explicit author layers and presentation hints. The rollback now removes candidates from the winning author layer identity and reruns the cascade.
+
+- Add nested child normal and important rollback cases.
+- Add unlayered rollback to an explicit author layer.
+- Verify presentation hints remain available when unlayered author declarations are rolled back.
+- Preserve the distinction between `revert-layer` and `revert`.
+
+Limitations: inline important rollback has special CSS Cascade behavior and remains separately scoped; conditional layers, imports, and complete CSS origin modeling remain future work. Go execution and independent browser comparison pending.
