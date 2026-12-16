@@ -8041,3 +8041,33 @@ func TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels(t *testing.T
 		}
 	}
 }
+
+
+// L145 — font-relative marker references use cascaded computed font sizes.
+func TestMarkerReferenceFontRelativeCoordinatesUseCascadedFontSizes(t *testing.T) {
+	render := func(referenceX, referenceY, markerFontSize string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" class="root">
+			<style>
+				.root { font-size: 12px; }
+				.marker-font { font-size: ` + markerFontSize + `; }
+			</style>
+			<defs><marker id="cascaded-font-ref" class="marker-font"
+				markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="12"
+				viewBox="0 0 20 12" preserveAspectRatio="none"
+				refX="` + referenceX + `" refY="` + referenceY + `" orient="0">
+				<rect width="20" height="12" fill="red"/>
+			</marker></defs>
+			<path d="M4 16 H8" fill="none" stroke="none" marker-end="url(#cascaded-font-ref)"/>
+		</svg>`)
+		return Render(src, Options{Width: 48, Height: 32})
+	}
+	fontRelative, err := render("2em", "1rem", "10px")
+	if err != nil { t.Fatalf("Render(cascaded font-relative marker refs): %v", err) }
+	absolute, err := render("20", "12", "10px")
+	if err != nil { t.Fatalf("Render(absolute marker refs): %v", err) }
+	for y := 0; y < 32; y++ { for x := 0; x < 48; x++ {
+		got := color.NRGBAModel.Convert(fontRelative.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("cascaded font-relative marker refs differ from absolute lengths at (%d,%d): got %#v want %#v", x, y, got, want) }
+	} }
+}
