@@ -7039,3 +7039,53 @@ func TestMarkerAutoStartReverseRenderedGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L539 — auto-start-reverse remains correct for diagonal, closed, and degenerate paths.
+func TestMarkerAutoStartReverseComplexPathGeometry(t *testing.T) {
+	render := func(path, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				refX="0" refY="2" orient="` + orient + `">
+				<path d="M0 0 L5 2 L0 4 Z" fill="red"/>
+			</marker></defs>
+			<path d="` + path + `" fill="none" stroke="none" marker-start="url(#arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 32, Height: 28})
+	}
+	assertEquivalent := func(t *testing.T, path, gotOrient, wantOrient string) {
+		t.Helper()
+		got, err := render(path, gotOrient)
+		if err != nil { t.Fatalf("Render(%s): %v", gotOrient, err) }
+		want, err := render(path, wantOrient)
+		if err != nil { t.Fatalf("Render(%s): %v", wantOrient, err) }
+		for y := 0; y < 28; y++ {
+			for x := 0; x < 32; x++ {
+				a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+				if a != b { t.Fatalf("orient=%s differs from %s at (%d,%d): got %#v want %#v", gotOrient, wantOrient, x, y, a, b) }
+			}
+		}
+	}
+	t.Run("diagonal open start", func(t *testing.T) {
+		assertEquivalent(t, "M8 8 L16 16", "auto-start-reverse", "225deg")
+	})
+	t.Run("closed seam bisector", func(t *testing.T) {
+		// Incoming tangent is -X and outgoing tangent is 45 degrees:
+		// their normalized bisector is 112.5 degrees; start reversal adds 180.
+		assertEquivalent(t, "M8 8 L16 16 L20 8 Z", "auto-start-reverse", "292.5deg")
+	})
+	t.Run("leading zero-length segment", func(t *testing.T) {
+		got, err := render("M8 8 L8 8 L16 16", "auto-start-reverse")
+		if err != nil { t.Fatalf("Render(path with zero-length segment): %v", err) }
+		want, err := render("M8 8 L16 16", "auto-start-reverse")
+		if err != nil { t.Fatalf("Render(simplified path): %v", err) }
+		for y := 0; y < 28; y++ {
+			for x := 0; x < 32; x++ {
+				a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+				if a != b { t.Fatalf("leading zero-length segment changed marker orientation at (%d,%d): got %#v want %#v", x, y, a, b) }
+			}
+		}
+	})
+}
