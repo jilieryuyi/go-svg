@@ -3337,3 +3337,10 @@ Filter Effects follow-up (2026-12-16, L592): added `TestBackgroundAlphaSnapshotP
 Filter Effects follow-up (2026-12-16, L593): added `TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads` to the existing `filter_test.go`. The outer Filter snapshots both BackgroundImage and BackgroundAlpha, invokes a nested feImage whose referenced element reads both backdrop inputs in its own Filter, then compares the outer post-nested reads with the saved pre-nested results. This adds source-level coverage for both backdrop keywords across nested rendering; Go execution and independent renderer comparison remain pending. No numeric conformance percentage is inferred.
 
 Filter Effects follow-up (2026-12-16, L594): added `TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry` to the existing `filter_test.go`. The outer Filter resolves both BackgroundImage and BackgroundAlpha before nested feImage rendering; the nested Filter reads both inputs and then fails. The test checks backdrop immutability, background-context identity, temporary-surface cleanup, recursion-stack unwind, and a retry using the same render state after removing only the injected failure. This is source-level regression coverage; Go execution and independent renderer comparison remain pending. No numeric conformance percentage is inferred.
+
+
+## L144 — Marker reference coordinates in non-square viewBox space (2026-12-17)
+
+Added `TestMarkerReferenceCoordinatesWithNonSquareViewBox` to the existing `marker_test.go`. The grouped matrix uses a non-zero-origin 2:1 viewBox fitted into a non-square marker viewport and compares percentage and keyword reference coordinates with equivalent absolute marker-content coordinates. It covers xMinYMin meet, xMaxYMax meet, xMidYMid slice, and preserveAspectRatio none.
+
+Status: regression authored; execution and independent-renderer comparison are pending. This is not a numeric global SVG coverage claim. Continue with L145's marker viewport percentage basis and transformed/nested-host cases; keep all marker tests grouped in `marker_test.go`.
