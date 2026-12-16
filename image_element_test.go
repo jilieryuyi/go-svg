@@ -18,9 +18,17 @@ import (
 
 // Consolidated from image_element_test.go
 func embeddedPNG(t *testing.T) string {
+	return embeddedPNGWithDimensions(t, 2, 2)
+}
+
+func embeddedPNGWithDimensions(t *testing.T, width, height int) string {
 	t.Helper()
-	img:=image.NewRGBA(image.Rect(0,0,2,2))
-	for y:=0;y<2;y++ { for x:=0;x<2;x++ { img.Set(x,y,color.NRGBA{R:220,G:30,B:40,A:255}) } }
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			img.Set(x, y, color.NRGBA{R:220, G:30, B:40, A:255})
+		}
+	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil { t.Fatal(err) }
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
@@ -1495,11 +1503,11 @@ func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *te
 		name, style string
 		wantWidth, wantHeight float64
 	}{
-		{name:"min width transfers to auto height", style:"min-width:4px", wantWidth:4, wantHeight:4},
-		{name:"max width transfers to auto height", style:"max-width:1px", wantWidth:1, wantHeight:1},
-		{name:"max height transfers to auto width", style:"max-height:1px", wantWidth:1, wantHeight:1},
-		{name:"opposing width minimum and height maximum", style:"min-width:4px; max-height:3px", wantWidth:4, wantHeight:3},
-		{name:"both minimum constraints", style:"min-width:4px; min-height:3px", wantWidth:4, wantHeight:4},
+		{name:"min width transfers to auto height", style:"min-width:8px", wantWidth:8, wantHeight:4},
+		{name:"max width transfers to auto height", style:"max-width:2px", wantWidth:2, wantHeight:1},
+		{name:"max height transfers to auto width", style:"max-height:1px", wantWidth:2, wantHeight:1},
+		{name:"opposing width minimum and height maximum", style:"min-width:8px; max-height:3px", wantWidth:8, wantHeight:3},
+		{name:"both minimum constraints", style:"min-width:8px; min-height:3px", wantWidth:8, wantHeight:4},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
