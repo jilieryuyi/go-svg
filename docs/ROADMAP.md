@@ -6330,3 +6330,8 @@ Status: implementation and test source committed on main; execution, gofmt, and 
 ### SVG protocol increment — L331 Data URI MIME metadata
 
 Lock MIME parameter handling, media-type case normalization, Base64 marker case-insensitivity, and RFC 2397 omitted-media-type behavior with regressions in the existing image test module. No production change in this increment. Runtime verification pending.
+
+
+### SVG protocol increment — L332 feImage Data URI MIME parity
+
+Cover RFC 2397 default text media type rejection and MIME parameters for feImage in the existing filter image test module. Preserve separate byte/pixel budgets; assess a shared MIME metadata parser as the next refactor. Runtime verification pending.
