@@ -573,3 +573,16 @@ This fallback is limited to cases where common-scale normalization loses a radiu
 ### Next increment L500
 
 Add an independent high-precision or analytically derived tangent-direction oracle for the new fallback, including rotated cases. Check that large-arc and sweep combinations produce the expected direction, not merely nonzero finite vectors. Review correction-boundary rounding and reject any fallback case whose ellipse-space coordinates are not finite or geometrically consistent.
+
+
+## L500 — Independent ellipse-derivative tangent oracle (2026-12-17)
+
+Added TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle to marker_test.go. It independently constructs the unit-circle center from the normalized half-chord, derives start/end ellipse parameter coordinates, evaluates the analytic ellipse derivative, normalizes it, and compares tangent direction for all large-arc/sweep combinations and both minor-axis orientations at extreme eccentricity.
+
+A non-axis-aligned rotation was not used for the extreme-ratio fixture: at ratios beyond float64's dynamic range, rotating the tiny-axis component into coordinates dominated by the major axis destroys that component before the function under test receives it. This is an input-representation limit, not a reason to weaken the oracle. Existing moderate-eccentricity rotated tests continue to cover rotation separately.
+
+The test and oracle are authored but unverified; gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. No production change is claimed for L500.
+
+### Next increment L501
+
+Audit correction-boundary rounding and the ellipse-space fallback's preconditions. Add tests for just-inside/just-outside feasibility, non-finite ellipse-space coordinates, and endpoint geometry consistency. Confirm that invalid or unrepresentable cases return zero tangents rather than fabricated directions; make a production change only if a reproducible defect is found.
