@@ -200,3 +200,36 @@ func TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform(t *testing
 		t.Errorf("right nested context-gradient sample = %#v, want blue-dominant", right)
 	}
 }
+
+func TestUseContextFillUserSpaceGradientFollowsRotation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs>
+			<linearGradient id="rotated-user-space-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="6" y2="0">
+				<stop offset="0%" stop-color="red"/>
+				<stop offset="100%" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="rotated-context-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="0" y="0" width="6" height="4" fill="context-fill"/>
+			</symbol>
+		</defs>
+		<use href="#rotated-context-symbol" transform="translate(8 1) rotate(90)" fill="url(#rotated-user-space-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(rotated userSpaceOnUse context gradient): %v", err)
+	}
+
+	top := color.NRGBAModel.Convert(img.At(9, 2)).(color.NRGBA)
+	bottom := color.NRGBAModel.Convert(img.At(9, 6)).(color.NRGBA)
+	if top.A == 0 || bottom.A == 0 {
+		t.Fatalf("rotated context-gradient samples must be painted: top=%#v bottom=%#v", top, bottom)
+	}
+	if top.R <= top.B {
+		t.Errorf("top rotated context-gradient sample = %#v, want red-dominant", top)
+	}
+	if bottom.B <= bottom.R {
+		t.Errorf("bottom rotated context-gradient sample = %#v, want blue-dominant", bottom)
+	}
+}
