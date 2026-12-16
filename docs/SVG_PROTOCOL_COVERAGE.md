@@ -3520,3 +3520,10 @@ Status: **Implemented — unverified**. Production and regression changes are co
 Corrected the existing parameterized ellipse derivative test in marker_test.go: reverse traversal from 20° to 100° is the 280° arc, so its large-arc flag must be true. This makes the expected independently parameterized ellipse derivative consistent with the selected SVG arc, rather than mixing a small-arc flag with a large-arc expected tangent.
 
 Status: **Test fixture corrected — unverified**. No production change was made. Test execution, gofmt, and vet remain outstanding.
+
+
+## Semicircle-boundary and scale-stability arc tangent coverage — L494
+
+Added TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales to marker_test.go. It compares analytic endpoint tangents against independent rotated-ellipse derivatives for arcs just below and above 180 degrees, in both sweep directions, at scales 1e-150, 1, and 1e150. Assertions use normalized cross/dot products so they compare direction rather than absolute derivative magnitude.
+
+Status: **Implemented — unverified**. No production change was made. Tests, formatting, vet, and independent renderer comparison have not been run.
