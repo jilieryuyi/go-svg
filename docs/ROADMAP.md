@@ -8689,3 +8689,6 @@ Validation status: source-authored only; focused Go execution, full `go test ./.
 5. Keep tests in `marker_test.go`; update the coverage matrix only when the exact clause and validation evidence are recorded.
 
 Acceptance gate: focused tests, full package tests, `go vet ./...`, declaration uniqueness scan, and comparison with a named independent SVG renderer/version. Until then, mark L144/L145 as implemented or authored but unverified, never accepted.
+
+
+L145 progress (2026-12-17): added `TestMarkerViewportPercentagesResolveAgainstNestedViewBox` to the existing `marker_test.go`. It compares 50% markerWidth/markerHeight with equivalent absolute dimensions using a nested SVG whose viewBox extent differs from its physical viewport, and a transformed marker host. This is authored source coverage only; execute it and compare with an independent renderer before acceptance.
