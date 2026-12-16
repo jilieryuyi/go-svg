@@ -8347,4 +8347,14 @@ Status: source-level regression committed on main. Runtime Go tests, `go vet ./.
 
 Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
-Next: L576 — end-to-end filter subregion compositing and isolation. Verify that pixels outside each primitive subregion are cleared without leaking prior intermediate-surface contents, that named results retain declared regions across reuse/redefinition, and that invalid primitive geometry does not partially mutate caller-visible output. Keep tests in `filter_test.go` and change implementation only for a reproduced leak or spec mismatch.
+## L576 — filter subregion compositing and failure isolation (2026-12-16)
+
+- Audited the existing primitive execution lifecycle: every primitive output is clipped to its computed subregion before becoming the current/named result; named results retain their own region metadata, and redefinition replaces both surface and region.
+- Existing grouped tests already cover clearing pixels outside primitive subregions, empty and transparent named results, result redefinition, Merge input unions/order, temporary-surface release on errors, and subimage-safe clipping.
+- Added `TestSVGFilterLaterPrimitiveFailureLeavesDestinationUnchanged` to `filter_test.go`: a valid first primitive creates an intermediate result, a later unsupported primitive fails, and the test verifies the caller-owned destination bytes remain unchanged and temporary pixel budget is fully released.
+- No production change was warranted: `applySVGFilter` commits to the destination only after all filter primitives have completed successfully.
+- No new test file was created.
+
+Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L577 — filter graph result lifetime and aliasing audit. Verify that redefined result names cannot mutate previously consumed inputs, that multiple downstream consumers can safely reuse a named result, and that auxiliary surfaces do not alias live result surfaces after release/reallocation. Exercise nested filter references and allocation-budget rollback. Keep coverage in `filter_test.go`; change surface ownership only if a reproducible aliasing defect is found.
