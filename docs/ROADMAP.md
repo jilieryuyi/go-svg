@@ -6945,3 +6945,18 @@ Plan:
 5. Fix only discrepancies demonstrated against CSS cascade rules and record any unsupported CSS sizing syntax.
 
 Acceptance: root intrinsic sizing and zero viewport suppression observe the same winning CSS declaration, with focused regression coverage for importance, specificity, and source order.
+
+
+L421 implementation update (2026-12-16): added grouped public API regressions to the existing `svg2image_test.go` for stylesheet `!important` versus inline normal declarations, ID specificity over a later class rule, later source order for equal specificity, and a stylesheet override of a zero presentation attribute. These tests exercise the same `styleProperty` winner consumed by both intrinsic-size inference and zero-viewport suppression. No production change was needed in this slice; the existing cascade resolver already expresses the expected precedence. No new test file. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L422 root SVG viewBox and computed viewport interaction
+
+Plan:
+
+1. Audit the interaction between the computed root width/height, the output raster surface, and a valid root viewBox. Confirm which dimensions determine the viewport transform and which determine only intrinsic sizing.
+2. Verify `preserveAspectRatio` meet/slice/none behavior against non-square output surfaces after intrinsic dimensions have been inferred.
+3. Cover zero viewBox extents independently from zero root viewport dimensions, including malformed viewBox syntax and valid positive dimensions.
+4. Add grouped viewport integration cases to the existing `engine_viewport_test.go` or `svg2image_test.go`; do not add a test file.
+5. Keep host-document percentage layout outside the standalone renderer contract unless an explicit containing-viewport API is introduced.
+
+Acceptance: root sizing inference does not leak into viewBox user-coordinate mapping; viewport transforms are deterministic across meet, slice, and none; invalid viewBox and zero extents remain distinct.
