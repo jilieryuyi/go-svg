@@ -805,3 +805,14 @@ L506 implementation update: `rounded_rect.go` adds `roundedRectMarkerVertices`; 
 |---|---|---|---|
 | Circle/ellipse marker vertices versus adaptive raster tessellation | Planned | `engine.go` circle/ellipse branch; consolidated `marker_test.go` | Establish SVG equivalent-path segmentation, add implicit-vs-explicit path parity and prevent tessellation-only mid markers |
 | Circle/ellipse marker-start/mid/end orientation and closed seam | Planned | Existing `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Extend to semantic vertex parity and orient modes; run focused tests/reference renderer |
+
+
+L507 implementation update: circle and ellipse Marker placement now uses SVG 2's four-quarter-arc equivalent path, with semantic vertices and analytic tangents; adaptive tessellation remains for raster paint only. Evidence: `ellipseMarkerGeometry` in `rounded_rect.go`, circle/ellipse branch in `engine.go`, and `TestRenderCircleEllipseMarkersMatchEquivalentArcPaths` in consolidated `marker_test.go`. Covers start/mid/end and auto, auto-start-reverse, fixed orientation against explicit arc paths. Status: implementation/tests authored, runtime unverified. Remaining: run focused/full tests and independent SVG renderer comparison.
+
+## L508 — Basic-shape markers, shorthand, and painting order
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Equivalent-path semantic vertices across all basic shapes | Planned | `engine.go`, `marker_test.go` | Audit line, polygon, polyline, rect, circle, ellipse including degenerate geometry |
+| Marker shorthand, inheritance, CSS cascade, and coincident-vertex paint order | Planned | `marker_test.go` | Add compact cases and verify style resolver behavior |
+| Marker tangent parity under affine and non-scaling-stroke transforms | Planned | Existing transformed Marker tests | Extend differential cases and run reference renderer |
