@@ -3346,3 +3346,95 @@ func TestArcToPointsAcrossMinorRadiusRepresentabilityThresholds(t *testing.T) {
 		})
 	}
 }
+
+
+// L504 — exercise underflow-safe arc tessellation through absolute and
+// relative SVG path commands, including radii normalization and following segments.
+func TestParsePathArcCommandsAcrossMinorRadiusUnderflow(t *testing.T) {
+	tests := []struct {
+		name string
+		rx, ry float64
+	}{
+		{name: "deep subnormal", rx: 1e-160, ry: 1e160},
+		{name: "least subnormal", rx: 5e-164, ry: 1e160},
+		{name: "normalization underflow", rx: 1e-165, ry: 1e160},
+	}
+	const xRatio, yRatio = 0.5, 0.8
+	for _, tc := range tests {
+		for _, largeArc := range []int{0, 1} {
+			for _, sweep := range []int{0, 1} {
+				for _, relative := range []bool{false, true} {
+					name := fmt.Sprintf("%s/large=%d/sweep=%d/relative=%v", tc.name, largeArc, sweep, relative)
+					t.Run(name, func(t *testing.T) {
+						localX, localY := tc.rx*xRatio, tc.ry*yRatio
+						start := pathPoint{x: -localX, y: -localY}
+						end := pathPoint{x: localX, y: localY}
+						lineEnd := pathPoint{x: end.x, y: end.y + tc.ry*0.1}
+						var data string
+						if relative {
+							data = fmt.Sprintf("M %.17g %.17g a %.17g %.17g 0 %d %d %.17g %.17g l 0 %.17g",
+								start.x, start.y, -tc.rx, tc.ry, largeArc, sweep,
+								2*localX, 2*localY, tc.ry*0.1)
+						} else {
+							data = fmt.Sprintf("M %.17g %.17g A %.17g %.17g 0 %d %d %.17g %.17g L %.17g %.17g",
+								start.x, start.y, tc.rx, tc.ry, largeArc, sweep,
+								end.x, end.y, lineEnd.x, lineEnd.y)
+						}
+						paths, err := parsePathWithTolerance(data, 1e159)
+						if err != nil {
+							t.Fatalf("parsePathWithTolerance() error = %v", err)
+						}
+						if len(paths) != 1 {
+							t.Fatalf("subpath count = %d, want 1", len(paths))
+						}
+						points := paths[0].points
+						if len(points) < 3 {
+							t.Fatalf("parsed points = %d, want arc tessellation and following line", len(points))
+						}
+						for i, point := range points {
+							if !finitePathPoint(point) {
+								t.Errorf("point %d is not finite: %#v", i, point)
+							}
+						}
+						if points[len(points)-2] != end {
+							t.Errorf("arc endpoint = %#v, want %#v", points[len(points)-2], end)
+						}
+						if points[len(points)-1] != lineEnd {
+							t.Errorf("following line endpoint = %#v, want %#v", points[len(points)-1], lineEnd)
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+func TestParsePathRotatedArcRemainsFiniteWithTwoAxisChord(t *testing.T) {
+	const rx, ry, rotation = 1000.0, 500.0, 31.0
+	const xRatio, yRatio = 0.5, 0.8
+	phi := rotation * math.Pi / 180
+	localX, localY := rx*xRatio, ry*yRatio
+	mid := pathPoint{
+		x: math.Cos(phi)*localX - math.Sin(phi)*localY,
+		y: math.Sin(phi)*localX + math.Cos(phi)*localY,
+	}
+	start := pathPoint{x: -mid.x, y: -mid.y}
+	end := pathPoint{x: mid.x, y: mid.y}
+	data := fmt.Sprintf("M %.17g %.17g A %.17g %.17g %.17g 0 1 %.17g %.17g",
+		start.x, start.y, rx, ry, rotation, end.x, end.y)
+	paths, err := parsePathWithTolerance(data, 100)
+	if err != nil {
+		t.Fatalf("parsePathWithTolerance(rotated arc) error = %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 2 {
+		t.Fatalf("parsed paths = %#v, want one tessellated subpath", paths)
+	}
+	for i, point := range paths[0].points {
+		if !finitePathPoint(point) {
+			t.Errorf("point %d is not finite: %#v", i, point)
+		}
+	}
+	if got := paths[0].points[len(paths[0].points)-1]; got != end {
+		t.Errorf("final endpoint = %#v, want %#v", got, end)
+	}
+}
