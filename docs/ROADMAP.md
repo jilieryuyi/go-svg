@@ -8698,3 +8698,6 @@ L145 follow-up (2026-12-17): extended the grouped Marker tests with nested SVG v
 
 
 L145 progress (2026-12-17): added direct helper coverage for negative and greater-than-100% refX/refY coordinates, plus an explicitly named test that records the current `ex = 0.5em` approximation. The latter is a characterization test only, not proof of font-metric conformance; replacing it requires a real font x-height source or an explicitly documented supported-font metric policy. Independent pixel probes and runtime validation remain open.
+
+
+L145 progress (2026-12-17): added absolute rendered-pixel probes for negative and overflow `refX` percentages. Unlike percentage-versus-absolute parity checks, these fixtures assert independently derived inside/outside pixel locations. Execution and independent-renderer comparison remain pending.
