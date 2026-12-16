@@ -77,3 +77,9 @@ L351 coordinate-system follow-up (2026-12-16):
 - The tests include direct sampler controls for the focal center and intermediate interpolation. No separate test file was created.
 - Status: committed source/test evidence, not runtime-verified. Run gofmt, focused gradient tests, full tests, vet, and independent browser/reference rendering before acceptance.
 - Next: add end-to-end SVG rendering cases with non-zero target bounds and viewport-relative user-space coordinates; then finish remaining href template/error matrix.
+
+L351 end-to-end follow-up (2026-12-16):
+- Added public `Render` cases to `gradient_test.go`: objectBoundingBox on a non-square target with non-zero x/y origin, and userSpaceOnUse with a translated gradientTransform.
+- The non-square bbox comparison accounts for pixel-center rounding with a small per-channel tolerance.
+- Tests remain grouped in the existing gradient module file; no new file.
+- Status remains Implemented — unverified. Runtime execution, formatting, vet, and browser/reference comparison remain outstanding.
