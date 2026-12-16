@@ -3388,3 +3388,9 @@ Added `TestTransformedHostClipPathRestrictsMarkerPaint` to the existing consolid
 This extends the prior L145 host-clip regression from an untransformed host to transformed host coordinates, exercising the composition of host transform, marker placement, and host clipping without creating another test file. Status: **Implemented — unverified**. The source-level regression is committed; focused and full Go tests plus independent-renderer comparison remain outstanding. GitHub Actions CI failures remain waived for development progress only and are not treated as passing validation.
 
 Next marker slice: add a compact matrix for host clipping under nested group transforms and compare direct-path versus `use`-instantiated marker hosts. Keep these cases in `marker_test.go`; do not split the same marker module across additional files unless a genuinely separate subsystem requires it.
+
+## Marker nested-group clipping and use parity — L147
+
+Added `TestNestedGroupTransformClipsDirectAndUseMarkerHostsEqually` to the existing `marker_test.go`. The fixture nests two translated groups, applies a user-space clip to the inner group, and paints the same marker either from a direct path or from a `use` instance referencing a path in defs. It compares every output pixel between both forms and separately checks a retained marker pixel inside the transformed clip and a transparent pixel outside it.
+
+Status: **Implemented — unverified**. This extends L146 from a transformed host element to inherited clipping through nested group transforms and checks direct-path/`use` parity. Runtime execution and independent renderer comparison remain required; no conformance percentage is inferred from test presence.
