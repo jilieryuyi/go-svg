@@ -44,22 +44,44 @@ func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputByte
 // viewBox supplies the intrinsic ratio. Percentages are deliberately not
 // treated as absolute lengths because Render has no external containing
 // viewport from which to resolve them.
-func rootSVGDimensionIsZero(raw string) bool {
+func rootSVGDimensionNumber(raw string) (float64, bool) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasSuffix(raw, "%") {
 		value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
-		return err == nil && !math.IsNaN(value) && !math.IsInf(value, 0) && value == 0
+		return value, err == nil && !math.IsNaN(value) && !math.IsInf(value, 0)
 	}
-	return number(raw, -1) == 0
+	value := number(raw, math.NaN())
+	return value, !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+func rootSVGDimensionValue(root *svgNode, key string) string {
+	value, ok := styleProperty(root, key)
+	if !ok {
+		return root.attrs[key]
+	}
+	if parsed, valid := rootSVGDimensionNumber(value); valid && parsed < 0 {
+		// Negative CSS width/height declarations are invalid. Ignore the
+		// declaration and retain the presentation-attribute fallback.
+		return root.attrs[key]
+	}
+	return value
+}
+
+func rootSVGDimensionIsZero(raw string) bool {
+	value, ok := rootSVGDimensionNumber(raw)
+	return ok && value == 0
 }
 
 func rootSVGHasZeroViewportDimension(root *svgNode) bool {
-	return rootSVGDimensionIsZero(root.attrs["width"]) || rootSVGDimensionIsZero(root.attrs["height"])
+	return rootSVGDimensionIsZero(rootSVGDimensionValue(root, "width")) ||
+		rootSVGDimensionIsZero(rootSVGDimensionValue(root, "height"))
 }
 
 func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) (float64, float64) {
-	width := number(root.attrs["width"], -1)
-	height := number(root.attrs["height"], -1)
+	widthValue := rootSVGDimensionValue(root, "width")
+	heightValue := rootSVGDimensionValue(root, "height")
+	width := number(widthValue, -1)
+	height := number(heightValue, -1)
 	if width > 0 && height > 0 && finiteMatrixValue(width) && finiteMatrixValue(height) {
 		return width, height
 	}
@@ -70,8 +92,8 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 	// Negative dimensions are invalid CSS sizes and are ignored. Zero
 	// dimensions disable painting, but must not become a negative/zero
 	// denominator while the output raster size is being inferred.
-	resolvedWidth := number(root.attrs["width"], fallbackWidth)
-	resolvedHeight := number(root.attrs["height"], fallbackHeight)
+	resolvedWidth := number(widthValue, fallbackWidth)
+	resolvedHeight := number(heightValue, fallbackHeight)
 	if resolvedWidth <= 0 || !finiteMatrixValue(resolvedWidth) {
 		resolvedWidth = fallbackWidth
 	}
