@@ -8055,3 +8055,13 @@ Status: source regressions committed on `main`; execution and independent-render
 - Production changes require a reproducible mismatch. Runtime, full-suite, vet, and independent-renderer acceptance remain mandatory; defer GitHub CI runner-allocation errors.
 
 Status: rendered source regressions committed on `main`; execution and reference-renderer validation pending.
+
+
+## L541 — SVG 2 auto-start-reverse on elliptical-arc endpoints (2026-12-16)
+
+- Add rendered marker-start comparisons for both sweep directions, rotated ellipses, and large-arc selection.
+- Derive the expected explicit orientation from the parsed analytic start tangent, then compare complete rendered rasters with `auto-start-reverse`.
+- Keep the regression in the existing `marker_test.go`; no new test file.
+- Preserve separation between helper-derived expectation and end-to-end rendering evidence; runtime and independent renderer validation remain required.
+
+Status: source regression committed on `main`; execution and reference-renderer validation pending.
