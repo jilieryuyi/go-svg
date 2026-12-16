@@ -3517,3 +3517,12 @@ Added `TestSVGFilterMaskAndClipComposeAtTranslatedNestedViewportBoundary`, reusi
 This is a targeted translation-only ancestor case. Rotation, skew, non-uniform scale, transformed mask content units, and direct-versus-`use` parity remain open. Test source is committed but not executed; no production behavior change is claimed.
 
 Next: cover a rotated ancestor for the same effect stack, then compare direct nested SVG rendering with equivalent `use` instances.
+
+
+### L275 — rotated ancestor with nested viewport effects (2026-12-16)
+
+Added `TestSVGFilterMaskAndClipComposeAtRotatedNestedViewportBoundary`, composing Filter output, a user-space Mask, a user-space clipPath, and a nested SVG viewport beneath a 90-degree rotated ancestor group. Pixel assertions cover an interior point in the transformed intersection, a point excluded by the transformed clipPath, and a point beyond the rotated nested viewport.
+
+This is one right-angle rotation fixture; it does not establish arbitrary-angle raster edge behavior, skew/non-uniform scaling, all mask coordinate-unit combinations, or direct-versus-`use` parity. Test source is committed but not executed. No production rendering code changed.
+
+Next: verify direct nested SVG versus equivalent `use`-instantiated content under the same effect stack, then expand mask region/content unit combinations and clipPath coordinate semantics.
