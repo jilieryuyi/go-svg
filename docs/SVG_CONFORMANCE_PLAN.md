@@ -4392,3 +4392,9 @@ Next L397: audit namespace-aware type selectors, nth-child filtering, and siblin
 Tightened An+B whitespace grammar and hardened `nth-child(... of ...)` scanning for escapes and balanced delimiters. Added grouped tests for malformed formulas, filtered selector-list positions, reverse positions, and independent SVG/foreign `:nth-of-type()` counting.
 
 Next L398: audit namespace-qualified universal selectors and escaped selector names.
+
+### L398 — namespace universal selectors and escapes (2026-12-16)
+
+Preserved escaped pipe delimiters in CSS identifiers and added regression coverage for prefix|*, *|*, and |* element selectors across SVG, foreign, and no-namespace nodes. Tests remain grouped in color_test.go.
+
+Next L399: audit escaped namespace prefixes and nested functional pseudo-class namespace resolution.
