@@ -6822,3 +6822,16 @@ Added a consolidated viewport regression for `<use>`-instantiated symbols, cover
 
 Added consolidated tests for nested `<use>` percentage resolution within a symbol `viewBox`, restoration to the root viewport for a following sibling, and dimension override validation (zero, positive, percentage, absolute-unit, negative, malformed, non-finite). No production change was made: the current scoped viewport restore and helper behavior are now covered by explicit regression targets pending execution and standards cross-check. Next: inspect error-path restoration, then tackle explicit viewport-context propagation for temporary render surfaces and the skew fallback. Tests remain unexecuted.
 
+
+
+## 2026-12-16 — L414 explicit viewport-context fallback and affine skew audit
+
+Phase plan (written before implementation):
+
+1. Keep the render-scoped viewport stack as the authoritative source. Audit temporary render-surface paths for accidental loss of the active viewport before changing any surface allocation semantics.
+2. Harden the no-context fallback in `nestedSVGParentViewportSize`: solve the axis-aligned transformed-extent equations for non-singular affine transforms, including skew and non-uniform scale; retain a finite, conservative fallback for singular/near-singular transforms where the two viewport dimensions cannot be uniquely recovered from the destination bounds.
+3. Add table-driven unit tests to the existing `engine_viewport_test.go` for skew, combined skew/non-uniform scale, reflection, and singular fallback. Keep all viewport regressions in this module.
+4. Add a render-level regression only if the audit identifies a reproducible temporary-surface context loss; do not add speculative production plumbing.
+5. Run focused and full Go tests, gofmt, vet, and independent renderer comparisons when an execution environment is available. Record actual results separately from authored test evidence.
+
+Acceptance: finite positive dimensions for recoverable transforms; exact recovered dimensions within floating-point tolerance for non-singular test matrices; deterministic finite fallback for singular transforms; no change to paths where the viewport stack is already populated. SVG-wide conformance remains Partial and no percentage claim is made until the normative inventory and executable evidence are complete.
