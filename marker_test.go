@@ -6142,3 +6142,57 @@ func TestMarkerAutoOrientationRotatesPatternCoordinateFrame(t *testing.T) {
 		}
 	}
 }
+
+
+// L531 — Context paint servers must remain available to content after an
+// auto-oriented Marker rotates the marker coordinate system.
+func TestMarkerAutoOrientationPreservesContextPatternPaint(t *testing.T) {
+	tests := []struct {
+		name, hostPaint, markerPaint string
+		sampleX, sampleY int
+		want color.NRGBA
+	}{
+		{
+			name: "context-fill Pattern after rotation",
+			hostPaint: "fill=\"url(#red-paint)\"",
+			markerPaint: "fill=\"context-fill\"",
+			sampleX: 4, sampleY: 5,
+			want: color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name: "context-stroke Pattern after rotation",
+			hostPaint: "stroke=\"url(#blue-paint)\" stroke-width=\"1\"",
+			markerPaint: "fill=\"context-stroke\"",
+			sampleX: 4, sampleY: 5,
+			want: color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+				<defs>
+					<pattern id="red-paint" patternUnits="userSpaceOnUse" width="2" height="2">
+						<rect width="2" height="2" fill="red"/>
+					</pattern>
+					<pattern id="blue-paint" patternUnits="userSpaceOnUse" width="2" height="2">
+						<rect width="2" height="2" fill="blue"/>
+					</pattern>
+					<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+						viewBox="0 -4 8 8" refX="0" refY="0" orient="auto">
+						<path d="M0 -1 L3 0 L0 1 Z" ` + tt.markerPaint + `/>
+					</marker>
+				</defs>
+				<path d="M4 1 V4" ` + tt.hostPaint + ` marker-end="url(#tip)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 10, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(rotated Marker contextual Pattern paint): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(tt.sampleX, tt.sampleY)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("rotated Marker contextual Pattern pixel at (%d,%d) = %#v, want %#v",
+					tt.sampleX, tt.sampleY, got, tt.want)
+			}
+		})
+	}
+}
