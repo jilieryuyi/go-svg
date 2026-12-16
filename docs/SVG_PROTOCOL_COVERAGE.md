@@ -3720,4 +3720,12 @@ Status: **Implemented — unverified**. No production change was made; these tes
 
 Planned work: verify marker-start, marker-mid, and marker-end orientation where line, cubic, smooth cubic, quadratic, smooth quadratic, and arc segments meet. Include repeated parameter groups and zero-length segments at junctions. Compare automatic marker orientation with explicit angle fixtures or equivalent expanded paths, and confirm that tangent history does not cross subpath boundaries. Reuse existing marker_test.go helpers and consolidate related cases instead of adding files.
 
-Status: **Planned**. L515 arc and smooth-control state equivalence tests are committed but unverified.
+L516 adds direct marker-mid angle assertions for line-to-cubic, cubic-to-line, line-to-quadratic, and quadratic-to-line junctions. A second matrix compares marker vertex positions and both auto and auto-start-reverse orientations for repeated absolute/relative line groups and H/V shorthand against explicitly expanded L commands.
+
+Status: **Implemented — unverified**. No production change was made. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG coordinate-system transform-list conformance — L517
+
+Planned work: audit the transform-list parser and affine composition rules. Add paired matrix-equivalence cases for matrix(), translate(), scale(), rotate() with optional center, skewX(), and skewY(); verify transform-list order and nested transform composition using transformed points or rendered bounds. Cover comma-wsp and compact signed-number separators, malformed arity, unsupported names, non-finite values, and trailing separators. Keep tests grouped in the existing transform test file and update this inventory before implementation; production changes require a demonstrated mismatch with SVG transform semantics.
+
+Status: **Planned**. L516 marker junction regressions are committed but unverified.
