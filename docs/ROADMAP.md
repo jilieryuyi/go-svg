@@ -7646,3 +7646,16 @@ L509 implementation update: added pixel-level overlap coverage proving SVG marke
 - Run focused and full Go tests plus browser/reference-renderer comparisons.
 
 Status: planned before implementation. CI runner failures remain deferred.
+
+
+L510 implementation update: zero-width/zero-height rectangles and zero-radius circles/ellipses now exit before paint and Marker placement, matching SVG's disabled-geometry behavior. Added `TestRenderZeroSizeBasicShapesDoNotRenderMarkers` in `marker_test.go` for all five cases. Moved `ellipseMarkerGeometry` from `rounded_rect.go` into `marker.go` to keep marker-specific geometry together. Same-element shorthand/longhand cascade ordering remains open; the current computed-property helper prioritizes a present longhand over shorthand, so declaration-order parity still needs work. Tests authored but unexecuted.
+
+## L511 — Same-element marker cascade ordering and marker reference edge cases
+
+- Implement declaration-order-aware expansion of `marker` shorthand into marker-start/mid/end for stylesheet and inline declarations.
+- Verify shorthand/longhand conflicts across specificity, source order, `!important`, and presentation attributes.
+- Audit unresolved/invalid marker references, `none`, inherited values, and cyclic marker references.
+- Add a compact regression matrix to `marker_test.go`; do not create a new test file.
+- Run focused/full Go tests and independent browser/reference-renderer comparisons.
+
+Status: planned before implementation; CI runner failures remain deferred.
