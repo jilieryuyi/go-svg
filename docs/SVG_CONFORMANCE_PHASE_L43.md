@@ -172,3 +172,21 @@ L523 remains a planned slice; do not mark L43 complete until its viewport, symbo
 5. Run focused use/viewport tests, full go test, and go vet when executable repository access is available; record each evidence level separately.
 
 L43 remains open until symbol viewport dimensions, overflow, and cross-feature composition have been verified.
+
+
+### L524 — Symbol/use viewport dimension overrides (2026-12-16)
+
+- Added TestUseSymbolViewportDimensionOverrideMatrix to the existing use_test.go.
+- Invalid negative and malformed use width/height overrides are compared pixel-for-pixel with the symbol's declared dimensions, ensuring the invalid override is ignored rather than corrupting the template dimensions.
+- Added zero-dimension non-rendering checks, an absolute override expansion check, and a percentage override check against the root containing viewport.
+- These are source-authored tests; runtime execution and independent reference-renderer validation remain pending.
+
+## Next implementation plan — L525
+
+1. Audit percentage width/height resolution for nested use inside transformed and nested SVG viewports; confirm the reference viewport is the nearest established viewport, not the raster output dimensions.
+2. Verify sibling symbol instances with different dimensions and presentation properties do not mutate or leak cloned attributes/style state.
+3. Add one composition test for symbol viewport clipping with ancestor clipPath, mask, and group opacity, reusing existing fixture helpers where possible.
+4. Review symbol width/height attribute parsing and use overrides for CSS units (px, em, physical units) and malformed numeric syntax; document unsupported units separately from SVG protocol behavior.
+5. Run focused tests and the complete Go test/vet suite when executable access is available; update clause evidence before declaring L43 complete.
+
+L43 remains open pending percentage reference-viewport and instance-isolation evidence.
