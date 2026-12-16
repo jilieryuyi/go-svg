@@ -2212,3 +2212,47 @@ func TestGradientLinearRGBInterpolationReturnsHighPrecisionColor(t *testing.T) {
 		t.Fatalf("linearRGB midpoint = %#v, want approximately (0.73536, 0, 0.73536, 1)", nrgba)
 	}
 }
+
+
+// L370: CSS Color 4 color() stop channels retain fractional source precision
+// instead of passing through parseColor's legacy 8-bit NRGBA representation.
+func TestGradientColorFunctionStopPreservesFractionalChannels(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="color(srgb 0.501 0.253 0.751 / 0.37)" stop-opacity="0.6"/>
+		<stop offset="1" stop-color="black"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	got := gradientStopRGBA(g.stops[0])
+	want := [4]float64{0.501, 0.253, 0.751, 0.37 * 0.6}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-12 {
+			t.Fatalf("precise stop channel %d = %.15f, want %.15f", i, got[i], want[i])
+		}
+	}
+	if g.stops[0].col.R != 128 || g.stops[0].col.G != 65 || g.stops[0].col.B != 191 || g.stops[0].col.A != 57 {
+		t.Fatalf("legacy 8-bit compatibility view = %#v, want rounded NRGBA(128,65,191,57)", g.stops[0].col)
+	}
+}
+
+// L370: fractional Display-P3 components survive conversion to the renderer's
+// sRGB working space without an intermediate 8-bit stop quantization.
+func TestGradientDisplayP3StopPreservesFractionalConversion(t *testing.T) {
+	const raw = "color(display-p3 0.61 0.27 0.43 / 0.42)"
+	want, ok := parseCSSColorFunctionFloat(raw)
+	if !ok { t.Fatalf("parseCSSColorFunctionFloat(%q) rejected a valid color()", raw) }
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="` + raw + `"/>
+		<stop offset="1" stop-color="black"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	got := gradientStopRGBA(g.stops[0])
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-12 {
+			t.Fatalf("Display-P3 converted channel %d = %.15f, want %.15f", i, got[i], want[i])
+		}
+	}
+}
