@@ -6400,3 +6400,7 @@ Follow-up audit: the paint fallback grammar test that had been placed in the URL
 ### Test suite consolidation — Filter input-region bounds (L343, 2026-12-16)
 
 Merged three focused Filter input-bounds test files into the existing `filter_test.go` suite, covering offset/blur/morphology, convolution/displacement primary and secondary inputs, and drop-shadow bounds. Updated the old unsupported-dependency test so it no longer expects the now-analyzed `feConvolveMatrix` and `feDisplacementMap` primitives to fall back. The aggregate now has 210 test functions; no new test file was added. The three original files were removed after their test bodies were incorporated. GitHub source changes are confirmed; local gofmt, Go tests, and renderer comparisons remain unrun and are not claimed as passing.
+
+### Test suite consolidation — Filter dependency graph and displacement (L344, 2026-12-16)
+
+Merged `filter_dependency_plan_test.go`, `filter_primitive_input_region_in2_test.go`, and `filter_displacement_map_bounds_test.go` into the existing `filter_test.go`. The 26 test functions were preserved without duplicate declarations. The Filter aggregate now contains 236 test functions. Repository tree is 991 entries total, 949 root entries, with 922 root-level Go test files. Go formatting, local tests, and renderer comparison remain unrun; no passing status is asserted.
