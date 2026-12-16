@@ -157,3 +157,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | `<use>` percentage x/y inside nested SVG with non-zero viewBox origin uses viewBox width/height as percentage basis and applies viewBox translation | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin` | Execute; test transformed ancestor/nested viewport combinations, clipping, and CSS geometry properties |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Percentage `<use>` positioning composes with nested SVG and ancestor translations | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionComposesWithNestedSVGTransform` | Execute; add rotate/skew and clipping-edge cases; test ordinary referenced SVG width/height semantics |
