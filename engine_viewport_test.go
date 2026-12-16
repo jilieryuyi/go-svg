@@ -3066,11 +3066,14 @@ func TestSVGRadiiNegativeValuesResolveAsAuto(t *testing.T) {
 func TestSVGGeometrySizingPropertyHostApplicability(t *testing.T) {
 	parent := &svgNode{name: "svg", attrs: map[string]string{}}
 	nested := &svgNode{name: "svg", parent: parent, attrs: map[string]string{
-		"width": "30", "height": "20", "style": "width:10px;height:5px",
+		"width": "30", "height": "20", "style": "width:10px;height:5px;x:6px;y:7px",
 	}}
 	w, h := nestedSVGViewportSizeInParent(nested, 100, 80, 16, 16)
 	if w != 30 || h != 20 {
 		t.Errorf("nested SVG sizing = (%g,%g), want XML attribute dimensions (30,20)", w, h)
+	}
+	if got := nestedSVGViewportProperty(nested, "x"); got != "6px" {
+		t.Errorf("nested SVG CSS x = %q, want 6px", got)
 	}
 
 	outermost := &svgNode{name: "svg", attrs: map[string]string{"style": "width:10px;height:5px"}}
