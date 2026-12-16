@@ -5300,7 +5300,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	case "image":
 		if !drawVisible { break }
-		if err := drawSVGImage(dst, n, m, s.opacity, budget); err != nil { return err }
+		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSize(n)); err != nil { return err }
 	case "text","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
