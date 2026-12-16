@@ -37234,3 +37234,61 @@ func TestSVGFilterConvolveFractionalTransformedInputBounds(t *testing.T) {
 		})
 	}
 }
+
+// L582: reverse dependencies must be expanded from the clipped primitive
+// output, not from the unclipped caller request.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedExpandsBlurAfterSubregionClip(t *testing.T) {
+	tests := []struct {
+		name      string
+		requested image.Rectangle
+		wantOut   image.Rectangle
+		wantInput image.Rectangle
+	}{
+		{
+			name:      "request spans the explicit primitive subregion",
+			requested: image.Rect(0, 0, 30, 30),
+			wantOut:   image.Rect(8, 9, 10, 12),
+			wantInput: image.Rect(6, 5, 12, 16),
+		},
+		{
+			name:      "request intersects only one pixel column",
+			requested: image.Rect(9, 10, 15, 14),
+			wantOut:   image.Rect(9, 10, 10, 12),
+			wantInput: image.Rect(7, 6, 12, 16),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			viewport := image.Rect(0, 0, 30, 30)
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "30", "height": "30",
+			}}
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "30", "height": "30",
+				"primitiveUnits": "userSpaceOnUse",
+			}, children: []*svgNode{
+				{name: "feGaussianBlur", attrs: map[string]string{
+					"stdDeviation": "0.5 1.25",
+					"edgeMode": "mirror",
+					"x": "8", "y": "9", "width": "2", "height": "3",
+				}},
+			}}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, tc.requested, target, filter, 0, identity(), nil, 30, 30,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("finite clipped Gaussian dependency should be analyzable")
+			}
+			if got[0] != tc.wantOut {
+				t.Fatalf("clipped primitive output = %v; want %v", got[0], tc.wantOut)
+			}
+			if got[-1] != tc.wantInput {
+				t.Fatalf("SourceGraphic dependency = %v; want %v", got[-1], tc.wantInput)
+			}
+		})
+	}
+}
