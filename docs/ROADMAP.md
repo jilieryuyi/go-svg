@@ -6656,3 +6656,15 @@ Carry a structured float64 color value through computed SVG/CSS style resolution
 ## Phase L57 — unify precise computed SVG color values (planned 2026-12-16)
 
 Replace gradient-only precision resolution with a shared computed-color representation carrying normalized float64 RGBA and a compatibility `color.Color`. Integrate inherited `color`/`currentColor`, custom properties and `var()` fallback into the same cascade used by presentation attributes, inline styles, and stylesheet rules. Preserve CSS-wide keywords, invalid-at-computed-value fallback, stop-opacity ordering, and paint-server fallback behavior. Add tests for selector specificity/important ordering, custom-property case sensitivity, cycles, nested fallbacks, currentColor on descendants, and href-inherited gradient stops. Keep gradient-specific cases in gradient_test.go. Verify with focused/full Go tests and browser/reference comparisons when an executable environment is available.
+
+
+### L375–L376 — CSS variable identity and inherited stop-color
+
+- Fixed case-sensitive custom-property lookup and added a cycle/fallback regression.
+- Corrected omitted `stop-color` and `stop-color: unset` to inherit the parent value while preserving float precision; `initial` remains black.
+- Added consolidated cases in gradient_test.go.
+- Validation remains pending because no local Go toolchain was available and GitHub Actions failed before runner allocation.
+
+## Phase L58 — stylesheet-backed computed color cascade (planned 2026-12-16)
+
+Integrate SVG `<style>` stylesheet declarations into computed color resolution for `color`, `stop-color`, and custom properties. Implement the applicable selector subset with specificity, source order, and `!important` precedence consistent with existing inline/presentation-attribute handling. Ensure custom properties inherit with case-sensitive names and resolve after cascade selection, including nested `var()` fallback and invalid/cyclic computed values. Carry float64 color values through stylesheet-derived currentColor and stop-color. Add grouped regressions in gradient_test.go and shared CSS tests in the existing CSS test module; do not create one-file-per-case tests. Validate parsing, cascade precedence, inherited values, and paint output.
