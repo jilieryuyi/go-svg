@@ -3311,3 +3311,6 @@ L586 follow-up (2026-12-16): added a grouped multi-input producer-region matrix 
 
 
 L586 correction (2026-12-16): the subregion-aware reverse dependency analysis now preserves complete input domains for `feTile`, wrapped `feGaussianBlur`, and wrapped `feConvolveMatrix`, then clips to the resolved producer region. The previous implementation only handled these non-local sampling cases in the unclipped analysis path. Existing grouped tests now include `feTile` and Blend's omitted-input defaults (CURRENT and SourceGraphic). Runtime execution and independent-renderer validation remain outstanding.
+
+
+L587 implementation started (2026-12-16): added a shared-producer fan-in regression to `filter_test.go`. A single named result feeds both a direct Blend input and an Offset→Blend chain; the asserted required region is the union of both dependency paths. This checks region accumulation across distinct edges. Runtime and independent-renderer validation remain pending.
