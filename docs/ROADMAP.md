@@ -6127,3 +6127,7 @@ Added `TestUseContextFillUserSpaceGradientTracksUseTranslation` to exercise a us
 ### SVG protocol increment — L301 nested use transform inheritance
 
 Added `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`, covering a translated/scaled outer use, an intermediate wrapper symbol with a nested use, and a final `context-fill` consumer of a userSpaceOnUse gradient. Three horizontal samples assert the gradient progression. Committed, not executed; next cover context-stroke and rotation.
+
+### SVG protocol increment — L302 rotated context gradient
+
+Added `TestUseContextFillUserSpaceGradientFollowsRotation`, exercising a userSpaceOnUse gradient passed through context-fill to a symbol instantiated by a translated 90-degree-rotated use. Top/bottom pixel samples assert the transformed gradient direction. Committed, not executed; next cover rotated context-stroke and Pattern context paints.
