@@ -818,3 +818,84 @@ func TestNestedSVGDefaultViewportClippingWithoutDimensionsOrViewBox(t *testing.T
 		t.Fatalf("overflow-visible pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// L422: the root viewBox defines user coordinates, while the requested raster
+// dimensions define the destination viewport. meet, slice, and none must map
+// the same viewBox differently without changing the output surface dimensions.
+func TestRootViewBoxPreserveAspectRatioModesOnNonSquareSurface(t *testing.T) {
+	tests := []struct {
+		name string
+		preserve string
+		points [][2]int
+		transparent [][2]int
+	}{
+		{
+			name: "meet centers square content and leaves horizontal gutters",
+			preserve: "xMidYMid meet",
+			points: [][2]int{{25, 5}, {60, 40}, {99, 75}},
+			transparent: [][2]int{{5, 40}, {115, 40}},
+		},
+		{
+			name: "slice fills surface and crops vertical content",
+			preserve: "xMidYMid slice",
+			points: [][2]int{{5, 5}, {60, 5}, {115, 75}},
+		},
+		{
+			name: "none maps axes independently",
+			preserve: "none",
+			points: [][2]int{{5, 5}, {60, 40}, {115, 75}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" preserveAspectRatio="` + tc.preserve + `"><rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if img.Bounds().Dx() != 120 || img.Bounds().Dy() != 80 {
+				t.Fatalf("output bounds = %v, want 120x80", img.Bounds())
+			}
+			for _, point := range tc.points {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R:255,A:255}) {
+					t.Errorf("expected painted pixel (%d,%d), got %#v", point[0], point[1], got)
+				}
+			}
+			for _, point := range tc.transparent {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("expected transparent pixel (%d,%d), got %#v", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
+
+// L422: zero viewBox extents are present but suppress rendering; malformed
+// syntax is an error; negative extents invalidate the viewBox and fall back
+// to the root dimensions rather than being treated as a zero-sized viewBox.
+func TestRootViewBoxZeroMalformedAndNegativeExtents(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		viewBox string
+		wantError bool
+		wantPaint bool
+	}{
+		{name: "zero width extent disables painting", viewBox: "0 0 0 10", wantPaint: false},
+		{name: "zero height extent disables painting", viewBox: "0 0 10 0", wantPaint: false},
+		{name: "malformed viewBox returns error", viewBox: "0 0 10", wantError: true},
+		{name: "negative extent invalidates viewBox", viewBox: "0 0 -10 10", wantPaint: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="` + tc.viewBox + `"><rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 40})
+			if tc.wantError {
+				if err == nil { t.Fatal("Render() error = nil, want malformed viewBox error") }
+				return
+			}
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			painted := img.RGBAAt(20, 20) == (color.RGBA{R:255,A:255})
+			if painted != tc.wantPaint {
+				t.Fatalf("center painted = %v, want %v", painted, tc.wantPaint)
+			}
+		})
+	}
+}
