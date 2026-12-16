@@ -389,7 +389,7 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 		better := !best.found ||
 			important && !best.important ||
 			important == best.important && (origin > best.origin ||
-				origin == best.origin && ((layered || best.layered) && (layered != best.layered && (!important && layered || important && !layered) || layered == best.layered && layered && (important && layerOrder < best.layerOrder || !important && layerOrder > best.layerOrder)) ||
+				origin == best.origin && ((layered || best.layered) && (layered != best.layered && (!important && !layered || important && layered) || layered == best.layered && layered && (important && layerOrder < best.layerOrder || !important && layerOrder > best.layerOrder)) ||
 					(!(layered || best.layered) || layered == best.layered && layerOrder == best.layerOrder) && (ids > best.ids ||
 					ids == best.ids && (classes > best.classes ||
 						classes == best.classes && (types > best.types ||
@@ -398,7 +398,7 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 		if better {
 			best = candidate{value: strings.TrimSpace(value), important: important, origin: origin,
 				ids: ids, classes: classes, types: types, ruleOrder: ruleOrder,
-					declarationOrder: declarationOrder, found: true}
+					declarationOrder: declarationOrder, layerOrder: layerOrder, layered: layered, found: true}
 		}
 	}
 	if raw, ok := marker.attrs["overflow"]; ok {
