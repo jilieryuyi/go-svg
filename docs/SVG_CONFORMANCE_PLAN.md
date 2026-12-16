@@ -5502,3 +5502,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** validate the complete SVG elliptical-arc flag matrix against independent parameterized ellipse derivatives: small positive sweep, large positive sweep, small reverse sweep, and large reverse sweep, including rotated ellipses.
 
 **Progress:** audited the existing L437 derivative-oracle test and corrected its reverse traversal case. A 20°→100° endpoint pair with sweep=false selects the 280° reverse arc, so largeArc must be true. The prior fixture incorrectly described the small reverse arc flag combination while expecting the derivative of the large reverse traversal. No production code change was warranted. **Status: test fixture corrected — unverified.** Runtime test, gofmt, and vet execution remain outstanding. Next, test near-semicircle boundaries and extreme ellipse eccentricities.
+
+
+## S4 marker directionality plan — L169 (2026-12-17)
+
+**Scope:** validate endpoint tangent direction immediately below and above the 180-degree arc-selection boundary for both sweep directions. Repeat with very small, unit, and very large finite radii to detect scale-dependent numerical instability.
+
+**Progress:** added TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales to marker_test.go. It checks four combinations of semicircle-adjacent arc selection, rotated ellipse derivatives, and scale factors 1e-150, 1, and 1e150 with normalized direction comparisons. **Status: Implemented — unverified.** No production change was made without a demonstrated mismatch. Runtime test, gofmt, full tests, vet, and independent SVG renderer comparison remain required. Next audit high eccentricity and automatic radii-correction boundaries.
