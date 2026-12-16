@@ -2889,3 +2889,11 @@ L423 implementation evidence (2026-12-16): root and nested SVG viewport transfor
 ### L424 — preserveAspectRatio invalid values and nested SVG cascade
 
 Next audit: test invalid computed values and nested SVG stylesheet/inline overrides after the L423 cascade integration. Keep all cases in `engine_viewport_test.go` and retain deterministic error/fallback semantics.
+
+
+L424 implementation evidence (2026-12-16): added parser boundary coverage for valid defaults, alignment values, `meet`/`slice`, `none`, and `defer`, alongside invalid alignment/mode and extra-token errors. Added nested SVG render tests for stylesheet and inline-style cascade, plus public API checks for invalid effective root values. The L423 production resolver already covered nested SVG; no additional production change or test file was needed. Invalid effective values currently surface as render errors. Runtime validation remains pending; status Partial / unverified.
+
+
+### L425 — preserveAspectRatio cascade precedence and nested initial behavior
+
+Next audit: cover `!important`, specificity, source order, omitted nested values, and sibling isolation for root/nested viewport mappings. Keep tests grouped in `engine_viewport_test.go`.
