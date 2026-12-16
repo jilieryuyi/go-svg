@@ -878,3 +878,19 @@ func TestParseCSSLabW3CReferenceVector(t *testing.T) {
 		if got != want { t.Errorf("parseColor(%q) = %#v, want %#v", input, got, want) }
 	}
 }
+
+
+func TestSVGStylesheetCompoundSelectorCascade(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader(\`<svg xmlns="http://www.w3.org/2000/svg"><style>rect { fill: red } .shape { fill: blue } #target { fill: green } rect.shape { fill: yellow }</style><rect id="target" class="shape" fill="black" style="fill: purple"/></svg>\`))
+ if err!=nil{t.Fatal(err)};n:=root.children[1]
+ if got,ok:=styleProperty(n,"fill");!ok||got!="purple"{t.Fatalf("inline fill = %q, %v; want purple",got,ok)}
+ delete(n.attrs,"style");if got,_:=styleProperty(n,"fill");got!="green"{t.Fatalf("ID fill = %q",got)}
+ delete(n.attrs,"id");if got,_:=styleProperty(n,"fill");got!="yellow"{t.Fatalf("compound fill = %q",got)}
+ delete(n.attrs,"class");if got,_:=styleProperty(n,"fill");got!="red"{t.Fatalf("type fill = %q",got)}
+}
+func TestSVGStylesheetImportantAndSourceOrder(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader(\`<svg xmlns="http://www.w3.org/2000/svg"><style>.shape { fill: red !important } .shape { fill: blue } rect { stroke: red } rect { stroke: blue }</style><rect class="shape" fill="black"/></svg>\`))
+ if err!=nil{t.Fatal(err)};n:=root.children[1]
+ if got,_:=styleProperty(n,"fill");got!="red"{t.Fatalf("important fill = %q",got)}
+ if got,_:=styleProperty(n,"stroke");got!="blue"{t.Fatalf("source order stroke = %q",got)}
+}
