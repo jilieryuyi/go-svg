@@ -2060,3 +2060,56 @@ func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
 		})
 	}
 }
+
+
+// L692: malformed layer names/order statements must not create partial layer
+// identities or poison parsing of later valid at-rules.
+func TestGeometryCascadeLayerMalformedNamesAndRecovery(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer later { rect#invalidList { x: 20 } }
+			@layer first,,later;
+			@layer first { rect#invalidList { x: 10 } }
+			@layer parent {
+				@layer second, first;
+				@layer first { rect#nestedOrder { x: 10 } }
+				@layer second { rect#nestedOrder { x: 20 } }
+			}
+			@layer malformed name { rect#malformedBlock { x: 99 } }
+			@layer recovered { rect#malformedBlock { x: 44 } }
+			@layer valid..empty { rect#invalidName { x: 99 } }
+			@layer afterInvalidName { rect#invalidName { x: 55 } }
+		</style>
+		<rect id="invalidList" x="1"/>
+		<rect id="nestedOrder" x="2"/>
+		<rect id="malformedBlock" x="3"/>
+		<rect id="invalidName" x="4"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"invalidList", "10"},
+		{"nestedOrder", "10"},
+		{"malformedBlock", "44"},
+		{"invalidName", "55"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
