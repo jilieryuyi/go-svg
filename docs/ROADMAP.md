@@ -9439,3 +9439,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 
 - Marker shorthand and longhands now share layer-aware candidate ordering. Normal layers follow declaration order; important layer order is reversed; important unlayered declarations rank below important layered declarations.
 - `revert-layer` retries after excluding the complete winning named or unlayered layer, including shorthand candidates; unlayered rollback reveals the strongest remaining named layer. Added grouped regression tests. `revert` origin rollback remains partial; tests not executed.
+
+### L663 progress — Marker custom properties (2026-12-17)
+
+- Marker URL values now pass through the same custom-property substitution path used by paint properties, including inherited `<use>` fallback scopes.
+- Corrected unlayered `revert-layer` retry so it excludes all unlayered stylesheet, presentation-hint and inline candidates. Added tests for variable resolution and fallback. Tests not executed.
