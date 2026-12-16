@@ -7082,3 +7082,8 @@ Added one render-level conformance regression to the consolidated path_parser_te
 ## 2026-12-16 — L415 compact SVG arc flags
 
 Added compact arc syntax regressions in the existing path_parser_test.go. The tests compare compact and expanded path geometry for adjacent large-arc/sweep flags, a directly adjacent signed coordinate, relative arc commands, and repeated arc parameter groups. No new test file. Runtime execution remains pending; these authored cases are not counted as verified conformance.
+
+
+## 2026-12-16 — L416 negative SVG arc radii
+
+Corrected a normative mismatch: negative elliptical-arc radii are now accepted and interpreted by absolute value, matching SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1. Added grouped parse-geometry and pixel-equivalence regressions for negative rx, negative ry, and both negative in path_parser_test.go. Tests are authored but not executed; no conformance percentage is claimed.
