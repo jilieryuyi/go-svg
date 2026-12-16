@@ -4732,3 +4732,10 @@ Added two regression cases to `marker_test.go`: exact 180-degree reversal uses t
 Authored, not executed.
 
 Next: L489 — cover leading/trailing zero-length segments at open-subpath endpoints and the positive-X fallback for fully degenerate subpaths.
+
+
+## L489 — Open-subpath endpoint directionality (2026-12-16)
+
+Added three marker-orientation regression tests for leading zero-length segments at an open start, trailing zero-length segments at an open end, and the positive-X fallback at an all-zero-length open end. The tests follow SVG 2 path directionality and marker rendering rules. Production code unchanged; tests authored but not executed.
+
+Next: L490 — verify tangent lookup isolation across moveto boundaries and wrapping at closed-subpath seams with adjacent zero-length segments.
