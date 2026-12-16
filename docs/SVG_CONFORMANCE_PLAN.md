@@ -3370,3 +3370,22 @@ Added tests for default offsets, negative offsets, zero blur, anisotropic blur u
 This remains analysis-only. The next step is reverse dependency graph traversal across `in`, `in2`, `result`, and `feMergeNode` inputs, including the renderer's forward/unresolved-reference fallback semantics. Allocation remains destination-sized until that graph and primitive subregion clipping are fully modeled.
 
 Status: implementation and test sources committed to `main`; Go test execution is pending. L263 will introduce a separately testable reverse dependency planner for the existing filter input graph, initially without production allocation changes.
+
+
+### L263 — filter dependency graph and reverse traversal (2026-12-16)
+
+Added a pure, testable dependency planner that resolves primitive inputs in execution order without changing renderer behavior or allocation.
+
+- Tracks named `result` producers only after their primitive has executed, matching the current renderer's lookup semantics.
+- Handles omitted primary inputs and `feMergeNode` inputs as the immediately preceding result.
+- Handles omitted secondary inputs as SourceGraphic, while unresolved/forward secondary references fall back to the immediately preceding result, matching the current `lookup()` implementation.
+- Handles unresolved/forward primary references as the preceding result.
+- Models the built-in inputs SourceGraphic, SourceAlpha, BackgroundImage, BackgroundAlpha, FillPaint, and StrokePaint as external dependency edges.
+- Skips metadata/title/desc and `display:none` primitives; input-independent feFlood, feImage, and feTurbulence have no input edges.
+- Adds reverse traversal from a requested output primitive, returning the transitive set of input edges including multi-input feBlend/feComposite/feDisplacementMap and each feMergeNode input.
+
+Added tests for named result chains, default inputs, forward/unresolved references, secondary-input fallback, feMerge multi-inputs, display:none skipping, independent primitives, reverse transitive traversal, and invalid indices.
+
+This graph is deliberately not wired to pixel-bound propagation or allocation. The next step is to attach per-edge requested output regions and propagate them backwards through primitive-specific influence functions, unioning multi-input requirements and clipping only after explicit primitive/filter subregions are modeled.
+
+Status: source and tests committed directly to `main`; Go test execution remains pending. Destination-sized Filter intermediate allocations remain unchanged.
