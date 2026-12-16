@@ -365,11 +365,45 @@ func ellipseMarkerGeometry(cx, cy, rx, ry float64) ([]pathPoint, []pathPoint, []
 // initial value is auto (which SVG treats as visible when no scroll UI exists).
 // Keeping those defaults distinct is important for CSS-wide keywords.
 func markerOverflowAllowsVisible(marker *svgNode) bool {
-	value, found := styleProperty(marker, "overflow")
-	if !found {
-		return false // SVG UA stylesheet: marker { overflow: hidden }
+	// SVG 2 defines invalid presentation-attribute values as the property's
+	// initial value (auto), while invalid CSS declarations are ignored.
+	value := "hidden" // marker UA stylesheet default
+	if raw, ok := marker.attrs["overflow"]; ok {
+		if validMarkerOverflowValue(raw) {
+			value = strings.TrimSpace(raw)
+		} else {
+			value = "auto" // invalid presentation attribute => initial value
+		}
+	}
+	if sheet, found, _, _, _, _, _ := stylesheetProperty(marker, "overflow"); found && validMarkerOverflowValue(sheet) {
+		value = strings.TrimSpace(sheet)
+	}
+	inline, inlineFound := cssDeclarations(marker.attrs["style"])["overflow"]
+	if inlineFound && validMarkerOverflowValue(inline) {
+		_, sheetFound, sheetImportant, _, _, _, _ := stylesheetProperty(marker, "overflow")
+		inlineImportant := false
+		for _, decl := range splitCSSDeclarations(stripCSSComments(marker.attrs["style"])) {
+			property, raw, ok := splitCSSPropertyValue(decl)
+			if !ok { continue }
+			name, ok := decodeCSSPropertyName(property)
+			if !ok || name != "overflow" { continue }
+			_, important := stripCSSImportantDeclaration(raw)
+			inlineImportant = inlineImportant || important
+		}
+		if !sheetFound || !sheetImportant || inlineImportant {
+			value = strings.TrimSpace(inline)
+		}
 	}
 	return markerOverflowValueAllowsVisible(value, marker.parent)
+}
+
+func validMarkerOverflowValue(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "visible", "auto", "hidden", "scroll", "inherit", "initial", "unset", "revert":
+		return true
+	default:
+		return false
+	}
 }
 
 func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
@@ -388,6 +422,6 @@ func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
 	case "revert":
 		return false // revert exposes the SVG UA marker rule (hidden)
 	default:
-		return false // hidden, scroll, or an invalid value falling back to UA style
+		return false // hidden or scroll
 	}
 }
