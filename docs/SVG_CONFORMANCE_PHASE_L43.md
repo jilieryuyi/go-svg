@@ -100,3 +100,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added `TestMarkerContextPaintIsolatedAcrossMultipleNestedUses` in the existing `marker_test.go` module test file.
 - The Marker references an outer reusable group, which references a second reusable group containing the painted rectangle. `context-fill` and `context-stroke` are checked against two sibling hosts with different paints.
 - This extends the existing one-level Marker→`<use>` coverage to a two-level instance chain. Runtime/pixel verification is pending.
+
+
+#### L520 follow-up — Gradient context through nested Marker instances
+
+- Added `TestMarkerNestedUseContextFillPreservesHostGradient` in `marker_test.go`.
+- A Marker traverses two nested `<use>` references before painting with `context-fill`; sibling hosts provide distinct `userSpaceOnUse` gradients.
+- The test checks opaque, distinct output samples to catch paint-server context loss or cross-host leakage. Runtime and reference-renderer verification remain pending.
