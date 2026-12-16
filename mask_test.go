@@ -1540,7 +1540,7 @@ func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.
 	if got := dst.RGBAAt(0, 0); got != sentinel {
 		t.Fatalf("failed mixed reference render changed destination pixel: got %#v, want %#v", got, sentinel)
 	}
-	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil {
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil || budget.activeReferenceScopes != 0 {
 		t.Fatalf("mixed reference failure leaked render state: masks=%v filters=%v pixels=%d background=%p",
 			budget.maskStack, budget.filterStack, budget.usedPixels, budget.background)
 	}
@@ -1574,7 +1574,7 @@ func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.
 	if got := dst.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
 		t.Fatalf("same-budget retry output = %#v, want opaque red", got)
 	}
-	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil {
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil || budget.activeReferenceScopes != 0 {
 		t.Fatalf("successful retry left render state behind: masks=%v filters=%v pixels=%d background=%p",
 			budget.maskStack, budget.filterStack, budget.usedPixels, budget.background)
 	}
