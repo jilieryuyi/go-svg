@@ -2882,3 +2882,40 @@ func TestSVGNonCurveCommandsResetSmoothControlPoints(t *testing.T) {
 		})
 	}
 }
+
+// L465 — absolute and relative smooth commands can alternate in one implicit run.
+func TestSVGMixedAbsoluteRelativeSmoothCommandSequences(t *testing.T) {
+	tests := []struct { name, shorthand, explicit string }{
+		{
+			name: "quadratic T then relative t then T",
+			shorthand: "M4 40 Q12 8 20 24 T36 24 t16 0 T68 24",
+			explicit: "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
+		},
+		{
+			name: "relative t then absolute T then relative t",
+			shorthand: "M4 40 q8-32 16-16 t16 0 T52 24 t16 0",
+			explicit: "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
+		},
+		{
+			name: "cubic S then relative s then S",
+			shorthand: "M4 12 C12 40 20 40 28 24 S44 8 52 24 s16 16 24 0 S92 8 100 24",
+			explicit: "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
+		},
+		{
+			name: "relative s then absolute S then relative s",
+			shorthand: "M4 12 c8 28 16 28 24 12 s16-16 24 0 S68 40 76 24 s16-16 24 0",
+			explicit: "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.shorthand)
+			if err != nil { t.Fatalf("parse mixed smooth sequence: %v", err) }
+			want, err := parsePath(tc.explicit)
+			if err != nil { t.Fatalf("parse explicit curves: %v", err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("mixed smooth sequence parsed as %#v, want %#v", got, want)
+			}
+		})
+	}
+}
