@@ -200,14 +200,15 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 // outer circle has t=1. The coefficients are normalized before solving so
 // large finite SVG coordinates cannot overflow the quadratic.
 func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (float64, bool) {
-	values := []float64{x, y, cx, cy, fx, fy, r, fr}
-	scale := 0.0
-	for _, value := range values {
-		if !finiteMatrixValue(value) {
-			return 0, false
-		}
-		scale = math.Max(scale, math.Abs(value))
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(cx) || !finiteMatrixValue(cy) ||
+		!finiteMatrixValue(fx) || !finiteMatrixValue(fy) ||
+		!finiteMatrixValue(r) || !finiteMatrixValue(fr) {
+		return 0, false
 	}
+	scale := math.Max(math.Max(math.Abs(x), math.Abs(y)),
+		math.Max(math.Max(math.Abs(cx), math.Abs(cy)),
+			math.Max(math.Max(math.Abs(fx), math.Abs(fy)), math.Max(r, fr))))
 	if r < 0 || fr < 0 || scale == 0 {
 		return 0, false
 	}
