@@ -1,0 +1,45 @@
+# SVG Conformance Phase L44 — Radial gradient focal radius and invalid-value matrix
+
+Date: 2026-12-16
+
+## Development constraints
+
+- Work directly on `main`; do not create branches or pull requests.
+- Keep the renderer dependency-free beyond the Go standard library and preserve the public API.
+- Keep radial-gradient parser, inheritance, and raster regressions in the existing `gradient_test.go`; do not create one-file-per-case tests.
+- Treat unexecuted tests and unavailable GitHub Actions runs as unverified, never as passing.
+- Keep SVG 1.1 and SVG 2 differences explicit; do not publish a global conformance percentage without a fixed clause-level denominator and declared exclusions.
+
+## Scope
+
+Close a concrete SVG 2 paint-server gap around `radialGradient` focal-circle semantics, then build a reliable invalid-value/inheritance matrix.
+
+The current renderer parses `cx/cy/r/fx/fy`, but has no `fr` field or focal-circle interpolation. SVG 2 defines `fr` as the radius of the start/focal circle, defaults it to zero, and includes it in the attributes inherited through gradient templates. The SVG Working Group's October 2026 resolution specifically called for more detailed WPT coverage of negative `r`/`fr` values and radial-gradient references rather than applying the generic negative-value fallback rule. The later December 10 editor's-draft change clarifies invalid values on a gradient with a template; preserve that distinction in tests.
+
+## Work order
+
+1. Add `fr` to the resolved radial-gradient model with the SVG 2 initial value of zero.
+2. Resolve `fr` through local `href` / `xlink:href` inheritance; an explicitly specified value on the referencing gradient overrides the template value.
+3. Implement the SVG 2 focal-circle interpolation for `fr > 0`, retaining the existing `fr = 0` path as a numerical compatibility baseline.
+4. Add grouped pixel-level and direct resolver tests to `gradient_test.go` for:
+   - zero and positive `fr`;
+   - objectBoundingBox and userSpaceOnUse coordinate modes where the renderer has sufficient viewport context;
+   - href inheritance, explicit override, missing value, and multi-level template chains;
+   - concentric and offset focal/end circles, samples inside the focal circle, between circles, and outside the end circle;
+   - negative, malformed, non-finite, and out-of-range `r/fr` values, with expectations tied to the current SVG 2 error-processing text and the radial-gradient-specific WG resolution.
+5. Audit the resolver so an invalid template does not poison unrelated definitions and a derived gradient's own valid override is handled consistently with the applicable template error rules.
+6. Run gofmt, focused gradient tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available. Compare canonical fixtures with an independent renderer and record disagreements separately.
+
+## Acceptance criteria
+
+- `fr` changes actual radial-gradient pixels and is not merely parsed/stored.
+- `fr` defaults to zero and inherits/overrides through the same-document gradient-template chain.
+- The `fr=0` output remains pixel-identical to the pre-change implementation for existing fixtures.
+- Numerical solving is finite and bounded for extreme coordinates and does not allocate unbounded resources.
+- Invalid-value expectations distinguish direct attributes from values inherited through templates; do not silently generalize the October 2026 Working Group resolution.
+- All new cases remain in `gradient_test.go`; no per-case test files are added.
+- Documentation reports authored, executed, and reference-compared evidence separately.
+
+## Follow-on work
+
+After L44, continue the remaining paint-server reference matrix (Gradient/Pattern/Marker/ClipPath/Mask), then resume the Filter primitive families (merge, tile, and Gaussian blur). Keep the S0 clause inventory and static-rendering exclusions current before reporting any coverage percentage.
