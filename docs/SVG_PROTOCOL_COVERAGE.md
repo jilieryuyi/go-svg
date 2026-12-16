@@ -2529,3 +2529,8 @@ Gradient `stop-color: color(...)` now has a float64 parsing path that avoids int
 ### L371 — Lab/LCH/OKLab/OKLCH gradient stop precision (2026-12-16)
 
 Lab-family conversion now has a float64 result path, preserving fractional converted sRGB channels and alpha for gradient stops without first passing through 8-bit NRGBA. The existing color parser uses the same conversion helper and retains its compatibility output. Added table-driven Lab, LCH, OKLab, and OKLCH gradient regressions in gradient_test.go. HWB and RGB/HSL functional color precision, as well as inherited/currentColor precise-value propagation, remain uncovered. No local test execution or reference-browser validation has yet occurred.
+
+
+### L372–L373 — RGB/HSL/HWB and inherited functional stop precision (2026-12-16)
+
+RGB(A), HSL(A), and HWB gradient stops now have float64 conversion paths, including modern slash-alpha and legacy comma-separated RGB(A) syntax. HSL and HWB conversion avoid 8-bit intermediate values. Explicit `stop-color: inherit` preserves a parent's fractional functional color channels. Regression cases are consolidated in gradient_test.go. `currentColor`, CSS variable substitution, and complete computed-style precision propagation remain follow-up work; no local Go tests or independent browser comparisons have run.
