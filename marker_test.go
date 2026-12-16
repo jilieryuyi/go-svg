@@ -2281,7 +2281,7 @@ func TestNestedMarkerReferencesRespectReferenceDepthLimit(t *testing.T) {
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
 		t.Errorf("reference stacks were not unwound: mask=%d filter=%d", len(budget.maskStack), len(budget.filterStack))
 	}
-	if len(budget.patternContexts) != 0 {
+	if budget.patternContexts != nil {
 		t.Errorf("pattern context cache was not closed after failed render")
 	}
 }
