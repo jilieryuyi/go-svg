@@ -2810,3 +2810,8 @@ Evidence status before implementation: source audit only. This is a targeted coo
 
 
 L414 implementation evidence (2026-12-16): the no-context affine fallback now solves the transformed width/height extent system for non-singular transforms, rather than treating the two matrix column lengths as independent axes. This corrects skew cross-axis contribution when the recovered dimensions are finite and positive. A deterministic legacy fallback remains for singular or invalid systems. Grouped tests were added to `engine_viewport_test.go` (skew, combined skew/non-uniform scale, reflection, singular fallback); test-file count is unchanged. Runtime validation is pending, so status remains Partial / unverified.
+
+
+### L415 — Nested SVG default viewport dimensions and clipping (2026-12-16)
+
+Audit target: the nested SVG render wrapper must use the same resolved viewport width/height as the nested viewport matrix. A `viewBox` establishes user coordinate dimensions and must not replace the CSS-pixel viewport dimensions when nested `width` / `height` are omitted. Also verify that nested SVG elements still establish a viewport and apply the default clipping behavior when both dimensions and viewBox are omitted. Regressions will be grouped in `engine_viewport_test.go`; no additional test file is planned. This work is scoped to nested viewport semantics and does not claim root-document intrinsic sizing conformance.
