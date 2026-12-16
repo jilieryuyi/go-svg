@@ -8607,3 +8607,7 @@ Nested SVG and use viewport lengths now delegate non-percentage values to the sh
 ## 2026-12-16 — SVG conformance L529
 
 Added computed-font-aware em/ex/rem resolution for nested SVG viewport geometry and use x/y/width/height. Added font-relative viewport parity regression coverage. The ex path currently uses a 0.5-em approximation, so exact font-metric conformance remains open. Test execution/reference-renderer evidence remains pending.
+
+## 2026-12-16 — SVG conformance L530
+
+Added separate rotation-only and skew-only percentage viewport parity cases, plus use presentation-attribute, inline-style, and stylesheet fill inheritance tests for symbol descendants. Test execution and independent renderer validation remain pending.
