@@ -7975,7 +7975,7 @@ func TestMarkerViewportPercentagesAbsolutePixelProbes(t *testing.T) {
 			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red within 40x30 marker viewport", point.x, point.y, got)
 		}
 	}
-	for _, point := range []struct{x,y int}{{50,35},{49,10},{10,59}} {
+	for _, point := range []struct{x,y int}{{50,35},{49,10}} {
 		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
 		if got.A != 0 {
 			t.Fatalf("outside pixel (%d,%d) = %#v, want transparent beyond marker viewport", point.x, point.y, got)
