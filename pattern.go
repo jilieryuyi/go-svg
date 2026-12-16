@@ -1211,6 +1211,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		dependencyDepth++
 		defer func() { dependencyDepth-- }()
+		recordDependencyDepth(dependencyDepth)
 		maximumDepth := dependencyDepth
 		activePatternDepthFrames = append(activePatternDepthFrames, &maximumDepth)
 		defer func() { activePatternDepthFrames = activePatternDepthFrames[:len(activePatternDepthFrames)-1] }()
@@ -1336,7 +1337,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		pattern.definitionID = id
-		patternDependencyDepth[id] = maximumDepth - (dependencyDepth - 1)
+		patternDependencyDepth[id] = maximumDepth - dependencyDepth
 		patterns[id] = pattern
 		if release != nil {
 			releases = append(releases, release)
