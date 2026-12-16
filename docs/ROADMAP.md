@@ -8725,3 +8725,5 @@ L145 progress (2026-12-17): added `TestMarkerReferenceFontRelativeCoordinatesUse
 
 
 L145 progress (2026-12-17): added `TestMarkerPatternTileGradientComposesWithinViewport` to the existing `marker_test.go`. It exercises a user-space gradient painted through a user-space Pattern tile inside Marker content, with red-dominant and blue-dominant interior probes and a transparent probe beyond the Marker viewport. This adds a focused Marker × Pattern × Gradient composition case; it is source-authored only until runtime execution and independent renderer/version comparison are completed.
+
+L156 progress (2026-12-17): added `TestTransformedSymbolMarkerHostRespectsNestedSVGViewport` to the existing `marker_test.go`. It compares direct and symbol/use-instantiated Marker hosts under the same transformed ancestor inside a nested SVG viewport, with full-image parity and absolute interior/exterior pixel probes. This is source-authored only; run focused and full Go tests and compare against a named independent SVG 2 renderer/version before acceptance. Next extend transform-order permutations and ClipPath/Mask composition without splitting Marker tests into more files.
