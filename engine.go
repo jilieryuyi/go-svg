@@ -2092,6 +2092,12 @@ func decodeCSSString(raw string) (string,bool) {
 	}
 	return out.String(),true
 }
+func decodeCSSIdentifierToken(raw string)(string,bool){
+	raw=strings.TrimSpace(raw)
+	end,ok:=cssIdentifierEnd(raw,0)
+	if !ok||end!=len(raw){return "",false}
+	return decodeCSSIdentifier(raw)
+}
 func cssAttributeSelectorEnd(s string,start int)(int,bool){
 	if start>=len(s)||s[start]!='['{return start,false}
 	quote:=byte(0)
@@ -2121,11 +2127,11 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	if operator<0{
 		raw:=strings.TrimSpace(inner)
 		if raw==""{return "","","","",false}
-		name,ok=decodeCSSIdentifier(raw)
+		name,ok=decodeCSSIdentifierToken(raw)
 		return name,"","","",ok
 	}
 	rawName:=strings.TrimSpace(inner[:operator])
-	name,ok=decodeCSSIdentifier(rawName);if !ok||name==""{return "","","","",false}
+	name,ok=decodeCSSIdentifierToken(rawName);if !ok||name==""{return "","","","",false}
 	rest:=strings.TrimSpace(inner[operator+len(operatorText):])
 	if rest==""{return "","","","",false}
 	if rest[0]=='"'||rest[0]=='\''{
@@ -2142,7 +2148,7 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	}else{
 		fields:=strings.Fields(rest)
 		if len(fields)==0||len(fields)>2{return "","","","",false}
-		value,ok=decodeCSSIdentifier(fields[0]);if !ok{return "","","","",false}
+		value,ok=decodeCSSIdentifierToken(fields[0]);if !ok{return "","","","",false}
 		if len(fields)==2{flag=fields[1]}
 	}
 	flag=lowerASCII(flag)
