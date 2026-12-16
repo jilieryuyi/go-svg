@@ -4595,3 +4595,6 @@ SVG geometry invalid-dimension update (L703, 2026-12-17): negative rectangle wid
 
 
 SVG geometry CSS grammar update (L704, 2026-12-17): introduced basic property-aware validation for `x/y/width/height/r/rx/ry` values. Malformed values and non-zero unitless CSS lengths are discarded before cascade selection, including inline declarations; an invalid later declaration does not erase an earlier valid declaration in the same rule. SVG presentation attributes retain their distinct unitless-number allowance. Corrected the negative-value interpretation against SVG 2 2026 CR §7: negative `x/y` remain valid, while negative `r/rx/ry/width/height` remain cascade winners and compute to property-specific initial values rather than falling back to lower-priority declarations. Added grouped cascade and render regressions. Full host-specific `auto` sizing, runtime tests, and browser comparisons remain pending; L705 covers the remaining host-specific used-value behavior.
+
+
+L704 follow-up: the geometry token grammar now recognizes font-relative units (`rex`, `rch`, `rcap`, `ric` included), small/large/dynamic viewport unit families, and container-query units. This prevents valid dimensional tokens from being discarded as unknown units; context-dependent computed-value resolution remains outstanding for L705.
