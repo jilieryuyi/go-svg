@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Source: filter_composite_test.go
 // Source: filter_composite_arithmetic_color_space_matrix_chain_test.go
 func TestSVGCompositeArithmeticNamedResultChainAcrossFilterColorSpaces(t *testing.T) {
 	render := func(interpolation string, omit bool) []byte {
@@ -223,6 +224,229 @@ func TestCompositeFilterSurfacesArithmeticCoefficientMatrix(t *testing.T) {
 			for channel := range tc.want {
 				if got[channel] != tc.want[channel] {
 					t.Errorf("channel %d = %d, want %d (pixel %v)", channel, got[channel], tc.want[channel], got)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_arithmetic_overlap_and_constant_render_test.go
+func TestSVGCompositeArithmeticPartiallyOverlappingInputs(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="1">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="1" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="0" y="0" width="3" height="1" result="left"/>
+				<feFlood flood-color="blue" x="2" y="0" width="2" height="1" result="right"/>
+				<feComposite in="left" in2="right" operator="arithmetic" k2="1" k3="1"/>
+			</filter>
+		</defs>
+		<rect width="4" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 4, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+
+	assertNear := func(x int, want [4]uint8) {
+		t.Helper()
+		got := img.RGBAAt(x, 0)
+		values := [4]uint8{got.R, got.G, got.B, got.A}
+		for c := range want {
+			delta := int(values[c]) - int(want[c])
+			if delta < -2 || delta > 2 {
+				t.Errorf("pixel x=%d = %v, want approximately %v", x, values, want)
+				break
+			}
+		}
+	}
+	assertNear(0, [4]uint8{255, 0, 0, 255})
+	assertNear(1, [4]uint8{255, 0, 0, 255})
+	assertNear(2, [4]uint8{255, 0, 255, 255})
+	assertNear(3, [4]uint8{0, 0, 255, 255})
+}
+
+func TestSVGCompositeArithmeticK4ConstantAcrossPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="2">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="2" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="0" y="0" width="1" height="2" result="left"/>
+				<feFlood flood-color="blue" x="4" y="0" width="1" height="2" result="right"/>
+				<feComposite in="left" in2="right" operator="arithmetic" k4="0.25" x="1" y="0" width="3" height="2"/>
+			</filter>
+		</defs>
+		<rect width="5" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 2})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 5; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x <= 3 {
+				if got.R < 62 || got.R > 66 || got.G < 62 || got.G > 66 || got.B < 62 || got.B > 66 || got.A < 62 || got.A > 66 {
+					t.Errorf("k4 constant pixel (%d,%d) = %#v, want approximately rgba(64,64,64,64)", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside primitive subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_composite_arithmetic_zero_alpha_chain_render_test.go
+func TestSVGCompositeArithmeticZeroAlphaNamedResultChain(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="arithmetic-zero-alpha-chain" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="red"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="blue"/>
+				<feComposite in="red" in2="blue" operator="arithmetic" k2="1" k3="-1" result="zero-alpha-difference"/>
+				<feComposite in="zero-alpha-difference" in2="SourceGraphic" operator="arithmetic" k2="1" k4="0.25"/>
+			</filter>
+		</defs>
+		<rect width="3" height="3" fill="white" filter="url(#arithmetic-zero-alpha-chain)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	got := img.RGBAAt(1, 1)
+	if got.A == 0 {
+		t.Fatalf("chained arithmetic result = %#v, want visible nonzero-alpha output", got)
+	}
+	if got.R <= got.G || got.R <= got.B {
+		t.Errorf("chained arithmetic result = %#v, want preserved red contribution to exceed green and blue", got)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			if x == 1 && y == 1 {
+				continue
+			}
+			if outside := img.RGBAAt(x, y); outside.A != 0 {
+				t.Errorf("pixel outside named-result region at (%d,%d) = %#v, want transparent", x, y, outside)
+			}
+		}
+	}
+}
+
+// Source: filter_composite_blend_chained_named_subregions_render_test.go
+func TestSVGFilterCompositeThenBlendPreservesChainedNamedInputSubregions(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="1">
+		<defs>
+			<filter id="composite-blend-chain" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="7" height="1" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="0" y="0" width="2" height="1" result="left"/>
+				<feFlood flood-color="blue" x="5" y="0" width="2" height="1" result="right"/>
+				<feComposite in="left" in2="right" operator="over" result="combined"/>
+				<feBlend in="combined" in2="right" mode="screen"/>
+			</filter>
+		</defs>
+		<rect width="7" height="1" fill="white" filter="url(#composite-blend-chain)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 7, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for x := 0; x < 7; x++ {
+		got := img.RGBAAt(x, 0)
+		switch {
+		case x < 2:
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("left chained input at x=%d = %#v, want opaque red", x, got)
+			}
+		case x >= 5:
+			if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+				t.Errorf("right chained input at x=%d = %#v, want opaque blue", x, got)
+			}
+		default:
+			if got.A != 0 {
+				t.Errorf("gap between named input subregions at x=%d = %#v, want transparent", x, got)
+			}
+		}
+	}
+}
+
+// Source: filter_composite_coefficient_parser_test.go
+func TestParseCompositeCoefficientSVGNumberGrammar(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want float64
+	}{
+		{name: "omitted defaults to zero", raw: "", want: 0},
+		{name: "integer", raw: "2", want: 2},
+		{name: "signed decimal with exponent", raw: " -1.25e+2 ", want: -125},
+		{name: "leading decimal point", raw: ".5", want: 0.5},
+		{name: "trailing decimal point", raw: "1.", want: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseCompositeCoefficient(tc.raw)
+			if err != nil {
+				t.Fatalf("parseCompositeCoefficient(%q): %v", tc.raw, err)
+			}
+			if got != tc.want {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseCompositeCoefficientRejectsNonSVGNumbers(t *testing.T) {
+	for _, raw := range []string{
+		"0x1p2", "NaN", "Inf", "-Inf", "1e", "1px", "1 2", "１２",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			if got, err := parseCompositeCoefficient(raw); err == nil {
+				t.Errorf("parseCompositeCoefficient(%q) = %v, want error", raw, got)
+			}
+		})
+	}
+}
+
+// Source: filter_composite_color_interpolation_render_test.go
+func TestSVGCompositeArithmeticHonorsFilterColorInterpolation(t *testing.T) {
+	tests := []struct {
+		name string
+		colorSpace string
+		want uint8
+	}{
+		{name: "explicit-sRGB", colorSpace: "sRGB", want: 64},
+		{name: "explicit-linearRGB", colorSpace: "linearRGB", want: 92},
+		{name: "default-linearRGB", colorSpace: "", want: 92},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			colorInterpolation := ""
+			if tc.colorSpace != "" {
+				colorInterpolation = ` color-interpolation-filters="` + tc.colorSpace + `"`
+			}
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2" primitiveUnits="userSpaceOnUse"` + colorInterpolation + `>
+						<feFlood flood-color="#808080" result="gray"/>
+						<feFlood flood-color="black" result="black"/>
+						<feComposite in="gray" in2="black" operator="arithmetic" k2="0.5" k3="0.5"/>
+					</filter>
+				</defs>
+				<rect width="2" height="2" fill="white" filter="url(#f)"/>
+			</svg>`
+
+			img, err := Render([]byte(source), Options{Width: 2, Height: 2})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(0, 0)
+			if got.A < 250 {
+				t.Fatalf("pixel alpha = %d, want opaque arithmetic output", got.A)
+			}
+			for channel, value := range []uint8{got.R, got.G, got.B} {
+				delta := int(value) - int(tc.want)
+				if delta < -2 || delta > 2 {
+					t.Errorf("channel %d = %d, want approximately %d for %s", channel, value, tc.want, tc.name)
 				}
 			}
 		})
