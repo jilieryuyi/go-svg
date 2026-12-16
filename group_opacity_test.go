@@ -380,7 +380,7 @@ func TestConditionalProcessingAppliesToRootSVG(t *testing.T) {
 
 func TestConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
-		<defs><g id="conditional" systemLanguage="fr"><rect width="10" height="10" fill="red"/></g></defs>
+		<defs><g id="conditional" systemLanguage="fr" requiredExtensions="https://example.test/unsupported/1.0"><rect width="10" height="10" fill="red"/></g></defs>
 		<use href="#conditional"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
@@ -431,4 +431,15 @@ func TestRendererDoesNotClaimUnregisteredRequiredExtensions(t *testing.T) {
 		n := &svgNode{name: "rect", attrs: map[string]string{"requiredExtensions": value}}
 		if conditionalProcessingMatches(n, nil) { t.Errorf("renderer must not claim unsupported extension requirements: %q", value) }
 	}
+}
+
+func TestConditionalProcessingStillAppliesToUseDescendants(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><g id="conditional" systemLanguage="fr"><rect systemLanguage="fr" width="10" height="10" fill="red"/></g></defs>
+		<use href="#conditional"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.A != 0 { t.Fatalf("conditional processing on a referenced target's descendants must remain active: %#v", got) }
 }
