@@ -318,7 +318,7 @@ func TestSystemLanguageMatchesPreferredLanguagePrefix(t *testing.T) {
 		{"en", []string{"en-US"}, false},
 		{"en-US", []string{"en"}, true},
 		{"en", []string{"en-US"}, true},
-		{"zh-Hans", []string{"zh-Hans-CN"}, true},
+		{"zh-Hans", []string{"zh-Hans-CN"}, false},
 		{"fr", []string{"en-US", "zh-CN"}, false},
 		{" , ", []string{"en"}, false},
 		{"EN", []string{"en-us"}, true},
@@ -332,11 +332,11 @@ func TestSwitchSelectsFirstMatchingSystemLanguage(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
 		<switch>
 			<rect systemLanguage="fr" width="10" height="10" fill="red"/>
-			<rect systemLanguage="zh-Hans" width="10" height="10" fill="blue"/>
+			<rect systemLanguage="zh-Hans-CN" width="10" height="10" fill="blue"/>
 			<rect width="10" height="10" fill="green"/>
 		</switch>
 	</svg>`)
-	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"zh-Hans-CN"}})
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"zh-Hans"}})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
 	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if got.B < 200 || got.R > 30 { t.Fatalf("switch selected wrong language child: %#v", got) }
@@ -389,7 +389,7 @@ func TestConditionalProcessingAppliesToUseReferencedElement(t *testing.T) {
 }
 
 func TestValidLanguageTagBCP47Syntax(t *testing.T) {
-	valid := []string{"en", "en-US", "zh-Hans-CN", "sr-Latn-RS", "de-CH-1901", "sl-rozaj-biske", "en-a-foo", "en-x-private", "x-private", "i-klingon", "sgn-BE-FR", "und", "abcd", "abcdefghi"}
+	valid := []string{"en", "en-US", "zh-Hans-CN", "sr-Latn-RS", "de-CH-1901", "sl-rozaj-biske", "en-a-foo", "en-x-private", "x-private", "i-klingon", "sgn-BE-FR", "und", "abcd", "abcdefgh"}
 	for _, tag := range valid { if !validLanguageTag(tag) { t.Errorf("validLanguageTag(%q) = false, want true", tag) } }
 	invalid := []string{"", "en_US", "en--US", "e", "abcdefghi-j", "en-a", "en-a-foo-a-bar", "en-1901-1901", "x", "en-ä", "en-123456789"}
 	for _, tag := range invalid { if validLanguageTag(tag) { t.Errorf("validLanguageTag(%q) = true, want false", tag) } }
