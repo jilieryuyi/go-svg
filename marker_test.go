@@ -8417,3 +8417,54 @@ func TestNestedSVGViewportOverflowVisiblePreservesMarkerPaint(t *testing.T) {
 		t.Fatalf("overflow=visible marker pixel beyond nested viewport = %#v, want opaque red", outsideVisible)
 	}
 }
+
+// L153 — nested SVG overflow and Marker-local overflow apply independent clips.
+func TestNestedSVGAndMarkerOverflowCompose(t *testing.T) {
+	render := func(svgOverflow, markerOverflow string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">
+			<svg x="2" y="1" width="4" height="4" overflow="` + svgOverflow + `">
+				<defs>
+					<marker id="combined-overflow-marker" markerUnits="userSpaceOnUse"
+						markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+						preserveAspectRatio="none" refX="0" refY="0" orient="0"
+						overflow="` + markerOverflow + `">
+						<rect x="0" y="0" width="8" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M1 2 L1 2" fill="none" stroke="none"
+					marker-end="url(#combined-overflow-marker)"/>
+			</svg>
+		</svg>`)
+		return Render(src, Options{Width: 14, Height: 8})
+	}
+	type scenario struct {
+		svgOverflow, markerOverflow string
+		wantBeyondSVG, wantBeyondMarker bool
+	}
+	cases := []scenario{
+		{"hidden", "hidden", false, false},
+		{"hidden", "visible", false, false},
+		{"visible", "hidden", true, false},
+		{"visible", "visible", true, true},
+	}
+	for _, tc := range cases {
+		t.Run("svg_"+tc.svgOverflow+"_marker_"+tc.markerOverflow, func(t *testing.T) {
+			img, err := render(tc.svgOverflow, tc.markerOverflow)
+			if err != nil {
+				t.Fatalf("Render(nested SVG overflow=%s, Marker overflow=%s): %v", tc.svgOverflow, tc.markerOverflow, err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+			if inside.A == 0 {
+				t.Fatalf("marker interior unexpectedly transparent for SVG overflow=%s Marker overflow=%s", tc.svgOverflow, tc.markerOverflow)
+			}
+			beyondSVG := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+			if got := beyondSVG.A != 0; got != tc.wantBeyondSVG {
+				t.Fatalf("pixel beyond nested SVG viewport alpha=%d, want painted=%v (SVG overflow=%s Marker overflow=%s)", beyondSVG.A, tc.wantBeyondSVG, tc.svgOverflow, tc.markerOverflow)
+			}
+			beyondMarker := color.NRGBAModel.Convert(img.At(10, 3)).(color.NRGBA)
+			if got := beyondMarker.A != 0; got != tc.wantBeyondMarker {
+				t.Fatalf("pixel beyond Marker viewport alpha=%d, want painted=%v (SVG overflow=%s Marker overflow=%s)", beyondMarker.A, tc.wantBeyondMarker, tc.svgOverflow, tc.markerOverflow)
+			}
+		})
+	}
+}
