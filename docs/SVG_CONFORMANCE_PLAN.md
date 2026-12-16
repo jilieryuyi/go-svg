@@ -5426,3 +5426,9 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** transformed `symbol`/`use` ancestors hosting Marker-bearing content inside nested SVG viewports. Compare a direct path against an equivalent symbol instance under the same nested viewport and transformed ancestor; assert full-raster parity plus absolute interior/exterior probes. Add a second transform ordering case if the renderer's transform composition path supports it without changing the fixture's intended geometry.
 
 **Progress:** added `TestTransformedSymbolMarkerHostRespectsNestedSVGViewport` to `marker_test.go`. It compares direct and symbol/use-instantiated Marker hosts under a transformed group inside a nested SVG viewport, checks full-raster parity, and pins interior/exterior pixels. **Status: Implemented — unverified.** Focused/full Go test execution and comparison with a named independent SVG 2 renderer/version remain required before acceptance. After L156, continue with transform-order permutations and nested ClipPath/Mask composition.
+
+## S4 marker composition plan — L157 (2026-12-17)
+
+**Scope:** move the non-commuting transform from a parent group onto the `<use>` element that instantiates a `symbol` containing a Marker-bearing path. Compare against a direct path under an equivalent transformed group inside the same nested SVG viewport. This isolates transform application at the use-instance boundary from the ancestor-transform case in L156.
+
+**Acceptance:** add one consolidated regression to `marker_test.go`; compare full raster output and assert absolute interior/exterior viewport pixels. Keep the symbol viewBox and dimensions aligned so the transform placement is the only intended difference. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
