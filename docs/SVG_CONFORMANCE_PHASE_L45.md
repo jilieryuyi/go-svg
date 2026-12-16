@@ -47,3 +47,18 @@ This is regression inventory only. It does not implement or claim stylesheet sel
 ## Next increment
 
 Implement the stylesheet declaration collection and selector/specificity model in the shared style-resolution layer, then add the first style-element-to-gradient pixel test without creating a new test file.
+
+
+## L378 implementation progress — 2026-12-16
+
+Implemented initial stylesheet declaration collection and shared computed-property lookup:
+- SVG `style` element character data is retained with a per-element 1 MiB limit.
+- Type, universal, class, ID, and compound type/class/ID selectors are matched.
+- Competing declarations are resolved by importance, specificity, and source order.
+- Presentation attributes, stylesheet declarations, and inline declarations participate in the initial precedence path; stylesheet `!important` beats inline normal declarations.
+- `styleFor` now delegates property lookup to the shared cascade path.
+- Grouped tests in `color_test.go` cover selector specificity, inline precedence, source order, and important declarations.
+
+Limitations are explicit: no combinators, attribute selectors, pseudo-classes, escaped identifiers, at-rules, media queries, external stylesheets, or complete CSS tokenizer. The implementation is not full CSS cascade conformance.
+
+Status: source and tests committed, but unverified. The Go test/vet toolchain was not run in this environment. Next increment: add public-render pixel assertions and cascade interaction cases, then extend selector support with safe descendant/child matching.
