@@ -4280,3 +4280,8 @@ Initial evidence baseline (L377): grouped regressions in `gradient_test.go` cove
 The shared style path now reads inline SVG `style` element text and applies a bounded compound-selector subset (type, universal, class, ID, and combinations), with specificity, source order, and `!important` handling. Existing `styleFor` property reads now use this path, so the behavior is not gradient-specific. Tests are grouped in the existing `color_test.go`.
 
 This is a partial static CSS subset only. Combinators, attribute selectors, pseudo-classes, at-rules/media queries, external stylesheets, and full CSS tokenization remain open. Runtime validation and independent browser comparison are still outstanding. Next: close cascade edge cases, add a public-render pixel regression, then expand selector grammar in bounded increments. See [L45](SVG_CONFORMANCE_PHASE_L45.md).
+
+
+### L379 — selector grammar expansion
+
+The stylesheet selector subset now supports descendant and child combinators plus attribute presence/value matching (`=`, `~=`, `|=`, `^=`, `$=`, `*=`). Attribute selectors contribute class-level specificity. Regressions are grouped in `color_test.go`. Remaining selector work includes sibling combinators, pseudo-classes/elements, namespace selectors, CSS escapes, and case-sensitivity flags. Runtime validation remains outstanding.
