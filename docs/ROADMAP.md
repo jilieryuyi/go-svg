@@ -8660,3 +8660,7 @@ Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryDefaultAndBuiltInAlias
 ## 2026-12-16 — SVG conformance L591
 
 Added `TestSVGFilterDependencyPlanPreservesBuiltInInputIdentityMatrix` to the existing `filter_test.go`. It exercises all six built-in filter inputs through Blend and MergeNode planning, verifies the planner retains each input keyword and slot while using the shared external-source index, and cross-checks SourceGraphic surface discovery for source versus backdrop/paint inputs. No new test file was created. Runtime and independent renderer validation remain pending. L592 will audit background input snapshot dependencies and verify that BackgroundImage/BackgroundAlpha are not conflated with SourceGraphic or with each other at the rendering/allocation boundary.
+
+## 2026-12-16 — SVG conformance L592
+
+Added `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` to the existing `filter_test.go`. It verifies BackgroundAlpha masking over non-zero-origin image bounds, including transparent, partial-alpha, and opaque backdrop pixels, and checks that the source backdrop is unchanged and temporary allocations/recursion state are restored. No new test file was created. Runtime and independent renderer validation remain pending. L593 will audit background frame pinning across nested feImage rendering, ensuring a nested filter cannot replace the backdrop snapshot observed by later primitives in the caller's filter.
