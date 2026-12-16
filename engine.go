@@ -3268,8 +3268,8 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
 }
 
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
- root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1
- for _,r:=range collectCSSRules(root){if !matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];better:=!found||ri&&!imp||ri==imp&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo)));if better{value,found,imp,bi,bc,bt,bo=v,true,ri,r.ids,r.classes,r.types,r.order}}
+ root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1;bestLayerRank:=-1
+ for _,r:=range collectCSSRules(root){if !matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order}}
  return value,found,imp,bi,bc,bt,bo
 }
 func styleProperty(n *svgNode,key string)(string,bool){
