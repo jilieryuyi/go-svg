@@ -37,6 +37,7 @@ These features remain unsupported until a separate design, implementation, and v
 - Trace XML parsing, node representation, inherited presentation properties, transform handling, viewport mapping, clipping, opacity, and unsupported-element errors.
 - Record the exact current behavior for `text`, `tspan`, `textPath`, ` tref` (where relevant), font-related presentation attributes, and text positioning lists.
 - Define which attributes are parsed, inherited, ignored, or rejected. Unsupported behavior must fail explicitly rather than disappear.
+- Include `xml:space` in the compatibility table: retain its per-element expanded-name value during XML parsing, compute the effective inherited `default` / `preserve` mode during text-tree construction, and define behavior for unsupported values without silently treating them as valid modes.
 - Add baseline tests that pin the current error behavior and parser handling before changing it.
 
 Deliverable: a compatibility table in this document and tests that make the starting behavior observable.
