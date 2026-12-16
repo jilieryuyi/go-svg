@@ -3282,3 +3282,6 @@ Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredP
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndShadowInputs` to the existing `filter_test.go`. It checks that reverse analysis unions the direct source needed by `feDropShadow` compositing with the offset/anisotropically blurred source footprint, then clips the result to the named producer's non-zero subregion. Positive/negative offset directions are covered. This is source-level regression coverage only; local Go execution and reference-renderer comparison remain pending, and no numeric SVG conformance percentage is inferred.
+
+
+Filter dependency-analysis follow-up (2026-12-16): implemented non-local `feTile` reverse input-region analysis and added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullFeTileSourceRegion` to the existing `filter_test.go`. The regression covers named-result, CURRENT, built-in SourceGraphic, and empty named-result inputs; the required source region is the complete resolved tile input region, not the requested output rectangle. This is source-level implementation and regression coverage only; runtime Go execution and reference-renderer comparison remain pending.
