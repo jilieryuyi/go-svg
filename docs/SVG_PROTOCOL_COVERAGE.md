@@ -3082,3 +3082,8 @@ Marker overflow now distinguishes invalid SVG presentation attributes from inval
 ### L552 — Marker overflow invalid declaration filtering
 
 Refined marker overflow resolution to filter invalid declaration values before cascade comparison, rather than merely rejecting the final winning stylesheet or inline value. This preserves lower-priority valid declarations when a higher-specificity or later stylesheet declaration is invalid. Added two raster cases to `marker_test.go`. CSS cascade layers and `revert-layer` are explicitly not implemented: the shared stylesheet parser currently skips at-rules, so this remains a separate CSS parser milestone. Source-authored tests only; runtime execution and independent renderer comparison pending.
+
+
+### L553 — Basic CSS cascade layers
+
+The stylesheet rule model now retains named top-level cascade-layer identity and first-declaration order. Marker overflow resolution observes normal and important layer precedence, including unlayered normal declarations. Added four raster cases to the existing `marker_test.go`. This is a deliberately limited first increment: nested/anonymous layers, conditional rules, imports, and `revert-layer` are not implemented yet. Go execution and independent renderer comparison pending.
