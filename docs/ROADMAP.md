@@ -7789,3 +7789,6 @@ L520 paint-server follow-up: added `TestMarkerNestedUseContextFillPreservesHostG
 
 
 L520 transform follow-up: added `TestMarkerNestedUseTransformsPreserveHostContextFill`. The Marker content passes through nested `<use>` instances with translation and scaling before painting via `context-fill`; separate red and blue host paths are checked in independent marker regions. The test requires each transformed instance to retain its own host paint. Runtime verification remains pending.
+
+
+L520 nested-use edge cases: added `TestMarkerNestedUseTransformsPreserveHostContextStroke` to check red/blue host stroke paints through translated and scaled nested `<use>` instances. Added `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` to force an unsupported descendant transform reached through a Marker child `<use>` and assert both the shared SVG reference stack and temporary pixel allocation unwind. Runtime execution and pixel verification remain pending.
