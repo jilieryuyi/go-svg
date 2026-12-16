@@ -43,3 +43,13 @@ The current renderer parses `cx/cy/r/fx/fy`, but has no `fr` field or focal-circ
 ## Follow-on work
 
 After L44, continue the remaining paint-server reference matrix (Gradient/Pattern/Marker/ClipPath/Mask), then resume the Filter primitive families (merge, tile, and Gaussian blur). Keep the S0 clause inventory and static-rendering exclusions current before reporting any coverage percentage.
+
+
+## Implementation progress — 2026-12-16
+
+L44 implementation has started on `main`:
+- `gradient.go`: add `fr` to the resolved gradient model, default it to zero, inherit it through gradient templates, and use focal-circle interpolation for radial-gradient sampling.
+- Focal-circle sampling uses relative-coordinate normalization and stable quadratic roots; no-intersection regions are left unpainted, and a start circle that fully contains the end circle produces no gradient.
+- `gradient_test.go`: add grouped direct and pixel-level cases for concentric/offset circles, interpolation, template inheritance/override, malformed inherited values, negative `fr`, cone clipping, containment, and non-finite inputs. No new test file was added.
+
+Status: source and regression fixtures committed, but gofmt, focused/full Go tests, go vet, and independent-renderer comparison are still outstanding. The next L44 increment must cover negative `r/fr` across multi-level templates and focal-point-on-edge `spreadMethod="repeat"` weighted-average behavior. Do not mark this phase accepted until all validation gates are actually run.
