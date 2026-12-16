@@ -94,3 +94,35 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 		t.Fatalf("temporary pixel budget = %d, want 0 after failed validation", budget.usedPixels)
 	}
 }
+
+
+func TestFeImageDataURIAcceptsMIMEParametersBeforeBase64Marker(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;name=sample.png;base64,",
+		"DATA:IMAGE/PNG;NAME=sample.PNG;BASE64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			uri := header + payload
+			if err := validateFilterImageDataURI(uri); err != nil {
+				t.Fatalf("valid MIME parameter was rejected: %v", err)
+			}
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(uri, budget)
+			if err != nil {
+				t.Fatalf("decode feImage with MIME parameter: %v", err)
+			}
+			if img == nil || release == nil {
+				t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
