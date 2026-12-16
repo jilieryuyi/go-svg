@@ -2964,3 +2964,8 @@ Added a full-raster equivalence regression to the consolidated `marker_test.go`.
 ### L483 — Compound and closed subpath marker endpoint semantics
 
 Added three grouped render tests in `marker_test.go` for global `marker-start` / `marker-end` endpoints, `marker-mid` at interior vertices across open subpath boundaries, and global endpoint handling with multiple closed subpaths. The behavior is aligned with SVG 2 section 13.7.2: start/end refer to the complete path data, and mid applies to all other vertices. No production change. Runtime validation remains pending; status Partial / unverified.
+
+
+### L484 — Closed-subpath marker overlap and paint order
+
+Added two render-level cases in `marker_test.go` using distinct red/green/blue marker artwork to distinguish marker-start, marker-mid, and marker-end at a closed subpath. The fixtures assert the coincident endpoint paint order and that marker-mid appears only at interior vertices. Runtime results remain unverified; no production change.
