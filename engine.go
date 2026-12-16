@@ -2023,7 +2023,7 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 	flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
 	for i:=0;i<len(s);i++{
 		c:=s[i]
-		if quote!=0{if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
+		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
 		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue}
 		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
 		if c=='['{bracket++}
