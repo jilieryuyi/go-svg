@@ -5477,3 +5477,14 @@ Added `filter_use_transform_render_test.go` with a public-`Render` fixture for a
 The existing Filter suite already contains nested-SVG viewport regressions for viewBox mapping, viewport clipping, `overflow="visible"`, transformed viewports, `preserveAspectRatio`, rotation, non-uniform scaling, and skew. This increment therefore adds the missing transformed-`use` integration case rather than duplicating those nested-viewport fixtures.
 
 Status: test source committed to `main`; Go test execution remains pending. No production behavior or intermediate-surface allocation strategy was changed. Next: inspect and extend cross-feature tests where Filter is nested under Mask/ClipPath and where referenced content itself contains nested SVG viewports; then validate the full test suite before considering any reverse-planner allocation integration.
+
+
+## SVG protocol increment — L268 Filter composition with Mask
+
+Added `filter_mask_composition_render_test.go` to cover a target that has both `mask` and `filter`. The Filter replaces the target paint with a flood result, while a luminance Mask keeps only one half of that output. Assertions check that the filtered result remains constrained by the target Mask and does not leak outside the target geometry.
+
+The fixture deliberately uses a luminance mask (white/black) rather than an alpha mask: black is transparent only under luminance interpretation when both mask shapes are fully opaque. This guards against a misleading test that would accidentally expect black opaque pixels to disappear under alpha masking.
+
+L268 now has focused public-render fixtures for translated Groups, transformed `use` instances, nested SVG viewport clipping variants already present in `filter_test.go`, and Filter-plus-Mask composition. Test sources are committed, but execution and pixel-level comparison against a reference renderer remain pending. No production rendering code or Filter allocation behavior was changed.
+
+Next: add the analogous Filter-plus-ClipPath composition regression, including a transformed clip geometry; then audit nested `use` references containing nested SVG viewports and filter targets. Only after these cross-feature cases pass should the reverse dependency planner be considered for production surface allocation.
