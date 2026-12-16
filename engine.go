@@ -4456,7 +4456,8 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 		if viewWidth == 0 || viewHeight == 0 { return parent, false, nil }
 		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
 		scaleX, scaleY := width/viewWidth, height/viewHeight
-		align, mode, err := parsePreserveAspectRatio(n.attrs["preserveAspectRatio"])
+		preserveAspectRatio, _ := styleProperty(n, "preserveAspectRatio")
+		align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
 		if err != nil { return matrix{}, false, err }
 		var tx, ty float64
 		if align != "none" {
@@ -4925,7 +4926,8 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
-	align, mode, parErr := parsePreserveAspectRatio(root.attrs["preserveAspectRatio"])
+	preserveAspectRatio, _ := styleProperty(root, "preserveAspectRatio")
+	align, mode, parErr := parsePreserveAspectRatio(preserveAspectRatio)
 	if parErr != nil { return 0, 0, parErr }
 	var scaleX,scaleY,tx,ty float64
 	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
