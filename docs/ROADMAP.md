@@ -9100,3 +9100,14 @@ L635 began with `TestUseNestedInstancesResolveReferencedPaintServersIndependentl
 ## 2026-12-17 — L636 plan: reference target and geometry parity
 
 L636 will compare `<use>` rendering with geometry/bounds resolution for the same local targets, including nested `<use>`, Gradient-painted graphics, non-renderable resource targets, and missing or malformed fragments. Confirm target-type filtering is consistent and that depth/cycle failures do not leave stale stack entries between sibling instances. Keep all regressions in the existing `use_test.go` and `reference_test.go`; do not create new test files. Continue documenting unverified cases honestly and prioritize spec-aligned SVG protocol behavior.
+
+
+## 2026-12-17 — L636 initial geometry and target-type parity
+
+L636 added two integration regressions to the existing `use_test.go`. `TestUseNestedReferenceGeometryBoundsMatchInstancePlacement` constructs a two-level `<use>` chain (outer instance → group → inner instance → rectangle) and checks the composed bounds include both instance translations and the referenced element's own coordinates. `TestUseResourceTargetsDoNotContributeGeometryOrPaint` verifies references to a Gradient resource and a group containing only `<defs>` produce neither geometry bounds nor painted pixels. This extends the previous nested-use paint-server test with explicit geometry and non-renderable-resource checks.
+
+**Status: Tests added — not executed.** No Go tests, gofmt, vet, or external renderer comparison have been run. Expected nested bounds are calculated from the authored coordinates: rectangle `[3,4]-[8,10]`, inner use translation `(1,2)`, and outer use translation `(10,20)`, yielding `[14,26]-[19,32]`.
+
+## 2026-12-17 — L637 plan: reference stack and viewport parity
+
+L637 will audit geometry and render traversal for nested `<use>` with symbol/svg viewport targets, percentage dimensions, transforms, and sibling instances after a cycle or depth-limit failure. Add tests that compare resolved geometry against rasterized occupied regions for supported shapes and verify unsupported/resource targets stay non-renderable. Review whether geometry traversal applies the same reference-depth budget and target filtering as rendering. Keep tests in existing `use_test.go` and `reference_test.go`, do not create new test files, and do not claim test success or 100% SVG coverage without execution and protocol-by-protocol evidence.
