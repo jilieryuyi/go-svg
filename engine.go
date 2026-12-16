@@ -4172,15 +4172,22 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 	return result
 }
 
-func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
+func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
+	if useStack == nil {
+		useStack = make(map[string]bool)
+	}
 	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
 		return floatBounds{}, nil
 	}
 	if n.name == "use" {
-		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" {
-		return nodeGeometryBounds(n, ids, useStack)
+		return nodeGeometryBounds(n, ids, useStack, budget)
 	}
 	var bounds floatBounds
 	style := styleFor(n, nil)
@@ -4225,7 +4232,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize)
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget)
 		if err != nil {
 			return bounds, err
 		}
@@ -4250,8 +4257,15 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	return bounds, nil
 }
 
-func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
+func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
 	var bounds floatBounds
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
+	if useStack == nil {
+		useStack = make(map[string]bool)
+	}
 	href, hasHref := n.attrs["href"]
 	if !hasHref {
 		href = n.attrs["xlink:href"]
@@ -4260,7 +4274,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if id == "" || useStack[id] {
 		return bounds, nil
 	}
-	if len(useStack) >= maxSVGReferenceDepth {
+	if activeSVGReferenceDepth(useStack, nil, budget) >= maxSVGReferenceDepth {
 		return bounds, ErrDocumentTooComplex
 	}
 	target := ids[id]
@@ -4288,9 +4302,9 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		instance = &clone
 	}
-	useStack[id] = true
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
-	delete(useStack, id)
+	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
+	defer leaveUseReference()
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	if err != nil {
 		return bounds, err
 	}
@@ -4309,8 +4323,15 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	return bounds, nil
 }
-func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
+func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budgets ...*temporarySurfaceBudget) (floatBounds,error) {
 	var b floatBounds
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
+	if useStack == nil {
+		useStack = make(map[string]bool)
+	}
 	// display:none removes this node and its entire subtree from rendering;
 	// hidden geometry must not enlarge objectBoundingBox clip calculations.
 	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
@@ -4338,12 +4359,12 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		}
 		id:=parseSVGLocalFragmentReference(strings.TrimSpace(href))
 		if id!=""&&!useStack[id] {
-			if len(useStack)>=maxSVGReferenceDepth { return b,ErrDocumentTooComplex }
+			if activeSVGReferenceDepth(useStack, nil, budget) >= maxSVGReferenceDepth { return b, ErrDocumentTooComplex }
 			target:=ids[id]
 			if target!=nil {
-				useStack[id]=true
-				tb,err:=nodeGeometryBounds(target,ids,useStack)
-				delete(useStack,id)
+				leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
+				defer leaveUseReference()
+				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
 				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(n.attrs["x"], 0), f: number(n.attrs["y"], 0)}, tm)
@@ -4357,7 +4378,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		}
 	case "g","svg","symbol":
 		for _,child:=range n.children {
-			cb,err:=nodeGeometryBounds(child,ids,useStack);if err!=nil{return b,err}
+			cb,err:=nodeGeometryBounds(child,ids,useStack,budget);if err!=nil{return b,err}
 			cm:=identity()
 			if raw:=strings.TrimSpace(child.attrs["transform"]);raw!=""{cm,err=parseTransformList(raw);if err!=nil{return b,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}}
 			if err := b.addBoundsChecked(cb, cm); err != nil {
@@ -4581,9 +4602,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 				}
 				useStyle := styleFor(n, parent)
-				bounds, err = nodeGeometryBoundsForUseInstance(n, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, useStyle.fontSize, rootComputedFontSize(n))
+				bounds, err = nodeGeometryBoundsForUseInstance(n, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, useStyle.fontSize, rootComputedFontSize(n), budget)
 			} else {
-				bounds, err = nodeGeometryBounds(n, ids, make(map[string]bool))
+				bounds, err = nodeGeometryBounds(n, ids, make(map[string]bool), budget)
 			}
 			if err != nil { return err }
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
@@ -4641,7 +4662,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
 		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-		bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool)); if err!=nil{return err}; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
+		bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool),budget); if err!=nil{return err}; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
 		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
@@ -5130,7 +5151,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			// Context paints use the complete referenced instance geometry as
 			// their objectBoundingBox frame, not each descendant's local bounds.
-			contextBounds, boundsErr := nodeGeometryBounds(instance, ids, make(map[string]bool))
+			contextBounds, boundsErr := nodeGeometryBounds(instance, ids, make(map[string]bool), budget)
 			if boundsErr != nil { return boundsErr }
 			contextTransform, transformErr := nodeTransform(instance)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
