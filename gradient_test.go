@@ -2256,3 +2256,40 @@ func TestGradientDisplayP3StopPreservesFractionalConversion(t *testing.T) {
 		}
 	}
 }
+
+
+// L371: Lab-family gradient stop values retain fractional converted sRGB
+// channels through parsing rather than being rounded to 8-bit NRGBA.
+func TestGradientLabFamilyStopsPreserveFractionalChannels(t *testing.T) {
+	for _, fixture := range []struct {
+		name, value string
+	}{
+		{name: "lab", value: "lab(54.321% 23.456 -17.891 / 0.73)"},
+		{name: "lch", value: "lch(54.321% 31.415 217.3deg / 73%)"},
+		{name: "oklab", value: "oklab(0.54321 0.12345 -0.06789 / 0.73)"},
+		{name: "oklch", value: "oklch(0.54321 0.15678 217.3deg / 73%)"},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			want, ok := parseCSSColorFunctionFloat(fixture.value)
+			if !ok { t.Fatalf("precise parser rejected %q", fixture.value) }
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="` + fixture.value + `"/>
+				<stop offset="1" stop-color="black"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			got := gradientStopRGBA(g.stops[0])
+			for i := range want {
+				if math.Abs(got[i]-want[i]) > 1e-12 {
+					t.Fatalf("%s converted channel %d = %.15f, want %.15f", fixture.name, i, got[i], want[i])
+				}
+			}
+			if math.Abs(got[0]*255-math.Round(got[0]*255)) < 1e-4 &&
+				math.Abs(got[1]*255-math.Round(got[1]*255)) < 1e-4 &&
+				math.Abs(got[2]*255-math.Round(got[2]*255)) < 1e-4 {
+				t.Fatalf("%s unexpectedly has only 8-bit channel precision: %#v", fixture.name, got)
+			}
+		})
+	}
+}
