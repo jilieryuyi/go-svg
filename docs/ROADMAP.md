@@ -6711,3 +6711,9 @@ Next: tighten functional pseudo-class argument validation and nested specificity
 Separated forgiving and strict selector-list validation for :is(), :where(), :not(), and nth-child(... of ...). Corrected :where() validation while preserving zero argument specificity. Tests remain grouped in color_test.go.
 
 Next: audit CSS attribute selector namespace handling, flags, escaping, and operator boundaries.
+
+## 2026-12-16 — CSS attribute selector semantics L396
+
+Added empty-value handling, explicit `i`/`s` case behavior, namespace-specific wildcard local names, and deterministic wildcard namespace candidate evaluation. Added grouped tests to color_test.go.
+
+Next: audit namespace-aware type selectors and structural pseudo-class sibling filtering.
