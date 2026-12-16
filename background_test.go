@@ -4073,7 +4073,7 @@ func TestNestedAccumulateGroupPublishesSiblingsInPainterOrder(t *testing.T) {
 }
 
 
-func TestFilterBackgroundAlphaOutsideNewScopeIsTransparent(t *testing.T) {
+func TestFilterBackgroundAlphaOutsideNewScopeIsTransparentAtOrigin(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
 	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
