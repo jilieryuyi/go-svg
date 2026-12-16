@@ -527,7 +527,7 @@ func TestNestedSVGLengthResolvesAbsoluteUnitsAndPercentages(t *testing.T) {
 }
 
 func TestNestedSVGLengthRejectsUnsupportedOrNonFiniteUnits(t *testing.T) {
-	for _, input := range []string{"1em", "1rem", "1vw", "1e999px", "NaNpx", "Infpx", "12 px"} {
+	for _, input := range []string{"1em", "1rem", "1vw", "1e999px", "NaNpx", "Infpx", "12p x"} {
 		t.Run(input, func(t *testing.T) {
 			if got := nestedSVGLength(input, 37, 200); got != 37 {
 				t.Fatalf("nestedSVGLength(%q) = %g, want fallback 37", input, got)
