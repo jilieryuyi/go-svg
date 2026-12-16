@@ -86,3 +86,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added two failure-path regressions: malformed Marker `viewBox` after reference admission, and temporary-surface allocation exhaustion after admission.
 - Both assert the active Marker ID is removed from `useStack`; the allocation case also asserts the pixel budget is unchanged.
 - Production code already explicitly unwinds these branches; this test locks the behavior. Runtime tests and independent renderer comparison remain pending.
+
+
+#### L519 follow-up — Marker descendant failure cleanup
+
+- Added `TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError` to exercise a child transform parse failure after temporary Marker surface allocation.
+- The regression asserts the original transform error class, empty Marker reference stack, and full release of temporary pixel accounting.
+- Together with early `viewBox` and allocation-exhaustion cases, this now exercises three distinct error-unwind stages. Runtime tests remain pending.
