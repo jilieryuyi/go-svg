@@ -5414,3 +5414,9 @@ Status: **Implemented — unverified**. Next cover Marker paint instantiated thr
 Added a direct-versus-`<use>` parity regression for a Marker-bearing path inside a nested SVG viewport. The test compares the complete raster output and explicitly probes the nested viewport boundary, covering the interaction among use-instance expansion, Marker painting, and nested SVG clipping.
 
 Status: **Implemented — unverified**. Next extend this composition to `symbol`-based instances and transformed use ancestors, then continue protocol edge cases. Keep Marker tests consolidated in `marker_test.go`.
+
+## S4 marker composition progress — L155 (2026-12-17)
+
+Added a direct-path versus `symbol`/`use` parity case for Marker content inside a nested SVG viewport. The regression compares the complete raster and checks the viewport edge, extending L154 from ordinary `use` targets to symbol-instantiated content.
+
+Status: **Implemented — unverified**. Next combine transformed `use` ancestors with symbol-instantiated Marker hosts and then exercise deeper viewport/clip combinations. Keep related Marker cases in `marker_test.go`.
