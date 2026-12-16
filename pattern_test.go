@@ -16989,8 +16989,9 @@ func TestPatternUseCustomPropertiesRespectShadowTreeBoundary(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
 		<defs>
 			<linearGradient id="host-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="outer-gradient"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient>
 			<linearGradient id="target-gradient"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
-			<g style="--paint:url(#host-gradient)">
+			<g style="--paint:url(#outer-gradient)">
 				<g id="target-without-own-property"><rect width="4" height="4" fill="var(--paint, red)"/></g>
 			</g>
 			<g id="target-with-own-property" style="--paint:url(#target-gradient)"><rect width="4" height="4" fill="var(--paint, red)"/></g>
