@@ -5627,3 +5627,12 @@ Extended `url_reference_tokenizer_test.go` with public-render fixtures for Marke
 - Mask and Filter: quoted, case-insensitive URL forms with pixel-level output assertions.
 
 These tests are committed directly to `main`. They are not reported as passing because no local Go test execution or independent-renderer comparison has occurred. Gradient/Pattern paint-server integration and the remaining malformed/escaped URL cross-product are still open.
+
+
+### Shared CSS URL tokenizer — Gradient and Pattern integration
+
+Added `url_reference_gradient_render_test.go` and `url_reference_pattern_render_test.go`. Each uses public `Render` and checks both a quoted/case-insensitive URL function and a hexadecimal CSS escape in the local fragment ID. Gradient assertions check red/blue endpoint sampling; Pattern assertions check tile content, transparent gaps, and repetition.
+
+The initial integration slice now exercises Marker, ClipPath, Mask, Filter, Gradient, and Pattern. This is source-level regression coverage only: no Go test execution or independent renderer comparison is claimed.
+
+Next: extend render-level cases to SVG 2 paint fallback when a paint server is unresolved; cover malformed URL functions and invalid/wrong resource targets at each reference-bearing property; audit percent-encoded fragment identifiers separately from CSS escapes; then continue the L267 Filter dependency work and the normative SVG 1.1/SVG 2 coverage matrix.
