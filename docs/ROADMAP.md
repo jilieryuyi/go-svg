@@ -7192,3 +7192,10 @@ Added consolidated marker regressions for rotated elliptical arcs, large-arc sel
 ## 2026-12-16 — L437 independent Arc tangent references
 
 Added reference checks derived directly from ellipse parameterization and its analytic derivative for rotated small arcs, rotated large arcs, and reverse sweep. Added a radii-correction fixture whose endpoint chord forces the SVG radii scaling step, with expected tangent directions from the corrected ellipse. All cases remain consolidated in marker_test.go. Execution is pending; do not treat these regressions as passing until run in a Go environment.
+
+
+## 2026-12-16 — L447 rotated arc marker reverse-sweep endpoint symmetry
+
+Extended the existing independent ellipse-derivative matrix in `marker_test.go` with the complementary traversal of the same rotated small-arc endpoints (`start=20°`, `end=100°`, `sweep=false`). The existing case traverses the endpoints in the opposite order; this addition ensures both endpoint orderings exercise reverse-sweep tangent direction while keeping the expected vectors derived from the analytic ellipse derivative. Tests remain consolidated in `marker_test.go`; no new test file or production-code change.
+
+Validation remains pending because no local Go execution has been performed in this session. Next continue SVG path/marker conformance in the same test module: verify parsed SVG arc flags and rendered marker pixels for the four large-arc/sweep combinations, then address any demonstrated implementation mismatch. Do not report source-level cases as passing until focused and full Go tests run. GitHub Actions runner-allocation failures remain temporarily waived as requested.
