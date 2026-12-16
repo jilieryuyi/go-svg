@@ -451,7 +451,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		}
 		return interpolateGradientStops(a, b, u, g.colorInterpolation)
 	}
-	return g.stops[len(g.stops)-1].col
+	return gradientColorFromRGBA(gradientStopRGBA(g.stops[len(g.stops)-1]))
 }
 
  
