@@ -4643,3 +4643,8 @@ Added `TestNestedMarkerReferencesRenderAcyclicChain` to the consolidated `marker
 ## L446 — Nested marker reference depth limit (2026-12-16)
 
 Added `TestNestedMarkerReferencesRespectReferenceDepthLimit` to `marker_test.go`. The fixture builds an acyclic marker chain with `maxSVGReferenceDepth + 1` marker definitions and asserts that rendering returns `ErrDocumentTooComplex` at the configured boundary (currently 256). This exercises the same guard used by nested SVG references without hard-coding the threshold in the test. Status: authored, not executed.
+
+
+## L447 — Marker depth-error resource unwinding (2026-12-16)
+
+Strengthened `TestNestedMarkerReferencesRespectReferenceDepthLimit` to call `renderTreeWithBudget` with an observable render-scoped budget. In addition to requiring `ErrDocumentTooComplex`, it now asserts that all marker temporary surfaces have been released (`usedPixels == 0`) and that mask/filter reference stacks are empty after the recursive error unwinds. It also checks that the pattern-context cache is closed. Status: authored, not executed.
