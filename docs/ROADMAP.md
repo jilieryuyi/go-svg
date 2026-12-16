@@ -7848,3 +7848,10 @@ Status: regression authored; unverified.
 - Verify that the Marker viewport clips overflow by default/explicit hidden, while visible permits content outside the viewport.
 - Continue with Pattern tile phase under transformed Marker and host coordinate systems.
 - Status: regression authored; unverified pending Go and independent renderer runs.
+
+
+## L526 — Marker and Pattern transform composition (2026-12-16)
+
+- Cover a shared Marker with a non-identity Pattern transform on differently oriented host paths.
+- Retain separate phase-sensitive tests as follow-up; color presence alone does not prove exact tile-origin alignment.
+- Status: regression authored; Go and independent renderer verification pending.
