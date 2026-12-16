@@ -2633,8 +2633,11 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		pathBounds,err:=exactPathBounds(n.attrs["d"]);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
 		b=pathBounds
 	case "use":
-		href:=strings.TrimSpace(n.attrs["href"]);if href==""{href=strings.TrimSpace(n.attrs["xlink:href"])}
-		id:=parseSVGLocalFragmentReference(href)
+		href, hasHref := n.attrs["href"]
+		if !hasHref {
+			href = n.attrs["xlink:href"]
+		}
+		id:=parseSVGLocalFragmentReference(strings.TrimSpace(href))
 		if id!=""&&!useStack[id] {
 			if len(useStack)>=maxSVGReferenceDepth { return b,ErrDocumentTooComplex }
 			target:=ids[id]
@@ -3271,9 +3274,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
 		if err:=renderMarkers(dst,n,markerPoints,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "use":
-		href:=strings.TrimSpace(n.attrs["href"])
-		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
-		id:=parseSVGLocalFragmentReference(href)
+		href, hasHref := n.attrs["href"]
+		if !hasHref {
+			href = n.attrs["xlink:href"]
+		}
+		id:=parseSVGLocalFragmentReference(strings.TrimSpace(href))
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
