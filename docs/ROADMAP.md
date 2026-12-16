@@ -7956,3 +7956,16 @@ Status: planned after the L533 meet-oracle correction. No claim of full Marker o
 
 
 L534 implementation update (2026-12-16): added TestMarkerViewBoxSliceAlignmentAndAutoOrientation to the existing marker_test.go. The table covers all nine xMin/xMid/xMax × YMin/YMid/YMax slice alignments with separate wide and tall viewBox fixtures so horizontal and vertical overflow are independently observable. Pixel assertions cover every pixel in the 12×8 Marker viewport, including transparent clipped regions. Each fixture also compares the vertical orient=auto instance against the corresponding 90-degree-rotated horizontal raster. No production mapping change or new test file was introduced. This is source-authored coverage only; focused Go execution and independent-renderer parity remain pending.
+
+
+## L535 — Marker viewport dimensions and markerUnits sizing semantics (2026-12-16)
+
+- Cover markerWidth/markerHeight defaults, absolute lengths, percentages resolved against the referencing SVG viewport, and zero-size suppression.
+- Verify negative viewport dimensions are rejected consistently, while malformed dimensions follow the renderer's documented fallback behavior.
+- Compare omitted markerUnits and explicit strokeWidth against equivalent userSpaceOnUse geometry scaled by the host stroke width.
+- Exercise non-uniform host transforms and vector-effect="non-scaling-stroke" only where the expected viewport dimensions can be isolated from orientation and clipping.
+- Keep all cases in marker_test.go with table-driven fixtures; do not add a new Marker test file.
+- Change production behavior only for demonstrated SVG-spec mismatches.
+- Acceptance: focused Marker dimension tests, go test ./..., go vet ./..., and independent-renderer pixel comparison. GitHub Actions runner-allocation failures remain deferred.
+
+Status: planned after L534 source coverage. L534 runtime and reference-renderer verification are still pending; this phase does not imply accepted Marker or full SVG conformance.
