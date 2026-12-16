@@ -3464,3 +3464,65 @@ func TestRenderMarkerViewportClippingUnderRotatedSkewedAncestor(t *testing.T) {
 		t.Fatalf("rotated/skewed Marker red pixels hidden=%d visible=%d, want visible overflow to extend paint", clipped, visible)
 	}
 }
+
+
+// L480 — nested marker viewport clipping and rotated non-scaling placement.
+func TestRenderNestedMarkerViewportClipsNestedMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+		<defs>
+			<marker id="inner" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+				viewBox="0 0 8 4" preserveAspectRatio="none" refX="0" refY="2" orient="0">
+				<rect x="0" y="1" width="8" height="2" fill="red"/>
+			</marker>
+			<marker id="outer" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="2" orient="0">
+				<path d="M0 2 L2 2" fill="none" stroke="none" marker-end="url(#inner)"/>
+			</marker>
+		</defs>
+		<path d="M6 10 L6 10" fill="none" stroke="none" marker-end="url(#outer)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() nested Marker viewport error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(9, 10)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("nested Marker paint inside outer viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(12, 10)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("nested Marker paint outside outer viewport = %#v, want transparent", outside)
+	}
+}
+
+func TestRenderNonScalingMarkerUnderRotatedNonUniformTransformMatchesWorldGeometry(t *testing.T) {
+	render := func(path, transform, vectorEffect string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40">
+			<defs><marker id="m" markerUnits="strokeWidth" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="0" refY="0" orient="auto">
+				<path d="M0 -2 L4 0 L0 2 Z" fill="red"/>
+			</marker></defs>
+			<g transform="` + transform + `">
+				<path d="` + path + `" fill="none" stroke="black" stroke-width="3"
+					vector-effect="` + vectorEffect + `" marker-end="url(#m)"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() transformed Marker fixture error = %v", err)
+		}
+		return img
+	}
+	transformed := render("M2 4 L10 4", "translate(16 8) rotate(90) scale(2 1)", "non-scaling-stroke")
+	worldSpace := render("M12 12 L12 28", "", "none")
+	for y := 0; y < 40; y++ {
+		for x := 0; x < 32; x++ {
+			got := color.NRGBAModel.Convert(transformed.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(worldSpace.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("transformed Marker pixel (%d,%d) = %#v, world-space equivalent = %#v", x, y, got, want)
+			}
+		}
+	}
+}
