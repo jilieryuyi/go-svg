@@ -3557,3 +3557,12 @@ A numerical edge case was identified in arcEndpointTangents: common-scale normal
 Added a narrow analytic fallback for exact major-axis diameter cases in both axis orientations, plus TestArcMarkerTangentsSurviveExtremeEccentricScaling in marker_test.go. The test covers both sweep directions, unit tangent magnitude, opposite endpoint directions, and radius ratios of 1e600.
 
 Status: **Implemented — unverified**. The fallback is intentionally limited to exact major-axis diameter geometry; general near-diameter extreme-eccentricity arcs remain for L499. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+## Near-diameter extreme-eccentricity arc tangents — L499
+
+Added an ellipse-space fallback in arcEndpointTangents for cases where common-scale normalization underflows the minor normalized radius. The fallback derives endpoint coordinates and center offset using dimensionless ellipse coordinates, then scales the tangent derivative before applying ellipse rotation.
+
+Added TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity in marker_test.go. It covers both minor-axis orientations, both large-arc flags, both sweep directions, and nonzero but near-diameter chord components.
+
+Status: **Implemented — unverified**. This extends the exact-diameter fallback from L498. Independent tangent-direction oracle, rotated fixtures, gofmt, Go tests, vet, and renderer comparison remain outstanding.
