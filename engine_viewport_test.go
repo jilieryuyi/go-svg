@@ -2905,3 +2905,63 @@ func TestSVGNegativeRectangleDimensionsDoNotAbortDocument(t *testing.T) {
 		})
 	}
 }
+
+
+// L704: invalid CSS geometry declarations are discarded before cascade
+// selection, while presentation attributes retain SVG's unitless-number rule.
+func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			#sheetFallback { width: -1px }
+			rect { width: 12px }
+			#inlineFallback { width: 13px }
+			#malformedFallback { width: banana }
+			#unitlessFallback { width: 5 }
+			#negativeRadius { r: -2px }
+			#negativeRX { rx: -3px }
+			#negativeRY { ry: -4px }
+		</style>
+		<rect id="sheetFallback" width="20" height="10"/>
+		<rect id="inlineFallback" width="20" height="10" style="width:-1px"/>
+		<rect id="malformedFallback" width="20" height="10" style="width:banana"/>
+		<rect id="unitlessFallback" width="20" height="10" style="width:5"/>
+		<circle id="negativeRadius" r="8"/>
+		<rect id="negativeRX" rx="8" ry="8" width="20" height="20"/>
+		<rect id="negativeRY" rx="8" ry="8" width="20" height="20"/>
+		<rect id="badPresentation" width="-2" height="10"/>
+		<rect id="unitlessPresentation" width="5" height="10"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, property, want string; present bool }{
+		{"sheetFallback", "width", "12px", true},
+		{"inlineFallback", "width", "12px", true},
+		{"malformedFallback", "width", "12px", true},
+		{"unitlessFallback", "width", "12px", true},
+		{"negativeRadius", "r", "8", true},
+		{"negativeRX", "rx", "8", true},
+		{"negativeRY", "ry", "8", true},
+		{"badPresentation", "width", "", true},
+		{"unitlessPresentation", "width", "5", true},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			got, ok := styleProperty(node, tc.property)
+			if got != tc.want || ok != tc.present {
+				t.Errorf("styleProperty(%s) = (%q, %v), want (%q, %v)", tc.property, got, ok, tc.want, tc.present)
+			}
+		})
+	}
+}
