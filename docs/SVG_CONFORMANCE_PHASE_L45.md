@@ -62,3 +62,10 @@ Implemented initial stylesheet declaration collection and shared computed-proper
 Limitations are explicit: no combinators, attribute selectors, pseudo-classes, escaped identifiers, at-rules, media queries, external stylesheets, or complete CSS tokenizer. The implementation is not full CSS cascade conformance.
 
 Status: source and tests committed, but unverified. The Go test/vet toolchain was not run in this environment. Next increment: add public-render pixel assertions and cascade interaction cases, then extend selector support with safe descendant/child matching.
+
+
+## L379 implementation progress — 2026-12-16
+
+Extended selector parsing/matching with descendant and child combinators and attribute selectors: presence, exact value, whitespace-token, language-prefix, prefix, suffix, and substring operators. Attribute selector specificity is counted at the class level. Grouped tests were added to the existing `color_test.go`.
+
+Not implemented: adjacent/general sibling combinators, pseudo-classes/elements, namespace-qualified selectors, CSS escapes, attribute case-sensitivity flags, and full CSS tokenization. Tests remain authored but unexecuted; formatting, Go tests, vet, and independent browser comparison are still pending.
