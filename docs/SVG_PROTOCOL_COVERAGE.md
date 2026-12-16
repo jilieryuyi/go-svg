@@ -2818,3 +2818,8 @@ Audit target: the nested SVG render wrapper must use the same resolved viewport 
 
 
 L415 implementation evidence (2026-12-16): the nested SVG wrapper previously substituted viewBox width/height for omitted nested viewport dimensions when computing its clip rectangle, while the actual viewport mapping used the containing viewport. It also skipped clipping when dimensions and viewBox were all omitted. The wrapper now uses the resolved nested viewport dimensions consistently and clips default nested viewports unless overflow is visible. Added two render-level regressions in `engine_viewport_test.go`; test-file count unchanged. Status remains Partial pending execution and external conformance comparison.
+
+
+### L416 — Root SVG viewport sizing audit
+
+Next slice separates the output raster dimensions from the root SVG viewport and the root viewBox user coordinate system. Audit root `width` / `height` handling for absent values, physical units, and percentages against the Render API's actual containing-viewport contract before changing behavior. Keep scalar length cases in the existing `length_units_test.go` and integration cases in `engine_viewport_test.go`; do not create a new test file. Percentage sizing remains an explicit open question until the containing viewport semantics are grounded.
