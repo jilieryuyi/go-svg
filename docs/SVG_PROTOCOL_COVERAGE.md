@@ -3308,3 +3308,6 @@ Filter Effects edge-extension follow-up (2026-12-16): added a grouped Gaussian B
 
 
 L586 follow-up (2026-12-16): added a grouped multi-input producer-region matrix to the existing `filter_test.go` for `feBlend`, `feComposite`, and repeated aliases in Blend/Merge. It checks that each input edge is independently clipped to its producer subregion and that repeated references accumulate on the shared producer. Source-level only; runtime and reference-renderer validation remain pending.
+
+
+L586 correction (2026-12-16): the subregion-aware reverse dependency analysis now preserves complete input domains for `feTile`, wrapped `feGaussianBlur`, and wrapped `feConvolveMatrix`, then clips to the resolved producer region. The previous implementation only handled these non-local sampling cases in the unclipped analysis path. Existing grouped tests now include `feTile` and Blend's omitted-input defaults (CURRENT and SourceGraphic). Runtime execution and independent-renderer validation remain outstanding.
