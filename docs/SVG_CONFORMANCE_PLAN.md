@@ -3853,3 +3853,8 @@ Per SVG 2 coordinate-system rules, negative viewBox width/height invalidates the
 ### L320 — Pattern preserveAspectRatio value processing
 
 Validate the SVG 2 preserveAspectRatio grammar and initial-value behavior. SVG 2 removed `defer`; the optional meetOrSlice component is ignored for `none`; invalid attribute values use the initial value. Implemented the parser correction and added four regression scenarios. Authored, not executed.
+
+
+### Test organization — Pattern href family consolidation
+
+Merged 20 narrowly split Pattern href test files into four cohesive files grouped by inheritance, references/fallback/cycles, transforms, and multi-level viewBox behavior. All test function bodies were carried into the consolidated files. This change is organizational, not a claim of expanded conformance. Tests and gofmt were not executed; verify imports/build before marking them passed.
