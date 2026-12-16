@@ -5366,3 +5366,9 @@ L145 progress (2026-12-17): added `TestMarkerPatternTileGradientComposesWithinVi
 Extended the marker host-clipping slice with a transformed-host regression in the existing consolidated `marker_test.go`. A `userSpaceOnUse` clipPath is attached to a path that is translated before its marker is painted; the test asserts that marker pixels inside the transformed clip survive and pixels beyond its edge remain transparent.
 
 Status: **Implemented — unverified**. This is source-level evidence only. Do not mark marker clipping accepted until the test executes locally, the full Go suite passes, and the fixture is compared against an independent SVG renderer. The next bounded slice is nested group transforms plus direct-path/`use` parity for marker hosts. Keep related marker tests together in the existing file to avoid unnecessary test-file proliferation.
+
+## S4 marker composition progress — L147 (2026-12-17)
+
+Added a consolidated regression for nested group transforms and direct-path/`use` parity. The inner group owns a `userSpaceOnUse` clipPath; both direct path painting and a `use` instance render the same marker geometry under two nested translations. The test checks complete pixel equality between the two outputs and absolute inside/outside clip probes.
+
+Status: **Implemented — unverified**. Next inspect any failure in the local test run when execution becomes available, then extend the same suite to marker hosts nested under transformed `use` ancestors and verify clip/marker ordering against an independent SVG renderer. Keep this work in `marker_test.go`.
