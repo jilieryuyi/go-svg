@@ -380,7 +380,7 @@ Bounded source audit against SVG 1.1 Second Edition Chapter 8 (Paths) and Chapte
 | Feature slice | Status | Evidence | Remaining normative gap |
 |---|---|---|---|
 | Path command families M/L/H/V/C/S/Q/T/A/Z | Partial | `path_parser_test.go`, `geometry_bounds_test.go` | Arc flags, repeated groups, separators, close-path state, degenerate segments |
-| Rect geometry | Partial | `geometry_bounds_test.go` | Coupled `rx`/`ry` defaults, invalid negatives, radius clamping |
+| Rect geometry | Partial | `geometry_bounds_test.go` and `renderNodeContent` | Radius clamping, percentage lengths, rendered geometry / analytical bounds parity |
 | Circle / ellipse geometry | Partial | `geometry_bounds_test.go` | Percentage basis, zero radii, negative-value handling and raster edge cases |
 | Line geometry | Partial | `geometry_bounds_test.go` | Zero-length cap and marker interactions |
 | Polyline / polygon geometry | Partial | `geometry_bounds_test.go` | Points grammar, malformed pairs, implicit closure and fill semantics |
