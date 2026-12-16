@@ -2314,3 +2314,8 @@ The XML href parser was tightened to treat its input as an already-parsed attrib
 ### Wrong-target-type reference behavior matrix (2026-12-16)
 
 Added public-render regressions for cross-resource type mismatches. The tests codify the renderer's current per-feature policy rather than imposing one generic rule: a non-ClipPath target supplied to `clip-path` is ignored and the original element renders; a non-Mask target supplied to `mask` returns `ErrUnsupportedElement`; a non-Filter target supplied to `filter` returns `ErrUnsupportedElement`. Existing focused suites already cover Gradient href targets, Pattern href targets, and invalid Marker references. The full matrix still needs broader wrong-type permutations and execution under Go tests.
+
+
+### Wrong-target-type matrix expansion (2026-12-16)
+
+Expanded the public-render matrix with two additional cases: a local fragment that resolves to an ordinary rectangle is not a paint server, so an explicit SVG 2 paint fallback is used; and a `use` reference to a Gradient definition produces no rendered pixels and does not crash. These tests capture current renderer behavior and should be checked against the normative SVG element-instantiation and paint fallback rules before claiming full conformance.
