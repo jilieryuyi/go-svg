@@ -3228,8 +3228,8 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
    if better { best = candidate{value:value, important:important, layer:layer, layerRank:layerRank, origin:origin, ids:ids, classes:classes, types:types, ruleOrder:ruleOrder, declarationOrder:declarationOrder, found:true} }
   }
   // Presentation attributes are author hints with zero specificity.
-  if value, ok := n.attrs[key]; ok && !excludedLayers["\x00unlayered"] { consider(value, false, "\x00unlayered", 1<<30, 0, 0, 0, 0, -1, 0) }
-  if value, ok := n.attrs["marker"]; ok && !excludedLayers["\x00unlayered"] { consider(value, false, "\x00unlayered", 1<<30, 0, 0, 0, 0, -1, 1) }
+  if value, ok := n.attrs[key]; ok && !excludedLayers["\x00presentation"] { consider(value, false, "\x00presentation", -1, 0, 0, 0, 0, -1, 0) }
+  if value, ok := n.attrs["marker"]; ok && !excludedLayers["\x00presentation"] { consider(value, false, "\x00presentation", -1, 0, 0, 0, 0, -1, 1) }
   for _, rule := range rules {
    layer := rule.layer; if layer == "" { layer = "\x00unlayered" }; if excludedLayers[layer] || !matchCSSSelector(n, rule.selector) { continue }
    for _, property := range []string{key, "marker"} {
