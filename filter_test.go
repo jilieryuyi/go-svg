@@ -36623,3 +36623,54 @@ func TestSVGFilterMirrorEdgeMappingMatchesAcrossPrimitives(t *testing.T) {
 		})
 	}
 }
+
+
+// L572: userSpaceOnUse primitive percentages resolve in viewport axes before
+// the complete primitive rectangle is transformed into device space.
+func TestSVGFilterPrimitiveUserSpacePercentagesTransformAllFourCorners(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "1", "y": "1", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feFlood",
+		attrs: map[string]string{
+			"x": "10%", "y": "20%", "width": "30%", "height": "40%",
+		},
+	}
+	viewport := image.Rect(0, 0, 100, 80)
+	tests := []struct {
+		name      string
+		transform matrix
+		want      image.Rectangle
+	}{
+		{
+			name:      "quarter-turn with translation",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 100},
+			want:      image.Rect(52, 10, 84, 40),
+		},
+		{
+			name:      "skew and non-uniform scale",
+			transform: matrix{a: 2, b: 0.5, c: 0.25, d: 1, e: 3, f: -2},
+			want:      image.Rect(27, 12, 99, 59),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport, target, filter, primitive,
+				tc.transform, nil, 100, 80,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("transformed userSpaceOnUse percentage region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
