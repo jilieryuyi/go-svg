@@ -37292,3 +37292,65 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedExpandsBlurAfterSubregionC
 		})
 	}
 }
+
+// L582: convolution reverse dependencies must be expanded from the clipped
+// primitive output, including the bilinear sampling fringe for fractional
+// kernelUnitLength values.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedExpandsConvolveAfterSubregionClip(t *testing.T) {
+	tests := []struct {
+		name      string
+		requested image.Rectangle
+		wantOut   image.Rectangle
+		wantInput image.Rectangle
+	}{
+		{
+			name:      "request spans the explicit primitive subregion",
+			requested: image.Rect(0, 0, 30, 30),
+			wantOut:   image.Rect(8, 9, 10, 12),
+			wantInput: image.Rect(6, 6, 12, 15),
+		},
+		{
+			name:      "request intersects one output column",
+			requested: image.Rect(9, 10, 15, 14),
+			wantOut:   image.Rect(9, 10, 10, 12),
+			wantInput: image.Rect(7, 7, 12, 15),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			viewport := image.Rect(0, 0, 30, 30)
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "30", "height": "30",
+			}}
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "30", "height": "30",
+				"primitiveUnits": "userSpaceOnUse",
+			}, children: []*svgNode{
+				{name: "feConvolveMatrix", attrs: map[string]string{
+					"order": "3",
+					"kernelMatrix": "0 0 0 0 1 0 0 0 0",
+					"kernelUnitLength": "0.5 1.25",
+					"targetX": "1", "targetY": "1",
+					"edgeMode": "mirror",
+					"x": "8", "y": "9", "width": "2", "height": "3",
+				}},
+			}}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, tc.requested, target, filter, 0, identity(), nil, 30, 30,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("finite clipped convolution dependency should be analyzable")
+			}
+			if got[0] != tc.wantOut {
+				t.Fatalf("clipped primitive output = %v; want %v", got[0], tc.wantOut)
+			}
+			if got[-1] != tc.wantInput {
+				t.Fatalf("SourceGraphic dependency = %v; want %v", got[-1], tc.wantInput)
+			}
+		})
+	}
+}
