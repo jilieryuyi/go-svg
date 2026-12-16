@@ -109,7 +109,7 @@ func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight flo
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
-		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity(), coordinateValues: map[string]string{"cx":"50%","cy":"50%","r":"50%","fx":"50%","fy":"50%","fr":"0"} }
+		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity(), coordinateValues: map[string]string{"x1":"0%","y1":"0%","x2":"100%","y2":"0%","cx":"50%","cy":"50%","r":"50%","fx":"50%","fy":"50%","fr":"0"} }
 		if parent!=nil {
 			g.inheritanceDepth=parent.inheritanceDepth+1
 			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
@@ -130,7 +130,7 @@ func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight flo
 		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
 			if v,ok:=n.attrs[key];ok {
 				*target=parseGradientNumber(v,*target)
-				if key=="cx" || key=="cy" || key=="r" || key=="fx" || key=="fy" || key=="fr" { g.coordinateValues[key]=strings.TrimSpace(v) }
+				g.coordinateValues[key]=strings.TrimSpace(v)
 			}
 		}
 		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx;g.coordinateValues["fx"]=g.coordinateValues["cx"]} }
@@ -174,15 +174,24 @@ func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight flo
 	if viewportWidth > 0 && viewportHeight > 0 {
 		diagonal := math.Hypot(viewportWidth, viewportHeight) / math.Sqrt2
 		for _, g := range resolved {
-			if g == nil || g.units != "userSpaceOnUse" || g.kind != "radialGradient" { continue }
-			for key, target := range map[string]*float64{"cx":&g.cx,"fx":&g.fx} {
-				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportWidth }
-			}
-			for key, target := range map[string]*float64{"cy":&g.cy,"fy":&g.fy} {
-				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportHeight }
-			}
-			for key, target := range map[string]*float64{"r":&g.r,"fr":&g.fr} {
-				if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*diagonal }
+			if g == nil || g.units != "userSpaceOnUse" { continue }
+			if g.kind == "linearGradient" {
+				for key, target := range map[string]*float64{"x1":&g.x1,"x2":&g.x2} {
+					if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportWidth }
+				}
+				for key, target := range map[string]*float64{"y1":&g.y1,"y2":&g.y2} {
+					if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportHeight }
+				}
+			} else if g.kind == "radialGradient" {
+				for key, target := range map[string]*float64{"cx":&g.cx,"fx":&g.fx} {
+					if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportWidth }
+				}
+				for key, target := range map[string]*float64{"cy":&g.cy,"fy":&g.fy} {
+					if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*viewportHeight }
+				}
+				for key, target := range map[string]*float64{"r":&g.r,"fr":&g.fr} {
+					if value,ok:=parseGradientPercentageValue(g.coordinateValues[key]); ok { *target=value*diagonal }
+				}
 			}
 		}
 	}
