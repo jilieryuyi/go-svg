@@ -9133,3 +9133,14 @@ L638 added `TestUseCycleUnwindsBeforeSiblingInstances` to the existing `use_test
 ## 2026-12-17 — L639 plan: depth-limit cleanup and transformed nested-use parity
 
 L639 will exercise an error path where a nested `<use>` chain reaches the shared reference-depth limit after one or more stack entries have been acquired, then verify the stack and budget accounting are restored for a subsequent sibling/shallow request. Add a transformed nested-use geometry/raster parity case with non-commuting transforms where practical. Audit the difference between `nodeGeometryBounds` and `nodeGeometryBoundsWithViewport` so percentage geometry and symbol/svg viewport behavior are not silently bypassed. Keep tests in existing `use_test.go` and `reference_test.go`; do not add new test files. Report execution status honestly and continue deferring CI runner failures as requested.
+
+
+## 2026-12-17 — L639 geometry depth-failure stack recovery
+
+L639 added `TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry` to the existing `use_test.go`. It parses a `<use>` chain one level beyond `maxSVGReferenceDepth`, invokes geometry resolution with a caller-owned reference stack, requires `ErrDocumentTooComplex`, and verifies all acquired stack entries have been unwound. It then reuses that exact stack for a shallow `<use>` target and checks the expected `[0,0]-[2,2]` bounds plus an empty stack after success. This covers cleanup on an actual depth-limit error, not only cycle short-circuiting.
+
+**Status: Test added — not executed.** No Go tests, gofmt, vet, or external renderer comparison have been run. L639 remains open for transformed nested-use geometry/raster parity and an audit of the viewport-aware versus legacy geometry path.
+
+## 2026-12-17 — L640 plan: transform order and viewport-aware geometry consolidation
+
+L640 will add a non-commuting nested transform case that verifies `<use>` placement, referenced-target transforms, and nested child transforms are composed in SVG order, comparing geometry bounds with rasterized output. Audit all production callers of `nodeGeometryBounds` and `nodeGeometryBoundsWithViewport`; replace legacy-path use where viewport context is required, but only when caller semantics are established. Add regression coverage for percentage dimensions and nested SVG viewport bounds where relevant. Keep tests in `use_test.go` and `reference_test.go`; do not create new test files.
