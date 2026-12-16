@@ -1315,3 +1315,28 @@ func TestUserSpaceMaskPercentagesUseNestedViewBoxExtent(t *testing.T) {
 		t.Fatalf("pixel outside nested viewport-relative mask region = %#v, want transparent", got)
 	}
 }
+
+
+// L561: Mask url() references use the same percent-decoded local fragment
+// grammar as ClipPath and Marker references.
+func TestMaskPercentEncodedFragmentReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<mask id="maské" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4">
+				<rect width="4" height="4" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="8" height="4" fill="red" mask="url(#mask%C3%A9)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("inside percent-encoded Mask = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("outside percent-encoded Mask region = %#v, want transparent", got)
+	}
+}
