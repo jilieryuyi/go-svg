@@ -208,3 +208,13 @@ Grouped regressions were added to color_test.go for mixed valid/invalid lists, a
 ### Next increment L396
 
 Audit CSS attribute selector parsing for namespace-aware wildcard local names, escaped identifiers, empty values, and case-sensitivity flags. Verify `i` and `s` flags, operator edge cases, and namespace matching against XML-resolved attribute names. Keep all tests in color_test.go.
+
+## L396 — CSS attribute selector semantics (2026-12-16)
+
+Completed an attribute-selector edge-case increment: empty quoted values are accepted for presence/equality and `|=` semantics; empty needles remain non-matching for `~=`, `^=`, `$=`, and `*=`. Wildcard namespace matching now evaluates every candidate attribute instead of relying on nondeterministic map iteration order. Added wildcard local-name support for namespace-qualified attribute selectors, no-namespace `|*`, and universal namespace `*|*`. The `i` flag performs ASCII-insensitive comparison while `s` retains case-sensitive matching.
+
+Grouped regressions were added to color_test.go for empty/missing values, all six operators, `i`/`s` flags, namespace-specific wildcards, wildcard namespace candidates, and universal attribute matching. No new test file was created. Source and tests are committed on main; Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L397
+
+Audit CSS selector matching semantics beyond attributes: XML element local-name/namespace handling, universal and namespace wildcard type selectors, `:nth-child(... of ...)` filtering, and sibling-position behavior when non-element nodes are present. Verify selector specificity and malformed-selector rejection. Continue grouped tests in color_test.go.
