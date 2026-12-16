@@ -6151,3 +6151,7 @@ Added `TestNestedUseContextFillPatternTracksTranslatedInstance`, covering a user
 ### SVG protocol increment — L307 rotated Pattern context-stroke
 
 Added `TestNestedUseContextStrokePatternTracksRotatedInstance`, covering a Pattern stroke inherited through context-stroke by a nested-use leaf after a 90-degree outer rotation. Blue stripe and transparent-gap samples assert the transformed Pattern phase. Committed, not executed. Next: non-commuting Pattern/instance transform composition.
+
+### SVG protocol increment — L308 Pattern/use transform composition
+
+Added `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`, combining Pattern `patternTransform`, nested-use scale, and outer-use translation while the leaf consumes the paint through context-fill. Pixel samples target stripe coverage and gaps. Committed, not executed; next cover non-commuting transforms and context-stroke.
