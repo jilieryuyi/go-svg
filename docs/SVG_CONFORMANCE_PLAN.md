@@ -5241,3 +5241,13 @@ L582 follow-up — convolution dependency after primitive-subregion clipping (20
 L582 follow-up — dual-input displacement dependency after primitive clipping (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedTracksBothDisplacementInputs` to the existing `filter_test.go`. It verifies that the primary source dependency expands by the displacement scale and bilinear sampling fringe, while the secondary displacement-map dependency remains limited to requested output pixels; both are clipped to their named producer subregions after the output is clipped to the displacement primitive subregion. Runtime execution remains pending.
 
 L582 follow-up — chained Gaussian Blur to DisplacementMap dependencies (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurIntoDisplacementSource` to the existing `filter_test.go`. It verifies reverse propagation from a clipped DisplacementMap output through its expanded primary input into a named Gaussian Blur result and then through the blur kernel to its own producer. The secondary displacement map remains an independent output-sized dependency. Runtime execution remains pending.
+
+## L588 — Filter Effects MergeNode fallback-region conformance (2026-12-16)
+
+- Extend the L587 dependency-graph audit to cover `feMergeNode` references that resolve through execution-order fallback rather than a named producer.
+- Verify a forward/unresolved reference on the first primitive falls back to SourceGraphic.
+- Verify a later unresolved named input and an omitted `in` both fall back to CURRENT and are clipped to the preceding producer's resolved subregion.
+- Keep the grouped regression in the existing `filter_test.go`; do not create a new test file.
+- Preserve conservative full-region fallback for unsupported dependency geometry; do not enable allocation cropping.
+
+Status: regression source committed on `main`. Go execution, `go vet ./...`, repository-wide declaration audit, and independent renderer comparison remain pending.
