@@ -4576,3 +4576,8 @@ Added an end-to-end rendering regression in marker_test.go for a path consisting
 ## L422 — Markers around a zero-length closing segment (2026-12-16)
 
 Added a consolidated end-to-end rendering test for path data `M1 2 L6 2 L1 2 Z`. The path's explicit return vertex coincides with its start, and Z adds a further coincident closing vertex. The test checks marker-mid at the repeated pre-close vertex and marker-end at the explicit close vertex using a fixed orientation and visible red marker geometry. No production change was made in this slice. Tests not executed. Next inspect marker orientation and stacking where multiple marker positions share the same coordinates.
+
+
+## L423 — Coincident marker paint order (2026-12-16)
+
+Added an end-to-end rendering test with a three-vertex all-zero path and distinct red, green, and blue marker-start, marker-mid, and marker-end definitions. All three markers occupy the same coordinate; the visible pixel must be blue, confirming the SVG marker paint order start → mid → end. The current renderer already iterates marker properties in this order, so no production change was indicated. Tests not executed. Next inspect automatic orientation and context when all marker positions coincide.
