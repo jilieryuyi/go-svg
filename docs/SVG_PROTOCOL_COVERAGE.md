@@ -3954,3 +3954,10 @@ Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and indep
 Added grouped Pattern regressions for use-host ancestor inheritance, nearest nested-host precedence, symbol-root custom-property precedence, and CSS custom-property cascade with stylesheet/inline `!important`. Tests are in the existing `pattern_test.go`; no test files were added.
 
 Evidence status: **Implemented — unverified**. No Go tests, gofmt, vet, or independent renderer comparison have been executed. L626 will extend declaration-origin coverage and mixed symbol/use reference-boundary checks.
+
+
+## CSS custom properties — L626 declaration-origin correction (2026-12-17)
+
+Custom-property resolution no longer treats raw XML attributes as CSS declarations. Only stylesheet rules and inline `style` declarations participate, with importance handling retained. Added `TestCSSCustomPropertyIgnoresNonCSSXMLAttribute` in existing `gradient_test.go`.
+
+Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer checks have not been executed. L627 will cover cascade ordering and mixed symbol/use reference boundaries.
