@@ -1978,7 +1978,7 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
  var parts []cssSelectorPart; var b strings.Builder; quote:=byte(0); bracket:=0
  flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
  for i:=0;i<len(s);i++{c:=s[i];if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue};if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue};if c=='['{bracket++};if c==']'{bracket-- ;if bracket<0{return nil,false}}
-  if bracket==0&&(c=='>'||c==' '||c=='\t'||c=='\n'||c=='\r'){if b.Len()>0{flush(' ')};if c=='>'{if len(parts)==0{return nil,false};parts[len(parts)-1].combinator='>';};continue};b.WriteByte(c)
+  if bracket==0&&(c=='>'||c=='+'||c=='~'||c==' '||c=='\t'||c=='\n'||c=='\r'){if b.Len()>0{flush(' ')};if c=='>'||c=='+'||c=='~'{if len(parts)==0{return nil,false};parts[len(parts)-1].combinator=c;};continue};b.WriteByte(c)
  }
  if quote!=0||bracket!=0{return nil,false};flush(0);if len(parts)==0{return nil,false};return parts,true
 }
@@ -1987,45 +1987,71 @@ func parseCSSAttribute(s string)(name,op,value string,ok bool){
  inner:=strings.TrimSpace(s[1:len(s)-1]);for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if i:=strings.Index(inner,candidate);i>=0{name=strings.TrimSpace(inner[:i]);value=strings.TrimSpace(inner[i+len(candidate):]);if len(value)>=2&&(value[0]=='"'&&value[len(value)-1]=='"'||value[0]=='\''&&value[len(value)-1]=='\''){value=value[1:len(value)-1]};if name==""||value==""{return "","","",false};return name,candidate,value,true}}
  if inner==""||strings.ContainsAny(inner," \t\r\n"){return "","","",false};return inner,"","",true
 }
+func cssPseudo(n *svgNode, name string) bool {
+	if n == nil { return false }
+	switch name {
+	case "root": return n.parent == nil
+	case "first-child": return n.parent != nil && len(n.parent.children)>0 && n.parent.children[0] == n
+	case "last-child": return n.parent != nil && len(n.parent.children)>0 && n.parent.children[len(n.parent.children)-1] == n
+	case "only-child": return n.parent != nil && len(n.parent.children)==1 && n.parent.children[0] == n
+	default: return false
+	}
+}
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
- for i:=0;i<len(s);{switch s[i]{
- case '#','.' :marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
- case '[':j:=i+1;quote:=byte(0);for j<len(s){c:=s[j];if quote!=0{if c==quote{quote=0}}else if c=='"'||c=='\''{quote=c}else if c==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
- case '*':i++
- default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
- }};return ids,classes,types,true
-}
-func cssSpecificity(s string)(ids,classes,types int,ok bool){
- parts,valid:=parseCSSSelector(s);if !valid{return 0,0,0,false};for _,p:=range parts{a,b,c,valid:=cssCompoundSpecificity(p.compound);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c};return ids,classes,types,true
-}
-func matchCSSAttribute(n *svgNode,raw string)bool{
- name,op,want,ok:=parseCSSAttribute(raw);if !ok{return false};got,exists:=n.attrs[name];if !exists{return false};switch op{
- case "":return true
- case "=":return got==want
- case "~=":for _,v:=range strings.Fields(got){if v==want{return true}};return false
- case "|=":return got==want||strings.HasPrefix(got,want+"-")
- case "^=":return strings.HasPrefix(got,want)
- case "$=":return strings.HasSuffix(got,want)
- case "*=":return strings.Contains(got,want)
- };return false
+	for i:=0;i<len(s);{
+		switch s[i] {
+		case '#','.' :
+			marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
+		case '[':
+			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
+		case ':':
+			i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};name:=s[st:i];if name!="root"&&name!="first-child"&&name!="last-child"&&name!="only-child"{return 0,0,0,false};classes++
+		case '*': i++
+		default:
+			st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
+		}
+	}
+	return ids,classes,types,true
 }
 func matchCSSCompound(n *svgNode,s string)bool{
- for i:=0;i<len(s);{switch s[i]{
- case '#','.' :marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return false};v:=s[st:i];if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
- case '[':j:=i+1;quote:=byte(0);for j<len(s){c:=s[j];if quote!=0{if c==quote{quote=0}}else if c=='"'||c=='\''{quote=c}else if c==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
- case '*':i++
- default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
- }};return true
+	for i:=0;i<len(s);{
+		switch s[i] {
+		case '#','.' :
+			marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return false};v:=s[st:i]
+			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
+		case '[':
+			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
+		case ':':
+			i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||!cssPseudo(n,s[st:i]){return false}
+		case '*':i++
+		default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
+		}
+	}
+	return true
+}
+func previousCSSSibling(n *svgNode) *svgNode {
+	if n==nil||n.parent==nil{return nil}
+	for i,sibling:=range n.parent.children{if sibling==n&&i>0{return n.parent.children[i-1]}}
+	return nil
 }
 func matchCSSSelector(n *svgNode,selector string)bool{
- parts,ok:=parseCSSSelector(selector);if !ok{return false}
- var match func(*svgNode,int)bool
- match=func(node *svgNode,index int)bool{
-  if node==nil||!matchCSSCompound(node,parts[index].compound){return false};if index==0{return true}
-  if parts[index-1].combinator=='>'{return match(node.parent,index-1)}
-  for p:=node.parent;p!=nil;p=p.parent{if match(p,index-1){return true}};return false
- }
- return match(n,len(parts)-1)
+	parts,ok:=parseCSSSelector(selector);if !ok{return false}
+	var match func(*svgNode,int)bool
+	match=func(node *svgNode,index int)bool{
+		if node==nil||!matchCSSCompound(node,parts[index].compound){return false}
+		if index==0{return true}
+		switch parts[index-1].combinator {
+		case '>': return match(node.parent,index-1)
+		case '+': return match(previousCSSSibling(node),index-1)
+		case '~':
+			for p:=previousCSSSibling(node);p!=nil;p=previousCSSSibling(p){if match(p,index-1){return true}}
+			return false
+		default:
+			for p:=node.parent;p!=nil;p=p.parent{if match(p,index-1){return true}}
+			return false
+		}
+	}
+	return match(n,len(parts)-1)
 }
 func collectCSSRules(root *svgNode)[]cssStyleRule{
  var out []cssStyleRule;order:=0;var walk func(*svgNode)
