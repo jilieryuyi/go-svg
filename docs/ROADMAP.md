@@ -6311,3 +6311,10 @@ Add focused MIME parameter and metadata-casing regression cases to the existing 
 ### L328 — feImage URI plus-sign semantics
 
 Preserve literal plus signs in non-Base64 feImage data URIs using URI path-unescaping semantics; keep malformed percent-escape regression coverage consolidated in the existing test file. Runtime verification pending.
+
+
+### SVG protocol increment — L329 ordinary image percent-encoded Data URI payloads (2026-12-16)
+
+Aligned ordinary raster `image` Data URI decoding with the non-Base64 RFC 2397 payload form already supported by `feImage`. PNG/JPEG/GIF payloads are decoded with URI path semantics (literal plus preserved), with encoded and decoded byte bounds, malformed-percent rejection, and unchanged MIME/format validation. Embedded SVG documents remain on their budgeted Base64-only path for now. Regression coverage is consolidated in `image_element_test.go`; no new test file was created.
+
+Status: source and regression commits are present on main. Go tests, gofmt, and independent renderer comparison have not been run. Next: inspect embedded SVG document percent-decoding and byte-budget design, then test shared size boundaries across ordinary image and feImage.
