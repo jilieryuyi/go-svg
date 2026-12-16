@@ -4497,3 +4497,11 @@ Source audit confirms the `use` rendering branch resolves `x` and `y` through `n
 
 Known boundary: the fallback viewport reconstruction is still not reliable for arbitrary skewed affine transforms. The main render path normally seeds viewport dimensions from the root or nested SVG. Additional coverage is required for `use` inside nested viewports, symbol width/height overrides with viewBox, and percentage references after nested SVG transitions. The new test remains unexecuted.
 
+
+
+## L412 — `<use>`-instantiated symbol viewport sizing (2026-12-16)
+
+Added a grouped render-level regression in `engine_viewport_test.go` for `<use>` referencing a `<symbol viewBox>`. It checks absolute use width/height, percentage width/height resolved against the containing SVG viewport, and default `xMidYMid meet` letterboxing in the resulting instance viewport. This is a targeted check of the existing symbol-to-nested-SVG instantiation path, not a claim of complete `<use>` conformance. The regression has not been executed.
+
+The implementation clones a referenced symbol as an SVG viewport and copies valid use-level width/height overrides. Remaining work includes auditing symbol intrinsic dimension defaults, invalid/negative override handling against the applicable SVG 2 algorithm, nested symbol/use chains, and ensuring viewport context restoration on all exits. The missing-context affine fallback remains an independent known gap.
+
