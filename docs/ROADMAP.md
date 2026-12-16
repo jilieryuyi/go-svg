@@ -5421,3 +5421,10 @@ Introduced a pure dependency planner for the renderer's existing execution-order
 The planner skips non-rendering metadata and display:none primitives and does not alter pixel rendering or allocations. Tests cover named chains, fallback semantics, multi-input merge, independent nodes, reverse traversal, and invalid output indices.
 
 Status: committed to `main`; Go test execution is pending. Next: propagate requested output rectangles backward over this graph, using primitive-specific influence bounds and unioning each input's requirements. Keep full-size allocations until subregion/filter clipping is proven correct.
+
+
+## SVG protocol increment — L264 reverse input-region propagation
+
+Dependency edges now preserve their input slot. Added analysis-only reverse region propagation from a requested output primitive through named-result producers. Supported primitive influence bounds are reused; pointwise blend/composite and merge inputs retain output coordinates; displacement-map secondary inputs use their dedicated bounds; shared upstream requirements are unioned. Built-in source requirements are aggregated at index `-1`. Unsupported primitives force a conservative fallback.
+
+Tests cover an offset/blur/blend chain, SourceGraphic dependency bounds, unsupported fallback, and input-independent flood. The renderer still uses full destination-sized intermediate surfaces: primitive/filter subregion clipping and nested transform safety are not yet part of the analysis. Next: model those clipping stages independently and add integration coverage before any allocation optimization.
