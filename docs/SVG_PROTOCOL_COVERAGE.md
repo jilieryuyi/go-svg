@@ -3037,3 +3037,8 @@ Added `TestMarkerAutoStartReverseArcPositionSemantics` to the existing `marker_t
 ### L543 — transformed path marker orientation
 
 Added `TestMarkerAutoStartReverseTransformedPathGeometry` to `marker_test.go`. An oblique path is rendered under rotation, uniform/non-uniform scale, skewX, skewY, and nested transforms. Each complete raster is compared between `auto-start-reverse` and its explicit local reversed tangent angle. The asymmetric marker makes orientation differences observable. Source coverage only; runtime and independent renderer validation remain pending.
+
+
+### L544 — non-scaling-stroke transformed marker tangent
+
+Added `TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent` to the existing `marker_test.go`. The test applies a non-uniform scale to an oblique path with `vector-effect="non-scaling-stroke"`, then compares `auto-start-reverse` against the explicit reversed angle calculated from the transformed device-space tangent. It checks full raster equality with asymmetric marker artwork. Source coverage only; runtime and independent renderer validation remain pending.
