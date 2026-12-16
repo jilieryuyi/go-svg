@@ -7153,3 +7153,10 @@ Validation remains pending. Next extend this same module to trailing and interio
 Added three cases to the existing `marker_test.go` table-driven orientation coverage: a trailing zero-length vertex whose outgoing direction wraps through closepath, and two distinct vertices within an interior run of consecutive zero-length segments. The cases assert that repeated-coordinate vertices retain their individual marker positions while inheriting adjacent non-zero tangent directions. No production change and no new test file.
 
 Validation remains pending. Next inspect parser tangent vectors for degenerate quadratic and arc commands, then add focused orientation and rendered-pixel checks in `marker_test.go`. Continue to keep SVG marker tests grouped in this file.
+
+
+## 2026-12-16 — L429 degenerate quadratic and arc marker tangent fallback
+
+Expanded the existing all-zero closed-path marker orientation test cases in `marker_test.go` to include a fully degenerate quadratic Bézier segment and a zero-radius arc whose endpoint coincides with its start. Both are expected to follow the existing no-defined-tangent positive-X fallback. This is a test-only conformance slice; no new test file or production change.
+
+Validation remains pending, especially parser acceptance and normalization of the zero-radius arc. Next execute focused parser/marker tests, inspect any failures before changing implementation, and add rendered marker-pixel assertions for the confirmed cases. Keep the marker coverage grouped in `marker_test.go`.
