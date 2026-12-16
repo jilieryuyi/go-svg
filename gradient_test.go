@@ -2327,3 +2327,26 @@ func TestGradientRGBHSLHWBStopsPreserveFractionalChannels(t *testing.T) {
 		})
 	}
 }
+
+
+// L373: explicit stop-color inheritance retains the parent's fractional
+// functional-color channels instead of inheriting its quantized NRGBA view.
+func TestGradientInheritedFunctionalStopColorPreservesPrecision(t *testing.T) {
+	const inherited = "color(srgb 0.31415 0.27182 0.16180 / 0.618)"
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="g" stop-color="` + inherited + `">
+			<stop offset="0" stop-color="inherit"/>
+			<stop offset="1" stop-color="black"/>
+		</linearGradient>
+	</defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	got := gradientStopRGBA(g.stops[0])
+	want := [4]float64{0.31415, 0.27182, 0.16180, 0.618}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-12 {
+			t.Fatalf("inherited channel %d = %.15f, want %.15f", i, got[i], want[i])
+		}
+	}
+}
