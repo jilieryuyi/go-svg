@@ -3515,7 +3515,7 @@ func TestRenderNonScalingMarkerUnderRotatedNonUniformTransformMatchesWorldGeomet
 		return img
 	}
 	transformed := render("M2 4 L10 4", "translate(16 8) rotate(90) scale(2 1)", "non-scaling-stroke")
-	worldSpace := render("M12 12 L12 28", "", "none")
+	worldSpace := render("M12 12 L12 28", "translate(0 0)", "none")
 	for y := 0; y < 40; y++ {
 		for x := 0; x < 32; x++ {
 			got := color.NRGBAModel.Convert(transformed.At(x, y)).(color.NRGBA)
