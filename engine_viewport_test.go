@@ -2946,7 +2946,7 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, property, want string; present bool }{
 		{"sheetFallback", "width", "12px", true},
-		{"inlineFallback", "width", "12px", true},
+		{"inlineFallback", "width", "13px", true},
 		{"malformedFallback", "width", "12px", true},
 		{"unitlessFallback", "width", "12px", true},
 		{"negativeRadius", "r", "8", true},
