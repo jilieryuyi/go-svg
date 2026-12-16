@@ -8216,3 +8216,57 @@ func TestNestedGroupTransformClipsDirectAndUseMarkerHostsEqually(t *testing.T) {
 		t.Fatalf("marker pixel outside nested transformed clip = %#v, want transparent", outside)
 	}
 }
+
+// L148 — a transformed use ancestor preserves nested marker-host clipping and matches direct group rendering.
+func TestTransformedUseAncestorPreservesNestedMarkerHostClip(t *testing.T) {
+	render := func(useAncestor bool) (image.Image, error) {
+		content := `<g transform="translate(1 1)">
+			<g transform="translate(1 0)" clip-path="url(#use-ancestor-clip)">
+				<path d="M0 2 L0 2" fill="none" stroke="none" marker-end="url(#use-ancestor-marker)"/>
+			</g>
+		</g>`
+		if useAncestor {
+			content = `<use href="#use-ancestor-content" transform="translate(2 1)"/>`
+		} else {
+			content = `<g transform="translate(2 1)">` + content + `</g>`
+		}
+		defs := `<g id="use-ancestor-content">` + `<g transform="translate(1 1)">
+			<g transform="translate(1 0)" clip-path="url(#use-ancestor-clip)">
+				<path d="M0 2 L0 2" fill="none" stroke="none" marker-end="url(#use-ancestor-marker)"/>
+			</g>
+		</g></g>
+		<clipPath id="use-ancestor-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="0" y="0" width="2" height="6"/>
+		</clipPath>
+		<marker id="use-ancestor-marker" markerUnits="userSpaceOnUse"
+			markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+			preserveAspectRatio="none" refX="0" refY="0" orient="0">
+			<rect width="4" height="2" fill="red"/>
+		</marker>`
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs>` + defs + `</defs>` + content + `
+		</svg>`)
+		return Render(src, Options{Width: 12, Height: 10})
+	}
+	direct, err := render(false)
+	if err != nil { t.Fatalf("Render(direct transformed marker ancestor): %v", err) }
+	instanced, err := render(true)
+	if err != nil { t.Fatalf("Render(transformed use marker ancestor): %v", err) }
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/use transformed-ancestor marker output differs at (%d,%d): direct=%#v use=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(direct.At(5, 4)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside transformed use ancestor clip = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(direct.At(6, 4)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel outside transformed use ancestor clip = %#v, want transparent", outside)
+	}
+}
