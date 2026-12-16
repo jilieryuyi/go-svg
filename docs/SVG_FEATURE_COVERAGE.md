@@ -283,3 +283,13 @@ The following SVG feature families have not yet been systematically compared aga
 ### L313 — Pattern units and geometry inheritance (2026-12-16)
 
 The six rows immediately above this heading record independent href override regressions for `patternUnits`, `patternContentUnits`, `x`, `y`, `width`, and `height`. All are authored but unexecuted; no pass status or conformance percentage is inferred from their presence.
+
+
+### L314 — Pattern multi-hop and coordinate-system boundary coverage
+
+| Area | Status | Evidence | Remaining work |
+|---|---|---|---|
+| Mixed per-hop Pattern attribute overrides | Regression test authored (unexecuted) | `TestPatternHrefMultiHopMixedAttributeOverrides` | Execute and compare against a reference renderer |
+| Inherited Pattern viewBox with leaf patternContentUnits override | Regression test authored (unexecuted) | `TestPatternHrefInheritedViewBoxOverridesPatternContentUnits` | Execute viewBox/PAR matrix |
+| userSpaceOnUse percentage geometry through href | Regression test authored (unexecuted) | `TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport` | Execute with nested viewports and non-zero viewBox origins |
+| Self-contained Pattern with external href | Regression test authored (unexecuted) | `TestPatternHrefExternalReferenceDoesNotDisableSelfContainedPattern` | Verify external resource policy and fail-closed cases |
