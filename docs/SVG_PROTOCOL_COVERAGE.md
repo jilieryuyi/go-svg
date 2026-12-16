@@ -2590,3 +2590,17 @@ Gradient custom-property lookup now consults the stylesheet cascade on each node
 Added one grouped regression to the existing `gradient_test.go` for a class-selected ancestor custom property, inherited lookup from a gradient descendant, fractional CSS Color 4 payload preservation, and custom-property case sensitivity. No new test file was added.
 
 Evidence remains source-only: no gofmt, Go test, vet, or independent browser comparison has been run in this environment.
+
+
+### L381 — sibling combinators and structural pseudo-classes (2026-12-16)
+
+Expanded the bounded stylesheet selector matcher:
+- adjacent sibling combinator (`+`);
+- general sibling combinator (`~`);
+- structural pseudo-classes `:root`, `:first-child`, `:last-child`, and `:only-child`;
+- sibling matching follows the parsed element-child order;
+- pseudo-classes contribute class-level specificity.
+
+Added grouped regressions to the existing `color_test.go` for adjacent/general sibling matching and structural pseudo-classes. Also corrected escaped raw-string delimiters in the previously added selector test fixtures. No test file was added.
+
+Remaining exclusions include functional pseudo-classes (including `:nth-child()`), pseudo-elements, namespace selectors, CSS escapes, attribute case flags, at-rules/media queries, and complete CSS tokenization. Tests are committed but not executed; formatting and Go validation remain outstanding.
