@@ -4155,6 +4155,23 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 // nodeGeometryBoundsForUseInstance resolves a use host's placement in its
 // active parent viewport before measuring the referenced geometry. The
 // viewport/font inputs mirror renderNodeContent's use-instance placement.
+func intersectFloatBounds(a, b floatBounds) floatBounds {
+	if !a.valid || !b.valid {
+		return floatBounds{}
+	}
+	result := floatBounds{
+		minX: math.Max(a.minX, b.minX),
+		minY: math.Max(a.minY, b.minY),
+		maxX: math.Min(a.maxX, b.maxX),
+		maxY: math.Min(a.maxY, b.maxY),
+	}
+	if result.minX > result.maxX || result.minY > result.maxY {
+		return floatBounds{}
+	}
+	result.valid = true
+	return result
+}
+
 func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
 	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
 		return floatBounds{}, nil
@@ -4170,6 +4187,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
 	var nestedViewport matrix
 	hasNestedViewport := false
+	clipNestedViewport := false
+	var nestedClipBounds floatBounds
 	if n.name == "svg" {
 		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
 		var visible bool
@@ -4182,6 +4201,22 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			return floatBounds{}, nil
 		}
 		hasNestedViewport = true
+		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
+		clipNestedViewport = childViewportWidth > 0 && childViewportHeight > 0 && !strings.EqualFold(overflow, "visible")
+		if clipNestedViewport {
+			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+				clipTransform, transformErr := nodeTransform(n)
+				if transformErr != nil {
+					return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+				}
+				nestedClipBounds.addPoint(clipX, clipY)
+				nestedClipBounds.addPoint(clipX+childViewportWidth, clipY+childViewportHeight)
+				var transformedClip floatBounds
+				if err := transformedClip.addBoundsChecked(nestedClipBounds, clipTransform); err != nil {
+					return floatBounds{}, err
+				}
+				nestedClipBounds = transformedClip
+		}
 	} else if n.name == "symbol" {
 		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
 			return floatBounds{}, err
@@ -4208,6 +4243,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			return mapped, err
 		}
 		bounds = mapped
+	}
+	if clipNestedViewport {
+		bounds = intersectFloatBounds(bounds, nestedClipBounds)
 	}
 	return bounds, nil
 }
