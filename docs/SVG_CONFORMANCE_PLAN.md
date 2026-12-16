@@ -4305,3 +4305,8 @@ Implemented `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-las
 ### L383 — functional pseudo-class matching and specificity
 
 Implemented :not(), :is(), and :where() with selector-list matching and their distinct specificity rules; added :empty, :first-of-type, and :last-of-type. Selector-list parsing avoids splitting commas inside functional arguments. Tests are grouped in color_test.go. Nested selector functions, pseudo-elements, CSS escapes, namespaces, and full CSS tokenization remain open. Runtime validation remains outstanding.
+
+
+### L384 — filtered nth-child selectors
+
+Implemented Selectors Level 4 `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)` with selector-list filters and correct filter-specificity contribution. `of S` is rejected for `nth-of-type` forms. Grouped regression cases remain in `color_test.go`. Next: CSS attribute selector case flags, escaped identifiers, pseudo-elements, and improved parser validation. Runtime validation remains outstanding.
