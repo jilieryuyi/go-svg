@@ -7763,3 +7763,31 @@ func TestMarkerReferenceCoordinatesWithNonSquareViewBox(t *testing.T) {
 		})
 	}
 }
+
+
+// L145 — marker viewport percentage dimensions use the active nested SVG user viewport.
+func TestMarkerViewportPercentagesResolveAgainstNestedViewBox(t *testing.T) {
+	render := func(markerWidth, markerHeight string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+			<svg x="10" y="8" width="40" height="20" viewBox="10 20 80 40">
+				<defs><marker id="nested-viewport" markerUnits="userSpaceOnUse"
+					markerWidth="` + markerWidth + `" markerHeight="` + markerHeight + `"
+					viewBox="0 0 20 10" preserveAspectRatio="none" refX="0" refY="5" orient="0">
+					<rect x="0" y="0" width="20" height="10" fill="red"/>
+				</marker></defs>
+				<path transform="translate(5 4) scale(1.2 0.8)" d="M20 25 H30"
+					fill="none" stroke="none" marker-end="url(#nested-viewport)"/>
+			</svg>
+		</svg>`)
+		return Render(src, Options{Width: 80, Height: 60})
+	}
+	percent, err := render("50%", "50%")
+	if err != nil { t.Fatalf("Render(percentage marker viewport): %v", err) }
+	absolute, err := render("40", "20")
+	if err != nil { t.Fatalf("Render(absolute marker viewport): %v", err) }
+	for y := 0; y < 60; y++ { for x := 0; x < 80; x++ {
+		got := color.NRGBAModel.Convert(percent.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("nested SVG marker viewport percentages differ from active viewBox dimensions at (%d,%d): got %#v want %#v", x, y, got, want) }
+	} }
+}
