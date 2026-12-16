@@ -1,7 +1,8 @@
 package svg2image
 
 import (
-	"image"\n\t"reflect"
+	"image"
+	"reflect"
 	"testing"
 )
 
