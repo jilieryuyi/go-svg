@@ -5551,3 +5551,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** verify near-diameter extreme-eccentricity fallback directions against an independent analytic ellipse-derivative oracle.
 
 **Progress:** added TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle in marker_test.go. The oracle independently constructs unit-circle center geometry and compares normalized endpoint derivative directions for both minor-axis orientations and all large-arc/sweep combinations. Extreme-ratio rotated coordinates are excluded because float64 input representation loses the tiny-axis component when mixed into the major-axis coordinate; moderate rotated cases remain covered by earlier tests. **Status: Implemented — unverified.** Next audit feasibility-boundary rounding and fallback preconditions.
+
+
+## S4 marker directionality plan — L176 (2026-12-17)
+
+**Scope:** audit the extreme-eccentricity ellipse-space tangent fallback preconditions and branch boundaries. Cover (1) exact major-axis diameter shortcut versus the general underflow fallback, (2) a nonzero normalized minor radius immediately above the float64 underflow boundary, (3) normalized minor-radius underflow with a representable ellipse-space ratio, and (4) invalid/non-finite intermediate rejection. Use independent normalized-direction oracles where the input coordinates retain the intended minor-axis component; document float64-unrepresentable rotated combinations instead of asserting fabricated geometry.
+
+**Acceptance:** consolidate the cases into the existing marker_test.go arc-tangent test group; only change production fallback conditions if a reproducible mismatch is found. Verify finite, nonzero endpoint directions and agreement with an independent ellipse-derivative oracle for all representable cases. Run focused tests, full Go tests, gofmt, vet, and an independent SVG 2 renderer comparison. Status: planned.
