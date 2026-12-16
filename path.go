@@ -744,6 +744,9 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
    return "", nil
   }
   raw := strings.TrimSpace(nodeProperty(n, "d"))
+  resolved, resolveErr := resolveCSSVariables(n, raw)
+  if resolveErr != nil { return "", resolveErr }
+  raw = strings.TrimSpace(resolved)
   switch strings.ToLower(raw) {
   case "", "none", "initial", "unset", "revert":
    // d is a non-inherited geometry property. Its initial value is none;

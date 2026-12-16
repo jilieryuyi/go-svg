@@ -4257,3 +4257,46 @@ func TestSVGPathGeometryPropertyRevertLayerRequiresCascadeContext(t *testing.T) 
   t.Fatal("revert-layer was resolved without the layer-aware cascade context it requires")
  }
 }
+
+
+// CSS custom properties used by SVG 2 path geometry d.
+func TestSVGPathGeometryPropertyCustomVariables(t *testing.T) {
+ tests := []struct {
+  name string
+  parentStyle string
+  style string
+  want string
+  wantErr bool
+ }{
+  {name:"inline custom property", style:`--shape: "M1 2 H8 V9 Z"; d: path(var(--shape))`, want:"M1 2 H8 V9 Z"},
+  {name:"fallback", style:`d: path(var(--missing, "M2 3 H9 V10 Z"))`, want:"M2 3 H9 V10 Z"},
+  {name:"nested fallback", style:`--outer: var(--missing, var(--inner)); --inner: "M3 4 H10 V11 Z"; d: path(var(--outer))`, want:"M3 4 H10 V11 Z"},
+  {name:"inherited custom property", parentStyle:`--shape: "M4 5 H11 V12 Z"`, style:"d: path(var(--shape))", want:"M4 5 H11 V12 Z"},
+  {name:"cyclic variable uses fallback", style:`--a: var(--b); --b: var(--a); d: path(var(--a, "M5 6 H12 V13 Z"))`, want:"M5 6 H12 V13 Z"},
+  {name:"cyclic variable without fallback", style:`--a: var(--a); d: path(var(--a))`, wantErr:true},
+ }
+ for _, tc := range tests {
+  t.Run(tc.name, func(t *testing.T) {
+   var parent *svgNode
+   if tc.parentStyle != "" { parent=&svgNode{name:"g",attrs:map[string]string{"style":tc.parentStyle}} }
+   n:=&svgNode{name:"path",parent:parent,attrs:map[string]string{"style":tc.style}}
+   got,err:=svgPathData(n)
+   if tc.wantErr { if err==nil { t.Fatal("expected unresolved variable error") }; return }
+   if err!=nil { t.Fatalf("svgPathData: %v",err) }
+   if got!=tc.want { t.Fatalf("resolved d = %q, want %q",got,tc.want) }
+  })
+ }
+}
+
+func TestSVGPathGeometryPropertyCustomVariableStylesheetIntegration(t *testing.T) {
+ svg:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+  <style>
+   .shape { --geometry: "M10 10 H16 V16 H10 Z"; d: path(var(--geometry)); }
+  </style>
+  <path class="shape" d="M1 1 H5 V5 Z" fill="red"/>
+ </svg>`)
+ img,err:=Render(svg,Options{Width:20,Height:20})
+ if err!=nil { t.Fatalf("Render: %v",err) }
+ if got:=img.RGBAAt(12,12).A;got==0 { t.Fatal("stylesheet custom property did not resolve CSS d path geometry") }
+ if got:=img.RGBAAt(2,2).A;got!=0 { t.Fatalf("legacy path attribute remained visible: alpha=%d",got) }
+}

@@ -3256,6 +3256,137 @@ func styleProperty(n *svgNode,key string)(string,bool){
  return value,found
 }
 
+
+// cssCustomPropertyValue returns the cascaded value of a custom property. Unlike
+// ordinary CSS properties, custom property names are case-sensitive and their
+// computed values inherit by default.
+func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
+ if n == nil { return "", false }
+ value, found, important, _, _, _, _ := stylesheetProperty(n, name)
+ inlineValue, inlineFound, inlineImportant := "", false, false
+ for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
+  property, rawValue, ok := splitCSSPropertyValue(declaration)
+  if !ok { continue }
+  key, ok := decodeCSSPropertyName(property)
+  if !ok || key != name { continue }
+  rawValue, isImportant := stripCSSImportantDeclaration(rawValue)
+  if !inlineFound || isImportant || !inlineImportant {
+   inlineValue, inlineFound, inlineImportant = rawValue, true, isImportant
+  }
+ }
+ if inlineFound && (!important || inlineImportant) { return inlineValue, true }
+ if found { return value, true }
+ return cssCustomPropertyValue(n.parent, name)
+}
+
+// cssVarFunctionEnd finds the closing parenthesis for a var() function while
+// respecting nested functions, strings, and CSS escapes.
+func cssVarFunctionEnd(raw string, open int) (int, bool) {
+ depth := 0
+ var quote byte
+ escaped := false
+ for i := open; i < len(raw); i++ {
+  ch := raw[i]
+  if quote != 0 {
+   if escaped { escaped = false; continue }
+   if ch == '\\\\' { escaped = true; continue }
+   if ch == quote { quote = 0 }
+   continue
+  }
+  if ch == '\\\\' { i++; continue }
+  if ch == '"' || ch == '\\'' { quote = ch; continue }
+  if ch == '(' { depth++ }
+  if ch == ')' {
+   depth--
+   if depth == 0 { return i, true }
+   if depth < 0 { return -1, false }
+  }
+ }
+ return -1, false
+}
+
+func cssVarArguments(body string) (string, string, bool, bool) {
+ var quote byte
+ escaped := false
+ depth := 0
+ for i := 0; i < len(body); i++ {
+  ch := body[i]
+  if quote != 0 {
+   if escaped { escaped = false; continue }
+   if ch == '\\\\' { escaped = true; continue }
+   if ch == quote { quote = 0 }
+   continue
+  }
+  if ch == '\\\\' { i++; continue }
+  if ch == '"' || ch == '\\'' { quote = ch; continue }
+  if ch == '(' { depth++ }
+  if ch == ')' { depth--; if depth < 0 { return "", "", false, false } }
+  if ch == ',' && depth == 0 {
+   return strings.TrimSpace(body[:i]), strings.TrimSpace(body[i+1:]), true, true
+  }
+ }
+ if quote != 0 || depth != 0 { return "", "", false, false }
+ return strings.TrimSpace(body), "", false, true
+}
+
+// resolveCSSVariables substitutes var() functions, including nested fallback
+// expressions. The stack detects cycles across custom-property references.
+func resolveCSSVariables(n *svgNode, raw string) (string, error) {
+ return resolveCSSVariablesWithStack(n, raw, make(map[string]bool), 0)
+}
+
+func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool, depth int) (string, error) {
+ if depth > 64 { return "", fmt.Errorf("CSS var() nesting limit exceeded") }
+ var out strings.Builder
+ out.Grow(len(raw))
+ var quote byte
+ for i := 0; i < len(raw); {
+  ch := raw[i]
+  if quote != 0 {
+   out.WriteByte(ch)
+   if ch == '\\\\' && i+1 < len(raw) { i++; out.WriteByte(raw[i])
+   } else if ch == quote { quote = 0 }
+   i++
+   continue
+  }
+  if ch == '\\\\' {
+   out.WriteByte(ch)
+   if i+1 < len(raw) { i++; out.WriteByte(raw[i]) }
+   i++
+   continue
+  }
+  if ch == '"' || ch == '\\'' { quote = ch; out.WriteByte(ch); i++; continue }
+  if i+4 <= len(raw) && strings.EqualFold(raw[i:i+4], "var(") {
+   close, ok := cssVarFunctionEnd(raw, i+3)
+   if !ok { return "", fmt.Errorf("malformed CSS var() function") }
+   name, fallback, hasFallback, valid := cssVarArguments(raw[i+4:close])
+   if !valid || !strings.HasPrefix(name, "--") || len(name) <= 2 || strings.ContainsAny(name, " \t\r\n,()") {
+    return "", fmt.Errorf("invalid CSS var() argument")
+   }
+   replacement, exists := cssCustomPropertyValue(n, name)
+   var resolved string
+   if exists && !stack[name] {
+    stack[name] = true
+    resolved, ok = resolveCSSVariablesWithStack(n, replacement, stack, depth+1)
+    delete(stack, name)
+    if !ok { exists = false }
+   } else { exists = false }
+   if !exists {
+    if !hasFallback { return "", fmt.Errorf("unresolved or cyclic CSS custom property %s", name) }
+    resolved, ok = resolveCSSVariablesWithStack(n, fallback, stack, depth+1)
+    if !ok { return "", ok }
+   }
+   out.WriteString(resolved)
+   i = close+1
+   continue
+  }
+  out.WriteByte(ch)
+  i++
+ }
+ if quote != 0 { return "", fmt.Errorf("unterminated CSS string while resolving var()") }
+ return out.String(), nil
+}
+
 func parsePaintColor(value string,current color.Color) color.Color {
 	if strings.EqualFold(strings.TrimSpace(value),"currentcolor") { return current }
 	return parseColor(value)

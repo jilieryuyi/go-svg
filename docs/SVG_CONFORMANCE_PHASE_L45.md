@@ -673,3 +673,21 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 3. Correct `revert` and `revert-layer` using origin/layer-aware cascade candidates instead of treating both as unconditional initial values.
 4. Validate CSS `d` grammar before it enters SVG path parsing, preserving presentation-attribute fallback for invalid CSS declarations.
 5. Keep tests grouped in existing path/clip/marker files; execute focused and full tests when a local Go workspace is available.
+
+
+## L507 — CSS custom properties in SVG path geometry
+
+- Added custom-property lookup with CSS case-sensitive names, stylesheet/inline cascade selection, and inherited lookup through ancestor nodes.
+- Added nested `var()` substitution, fallback arguments, recursive expansion, cycle detection, and a bounded nesting depth.
+- Routed the SVG `d` geometry resolver through variable substitution before interpreting `none` or `path(...)`.
+- Added grouped path parser tests for inline variables, nested fallback, inherited variables, cyclic references, and stylesheet-driven rendering in the existing `path_parser_test.go`.
+
+**Status: source and regression tests committed — not executed.** Invalid-at-computed-value cascade rollback, layer-aware `revert-layer`, and full CSS tokenization remain open; the current implementation reports unresolved/cyclic variables when no fallback is provided.
+
+### Next increment L508
+
+1. Validate CSS `d` declaration grammar at cascade time and distinguish invalid CSS values from invalid SVG path-data.
+2. Make invalid variable substitution invalidate only the winning declaration, allowing a lower-priority valid `d` declaration to win where the cascade model supports it.
+3. Add CSS custom property case-sensitivity, escaped-name, whitespace, and nested-function regressions.
+4. Implement layer-aware `revert-layer` and origin-aware `revert` without treating them as unconditional initial values.
+5. Keep regressions grouped in existing path/clip/marker tests; execute focused/full tests and format checks when a local Go workspace is available.

@@ -9327,3 +9327,13 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Unresolved `var()` now fails explicitly instead of being treated as SVG path data; custom-property substitution remains a follow-up task.
 
 **Status: committed, not executed.** Revisit revert-layer/origin cascade fidelity and implement shared custom-property substitution and invalid-declaration fallback in L507.
+
+
+### L647 progress — CSS custom properties for SVG path geometry (2026-12-17)
+
+- Added case-sensitive custom-property lookup from matching stylesheet rules and inline style, with default inheritance through ancestors.
+- Added nested `var()` substitution, fallback values, recursive expansion, cycle detection, and a maximum expansion depth.
+- Integrated substitution into the shared SVG `d` resolver so CSS variables can drive path rendering and all consumers of computed path geometry.
+- Added grouped unit and rendered-pixel regressions in the existing `path_parser_test.go`.
+
+**Status: committed, not executed.** Next: invalid-at-computed-value cascade fallback, strict CSS `d` grammar, and correct cascade-layer/origin semantics for CSS-wide revert keywords.
