@@ -293,3 +293,13 @@ The six rows immediately above this heading record independent href override reg
 | Inherited Pattern viewBox with leaf patternContentUnits override | Regression test authored (unexecuted) | `TestPatternHrefInheritedViewBoxOverridesPatternContentUnits` | Execute viewBox/PAR matrix |
 | userSpaceOnUse percentage geometry through href | Regression test authored (unexecuted) | `TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport` | Execute with nested viewports and non-zero viewBox origins |
 | Self-contained Pattern with external href | Regression test authored (unexecuted) | `TestPatternHrefExternalReferenceDoesNotDisableSelfContainedPattern` | Verify external resource policy and fail-closed cases |
+
+
+### L315 — Pattern href fallback and failure boundaries
+
+| Area | Status | Evidence | Remaining work |
+|---|---|---|---|
+| Missing local Pattern target preserves own drawable content | Regression test authored (unexecuted) | `TestPatternHrefMissingLocalTargetPreservesOwnContent` | Execute and verify fallback semantics |
+| Self-referential self-contained Pattern | Regression test authored (unexecuted) | `TestPatternHrefSelfReferencePreservesOwnContent` | Execute with partially templated self-reference |
+| Legacy XLink href fallback | Regression test authored (unexecuted) | `TestPatternHrefLegacyXLinkUsedWhenSVG2HrefAbsent` | Verify namespace parsing and reference behavior |
+| Explicit empty SVG 2 href precedence | Regression test authored (unexecuted) | `TestPatternHrefEmptySVG2HrefDoesNotFallBackToXLink` | Execute with href presence/absence matrix |
