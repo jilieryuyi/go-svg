@@ -5279,10 +5279,16 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 				id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
 				if id != "" && !useStack[id] {
 					if target := ids[id]; target != nil {
+						// This predicate cannot return an error to its caller. At
+						// the reference limit, conservatively report a possible
+						// Background read so the caller preserves the backdrop;
+						// the actual renderer will return ErrDocumentTooComplex.
+						if len(useStack) >= maxSVGReferenceDepth {
+							return true
+						}
 						useStack[id] = true
-						found := visit(target, useStack, true)
-						delete(useStack, id)
-						if found {
+						defer delete(useStack, id)
+						if visit(target, useStack, true) {
 							return true
 						}
 					}
