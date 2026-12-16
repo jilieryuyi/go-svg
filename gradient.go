@@ -433,6 +433,23 @@ func decodeSVGFragmentIdentifier(raw string) (string, bool) {
 	return decoded, true
 }
 
+// parseSVGLocalFragmentReference parses a same-document URI reference
+// attribute (such as href or xlink:href). It intentionally does not accept
+// CSS url() syntax or external document URLs.
+func parseSVGLocalFragmentReference(raw string) string {
+	value := strings.TrimSpace(raw)
+	value = strings.Trim(value, "'\\\"")
+	value = strings.TrimSpace(value)
+	if len(value) < 2 || value[0] != '#' {
+		return ""
+	}
+	decoded, valid := decodeSVGFragmentIdentifier(value[1:])
+	if !valid {
+		return ""
+	}
+	return decoded
+}
+
 func parseGradientReference(raw string) string {
 	target, rest, ok := parseCSSURLFunction(raw)
 	if !ok || rest != "" {
