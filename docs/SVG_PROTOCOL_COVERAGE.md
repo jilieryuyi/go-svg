@@ -3412,3 +3412,9 @@ Status: **Implemented — unverified**. Runtime execution and independent SVG re
 Added `TestHostClipPathAndMaskIntersectOnMarkerPaint` to the existing `marker_test.go`. The referencing path applies both a user-space ClipPath and an alpha Mask whose regions overlap only partially across the marker. The test probes an opaque marker pixel in the intersection, a transparent pixel excluded by the Mask, and a transparent pixel excluded by the ClipPath, so each host effect is independently observable.
 
 Status: **Implemented — unverified**. This remains source-level coverage until the focused and full Go suites execute and the fixture is compared with an independent SVG renderer.
+
+## Nested SVG viewport clipping of Marker paint — L151
+
+Added `TestNestedSVGViewportClipsMarkerPaint` to the existing `marker_test.go`. A marker extends beyond a nested `svg` element's viewport. The regression checks an opaque red sample inside the nested viewport and transparent samples immediately beyond and farther outside its right edge.
+
+Status: **Implemented — unverified**. The fixture is source-level evidence only; focused/full Go test execution and independent SVG renderer comparison are still required. This case targets the outer nested-SVG viewport clip, distinct from the Marker element's own viewport overflow behavior.
