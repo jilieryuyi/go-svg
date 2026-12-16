@@ -4398,11 +4398,36 @@ func validUseViewportDimensionOverride(raw string) bool {
 }
 
 func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, float64) {
+	// The destination bounds describe the axis-aligned extent of the
+	// transformed viewport. For a non-singular affine transform, recover the
+	// source viewport dimensions by solving:
+	//
+	//   dstWidth  = |a|*width + |c|*height
+	//   dstHeight = |b|*width + |d|*height
+	//
+	// Using only the lengths of the matrix columns ignores the cross-axis
+	// contribution of skew and can substantially mis-estimate percentages.
+	a, b := math.Abs(parent.a), math.Abs(parent.b)
+	c, d := math.Abs(parent.c), math.Abs(parent.d)
+	dstWidth, dstHeight := float64(dst.Dx()), float64(dst.Dy())
+	determinant := a*d - b*c
+	if finiteMatrixValue(determinant) && math.Abs(determinant) > 1e-12 {
+		width := (dstWidth*d - c*dstHeight) / determinant
+		height := (a*dstHeight - b*dstWidth) / determinant
+		if width > 0 && height > 0 && finiteMatrixValue(width) && finiteMatrixValue(height) {
+			return width, height
+		}
+	}
+
+	// Singular transforms (for example a 45-degree rotation, whose absolute
+	// extent matrix has dependent rows) do not uniquely determine both source
+	// dimensions. Retain the prior finite scale estimate as a deterministic
+	// fallback rather than inventing a solution.
 	sx := math.Hypot(parent.a, parent.b)
 	sy := math.Hypot(parent.c, parent.d)
 	parentWidth, parentHeight := 0.0, 0.0
-	if sx > 0 && finiteMatrixValue(sx) { parentWidth = float64(dst.Dx()) / sx }
-	if sy > 0 && finiteMatrixValue(sy) { parentHeight = float64(dst.Dy()) / sy }
+	if sx > 0 && finiteMatrixValue(sx) { parentWidth = dstWidth / sx }
+	if sy > 0 && finiteMatrixValue(sy) { parentHeight = dstHeight / sy }
 	return parentWidth, parentHeight
 }
 
