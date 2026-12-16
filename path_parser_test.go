@@ -3598,3 +3598,92 @@ func TestArcToPointsNearDiameterFeasibilityBoundary(t *testing.T) {
 		}
 	}
 }
+
+
+// L509 — repeated parameter groups are equivalent to explicit command
+// repetition for every SVG path command family that accepts parameters.
+func TestSVGPathRepeatedParameterGroupsMatchExplicitCommands(t *testing.T) {
+	tests := []struct {
+		name, compact, explicit string
+	}{
+		{name: "moveto subsequent pairs become lineto", compact: "M1 2 3 4 5 6", explicit: "M1 2 L3 4 L5 6"},
+		{name: "absolute lineto", compact: "M0 0 L2 3 4 5", explicit: "M0 0 L2 3 L4 5"},
+		{name: "relative lineto", compact: "M1 1 l2 3 4 5", explicit: "M1 1 l2 3 l4 5"},
+		{name: "horizontal lineto", compact: "M0 0 H2 4 6", explicit: "M0 0 H2 H4 H6"},
+		{name: "relative vertical lineto", compact: "M0 0 v2 3 4", explicit: "M0 0 v2 v3 v4"},
+		{name: "cubic bezier", compact: "M0 0 C1 2 3 4 5 6 7 8 9 10 11 12", explicit: "M0 0 C1 2 3 4 5 6 C7 8 9 10 11 12"},
+		{name: "smooth cubic bezier", compact: "M0 0 C1 2 3 4 5 6 S7 8 9 10 11 12 13 14", explicit: "M0 0 C1 2 3 4 5 6 S7 8 9 10 S11 12 13 14"},
+		{name: "quadratic bezier", compact: "M0 0 Q1 2 3 4 5 6 7 8", explicit: "M0 0 Q1 2 3 4 Q5 6 7 8"},
+		{name: "smooth quadratic bezier", compact: "M0 0 Q1 2 3 4 T5 6 7 8", explicit: "M0 0 Q1 2 3 4 T5 6 T7 8"},
+		{name: "elliptical arcs", compact: "M0 0 A5 4 30 0 1 8 9 6 3 45 1 0 12 14", explicit: "M0 0 A5 4 30 0 1 8 9 A6 3 45 1 0 12 14"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parse compact path %q: %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parse explicit path %q: %v", tc.explicit, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact repeated groups = %#v, explicit commands = %#v", got, want)
+			}
+		})
+	}
+}
+
+// L509 — SVG number forms and comma-wsp separators are accepted only in
+// grammar-valid positions, with malformed or incomplete groups rejected.
+func TestSVGPathNumberAndSeparatorGrammarMatrix(t *testing.T) {
+	valid := []struct {
+		name, compact, explicit string
+	}{
+		{name: "leading plus and trailing decimal", compact: "M+1. 2.", explicit: "M1 2"},
+		{name: "leading decimal and signed fraction", compact: "M.5-.25", explicit: "M0.5 -0.25"},
+		{name: "signed exponent forms", compact: "M+1e+2-2E-1", explicit: "M100 -0.2"},
+		{name: "comma and whitespace around coordinate separator", compact: "M1 , 2 L3 , 4", explicit: "M1 2 L3 4"},
+		{name: "comma-wsp between repeated groups", compact: "M0,0 L1,2, 3,4", explicit: "M0 0 L1 2 L3 4"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.explicit, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact form = %#v, explicit form = %#v", got, want)
+			}
+		})
+	}
+	invalid := []struct {
+		name, path string
+	}{
+		{name: "comma immediately after command", path: "M,0 0"},
+		{name: "comma before command", path: "M0 0,L1 1"},
+		{name: "comma after complete moveto", path: "M0 0,"},
+		{name: "comma before closepath", path: "M0 0 L1 1,Z"},
+		{name: "comma without following number", path: "M0 0 L1,"},
+		{name: "comma between sign and number", path: "M0 0 L+ ,1"},
+		{name: "missing digits after decimal", path: "M0 0 L. 1"},
+		{name: "missing exponent digits", path: "M0 0 L1e+ 2"},
+		{name: "incomplete repeated cubic group", path: "M0 0 C1 2 3 4 5 6 7 8"},
+		{name: "incomplete arc flag group", path: "M0 0 A5 4 30 0 1 8"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.path)
+			if err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly succeeded with %#v", tc.path, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry %#v on error", tc.path, got)
+			}
+		})
+	}
+}
