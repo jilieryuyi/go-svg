@@ -8799,3 +8799,10 @@ Status: **Implemented — unverified**. Next derive a mixed mask/clip/use/filter
 
 
 L600 follow-up: added a nested Mask reference-chain builder and 255/256/257 boundary tests to the existing `mask_test.go`. This directly exercises the Mask reference stack against the shared depth limit. The cross-mechanism Mask/use/filter/feImage composition and mixed Mask/use cycle tests remain grouped in the same file. Tests are authored but not executed.
+
+
+## 2026-12-17 — SVG conformance L600 follow-up and L601 plan
+
+L600 now includes a Mask-only 255/256/257 reference-depth boundary matrix in the existing mask_test.go, in addition to cross-mechanism Mask/<use>/Filter/feImage composition and a Mask/<use> cycle regression. These are source-authored and remain unverified; no local Go, vet, formatting, or independent-renderer result is claimed.
+
+L601 is planned to trace actual shared reference-scope entry/exit behavior, add a mixed-mechanism boundary matrix (Mask with <use> and Filter/feImage, including ClipPath where applicable), and verify cleanup plus same-state retry after failure. Keep tests grouped in existing module test files. CI runner allocation remains non-blocking per the temporary development waiver.
