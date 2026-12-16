@@ -6780,3 +6780,9 @@ Next: L407 continues the non-text SVG protocol audit with an explicit normative 
 Started S0 with a bounded SVG 1.1 Second Edition Chapter 8 / Chapter 9 inventory, while tracking SVG 2 Geometry Properties separately. Added clause-linked rows for path command families and the seven basic shape elements, with source/test traceability and explicit partial gaps. Source audit identified silent dropping of malformed/non-finite `points` pairs in `parseFloatPoints`; this requires normative behavior review before changing runtime semantics. Rounded-rectangle `rx`/`ry` coupling is also queued.
 
 Next: continue S0 with coordinate systems, lengths, transforms, viewBox, and nested SVG viewport clauses; then implement the smallest confirmed shape/path gaps with tests grouped in existing geometry files.
+
+### L407 follow-up — source-audit corrections (2026-12-16)
+
+Further source inspection confirms `rect` already couples a lone `rx` / `ry` to the omitted counterpart and rejects negative corner radii in `renderNodeContent`; this behavior must be removed from the open-gap list before adding duplicate tests. The remaining rounded-rectangle audit is radius clamping to half the corresponding width/height, plus percentage-length resolution and geometry-bound parity.
+
+Also confirmed `parseFloatPoints` currently drops malformed or non-finite coordinate pairs rather than surfacing a parse error. The normative behavior and renderer compatibility implications remain open; do not change this fail-closed/lenient boundary without a clause-linked regression.
