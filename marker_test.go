@@ -11165,6 +11165,107 @@ func TestPatternMarkerPaintRespectsHostClipPathMaskAndFilter(t *testing.T) {
 }
 
 
+// L633: a failed host feImage after contextual Pattern-backed Marker paint
+// must release render scopes and permit a same-tree, same-budget retry.
+func TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10" viewBox="0 0 14 10">
+		<defs>
+			<pattern id="retry-stripe" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<filter id="retry-host-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="10">
+				<feImage href="#retry-missing-target" x="0" y="0" width="14" height="10" result="image"/>
+				<feComposite in="SourceGraphic" in2="image" operator="in"/>
+			</filter>
+			<marker id="retry-pattern-marker" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="4"
+				refX="4" refY="0" orient="0">
+				<rect x="0" y="0" width="12" height="4" fill="url(#retry-stripe)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L4 4" fill="none" stroke="none"
+			marker-end="url(#retry-pattern-marker)" filter="url(#retry-host-filter)"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 14, 10))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err == nil {
+		t.Fatal("first render unexpectedly succeeded with an unresolved host feImage reference")
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed Pattern/Marker/Filter render leaked state: masks=%v filters=%v scopes=%d pixels=%d",
+			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
+	}
+	if cache := budget.patternContexts; cache != nil && len(cache.buildingDefinitions) != 0 {
+		t.Fatalf("failed render retained Pattern build markers: %v", cache.buildingDefinitions)
+	}
+
+	var feImage *svgNode
+	var findFeImage func(*svgNode)
+	findFeImage = func(node *svgNode) {
+		if node == nil || feImage != nil {
+			return
+		}
+		if node.name == "feImage" {
+			feImage = node
+			return
+		}
+		for _, child := range node.children {
+			findFeImage(child)
+		}
+	}
+	findFeImage(root)
+	if feImage == nil {
+		t.Fatal("parsed fixture is missing host feImage")
+	}
+	feImage.attrs["href"] = "#retry-image-target"
+	var defs *svgNode
+	var findDefs func(*svgNode)
+	findDefs = func(node *svgNode) {
+		if node == nil || defs != nil {
+			return
+		}
+		if node.name == "defs" {
+			defs = node
+			return
+		}
+		for _, child := range node.children {
+			findDefs(child)
+		}
+	}
+	findDefs(root)
+	if defs == nil {
+		t.Fatal("parsed fixture is missing defs")
+	}
+	defs.children = append(defs.children, &svgNode{name: "rect", attrs: map[string]string{
+		"id": "retry-image-target", "x": "0", "y": "0", "width": "14", "height": "10", "fill": "white",
+	}})
+
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("same-tree, same-budget retry failed: %v", err)
+	}
+	got := color.NRGBAModel.Convert(dst.At(4, 5)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("retried Pattern-backed Marker pixel = %#v, want opaque red", got)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful retry leaked state: masks=%v filters=%v scopes=%d pixels=%d",
+			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
+	}
+	if cache := budget.patternContexts; cache != nil && len(cache.buildingDefinitions) != 0 {
+		t.Fatalf("successful retry retained Pattern build markers: %v", cache.buildingDefinitions)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("Pattern cache close retained %d temporary pixels", budget.usedPixels)
+	}
+}
+
+
 // L670: a Marker -> Mask -> Marker edge must terminate at the active Marker
 // reference while unwinding the render-wide resource counter cleanly.
 func TestMarkerMaskMarkerCrossReferenceCycleUnwinds(t *testing.T) {
