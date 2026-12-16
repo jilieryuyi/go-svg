@@ -186,6 +186,14 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	} 
 	t:=0.0
 	if g.kind=="radialGradient" {
+		// SVG 2 preserves the SVG 1.1 weighted-average result for repeat
+		// when a zero-radius focal point lies exactly on the end circle.
+		// Samples in the outward half-plane have a degenerate zero-length
+		// repeating interval; they use the offset-weighted stop average.
+		if g.spread == "repeat" && radialGradientFocalPointOnEndCircle(g) &&
+			((lx-g.fx)*(g.fx-g.cx)+(ly-g.fy)*(g.fy-g.cy)) > 0 {
+			return radialGradientRepeatBoundaryAverage(g.stops)
+		}
 		parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr)
 		if !ok {
 			return nil
@@ -201,6 +209,58 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 }
 
  
+// radialGradientFocalPointOnEndCircle reports the SVG 2 degenerate case
+// where the zero-radius focal point lies on the perimeter of the end circle.
+func radialGradientFocalPointOnEndCircle(g *svgGradient) bool {
+	if g == nil || g.fr != 0 || g.r <= 0 ||
+		!finiteMatrixValue(g.cx) || !finiteMatrixValue(g.cy) ||
+		!finiteMatrixValue(g.fx) || !finiteMatrixValue(g.fy) {
+		return false
+	}
+	distance := math.Hypot(g.fx-g.cx, g.fy-g.cy)
+	scale := math.Max(distance, g.r)
+	tolerance := 8 * (math.Nextafter(1, 2) - 1) * scale
+	return finiteMatrixValue(distance) && math.Abs(distance-g.r) <= tolerance
+}
+
+// radialGradientRepeatBoundaryAverage integrates the piecewise-linear stop
+// ramp over its offset domain. The result is the offset-weighted average
+// required for the degenerate repeat interval at a boundary focal point.
+func radialGradientRepeatBoundaryAverage(stops []gradientStop) color.NRGBA {
+	if len(stops) == 0 {
+		return color.NRGBA{}
+	}
+	if len(stops) == 1 {
+		return stops[0].col
+	}
+	var sums [4]float64
+	total := 0.0
+	for i := 1; i < len(stops); i++ {
+		left, right := stops[i-1], stops[i]
+		span := right.offset - left.offset
+		if span <= 0 {
+			continue
+		}
+		// Trapezoidal integration is exact for the renderer's linear
+		// interpolation between adjacent gradient stops.
+		weight := span * 0.5
+		sums[0] += (float64(left.col.R) + float64(right.col.R)) * weight
+		sums[1] += (float64(left.col.G) + float64(right.col.G)) * weight
+		sums[2] += (float64(left.col.B) + float64(right.col.B)) * weight
+		sums[3] += (float64(left.col.A) + float64(right.col.A)) * weight
+		total += span
+	}
+	if total == 0 {
+		return stops[len(stops)-1].col
+	}
+	return color.NRGBA{
+		R: uint8(math.Round(sums[0] / total)),
+		G: uint8(math.Round(sums[1] / total)),
+		B: uint8(math.Round(sums[2] / total)),
+		A: uint8(math.Round(sums[3] / total)),
+	}
+}
+
 // radialGradientFocalCircleParameter returns the interpolation parameter for
 // the family of circles between the focal circle (fx, fy, fr) and the outer
 // circle (cx, cy, r). A point on the focal circle has t=0; a point on the
