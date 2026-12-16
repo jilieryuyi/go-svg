@@ -3125,9 +3125,12 @@ func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeig
 
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight float64) (matrix, bool, error) {
 	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight)
-	widthRaw, hasWidth := n.attrs["width"]
-	heightRaw, hasHeight := n.attrs["height"]
-	width, height := nestedSVGLength(widthRaw, viewportWidth, viewportWidth), nestedSVGLength(heightRaw, viewportHeight, viewportHeight)
+	_, hasWidth := n.attrs["width"]
+	_, hasHeight := n.attrs["height"]
+	// viewportWidth/Height are already resolved against the containing
+	// viewport by nestedSVGViewportSizeInParent. Re-parsing percentages here
+	// would resolve them against the intermediate value a second time.
+	width, height := viewportWidth, viewportHeight
 	if hasWidth && width <= 0 || hasHeight && height <= 0 { return parent, false, nil }
 	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"])
 	if err != nil { return matrix{}, false, err }
