@@ -4128,3 +4128,13 @@ Added a parsed-document/shared-budget regression for a Marker whose masked conte
 Added a failure-path integration regression: a malformed transform in a Marker child forces rendering to return `ErrUnsupportedTransform` after the Marker reference scope and isolated surface have been acquired. The test checks reference stacks and temporary pixel reservations return to zero, repairs the parsed child node, and retries with the same document and budget; the Marker must then paint successfully. Test remains in `marker_test.go`.
 
 **Status: source committed, not executed.** Next audit equivalent error cleanup in nested Mask/ClipPath and Filter resource renderers, prioritizing shared-budget retry coverage over duplicating Marker-only cases.
+
+
+### L672 progress — Mask descendant failure cleanup and retry (2026-12-17)
+
+- Added a grouped regression in the existing `mask_test.go` that injects a non-finite transform into Mask content after the Mask has acquired its isolated surfaces and reference scope.
+- The test asserts `ErrUnsupportedTransform`, empty Mask/Filter/use/clip stacks, and zero temporary pixel reservations after failure.
+- It then repairs the same parsed Mask child and retries with the same document and render budget, asserting successful target painting and complete cleanup.
+- No new test file was introduced; production code was unchanged because this slice targets an existing deferred-unwind contract.
+
+**Status: test source committed, not executed.** Continue with equivalent ClipPath and Filter failure/retry cases in their existing test files. Local Go validation and independent renderer comparison remain pending.
