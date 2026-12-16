@@ -85,7 +85,7 @@ func TestSymbolIsNotPaintedOutsideUse(t *testing.T) {
 }
 
 
-func TestUsePrefersSVG2HrefAndOnlyFallsBackWhenEmpty(t *testing.T) {
+func TestUsePrefersSVG2HrefWheneverPresent(t *testing.T) {
 	tests := []struct {
 		name string
 		href string
@@ -93,7 +93,7 @@ func TestUsePrefersSVG2HrefAndOnlyFallsBackWhenEmpty(t *testing.T) {
 		want string
 	}{
 		{name: "SVG 2 href wins", href: "#red", xlinkHref: "#blue", want: "red"},
-		{name: "empty SVG 2 href falls back", href: "", xlinkHref: "#blue", want: "blue"},
+		{name: "empty SVG 2 href remains authoritative", href: "", xlinkHref: "#blue", want: "transparent"},
 		{name: "missing non-empty SVG 2 target does not fall back", href: "#missing", xlinkHref: "#blue", want: "transparent"},
 	}
 
@@ -125,7 +125,7 @@ func TestUsePrefersSVG2HrefAndOnlyFallsBackWhenEmpty(t *testing.T) {
 				}
 			case "transparent":
 				if got.A != 0 {
-					t.Fatalf("use pixel = %#v, want transparent when non-empty SVG 2 target is missing", got)
+					t.Fatalf("use pixel = %#v, want transparent when SVG 2 href is empty or unresolved", got)
 				}
 			}
 		})
