@@ -454,3 +454,82 @@ func TestSVGTransformFunctionsRejectInvalidArityAndNames(t *testing.T) {
 		})
 	}
 }
+
+
+// L518 — SVG transform numbers accept the complete decimal/exponent forms
+// and sign-adjacent number boundaries permitted by comma-wsp grammar.
+func TestSVGTransformNumberLexicalFormsAndCompactSeparators(t *testing.T) {
+	valid := []string{
+		".5", "1.", "+1", "-2", "1e3", "1E-3", "+.5e+2",
+		"1-2", "1+2", "1e-3-2E+2", "1,2", "1 , 2", "1\t2", "1\n2", "1\r2",
+	}
+	for _, input := range valid {
+		t.Run(input, func(t *testing.T) {
+			if _, err := transformNumbers(input); err != nil {
+				t.Fatalf("transformNumbers(%q): %v", input, err)
+			}
+		})
+	}
+}
+
+// L518 — malformed decimals, exponents, comma-wsp sequences, and non-SVG
+// whitespace must be rejected by the transform number parser.
+func TestSVGTransformNumberGrammarRejectsMalformedTokens(t *testing.T) {
+	invalid := []string{
+		".", "+.", "1.2.3", "1e", "1e+", "1e-", "1e++2",
+		",1", "1,", "1,,2", "1, ,2", "1,\t,2",
+		"1\f2", "1\v2", "1\u00a02", "1\u20032",
+	}
+	for _, input := range invalid {
+		t.Run(input, func(t *testing.T) {
+			if values, err := transformNumbers(input); err == nil {
+				t.Fatalf("transformNumbers(%q) = %#v, want an error", input, values)
+			}
+		})
+	}
+}
+
+// L518 — valid compact numeric separators in transform arguments produce
+// the same affine matrix as their explicitly separated equivalents.
+func TestSVGTransformCompactAndSeparatedNumbersAreEquivalent(t *testing.T) {
+	pairs := []struct {
+		name, compact, separated string
+	}{
+		{name: "signed adjacent translate", compact: "translate(10-20)", separated: "translate(10 -20)"},
+		{name: "fractional scale", compact: "scale(.5+.25)", separated: "scale(0.5 0.25)"},
+		{name: "exponent matrix", compact: "matrix(1e0 0 0 1e0 1e1-2e1)", separated: "matrix(1 0 0 1 10 -20)"},
+	}
+	for _, tc := range pairs {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseTransformList(tc.compact)
+			if err != nil {
+				t.Fatalf("parseTransformList(%q): %v", tc.compact, err)
+			}
+			want, err := parseTransformList(tc.separated)
+			if err != nil {
+				t.Fatalf("parseTransformList(%q): %v", tc.separated, err)
+			}
+			if got != want {
+				t.Fatalf("compact matrix = %#v, separated matrix = %#v", got, want)
+			}
+		})
+	}
+}
+
+// L518 — SVG transform function names are case-sensitive and function-list
+// separators cannot be omitted or left trailing.
+func TestSVGTransformListRejectsCaseAndSeparatorViolations(t *testing.T) {
+	invalid := []string{
+		"Translate(1)", "ROTATE(90)", "SkewX(10)",
+		"translate(1),", "translate(1),,scale(2)",
+		"translate(1)scale(2)", "translate(1)\fscale(2)",
+		"translate(1)\vscale(2)", "translate(1)\u00a0scale(2)",
+	}
+	for _, input := range invalid {
+		t.Run(input, func(t *testing.T) {
+			if got, err := parseTransformList(input); err == nil {
+				t.Fatalf("parseTransformList(%q) = %#v, want an error", input, got)
+			}
+		})
+	}
+}
