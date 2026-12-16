@@ -4241,11 +4241,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return bounds, nil
 	}
 	if n.name == "circle" || n.name == "ellipse" {
-		cx := svgViewportLength(n.attrs["cx"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		cy := svgViewportLength(n.attrs["cy"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), shapeStyle.fontSize, rootFontSize)
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
 			rx, ry = r, r
 		} else {
 			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
@@ -5014,6 +5014,15 @@ func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSiz
 	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false)
 }
 
+// svgCircleRadius resolves the SVG 2 r geometry property. A negative or
+// invalid radius has the initial used value zero and disables the circle.
+func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64) float64 {
+	value := svgViewportLength(raw, 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), fontSize, rootFontSize)
+	if !finiteMatrixValue(value) || value < 0 { return 0 }
+	return value
+}
+
+
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
 func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
@@ -5264,11 +5273,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		cx := svgViewportLength(n.attrs["cx"], 0, viewportWidth, s.fontSize, rootFontSize)
-		cy := svgViewportLength(n.attrs["cy"], 0, viewportHeight, s.fontSize, rootFontSize)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, s.fontSize, rootFontSize)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, s.fontSize, rootFontSize)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), s.fontSize, rootFontSize)
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, s.fontSize, rootFontSize)
 			rx, ry = r, r
 		} else {
 			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize)
