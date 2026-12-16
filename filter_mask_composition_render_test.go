@@ -8,7 +8,7 @@ func TestSVGFilterOutputIsConstrainedByTargetMask(t *testing.T) {
 			<filter id="f" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox">
 				<feFlood flood-color="red"/>
 			</filter>
-			<mask id="m" maskUnits="userSpaceOnUse" x="2" y="1" width="4" height="4" mask-type="alpha">
+			<mask id="m" maskUnits="userSpaceOnUse" x="2" y="1" width="4" height="4" mask-type="luminance">
 				<rect x="2" y="1" width="2" height="4" fill="white"/>
 				<rect x="4" y="1" width="2" height="4" fill="black"/>
 			</mask>
