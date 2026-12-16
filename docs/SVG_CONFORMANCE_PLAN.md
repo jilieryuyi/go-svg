@@ -5302,3 +5302,14 @@ Status: regression source committed on `main`; execution and independent rendere
 - Preserve invocation-local snapshot pinning and do not introduce global caching or region cropping.
 
 Status: regression source committed on `main`; Go execution and independent renderer comparison remain pending.
+
+## L594 — Nested backdrop-read failure and retry (2026-12-16)
+
+- Build an outer Filter that resolves both BackgroundImage and BackgroundAlpha before invoking a same-document feImage.
+- Make the nested referenced element read both backdrop keywords and then fail on an unsupported primitive.
+- Assert the failed render leaves the caller's backdrop pixels and background context unchanged, releases temporary surfaces, and unwinds Filter/feImage/clip recursion state.
+- Repair only the nested failure and retry with the same graph, destination, budget, context, and reference-stack maps.
+- Assert retry succeeds, output is visible, backdrop pixels remain unchanged, and all temporary/resource state returns to baseline.
+- Keep coverage in the existing `filter_test.go`.
+
+Status: regression source committed on `main`; Go execution and independent renderer comparison remain pending.
