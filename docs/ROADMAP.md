@@ -6025,3 +6025,10 @@ This follows SVG 2's rule that negative use width/height values are invalid and 
 Updated nested SVG viewport sizing to consume the already-resolved viewport dimensions rather than parsing percentage width/height a second time. This prevents percentage dimensions on a symbol instance from being scaled twice. Added `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored`, covering 50% use-level width/height overrides and negative percentage values falling back to the symbol's declared 4×2 dimensions.
 
 The production change and test are committed but unexecuted. This sizing path is shared by nested SVG viewports, so regression execution must include existing nested-SVG percentage tests as well as the new symbol/use fixture. CSS geometry properties and additional length units remain open.
+
+
+### SVG protocol increment — L286 percentage positioning on `<use>`
+
+Fixed `<use>` instance positioning so percentage `x` and `y` are resolved against the current containing SVG viewport rather than being parsed as plain numbers (which silently treated percentages as zero). The renderer now uses the active viewport dimensions, with the existing destination-derived fallback when no viewport scope is available. Added `TestUseSymbolPercentageXAndYResolveAgainstContainingViewport` for 25% and 50% positions in a 16×8 viewBox.
+
+Implementation and regression source are committed but unexecuted. The current change covers presentation-attribute values parsed by the renderer; CSS geometry-property cascade and nested viewport reference-basis cases remain open. Next: test `<use>` percentage positioning inside a nested SVG with a non-default viewBox and verify x/y are resolved in the nearest ancestral viewport's user coordinate system.
