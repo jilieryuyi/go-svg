@@ -1437,7 +1437,7 @@ func TestSVGFilterTurbulenceStitchTilesRenders(t *testing.T) {
 
 // FuzzMorphologyLineMatchesNaiveWindow checks the monotonic-deque
 // implementation against a straightforward window scan for arbitrary pixels.
-func FuzzMorphologyLineMatchesNaiveWindow(f *testing.F) {
+func FuzzMorphologyLineMatchesNaiveWindowByteRadius(f *testing.F) {
 	f.Add([]byte{0, 255, 32, 128}, uint8(1))
 	f.Add([]byte{}, uint8(0))
 	f.Add([]byte{17, 17, 17, 17, 17}, uint8(4))
