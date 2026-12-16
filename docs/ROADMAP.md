@@ -8573,3 +8573,8 @@ L586 progress (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsShea
 
 
 L586 progress (2026-12-16): added `TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds` to the existing `filter_test.go`. It exercises the two-pass Gaussian path on a one-pixel-wide source at a negative/non-zero origin for `none`, `duplicate`, `wrap`, and `mirror`, and checks reverse-bound behavior alongside sampled output. The wrapped case must conservatively request the full input region. This is source-level test coverage only; runtime execution and independent renderer comparison remain pending.
+
+
+## 2026-12-16 — SVG conformance L522
+
+The active viewport/overflow audit remains open. Added a consolidated table-driven regression in engine_viewport_test.go for nested SVG initial overflow, hidden, clip, scroll, and visible, with a translated viewport and non-zero viewBox origin. The fixture is source-authored only; local execution and independent renderer comparison remain outstanding. The next slice (L523) covers symbol viewport clipping through use and viewport/clip/mask/opacity composition. Continue directly on main, preserve the single-file-per-module test grouping, and do not claim a global SVG percentage until S0 defines its clause denominator and static-rendering exclusions.
