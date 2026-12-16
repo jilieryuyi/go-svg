@@ -4613,3 +4613,8 @@ Added `TestMarkerDescendantMaskRestrictsMarkerContent` to the existing consolida
 ## L440 — Marker descendant Filter composition (2026-12-16)
 
 Added `TestMarkerDescendantFilterOffsetsMarkerContent` to the consolidated `marker_test.go`. A marker child rectangle uses an SVG filter containing `feOffset`; the test checks that the rendered red pixel moves to the expected marker-local coordinate and that the original source position remains transparent. The expanded filter region prevents the default filter bounds from obscuring the offset behavior. No production change was made. Status: authored, not executed. Next: review shared temporary-surface budgeting and compositing for nested marker effects, then run focused tests when execution access is available.
+
+
+## L441 — Marker viewBox meet mapping and reference coordinates (2026-12-16)
+
+Added `TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates` to `marker_test.go`. The marker viewBox has a different aspect ratio from its viewport and uses `xMidYMid meet`; assertions check painted content at the mapped reference anchor and transparency in the horizontal letterbox. This exercises viewBox scale/translation and refX/refY composition in end-to-end marker rendering. No production change was made. Status: authored, not executed. Next: add a combined descendant-effect regression (Filter + Mask + ClipPath), then inspect marker transform and non-scaling-stroke behavior.
