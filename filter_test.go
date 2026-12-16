@@ -885,6 +885,35 @@ func TestSVGFilterColorMatrixRejectsInvalidParameters(t *testing.T) {
 }
 
 
+
+
+// L566: feFuncR/G/B/A select independent channels, and each function type
+// applies its SVG default parameters when the corresponding attributes omit them.
+func TestParseComponentTransferChannelAndTypeDefaults(t *testing.T) {
+	primitive := &svgNode{name: "feComponentTransfer", children: []*svgNode{
+		{name: "feFuncR", attrs: map[string]string{"type": "linear"}},
+		{name: "feFuncG", attrs: map[string]string{"type": "gamma"}},
+		{name: "feFuncB", attrs: map[string]string{"type": "identity"}},
+		{name: "feFuncA", attrs: map[string]string{"type": "table", "tableValues": "0 1"}},
+	}}
+	got, err := parseComponentTransfer(primitive)
+	if err != nil {
+		t.Fatalf("parseComponentTransfer: %v", err)
+	}
+	if got[0].kind != "linear" || got[0].slope != 1 || got[0].intercept != 0 {
+		t.Fatalf("feFuncR defaults = %#v, want linear slope=1 intercept=0", got[0])
+	}
+	if got[1].kind != "gamma" || got[1].amplitude != 1 || got[1].exponent != 1 || got[1].offset != 0 {
+		t.Fatalf("feFuncG defaults = %#v, want gamma amplitude=1 exponent=1 offset=0", got[1])
+	}
+	if got[2].kind != "identity" {
+		t.Fatalf("feFuncB = %#v, want identity", got[2])
+	}
+	if got[3].kind != "table" || !reflect.DeepEqual(got[3].values, []float64{0, 1}) {
+		t.Fatalf("feFuncA = %#v, want table values [0 1]", got[3])
+	}
+}
+
 func TestComponentTransferTableAndDiscreteBoundaries(t *testing.T) {
 	tests := []struct {
 		name string
