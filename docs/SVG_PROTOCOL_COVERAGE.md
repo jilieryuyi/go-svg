@@ -3670,4 +3670,12 @@ Status: **Implemented — unverified**. No tokenizer production change was justi
 
 Planned work: make the float64 implementation boundary explicit with tests for signed zero, smallest representable subnormal values, largest finite values, overflow, and underflow; verify deterministic handling of unsupported command letters and non-ASCII/non-grammar whitespace. Add command-boundary truncation cases for every parameter arity and ensure incomplete commands cannot leak partial geometry. Keep the tests in existing parser test files and distinguish SVG grammar validity from implementation representability limits.
 
-Status: **Planned**. L509 grammar matrix is committed but unverified.
+L510 extends path_parser_test.go with float64 representability cases for negative zero, the smallest positive subnormal, the largest finite value, positive/negative overflow, and positive/negative underflow. It also verifies rejection of unsupported command letters and non-SVG whitespace (including non-breaking/em spaces, form feed, and vertical tab), plus truncated parameter groups for M/L/H/V/C/S/Q/T/A. Truncated commands must fail without returning partial geometry.
+
+Status: **Implemented — unverified**. These tests document the current float64 implementation boundary; they do not claim arbitrary-precision SVG number support. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path parser state and closepath conformance — L511
+
+Planned work: build transition-focused cases for command omission/repetition around Z/z, multiple closepath commands, relative commands immediately after closepath, moveto after closepath, and command-family state reset. Compare parsed vertices, closure flags, marker directions, and subsequent coordinates against explicitly expanded equivalent paths. Include malformed command transitions and ensure state is reset consistently without creating spurious subpaths or vertices. Keep tests grouped in existing parser/marker files.
+
+Status: **Planned**. L510 numeric-boundary and lexical tests are committed but unverified.
