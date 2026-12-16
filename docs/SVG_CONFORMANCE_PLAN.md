@@ -3728,3 +3728,9 @@ The test is authored and committed but not executed. It is an initial objectBoun
 Added `TestNestedUseContextStrokePreservesGradientPaintServer`. The use instance supplies a horizontal linear gradient as its stroke; the referenced symbol uses `stroke="context-stroke"`. Pixel samples on opposite sides of the stroked rectangle assert that the paint-server reference survives context propagation and retains its color progression.
 
 The test is authored and committed but not executed. Stroke sampling and paint-server frame behavior still require runtime verification. Next: cover `gradientUnits="userSpaceOnUse"` with a non-identity use transform and compare the expected coordinate frame.
+
+### L300 — userSpaceOnUse context gradient and use translation (2026-12-16)
+
+Added `TestUseContextFillUserSpaceGradientTracksUseTranslation`. A symbol uses `context-fill` while its `<use>` supplies a `gradientUnits="userSpaceOnUse"` linear gradient and a non-zero x/y translation. Samples at the translated left and right edges assert the expected red-to-blue progression. This specifically exercises the distinct user-space transform carried with context paints.
+
+The fixture is committed but not executed; pixel expectations must be confirmed by running the Go test. Next: extend the matrix to nested use and non-identity transforms, then cover context-stroke userSpaceOnUse.
