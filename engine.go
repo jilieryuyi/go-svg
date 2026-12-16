@@ -2246,9 +2246,56 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 	case "first-of-type": return cssNthPosition(n,false,true)==1
 	case "last-of-type": return cssNthPosition(n,true,true)==1
 	case "empty": return len(n.children)==0 && strings.TrimSpace(n.text)==""
+	case "lang": return cssLanguageMatches(n, argument)
 	default: return false
 	}
 }
+// cssLanguageMatches implements the static language-range matching used by
+// :lang(). The nearest explicit xml:lang/lang declaration wins; an empty
+// declaration stops inheritance. Matching is ASCII case-insensitive and
+// accepts a complete language tag or a hyphen-delimited subtag prefix.
+func cssLanguageMatches(n *svgNode, argument string) bool {
+	if n == nil { return false }
+	var language string
+	found := false
+	for current := n; current != nil; current = current.parent {
+		if value, ok := current.attrs["{http://www.w3.org/XML/1998/namespace}lang"]; ok {
+			language, found = strings.TrimSpace(value), true
+			break
+		}
+		if value, ok := current.attrs["lang"]; ok {
+			language, found = strings.TrimSpace(value), true
+			break
+		}
+	}
+	if !found || language == "" { return false }
+	language = lowerASCII(language)
+	for _, raw := range splitCSSSelectorList(argument) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" { continue }
+		var languageRange string
+		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
+			decoded, ok := decodeCSSString(raw[1:len(raw)-1])
+			if !ok { continue }
+			languageRange = decoded
+		} else {
+			decoded, ok := decodeCSSIdentifierToken(raw)
+			if !ok { continue }
+			languageRange = decoded
+		}
+		languageRange = lowerASCII(strings.TrimSpace(languageRange))
+		if languageRange == "*" { return true }
+		if languageRange == "" { continue }
+		if strings.HasSuffix(languageRange, "-*") {
+			prefix := strings.TrimSuffix(languageRange, "-*")
+			if language == prefix || strings.HasPrefix(language, prefix+"-") { return true }
+			continue
+		}
+		if language == languageRange || strings.HasPrefix(language, languageRange+"-") { return true }
+	}
+	return false
+}
+
 func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok bool) {
 	i:=start+1;begin:=i
 	for i<len(s)&&cssNameByte(s[i]){i++}
@@ -2263,7 +2310,7 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	switch name {
 	case "root","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
-	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where":
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where","lang":
 		if argument==""{return "","",start,false}
 	default: return "","",start,false
 	}
