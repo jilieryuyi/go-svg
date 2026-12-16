@@ -5968,3 +5968,12 @@ Extended `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go` with `
 This is an authored regression fixture, not an executed conformance result. The exact transform-list ordering, transformed viewport clipping, and pixel correspondence still require execution and review. It does not cover arbitrary transform origins, reflection, non-uniform scaling, `slice`, or symbol width/height override semantics.
 
 Next: add `preserveAspectRatio="slice"` direct/use parity with edge alignments, then symbol width/height override cases. Execute the accumulated nested SVG/use test subset before changing renderer or Filter allocation behavior.
+
+
+### SVG protocol increment — L279 symbol/use slice viewBox parity
+
+Added `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects` to `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go`. It compares direct nested SVG rendering with a symbol-`use` instance using `preserveAspectRatio="xMaxYMax slice"`, retaining Filter + user-space Mask + user-space clipPath and comparing the complete nominal viewport including cropped regions.
+
+The fixture is authored but not executed. It covers one edge-aligned slice case only; the remaining eight alignments, meet/none modes, transform-origin combinations, and symbol width/height overrides remain open.
+
+Next: cover symbol/use viewport width and height override combinations, then run the focused nested SVG/use regression suite and fix any confirmed renderer discrepancies.
