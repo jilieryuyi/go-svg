@@ -4427,13 +4427,27 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		x,y,w,h:=number(svgGeometryProperty(n, "x"),0),number(svgGeometryProperty(n, "y"),0),number(svgGeometryProperty(n, "width"),0),number(svgGeometryProperty(n, "height"),0)
 		if w<0||h<0{return b,errors.New("negative rectangle dimensions")}
 		b.addPoint(x,y);b.addPoint(x+w,y+h)
-	case "circle","ellipse":
-		cx,cy:=number(n.attrs["cx"],0),number(n.attrs["cy"],0);rx,ry:=number(n.attrs["r"],0),number(n.attrs["r"],0)
-		if n.name=="ellipse"{rx,ry=number(n.attrs["rx"],0),number(n.attrs["ry"],0)}
-		if rx<0||ry<0{return b,errors.New("negative ellipse radius")}
-		b.addPoint(cx-rx,cy-ry);b.addPoint(cx+rx,cy+ry)
+	case "circle", "ellipse":
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil {
+			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+		}
+		cx := number(svgGeometryProperty(n, "cx"), 0)
+		cy := number(svgGeometryProperty(n, "cy"), 0)
+		rx, ry := 0.0, 0.0
+		if n.name == "circle" {
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, 16, 16)
+			rx, ry = r, r
+		} else {
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, 16, 16)
+		}
+		if rx > 0 && ry > 0 {
+			b.addPoint(cx-rx, cy-ry)
+			b.addPoint(cx+rx, cy+ry)
+		}
 	case "line":
-		b.addPoint(number(n.attrs["x1"],0),number(n.attrs["y1"],0));b.addPoint(number(n.attrs["x2"],0),number(n.attrs["y2"],0))
+		b.addPoint(number(svgGeometryProperty(n, "x1"), 0), number(svgGeometryProperty(n, "y1"), 0))
+		b.addPoint(number(svgGeometryProperty(n, "x2"), 0), number(svgGeometryProperty(n, "y2"), 0))
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
