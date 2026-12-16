@@ -8197,3 +8197,16 @@ Status: negative source-level regression matrix committed on main. Next: L564 �
 - Runtime Go tests and independent-renderer comparisons remain pending.
 
 Status: source-level byte-ceiling regressions committed on main. Next: L565 — audit SVG filter primitive input/result graph validation and invalid in/result references, then add grouped protocol cases in filter_test.go.
+
+
+## L565 — SVG Filter Primitive dependency graph input/result semantics (2026-12-16)
+
+- Audit the shared dependency planner against filter execution order, implicit primary input, default secondary input, named result references, forward/unresolved fallback, merge-node inputs, and display:none primitives.
+- Add a focused regression proving all six built-in inputs (SourceGraphic, SourceAlpha, BackgroundImage, BackgroundAlpha, FillPaint, StrokePaint) are terminal graph sources rather than named-result edges.
+- Verify a redefined result name resolves to the most recently preceding producer in the dependency graph.
+- Keep tests in the existing filter_test.go; no new test file. Existing dependency-plan and rendered integration tests remain grouped in this file.
+- No production change was needed: the dependency planner already implements the audited semantics and existing execution/render tests cover the default and fallback behavior.
+
+Status: source-level dependency graph regression committed on main. Runtime Go tests and independent-renderer validation remain pending.
+
+Next: L566 — audit feComponentTransfer and its feFuncR/G/B/A children against SVG 1.1/SVG 2 attribute grammar, component selection, defaults, and transfer-function type-specific parameters; add grouped parser/render regressions in filter_test.go.
