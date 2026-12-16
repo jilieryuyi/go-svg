@@ -5633,8 +5633,43 @@ func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float6
 // svgGeometryProperty resolves SVG geometry properties through the CSS
 // cascade and substitutes custom properties at computed-value time, so
 // measurement and painting use the same winning, computed declaration.
+// svgGeometryCSSPropertyApplies enforces the SVG 2 geometry-property
+// host matrix for CSS declarations. It is intentionally separate from XML
+// presentation-attribute mapping: some viewport attributes remain meaningful
+// on elements that do not accept the corresponding CSS property.
+func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
+	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+		return false
+	}
+	switch key {
+	case "cx", "cy":
+		return n.name == "circle" || n.name == "ellipse"
+	case "r":
+		return n.name == "circle"
+	case "rx", "ry":
+		return n.name == "rect" || n.name == "ellipse"
+	case "x", "y":
+		switch n.name {
+		case "svg", "rect", "image", "foreignObject":
+			return true
+		}
+	case "width", "height":
+		switch n.name {
+		case "rect", "image", "foreignObject":
+			return true
+		case "svg":
+			return n.parent == nil
+		}
+	}
+	return false
+}
+
 func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
+	switch key {
+	case "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height":
+		if !svgGeometryCSSPropertyApplies(n, key) { return "" }
+	}
 	value, ok := styleProperty(n, key)
 	if !ok { return "" }
 	value = strings.TrimSpace(value)
