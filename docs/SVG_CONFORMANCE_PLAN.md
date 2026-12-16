@@ -4918,3 +4918,6 @@ Added the complementary Pattern context-stroke regression to the existing marker
 - Acceptance requires focused/full Go tests and comparison with a named independent SVG renderer. Authored fixtures alone do not establish coverage acceptance.
 
 L522 implementation update (2026-12-16): added TestMarkerTransformedHostPreservesPatternContextFill to the existing marker_test.go. The fixture combines transformed sibling hosts, distinct userSpaceOnUse Patterns, a Pattern transform, and two nested <use> levels in Marker content. Pixel-region assertions require each marker instance to retain its own host Pattern color. No production change was made because the source-level test has not been executed and no implementation mismatch has yet been demonstrated. Runtime and independent-renderer verification remain pending.
+
+ 
+L522 follow-up (2026-12-16): added TestMarkerTransformedHostPreservesPatternContextStroke to marker_test.go. This complements the transformed-host context-fill case with a Pattern stroke consumed through two nested <use> instances. Sibling transformed hosts provide distinct Pattern colors and pixel-region assertions detect loss or cross-instance leakage. Both L522 fixtures are source-authored only; focused/full Go execution and named browser comparison remain outstanding.
