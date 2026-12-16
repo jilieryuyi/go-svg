@@ -6332,7 +6332,47 @@ func TestMarkerSlicePreservesViewportClipping(t *testing.T) {
 	}{
 		{"slice content retained at viewport edge", 23, 10, red},
 		{"slice overflow clipped at right viewport edge", 24, 10, transparent},
-		{"slice overflow clipped above viewport", 23, 7, transparent},
+		{"slice overflow clipped above viewport", 23, 5, transparent},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+// L533 — overflow="visible" bypasses the Marker viewport clip, unlike the
+// default hidden/auto behavior.
+func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+		<defs>
+			<marker id="default-overflow-marker" markerUnits="userSpaceOnUse"
+				markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
+				refX="0" refY="2" orient="0">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</marker>
+			<marker id="visible-overflow-marker" markerUnits="userSpaceOnUse"
+				markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
+				refX="0" refY="2" orient="0" overflow="visible">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#default-overflow-marker)"/>
+		<path d="M24 8 H28" fill="none" stroke="none" marker-end="url(#visible-overflow-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker overflow visible): %v", err)
+	}
+
+	red := color.NRGBA{R: 255, A: 255}
+	transparent := color.NRGBA{}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"default overflow remains clipped", 25, 10, transparent},
+		{"visible overflow paints beyond left viewport edge", 27, 10, red},
 	} {
 		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
