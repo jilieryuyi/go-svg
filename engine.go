@@ -5318,7 +5318,15 @@ func svgImageDimensionIsAuto(raw string) bool {
 // use the same winning declaration in measurement and painting.
 func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
-	return nodeProperty(n, key)
+	value, ok := styleProperty(n, key)
+	if !ok { return "" }
+	resolved, err := resolveCSSVariables(n, value)
+	if err != nil {
+		// Invalid-at-computed-value geometry declarations use the property's
+		// initial value rather than falling back to a lower-priority attribute.
+		return ""
+	}
+	return strings.TrimSpace(resolved)
 }
 
 // svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
