@@ -17,6 +17,7 @@ import (
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
+// Consolidated from pattern_test.go
 func renderPatternFixture(t *testing.T, patternAttrs string) *image.RGBA {
 	t.Helper()
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
@@ -14679,5 +14680,1411 @@ func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
 		if !isClear(point[0], point[1]) {
 			t.Errorf("Pattern escaped skewed nested viewport at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
+	}
+}
+
+// Consolidated from pattern_stroke_cap_join_test.go
+func TestPatternStrokeMatchesSolidPaintForLineCapsAndJoins(t *testing.T) {
+	cases := []struct {
+		name string
+		cap  string
+		join string
+	}{
+		{name: "butt-miter", cap: "butt", join: "miter"},
+		{name: "square-bevel", cap: "square", join: "bevel"},
+		{name: "round-round", cap: "round", join: "round"},
+		{name: "round-miter", cap: "round", join: "miter"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(stroke string) []byte {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20">
+					<defs><pattern id="solid" patternUnits="userSpaceOnUse" width="2" height="2">
+						<rect width="2" height="2" fill="red"/>
+					</pattern></defs>
+					<path d="M4 4 H12 V14" fill="none" stroke="` + stroke + `"
+						stroke-width="4" stroke-linecap="` + tc.cap + `" stroke-linejoin="` + tc.join + `"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 24, Height: 20})
+				if err != nil {
+					t.Fatalf("Render with stroke %q failed: %v", stroke, err)
+				}
+				return img.Pix
+			}
+			patternPixels := render("url(#solid)")
+			solidPixels := render("red")
+			if string(patternPixels) != string(solidPixels) {
+				t.Fatalf("Pattern stroke pixels differ from equivalent solid stroke for linecap=%s linejoin=%s", tc.cap, tc.join)
+			}
+		})
+	}
+}
+
+// Consolidated from pattern_transform_test.go
+// Pattern transform composition, coordinate mapping, and CSS cascade tests.
+func TestPatternCSSInlineTransformAcceptsImportant(t *testing.T) {
+	render := func(priority string) []color.NRGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+			<defs>
+				<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2"
+					patternTransform="translate(0 0)" style="transform:translate(1px, 0px) PRIORITY">
+					<rect width="1" height="2" fill="red"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="4" fill="url(#p)"/>
+		</svg>`)
+		src = []byte(strings.ReplaceAll(string(src), "PRIORITY", priority))
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 4
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(priority=%q) error = %v", priority, err)
+		}
+		pixels := make([]color.NRGBA, 0, 8*4)
+		for y := 0; y < 4; y++ {
+			for x := 0; x < 8; x++ {
+				pixels = append(pixels, color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA))
+			}
+		}
+		return pixels
+	}
+
+	want := render("")
+	for _, priority := range []string{"!important", "! IMPORTANT", "!  ImPoRtAnT  "} {
+		got := render(priority)
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("pixel %d differs with priority %q: got %#v, want %#v", i, priority, got[i], want[i])
+			}
+		}
+	}
+}
+
+func TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="translate(0.25 0) scale(2)">
+				<rect width="0.25" height="1" fill="green"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="8" height="2" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{4, 5, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.G < 240 || got.A < 240 {
+			t.Fatalf("post-multiplied Pattern transform should paint x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 8, 9} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("Pattern transform order should leave x=%d transparent: %#v", x, got)
+		}
+	}
+}
+
+
+// A non-uniform scale and translation do not commute. The two fixtures below
+// intentionally reverse their transform-list order: with an 8-unit-wide
+// object box, scale(2 1) translate(.25 0) paints the right half of the host,
+// while translate(.25 0) scale(2 1) paints the middle half. These absolute
+// samples guard against implementations that accidentally compare two
+// equally misplaced Pattern outputs.
+func TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder(t *testing.T) {
+	render := func(transform string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+			<defs>
+				<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="0.5" height="1" patternTransform="` + transform + `">
+					<rect width="0.25" height="1" fill="green"/>
+				</pattern>
+			</defs>
+			<rect x="2" y="1" width="8" height="2" fill="url(#p)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 12, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(%q): %v", transform, err)
+		}
+		return img
+	}
+
+	assertRow := func(img *image.RGBA, painted, transparent []int, label string) {
+		t.Helper()
+		for _, x := range painted {
+			got := img.RGBAAt(x, 2)
+			if got.G < 240 || got.A < 240 {
+				t.Errorf("%s: expected opaque green at (%d,2), got %#v", label, x, got)
+			}
+		}
+		for _, x := range transparent {
+			got := img.RGBAAt(x, 2)
+			if got.A != 0 {
+				t.Errorf("%s: expected transparency at (%d,2), got %#v", label, x, got)
+			}
+		}
+	}
+
+	scaleThenTranslate := render("scale(2 1) translate(0.25 0)")
+	translateThenScale := render("translate(0.25 0) scale(2 1)")
+	assertRow(scaleThenTranslate, []int{6, 7, 8, 9}, []int{2, 3, 4, 5}, "scale then translate")
+	assertRow(translateThenScale, []int{4, 5, 6, 7}, []int{2, 3, 8, 9}, "translate then scale")
+	if bytes.Equal(scaleThenTranslate.Pix, translateThenScale.Pix) {
+		t.Fatal("reversing non-commuting Pattern transforms produced identical pixels")
+	}
+}
+
+func renderPatternTransformComposition(t *testing.T, transformAttr string) *image.RGBA {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" `+transformAttr+`>
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	return img
+}
+
+func assertPatternTransformCompositionPixels(t *testing.T, img *image.RGBA) {
+	t.Helper()
+	for _, x := range []int{2, 3, 10, 11} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Errorf("transformed tile should paint red at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{0, 1, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("transformed tile should leave x=%d transparent, got %#v", x, got)
+		}
+	}
+}
+
+func TestPatternTransformAttributeComposesTranslateThenScale(t *testing.T) {
+	img := renderPatternTransformComposition(t, `patternTransform="translate(2 0) scale(2)"`)
+	assertPatternTransformCompositionPixels(t, img)
+}
+
+func TestPatternCSSInlineTransformComposesTranslateThenScale(t *testing.T) {
+	img := renderPatternTransformComposition(t, `style="transform: translate(2px, 0px) scale(2)"`)
+	assertPatternTransformCompositionPixels(t, img)
+}
+
+func renderPatternCoordinateSystemFixture(t *testing.T, patternAttrs, child string, width, height int) *image.RGBA {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<defs><pattern id="p" `+patternAttrs+`>`+child+`</pattern></defs>
+		<rect width="16" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = width, height
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	return img
+}
+
+func assertRedAndTransparentX(t *testing.T, img *image.RGBA, redX, clearX []int) {
+	t.Helper()
+	for _, x := range redX {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.A < 240 { t.Errorf("expected red at (%d,2), got %#v", x, got) }
+	}
+	for _, x := range clearX {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 { t.Errorf("expected transparency at (%d,2), got %#v", x, got) }
+	}
+}
+
+func TestPatternTransformKeepsViewBoxContentMappingSeparateFromTilePlacement(t *testing.T) {
+	img := renderPatternCoordinateSystemFixture(t,
+		`patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" viewBox="0 0 2 2" patternTransform="translate(2 0)"`,
+		`<rect width="1" height="2" fill="red"/>`, 16, 4)
+	assertRedAndTransparentX(t, img,
+		[]int{2, 3, 6, 7, 10, 11, 14, 15},
+		[]int{0, 1, 4, 5, 8, 9, 12, 13})
+}
+
+func TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement(t *testing.T) {
+	img := renderPatternCoordinateSystemFixture(t,
+		`patternUnits="userSpaceOnUse" contentUnits="objectBoundingBox" x="0" y="0" width="4" height="4" patternTransform="translate(2 0)"`,
+		`<rect width="0.125" height="1" fill="red"/>`, 16, 4)
+	assertRedAndTransparentX(t, img,
+		[]int{2, 3, 6, 7, 10, 11, 14, 15},
+		[]int{0, 1, 4, 5, 8, 9, 12, 13})
+}
+
+// Consolidated from pattern_transformed_nested_viewport_percent_render_test.go
+func TestPatternPercentagesResolveBeforeAncestorViewportTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="25%" y="25%" width="50%" height="50%">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(3 1) scale(1.5)">
+			<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 12" overflow="hidden">
+				<rect x="10" y="20" width="16" height="12" fill="url(#p)"/>
+			</svg>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 28})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	isRed := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.G <= 15 && got.B <= 15 && got.A >= 240
+	}
+	isClear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// In the nested viewBox (10,20,16,12), the percentage-derived
+	// tile origin is (4,3) and its size is (8,6). The target rectangle
+	// intersects repeated tiles at (12,21), (20,21), (12,27), and
+	// (20,27); after the viewBox and ancestor transforms, their device
+	// origins are (18,5.5), (30,5.5), (18,14.5), and (30,14.5).
+	for _, point := range [][2]int{{19, 7}, {20, 8}, {31, 7}, {32, 8}, {19, 16}, {20, 17}, {31, 16}, {32, 17}} {
+		if !isRed(point[0], point[1]) {
+			t.Errorf("transformed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{25, 7}, {27, 7}, {19, 11}, {31, 11}, {25, 16}, {19, 13}, {31, 13}, {25, 16}} {
+		if !isClear(point[0], point[1]) {
+			t.Errorf("Pattern percentage content unexpectedly painted in tile gap at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+
+	// The transformed nested SVG viewport occupies device bounds [15,39) x [4,22).
+	for y := 4; y < 22; y++ {
+		for x := 0; x < 15; x++ {
+			if !isClear(x, y) {
+				t.Fatalf("Pattern escaped transformed nested viewport to left at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+			}
+		}
+		for x := 39; x < 48; x++ {
+			if !isClear(x, y) {
+				t.Fatalf("Pattern escaped transformed nested viewport to right at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+			}
+		}
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 48; x++ {
+			if !isClear(x, y) {
+				t.Fatalf("Pattern escaped transformed nested viewport to top at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+			}
+		}
+	}
+	for y := 22; y < 28; y++ {
+		for x := 0; x < 48; x++ {
+			if !isClear(x, y) {
+				t.Fatalf("Pattern escaped transformed nested viewport to bottom at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+			}
+		}
+	}
+}
+
+// Consolidated from pattern_viewbox_geometry_test.go
+func TestPatternViewBoxTransformAllPreserveAspectRatioAlignments(t *testing.T) {
+	tests := []struct {
+		align string
+		wantX, wantY float64
+	}{
+		{align: "xMinYMin", wantX: 0, wantY: 0},
+		{align: "xMidYMin", wantX: 0, wantY: 0},
+		{align: "xMaxYMin", wantX: 0, wantY: 0},
+		{align: "xMinYMid", wantX: 0, wantY: 2},
+		{align: "xMidYMid", wantX: 0, wantY: 2},
+		{align: "xMaxYMid", wantX: 0, wantY: 2},
+		{align: "xMinYMax", wantX: 0, wantY: 4},
+		{align: "xMidYMax", wantX: 0, wantY: 4},
+		{align: "xMaxYMax", wantX: 0, wantY: 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.align, func(t *testing.T) {
+			got, ok := patternViewBoxTransform("0 0 4 2", tt.align+" meet", 8, 8)
+			if !ok {
+				t.Fatal("valid alignment rejected")
+			}
+			if got.a != 2 || got.d != 2 || got.e != tt.wantX || got.f != tt.wantY {
+				t.Fatalf("transform = %#v, want scale (2,2) and offset (%v,%v)", got, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxTransformSliceAndNoneGeometry(t *testing.T) {
+	t.Run("slice alignment", func(t *testing.T) {
+		got, ok := patternViewBoxTransform("0 0 4 2", "xMaxYMid slice", 8, 8)
+		if !ok {
+			t.Fatal("valid slice alignment rejected")
+		}
+		if got.a != 4 || got.d != 4 || got.e != -8 || got.f != 0 {
+			t.Fatalf("slice transform = %#v, want scale 4 and horizontal crop offset -8", got)
+		}
+	})
+	t.Run("none uses independent axis scales", func(t *testing.T) {
+		got, ok := patternViewBoxTransform("1 2 4 2", "none", 8, 8)
+		if !ok {
+			t.Fatal("valid none alignment rejected")
+		}
+		if got.a != 2 || got.d != 4 || got.e != -2 || got.f != -8 {
+			t.Fatalf("none transform = %#v, want scales (2,4) and offsets (-2,-8)", got)
+		}
+	})
+}
+
+func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
+	for _, raw := range []string{
+		",0 0 4 4", "0 0 4 4,", "0,,0 4 4", "0, ,0 4 4",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); ok {
+				t.Fatalf("malformed viewBox %q accepted", raw)
+			}
+		})
+	}
+	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4"} {
+		t.Run("valid_"+raw, func(t *testing.T) {
+			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); !ok {
+				t.Fatalf("valid viewBox number list %q rejected", raw)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxTransformRejectsNonFiniteResults(t *testing.T) {
+	got, ok := patternViewBoxTransform("1e308 0 1e-308 1", "xMinYMin meet", 8, 8)
+	if ok && (math.IsInf(got.e, 0) || math.IsNaN(got.e)) {
+		t.Fatalf("non-finite transform returned as valid: %#v", got)
+	}
+}
+
+func TestPatternViewBoxTransformHorizontalAlignmentOffsets(t *testing.T) {
+	tests := []struct {
+		align string
+		wantX float64
+	}{
+		{align: "xMinYMin", wantX: 0},
+		{align: "xMidYMid", wantX: 2},
+		{align: "xMaxYMax", wantX: 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.align, func(t *testing.T) {
+			got, ok := patternViewBoxTransform("0 0 2 4", tt.align+" meet", 8, 8)
+			if !ok {
+				t.Fatal("valid alignment rejected")
+			}
+			if got.a != 2 || got.d != 2 || got.e != tt.wantX || got.f != 0 {
+				t.Fatalf("transform = %#v, want scale (2,2) and offset (%v,0)", got, tt.wantX)
+			}
+		})
+	}
+}
+
+
+func TestPatternViewBoxTransformAccountsForNonZeroViewBoxOrigin(t *testing.T) {
+	tests := []struct {
+		name string
+		viewBox string
+		preserve string
+		width, height int
+		want matrix
+	}{
+		{
+			name: "meet with vertical alignment",
+			viewBox: "10 20 4 2",
+			preserve: "xMinYMid meet",
+			width: 8, height: 8,
+			want: matrix{a: 2, d: 2, e: -20, f: -38},
+		},
+		{
+			name: "slice with right bottom alignment",
+			viewBox: "10 20 4 2",
+			preserve: "xMaxYMax slice",
+			width: 8, height: 8,
+			want: matrix{a: 4, d: 4, e: -48, f: -80},
+		},
+		{
+			name: "none with independent scales",
+			viewBox: "10 20 4 2",
+			preserve: "none",
+			width: 8, height: 8,
+			want: matrix{a: 2, d: 4, e: -20, f: -80},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := patternViewBoxTransform(tt.viewBox, tt.preserve, tt.width, tt.height)
+			if !ok {
+				t.Fatal("valid non-zero-origin viewBox rejected")
+			}
+			if got != tt.want {
+				t.Fatalf("transform = %#v, want %#v", got, tt.want)
+			}
+			// The source viewBox origin must map to the alignment offset,
+			// independently of the source-space origin values.
+			x, y := got.point(10, 20)
+			if x != tt.want.e+10*tt.want.a || y != tt.want.f+20*tt.want.d {
+				t.Fatalf("mapped viewBox origin = (%v,%v), unexpected transform", x, y)
+			}
+		})
+	}
+}
+
+// --- Consolidated from pattern_viewbox_nonzero_origin_render_test.go ---
+func TestPatternViewBoxNonZeroOriginComposesWithPatternTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="10 20 4 2" preserveAspectRatio="xMinYMid meet"
+				patternTransform="translate(2 0)">
+				<rect x="11" y="20" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 16, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The non-zero viewBox origin maps the child to tile-local x=[1,2),
+	// y=[1,3). patternTransform translates the repeating tile lattice by
+	// two user units, so the red column appears at x=3,7,11,15.
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 16; x++ {
+			got := img.RGBAAt(x, y)
+			wantRed := (x == 3 || x == 7 || x == 11 || x == 15) && (y == 1 || y == 2)
+			if wantRed {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("transformed non-zero-origin viewBox should paint red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("unexpected paint outside transformed non-zero-origin viewBox content at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from pattern_viewbox_numeric_safety_test.go ---
+func TestPatternViewBoxTransformRejectsFiniteInputOverflow(t *testing.T) {
+	tests := []struct {
+		name, viewBox, preserveAspectRatio string
+	}{
+		{name: "nonuniform scale overflow", viewBox: "0 0 1e-308 1", preserveAspectRatio: "none"},
+		{name: "viewBox origin translation overflow", viewBox: "1e308 0 1 1", preserveAspectRatio: "none"},
+		{name: "aligned translation overflow", viewBox: "1e308 0 1 1", preserveAspectRatio: "xMidYMid meet"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(tt.viewBox, tt.preserveAspectRatio, 16, 16); ok {
+				t.Fatalf("patternViewBoxTransform(%q, %q) = %#v, true; want rejection", tt.viewBox, tt.preserveAspectRatio, got)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxTransformKeepsFiniteMappings(t *testing.T) {
+	for _, par := range []string{"none", "xMinYMin meet", "xMaxYMax slice"} {
+		got, ok := patternViewBoxTransform("10 20 4 2", par, 16, 16)
+		if !ok {
+			t.Fatalf("patternViewBoxTransform(%q) rejected valid finite mapping", par)
+		}
+		if !got.finite() {
+			t.Fatalf("patternViewBoxTransform(%q) returned non-finite matrix: %#v", par, got)
+		}
+	}
+}
+
+
+func TestPatternViewBoxTransformRejectsEmptyCommaSeparatedComponents(t *testing.T) {
+	for _, viewBox := range []string{
+		",0 0 4 4",
+		"0 0 4 4,",
+		"0,,0 4 4",
+		"0, ,0,4,4",
+		"0 , , 0 4 4",
+	} {
+		t.Run(viewBox, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); ok {
+				t.Fatalf("malformed viewBox %q unexpectedly produced transform %#v", viewBox, got)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxTransformAcceptsCommaWhitespaceSeparators(t *testing.T) {
+	for _, viewBox := range []string{
+		"0,0,4,4",
+		"0 , 0 , 4 , 4",
+		"0 0,4 4",
+		"0\t,\t0\n4\r4",
+	} {
+		t.Run(viewBox, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); !ok || !got.finite() {
+				t.Fatalf("valid comma-wsp viewBox %q rejected: transform=%#v ok=%v", viewBox, got, ok)
+			}
+		})
+	}
+}
+
+// --- Consolidated from pattern_viewbox_preserve_aspect_ratio_test.go ---
+func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T) {
+	tests := []struct {
+		name string
+		value string
+		valid bool
+	}{
+		{name: "omitted uses default", value: "", valid: true},
+		{name: "none", value: "none", valid: true},
+		{name: "none with defer", value: "defer none", valid: true},
+		{name: "deferred alignment", value: "defer xMidYMid meet", valid: true},
+		{name: "alignment with default meet", value: "xMaxYMin", valid: true},
+		{name: "slice", value: "xMinYMax slice", valid: true},
+		{name: "unknown alignment", value: "xCenterYMid", valid: false},
+		{name: "unknown mode", value: "xMidYMid stretch", valid: false},
+		{name: "none with meet", value: "none meet", valid: false},
+		{name: "none with slice", value: "none slice", valid: false},
+		{name: "defer without alignment", value: "defer", valid: false},
+		{name: "defer with extra token", value: "defer xMidYMid meet extra", valid: false},
+		{name: "extra token", value: "xMidYMid meet extra", valid: false},
+		{name: "leading defer repeated", value: "defer defer xMidYMid", valid: false},
+		{name: "case-sensitive keyword", value: "XMidYMid meet", valid: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, ok := patternViewBoxTransform("0 0 4 2", tt.value, 8, 8)
+			if ok != tt.valid {
+				t.Fatalf("patternViewBoxTransform(..., %q, ...) valid = %v, want %v", tt.value, ok, tt.valid)
+			}
+		})
+	}
+}
+
+// --- Consolidated from pattern_viewbox_slice_geometry_test.go ---
+// Pattern viewBox slice clipping, alignment, and composition regressions.
+
+// ---- Merged from pattern_viewbox_slice_alignment_clip_test.go ----
+
+func TestPatternViewBoxRightAlignedSliceClipsAtTileEdge(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMaxYMid slice">
+				<rect x="3" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// xMax slice aligns the right edge of the scaled 2:1 viewBox with the
+	// square tile. The child crosses the right tile edge before clipping.
+	for _, x := range []int{2, 3, 6, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("right-aligned slice content should paint red at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{0, 1, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("right-aligned slice should clip outside the tile at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_clip_path_composition_test.go ----
+
+func TestPatternViewBoxSliceClipsBeforeTargetClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<clipPath id="window" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="3" height="4"/>
+			</clipPath>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)" clip-path="url(#window)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// Slice maps the Pattern child to columns 2 and 3 in each tile.
+	// The independent user-space ClipPath retains only column 3.
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 3 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("slice/ClipPath intersection should be red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("slice/ClipPath composition should be transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_filter_composition_test.go ----
+
+func TestPatternViewBoxSliceComposesWithOffsetFilter(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<filter id="shift" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<feOffset dx="1" dy="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)" filter="url(#shift)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// Slice paints source columns 2-3 in each 4px tile. The offset
+	// filter moves that paint one pixel right, and its explicit filter
+	// region clips the final repeated tile at the right edge of the canvas.
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 3 || x == 4 || x == 7 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("slice/Filter output should be red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("slice/Filter composition should be transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_group_transform_test.go ----
+
+func TestPatternViewBoxSliceClippingSurvivesTranslatedGroup(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(2 1)">
+			<rect width="8" height="4" fill="url(#p)"/>
+		</g>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The Pattern's local slice viewport is clipped before the target's
+	// translated group transform is applied to the composed paint.
+	for _, x := range []int{4, 5, 8, 9} {
+		got := img.RGBAAt(x, 3)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("translated slice content should paint red at (%d,3), got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7, 10, 11} {
+		if got := img.RGBAAt(x, 3); got.A != 0 {
+			t.Errorf("translated slice should leave (%d,3) transparent, got %#v", x, got)
+		}
+	}
+	for _, y := range []int{0, 1, 2, 4, 5, 6, 7} {
+		for x := 0; x < 12; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("translated slice should not paint outside transformed target at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_horizontal_alignment_test.go ----
+
+func TestPatternViewBoxSliceHorizontalAlignmentPositions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="left" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<pattern id="middle" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMidYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<pattern id="right" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMaxYMid slice">
+				<rect x="3" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#left)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#middle)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#right)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// For a 4x2 viewBox sliced into a 4x4 tile, the horizontal alignment
+	// offsets are 0, -2 and -4 device pixels. Each fixture positions its
+	// child so that the expected visible pair distinguishes that alignment.
+	wantRed := map[int]bool{2: true, 3: true, 4: true, 5: true, 10: true, 11: true}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if wantRed[x] {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("aligned slice should paint red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("aligned slice should be transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_left_top_edges_test.go ----
+
+func TestPatternViewBoxSliceClipsAtLeftTileEdge(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="-0.5" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The child crosses the left edge of each tile. Only its in-tile
+	// half-column is visible; the negative half must not wrap into a gap.
+	for _, x := range []int{0, 4} {
+		for y := 0; y < 4; y++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("left-edge slice should paint red at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+	for _, x := range []int{1, 2, 3, 5, 6, 7} {
+		for y := 0; y < 4; y++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("left-edge slice should clip outside child at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+func TestPatternViewBoxSliceClipsAtTopTileEdge(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 2 4" preserveAspectRatio="xMidYMin slice">
+				<rect x="0" y="-0.5" width="2" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The child crosses the top edge of each tile. Its negative half-row
+	// is clipped, while the first in-tile row repeats at every tile origin.
+	for _, y := range []int{0, 4} {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("top-edge slice should paint red at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+	for _, y := range []int{1, 2, 3, 5, 6, 7} {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("top-edge slice should clip outside child at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_mask_composition_test.go ----
+
+func TestPatternViewBoxSliceComposesWithAlphaMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<mask id="window" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<rect x="3" y="0" width="5" height="4" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)" mask="url(#window)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// Slice maps the Pattern child to columns 2 and 3 in each tile.
+	// The alpha mask retains columns 3 through 7, leaving one red column
+	// from each repeated tile at x=3 and x=7.
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 3 || x == 7 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("slice/Mask intersection should be red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("slice/Mask composition should be transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_nested_content_transform_test.go ----
+
+func TestPatternViewBoxSliceClipsNestedTransformedContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<g transform="translate(0.5 0)">
+					<g>
+						<rect x="1" y="0" width="1" height="2" fill="red"/>
+					</g>
+				</g>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The nested content Group shifts the rectangle by one tile-space pixel
+	// after the viewBox scale. Only its final column remains inside each tile.
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 3 || x == 7 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("nested slice content should paint red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("nested slice content should be clipped or transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from pattern_viewbox_slice_render_test.go ---
+func TestPatternViewBoxSliceCropsContentToTileViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The 2:1 viewBox is scaled by 2 to fill the 1:1 tile viewport.
+	// The child rectangle therefore occupies columns 2..3 in each tile.
+	for _, x := range []int{2, 3, 6, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("slice-scaled content should paint red at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{0, 1, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("slice viewport should leave x=%d transparent, got %#v", x, got)
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_nested_group_transform_test.go ----
+
+func TestPatternViewBoxSliceClippingSurvivesNestedGroupTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(2 1)">
+			<g transform="scale(2 1)">
+				<rect width="4" height="4" fill="url(#p)"/>
+			</g>
+		</g>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// Nested transforms place the 4×4 target in [2,10)×[1,5).
+	// Pattern paint must remain clipped to the composed group transform.
+	painted := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if got.A == 0 {
+				continue
+			}
+			painted++
+			if x < 2 || x >= 10 || y < 1 || y >= 5 {
+				t.Errorf("nested transformed Pattern target painted outside bounds at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("nested transformed Pattern target produced no painted pixels")
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_non_square_tile_test.go ----
+
+func TestPatternViewBoxSliceClipsIntoNonSquareTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="6" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="12" height="4" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The 2:1 viewBox is scaled by 2 into a 6:4 tile. The excess
+	// horizontal content is cropped on the right by the Pattern viewport.
+	for _, x := range []int{2, 3, 8, 9} {
+		for y := 0; y < 4; y++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("non-square slice should paint red at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+	for _, x := range []int{0, 1, 4, 5, 6, 7, 10, 11} {
+		for y := 0; y < 4; y++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("non-square slice should clip or leave gap at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_non_uniform_scale_test.go ----
+
+func TestPatternViewBoxSliceClippingSurvivesNonUniformTargetScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" transform="translate(2 1) scale(2 1)" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The non-uniform scale maps the 4×4 target to an 8×4 device-space
+	// rectangle at [2,10)×[1,5). Pattern paint must stay within that extent.
+	painted := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if got.A == 0 {
+				continue
+			}
+			painted++
+			if x < 2 || x >= 10 || y < 1 || y >= 5 {
+				t.Errorf("scaled Pattern target painted outside transformed bounds at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("non-uniformly scaled Pattern target produced no painted pixels")
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_rotated_target_test.go ----
+
+func TestPatternViewBoxSliceClippingSurvivesRotatedTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" transform="translate(8 0) rotate(90)" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The square target is rotated into the [4,8]×[0,4] device-space
+	// bounds. Pattern content must remain clipped to that transformed shape.
+	painted := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if got.A != 0 {
+				painted++
+				if x < 4 || x >= 8 || y >= 4 {
+					t.Errorf("rotated Pattern target painted outside transformed bounds at (%d,%d): %#v", x, y, got)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("rotated Pattern target produced no painted pixels")
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_skewed_target_test.go ----
+
+func TestPatternViewBoxSliceClippingSurvivesSkewedTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 4 2" preserveAspectRatio="xMinYMid slice">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" transform="translate(2 1) skewX(20)" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// skewX(20) maps the target square to a parallelogram whose bounding
+	// box is contained in x=[2, 2+4+tan(20°)*4], y=[1,5].
+	painted := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if got.A == 0 {
+				continue
+			}
+			painted++
+			if x < 2 || x > 9 || y < 1 || y >= 5 {
+				t.Errorf("skewed Pattern target painted outside conservative bounds at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("skewed Pattern target produced no painted pixels")
+	}
+}
+
+// ---- Merged from pattern_viewbox_slice_vertical_alignment_test.go ----
+
+func TestPatternViewBoxSliceVerticalAlignmentPositions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="top" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 2 4" preserveAspectRatio="xMidYMin slice">
+				<rect x="0" y="0.5" width="2" height="1" fill="red"/>
+			</pattern>
+			<pattern id="middle" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 2 4" preserveAspectRatio="xMidYMid slice">
+				<rect x="0" y="1.5" width="2" height="1" fill="red"/>
+			</pattern>
+			<pattern id="bottom" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 2 4" preserveAspectRatio="xMidYMax slice">
+				<rect x="0" y="2.5" width="2" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="8" fill="url(#top)"/>
+		<rect x="4" y="0" width="4" height="8" fill="url(#middle)"/>
+		<rect x="8" y="0" width="4" height="8" fill="url(#bottom)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The portrait viewBox is sliced into a square tile, producing vertical
+	// offsets of 0, -2 and -4 pixels. The child rectangles are positioned in
+	// source coordinates so each alignment paints rows 1-2 in each tile.
+	wantRed := map[int]bool{0: true, 1: true, 4: true, 5: true, 8: true, 9: true}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if wantRed[x] && (y == 1 || y == 2 || y == 5 || y == 6) {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("vertically aligned slice should paint red at (%d,%d), got %#v", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("vertically aligned slice should be transparent at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// ---- Merged from pattern_viewbox_vertical_slice_clip_test.go ----
+
+func TestPatternViewBoxVerticalSliceClipsAtTileEdge(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				viewBox="0 0 2 4" preserveAspectRatio="xMidYMax slice">
+				<rect x="0" y="3.5" width="2" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The portrait viewBox is scaled by 2 and aligned at the bottom of
+	// each square tile. The child extends below the tile and must be clipped.
+	for _, y := range []int{3, 7} {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("visible vertical slice should paint red at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+	for _, y := range []int{0, 1, 2, 4, 5, 6} {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("vertical slice should clip outside tile at (%d,%d), got %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from pattern_viewbox_transform_integration_test.go ---
+func TestPatternTransformComposesWithViewBoxTilePlacement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+				viewBox="0 0 2 2" patternTransform="translate(2 0)">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{0, 1, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("translated viewBox Pattern should leave x=%d transparent: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("translated viewBox content missing at x=%d: %#v", x, got)
+		}
+	}
+}
+
+func TestPatternTransformCSSOverrideComposesWithViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+				viewBox="0 0 2 2" patternTransform="translate(6 0)"
+				style="transform: translate(2px, 0px)">
+				<rect width="1" height="2" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(0, 2); got.A != 0 {
+		t.Fatalf("CSS transform should move viewBox Pattern away from origin: %#v", got)
+	}
+	if got := img.RGBAAt(2, 2); got.B < 240 || got.A < 240 {
+		t.Fatalf("CSS transform was not composed with viewBox content mapping: %#v", got)
+	}
+	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("presentation transform unexpectedly overrode inline CSS transform: %#v", got)
+	}
+}
+
+// Consolidated from pattern_viewport_cache_different_viewbox_origins_test.go
+func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+		<defs>
+			<pattern id="origin-sensitive" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="25%" y="0"
+				width="50%" height="100%">
+				<rect width="2" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="4" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#origin-sensitive)"/>
+		</svg>
+		<svg x="24" y="0" width="12" height="8" viewBox="10 20 12 8">
+			<rect x="10" y="20" width="12" height="8" fill="url(#origin-sensitive)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() failed: %v", err)
+	}
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.A >= 240
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// The two nested SVGs have identical physical dimensions but different
+	// viewBox origins. Their percentage-based Pattern tiles must be resolved
+	// in each local coordinate system, not reused across the sibling scopes.
+	for _, point := range [][2]int{{7, 3}, {13, 3}, {27, 3}, {33, 3}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("viewBox-specific Pattern mark missing at (%d,%d): %#v",
+				point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{10, 3}, {30, 3}, {17, 3}} {
+		if !clear(point[0], point[1]) {
+			t.Errorf("Pattern tile leaked across different viewBox origins at (%d,%d): %#v",
+				point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+}
+
+// Consolidated from pattern_viewport_percentage_resolution_test.go
+func TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		extent float64
+		want float64
+	}{
+		{name: "x position percentage", raw: "25%", extent: 200, want: 50},
+		{name: "width percentage", raw: "25%", extent: 200, want: 50},
+		{name: "negative position percentage", raw: "-10%", extent: 200, want: -20},
+		{name: "y percentage uses its own viewport extent", raw: "50%", extent: 80, want: 40},
+		{name: "fractional percentage", raw: "12.5%", extent: 16, want: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := parsePatternCoordinateInViewport(tt.raw, "userSpaceOnUse", tt.extent)
+			if !ok {
+				t.Fatal("valid viewport percentage rejected")
+			}
+			if got != tt.want {
+				t.Fatalf("resolved coordinate = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPatternViewportPercentageRejectsInvalidContextAndSyntax(t *testing.T) {
+	tests := []struct {
+		name string
+		raw, units string
+		extent float64
+	}{
+		{name: "object bounding box percentage", raw: "25%", units: "objectBoundingBox", extent: 100},
+		{name: "zero viewport extent", raw: "25%", units: "userSpaceOnUse", extent: 0},
+		{name: "negative viewport extent", raw: "25%", units: "userSpaceOnUse", extent: -1},
+		{name: "non finite extent", raw: "25%", units: "userSpaceOnUse", extent: math.Inf(1)},
+		{name: "missing percent number", raw: "%", units: "userSpaceOnUse", extent: 100},
+		{name: "repeated percent", raw: "25%%", units: "userSpaceOnUse", extent: 100},
+		{name: "unsupported unit", raw: "25em", units: "userSpaceOnUse", extent: 100},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, ok := parsePatternCoordinateInViewport(tt.raw, tt.units, tt.extent); ok {
+				t.Fatalf("invalid viewport coordinate accepted as %v", got)
+			}
+		})
 	}
 }
