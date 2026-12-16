@@ -31049,6 +31049,15 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 	if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
 		return
 	}
+	// Preserve the established optimized transparent-zero path exactly.
+	if edgeMode == "none" {
+		if sx == 0 || sy == 0 {
+			gaussianBlurRGBAOneAxis(dst, src, sx, sy)
+		} else {
+			gaussianBlurRGBA(dst, tmp, src, sx, sy)
+		}
+		return
+	}
 	bounds := src.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
 	if width == 0 || height == 0 { return }
