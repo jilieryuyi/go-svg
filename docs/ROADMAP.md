@@ -8664,3 +8664,7 @@ Added `TestSVGFilterDependencyPlanPreservesBuiltInInputIdentityMatrix` to the ex
 ## 2026-12-16 — SVG conformance L592
 
 Added `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` to the existing `filter_test.go`. It verifies BackgroundAlpha masking over non-zero-origin image bounds, including transparent, partial-alpha, and opaque backdrop pixels, and checks that the source backdrop is unchanged and temporary allocations/recursion state are restored. No new test file was created. Runtime and independent renderer validation remain pending. L593 will audit background frame pinning across nested feImage rendering, ensuring a nested filter cannot replace the backdrop snapshot observed by later primitives in the caller's filter.
+
+## 2026-12-16 — SVG conformance L593
+
+Added `TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads` to the existing `filter_test.go`. The outer Filter resolves both BackgroundImage and BackgroundAlpha before a nested feImage invocation; the nested referenced element reads both keywords in its own Filter; subsequent outer reads are compared against the original named snapshots. No new test file was created. Runtime and independent renderer validation remain pending. L594 will extend this to nested feImage failure/retry: verify a failed nested render cannot invalidate the caller's already-pinned backdrop inputs, and a retry using the same rendering state remains deterministic.
