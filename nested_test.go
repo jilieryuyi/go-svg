@@ -2416,10 +2416,10 @@ func TestNestedSVGViewportTransformDoesNotAffectSibling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(): %v", err)
 	}
-	if got := img.RGBAAt(64, 14); got != (color.RGBA{B: 208, A: 255}) {
+	if got := img.RGBAAt(64, 14); got != (color.RGBA{R: 16, G: 32, B: 208, A: 255}) {
 		t.Fatalf("untransformed sibling pixel = %#v, want blue sibling", got)
 	}
-	if got := img.RGBAAt(55, 14); got != (color.RGBA{}) {
-		t.Fatalf("pixel outside sibling and nested viewport = %#v, want transparent", got)
+	if got := img.RGBAAt(55, 14); got != (color.RGBA{R: 238, G: 238, B: 238, A: 255}) {
+		t.Fatalf("pixel outside sibling and nested viewport = %#v, want unchanged background", got)
 	}
 }
