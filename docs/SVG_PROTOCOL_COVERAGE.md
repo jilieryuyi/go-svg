@@ -2356,3 +2356,10 @@ Evidence status: source committed, test execution pending. Does not imply comple
 feImage Base64 decoding now rejects embedded CR/LF and non-canonical trailing pad bits via explicit line-break rejection and strict standard Base64 decoding. Regression coverage includes line feed, carriage return, non-zero unused pad bits, invalid padding position, and data after padding. Tests remain consolidated in filter_image_decode_formats_test.go; no new test file.
 
 Evidence status: source and test committed, execution pending. Existing encoded-size, decoded-size, MIME, format, and pixel-budget checks remain unchanged.
+
+
+### L326 — strict Base64 validation for ordinary SVG image resources (2026-12-16)
+
+Aligned ordinary embedded image decoding with the strict feImage Base64 policy: CR/LF are rejected, raster streams use Strict().NewDecoder, and embedded SVG source uses Strict().DecodeString. Added PNG and SVG regression cases for line breaks and non-zero trailing pad bits in the existing image_element_test.go. No new test file; external resource loading remains disabled.
+
+Evidence status: implementation and test source committed, execution pending.
