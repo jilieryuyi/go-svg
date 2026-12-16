@@ -5694,3 +5694,10 @@ L600 now has source-level coverage for successful ClipPath + Mask + <use> + Filt
 5. Record exact local execution, gofmt, go vet, declaration-audit, and independent-renderer results. GitHub Actions runner allocation remains waived and must not be described as passing.
 
 Acceptance: the mixed boundary is justified by inspected scope transitions; cleanup invariants are asserted on both failure and successful retry; all authored tests are executed locally when Go is available. Until then, label this slice Implemented — unverified.
+
+
+### L601 progress — mixed Mask / ClipPath / use / Filter / feImage depth boundary
+
+Added `buildMixedMaskUseFilterReferenceDepthSVG` and `TestMixedMaskClipUseFilterReferenceDepthBoundary` to the existing `mask_test.go`. The 255/256/257 triplet is derived from live stack participation: two distinct ClipPath scopes, M nested Mask scopes, U nested `<use>` scopes, one Filter scope, and the final feImage fragment scope. The cases use (M,U) = (126,125), (126,126), and (127,126), respectively. Below-limit and exact-limit cases require opaque output; one-over requires `ErrDocumentTooComplex`.
+
+**Status: Implemented — unverified.** This is an integration boundary regression authored on `main`; Go execution, gofmt, vet, declaration audit, and independent-renderer comparison remain outstanding. Next close L601's failure/retry invariant for the combined path, then audit Marker/Gradient/Pattern reference participation against the same shared-depth contract. Keep all related tests in existing module test files.
