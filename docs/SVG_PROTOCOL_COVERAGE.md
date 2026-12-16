@@ -3994,3 +3994,7 @@ Evidence status: **Source and tests committed — unverified**. Group opacity re
 ## CSS computed values — L660 stroke and visibility keywords (2026-12-17)
 
 Expanded CSS-wide keyword handling for stroke-linecap/join/miterlimit/dasharray/dashoffset, fill-rule, clip-rule and visibility. Correctly distinguishes inherited properties from non-inherited vector-effect for `unset`. Grouped tests cover initial values and parent-value behavior. Evidence status: **Source and tests committed — unverified**.
+
+## CSS computed values — L661 paint and markers (2026-12-17)
+
+Grouped tests now cover `fill`, `stroke`, `color` and marker-start/mid/end CSS-wide keywords, including preservation/reset of paint references and marker initial value `none`. Marker cascade layer and rollback behavior remains an explicit gap. Evidence status: **Tests committed — unverified**.
