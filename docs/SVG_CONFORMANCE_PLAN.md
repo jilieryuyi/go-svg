@@ -5571,3 +5571,6 @@ L521 follow-up: extended the user-space ClipPath frame to account for a `<use>` 
 
 
 L521 validation expansion: added grouped regressions for (1) `objectBoundingBox` clip geometry on a target with its own transform and (2) `userSpaceOnUse` clip geometry on a `<use>` host combining its transform with x/y placement. Both cases are in the existing `clip_test.go`; no new test file. Test commit: `6c99123`. **Status: Implemented — unverified**; focused and full tests, formatting, vet, and external renderer comparison remain to be run.
+
+
+L521 percentage-position follow-up: aligned the `userSpaceOnUse` clip frame for a `<use>` host with the renderer's existing viewport/font-aware resolution of the host's `x` and `y`. This avoids treating percentage offsets as zero in the clip frame while the referenced instance is positioned using the parent viewport. Added `TestClipPathUserSpaceOnUseResolvesPercentageUsePosition` to the existing `clip_test.go`. Production commit: `b60020e`; regression commit: `1c89e8a`. **Status: Implemented — unverified.**
