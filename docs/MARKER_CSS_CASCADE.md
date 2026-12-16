@@ -44,3 +44,21 @@ Validation:
 2. Verify inline `revert-layer` behavior with both stylesheet and presentation-hint fallback.
 3. Test shorthand/longhand ordering and inheritance through `<g>`, `<use>`, and nested `<svg>`.
 4. Run focused Marker tests, the complete Go suite, and `go vet` when execution is available; compare representative cases with a named independent SVG renderer.
+
+
+## Increment: important declarations with `revert-layer`
+
+Added a focused cascade matrix in the existing `marker_test.go` for important Marker declarations:
+- `marker-start`, `marker-mid`, and `marker-end` each roll back from the first (higher-priority for important declarations) named layer to the next important layer.
+- The `marker` shorthand is checked against the same reversed layer ordering.
+- When the reverted important layer has no lower important declaration, the presentation attribute becomes the winning normal declaration.
+
+The tests exercise `markerCascadeProperty` directly and are committed but have **not** been executed in this environment. This is targeted regression coverage, not proof of full CSS Cascade conformance.
+
+## Next steps
+
+1. Add nested named-layer and anonymous-layer Marker cases for important `revert-layer`.
+2. Check shorthand/longhand interactions where the reverted declaration and fallback declaration use different property forms.
+3. Verify inline-style rollback against stylesheet declarations, based on CSS Cascade's treatment of element-attached declarations.
+4. Exercise the computed Marker property path and end-to-end rendering, not only the cascade helper.
+5. Run focused tests and the full Go test/vet suites when an execution environment is available.
