@@ -900,3 +900,32 @@ func TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport(t *testing.T) {
 		t.Fatalf("outside nested SVG symbol clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: nested SVG overflow clips its measured geometry before that geometry
+// becomes the objectBoundingBox frame of a referencing <use>.
+func TestClipPathObjectBoundingBoxRespectsNestedSVGOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<svg id="viewport" x="10" y="5" width="10" height="10" overflow="hidden">
+				<rect x="-5" y="0" width="20" height="10"/>
+			</svg>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#viewport" fill="orange" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(12, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	if inside.R < 200 || inside.G < 80 || inside.A < 240 {
+		t.Fatalf("nested SVG overflow clip interior = %#v, want opaque orange", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside nested SVG overflow objectBoundingBox clip = %#v, want transparent", outside)
+	}
+}
