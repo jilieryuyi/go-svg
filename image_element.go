@@ -35,6 +35,9 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
 	}
 	mediaType = strings.ToLower(mediaType)
+	if strings.ContainsAny(payload, "\r\n") {
+		return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
+	}
 	if mediaType == "image/svg+xml" {
 		return decodeEmbeddedSVGDocument(payload, budget, targetWidth, targetHeight)
 	}
@@ -44,10 +47,10 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	// Validate the complete payload without allocating a decoded copy. SVG
 	// input limits bound the source string; streaming avoids another large
 	// allocation proportional to an attacker-controlled data URI.
-	if _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload))); err != nil {
+	if _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload))); err != nil {
 		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
 	}
-	cfg, format, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
+	cfg, format, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload)))
 	if err != nil { return nil, nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
 	expectedFormat := map[string]string{
 		"image/png":  "png",
@@ -62,7 +65,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	}
 	release, err := budget.reservePixels(int64(cfg.Width)*int64(cfg.Height))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG image exceeds temporary pixel budget: %w", err) }
-	img, _, err := image.Decode(base64.NewDecoder(base64.StdEncoding, strings.NewReader(payload)))
+	img, _, err := image.Decode(base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload)))
 	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
 	return img, release, nil
 }
@@ -82,7 +85,7 @@ func decodeEmbeddedSVGDocument(payload string, budget *temporarySurfaceBudget, t
 	releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(decodedSize))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG source exceeds resource budget: %w", err) }
 	defer releaseBytes()
-	raw, err := base64.StdEncoding.DecodeString(payload)
+	raw, err := base64.StdEncoding.Strict().DecodeString(payload)
 	if err != nil { return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", err) }
 	identity := fmt.Sprintf("data-svg:%x", sha256.Sum256(raw))
 	leaveReference, err := budget.enterEmbeddedSVGReference(identity)
