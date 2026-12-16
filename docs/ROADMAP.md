@@ -7048,3 +7048,5 @@ Plan:
 5. Keep `revert` behavior explicitly partial until cascade origins and layers are modeled.
 
 L428 implementation evidence (2026-12-16): expanded the consolidated `engine_viewport_test.go` matrix for ASCII-case-insensitive CSS property names, duplicate declarations with mixed `!important` priority, later equal-priority declarations, and explicit inheritance from a styled intermediate group. Added a sibling viewport assertion to ensure the inherited computed value does not leak into an undeclared sibling. No new test file was created. Runtime validation remains pending; status Partial / unverified.
+
+L428 follow-up (2026-12-16): extended the same viewport regression table to exercise ASCII-uppercase property names in stylesheet declarations and CSS-escaped property identifiers in inline style. This closes the integration gap between the generic CSS identifier decoder and the viewport property cascade. Test source is committed but still unexecuted; do not claim runtime conformance.
