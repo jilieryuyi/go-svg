@@ -2063,6 +2063,15 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 	default: return false
 	}
 }
+func consumeCSSStringEscape(s string,i int)(int,bool){
+	if i+1>=len(s)||s[i]!='\\'{return i,false}
+	switch s[i+1]{
+	case '\n':return i+2,true
+	case '\r':if i+2<len(s)&&s[i+2]=='\n'{return i+3,true};return i+2,true
+	case '\f':return i+2,true
+	default:return consumeCSSIdentifierEscape(s,i)
+	}
+}
 func decodeCSSString(raw string) (string,bool) {
 	var out strings.Builder
 	for i:=0;i<len(raw);{
@@ -2088,8 +2097,8 @@ func cssAttributeSelectorEnd(s string,start int)(int,bool){
 	quote:=byte(0)
 	for i:=start+1;i<len(s);i++{
 		c:=s[i]
+		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return i,false};i=next-1;continue};if c==quote{quote=0};continue}
 		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};i=next-1;continue}
-		if quote!=0{if c==quote{quote=0};continue}
 		if c=='"'||c=='\''{quote=c;continue}
 		if c==']'{return i+1,true}
 	}
@@ -2102,8 +2111,8 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	quote:=byte(0);operator:=-1;operatorText:=""
 	for i:=0;i<len(inner);i++{
 		ch:=inner[i]
+		if quote!=0{if ch=='\\'{next,valid:=consumeCSSStringEscape(inner,i);if !valid{return "","","","",false};i=next-1;continue};if ch==quote{quote=0};continue}
 		if ch=='\\'{next,valid:=consumeCSSIdentifierEscape(inner,i);if !valid{return "","","","",false};i=next-1;continue}
-		if quote!=0{if ch==quote{quote=0};continue}
 		if ch=='"'||ch=='\''{quote=ch;continue}
 		for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if strings.HasPrefix(inner[i:],candidate){operator=i;operatorText=candidate;break}}
 		if operator>=0{break}
@@ -2122,7 +2131,7 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	if rest[0]=='"'||rest[0]=='\''{
 		q:=rest[0];end:=-1
 		for i:=1;i<len(rest);i++{
-			if rest[i]=='\\'{next,valid:=consumeCSSIdentifierEscape(rest,i);if !valid{return "","","","",false};i=next-1;continue}
+			if rest[i]=='\\'{next,valid:=consumeCSSStringEscape(rest,i);if !valid{return "","","","",false};i=next-1;continue}
 			if rest[i]==q{end=i;break}
 		}
 		if end<0{return "","","","",false}
