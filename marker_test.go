@@ -2870,3 +2870,67 @@ func TestSmoothBezierMarkersResetControlPointAcrossSubpaths(t *testing.T) {
 		})
 	}
 }
+
+// L457 — arc-to-smooth-Bezier joins preserve start/mid/end Marker directions.
+func TestArcToSmoothBezierMarkerDirectionsMatchExplicitCurves(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto-start-reverse">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="green"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)"
+				marker-mid="url(#mid)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, smooth, explicit string
+	}{
+		{
+			name: "T after elliptical arc",
+			smooth: "M8 40 A16 10 25 0 1 32 24 T56 40",
+			explicit: "M8 40 A16 10 25 0 1 32 24 Q32 24 56 40",
+		},
+		{
+			name: "S after elliptical arc",
+			smooth: "M8 12 A16 10 25 0 1 32 24 S56 8 64 24",
+			explicit: "M8 12 A16 10 25 0 1 32 24 C32 24 56 8 64 24",
+		},
+		{
+			name: "relative t after elliptical arc",
+			smooth: "M8 40 A16 10 25 0 1 32 24 t24 16",
+			explicit: "M8 40 A16 10 25 0 1 32 24 q0 0 24 16",
+		},
+		{
+			name: "relative s after elliptical arc",
+			smooth: "M8 12 A16 10 25 0 1 32 24 s24 -16 32 0",
+			explicit: "M8 12 A16 10 25 0 1 32 24 c0 0 24 -16 32 0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.smooth)
+			want := render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("arc-to-smooth-Bezier Marker directions differ from explicit endpoint derivatives")
+			}
+		})
+	}
+}
