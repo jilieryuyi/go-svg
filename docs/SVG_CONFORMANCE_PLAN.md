@@ -5021,3 +5021,10 @@ L530 implementation update (2026-12-16): added TestMarkerAutoOrientationRotatesP
 - Next: exercise non-solid Pattern tiles across rotated viewport clipping and compare with an independent SVG renderer.
 
 L531 implementation update (2026-12-16): added TestMarkerAutoOrientationPreservesContextPatternPaint with context-fill and context-stroke Pattern subtests. Go execution and renderer parity remain pending.
+
+
+## L537 — SVG 2 auto-start-reverse Marker orientation (2026-12-16)
+
+Normative slice: SVG 2 Marker orientation permits `auto-start-reverse`; it uses the computed automatic orientation for mid/end markers and reverses the computed orientation for start markers. Added `TestMarkerAutoStartReverseOrientation` to the existing `marker_test.go`, comparing the helper's `auto-start-reverse` result with `auto` and a 180-degree offset only at marker-start. The test groups start/mid/end cases in one test; no new file and no production change.
+
+Status: Implemented — unverified. The test is committed on `main`; local Go execution and independent-renderer pixel comparison remain outstanding. This helper-level regression does not establish complete Marker conformance. Next extend the same contract to rendered marker geometry (including non-axis-aligned tangents and closed paths), then continue the remaining Marker normative audit. Keep runtime evidence distinct from source-authored coverage and do not publish a global coverage percentage before S0 fixes the denominator.
