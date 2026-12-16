@@ -6416,3 +6416,10 @@ Merged eight arc-focused files into `path_bounds_test.go` (18 test functions add
 ### Test suite consolidation — feConvolveMatrix (L347, 2026-12-16)
 
 Created `filter_convolve_test.go` and consolidated all eighteen `filter_convolve_*_test.go` files into it, preserving 31 test/benchmark/helper function declarations with no duplicate function names. Retained coverage includes parsing/defaults, kernel order/list, target/divisor bounds, kernelUnitLength, edge modes, preserveAlpha, color space, region clipping, and public rendering. All 18 source files were deleted after aggregation. Repository tree: 947 entries total, 905 root entries, 878 root-level Go test files. Aggregate sizes by test count: path bounds 51, turbulence 49, convolve 31. Formatting and test execution remain unverified.
+
+
+## Phase L44 — Radial gradient focal radius and invalid-value matrix (planned 2026-12-16)
+
+The next protocol-focused slice is documented in [`SVG_CONFORMANCE_PHASE_L44.md`](SVG_CONFORMANCE_PHASE_L44.md). The renderer currently resolves `cx/cy/r/fx/fy` but does not model SVG 2 `fr`; this leaves the focal-circle start geometry and its template inheritance unsupported. L44 will implement `fr` (default zero), href inheritance/override, and bounded focal-circle interpolation, with all new regressions kept in the existing `gradient_test.go`. The negative `r/fr` matrix will preserve the SVG Working Group's radial-gradient-specific resolution and distinguish direct values from template-inherited values rather than applying a generic fallback rule.
+
+Acceptance requires pixel regressions, unchanged `fr=0` behavior, bounded numeric handling, gofmt, focused/full Go tests, vet, and independent-renderer comparison when available. None of those checks is claimed as passing until actually run. Following L44, continue the remaining paint-server reference matrix and then Filter merge/tile/Gaussian-blur families. No global SVG percentage is published until the S0 clause denominator and static-rendering exclusions are fixed.
