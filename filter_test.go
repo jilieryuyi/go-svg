@@ -36920,7 +36920,7 @@ func TestSVGFilterLaterPrimitiveFailureLeavesDestinationUnchanged(t *testing.T) 
 // L577: named filter results remain immutable snapshots while downstream
 // primitives consume the same result more than once or its name is redefined.
 func TestSVGFilterNamedResultLifetimeAndAliasing(t *testing.T) {
-	 t.Run("multiple downstream consumers reuse the same result", func(t *testing.T) {
+	t.Run("multiple downstream consumers reuse the same result", func(t *testing.T) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
 			<defs><filter id="f">
 				<feFlood flood-color="red" x="1" y="1" width="1" height="1" result="base"/>
@@ -36946,7 +36946,7 @@ func TestSVGFilterNamedResultLifetimeAndAliasing(t *testing.T) {
 			t.Errorf("unconsumed base result leaked into final output: %#v", got)
 		}
 	})
-	 t.Run("redefining a result name preserves prior snapshots", func(t *testing.T) {
+	t.Run("redefining a result name preserves prior snapshots", func(t *testing.T) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
 			<defs><filter id="f">
 				<feFlood flood-color="red" x="1" y="1" width="1" height="1" result="shared"/>
