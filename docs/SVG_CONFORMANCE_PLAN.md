@@ -3508,3 +3508,12 @@ Added `TestSVGFilterMaskAndClipComposeAtNestedViewportBoundary`, a public-`Rende
 This is a targeted axis-aligned composition fixture. It does not establish transformed Mask/clip coordinate mapping, luminance-mask edge behavior, clip-rule coverage, or all SVG effect-ordering cases. The source is committed but not executed; no production behavior change is claimed.
 
 Next: add transformed ancestor and nested viewport variants, then compare direct nested SVG rendering with equivalent `use`-instantiated content. Continue auditing mask region/content units and clipPath reference/coordinate semantics independently.
+
+
+### L274 — translated ancestor with nested viewport effects (2026-12-16)
+
+Added `TestSVGFilterMaskAndClipComposeAtTranslatedNestedViewportBoundary`, reusing the Filter + user-space Mask + user-space clipPath composition under a translated ancestor group. The Render-level assertions check that the shared visible intersection and representative clip, mask/clip, and nested-viewport exclusions move with the ancestor transform.
+
+This is a targeted translation-only ancestor case. Rotation, skew, non-uniform scale, transformed mask content units, and direct-versus-`use` parity remain open. Test source is committed but not executed; no production behavior change is claimed.
+
+Next: cover a rotated ancestor for the same effect stack, then compare direct nested SVG rendering with equivalent `use` instances.
