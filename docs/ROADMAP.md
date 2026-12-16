@@ -8809,3 +8809,9 @@ L601 is planned to trace actual shared reference-scope entry/exit behavior, add 
 
 
 L601 progress (2026-12-17): added a grouped mixed-reference 255/256/257 boundary test to the existing mask_test.go. It composes two ClipPath scopes, nested Mask and <use> references, Filter, and a final feImage fragment. The expected depth is derived from the renderer's active stack entries, not XML element count. Source-authored and committed on main; not yet executed. Next add same-state recovery after a mixed-path failure and audit Marker/Gradient/Pattern reference participation.
+
+## 2026-12-17 — SVG conformance L601 implementation complete; L602 planned
+
+L601 adds the mixed ClipPath/Mask/<use>/Filter/feImage 255/256/257 boundary, same-budget recovery after a mixed-path depth failure, and a shared depth check for contextual Pattern builds combined with an inner <use>. Marker references already share useStack; Gradient and Pattern href template resolution retain their own bounded definition-resolution paths. Tests are grouped in mask_test.go and pattern_test.go.
+
+L601 is source-implementation complete but remains unverified: local Go execution, gofmt, vet, and independent-renderer comparison have not run. Audit identified that contextual Pattern rendering creates fresh local use/clip maps, potentially hiding outer active scopes. L602 will add render-budget-owned balanced scope accounting across use, feImage, Marker, ClipPath, Mask, Filter, and contextual Pattern builds, then test cross-context 255/256/257 boundaries and retry cleanup. Keep tests in existing module files; CI runner allocation remains non-blocking.
