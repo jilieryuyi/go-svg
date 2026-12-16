@@ -6849,3 +6849,27 @@ func TestMarkerReferencePercentagesUseViewBoxCoordinates(t *testing.T) {
 		if got!=want {t.Fatalf("percentage ref coordinates differ from equivalent viewBox coordinates at (%d,%d): got %#v want %#v",x,y,got,want)}
 	}}
 }
+
+
+// L536 — percentage ref coordinates remain equivalent to absolute values
+// when the viewBox has a non-zero origin and preserveAspectRatio is none.
+func TestMarkerReferencePercentagesWithViewBoxOriginAndNone(t *testing.T) {
+	render := func(refX, refY string) (image.Image,error) {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+			<defs><marker id="ref-origin" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8"
+				viewBox="10 20 16 16" preserveAspectRatio="none" refX="`+refX+`" refY="`+refY+`" orient="0">
+				<rect x="10" y="20" width="16" height="16" fill="red"/></marker></defs>
+			<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#ref-origin)"/>
+		</svg>`)
+		return Render(src,Options{Width:28,Height:24})
+	}
+	percent,err:=render("50%","50%")
+	if err!=nil {t.Fatalf("Render(percent refs with viewBox origin): %v",err)}
+	absolute,err:=render("18","28")
+	if err!=nil {t.Fatalf("Render(absolute refs with viewBox origin): %v",err)}
+	for y:=0;y<24;y++ {for x:=0;x<28;x++ {
+		got:=color.NRGBAModel.Convert(percent.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(absolute.At(x,y)).(color.NRGBA)
+		if got!=want {t.Fatalf("percentage refs with non-zero viewBox origin differ at (%d,%d): got %#v want %#v",x,y,got,want)}
+	}}
+}
