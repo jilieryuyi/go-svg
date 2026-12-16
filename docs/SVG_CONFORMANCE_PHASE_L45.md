@@ -410,3 +410,17 @@ The fixtures are authored but not executed. Pixel equivalence and the seam tange
 ### Next increment L487
 
 Audit degenerate marker tangents: repeated consecutive vertices, entirely zero-length paths, and 180-degree reversals. Verify SVG-defined fallback behavior before changing implementation, with focused cases kept in `marker_test.go`.
+
+
+## L487 — Degenerate marker tangent fixtures (2026-12-16)
+
+Added two focused cases to `marker_test.go`:
+
+- `TestRenderMarkerAutoRepeatedVertexInheritsNonZeroTangent` checks that an auto-oriented mid marker at a repeated vertex uses the adjacent non-zero eastward tangent.
+- `TestRenderMarkerAutoAllZeroLengthPathMatchesZeroAngle` checks deterministic fallback for a path with no non-zero segment, compared with explicit zero degrees.
+
+The 180-degree reversal case is deliberately not asserted yet: its exact SVG 2 fallback must be established before locking behavior into a pixel test. Both new fixtures are authored but not executed; no production change is made.
+
+### Next increment L488
+
+Resolve the specification-defined orientation at exact 180-degree reversals and confirm the handling of repeated zero-length segments at closed-path seams. Add tests only after the expected tangent rule is grounded.
