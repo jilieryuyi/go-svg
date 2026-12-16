@@ -5435,3 +5435,10 @@ Tests cover an offset/blur/blend chain, SourceGraphic dependency bounds, unsuppo
 Added an analysis-only wrapper that resolves the filter region and selected primitive subregion using the existing transform-aware helpers, intersects the requested output with both regions and the viewport, then passes the bounded output into L264 reverse dependency propagation. Empty intersections are valid no-work results. The caller explicitly supplies the already-resolved input-derived default subregion, preserving partial primitive attribute inheritance.
 
 Tests cover combined filter/primitive clipping and empty output; existing suites cover coordinate units, partial attributes, percentages, transforms, and fractional bounds. Rendering allocations remain unchanged. Next: connect per-primitive input-derived default subregions, expand graph-level named/merge/multi-input clipping tests, and audit nested filter transforms.
+
+
+## SVG protocol increment — L266 producer subregion propagation
+
+The reverse region-analysis path now resolves every primitive's default output subregion in execution order using the same current/named-result region model as the renderer. Reverse dependency propagation clips each intermediate producer request to that producer's subregion; built-in inputs remain bounded by the Filter Region. Added named-result/offset, multi-producer `feMerge`, and `feBlend` graph tests. Production surface allocation and raster behavior remain unchanged; Go tests have not been run.
+
+Next L267: audit nested Filter, Group, `use`, nested SVG viewport transforms/clips and unsupported primitive fallbacks before any production allocation integration.
