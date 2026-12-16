@@ -313,15 +313,16 @@ func TestSwitchSkipsChildWithUnsupportedRequiredExtensions(t *testing.T) {
 
 func TestSystemLanguageMatchesPreferredLanguagePrefix(t *testing.T) {
 	cases := []struct { value string; preferred []string; want bool }{
-		{"zh-Hans, en", []string{"zh-Hans-CN"}, true},
-		{"zh, en", []string{"zh-TW"}, true},
+		{"zh-Hans-CN, en", []string{"zh-Hans"}, true},
+		{"zh-TW, en", []string{"zh"}, true},
 		{"en", []string{"en-US"}, false},
 		{"en-US", []string{"en"}, true},
-		{"en", []string{"en-US"}, true},
+		{"en", []string{"en-US"}, false},
 		{"zh-Hans", []string{"zh-Hans-CN"}, false},
 		{"fr", []string{"en-US", "zh-CN"}, false},
 		{" , ", []string{"en"}, false},
 		{"EN", []string{"en-us"}, true},
+		{"en_US", []string{"en"}, false},
 	}
 	for _, tc := range cases {
 		if got := systemLanguageMatches(tc.value, tc.preferred); got != tc.want { t.Errorf("systemLanguageMatches(%q, %v) = %v, want %v", tc.value, tc.preferred, got, tc.want) }
