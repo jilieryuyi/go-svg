@@ -647,3 +647,10 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | An incoming/outgoing tangent sum falls back to the incoming direction only when the normalized vector sum is exactly zero | Implementation + regression added; unverified | marker.go markerOrientation; marker_test.go — TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal | Execute focused tests; compare near-cusp rendering against SVG reference renderers |
 | Nearly opposite tangents with a non-zero sum retain their actual angle bisector rather than being collapsed by an arbitrary epsilon | Direct-vector and parsed-path regressions added; unverified | Same test, positive and negative near-reversal cases plus parsed near-reversal line geometry | Compare cusp rendering against SVG reference renderers |
+
+## L433 — marker-mid across mixed subpaths
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| marker-mid is emitted at interior vertices across open and closed subpaths, including both boundaries of an intermediate closed subpath | Render regression added; unverified | marker_test.go — TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths | Execute focused test; add independent renderer pixel comparison |
+| marker-mid is excluded from only the first and final vertices of the complete path data, not each individual subpath | Render regression added; unverified | Same test, first/final exclusion pixel checks | Verify closepath duplicate-vertex behavior with SVG conformance fixtures |
