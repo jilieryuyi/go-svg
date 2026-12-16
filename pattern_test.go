@@ -16476,3 +16476,40 @@ func TestNestedSVGDefinedPatternReusesViewportSpecificTiles(t *testing.T) {
 	}
 	if !clear(3, 13) { t.Errorf("root viewport reused a nested tile period: %#v", img.RGBAAt(3, 13)) }
 }
+
+// L614: a Pattern declared in a nested SVG can inherit drawable content from
+// an outer href template while its explicit percentage dimensions resolve at
+// each nested/root use-site viewport.
+func TestNestedDefinedPatternInheritsOuterHrefContentPerViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20">
+		<defs>
+			<pattern id="outer-template" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<pattern id="nested-derived" href="#outer-template"
+					patternUnits="userSpaceOnUse" width="50%" height="100%"/>
+			</defs>
+			<rect width="8" height="8" fill="url(#nested-derived)"/>
+		</svg>
+		<svg x="10" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#nested-derived)"/>
+		</svg>
+		<rect x="0" y="10" width="24" height="8" fill="url(#nested-derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 20})
+	if err != nil { t.Fatalf("render nested href-derived Pattern: %v", err) }
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.G < 20 && got.A >= 240
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+	for _, point := range [][2]int{{0, 3}, {4, 3}, {10, 3}, {16, 3}, {0, 13}, {12, 13}} {
+		if !red(point[0], point[1]) { t.Errorf("inherited Pattern content missing at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
+	}
+	for _, point := range [][2]int{{2, 3}, {13, 3}, {3, 13}} {
+		if !clear(point[0], point[1]) { t.Errorf("href-derived Pattern reused another viewport's tile at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
+	}
+}
