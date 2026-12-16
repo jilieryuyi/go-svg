@@ -5131,3 +5131,14 @@ SVG 2 defines an invalid presentation-attribute value as the property's initial 
 - Audit full CSS cascade invalid-declaration fallback in the shared stylesheet resolver as a later cross-module task; this marker-specific step covers common single-rule fallback cases.
 
 Status: source implementation, tests and plan committed on `main`; Go execution and browser comparison pending.
+
+
+## L552 — Marker overflow declaration filtering before cascade (2026-12-16)
+
+CSS Cascade filters declarations whose property/value pair is not valid before sorting declarations by cascade precedence. Therefore, an invalid declaration in a higher-specificity rule or a later rule must not suppress a lower-priority valid value.
+
+- Refactor marker overflow resolution to collect presentation-hint, stylesheet, and inline candidates, discard invalid values first, then compare importance, origin, specificity, and source order.
+- Add raster regressions for invalid high-specificity and later stylesheet declarations in the existing marker test file.
+- CSS cascade layers and `revert-layer` remain unsupported by the current stylesheet parser (which skips at-rules); do not claim conformance for these cases. Implement layer parsing as a separate cross-cutting CSS milestone.
+
+Status: marker-specific declaration filtering committed; Go execution and browser comparison pending.
