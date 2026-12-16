@@ -7077,3 +7077,8 @@ Additional cascade cases cover a comment between the bang and escaped `important
 ## 2026-12-16 — L414 SVG path arc degeneracy
 
 Added one render-level conformance regression to the consolidated path_parser_test.go: all four SVG arc flag combinations are checked for zero-radius line fallback and coincident-endpoint no-op behavior by pixel-equivalence against canonical path fixtures. No new test file was created. This is authored evidence only; local Go execution and independent-renderer comparison remain pending. Continue S1 with arc endpoint-to-center numeric boundaries and path fill/stroke/marker interactions. Do not publish a global coverage percentage until the S0 denominator and exclusions are stable.
+
+
+## 2026-12-16 — L415 compact SVG arc flags
+
+Added compact arc syntax regressions in the existing path_parser_test.go. The tests compare compact and expanded path geometry for adjacent large-arc/sweep flags, a directly adjacent signed coordinate, relative arc commands, and repeated arc parameter groups. No new test file. Runtime execution remains pending; these authored cases are not counted as verified conformance.
