@@ -83,3 +83,11 @@ L351 end-to-end follow-up (2026-12-16):
 - The non-square bbox comparison accounts for pixel-center rounding with a small per-channel tolerance.
 - Tests remain grouped in the existing gradient module file; no new file.
 - Status remains Implemented — unverified. Runtime execution, formatting, vet, and browser/reference comparison remain outstanding.
+
+L352 follow-up — radial objectBoundingBox percentage coordinates (2026-12-16):
+- Added percentage-versus-unitless equivalence tests for cx, cy, fx, fy, r, and fr in the default objectBoundingBox mode.
+- Pixel samples are compared on a non-square target with a non-zero origin.
+- Added href inheritance and explicit percentage override cases.
+- All tests remain in `gradient_test.go`; no new test file.
+- Scope limitation: userSpaceOnUse percentage coordinates are not covered; they need viewport dimensions at paint-server resolution. This remains an explicit next implementation item.
+- Status: committed, not executed or renderer-validated.
