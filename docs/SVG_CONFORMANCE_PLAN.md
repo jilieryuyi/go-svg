@@ -4764,3 +4764,8 @@ Added `TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath` to `marker_test.
 ## L495 — Rounded-rectangle marker-mid vertex parity (2026-12-16)
 
 Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` to the existing Marker test file. It compares rounded rectangles and equivalent cubic Path outlines at marker-mid for independent radii, inherited radii, and clamped radii, with `auto`, `auto-start-reverse`, and a fixed angle. This targets curve-flattened intermediate vertices and tangent parity, complementing L494's endpoint coverage. Status: authored, not executed. If pixel parity fails, inspect the curve flattening and marker tangent pipeline before modifying geometry. Next: audit negative rectangle dimensions and zero/negative basic-shape sizes against SVG's invalid-value handling; add assertions only after confirming the renderer's established parse/render contract.
+
+
+## L496 — Negative basic-shape geometry with marker properties (2026-12-16)
+
+Added `TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError` to `marker_test.go`. It verifies that negative rectangle width/height and negative circle/ellipse radii produce the renderer's existing geometry errors even when marker-start, marker-mid, or marker-end is specified. Source inspection confirmed these checks occur in the basic-shape rendering branches before marker placement; this locks down the current error contract without changing production behavior. Status: authored, not executed. Next: cover valid marker geometry under element/group transforms and marker viewport transforms.
