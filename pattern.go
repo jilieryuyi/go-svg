@@ -743,7 +743,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
 		var transform matrix
 		var valid bool
-		if strings.TrimSpace(p.rawViewBox) != "" {
+		if strings.TrimSpace(p.rawViewBox) != "" && !patternViewBoxHasNegativeExtent(p.rawViewBox) {
 			transform, valid = patternViewBoxTransform(p.rawViewBox, p.rawPreserveAspectRatio, dst.Bounds().Dx(), dst.Bounds().Dy())
 		} else {
 			transform, valid = p.contentTransformForTile(bounds, target)
@@ -869,6 +869,19 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	return withOpacity(tile.At(px, py), p.opacity)
 }
 
+
+func patternViewBoxHasNegativeExtent(rawViewBox string) bool {
+	fields := strings.Fields(strings.ReplaceAll(rawViewBox, ",", " "))
+	if len(fields) != 4 {
+		return false
+	}
+	width := number(fields[2], math.NaN())
+	height := number(fields[3], math.NaN())
+	return !math.IsNaN(width) && !math.IsNaN(height) &&
+		!math.IsInf(width, 0) && !math.IsInf(height, 0) &&
+		(width < 0 || height < 0)
+}
+
 func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
 	// A viewBox number list permits a single comma separator, optionally
 	// surrounded by whitespace. Reject empty comma-separated components
@@ -989,7 +1002,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// modes defer content rasterization until exact target bounds are available.
 	// A viewBox establishes its own content coordinate system and overrides
 	// patternContentUnits as specified by SVG.
-	hasViewBox := strings.TrimSpace(node.attrs["viewBox"]) != ""
+	hasViewBox := strings.TrimSpace(node.attrs["viewBox"]) != "" && !patternViewBoxHasNegativeExtent(node.attrs["viewBox"])
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return nil, nil
 	}
