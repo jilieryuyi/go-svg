@@ -178,3 +178,13 @@ Status: source and tests committed on main. Go tests, gofmt, vet, and independen
 ### Next increment L393
 
 Audit CSS declaration tokenization: ensure semicolons and colons inside strings/functions/custom-property values do not split declarations; handle escaped property identifiers and `!important` only at top level; reject malformed trailing tokens without poisoning neighboring declarations. Keep all regressions in color_test.go.
+
+## L393 — CSS declaration tokenization hardening (2026-12-16)
+
+Hardened declaration-list recovery so unmatched closing parentheses/brackets invalidate only the malformed declaration and do not silently reset parser state. Existing quote/escape/nesting-aware scanners are now covered for semicolons and colons inside quoted values and nested functions, CSS-escaped property identifiers, custom properties containing !important text, and malformed declarations followed by valid declarations. The declaration scanner continues to enforce the configured nesting budget.
+
+Grouped regressions were added to color_test.go; no new test file was created. Source and tests are committed on main. Go tests, gofmt, vet, and independent browser comparison remain unexecuted.
+
+### Next increment L394
+
+Add bounded :dir(ltr) and :dir(rtl) matching from explicit inherited dir attributes only. Do not guess direction for dir=auto or infer bidi direction from text; add inheritance, nearest override, invalid-value, and specificity tests in color_test.go.
