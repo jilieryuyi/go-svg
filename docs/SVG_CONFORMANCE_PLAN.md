@@ -4678,3 +4678,15 @@ Added three render-level cases to the existing `marker_test.go`:
 These isolate global path-data endpoints from intermediate subpath endpoints and verify mid markers at the interior vertices around a subpath boundary. SVG 2 section 13.7.2 states that marker-start/end refer to the first/last vertex of the path data, and marker-mid applies to every other vertex. Source inspection agrees with the current index selection, so this increment adds tests but does not alter production code. Authored, not executed.
 
 Next: L484 — verify paint order and overlapping marker placement at closed-subpath vertices with distinguishable marker artwork.
+
+
+## L484 — Closed-subpath marker overlap and paint order (2026-12-16)
+
+Added two tests to the existing `marker_test.go`:
+
+- `TestRenderClosedSubpathStartAndEndMarkersPaintInDefinedOrder` uses distinguishable colors to verify coincident closed-subpath start/end placement and the expected topmost marker paint.
+- `TestRenderMarkerMidPaintsAtClosedSubpathInteriorVerticesOnly` checks mid markers at internal vertices without painting at the global endpoint.
+
+The tests are authored but not run, so their pixel expectations are not claimed as passing. No production change.
+
+Next: L485 — check marker orientation at coincident closed-path endpoints and sharp joins with asymmetric marker artwork.
