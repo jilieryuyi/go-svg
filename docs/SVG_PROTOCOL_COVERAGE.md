@@ -4104,3 +4104,11 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 - The test remains in the existing `marker_test.go`; no new test file was added.
 
 **Status: source committed, not executed.** Next inspect nested resource reference-stack isolation and add Pattern-backed Marker paint under the same host effect stack if a distinct gap remains.
+
+
+
+### L669 progress — Pattern-backed Marker under host effects (2026-12-17)
+
+Added a Render-level regression for a Marker child painted by a user-space Pattern while its host path applies both ClipPath and alpha Mask. Assertions check a painted Pattern stripe in the shared effect region, a transparent Pattern tile gap, and independent exclusion by each host resource. Test remains grouped in `marker_test.go`.
+
+**Status: source committed, not executed.** Next audit cross-kind resource recursion and cleanup paths; distinguish a genuine stack leak from intentional per-kind cycle handling before changing production code.

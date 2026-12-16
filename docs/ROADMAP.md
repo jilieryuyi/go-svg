@@ -9471,3 +9471,9 @@ Added paired rendering regressions for host-level clip-path and mask application
 ### L668 progress — Marker host ClipPath + Mask composition (2026-12-17)
 
 Added a grouped Render-level regression with distinct host ClipPath and alpha Mask regions around Marker paint. Pixel assertions distinguish the intersection from each resource's excluded region. Tests remain in `marker_test.go`; execution is pending. Next audit reference-stack isolation and Pattern-backed Marker paint under composed host effects.
+
+
+
+### L669 progress — Pattern Marker + host ClipPath/Mask (2026-12-17)
+
+Added a grouped Render regression proving Pattern tile paint and tile transparency survive Marker rendering under simultaneous host ClipPath and Mask. The fixture separately asserts the intersection, Pattern gap, Mask exclusion, and ClipPath exclusion. Test execution remains pending. Next audit cross-kind resource recursion and reference-stack cleanup.

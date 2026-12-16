@@ -11110,3 +11110,51 @@ func TestMarkerHostClipPathAndMaskCompose(t *testing.T) {
 		t.Fatalf("marker pixel outside host ClipPath = %#v, want transparent", clipExcluded)
 	}
 }
+
+
+// L669: Pattern-backed marker paint remains subject to both host effects.
+// The tile gap is also checked so masking/clipping does not flatten Pattern paint.
+func TestPatternMarkerPaintRespectsHostClipPathAndMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10" viewBox="0 0 14 10">
+		<defs>
+			<pattern id="stripe" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<clipPath id="host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="8" height="10"/>
+			</clipPath>
+			<mask id="host-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="3" y="0" width="7" height="10" mask-type="alpha">
+				<rect x="3" y="0" width="7" height="10" fill="white"/>
+			</mask>
+			<marker id="pattern-tip" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="4"
+				refX="4" refY="0" orient="0">
+				<rect x="0" y="0" width="12" height="4" fill="url(#stripe)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L4 4" fill="none" stroke="none"
+			marker-end="url(#pattern-tip)" clip-path="url(#host-clip)" mask="url(#host-mask)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	patternPaint := color.NRGBAModel.Convert(img.At(4, 5)).(color.NRGBA)
+	if patternPaint.R < 200 || patternPaint.G > 30 || patternPaint.B > 30 || patternPaint.A < 240 {
+		t.Fatalf("Pattern-backed marker pixel in host effect intersection = %#v, want opaque red", patternPaint)
+	}
+	patternGap := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if patternGap.A != 0 {
+		t.Fatalf("Pattern tile gap inside host effect intersection = %#v, want transparent", patternGap)
+	}
+	maskExcluded := color.NRGBAModel.Convert(img.At(2, 5)).(color.NRGBA)
+	if maskExcluded.A != 0 {
+		t.Fatalf("Pattern-backed marker outside host Mask = %#v, want transparent", maskExcluded)
+	}
+	clipExcluded := color.NRGBAModel.Convert(img.At(9, 5)).(color.NRGBA)
+	if clipExcluded.A != 0 {
+		t.Fatalf("Pattern-backed marker outside host ClipPath = %#v, want transparent", clipExcluded)
+	}
+}
