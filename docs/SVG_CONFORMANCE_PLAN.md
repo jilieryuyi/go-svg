@@ -6632,3 +6632,23 @@ Acceptance: CSS geometry properties only affect specified host elements; XML att
 6. Add render and bounds parity tests in `engine_viewport_test.go` where appropriate; execute focused/full Go tests and browser comparisons when available.
 
 Acceptance: geometry properties affect only their SVG 2 host elements; XML geometry attributes continue to work on non-CSS hosts; use/symbol instance placement and viewport sizing agree between paint and bounds calculations.
+
+
+### L707 progress — complete SVG 2 geometry-property host matrix
+
+- Checked the 2026-10-06 SVG 2 Candidate Recommendation, Chapter 7, against the implementation's XML presentation-attribute mapping. The specification limits cx/cy to circle and ellipse; r to circle; rx/ry to rect and ellipse; x/y to svg, rect, image, and foreignObject; and CSS width/height to rect, image, foreignObject, and the outermost svg.
+- Corrected the host mapping so use and symbol x/y/width/height remain XML layout attributes rather than geometry presentation attributes; nested svg width/height likewise remain XML-only, while nested svg x/y remain geometry properties.
+- Added a consolidated table-driven matrix and XML-only regression checks to the existing engine_viewport_test.go. No new test file was created.
+- This slice corrects presentation-attribute applicability and records the normative distinction; it does not claim full CSS cascade/rendering conformance for every geometry property.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L708: geometry CSS applicability and paint/bounds parity
+
+1. Trace each geometry property's CSS computed-value path independently from XML presentation-attribute mapping; verify unsupported host declarations are ignored without disturbing valid declarations on applicable hosts.
+2. Verify rx/ry CSS auto and negative-value resolution for both rect and ellipse, including percentage and viewport-relative values.
+3. Compare paint geometry and nodeGeometryBoundsWithViewport for CSS-driven cx/cy/r/rx/ry/x/y/width/height, including nested viewports and transforms.
+4. Audit width/height constraints (min-width, max-width, min-height, max-height) on the supported SVG hosts and keep unsupported CSS layout behavior explicit.
+5. Add compact render/bounds regressions to engine_viewport_test.go; keep symbol/use XML viewport tests in use_test.go.
+6. Execute focused/full Go tests, vet, and independent browser comparisons when an executable environment is available; record evidence states separately.
+
+Acceptance: CSS geometry properties affect only the SVG 2-defined hosts; presentation attributes and XML-only viewport attributes retain their distinct host rules; painted pixels and analytical bounds agree for the covered geometry cases.
