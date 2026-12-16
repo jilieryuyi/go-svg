@@ -7820,3 +7820,13 @@ Status: source-level regression authored; runtime and renderer parity are unveri
 
  
 L522 follow-up: added the transformed-host Pattern context-stroke counterpart alongside context-fill in marker_test.go. Both cases remain unverified until Go tests and independent renderer comparisons run.
+
+
+## L523 — Marker context-paint Pattern tile-edge clipping (2026-12-16)
+
+- Add a consolidated Marker regression for Pattern content extending past its tile when used through context-fill.
+- Verify tile-edge clipping and repetition without creating a new test file.
+- Next cover context-stroke, transformed tile phase, and Marker viewport clipping.
+- Runtime Go tests and independent renderer comparison are required before acceptance.
+
+Status: regression authored; unverified. CI runner-allocation failures remain deferred.
