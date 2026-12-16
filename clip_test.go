@@ -670,3 +670,28 @@ func TestClipPathUserSpaceOnUseComposesTargetAndAncestorTransforms(t *testing.T)
 		t.Fatalf("outside ancestor/target transformed clip = %#v, want transparent", outside)
 	}
 }
+
+
+func TestClipPathUserSpaceOnUseFollowsUseInstancePosition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<rect id="shape" width="20" height="10"/>
+			<clipPath id="local" clipPathUnits="userSpaceOnUse">
+				<rect width="6" height="10"/>
+			</clipPath>
+		</defs>
+		<use href="#shape" x="10" y="5" fill="green" clip-path="url(#local)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
+	if inside.G < 150 || inside.A < 240 {
+		t.Fatalf("use-positioned clip interior = %#v, want opaque green", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside use-positioned clip = %#v, want transparent", outside)
+	}
+}
