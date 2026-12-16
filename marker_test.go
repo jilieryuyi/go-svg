@@ -3358,7 +3358,7 @@ func TestRenderMarkerViewportOverflowVisibleExpandsPaintedFootprint(t *testing.T
 func renderMarkerOverflowFixture(t *testing.T, overflow string) *image.RGBA {
 	t.Helper()
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
-		<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="auto" overflow="` + overflow + `">
+		<defs><marker id="m" class="overflow" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="auto" overflow="` + overflow + `">
 			<rect x="0" y="-4" width="16" height="8" fill="red"/>
 		</marker></defs>
 		<path d="M4 10 L20 10" fill="none" stroke="black" stroke-width="1" marker-end="url(#m)"/>
@@ -4376,4 +4376,90 @@ func TestRenderClosedBasicShapeMarkerEndUsesStartSeam(t *testing.T) {
 			}
 		})
 	}
+}
+
+
+// L506 — CSS selector specificity and !important precedence for marker overflow.
+func TestRenderMarkerOverflowCascadeSpecificityAndImportant(t *testing.T) {
+	render := func(t *testing.T, stylesheet string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+			<style>` + stylesheet + `</style>
+			<defs><marker id="m" class="overflow" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="2" orient="auto">
+				<rect x="0" y="0" width="10" height="4" fill="red"/>
+			</marker></defs>
+			<path d="M10 14 L28 14" fill="none" stroke="none" marker-start="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() stylesheet %q: %v", stylesheet, err)
+		}
+		return img
+	}
+	visible := render(t, `marker { overflow: visible }`)
+	hidden := render(t, `marker { overflow: hidden }`)
+
+	tests := []struct {
+		name, css string
+		want image.Image
+	}{
+		{
+			name: "class beats type regardless of source order",
+			css: `.overflow { overflow: visible } marker { overflow: hidden }`,
+			want: visible,
+		},
+		{
+			name: "id beats class regardless of source order",
+			css: `.overflow { overflow: hidden } #m { overflow: visible }`,
+			want: visible,
+		},
+		{
+			name: "later equal-specificity rule wins",
+			css: `.overflow { overflow: visible } .overflow { overflow: hidden }`,
+			want: hidden,
+		},
+		{
+			name: "important lower specificity beats normal id",
+			css: `#m { overflow: hidden } marker { overflow: visible !important }`,
+			want: visible,
+		},
+		{
+			name: "important id beats important class",
+			css: `.overflow { overflow: hidden !important } #m { overflow: visible !important }`,
+			want: visible,
+		},
+		{
+			name: "later equal-specificity important rule wins",
+			css: `.overflow { overflow: visible !important } .overflow { overflow: hidden !important }`,
+			want: hidden,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertMarkerImagesEqual(t, render(t, tt.css), tt.want, tt.name)
+		})
+	}
+}
+
+// L506 — marker-mid applies to authored path vertices, not curve-flattening samples.
+func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
+	render := func(t *testing.T, markerProperty string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="3" refY="3" orient="0">
+				<rect width="6" height="6" fill="red"/>
+			</marker></defs>
+			<path d="M4 26 C8 2 30 2 36 26" fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 32})
+		if err != nil {
+			t.Fatalf("Render() marker property %q: %v", markerProperty, err)
+		}
+		return img
+	}
+	withoutMarker := render(t, "marker-start='none'")
+	withMid := render(t, "marker-mid")
+	assertMarkerImagesEqual(t, withMid, withoutMarker, "a single cubic segment has no interior SVG path vertex for marker-mid")
 }
