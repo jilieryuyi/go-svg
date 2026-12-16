@@ -7871,3 +7871,11 @@ Status: regression authored; unverified.
 - Compare overflow hidden/visible while asserting tile clipping both within and beyond the Marker viewport.
 - Correct L527 pixel samples to target painted Marker bounds.
 - Status: tests authored; Go execution and independent renderer comparison pending.
+
+
+## L529 — Non-period-aligned Marker Pattern phase (2026-12-16)
+
+- Add a paired-instance regression with a six-unit host translation against a four-unit Pattern period.
+- Assert corresponding Marker-local red/blue samples remain stable across instances.
+- Follow with rotated Marker placement and contextual paint-server coverage.
+- Status: regression authored; Go and independent renderer verification pending.
