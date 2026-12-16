@@ -4778,9 +4778,14 @@ Source audit found that the `rect`, `circle`, and `ellipse` render branches pain
 
 ## L498 — Assert visible Marker output on every SVG basic shape (2026-12-16)
 
-Added `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
+Added `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
 
 
 ## L498 — Assert visible Marker output on every SVG basic shape (2026-12-16)
 
-Added `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
+Added `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
+
+
+## L502 — Repair nested-transform Marker parity fixture (2026-12-16)
+
+Corrected the L497 test generator: it previously appended a bare attribute name (for example, `marker-start`) after already emitting all three Marker attributes, yielding malformed SVG markup. The test now renders one valid fixture per geometry with marker-start/mid/end all present and compares the transformed rect against its equivalent closed Path. Removed the redundant generic visibility test; the stronger expected-vertex regression remains. The test has not been executed. Next: validate closed basic-shape seam orientation and CSS cascade for marker overflow.
