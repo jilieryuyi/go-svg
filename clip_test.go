@@ -695,3 +695,61 @@ func TestClipPathUserSpaceOnUseFollowsUseInstancePosition(t *testing.T) {
 		t.Fatalf("outside use-positioned clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: objectBoundingBox clip coordinates are mapped after the target's
+// local transform, so the clip follows transformed target geometry.
+func TestClipPathObjectBoundingBoxFollowsTargetTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" transform="translate(12 6)"
+			fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{14, 8}, {20, 15}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.A < 240 {
+			t.Errorf("objectBoundingBox clip interior at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{24, 8}, {8, 8}, {14, 20}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside transformed objectBoundingBox clip at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+// L521: a use host's own transform and x/y placement are both part of the
+// user-space coordinate frame used by its clip path.
+func TestClipPathUserSpaceOnUseComposesUseTransformAndPosition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
+		<defs>
+			<rect id="shape" width="20" height="12"/>
+			<clipPath id="local" clipPathUnits="userSpaceOnUse">
+				<rect width="6" height="12"/>
+			</clipPath>
+		</defs>
+		<use href="#shape" x="10" y="5" transform="translate(8 4)"
+			fill="blue" clip-path="url(#local)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(20, 10)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(28, 10)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 240 {
+		t.Fatalf("transformed use clip interior = %#v, want opaque blue", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside transformed use clip = %#v, want transparent", outside)
+	}
+}
