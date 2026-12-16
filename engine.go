@@ -3268,7 +3268,11 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
 }
 
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
- root:=n;for root!=nil&&root.parent!=nil{root=root.parent};rules:=collectCSSRules(root);excludedLayers:=make(map[string]bool)
+ return stylesheetPropertyExcludingLayers(n,key,nil)
+}
+
+func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map[string]bool)(string,bool,bool,int,int,int,int){
+ root:=n;for root!=nil&&root.parent!=nil{root=root.parent};rules:=collectCSSRules(root);if excludedLayers==nil{excludedLayers=make(map[string]bool)}
  for {
   found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1;bestLayerRank:=-1;bestLayer:=""
   for _,r:=range rules{if excludedLayers[r.layer]||!matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo,bestLayer=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order,r.layer}}
@@ -3279,23 +3283,50 @@ func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int)
  }
 }
 func styleProperty(n *svgNode,key string)(string,bool){
- key=strings.ToLower(key);value,found:=n.attrs[key]
+ key=strings.ToLower(key)
+ value,found:=n.attrs[key]
  sheet,sheetOK,sheetImportant,_,_,_,_:=stylesheetProperty(n,key)
- if sheetOK && strings.EqualFold(strings.TrimSpace(sheet),"revert"){
-  inlineValue,inlineOK:=cssDeclarations(n.attrs["style"])[key]
-  inlineImportant:=false
-  for _,decl:=range splitCSSDeclarations(stripCSSComments(n.attrs["style"])){p,v,ok:=splitCSSPropertyValue(decl);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok||k!=key{continue};_,imp:=stripCSSImportantDeclaration(v);inlineImportant=inlineImportant||imp}
-  if inlineOK && (!sheetImportant || inlineImportant){return inlineValue,true}
-  return "",false
+ inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
+ inlineWins:=inlineOK&&(!sheetImportant||inlineImportant)
+ if inlineWins {
+  switch strings.ToLower(strings.TrimSpace(inlineValue)) {
+  case "revert":
+   // Revert at the inline author origin exposes no modeled lower origin.
+   return "",false
+  case "revert-layer":
+   // Inline declarations are in the unlayered author layer. Roll back that
+   // layer, then allow the last applicable layered declaration to win.
+   layered,ok,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
+   if ok {
+    if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
+    return layered,true
+   }
+   return value,found
+  default:
+   return inlineValue,true
+  }
  }
- if sheetOK{value,found=sheet,true}
- inlineValue,inlineOK:=cssDeclarations(n.attrs["style"])[key]
- inlineImportant:=false
- for _,decl:=range splitCSSDeclarations(stripCSSComments(n.attrs["style"])){p,v,ok:=splitCSSPropertyValue(decl);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok||k!=key{continue};_,imp:=stripCSSImportantDeclaration(v);inlineImportant=inlineImportant||imp}
- if inlineOK && (!sheetImportant || inlineImportant){return inlineValue,true}
+ if sheetOK {
+  if strings.EqualFold(strings.TrimSpace(sheet),"revert") { return "",false }
+  value,found=sheet,true
+ }
  return value,found
 }
 
+// cssDeclarationValue returns the winning declaration in a style attribute,
+// preserving source order among declarations with equal importance.
+func cssDeclarationValue(raw,key string)(string,bool,bool){
+ found,important:=false,false
+ value:=""
+ for _,decl:=range splitCSSDeclarations(stripCSSComments(raw)){
+  property,rawValue,ok:=splitCSSPropertyValue(decl);if !ok{continue}
+  name,ok:=decodeCSSPropertyName(property);if !ok||name!=key{continue}
+  candidate,candidateImportant:=stripCSSImportantDeclaration(rawValue)
+  if important&&!candidateImportant{continue}
+  value,found,important=candidate,true,candidateImportant
+ }
+ return value,found,important
+}
 
 // cssCustomPropertyValue resolves a custom property's winning author declaration.
 // Custom property names remain case-sensitive; layer ordering is reversed for
