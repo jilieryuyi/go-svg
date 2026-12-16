@@ -7210,3 +7210,45 @@ func TestMarkerAutoStartReverseArcPositionSemantics(t *testing.T) {
 		compare(t, path, "marker-mid", "auto-start-reverse", "auto")
 	})
 }
+
+
+// L543 — path transforms preserve auto-start-reverse marker orientation semantics.
+func TestMarkerAutoStartReverseTransformedPathGeometry(t *testing.T) {
+	const pathData = "M8 8 L20 16"
+	const explicit = "213.690067526deg" // atan2(8,12) + 180 degrees.
+	render := func(transform, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"
+				refX="0" refY="3" orient="` + orient + `">
+				<path d="M0 0 L8 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			<g transform="` + transform + `">
+				<path d="` + pathData + `" fill="none" stroke="none" marker-start="url(#arrow)"/>
+			</g>
+		</svg>`)
+		return Render(src, Options{Width: 64, Height: 64})
+	}
+	transforms := []struct { name, value string }{
+		{name: "rotation", value: "rotate(35 16 16)"},
+		{name: "uniform scale", value: "scale(1.5)"},
+		{name: "non-uniform scale", value: "translate(4 4) scale(1.5 0.75)"},
+		{name: "skew x", value: "translate(8 4) skewX(20)"},
+		{name: "skew y", value: "translate(8 4) skewY(-15)"},
+		{name: "nested transform", value: "translate(12 8) rotate(25) scale(1.2 0.8)"},
+	}
+	for _, tc := range transforms {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := render(tc.value, "auto-start-reverse")
+			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+			want, err := render(tc.value, explicit)
+			if err != nil { t.Fatalf("Render(%s): %v", explicit, err) }
+			for y := 0; y < 64; y++ {
+				for x := 0; x < 64; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("transformed auto-start-reverse differs from %s at (%d,%d): got %#v want %#v", explicit, x, y, a, b) }
+				}
+			}
+		})
+	}
+}
