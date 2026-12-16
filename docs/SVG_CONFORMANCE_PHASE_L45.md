@@ -295,3 +295,15 @@ Status: regression-authored and committed; execution, gofmt, `go test ./...`, `g
 ### Next increment L404
 
 Audit namespace-aware selector behavior inside nested functional pseudo-classes and selector-list error handling. Cover exact, wildcard, and empty namespaces within `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)`; verify forgiving versus strict invalid-member behavior remains unchanged after namespace resolution. Keep all cases grouped in `color_test.go`.
+
+## L404 — Nested functional selector namespace resolution (2026-12-16)
+
+Extended namespace resolution recursively through `:is()`, `:where()`, `:not()`, and the selector filter in `:nth-child()` / `:nth-last-child()`. The resolver now preserves forgiving selector-list behavior for `:is()` and `:where()` by discarding only members with unresolved prefixes, while `:not()` and `nth-child(... of ...)` remain strict. Explicit empty-prefix selectors such as `|rect` now resolve to the no-namespace URI without requiring an `@namespace ""` declaration.
+
+Added grouped end-to-end coverage to `color_test.go` for exact SVG/custom namespace members, wildcard and empty namespace members, a nested `:is()` inside an `nth-child(... of ...)` filter, and rejection of a strict `:not()` list containing an undeclared prefix. The L403 raster assertion remains in the same module test file.
+
+Status: source and regression tests committed. Go formatting, focused/full test execution, vet, and independent browser comparison have not been run; treat this increment as unverified.
+
+### Next increment L405
+
+Audit XML language and whitespace metadata as CSS selector inputs: `:lang()` inheritance from `xml:lang`, unqualified `lang` precedence, empty-value inheritance stops, case-insensitive language ranges, and namespace-qualified `[xml|lang]` selectors across nested SVG and foreign-namespace nodes. Keep tests in `color_test.go` and `xml_test.go` according to module ownership.
