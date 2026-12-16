@@ -2325,3 +2325,9 @@ Expanded the public-render matrix with two additional cases: a local fragment th
 Fixed a validation/execution mismatch: feImage validation accepted the case-insensitive data: URI scheme, while execution recognized only lowercase data:. Execution now uses the shared isSVGDataURI helper. Added a public-render regression in the existing filter_image_test.go for lowercase, uppercase, and mixed-case scheme spellings.
 
 Evidence status: implementation and test source committed, not executed. Independent renderer comparison remains pending. This is a narrow URI-scheme correction, not complete feImage or image-resource URI conformance. Next audit scheme normalization and URI decoding consistently across ordinary image, feImage, and same-document references.
+
+### feImage data URI scheme audit across duplicated execution variants (2026-12-16)
+
+Extended L321 after a source-wide scan found seven remaining duplicated feImage execution branches still using case-sensitive strings.HasPrefix(href, "data:"). Replaced all seven with the shared case-insensitive isSVGDataURI helper. The existing table-driven public-render regression stays in filter_image_test.go; no extra one-case test file was created.
+
+Evidence: all seven source occurrences were changed and committed. Go tests and per-variant runtime coverage remain unverified. Do not count this as complete URI Standard conformance.
