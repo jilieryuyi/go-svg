@@ -3858,3 +3858,8 @@ Validate the SVG 2 preserveAspectRatio grammar and initial-value behavior. SVG 2
 ### Test organization — Pattern href family consolidation
 
 Merged 20 narrowly split Pattern href test files into four cohesive files grouped by inheritance, references/fallback/cycles, transforms, and multi-level viewBox behavior. All test function bodies were carried into the consolidated files. This change is organizational, not a claim of expanded conformance. Tests and gofmt were not executed; verify imports/build before marking them passed.
+
+
+### Test organization — Pattern viewBox slice family
+
+Consolidated 16 slice-specific files into two behavior-oriented files (geometry/composition and rendering/transformed targets). Combined with the preceding Pattern href consolidation, the cleanup reduces 36 fragmented files to 6 files. No test cases were intentionally removed. Execution and formatting verification are pending.
