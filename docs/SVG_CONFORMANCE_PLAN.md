@@ -5011,3 +5011,13 @@ L529 implementation update (2026-12-16): added TestMarkerPatternPhaseStableAcros
 - Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
 
 L530 implementation update (2026-12-16): added TestMarkerAutoOrientationRotatesPatternCoordinateFrame. The source asserts red/blue samples for horizontal and vertical placements; Go execution and independent renderer parity remain pending.
+
+
+## L531 — Contextual Pattern paints under auto-oriented Markers (2026-12-16)
+
+- Add paired render regressions for context-fill and context-stroke where the host paint is a Pattern and the Marker uses orient="auto" on a vertical segment.
+- Keep both cases together in marker_test.go to avoid test-file fragmentation.
+- The pixel sample is provisional until the focused Go test is executed; do not count this as verified conformance before execution.
+- Next: exercise non-solid Pattern tiles across rotated viewport clipping and compare with an independent SVG renderer.
+
+L531 implementation update (2026-12-16): added TestMarkerAutoOrientationPreservesContextPatternPaint with context-fill and context-stroke Pattern subtests. Go execution and renderer parity remain pending.
