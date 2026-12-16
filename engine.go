@@ -5637,27 +5637,30 @@ func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontS
 	if !svgGeometryCSSPropertyApplies(n, geometryProperty) {
 		return used
 	}
-	resolveConstraint := func(property string) (float64, bool) {
-		raw, ok := styleProperty(n, property)
+	var resolveConstraint func(*svgNode, string) (float64, bool)
+	resolveConstraint = func(node *svgNode, property string) (float64, bool) {
+		if node == nil { return 0, false }
+		raw, ok := styleProperty(node, property)
 		if !ok { return 0, false }
 		raw = strings.TrimSpace(raw)
-		if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "auto") {
-			return 0, false
+		if strings.EqualFold(raw, "inherit") {
+			return resolveConstraint(node.parent, property)
 		}
-		if strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") ||
+		if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "auto") ||
+			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") ||
 			strings.EqualFold(raw, "revert") || strings.EqualFold(raw, "revert-layer") {
 			return 0, false
 		}
-		resolved, err := resolveCSSVariables(n, raw)
+		resolved, err := resolveCSSVariables(node, raw)
 		if err != nil { return 0, false }
 		value := nestedSVGLengthWithFont(strings.TrimSpace(resolved), math.NaN(), viewportSize, fontSize, rootFontSize)
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
 	}
-	if maximum, ok := resolveConstraint(maxProperty); ok && used > maximum {
+	if maximum, ok := resolveConstraint(n, maxProperty); ok && used > maximum {
 		used = maximum
 	}
-	if minimum, ok := resolveConstraint(minProperty); ok && used < minimum {
+	if minimum, ok := resolveConstraint(n, minProperty); ok && used < minimum {
 		used = minimum
 	}
 	return used
