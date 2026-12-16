@@ -7172,3 +7172,7 @@ Extended the Marker regression matrix to cover cubic and quadratic continuation 
 ## 2026-12-16 — L432 near-reversal Marker angle bisector
 
 Changed markerOrientation so the incoming-direction fallback is used only when the normalized incoming/outgoing vector sum is exactly zero, matching the SVG marker rule. The previous 1e-12 magnitude threshold incorrectly treated sufficiently small but non-zero bisectors as exact reversals. Added grouped positive/negative near-reversal cases, an exact-reversal control, and a parsed-path near-reversal geometry check in marker_test.go. Runtime Go tests and reference-renderer comparisons remain pending.
+
+## 2026-12-16 — L433 marker-mid mixed-subpath placement
+
+Added a render-level regression for marker-mid over a path containing an open first subpath, an intermediate closed subpath, and a final open subpath. The test checks interior vertices at subpath boundaries and confirms marker-mid is excluded only from the first and final vertices of the complete path data. Tests remain consolidated in marker_test.go. Execution and external renderer comparison remain pending.
