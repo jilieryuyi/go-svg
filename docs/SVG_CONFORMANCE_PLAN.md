@@ -4398,3 +4398,9 @@ Next L398: audit namespace-qualified universal selectors and escaped selector na
 Preserved escaped pipe delimiters in CSS identifiers and added regression coverage for prefix|*, *|*, and |* element selectors across SVG, foreign, and no-namespace nodes. Tests remain grouped in color_test.go.
 
 Next L399: audit escaped namespace prefixes and nested functional pseudo-class namespace resolution.
+
+### L399 — nested namespace selector resolution (2026-12-16)
+
+Default namespaces now propagate into `:is()`, `:not()`, `:where()`, and `nth-child(... of ...)` selector arguments without rewriting class/ID/attribute selectors. Added tests for nested selectors and escaped namespace prefix/local-name forms, including malformed escapes.
+
+Next L400: audit namespace declaration parsing, redeclarations, invalid URI tokens, and forgiving/strict selector lists after resolution.
