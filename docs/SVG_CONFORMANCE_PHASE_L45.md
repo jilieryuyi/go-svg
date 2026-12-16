@@ -331,3 +331,14 @@ Status: support boundary documented; SVG text whitespace behavior remains unsupp
 ### Next increment L407
 
 Continue the SVG protocol audit on implemented non-text behavior while keeping the text plan's Pattern acceptance gate explicit. Prioritize a concrete SVG 1.1 / SVG 2 clause inventory with supported / partial / unsupported / unverified states and avoid claiming `xml:space` rendering conformance until the text pipeline is enabled.
+
+
+## L481 — Marker percentage reference coordinates with nontrivial viewBox (2026-12-16)
+
+Added `TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits` to the consolidated `marker_test.go`. The fixture uses a non-zero-origin, non-square marker viewBox and `xMidYMid meet` letterboxing. It compares full RGBA output for percentage reference coordinates (50% / 25%) against their numeric viewBox-unit equivalents (4 / 1), checking that percentage resolution composes consistently with the marker content mapping. No production change is made in this regression-only increment.
+
+Status: authored and committed; Go execution, gofmt, vet, and independent-renderer comparison have not been run. This is not a passing conformance result.
+
+### Next increment L482
+
+Audit marker placement across compound path subpaths for `marker-start`, `marker-mid`, and `marker-end` under a composed rotation, non-uniform scale, and skew. Compare rendered output against equivalent world-space geometry and keep all cases in `marker_test.go`. Change production code only if a concrete mismatch is established.
