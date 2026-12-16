@@ -3314,3 +3314,6 @@ L586 correction (2026-12-16): the subregion-aware reverse dependency analysis no
 
 
 L587 implementation started (2026-12-16): added a shared-producer fan-in regression to `filter_test.go`. A single named result feeds both a direct Blend input and an Offset→Blend chain; the asserted required region is the union of both dependency paths. This checks region accumulation across distinct edges. Runtime and independent-renderer validation remain pending.
+
+
+L587 follow-up (2026-12-16): the grouped `filter_test.go` matrix now covers a five-edge Merge fan-in containing distinct named producers, a producer with an empty subregion, a repeated named alias, and SourceGraphic. Expected dependency regions are asserted independently, including empty-region retention and built-in input clipping. This remains unexecuted source coverage until Go test and renderer validation are run.
