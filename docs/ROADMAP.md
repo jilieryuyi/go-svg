@@ -8008,3 +8008,6 @@ L536 implementation update (2026-12-16, alignment and out-of-range references): 
 
 
 L536 implementation update (2026-12-16, markerUnits interaction): added TestMarkerReferencePercentagesAcrossMarkerUnits in marker_test.go. It compares a strokeWidth-scaled 4×4 marker at host stroke-width 2 with an equivalent 8×8 userSpaceOnUse marker, both using 50% refX/refY and the same 8×8 viewBox. This is a differential pixel oracle for reference-coordinate consistency across equivalent unit scales. No production changes or new test files. Execution and independent-renderer validation remain pending.
+
+
+L536 implementation update (2026-12-16, non-scaling host transform): added TestMarkerNonScalingStrokeReferenceAndViewportUnderNonUniformScale to marker_test.go. It compares a baseline marker with a non-uniformly scaled host path whose endpoint maps to the same device-space coordinate, then checks the complete raster for equality. This targets marker viewport size and ref-point placement in device space, not merely one sampled pixel. No production changes or new test files. The oracle has not been executed; focused/full tests, vet, and independent renderer comparison remain pending.
