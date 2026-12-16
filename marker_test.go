@@ -3856,3 +3856,26 @@ func TestRenderMarkerAutoMultipleRepeatedVerticesKeepDirection(t *testing.T) {
 	singleRepeatedVertex := renderAsymmetricMarkerOrientationFixture(t, "M8 12 L8 12 L20 12", "marker-mid", "auto")
 	assertMarkerImagesEqual(t, withRepeatedVertices, singleRepeatedVertex, "multiple zero-length vertices inherit the same eastward direction")
 }
+
+ 
+// L489 — open-subpath endpoint directionality skips zero-length segments.
+func TestRenderMarkerAutoStartSkipsLeadingZeroLengthSegments(t *testing.T) {
+	path := "M8 12 L8 12 L8 12 L20 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "auto")
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "0deg")
+	assertMarkerImagesEqual(t, auto, explicit, "open-subpath start inherits direction from first following non-zero segment")
+}
+
+func TestRenderMarkerAutoEndSkipsTrailingZeroLengthSegments(t *testing.T) {
+	path := "M8 12 L20 12 L20 12 L20 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-end", "auto")
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-end", "0deg")
+	assertMarkerImagesEqual(t, auto, explicit, "open-subpath end inherits direction from last preceding non-zero segment")
+}
+
+func TestRenderMarkerAutoAllZeroLengthEndUsesPositiveXAxis(t *testing.T) {
+	path := "M12 12 L12 12 L12 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-end", "auto")
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-end", "0deg")
+	assertMarkerImagesEqual(t, auto, explicit, "all-zero-length open-subpath end uses positive X direction")
+}
