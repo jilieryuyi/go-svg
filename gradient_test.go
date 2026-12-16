@@ -1713,3 +1713,22 @@ func TestGradientColorInterpolationCSSWideAndInlineStyle(t *testing.T) {
 	if got := render(`style="color-interpolation: linearRGB !important; color-interpolation: sRGB"`); got != 188 { t.Fatalf("inline !important midpoint = %d, want 188", got) }
 	if got := render(`color-interpolation="auto"`); got != 128 { t.Fatalf("auto midpoint = %d, want deterministic sRGB 128", got) }
 }
+
+
+// L361: radial gradients use the same selected interpolation space as linear
+// gradients; the focal/outer-circle geometry only determines the stop parameter.
+func TestRadialGradientColorInterpolationUsesLinearRGB(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse"
+			cx="0.5" cy="0.5" r="2" fx="0.5" fy="0.5" color-interpolation="linearRGB">
+			<stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+		</radialGradient></defs>
+		<rect width="3" height="1" fill="url(#g)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 3, Height: 1})
+	if err != nil { t.Fatal(err) }
+	got := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	if got.R != 188 || got.G != 188 || got.B != 188 {
+		t.Fatalf("radial linearRGB midpoint = %#v, want 188 gray", got)
+	}
+}
