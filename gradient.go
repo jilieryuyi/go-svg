@@ -333,13 +333,13 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 				c := color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 				opacity := computedGradientStopOpacity(child)
 				opacity = math.Max(0, math.Min(1, opacity))
-				alpha := float64(c.A) / 255 * opacity
-				c.A=uint8(math.Round(alpha * 255))
-				stop := gradientStop{offset: offset, col: c}
-				stop.rgba = [4]float64{
-					float64(c.R) / 255, float64(c.G) / 255,
-					float64(c.B) / 255, alpha,
+				rgba := [4]float64{float64(c.R) / 255, float64(c.G) / 255, float64(c.B) / 255, float64(c.A) / 255}
+				if rawStopColor, specified := styleProperty(child, "stop-color"); specified {
+					if precise, ok := parseCSSColorFunctionFloat(rawStopColor); ok { rgba = precise }
 				}
+				rgba[3] *= opacity
+				c.A = uint8(math.Round(rgba[3] * 255))
+				stop := gradientStop{offset: offset, col: c, rgba: rgba}
 				g.stops=append(g.stops,stop)
 			}
 		}
