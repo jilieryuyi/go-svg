@@ -10388,10 +10388,10 @@ func TestMarkerCascadeRepeatedNestedAndDottedLayerOrder(t *testing.T) {
 			want: "url(#theme)",
 		},
 		{
-			name: "repeated nested statement reuses the original layer",
+			name: "repeated nested statement does not create a new layer",
 			property: "marker-start",
 			stylesheet: "@layer components { @layer base { .shape { marker-start: url(#first); } } } @layer components { @layer base { .shape { marker-start: revert-layer; } } }",
-			want: "url(#first)",
+			want: "url(#inherited)",
 		},
 	}
 	for _, tt := range tests {
@@ -10464,10 +10464,10 @@ func TestComputedMarkerPropertyResolvesNestedLayerRollback(t *testing.T) {
 			want: "url(#layer)",
 		},
 		{
-			name: "repeated nested layer retains original custom property",
+			name: "repeated nested layer rollback excludes the whole layer",
 			stylesheet: "@layer components { @layer base { .shape { --tip: url(#first); marker-end: var(--tip); } } } @layer components { @layer base { .shape { marker-end: revert-layer; } } }",
 			inherited: "url(#inherited)",
-			want: "url(#first)",
+			want: "url(#inherited)",
 		},
 	}
 	for _, tt := range tests {
