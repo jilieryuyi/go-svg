@@ -2524,3 +2524,8 @@ Gradient stops now retain normalized float64 RGBA alongside the legacy NRGBA vie
 ### L370 — fractional CSS Color 4 color() gradient stops (2026-12-16)
 
 Gradient `stop-color: color(...)` now has a float64 parsing path that avoids intermediate 8-bit channel quantization for sRGB, linear-sRGB, Display-P3, A98 RGB, Rec.2020, ProPhoto RGB, and XYZ variants. Existing conversion/gamut mapping is reused; stop-opacity is applied once to the unassociated alpha channel. Regression tests cover fractional sRGB channels, alpha multiplication, and fractional Display-P3 conversion in gradient_test.go. The legacy NRGBA compatibility view is still quantized, and Lab-family/HWB/legacy rgb/hsl stop syntaxes are not yet upgraded. Tests remain unexecuted; formatting, focused/full tests, vet, and independent renderer comparison are pending.
+
+
+### L371 — Lab/LCH/OKLab/OKLCH gradient stop precision (2026-12-16)
+
+Lab-family conversion now has a float64 result path, preserving fractional converted sRGB channels and alpha for gradient stops without first passing through 8-bit NRGBA. The existing color parser uses the same conversion helper and retains its compatibility output. Added table-driven Lab, LCH, OKLab, and OKLCH gradient regressions in gradient_test.go. HWB and RGB/HSL functional color precision, as well as inherited/currentColor precise-value propagation, remain uncovered. No local test execution or reference-browser validation has yet occurred.
