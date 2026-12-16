@@ -901,3 +901,13 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - This increment does not claim full BCP 47 validation or `requiredExtensions` support; language tags are matched as supplied.
 
 **Status: source, API, tests, and documentation committed on main; Go test execution pending.**
+
+## L670 — Apply conditional processing across rendered element contexts (2026-12-17)
+
+- Moved conditional eligibility into the common `renderNode` entry so `systemLanguage` and `requiredExtensions` are no longer switch-only; direct children, nested containers, and referenced targets now pass through the same gate.
+- Applied the same gate to the document root SVG element before painting its subtree.
+- Corrected language matching to try each preferred BCP 47 tag and progressively less-specific parent tags, then apply case-insensitive exact/prefix matching to candidate tags. This supports both `zh-Hans-CN` matching `zh-Hans` and `en-US` falling back to `en`.
+- Added tests for non-switch elements, conditional containers, root SVG, referenced elements, and preferred-language fallback.
+- `requiredExtensions` remains false for every present value because this renderer currently advertises no extension URIs. Full BCP 47 syntax validation remains open.
+
+**Status: implementation, tests, and documentation committed on main; Go test execution pending.**
