@@ -3139,3 +3139,49 @@ func TestSVGCurveFlatteningDepthLimitRespectsPointBudget(t *testing.T) {
 		}
 	})
 }
+
+
+// L472 — aggregate point-budget arithmetic rejects invalid counts and exact overflow.
+func TestSVGPathPointBudgetBoundaries(t *testing.T) {
+	tests := []struct {
+		name string
+		pointCount, additional int
+		wantExceeded bool
+	}{
+		{name: "empty budget", pointCount: 0, additional: 0, wantExceeded: false},
+		{name: "first point", pointCount: 0, additional: 1, wantExceeded: false},
+		{name: "exact remaining budget", pointCount: maxSVGPathPoints - 1, additional: 1, wantExceeded: false},
+		{name: "exact limit with no addition", pointCount: maxSVGPathPoints, additional: 0, wantExceeded: false},
+		{name: "one beyond limit", pointCount: maxSVGPathPoints, additional: 1, wantExceeded: true},
+		{name: "addition exceeds remaining budget", pointCount: maxSVGPathPoints - 2, additional: 3, wantExceeded: true},
+		{name: "negative point count", pointCount: -1, additional: 0, wantExceeded: true},
+		{name: "point count already exceeds limit", pointCount: maxSVGPathPoints + 1, additional: 0, wantExceeded: true},
+		{name: "negative addition", pointCount: 0, additional: -1, wantExceeded: true},
+		{name: "addition exceeds total limit", pointCount: 0, additional: maxSVGPathPoints + 1, wantExceeded: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := pathPointBudgetExceeded(tc.pointCount, tc.additional); got != tc.wantExceeded {
+				t.Fatalf("pathPointBudgetExceeded(%d, %d) = %v, want %v", tc.pointCount, tc.additional, got, tc.wantExceeded)
+			}
+		})
+	}
+}
+
+// L472 — starting a subpath consumes exactly one unit of the aggregate budget.
+func TestSVGPathMovePointConsumesAggregateBudget(t *testing.T) {
+	paths := []pathSubpath{}
+	count := maxSVGPathPoints - 1
+	if _, err := appendMovePath(&paths, pathPoint{x: 1, y: 2}, &count); err != nil {
+		t.Fatalf("append final allowed moveto point: %v", err)
+	}
+	if count != maxSVGPathPoints || len(paths) != 1 || len(paths[0].points) != 1 {
+		t.Fatalf("after final allowed moveto: count=%d paths=%#v", count, paths)
+	}
+	if _, err := appendMovePath(&paths, pathPoint{x: 3, y: 4}, &count); err != ErrDocumentTooComplex {
+		t.Fatalf("append moveto beyond aggregate budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if count != maxSVGPathPoints || len(paths) != 1 {
+		t.Fatalf("rejected moveto changed accounting: count=%d paths=%d", count, len(paths))
+	}
+}
