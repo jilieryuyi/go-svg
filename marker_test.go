@@ -8376,3 +8376,44 @@ func TestNestedSVGViewportClipsMarkerPaint(t *testing.T) {
 		t.Fatalf("marker pixel farther beyond nested SVG viewport = %#v, want transparent", parentOutside)
 	}
 }
+
+// L152 — overflow on a nested SVG controls clipping of Marker paint at its viewport edge.
+func TestNestedSVGViewportOverflowVisiblePreservesMarkerPaint(t *testing.T) {
+	render := func(overflow string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">
+			<svg x="2" y="1" width="4" height="4" overflow="` + overflow + `">
+				<defs>
+					<marker id="nested-svg-overflow-marker" markerUnits="userSpaceOnUse"
+						markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+						preserveAspectRatio="none" refX="0" refY="0" orient="0">
+						<rect width="6" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M1 2 L1 2" fill="none" stroke="none"
+					marker-end="url(#nested-svg-overflow-marker)"/>
+			</svg>
+		</svg>`)
+		return Render(src, Options{Width: 14, Height: 8})
+	}
+	hidden, err := render("hidden")
+	if err != nil {
+		t.Fatalf("Render(nested SVG overflow hidden): %v", err)
+	}
+	visible, err := render("visible")
+	if err != nil {
+		t.Fatalf("Render(nested SVG overflow visible): %v", err)
+	}
+	insideHidden := color.NRGBAModel.Convert(hidden.At(4, 3)).(color.NRGBA)
+	insideVisible := color.NRGBAModel.Convert(visible.At(4, 3)).(color.NRGBA)
+	if insideHidden.A == 0 || insideVisible.A == 0 {
+		t.Fatalf("marker inside nested viewport should paint for both overflow values: hidden=%#v visible=%#v", insideHidden, insideVisible)
+	}
+	outsideHidden := color.NRGBAModel.Convert(hidden.At(6, 3)).(color.NRGBA)
+	if outsideHidden.A != 0 {
+		t.Fatalf("overflow=hidden painted marker beyond nested viewport: %#v", outsideHidden)
+	}
+	outsideVisible := color.NRGBAModel.Convert(visible.At(6, 3)).(color.NRGBA)
+	if outsideVisible.R < 240 || outsideVisible.G > 20 || outsideVisible.B > 20 || outsideVisible.A < 240 {
+		t.Fatalf("overflow=visible marker pixel beyond nested viewport = %#v, want opaque red", outsideVisible)
+	}
+}
