@@ -415,7 +415,8 @@ func filterPrimitiveUsesPrimaryInput(primitive *svgNode) bool {
 func filterNeedsSourceGraphic(filter *svgNode) bool {
 	first := true
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
+			strings.EqualFold(nodeProperty(primitive, "display"), "none") {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
