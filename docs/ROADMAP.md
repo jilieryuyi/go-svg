@@ -6786,3 +6786,9 @@ Next: continue S0 with coordinate systems, lengths, transforms, viewBox, and nes
 Further source inspection confirms `rect` already couples a lone `rx` / `ry` to the omitted counterpart and rejects negative corner radii in `renderNodeContent`; this behavior must be removed from the open-gap list before adding duplicate tests. The remaining rounded-rectangle audit is radius clamping to half the corresponding width/height, plus percentage-length resolution and geometry-bound parity.
 
 Also confirmed `parseFloatPoints` currently drops malformed or non-finite coordinate pairs rather than surfacing a parse error. The normative behavior and renderer compatibility implications remain open; do not change this fail-closed/lenient boundary without a clause-linked regression.
+
+
+## 2026-12-16 — L408 viewport and transform coverage
+
+Added a bounded SVG 1.1 §7 inventory and expanded `viewbox_parser_test.go` with grouped matrix cases for every preserveAspectRatio alignment in meet and slice modes, plus none's non-uniform scaling behavior. Source audit confirms root and nested viewport mapping, finite transform composition, and percentage nested viewport helpers already exist; remaining work is integration-level conformance, length units, defer applicability, and transformed containing-block percentage behavior. Tests have not been executed.
+
