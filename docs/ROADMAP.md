@@ -7176,3 +7176,7 @@ Changed markerOrientation so the incoming-direction fallback is used only when t
 ## 2026-12-16 — L433 marker-mid mixed-subpath placement
 
 Added a render-level regression for marker-mid over a path containing an open first subpath, an intermediate closed subpath, and a final open subpath. The test checks interior vertices at subpath boundaries and confirms marker-mid is excluded only from the first and final vertices of the complete path data. Tests remain consolidated in marker_test.go. Execution and external renderer comparison remain pending.
+
+## 2026-12-16 — L434 auto-start-reverse continuation
+
+Added a render-level regression that compares `auto-start-reverse` marker-start output against the explicit angle obtained by adding 180 degrees to the inherited automatic orientation. Cases cover implicit line continuation, zero-length continuation skipping, quadratic continuation, and explicit moveto isolation. Tests remain consolidated in marker_test.go. Execution and external conformance comparison remain pending.
