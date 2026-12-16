@@ -228,3 +228,13 @@ Grouped regressions were added to color_test.go. No new test file was created. S
 ### Next increment L398
 
 Audit selector-list parsing and compound matching for namespace-qualified universal selectors (`prefix|*`, `*|*`, `|*`), escaped namespace prefixes/local names, and default namespace application. Check that malformed selectors are rejected without matching a partial compound. Continue grouped tests in color_test.go.
+
+## L398 — CSS namespace universal selectors and escaped delimiters (2026-12-16)
+
+Hardened namespace-selector preprocessing so escaped pipe characters inside identifiers are preserved rather than mistaken for namespace separators. Added coverage for escaped namespaced local identifiers and for namespace-qualified universal element selectors: prefix|*, *|*, and |*. Regression cases verify namespace URI filtering and wildcard local-name behavior across SVG, foreign, and no-namespace elements.
+
+Grouped regressions remain in color_test.go; no new test file was created. Source/tests are committed on main. Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L399
+
+Audit escaped namespace prefixes (including escaped punctuation and hexadecimal escapes) and namespace resolution across nested functional pseudo-classes. Confirm default namespace application is limited to type/universal selectors and never leaks into attribute selectors. Add malformed escape and nested :is/:not/:where/:nth-child cases in color_test.go.
