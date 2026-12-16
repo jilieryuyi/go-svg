@@ -7477,3 +7477,15 @@ Keep Marker regressions grouped in the existing `marker_test.go`; do not add a n
 - Inspect marker-start/mid/end placement under the same affine composition; add cases only if the existing consolidated tests leave a real gap.
 
 Status: added two Render-level regressions to `marker_test.go`: nested marker paint must remain clipped by the outer marker viewport, and a non-scaling marker under `translate + rotate + non-uniform scale` must match an equivalent world-space path. No production change was indicated by source inspection. The tests are committed on `main` but have not been executed; pixel expectations remain unverified. GitHub Actions failures remain deferred as requested. Next: inspect marker overflow default semantics and marker transform composition for nested viewports under non-uniform scale plus rotation, then close any demonstrated marker-start/mid/end placement gaps without duplicating existing tests.
+
+
+## 2026-12-16 — L490 marker properties on SVG basic shapes
+
+Continue Marker protocol coverage in the existing `marker_test.go`; do not create a new test file.
+
+- Verify that `marker-start` and `marker-end` are applied to the equivalent paths of `line`, `polyline`, `polygon`, `rect`, `circle`, and `ellipse`.
+- Assert marker placement at each shape's spec-defined first/final vertex; for closed basic shapes, start and end coincide at the closure vertex.
+- Reuse the existing Render and red-pixel helpers, with small deterministic fixtures and no duplicate Path-only tests.
+- If a mismatch is demonstrated, trace the shape-to-path conversion and marker dispatch before making the smallest production correction. Otherwise, record the regression coverage and keep implementation unchanged.
+
+Status: planned. Next: add the table-driven shape coverage to `marker_test.go`, update `SVG_FEATURE_COVERAGE.md`, and proceed to automatic tangent/orientation checks for the same shape families. Go tests and independent-renderer comparisons must remain explicitly unverified until actually executed. GitHub Actions runner failures remain deferred as requested.
