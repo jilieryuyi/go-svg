@@ -8138,3 +8138,34 @@ func TestHostClipPathRestrictsMarkerPaint(t *testing.T) {
 		t.Fatalf("marker pixel outside host clipPath = %#v, want transparent", outside)
 	}
 }
+
+// L146 — host clipPath coordinates follow the referencing element transform,
+// and clip the marker paint in the same transformed user coordinate system.
+func TestTransformedHostClipPathRestrictsMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+		<defs>
+			<clipPath id="transformed-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="2" height="6"/>
+			</clipPath>
+			<marker id="transformed-host-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+				preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M0 3 L0 3" transform="translate(3 0)" fill="none" stroke="none"
+			clip-path="url(#transformed-host-clip)" marker-end="url(#transformed-host-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(transformed host clipPath on Marker host): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside transformed host clipPath = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel outside transformed host clipPath = %#v, want transparent", outside)
+	}
+}
