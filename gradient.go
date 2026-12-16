@@ -393,8 +393,24 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
-	if t<=g.stops[0].offset{return g.stops[0].col}
-	for i:=1;i<len(g.stops);i++ {a,b:=g.stops[i-1],g.stops[i];if t<=b.offset {span:=b.offset-a.offset;u:=0.0;if span>0{u=(t-a.offset)/span};return interpolateGradientStopColor(a.col, b.col, u, g.colorInterpolation)}}
+	if t < g.stops[0].offset {
+		return g.stops[0].col
+	}
+	for i := 1; i < len(g.stops); i++ {
+		a, b := g.stops[i-1], g.stops[i]
+		// A stop at an exact offset owns that boundary. Continue across
+		// equal-offset stops so the last stop in the group wins, as SVG
+		// specifies for hard transitions.
+		if t >= b.offset {
+			continue
+		}
+		span := b.offset - a.offset
+		u := 0.0
+		if span > 0 {
+			u = (t - a.offset) / span
+		}
+		return interpolateGradientStopColor(a.col, b.col, u, g.colorInterpolation)
+	}
 	return g.stops[len(g.stops)-1].col
 }
 
