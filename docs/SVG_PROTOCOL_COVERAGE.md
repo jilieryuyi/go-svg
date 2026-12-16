@@ -3513,3 +3513,10 @@ Status: **Implemented — unverified**. Tests are authored but have not been run
 Updated path.go so an SVG arc whose endpoint equals its current point is omitted from marker vertex/tangent metadata, matching the SVG 2 arc rule. Zero-radius arcs continue to use the straight-line fallback. Added TestMarkerOrientationArcDegeneraciesFollowSVGPathRules to the existing marker_test.go, covering horizontal and vertical zero-radius arcs plus a coincident-endpoint arc embedded between ordinary line segments.
 
 Status: **Implemented — unverified**. Production and regression changes are committed in source, but gofmt, focused/full Go tests, vet, and independent SVG renderer comparison have not been run.
+
+
+## Elliptical arc tangent flag-matrix oracle — L493
+
+Corrected the existing parameterized ellipse derivative test in marker_test.go: reverse traversal from 20° to 100° is the 280° arc, so its large-arc flag must be true. This makes the expected independently parameterized ellipse derivative consistent with the selected SVG arc, rather than mixing a small-arc flag with a large-arc expected tangent.
+
+Status: **Test fixture corrected — unverified**. No production change was made. Test execution, gofmt, and vet remain outstanding.
