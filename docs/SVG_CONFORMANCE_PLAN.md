@@ -3553,3 +3553,12 @@ Added `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` to the existing n
 The test source is committed but not executed. It is targeted coverage only and does not establish arbitrary affine transform origins, reflection, non-uniform scaling, `preserveAspectRatio="slice"`, or symbol geometry override behavior. No production rendering change is claimed.
 
 Next: add `slice` parity with edge alignments, then symbol width/height override cases. Execute the accumulated nested SVG/use tests before considering renderer optimizations.
+
+
+### L279 — symbol/use slice alignment parity (2026-12-16)
+
+Added `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects`. The fixture compares direct nested SVG content and a symbol instantiated with `<use>`, using a non-1:1 12×4 viewBox mapped to an 8×6 viewport with `preserveAspectRatio="xMaxYMax slice"`. It retains the Filter + user-space Mask + user-space clipPath stack and compares corresponding pixels, including the cropped viewport area.
+
+This is one edge-aligned slice fixture, committed but not executed. It does not establish the full preserveAspectRatio alignment matrix, symbol width/height overrides, or transformed slice behavior. No production behavior change is claimed.
+
+Next: add symbol/use viewport width and height override cases, then execute and review the focused nested SVG/use regression suite.
