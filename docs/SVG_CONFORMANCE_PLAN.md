@@ -5056,3 +5056,10 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerAutoStartReverseArcEndpointTangents` to the existing `marker_test.go`. Cases cover both sweep directions, a rotated elliptical arc, and large-arc selection. The test derives the expected explicit angle from the parsed analytic start tangent plus 180 degrees, then compares the complete raster against `auto-start-reverse`. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. L540's repeated-initial-control-point cubic case uses its nonzero second derivative direction (45 degrees), hence the reversed explicit orientation is 225 degrees; the other two L540 cases use 270 degrees. Next inspect transformed path geometry and ensure marker orientation is transformed consistently.
+
+
+## L542 — SVG 2 arc marker position semantics (2026-12-16)
+
+Added `TestMarkerAutoStartReverseArcPositionSemantics` to `marker_test.go`. It compares complete rendered rasters for three cases: arc `marker-start` against the explicit analytic start angle plus 180 degrees; arc `marker-end` against `auto`; and `marker-mid` at an arc-to-arc join against `auto`. This verifies that start reversal is position-specific rather than a blanket change to all marker positions. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons have not run. Next audit transforms applied to arc paths and their marker orientation vectors, including rotation and non-uniform scaling.
