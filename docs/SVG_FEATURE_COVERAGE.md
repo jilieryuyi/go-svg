@@ -107,3 +107,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Non-commuting rotate + skew + translate transform list in direct versus symbol-`use` nested SVG parity | Covered (authored; unexecuted) | `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go` — `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` | Execute and review transform order/pixel mapping; add reflection, non-uniform scale, transform-origin, slice alignment, and symbol geometry overrides |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Direct versus symbol-`use` parity for `preserveAspectRatio="xMaxYMax slice"` with Filter + Mask + clipPath | Covered (authored; unexecuted) | `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go` — `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects` | Execute; add remaining slice alignments, meet/none matrix, transformed slice, and symbol width/height overrides |
