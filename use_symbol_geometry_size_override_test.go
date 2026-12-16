@@ -53,3 +53,44 @@ func TestUseSymbolGeometrySizeDefaultsAndUseOverrides(t *testing.T) {
 		assertClear(p[0], p[1])
 	}
 }
+
+func TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="8" viewBox="0 0 18 8">
+		<defs>
+			<symbol id="sized" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="blue"/>
+			</symbol>
+		</defs>
+		<use href="#sized" x="1" y="1" width="6"/>
+		<use href="#sized" x="10" y="1" height="4"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(single-axis symbol size overrides): %v", err)
+	}
+
+	assertBlue := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+			t.Errorf("pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+		}
+	}
+	assertClear := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got)
+		}
+	}
+
+	// Width-only override: 6×2. Height-only override: 4×4.
+	for _, p := range [][2]int{{1, 1}, {6, 2}, {10, 1}, {13, 4}} {
+		assertBlue(p[0], p[1])
+	}
+	for _, p := range [][2]int{{7, 1}, {1, 3}, {14, 1}, {10, 5}, {9, 2}} {
+		assertClear(p[0], p[1])
+	}
+}
