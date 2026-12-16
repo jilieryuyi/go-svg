@@ -8638,3 +8638,6 @@ L587 implementation started (2026-12-16): extended the grouped dependency-region
 
 
 L587 follow-up (2026-12-16): expanded the existing grouped filter dependency tests with `TestSVGFilterRequiredPrimitiveInputRegionsClipsMergeFanInMatrix`. The case exercises five MergeNode edges: two distinct named producers with separated subregions, an empty producer region, a repeated alias to the first producer, and the built-in SourceGraphic input. It asserts independent producer clipping, preservation of empty regions, alias union, and built-in filter-region clipping. No additional test file was created. Source-authored only; runtime Go tests and independent renderer comparison remain pending.
+
+
+L587 nested fan-in follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsUnionsNestedMergeAndBlendFanIn` to the existing `filter_test.go`. The graph routes one producer through an Offset→Merge chain while also feeding it directly into a Blend input. The expected source region unions the direct request with the translated upstream request. This extends L587 from flat fan-in to nested multi-input fan-in. No new test file; execution and renderer comparison remain pending.
