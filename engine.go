@@ -3167,6 +3167,9 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			return false
 		}
 	}
+	if presentationAttribute && (key == "width" || key == "height" || key == "r" || key == "rx" || key == "ry") {
+		return numberValue >= 0
+	}
 	return true
 }
 
