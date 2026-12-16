@@ -227,8 +227,9 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 				// a safe bound for the source: use the resolved producer
 				// subregion, or the full filter region for built-in inputs.
 				if dependency.SourceIndex >= 0 {
-					input, ok = primitiveRegions[dependency.SourceIndex]
-					_, ok = primitiveRegions[dependency.SourceIndex]
+					var exists bool
+					input, exists = primitiveRegions[dependency.SourceIndex]
+					ok = exists
 				} else {
 					input, ok = filterRegion, true
 				}
