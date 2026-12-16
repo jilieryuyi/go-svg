@@ -4275,15 +4275,19 @@ func pointPtr(point image.Point) *image.Point { return &point }
 
 // L499 — omitted marker overflow has the same clipped viewport behavior as hidden.
 func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T) {
-	render := func(t *testing.T, overflow string) image.Image {
+	render := func(t *testing.T, overflow, inlineStyle string) image.Image {
 		t.Helper()
 		overflowAttribute := ""
 		if overflow != "" {
 			overflowAttribute = ` overflow="` + overflow + `"`
 		}
+		styleAttribute := ""
+		if inlineStyle != "" {
+			styleAttribute = ` style="overflow:` + inlineStyle + `"`
+		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
 			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
-				refX="0" refY="2" orient="auto"` + overflowAttribute + `>
+				refX="0" refY="2" orient="auto"` + overflowAttribute + styleAttribute + `>
 				<rect x="0" y="0" width="10" height="4" fill="red"/>
 			</marker></defs>
 			<g transform="translate(7 4) rotate(23 12 12)">
@@ -4294,18 +4298,22 @@ func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T)
 		</svg>`)
 		img, err := Render(src, Options{Width: 48, Height: 40})
 		if err != nil {
-			t.Fatalf("Render() overflow=%q: %v", overflow, err)
+			t.Fatalf("Render() overflow=%q style=%q: %v", overflow, inlineStyle, err)
 		}
 		return img
 	}
-	defaultOverflow := render(t, "")
-	hiddenOverflow := render(t, "hidden")
-	visibleOverflow := render(t, "visible")
-	autoOverflow := render(t, "auto")
-	scrollOverflow := render(t, "scroll")
+	defaultOverflow := render(t, "", "")
+	hiddenOverflow := render(t, "hidden", "")
+	visibleOverflow := render(t, "visible", "")
+	autoOverflow := render(t, "auto", "")
+	scrollOverflow := render(t, "scroll", "")
+	styleVisible := render(t, "hidden", "visible")
+	styleHidden := render(t, "visible", "hidden")
 	assertMarkerImagesEqual(t, defaultOverflow, hiddenOverflow, "omitted marker overflow versus explicit hidden")
 	assertMarkerImagesEqual(t, autoOverflow, visibleOverflow, "explicit auto overflow versus visible")
 	assertMarkerImagesEqual(t, scrollOverflow, hiddenOverflow, "explicit scroll overflow versus hidden")
+	assertMarkerImagesEqual(t, styleVisible, visibleOverflow, "inline CSS overflow:visible overrides presentation overflow:hidden")
+	assertMarkerImagesEqual(t, styleHidden, hiddenOverflow, "inline CSS overflow:hidden overrides presentation overflow:visible")
 
 	countRed := func(img image.Image) int {
 		count := 0
@@ -4352,10 +4360,14 @@ func TestRenderClosedBasicShapeMarkerEndUsesStartSeam(t *testing.T) {
 	}
 	for _, shape := range shapes {
 		t.Run(shape.name, func(t *testing.T) {
-			for _, orient := range []string{"0", "auto"} {
-				start := render(t, shape.element, "marker-start", orient)
-				end := render(t, shape.element, "marker-end", orient)
-				assertMarkerImagesEqual(t, start, end, shape.name+" marker-start/end must share the closed-path seam ("+orient+")")
+			for _, pair := range []struct{ startOrient, endOrient, label string }{
+				{"0", "0", "fixed"},
+				{"auto", "auto", "auto"},
+				{"auto-start-reverse", "auto", "auto-start-reverse"},
+			} {
+				start := render(t, shape.element, "marker-start", pair.startOrient)
+				end := render(t, shape.element, "marker-end", pair.endOrient)
+				assertMarkerImagesEqual(t, start, end, shape.name+" marker-start/end seam ("+pair.label+")")
 			}
 		})
 	}
