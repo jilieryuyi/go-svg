@@ -62,3 +62,52 @@ func TestPatternHrefLeafPreserveAspectRatioOverridesMiddleViewBox(t *testing.T) 
 	if err != nil { t.Fatalf("Render(multi-level href definition): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternNegativeViewBoxExtentActsAsUnspecified(t *testing.T) {
+	cases := []struct {
+		name, viewBox string
+	}{
+		{name: "negative width", viewBox: "0 0 -4 4"},
+		{name: "negative height", viewBox: "0 0 4 -4"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			withInvalidViewBox := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="` + tc.viewBox + `">
+					<rect width="2" height="2" fill="red"/>
+				</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			withoutViewBox := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+					<rect width="2" height="2" fill="red"/>
+				</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			want, err := Render(withoutViewBox, Options{Width: 8, Height: 4})
+			if err != nil { t.Fatalf("Render(without viewBox): %v", err) }
+			got, err := Render(withInvalidViewBox, Options{Width: 8, Height: 4})
+			if err != nil { t.Fatalf("Render(negative viewBox extent): %v", err) }
+			assertUseContextPatternImagesEqual(t, want, got)
+		})
+	}
+}
+
+func TestPatternNegativeViewBoxExtentFallsBackToContextualContentUnits(t *testing.T) {
+	withInvalidViewBox := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+			width="4" height="4" viewBox="0 0 -4 4">
+			<rect width="0.5" height="0.5" fill="blue"/>
+		</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	withoutViewBox := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+			width="4" height="4">
+			<rect width="0.5" height="0.5" fill="blue"/>
+		</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	want, err := Render(withoutViewBox, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render(without viewBox): %v", err) }
+	got, err := Render(withInvalidViewBox, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render(negative viewBox extent): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
