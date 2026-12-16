@@ -5402,3 +5402,9 @@ Status: **Implemented — unverified**. Next add a paired case for `overflow="vi
 Added a paired nested-SVG overflow regression in `marker_test.go`. It compares `overflow="hidden"` and `overflow="visible"` on the nested viewport while sampling both an interior marker pixel and a pixel beyond the viewport edge.
 
 Status: **Implemented — unverified**. Next investigate interactions between nested SVG overflow and Marker-local overflow, then continue Symbol/use composition and boundary coverage. Keep all Marker-specific tests in the existing test file.
+
+## S4 marker composition progress — L153 (2026-12-17)
+
+Added a four-combination regression for nested SVG overflow × Marker overflow in `marker_test.go`. Separate probes target the nested viewport boundary and the Marker viewport boundary, so the two clipping responsibilities are tested independently rather than inferred from a single outside pixel.
+
+Status: **Implemented — unverified**. Next cover Marker paint instantiated through `symbol`/ `use` inside nested SVG viewports, then add focused edge cases for transforms and clipping. Keep related tests consolidated.
