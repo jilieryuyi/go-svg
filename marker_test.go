@@ -10576,3 +10576,52 @@ func TestMarkerInheritanceFromUseHost(t *testing.T) {
 		t.Fatalf("use-host marker pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestMarkerAncestorRollbackIsInheritedByDescendant(t *testing.T) {
+	tests := []struct {
+		name, style, groupAttrs, wantColor string
+	}{
+		{
+			name: "ancestor nested layer rollback",
+			style: `@layer base { .host { marker-end: url(#base-tip); } } @layer theme { .host { marker-end: revert-layer; } }`,
+			groupAttrs: `class="host"`,
+			wantColor: "red",
+		},
+		{
+			name: "ancestor rollback restores presentation hint",
+			style: `.host { marker-end: revert-layer; }`,
+			groupAttrs: `class="host" marker-end="url(#hint-tip)"`,
+			wantColor: "blue",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<style>` + tt.style + `</style>
+				<defs>
+					<marker id="base-tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+					<marker id="hint-tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+				</defs>
+				<g ` + tt.groupAttrs + `><path d="M1 2 L4 2" fill="none" stroke="none"/></g>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			switch tt.wantColor {
+			case "red":
+				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+					t.Fatalf("descendant inherited marker = %#v, want opaque red", got)
+				}
+			case "blue":
+				if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+					t.Fatalf("descendant inherited marker = %#v, want opaque blue", got)
+				}
+			}
+		})
+	}
+}
