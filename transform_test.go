@@ -362,3 +362,95 @@ func TestTransformListKeepsCompositionOrder(t *testing.T) {
 		t.Fatalf("point = (%g,%g), want (12,22)", x, y)
 	}
 }
+
+// L517 — SVG transform functions with equivalent affine matrices must
+// produce the same six matrix components and transform representative points.
+func TestSVGTransformFunctionsMatchEquivalentMatrices(t *testing.T) {
+	tests := []struct {
+		name, function, equivalent string
+	}{
+		{name: "matrix and translate", function: "matrix(1 0 0 1 10 20)", equivalent: "translate(10 20)"},
+		{name: "one-argument translate", function: "translate(10)", equivalent: "translate(10 0)"},
+		{name: "one-argument scale", function: "scale(2)", equivalent: "scale(2 2)"},
+		{name: "centered rotation", function: "rotate(90 5 7)", equivalent: "translate(5 7) rotate(90) translate(-5 -7)"},
+		{name: "skew x", function: "skewX(45)", equivalent: "matrix(1 0 1 1 0 0)"},
+		{name: "skew y", function: "skewY(45)", equivalent: "matrix(1 1 0 1 0 0)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseTransformList(tc.function)
+			if err != nil {
+				t.Fatalf("parseTransformList(%q): %v", tc.function, err)
+			}
+			want, err := parseTransformList(tc.equivalent)
+			if err != nil {
+				t.Fatalf("parseTransformList(%q): %v", tc.equivalent, err)
+			}
+			gotValues := []float64{got.a, got.b, got.c, got.d, got.e, got.f}
+			wantValues := []float64{want.a, want.b, want.c, want.d, want.e, want.f}
+			for i := range gotValues {
+				if math.Abs(gotValues[i]-wantValues[i]) > 1e-12 {
+					t.Fatalf("matrix component %d = %.16g, equivalent = %.16g; got %#v want %#v",
+						i, gotValues[i], wantValues[i], got, want)
+				}
+			}
+			for _, point := range [][2]float64{{0, 0}, {1, 1}, {-3, 4}, {10, -5}} {
+				gx, gy := got.point(point[0], point[1])
+				wx, wy := want.point(point[0], point[1])
+				if math.Abs(gx-wx) > 1e-10 || math.Abs(gy-wy) > 1e-10 {
+					t.Fatalf("point (%g,%g) maps to (%g,%g), equivalent maps to (%g,%g)",
+						point[0], point[1], gx, gy, wx, wy)
+				}
+			}
+		})
+	}
+}
+
+// L517 — nested transform-list composition follows SVG's post-multiplication
+// order, including the effect on both basis vectors and translation.
+func TestSVGTransformListCompositionMatchesCombinedMatrix(t *testing.T) {
+	got, err := parseTransformList("translate(10 20) scale(2) rotate(90)")
+	if err != nil {
+		t.Fatalf("parseTransformList(): %v", err)
+	}
+	want, err := parseTransformList("matrix(0 2 -2 0 10 20)")
+	if err != nil {
+		t.Fatalf("parse expected matrix: %v", err)
+	}
+	gotValues := []float64{got.a, got.b, got.c, got.d, got.e, got.f}
+	wantValues := []float64{want.a, want.b, want.c, want.d, want.e, want.f}
+	for i := range gotValues {
+		if math.Abs(gotValues[i]-wantValues[i]) > 1e-12 {
+			t.Fatalf("composed matrix = %#v, expected matrix = %#v", got, want)
+		}
+	}
+	x, y := got.point(1, 1)
+	if math.Abs(x-8) > 1e-12 || math.Abs(y-22) > 1e-12 {
+		t.Fatalf("composed point = (%g,%g), want (8,22)", x, y)
+	}
+}
+
+// L517 — transform function arity and unknown function names are rejected
+// consistently rather than silently accepting an identity or partial matrix.
+func TestSVGTransformFunctionsRejectInvalidArityAndNames(t *testing.T) {
+	invalid := []string{
+		"matrix(1 0 0 1 0)",
+		"matrix(1 0 0 1 0 0 1)",
+		"translate()",
+		"translate(1 2 3)",
+		"scale(1 2 3)",
+		"rotate(10 2)",
+		"rotate(10 2 3 4)",
+		"skewX()",
+		"skewY(1 2)",
+		"skew(10)",
+		"perspective(10)",
+	}
+	for _, input := range invalid {
+		t.Run(input, func(t *testing.T) {
+			if got, err := parseTransformList(input); err == nil {
+				t.Fatalf("parseTransformList(%q) = %#v, want an error", input, got)
+			}
+		})
+	}
+}
