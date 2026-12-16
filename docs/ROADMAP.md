@@ -6412,3 +6412,7 @@ Merged four related test files into `filter_test.go`: input-independent/dual-inp
 ### Test suite consolidation — SVG arc and turbulence (L346, 2026-12-16)
 
 Merged eight arc-focused files into `path_bounds_test.go` (18 test functions added; 51 total), and fifteen turbulence-focused files into `filter_turbulence_test.go` (39 test functions added; 49 total). The merges cover numerical arc precision/bounds/flags/radii and turbulence alpha, color-space, numeric-domain, region, stitch, and W3C-reference behavior. All 23 original files were deleted after incorporation; no duplicate function names were found in either aggregate and no new files were added. Repository tree: 964 entries total, 922 root entries, 895 root-level Go test files. Formatting, Go tests, and renderer comparisons remain unrun.
+
+### Test suite consolidation — feConvolveMatrix (L347, 2026-12-16)
+
+Created `filter_convolve_test.go` and consolidated all eighteen `filter_convolve_*_test.go` files into it, preserving 31 test/benchmark/helper function declarations with no duplicate function names. Retained coverage includes parsing/defaults, kernel order/list, target/divisor bounds, kernelUnitLength, edge modes, preserveAlpha, color space, region clipping, and public rendering. All 18 source files were deleted after aggregation. Repository tree: 947 entries total, 905 root entries, 878 root-level Go test files. Aggregate sizes by test count: path bounds 51, turbulence 49, convolve 31. Formatting and test execution remain unverified.
