@@ -7020,3 +7020,16 @@ Plan:
 5. Record unsupported cascade keywords if the stylesheet parser cannot represent their full CSS semantics.
 
 Acceptance: CSS-wide keywords and omitted values have deterministic, documented viewport mapping behavior without breaking the common cascade path.
+
+
+L426 implementation update (2026-12-16): added `computedPreserveAspectRatio` to resolve CSS-wide values before root and nested viewport mapping. Omitted/empty, `initial`, and `unset` use the initial centered-`meet` value; explicit `inherit` follows the parent computed value (root falls back to initial). `revert` currently resolves to the initial value because this renderer does not model separate CSS origins/layers; this is a documented limitation, not a complete browser cascade implementation. Added root and nested regression cases in the existing `engine_viewport_test.go`; test-file count unchanged. Runtime Go tests, gofmt, vet, and renderer comparison remain unexecuted.
+
+## 2026-12-16 — L427 nested viewport CSS inheritance and invalid-value audit
+
+Plan:
+
+1. Verify explicit `inherit` follows the nearest element's computed value, including a parent with no own declaration.
+2. Verify invalid child declarations fail rather than silently inheriting or using the initial value.
+3. Audit whether stylesheet declarations and inline declarations preserve CSS-wide keywords through tokenization.
+4. Test root keyword behavior when no presentation attribute exists and nested sibling isolation after explicit inheritance.
+5. Keep `revert` limitation explicit until cascade origins/layers are represented; do not claim full CSS cascade conformance.
