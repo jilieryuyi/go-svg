@@ -1183,6 +1183,16 @@ func TestPreserveAspectRatioCSSCaseAndDuplicateDeclarationCascade(t *testing.T) 
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
 		},
 		{
+			name: "uppercase stylesheet property name",
+			stylesheet: `#root { PRESERVEASPECTRATIO: xMinYMin meet; }`,
+			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
+		},
+		{
+			name: "escaped inline property name",
+			style: `preserve\\41 spectRatio: xMinYMin meet`,
+			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
+		},
+		{
 			name: "important inline declaration survives later normal duplicate",
 			style: `preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet`,
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
