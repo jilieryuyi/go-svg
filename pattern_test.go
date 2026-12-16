@@ -16980,3 +16980,36 @@ func TestPatternUseHostInheritedStrokePaintDependency(t *testing.T) {
 		}
 	}
 }
+
+
+// L624: an instance inherits from its use host, not from unrelated original
+// DOM ancestors of the referenced target. A declaration on the target root
+// itself remains part of the instance and takes precedence over the host.
+func TestPatternUseCustomPropertiesRespectShadowTreeBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="host-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="target-gradient"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<g style="--paint:url(#host-gradient)">
+				<g id="target-without-own-property"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+			</g>
+			<g id="target-with-own-property" style="--paint:url(#target-gradient)"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+			<pattern id="host-instance-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#target-without-own-property" style="--paint:url(#host-gradient)"/>
+			</pattern>
+			<pattern id="target-instance-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#target-with-own-property" style="--paint:url(#host-gradient)"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#host-instance-pattern)"/>
+		<rect x="4" width="4" height="4" fill="url(#target-instance-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render Pattern with use shadow-tree custom properties: %v", err) }
+	if got := img.RGBAAt(1, 1); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("original DOM ancestor leaked into use instance instead of host inheritance: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("referenced target root custom property did not override use host: %#v", got)
+	}
+}
