@@ -38987,3 +38987,51 @@ func TestNestedFeImageContentRenderFailureRestoresBackdropScope(t *testing.T) {
 		t.Fatalf("nested content failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
 	}
 }
+
+
+// L597: a referenced subtree's invalid transform fails during geometry setup;
+// the enclosing feImage must still unwind its surface and reference scopes.
+func TestNestedFeImageViewportTransformFailureRestoresBackdropScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 180, G: 25, B: 15, A: 64})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 15, G: 130, B: 55, A: 128})
+	backdrop.SetRGBA(2, 0, color.RGBA{R: 25, G: 65, B: 200, A: 192})
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+		children: []*svgNode{
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
+			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+			{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+			}},
+		},
+	}
+	nestedTarget := &svgNode{name: "g", attrs: map[string]string{"transform": "translate(NaN 0)"}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+	ids := map[string]*svgNode{"outer": outerFilter, "nested-target": nestedTarget}
+	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("nested referenced-content transform error = %v, want ErrUnsupportedTransform", err)
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("nested transform failure mutated the caller's backdrop pixels")
+	}
+	if budget.background != background || budget.usedPixels != 0 {
+		t.Fatalf("nested transform failure changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("nested transform failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+	}
+}
