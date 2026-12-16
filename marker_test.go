@@ -6294,8 +6294,8 @@ func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
 			}{
 				{"left marker viewport band", 13, 8, tt.letterboxSample},
 				{"central marker content", 14, 8, tt.contentSample},
-				{"vertical left marker viewport band", 28, 9, tt.letterboxSample},
-				{"vertical central marker content", 28, 14, tt.contentSample},
+				{"vertical left marker viewport band", 27, 9, tt.letterboxSample},
+				{"vertical central marker content", 27, 14, tt.contentSample},
 			} {
 				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
