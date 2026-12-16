@@ -152,3 +152,38 @@ func TestNestedUseContextFillPatternTracksTranslatedInstance(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedUseContextStrokePatternTracksRotatedInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="12">
+		<defs>
+			<pattern id="rotated-context-stroke-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="2" height="4" fill="blue"/>
+			</pattern>
+			<g id="rotated-pattern-stroke-leaf">
+				<path d="M0 0 H8" fill="none" stroke="context-stroke" stroke-width="1"/>
+			</g>
+			<g id="rotated-pattern-stroke-wrapper">
+				<use href="#rotated-pattern-stroke-leaf"/>
+			</g>
+		</defs>
+		<use href="#rotated-pattern-stroke-wrapper" transform="translate(8 1) rotate(90)"
+			stroke="url(#rotated-context-stroke-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(rotated nested context-stroke Pattern): %v", err)
+	}
+	for _, y := range []int{1, 2, 5, 6} {
+		got := color.NRGBAModel.Convert(img.At(7, y)).(color.NRGBA)
+		if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 200 {
+			t.Errorf("rotated nested Pattern stroke at y=%d = %#v, want opaque blue", y, got)
+		}
+	}
+	for _, y := range []int{3, 4, 7, 8} {
+		got := color.NRGBAModel.Convert(img.At(7, y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("rotated nested Pattern stroke gap at y=%d = %#v, want transparent", y, got)
+		}
+	}
+}
