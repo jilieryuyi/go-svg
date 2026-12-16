@@ -4955,3 +4955,14 @@ L524 implementation update (2026-12-16): added TestMarkerContextStrokePatternCon
 - Acceptance requires focused/full Go tests and comparison with a named independent SVG renderer.
 
 L525 implementation update (2026-12-16): added TestMarkerOverflowControlsViewportClipping. The paired Marker fixtures use identical 8×8 viewports and content extending four units beyond each side; pixel assertions distinguish hidden clipping from visible overflow. This is source-authored only; runtime coordinates and independent renderer parity remain unverified.
+
+
+## L526 — Marker and Pattern transform composition (2026-12-16)
+
+- Exercise a non-identity patternTransform inside Marker content.
+- Reuse one Marker from differently oriented host paths so marker placement transforms differ while Pattern definition remains shared.
+- Assert both Pattern color components survive in both marker regions; this is a broad transform/rendering regression, not a pixel-exact phase oracle.
+- Next add phase-sensitive tile-origin assertions and combine Marker viewport clipping with Pattern tile clipping.
+- Acceptance requires focused/full Go tests and named independent renderer comparison.
+
+L526 implementation update (2026-12-16): added TestMarkerPatternTransformComposesWithMarkerOrientation to marker_test.go. A shared Marker containing a rotated two-color userSpaceOnUse Pattern is placed on horizontal and vertical hosts; broad region assertions require both colors in both instances. Pixel bounds and runtime output remain unverified.
