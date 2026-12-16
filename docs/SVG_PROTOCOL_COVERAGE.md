@@ -2905,3 +2905,10 @@ L425 implementation evidence (2026-12-16): added root viewport tests for `!impor
 ### L426 — root/nested viewport style semantics audit
 
 Next audit: determine and test the supported CSS-wide keyword behavior (`inherit`, `initial`, `unset`, `revert`) for `preserveAspectRatio`, including empty declarations and presentation-attribute fallback. Keep tests in `engine_viewport_test.go`.
+
+
+L426 implementation evidence (2026-12-16): root and nested viewport mapping now resolve CSS-wide keywords through `computedPreserveAspectRatio`. Omitted/empty, `initial`, and `unset` use centered `meet`; explicit `inherit` follows the parent computed value. Added tests for presentation-attribute override, empty declaration fallback, and nested explicit inherit/unset. `revert` is currently approximated as the initial value because cascade origins/layers are not modeled. No test-file addition. Runtime validation remains pending; status Partial / unverified.
+
+### L427 — nested viewport CSS inheritance and invalid-value audit
+
+Next: verify inheritance through intermediate elements, invalid child values, stylesheet/inline keyword parsing, root keyword behavior without a presentation attribute, and sibling isolation. Preserve the documented `revert` limitation until cascade-origin support exists.
