@@ -8615,3 +8615,14 @@ Added separate rotation-only and skew-only percentage viewport parity cases, plu
 ## 2026-12-16 — SVG conformance L531
 
 Expanded the existing use/symbol viewport override matrix with NaN, infinities, and floating-point overflow values. Invalid values are expected to be ignored in favor of the symbol template dimensions. Existing overflow/default and zero/negative-dimension coverage was audited to avoid redundant test files.
+
+
+## L587 — Filter Effects multi-input dependency and region-union audit (planned, 2026-12-16)
+
+- Continue after the L586 local-footprint matrix by auditing the dependency graph for multi-input primitives: `feBlend`, `feComposite`, and `feMerge`. Each input must be traced independently through named results, CURRENT/default input resolution, and built-in inputs; shared producers must receive the union of all required regions.
+- Cover disjoint and partially overlapping producer subregions, explicit primitive subregion clipping, empty inputs, repeated aliases, and chains that combine local-footprint and multi-input primitives.
+- Keep tests grouped in the existing `filter_test.go`; do not create per-primitive test files.
+- Implement graph-specific bounds only where the Filter Effects model proves the dependency. Keep unsupported, ambiguous, or cyclic analysis on the conservative full-region fallback. Do not enable allocation cropping.
+- Validate dependency rectangles against actual filter sampling/rendering and an independent reference renderer before claiming conformance. Runtime Go tests, `go vet ./...`, and the repository-wide declaration audit remain required.
+
+Status: planned; L586 remains in progress. The existing merge/displacement/drop-shadow regressions provide partial graph coverage but do not complete this multi-input audit.
