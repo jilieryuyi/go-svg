@@ -7830,3 +7830,13 @@ L522 follow-up: added the transformed-host Pattern context-stroke counterpart al
 - Runtime Go tests and independent renderer comparison are required before acceptance.
 
 Status: regression authored; unverified. CI runner-allocation failures remain deferred.
+
+
+## L524 — Marker context-stroke Pattern tile clipping (2026-12-16)
+
+- Add the context-stroke Pattern transfer counterpart to L523 in marker_test.go.
+- Continue with transformed Pattern phase and Marker viewport overflow clipping.
+- Treat current test as paint-transfer coverage only; tile-edge isolation requires dedicated boundary assertions.
+- No acceptance claim until Go tests and independent renderer comparison are recorded.
+
+Status: regression authored; unverified.
