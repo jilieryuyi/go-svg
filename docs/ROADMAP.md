@@ -6123,3 +6123,7 @@ Committed but not executed. Next: verify userSpaceOnUse gradient coordinates thr
 ### SVG protocol increment — L300 userSpaceOnUse context gradient frame
 
 Added `TestUseContextFillUserSpaceGradientTracksUseTranslation` to exercise a userSpaceOnUse gradient passed through `context-fill` into a symbol instantiated at a translated use position. The test checks gradient direction at both ends of the translated instance. Committed, not executed. Next: nested use and additional transform composition.
+
+### SVG protocol increment — L301 nested use transform inheritance
+
+Added `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`, covering a translated/scaled outer use, an intermediate wrapper symbol with a nested use, and a final `context-fill` consumer of a userSpaceOnUse gradient. Three horizontal samples assert the gradient progression. Committed, not executed; next cover context-stroke and rotation.
