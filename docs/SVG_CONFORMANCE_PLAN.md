@@ -3776,3 +3776,9 @@ Next: add rotated nested-use context-stroke Pattern coverage and non-commuting `
 Added `TestNestedUseContextStrokePatternTracksRotatedInstance`. The outer use rotates a wrapper/leaf nested-use chain by 90 degrees; the leaf's horizontal path consumes a userSpaceOnUse Pattern through context-stroke and becomes vertical in the viewport. Vertical samples check alternating blue tile coverage and transparent gaps. Committed but not executed; verify raster coverage, coordinate frame, and expected phase with Go tests.
 
 Next: add non-commuting `patternTransform` and instance transforms, then cross-check the mixed Pattern units and context-paint content cases.
+
+### L308 — nested Pattern and use transform composition (2026-12-16)
+
+Added `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`. The inherited userSpaceOnUse Pattern applies a non-identity `patternTransform` (translation plus non-uniform scale), the nested use scales the target geometry, and the outer use translates the instance. Painted stripe and transparent-gap samples exercise the combined coordinate mappings. This fixture is committed but not executed; its expected pixels must be confirmed against the renderer and SVG transform-order semantics before treating it as passing.
+
+Next: add a non-commuting rotation/skew case and the equivalent context-stroke fixture; then validate Pattern href inheritance with the same composed transforms.
