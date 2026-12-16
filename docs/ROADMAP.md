@@ -6461,3 +6461,7 @@ Implemented viewport-aware userSpaceOnUse percentages for both linear and radial
 ### L354 — nested SVG gradient viewport scoping
 
 Nested SVG elements now establish a local gradient percentage-resolution scope for gradient definitions declared within their subtree. Local definitions shadow outer same-ID entries for descendants; outer paint servers remain available when no local definitions exist. Added two end-to-end tests in existing `gradient_test.go`; no new test file. Cross-viewport href inheritance remains a known gap. Runtime and browser-reference validation remain pending.
+
+### L355 — nested gradient href templates
+
+Nested SVG gradient scopes can now resolve href templates declared outside the nested subtree. The scoped map overlays only locally declared gradients, keeping outer paint servers intact. Added a regression in the existing gradient test file; no new test file. Multi-level/cycle cases and runtime/browser validation remain outstanding.
