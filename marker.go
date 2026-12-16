@@ -153,27 +153,7 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 	return out
 }
 func computedMarkerProperty(n *svgNode, key, inherited string) string {
-	if value, ok := styleProperty(n, key); ok {
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "inherit", "unset":
-			return inherited
-		case "initial":
-			return "none"
-		default:
-			return strings.TrimSpace(value)
-		}
-	}
-	if value, ok := styleProperty(n, "marker"); ok {
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "inherit", "unset":
-			return inherited
-		case "initial":
-			return "none"
-		default:
-			return strings.TrimSpace(value)
-		}
-	}
-	return inherited
+	return markerCascadeProperty(n, key, inherited)
 }
 
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
