@@ -14,11 +14,12 @@ import (
 	"io"
 	"math"
 	"mime"
+	"net/url"
 	"strings"
 )
 
-// decodeEmbeddedSVGImage deliberately accepts only base64 data URIs. The
-// renderer never performs network or filesystem access while processing SVG.
+// decodeEmbeddedSVGImage accepts bounded RFC 2397 data URIs. The renderer
+// never performs network or filesystem access while processing SVG.
 func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWidth, targetHeight float64) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, errors.New("nil temporary surface budget for embedded SVG image")
@@ -27,10 +28,15 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		return nil, nil, errors.New("external SVG image references are not supported")
 	}
 	meta, payload, ok := strings.Cut(uri[5:], ",")
-	if !ok || !strings.HasSuffix(strings.ToLower(meta), ";base64") {
-		return nil, nil, errors.New("SVG image data URI must use base64 encoding")
+	if !ok {
+		return nil, nil, errors.New("invalid SVG image data URI: missing comma separator")
 	}
-	mediaType, _, err := mime.ParseMediaType(meta[:len(meta)-len(";base64")])
+	base64Encoded := strings.HasSuffix(strings.ToLower(meta), ";base64")
+	mediaTypeHeader := meta
+	if base64Encoded {
+		mediaTypeHeader = meta[:len(meta)-len(";base64")]
+	}
+	mediaType, _, err := mime.ParseMediaType(mediaTypeHeader)
 	if err != nil {
 		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
 	}
@@ -39,18 +45,46 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
 	}
 	if mediaType == "image/svg+xml" {
+		if !base64Encoded {
+			return nil, nil, errors.New("embedded SVG document data URI must use base64 encoding")
+		}
 		return decodeEmbeddedSVGDocument(payload, budget, targetWidth, targetHeight)
 	}
 	if mediaType != "image/png" && mediaType != "image/jpeg" && mediaType != "image/gif" {
 		return nil, nil, fmt.Errorf("unsupported SVG image data MIME type %q", mediaType)
 	}
-	// Validate the complete payload without allocating a decoded copy. SVG
-	// input limits bound the source string; streaming avoids another large
-	// allocation proportional to an attacker-controlled data URI.
-	if _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload))); err != nil {
+	var decodedPayload string
+	if base64Encoded {
+		if strings.ContainsAny(payload, "\r\n") {
+			return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
+		}
+		if len(payload) > base64.StdEncoding.EncodedLen(maxEmbeddedSVGResourceBytes)+4 {
+			return nil, nil, ErrInputTooLarge
+		}
+	} else {
+		if len(payload) > maxEmbeddedSVGResourceBytes*3 {
+			return nil, nil, ErrInputTooLarge
+		}
+		decodedPayload, err = url.PathUnescape(payload)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid SVG image data URI percent-encoding: %w", err)
+		}
+		if len(decodedPayload) > maxEmbeddedSVGResourceBytes {
+			return nil, nil, ErrInputTooLarge
+		}
+	}
+	newReader := func() io.Reader {
+		if base64Encoded {
+			return base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload))
+		}
+		return strings.NewReader(decodedPayload)
+	}
+	// Validate the complete payload before image decoding. Base64 remains
+	// streaming; percent-encoded data is bounded before PathUnescape allocates.
+	if _, err := io.Copy(io.Discard, newReader()); err != nil {
 		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
 	}
-	cfg, format, err := image.DecodeConfig(base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload)))
+	cfg, format, err := image.DecodeConfig(newReader())
 	if err != nil { return nil, nil, fmt.Errorf("inspect embedded SVG image: %w", err) }
 	expectedFormat := map[string]string{
 		"image/png":  "png",
@@ -65,7 +99,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	}
 	release, err := budget.reservePixels(int64(cfg.Width)*int64(cfg.Height))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG image exceeds temporary pixel budget: %w", err) }
-	img, _, err := image.Decode(base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(payload)))
+	img, _, err := image.Decode(newReader())
 	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
 	return img, release, nil
 }
