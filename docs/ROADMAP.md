@@ -8701,3 +8701,6 @@ L145 progress (2026-12-17): added direct helper coverage for negative and greate
 
 
 L145 progress (2026-12-17): added absolute rendered-pixel probes for negative and overflow `refX` percentages. Unlike percentage-versus-absolute parity checks, these fixtures assert independently derived inside/outside pixel locations. Execution and independent-renderer comparison remain pending.
+
+
+L145 progress (2026-12-17): added absolute pixel probes for negative and overflow `refY` percentages, checking both artwork entering the marker viewport from below and artwork shifted entirely beyond the clipped viewport. These complement the `refX` probes; runtime execution remains pending.
