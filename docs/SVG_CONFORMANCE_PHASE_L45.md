@@ -198,3 +198,13 @@ Grouped regressions were added to color_test.go for inherited RTL, nearest LTR o
 ### Next increment L395
 
 Audit functional pseudo-class argument validation for :not(), :is(), :where(), and nth-child(... of ...). Reject malformed selector-list members instead of silently ignoring them; preserve forgiving-list behavior only where the relevant pseudo-class requires it. Ensure nested functions share the configured depth budget and specificity follows the correct pseudo-class rules. Keep tests in color_test.go.
+
+## L395 — functional pseudo-class selector-list validation (2026-12-16)
+
+Separated forgiving and strict selector-list validation for functional pseudo-classes. :is() and :where() use forgiving-list behavior; invalid members are ignored when at least one valid selector remains. :not() and nth-child(... of ...) use strict validation and reject the complete selector when any member is invalid. :where() arguments are validated but do not contribute specificity; :is() and :not() retain maximum argument specificity. Existing nested-function parsing remains bounded by maxCSSNestingDepth.
+
+Grouped regressions were added to color_test.go for mixed valid/invalid lists, all-invalid forgiving lists, strict-list rejection, and :where() specificity. No new test file was created. Source/tests are committed on main; Go tests, gofmt, vet, and independent browser comparison remain unexecuted.
+
+### Next increment L396
+
+Audit CSS attribute selector parsing for namespace-aware wildcard local names, escaped identifiers, empty values, and case-sensitivity flags. Verify `i` and `s` flags, operator edge cases, and namespace matching against XML-resolved attribute names. Keep all tests in color_test.go.
