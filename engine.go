@@ -2040,7 +2040,9 @@ func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
 	if n==nil||n.parent==nil{return 0}
 	position,total:=0,0
 	for _,sibling:=range n.parent.children {
-		if !matchCSSSelector(sibling,selector){continue}
+		matched:=false
+		for _,candidate:=range splitCSSSelectorList(selector){if matchCSSSelector(sibling,candidate){matched=true;break}}
+		if !matched{continue}
 		total++
 		if sibling==n{position=total}
 	}
