@@ -3185,3 +3185,43 @@ func TestSVGPathMovePointConsumesAggregateBudget(t *testing.T) {
 		t.Fatalf("rejected moveto changed accounting: count=%d paths=%d", count, len(paths))
 	}
 }
+
+
+// L473 — an arc after closepath restores and accounts for the implicit subpath start.
+func TestParsePathArcAfterClosePathMatchesExplicitSubpathStart(t *testing.T) {
+	tests := []struct {
+		name, command string
+	}{
+		{name: "ordinary arc", command: "A10 10 0 0 1 20 0"},
+		{name: "zero-radius arc", command: "A0 10 0 0 1 20 0"},
+		{name: "same-endpoint arc", command: "A10 10 0 0 1 0 0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			implicit := "M0 0 L10 0 Z " + tc.command
+			explicit := "M0 0 L10 0 Z M0 0 " + tc.command
+			got, err := parsePath(implicit)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", implicit, err)
+			}
+			want, err := parsePath(explicit)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", explicit, err)
+			}
+			if len(got) != 2 || len(want) != 2 {
+				t.Fatalf("implicit/explicit subpath counts = %d/%d, want 2/2", len(got), len(want))
+			}
+			if len(got[1].points) != len(want[1].points) {
+				t.Fatalf("implicit/explicit arc point counts = %d/%d", len(got[1].points), len(want[1].points))
+			}
+			for i := range got[1].points {
+				if got[1].points[i] != want[1].points[i] {
+					t.Fatalf("implicit/explicit arc point %d = %#v/%#v", i, got[1].points[i], want[1].points[i])
+				}
+			}
+			if len(got[1].points) == 0 || got[1].points[0] != (pathPoint{0, 0}) {
+				t.Fatalf("implicit arc start = %#v, want restored closepath point (0, 0)", got[1].points)
+			}
+		})
+	}
+}
