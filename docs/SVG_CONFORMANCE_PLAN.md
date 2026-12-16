@@ -3937,3 +3937,8 @@ Regression cases are consolidated in the existing `image_element_test.go`: a pub
 Extend `image/svg+xml` Data URI decoding to accept both strict Base64 and RFC 2397 non-Base64 percent-encoded payloads. The percent-encoded path applies an encoded-length bound before unescaping, enforces the decoded source-byte bound, and reserves the decoded bytes in the render-scoped embedded-SVG budget before parsing. Preserve reference-cycle detection, nested `image`/`feImage` rejection, raster pixel budgeting, and the existing Base64 strictness.
 
 Regression coverage is consolidated in `image_element_test.go`: successful public image rendering, malformed percent escapes, decoded-byte-budget rejection, and budget release. Status: source and test commits present; Go tests, gofmt, and independent renderer comparison remain pending. Next: review RFC 2397 default media type and MIME parameter handling, then align encoded/decoded boundary cases across `image` and `feImage`.
+
+
+## L331 — Data URI MIME metadata regression coverage (2026-12-16)
+
+Add consolidated regressions for MIME parameters, media-type case normalization, case-insensitive `;base64` marker handling, and RFC 2397's omitted-media-type default. The current parser uses `mime.ParseMediaType`, normalizes the media type, and recognizes the Base64 marker case-insensitively. Omitted media type defaults to text/plain per RFC 2397 and remains unsupported as an image resource. No production change is made in this increment; this records and locks the current safe profile. Tests are added to the existing `image_element_test.go`. Runtime execution remains pending.
