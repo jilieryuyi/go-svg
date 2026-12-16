@@ -36683,3 +36683,64 @@ func TestSVGFilterPrimitiveUserSpacePercentagesTransformAllFourCorners(t *testin
 		})
 	}
 }
+
+
+// L573: each omitted primitive-region component independently inherits the
+// inverse-mapped input subregion, even when the target is rotated.
+func TestSVGFilterPrimitivePartialDefaultsInheritIndependentlyAfterRotation(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0, e: 100}
+	viewport := image.Rect(0, 0, 200, 200)
+	input := image.Rect(70, 10, 90, 30) // inverse-maps to (10,10)-(30,30)
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "omit x",
+			attrs: map[string]string{"y": "14", "width": "15", "height": "16"},
+			want: image.Rect(70, 10, 86, 25),
+		},
+		{
+			name: "omit y",
+			attrs: map[string]string{"x": "12", "width": "15", "height": "16"},
+			want: image.Rect(74, 12, 90, 27),
+		},
+		{
+			name: "omit width",
+			attrs: map[string]string{"x": "12", "y": "14", "height": "16"},
+			want: image.Rect(70, 12, 86, 30),
+		},
+		{
+			name: "omit height",
+			attrs: map[string]string{"x": "12", "y": "14", "width": "15"},
+			want: image.Rect(66, 12, 86, 27),
+		},
+		{
+			name: "omit all components",
+			attrs: map[string]string{},
+			want: image.Rect(70, 10, 90, 30),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, input, target, filter, primitive,
+				rotation, nil, 200, 200,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("partial primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
