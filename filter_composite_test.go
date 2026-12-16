@@ -7,6 +7,7 @@ import (
 )
 
 // Source: filter_composite_test.go
+// Source: filter_composite_test.go
 // Source: filter_composite_arithmetic_color_space_matrix_chain_test.go
 func TestSVGCompositeArithmeticNamedResultChainAcrossFilterColorSpaces(t *testing.T) {
 	render := func(interpolation string, omit bool) []byte {
@@ -447,6 +448,379 @@ func TestSVGCompositeArithmeticHonorsFilterColorInterpolation(t *testing.T) {
 				delta := int(value) - int(tc.want)
 				if delta < -2 || delta > 2 {
 					t.Errorf("channel %d = %d, want approximately %d for %s", channel, value, tc.want, tc.name)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_default_input_region_render_test.go
+func TestSVGCompositeDefaultSubregionUnionsNamedInputRegions(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+		<defs>
+			<filter id="composite-default-input-union" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="2" result="right"/>
+				<feComposite in="left" in2="right" operator="over"/>
+			</filter>
+		</defs>
+		<rect width="9" height="4" fill="white" filter="url(#composite-default-input-union)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("first composite input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 6 && x < 8 && y >= 1 && y < 3:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("second composite input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside composite input union at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_composite_default_inputs_render_test.go
+func TestSVGCompositeDefaultInputsUseSourceGraphicAndPreviousResult(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
+		<defs>
+			<filter id="composite-default-inputs" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="previous"/>
+				<feComposite operator="in"/>
+			</filter>
+		</defs>
+		<rect width="4" height="3" fill="red" filter="url(#composite-default-inputs)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 4, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			got := img.RGBAAt(x, y)
+			if y == 1 && x >= 1 && x < 3 {
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("default-input intersection at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel outside default-input intersection at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_composite_default_test.go
+func TestSVGFilterCompositeDefaultOperatorMatchesOver(t *testing.T) {
+	render := func(operator string) []byte {
+		t.Helper()
+		operatorAttribute := ""
+		if operator != "" {
+			operatorAttribute = ` operator="` + operator + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite in="SourceGraphic" in2="backdrop"` + operatorAttribute + `/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(operator=%q): %v", operator, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("over")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feComposite operator must render identically to operator=\"over\"")
+	}
+}
+
+func TestSVGFilterCompositeArithmeticDefaultsCoefficientsToZero(t *testing.T) {
+	render := func(coefficients string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite in="SourceGraphic" in2="backdrop" operator="arithmetic" ` + coefficients + `/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(coefficients=%q): %v", coefficients, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render(`k1="0" k2="0" k3="0" k4="0"`)
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted arithmetic coefficients must default to zero")
+	}
+}
+
+func TestSVGFilterCompositeDefaultInputMatchesSourceGraphic(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttribute := ""
+		if input != "" {
+			inputAttribute = ` in="` + input + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feComposite` + inputAttribute + ` in2="SourceGraphic"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(input=%q): %v", input, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("SourceGraphic")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted first-primitive feComposite in must default to SourceGraphic")
+	}
+}
+
+func TestSVGFilterCompositeRequiresSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feComposite operator="over"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err == nil {
+		t.Fatal("feComposite without required in2 must be rejected")
+	}
+}
+
+func TestSVGFilterCompositeDefaultInputUsesPreviousPrimitiveResult(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttribute := ""
+		if input != "" {
+			inputAttribute = ` in="` + input + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite` + inputAttribute + ` in2="SourceGraphic"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(input=%q): %v", input, err)
+		}
+		return img.Pix
+	}
+
+	omitted := render("")
+	explicit := render("backdrop")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feComposite in after a primitive must default to its previous result")
+	}
+}
+
+func TestSVGFilterCompositeArithmeticAcceptsLargeFiniteCoefficients(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k4="20"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err != nil {
+		t.Fatalf("finite arithmetic coefficient outside an arbitrary implementation range must be accepted: %v", err)
+	}
+}
+
+func TestSVGFilterCompositeArithmeticRejectsNonFiniteCoefficients(t *testing.T) {
+	for _, coefficient := range []string{"NaN", "Inf", "-Inf"} {
+		t.Run(coefficient, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">
+					<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k1="` + coefficient + `"/>
+				</filter></defs>
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			if _, err := Render(source, opts); err == nil {
+				t.Fatalf("non-finite arithmetic coefficient %q must be rejected", coefficient)
+			}
+		})
+	}
+}
+
+func TestSVGFilterCompositeLighterOperatorIsAccepted(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+			<feComposite in="SourceGraphic" in2="backdrop" operator="lighter"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	if _, err := Render(source, opts); err != nil {
+		t.Fatalf("SVG2 feComposite operator=lighter must be accepted: %v", err)
+	}
+}
+
+// Source: filter_composite_disjoint_alpha_render_test.go
+func TestSVGCompositePorterDuffPartiallyTransparentDisjointInputs(t *testing.T) {
+	tests := []struct {
+		operator       string
+		sourceVisible  bool
+		backdropVisible bool
+	}{
+		{operator: "over", sourceVisible: true, backdropVisible: true},
+		{operator: "in"},
+		{operator: "out", sourceVisible: true},
+		{operator: "atop", backdropVisible: true},
+		{operator: "xor", sourceVisible: true, backdropVisible: true},
+		{operator: "lighter", sourceVisible: true, backdropVisible: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.operator, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="2" height="2" result="source"/>
+						<feFlood flood-color="blue" flood-opacity="0.25" x="6" y="1" width="2" height="2" result="backdrop"/>
+						<feComposite in="source" in2="backdrop" operator="` + tc.operator + `"/>
+					</filter>
+				</defs>
+				<rect width="9" height="4" fill="white" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					switch {
+					case y >= 1 && y < 3 && x >= 1 && x < 3:
+						if tc.sourceVisible {
+							if got.R < 124 || got.R > 132 || got.G > 3 || got.B > 3 || got.A < 124 || got.A > 132 {
+								t.Errorf("source-only pixel at (%d,%d) = %#v, want half-alpha red", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("source-only pixel at (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					case y >= 1 && y < 3 && x >= 6 && x < 8:
+						if tc.backdropVisible {
+							if got.B < 60 || got.B > 68 || got.R > 3 || got.G > 3 || got.A < 60 || got.A > 68 {
+								t.Errorf("backdrop-only pixel at (%d,%d) = %#v, want quarter-alpha blue", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("backdrop-only pixel at (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					default:
+						if got.A != 0 {
+							t.Errorf("pixel outside disjoint input regions at (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_composite_disjoint_porter_duff_render_test.go
+func TestSVGCompositePorterDuffOperatorsOnDisjointInputRegions(t *testing.T) {
+	tests := []struct {
+		operator string
+		left     bool
+		right    bool
+	}{
+		{operator: "over", left: true, right: true},
+		{operator: "in"},
+		{operator: "out", left: true},
+		{operator: "atop", right: true},
+		{operator: "xor", left: true, right: true},
+		{operator: "lighter", left: true, right: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.operator, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+						<feFlood flood-color="blue" x="6" y="1" width="2" height="2" result="right"/>
+						<feComposite in="left" in2="right" operator="` + tc.operator + `"/>
+					</filter>
+				</defs>
+				<rect width="9" height="4" fill="white" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					switch {
+					case y == 1 || y == 2:
+						if x >= 1 && x < 3 {
+							if tc.left {
+								if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+									t.Errorf("left output at (%d,%d) = %#v, want opaque red", x, y, got)
+								}
+							} else if got.A != 0 {
+								t.Errorf("left output at (%d,%d) = %#v, want transparent", x, y, got)
+							}
+						} else if x >= 6 && x < 8 {
+							if tc.right {
+								if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+									t.Errorf("right output at (%d,%d) = %#v, want opaque blue", x, y, got)
+								}
+							} else if got.A != 0 {
+								t.Errorf("right output at (%d,%d) = %#v, want transparent", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside output at (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					default:
+						if got.A != 0 {
+							t.Errorf("outside output at (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
 				}
 			}
 		})
