@@ -5176,3 +5176,15 @@ Extend the Marker overflow layer regression matrix to cover the layer-order regi
 - Keep all regressions in the existing marker test module.
 
 Status: regression cases and coverage notes committed. The current parser still does not implement the full hierarchical ordering model for nested layers, conditional grouping rules, or `@import layer()`; these remain separate conformance work. Go execution and browser comparison pending.
+
+
+## L556 — Hierarchical cascade layer ordering (2026-12-16)
+
+The prior flat registration index could incorrectly allow a nested layer first encountered late in the stylesheet to jump ahead of a later top-level sibling. The parser now creates missing ancestor identities for dotted layer names and computes a stable tree traversal order after collecting all style elements. Descendant layers remain grouped under their parent; the parent's own implicit sublayer follows its nested children.
+
+- Preserve top-level sibling order by first declaration.
+- Preserve nested sibling order by first declaration within the parent.
+- Keep parent declarations after nested normal layers, with the expected inverse precedence for important declarations.
+- Add regressions for late-discovered nested layers and parent/child normal and important precedence.
+
+Remaining limitations: conditional grouping rules, full CSS layer-name tokenization/escaped identifiers, `@import layer()`, and browser-level conformance are not implemented. Go execution pending.
