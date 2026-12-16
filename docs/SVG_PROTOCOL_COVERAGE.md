@@ -2426,3 +2426,8 @@ Audited <use>, <image>, <feImage>, Gradient, and Pattern. Existing implementatio
 ### L337 — Empty href precedence: Gradient and Pattern (2026-12-16)
 
 Added tests proving that an explicitly present empty SVG2 href prevents fallback to a valid xlink:href for both Gradient stop inheritance and Pattern tile-content inheritance. The Gradient test inspects the resolved definition; the Pattern test checks rendered transparency. Runtime verification pending.
+
+
+### L338 — feImage empty href precedence (2026-12-16)
+
+Added a filter integration regression proving that an explicitly present empty `feImage` href is authoritative over a valid `xlink:href`. The test also checks that rejection does not reserve temporary pixels. Combined with existing `<image>` coverage, this extends the href-presence rule to both image resource elements. Runtime verification pending.
