@@ -3128,13 +3128,13 @@ func buildMixedFeImageUseReferenceChainSVG(referenceCount int) []byte {
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><defs>`)
 	for i := 0; i < referenceCount; i++ {
 		if i+1 == referenceCount {
-			fmt.Fprintf(&source, `<g id="node-%d"><rect width="2" height="2" fill="red"/></g>`, i)
+			fmt.Fprintf(&source, `<g id="node-%d"><svg x="0" y="0" width="2" height="2" viewBox="0 0 2 2"><rect width="2" height="2" fill="red"/></svg></g>`, i)
 			continue
 		}
 		if i%2 == 0 {
-			fmt.Fprintf(&source, `<g id="node-%d"><filter id="filter-%d" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2"><feImage href="#node-%d" x="0" y="0" width="2" height="2"/></filter><rect width="2" height="2" filter="url(#filter-%d)"/></g>`, i, i, i+1, i)
+			fmt.Fprintf(&source, `<g id="node-%d"><svg x="0" y="0" width="2" height="2" viewBox="0 0 2 2"><filter id="filter-%d" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2"><feImage href="#node-%d" x="0" y="0" width="2" height="2"/></filter><rect width="2" height="2" filter="url(#filter-%d)"/></svg></g>`, i, i, i+1, i)
 		} else {
-			fmt.Fprintf(&source, `<g id="node-%d"><use href="#node-%d"/></g>`, i, i+1)
+			fmt.Fprintf(&source, `<g id="node-%d"><svg x="0" y="0" width="2" height="2" viewBox="0 0 2 2"><use href="#node-%d"/></svg></g>`, i, i+1)
 		}
 	}
 	source.WriteString(`</defs><use href="#node-0"/></svg>`)
