@@ -2770,8 +2770,8 @@ func TestDirectAndUseNestedSVGFilterMaskClipRenderingParity(t *testing.T) {
 }
 
 
-// L560: use href follows the shared same-document fragment grammar. Escaped
-// plus signs resolve to the literal plus in an id; malformed escapes do not
+// L560: use href follows the shared same-document fragment grammar. A
+// percent-encoded UTF-8 identifier resolves exactly; malformed escapes do not
 // resolve a partial or differently decoded target.
 func TestUseHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
