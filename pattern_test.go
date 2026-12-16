@@ -17180,3 +17180,16 @@ func TestPatternNestedUseInsideSymbolInstanceScopes(t *testing.T) {
 		t.Fatalf("outer use-host custom property was not available through nested symbol use: %#v", got)
 	}
 }
+
+
+func TestPatternDependencyDepthBoundary(t *testing.T) {
+	if !canEnterPatternDependencyDepth(maxSVGReferenceDepth-1) {
+		t.Fatal("the final permitted dependency frame should be admitted")
+	}
+	if canEnterPatternDependencyDepth(maxSVGReferenceDepth) {
+		t.Fatal("a dependency frame beyond the configured limit should be rejected")
+	}
+	if canEnterPatternDependencyDepth(-1) {
+		t.Fatal("negative dependency depth must be rejected")
+	}
+}
