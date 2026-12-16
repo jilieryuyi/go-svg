@@ -152,3 +152,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | `<use>` percentage x/y resolves in the nearest nested SVG viewport user coordinate system | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionUsesNearestNestedSVGViewBox` | Execute; add non-zero viewBox origins, transformed nested viewports, and CSS geometry-property interactions |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `<use>` percentage x/y inside nested SVG with non-zero viewBox origin uses viewBox width/height as percentage basis and applies viewBox translation | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin` | Execute; test transformed ancestor/nested viewport combinations, clipping, and CSS geometry properties |
