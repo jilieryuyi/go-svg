@@ -6612,3 +6612,23 @@ Acceptance: malformed CSS declarations are discarded before cascade; syntactical
 7. Keep tests grouped in `engine_viewport_test.go` where practical; execute focused/full Go tests, vet, and browser comparisons when available.
 
 Acceptance: CSS geometry properties only affect specified host elements; XML attributes retain the host-specific SVG attribute behavior; nested viewport, symbol/use instance, image, and rect sizing agree with SVG 2 initial and used-value rules.
+
+
+### L706 progress — CSS geometry sizing host applicability (2026-12-17)
+
+- Nested `svg` width/height sizing now reads XML attributes rather than CSS declarations; the outermost `svg` continues to accept CSS width/height. Nested SVG `x`/`y` continue to resolve through the CSS geometry-property path.
+- `use` x/y placement and width/height viewport overrides now read XML attributes only, preventing unsupported CSS declarations from moving or resizing use instances.
+- Symbol instances inherit this distinction through their SVG viewport clone: symbol XML width/height and use XML overrides feed viewport sizing, while stylesheet sizing declarations are not accidentally treated as geometry-property winners.
+- Added grouped host-applicability tests in `engine_viewport_test.go` for nested SVG XML sizing versus CSS x, outermost SVG CSS sizing, and use XML geometry attributes versus inline CSS declarations.
+- Go tests, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L707: geometry property host matrix and symbol/use conformance
+
+1. Build an explicit property-to-element applicability matrix from SVG 2 for `cx/cy/r/rx/ry/x/y/width/height`, covering presentation attributes separately from CSS properties.
+2. Audit stylesheet and inline CSS declaration acceptance on non-applicable elements; do not let generic geometry property parsing imply applicability.
+3. Verify symbol width/height XML defaults, use overrides, viewBox scaling, and nested symbol references across rendering and geometry-bounds code.
+4. Verify `use` x/y unit and percentage resolution consistently across painting, clipping, and bounds.
+5. Audit `foreignObject` width/height sizing and overflow clipping independently of HTML subtree support.
+6. Add render and bounds parity tests in `engine_viewport_test.go` where appropriate; execute focused/full Go tests and browser comparisons when available.
+
+Acceptance: geometry properties affect only their SVG 2 host elements; XML geometry attributes continue to work on non-CSS hosts; use/symbol instance placement and viewport sizing agree between paint and bounds calculations.
