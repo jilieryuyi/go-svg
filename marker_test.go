@@ -9444,3 +9444,57 @@ func TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales(t *testing.T) {
 		}
 	}
 }
+
+
+// L495 — highly eccentric ellipses retain finite endpoint directions near their extrema.
+func TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses(t *testing.T) {
+	ellipsePoint := func(rx, ry, rotation, theta float64) pathPoint {
+		phi, angle := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := rx*math.Cos(angle), ry*math.Sin(angle)
+		return pathPoint{
+			x: math.Cos(phi)*x - math.Sin(phi)*y,
+			y: math.Sin(phi)*x + math.Cos(phi)*y,
+		}
+	}
+	ellipseTangent := func(rx, ry, rotation, theta float64) pathPoint {
+		phi, angle := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := -rx*math.Sin(angle), ry*math.Cos(angle)
+		return pathPoint{
+			x: math.Cos(phi)*x - math.Sin(phi)*y,
+			y: math.Sin(phi)*x + math.Cos(phi)*y,
+		}
+	}
+	assertDirection := func(t *testing.T, label string, got, want pathPoint) {
+		t.Helper()
+		gl, wl := math.Hypot(got.x, got.y), math.Hypot(want.x, want.y)
+		if gl == 0 || wl == 0 || math.IsNaN(gl) || math.IsInf(gl, 0) || math.IsNaN(wl) || math.IsInf(wl, 0) {
+			t.Fatalf("%s has invalid tangent: got=%#v want=%#v", label, got, want)
+		}
+		cross := (got.x/gl)*(want.y/wl) - (got.y/gl)*(want.x/wl)
+		dot := (got.x/gl)*(want.x/wl) + (got.y/gl)*(want.y/wl)
+		if math.Abs(cross) > 1e-7 || dot < 1-1e-7 {
+			t.Errorf("%s direction mismatch: got=%#v want=%#v (cross=%g dot=%g)", label, got, want, cross, dot)
+		}
+	}
+
+	tests := []struct {
+		name string
+		rx, ry float64
+		startAngle, endAngle float64
+		rotation float64
+	}{
+		{name: "wide major axis near x extrema", rx: 1e6, ry: 1e-6, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
+		{name: "wide major axis near opposite x extrema", rx: 1e6, ry: 1e-6, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
+		{name: "tall major axis near y extrema", rx: 1e-6, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
+		{name: "tall major axis near opposite y extrema", rx: 1e-6, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			start := ellipsePoint(tc.rx, tc.ry, tc.rotation, tc.startAngle)
+			end := ellipsePoint(tc.rx, tc.ry, tc.rotation, tc.endAngle)
+			out, in := arcEndpointTangents(start, end, tc.rx, tc.ry, tc.rotation, false, true)
+			assertDirection(t, "start", out, ellipseTangent(tc.rx, tc.ry, tc.rotation, tc.startAngle))
+			assertDirection(t, "end", in, ellipseTangent(tc.rx, tc.ry, tc.rotation, tc.endAngle))
+		})
+	}
+}
