@@ -560,3 +560,16 @@ This is a targeted representability fallback, not a general solution for all ext
 ### Next increment L499
 
 Exercise near-diameter, non-exact chords at extreme eccentricity, where the normalized minor radius underflows but the center offset is nonzero. Determine whether a stable analytic formulation can preserve useful tangent directions; otherwise explicitly characterize the unsupported numerical boundary without returning misleading finite directions.
+
+
+## L499 — Near-diameter extreme-eccentricity marker tangents (2026-12-17)
+
+A second representability failure was found beyond the exact-diameter case: the common normalization can underflow the minor radius and the corresponding normalized chord component even when their ratio in ellipse coordinates remains representable. The generic center calculation then loses the endpoint parameter coordinates.
+
+Added an ellipse-space fallback in arcEndpointTangents for this underflow path. It computes endpoint ellipse coordinates from xp/rxCorrected and yp/ryCorrected, derives the center offset in dimensionless ellipse space, and scales each derivative before rotating it. Added TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity in marker_test.go for both minor-axis orientations, both large-arc choices, and both sweep directions.
+
+This fallback is limited to cases where common-scale normalization loses a radius; ordinary arcs continue through the existing path. Tests remain unverified; formatting, Go tests, vet, and renderer comparison are outstanding.
+
+### Next increment L500
+
+Add an independent high-precision or analytically derived tangent-direction oracle for the new fallback, including rotated cases. Check that large-arc and sweep combinations produce the expected direction, not merely nonzero finite vectors. Review correction-boundary rounding and reject any fallback case whose ellipse-space coordinates are not finite or geometrically consistent.
