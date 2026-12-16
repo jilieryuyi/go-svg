@@ -23,7 +23,7 @@ func TestSVGSameDocumentFragmentIDPreservesPlus(t *testing.T) {
 }
 
 func TestSVGSameDocumentFragmentIDRejectsInvalidReferences(t *testing.T) {
-	for _, href := range []string{"", "#", "image.svg#icon", "#bad%2", "#bad%GG"} {
+	for _, href := range []string{"", "#", "image.svg#icon", "#bad%2", "#bad%GG", "#bad%C3%28"} {
 		t.Run(href, func(t *testing.T) {
 			if got, ok := svgSameDocumentFragmentID(href); ok {
 				t.Fatalf("accepted invalid fragment %q as %q", href, got)
