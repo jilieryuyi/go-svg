@@ -66,3 +66,44 @@ func TestParseSVGPaintReferenceUsesCSSURLTokenizer(t *testing.T) {
 		t.Fatalf("external paint fallback = (%q, %#v, %v), want unresolved reference with fallback", ref, gotFallback, ok)
 	}
 }
+
+func TestParseSVGPaintReferenceFallbackGrammar(t *testing.T) {
+	current := parseColor("#123456")
+	tests := []struct {
+		name string
+		raw string
+		wantRef string
+		wantFallback color.Color
+		wantValid bool
+	}{
+		{name: "none fallback", raw: "url(#missing) none", wantRef: "missing", wantValid: true},
+		{name: "omitted fallback", raw: "url(#missing)", wantRef: "missing", wantValid: true},
+		{name: "currentColor fallback", raw: "url(#missing) currentColor", wantRef: "missing", wantFallback: current, wantValid: true},
+		{name: "hex color fallback", raw: "url(#missing) #123456", wantRef: "missing", wantFallback: current, wantValid: true},
+		{name: "CSS initial is not a fallback paint", raw: "url(#missing) initial"},
+		{name: "CSS inherit is not a fallback paint", raw: "url(#missing) inherit"},
+		{name: "CSS unset is not a fallback paint", raw: "url(#missing) unset"},
+		{name: "two fallback tokens", raw: "url(#missing) red blue"},
+		{name: "trailing junk", raw: "url(#missing) red !important"},
+		{name: "empty fallback", raw: "url(#missing) "},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ref, fallback, valid := parseSVGPaintReference(tt.raw, current)
+			if ref != tt.wantRef || valid != tt.wantValid {
+				t.Fatalf("parseSVGPaintReference(%q) = (%q, %#v, %v), want ref %q valid %v", tt.raw, ref, fallback, valid, tt.wantRef, tt.wantValid)
+			}
+			if tt.wantFallback == nil {
+				if fallback != nil {
+					t.Fatalf("fallback = %#v, want nil", fallback)
+				}
+				return
+			}
+			got := color.NRGBAModel.Convert(fallback).(color.NRGBA)
+			want := color.NRGBAModel.Convert(tt.wantFallback).(color.NRGBA)
+			if got != want {
+				t.Fatalf("fallback = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
