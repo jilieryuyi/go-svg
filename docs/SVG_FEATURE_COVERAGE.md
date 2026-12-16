@@ -473,3 +473,14 @@ The new tests are unexecuted and must not be counted as verified protocol confor
 | Coincident arc endpoints contribute no segment for every flag combination | Regression added; unverified | Same consolidated render-equivalence test | Execute and verify marker behavior at coincident endpoints |
 
 These are authored regressions only; no runtime pass or global SVG coverage percentage is claimed.
+
+
+## L415 — Compact SVG path arc flags
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Adjacent large-arc and sweep flags | Regression added; unverified | TestSVGArcCompactFlagTokenization in path_parser_test.go | Execute focused/full Go tests |
+| Flag immediately followed by positive or signed coordinate | Regression added; unverified | Same test, compact-vs-expanded geometry | Additional comma/whitespace boundary cases |
+| Relative and repeated arc parameter groups | Regression added; unverified | Same test | Independent renderer comparison |
+
+These tests protect existing tokenizer behavior; they do not establish complete elliptical-arc conformance.
