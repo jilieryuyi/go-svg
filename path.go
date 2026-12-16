@@ -14,7 +14,7 @@ type pathToken struct {
 	isCommand bool
 }
 type pathPoint struct { x,y float64 }
-type pathSubpath struct { points []pathPoint; vertices []pathPoint; incoming []pathPoint; outgoing []pathPoint; closed bool }
+type pathSubpath struct { points []pathPoint; vertices []pathPoint; incoming []pathPoint; outgoing []pathPoint; closed bool; beginsWithMoveTo bool }
 
 const (
 	maxSVGPathTokens = 4 << 20
@@ -310,6 +310,29 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if pointCount>maxSVGPathPoints { return nil,ErrDocumentTooComplex }
 		}
 	}
+	// For a closed subpath followed immediately by drawing commands (without
+	// an intervening moveto), SVG marker directionality takes the outgoing
+	// direction at the closed boundary from the first segment of that
+	// continuation. Keep the path's geometry intact; only the marker tangent
+	// metadata is shared across this implicit subpath boundary.
+	for i := 0; i+1 < len(paths); i++ {
+		current, next := &paths[i], &paths[i+1]
+		if !current.closed || next.beginsWithMoveTo || len(current.outgoing) == 0 {
+			continue
+		}
+		var continuation pathPoint
+		for _, direction := range next.outgoing {
+			if direction != (pathPoint{}) {
+				continuation = direction
+				break
+			}
+		}
+		if continuation == (pathPoint{}) {
+			continue
+		}
+		current.outgoing[0] = continuation
+		current.outgoing[len(current.outgoing)-1] = continuation
+	}
 	return paths,nil
 }
 
@@ -330,7 +353,7 @@ func appendMovePath(paths *[]pathSubpath, p pathPoint, pointCount *int) (*pathSu
 	if *pointCount >= maxSVGPathPoints {
 		return nil, ErrDocumentTooComplex
 	}
-	*paths = append(*paths, pathSubpath{points: []pathPoint{p}})
+	*paths = append(*paths, pathSubpath{points: []pathPoint{p}, beginsWithMoveTo: true})
 	*pointCount++
 	return &(*paths)[len(*paths)-1], nil
 }
