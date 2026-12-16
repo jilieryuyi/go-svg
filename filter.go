@@ -371,6 +371,25 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outpu
 			switch {
 			case dependency.InputSlot == "merge":
 				input, ok = requested, true
+			case primitive.name == "feTile" ||
+				(primitive.name == "feGaussianBlur" && strings.TrimSpace(primitive.attrs["edgeMode"]) == "wrap"):
+				// These primitives can sample outside the requested output
+				// footprint. Preserve the complete resolved input domain before
+				// clipping it to the producer's primitive subregion below.
+				input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
+			case primitive.name == "feConvolveMatrix":
+				_, _, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
+				if parseErr != nil {
+					return nil, false, parseErr
+				}
+				if edgeMode == "wrap" {
+					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
+				} else {
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
+					if err != nil {
+						return nil, false, err
+					}
+				}
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
 					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
