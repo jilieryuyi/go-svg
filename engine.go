@@ -5505,22 +5505,76 @@ func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportH
 
 // systemLanguageMatches evaluates SVG 2 language matching. A preferred user
 // language matches a candidate tag exactly or as a hyphen-delimited prefix.
+func isASCIIAlphaString(s string) bool {
+	if s == "" { return false }
+	for i := 0; i < len(s); i++ { c := s[i]; if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { return false } }
+	return true
+}
+
+func isASCIIAlnumString(s string) bool {
+	if s == "" { return false }
+	for i := 0; i < len(s); i++ { c := s[i]; if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) { return false } }
+	return true
+}
+
+// validLanguageTag checks the BCP 47 language-tag grammar (RFC 5646).
+// It validates syntax without attempting registry-based canonicalization.
+func validLanguageTag(value string) bool {
+	if value == "" || len(value) > 255 { return false }
+	tag := strings.ToLower(value)
+	grandfathered := map[string]bool{
+		"art-lojban":true,"cel-gaulish":true,"en-gb-oed":true,"i-ami":true,"i-bnn":true,"i-default":true,"i-enochian":true,"i-hak":true,"i-klingon":true,"i-lux":true,"i-mingo":true,"i-navajo":true,"i-pwn":true,"i-tao":true,"i-tay":true,"i-tsu":true,"no-bok":true,"no-nyn":true,"sgn-be-fr":true,"sgn-be-nl":true,"sgn-ch-de":true,"zh-guoyu":true,"zh-hakka":true,"zh-min":true,"zh-min-nan":true,"zh-xiang":true,
+	}
+	if grandfathered[tag] { return true }
+	parts := strings.Split(tag, "-")
+	for _, part := range parts { if part == "" || len(part) > 8 || !isASCIIAlnumString(part) { return false } }
+	i := 0
+	if parts[0] == "x" {
+		if len(parts) < 2 { return false };
+		for _, part := range parts[1:] { if len(part) > 8 { return false } };
+		return true
+	}
+	language := parts[i]
+	if isASCIIAlphaString(language) && len(language) >= 2 && len(language) <= 3 {
+		i++
+		for extlangs := 0; i < len(parts) && extlangs < 3 && len(parts[i]) == 3 && isASCIIAlphaString(parts[i]); extlangs++ { i++ }
+	} else if isASCIIAlphaString(language) && (len(language) == 4 || (len(language) >= 5 && len(language) <= 8)) {
+		i++
+	} else { return false }
+	if i < len(parts) && len(parts[i]) == 4 && isASCIIAlphaString(parts[i]) { i++ }
+	if i < len(parts) && ((len(parts[i]) == 2 && isASCIIAlphaString(parts[i])) || (len(parts[i]) == 3 && isASCIIDigitString(parts[i]))) { i++ }
+	variants := make(map[string]bool)
+	for i < len(parts) {
+		part := parts[i]
+		isVariant := (len(part) >= 5 && len(part) <= 8) || (len(part) == 4 && part[0] >= '0' && part[0] <= '9')
+		if !isVariant { break }
+		if variants[part] { return false }; variants[part] = true; i++
+	}
+	singletons := make(map[byte]bool)
+	for i < len(parts) && len(parts[i]) == 1 && parts[i] != "x" {
+		singleton := parts[i][0]; if singletons[singleton] { return false }; singletons[singleton] = true; i++
+		start := i; for i < len(parts) && len(parts[i]) >= 2 { i++ }; if i == start { return false }
+	}
+	if i < len(parts) && parts[i] == "x" {
+		i++; start := i; for i < len(parts) { if len(parts[i]) > 8 { return false }; i++ }; if i == start { return false }
+	}
+	return i == len(parts)
+}
+
+func isASCIIDigitString(s string) bool {
+	if s == "" { return false }; for i := 0; i < len(s); i++ { if s[i] < '0' || s[i] > '9' { return false } }; return true
+}
+
 func systemLanguageMatches(value string, preferred []string) bool {
-	tags := strings.Split(value, ",")
-	for _, rawTag := range tags {
-		tag := lowerASCII(strings.TrimSpace(rawTag))
-		if tag == "" { continue }
+	for _, rawTag := range strings.Split(value, ",") {
+		tag := strings.TrimSpace(rawTag)
+		if !validLanguageTag(tag) { continue }
+		tag = lowerASCII(tag)
 		for _, rawLanguage := range preferred {
-			language := lowerASCII(strings.TrimSpace(rawLanguage))
-			// Match the preferred language and progressively less-specific
-			// parent tags. Each range may match the candidate exactly or as
-			// a hyphen-delimited prefix, per SVG 2 language matching.
-			for language != "" {
-				if tag == language || strings.HasPrefix(tag, language+"-") { return true }
-				separator := strings.LastIndexByte(language, '-')
-				if separator < 0 { break }
-				language = language[:separator]
-			}
+			language := strings.TrimSpace(rawLanguage)
+			if !validLanguageTag(language) { continue }
+			language = lowerASCII(language)
+			if tag == language || strings.HasPrefix(tag, language+"-") { return true }
 		}
 	}
 	return false
