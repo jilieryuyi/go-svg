@@ -6135,3 +6135,7 @@ Added `TestUseContextFillUserSpaceGradientFollowsRotation`, exercising a userSpa
 ### SVG protocol increment — L303 rotated context-stroke
 
 Added `TestUseContextStrokeUserSpaceGradientFollowsRotation`, complementing L302's context-fill rotation case. The fixture applies a userSpaceOnUse gradient to a horizontal symbol path via context-stroke, then rotates the use instance and samples the resulting vertical stroke. Committed, not executed; next cover Pattern context paints.
+
+### SVG protocol increment — L304 nested Pattern context-fill
+
+Added `TestNestedUseContextFillPreservesPatternPaintServer`, exercising a Pattern paint server supplied by an outer use and consumed as context-fill after a wrapper's nested use. Red tile stripes and transparent gaps assert preservation of Pattern semantics. Committed, not executed. Next: nested context-stroke Pattern, then transformed Pattern coordinate frames.
