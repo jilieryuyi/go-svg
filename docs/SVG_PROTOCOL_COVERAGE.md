@@ -2794,3 +2794,9 @@ Added one grouped render-level test in `engine_viewport_test.go` to verify `<use
 
 Added `TestUseSymbolViewportDimensionsAndViewBoxAlignment` to the existing viewport test module. It covers absolute and percentage use-level viewport dimensions for a referenced symbol, and checks the expected meet-aligned painted region plus transparent exterior pixels. This test is unexecuted and does not establish full symbol conformance. Symbol dimension fallback/invalid overrides and nested instance chains remain open.
 
+
+
+### L413 — Nested use context restoration and dimension validation
+
+Added `TestNestedUseSymbolViewportContextRestores` to verify an inner `<use>` uses its enclosing symbol's viewBox coordinate dimensions and that the following sibling `<use>` returns to the root viewport. Added `TestUseViewportDimensionOverrideValidation` for zero, positive, percentage, absolute-unit, negative, malformed, and non-finite override values. These regressions are unexecuted. Current implementation accepts zero as a non-negative override but produces no painted viewport for zero extent; invalid/negative values fall back to the referenced symbol dimensions. Normative default/intrinsic dimension behavior remains open.
+
