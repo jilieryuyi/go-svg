@@ -1600,6 +1600,8 @@ func TestCSSNamespaceDeclarationsAfterStyleRulesAreIgnored(t *testing.T) {
 }
 
 func TestCSSDefaultNamespaceEmptyURIResetsToNoNamespace(t *testing.T) {
-	got, ok := applyCSSDefaultNamespace(`rect, *`, "")
-	if !ok || got != `{}rect, {}` { t.Errorf("empty default namespace transform = %q, %v", got, ok) }
+	got, ok := applyCSSDefaultNamespace(`rect`, "")
+	if !ok || got != `{}rect` { t.Errorf("empty default namespace transform = %q, %v", got, ok) }
+	got, ok = applyCSSDefaultNamespace(`*`, "")
+	if !ok || got != `{}*` { t.Errorf("empty default universal namespace transform = %q, %v", got, ok) }
 }
