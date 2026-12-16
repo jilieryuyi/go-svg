@@ -1982,6 +1982,23 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
  }
  if quote!=0||bracket!=0||paren!=0{return nil,false};flush(0);if len(parts)==0{return nil,false};return parts,true
 }
+func matchCSSAttribute(n *svgNode, selector string) bool {
+	if n==nil{return false}
+	name,op,want,ok:=parseCSSAttribute(selector);if !ok{return false}
+	got,present:=n.attrs[name];if !present{return false}
+	switch op {
+	case "": return true
+	case "=": return got==want
+	case "~=":
+		for _,word:=range strings.Fields(got){if word==want{return true}}
+		return false
+	case "|=": return got==want||strings.HasPrefix(got,want+"-")
+	case "^=": return want!=""&&strings.HasPrefix(got,want)
+	case "$=": return want!=""&&strings.HasSuffix(got,want)
+	case "*=": return want!=""&&strings.Contains(got,want)
+	default: return false
+	}
+}
 func parseCSSAttribute(s string)(name,op,value string,ok bool){
  s=strings.TrimSpace(s);if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","",false}
  inner:=strings.TrimSpace(s[1:len(s)-1]);for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if i:=strings.Index(inner,candidate);i>=0{name=strings.TrimSpace(inner[:i]);value=strings.TrimSpace(inner[i+len(candidate):]);if len(value)>=2&&(value[0]=='"'&&value[len(value)-1]=='"'||value[0]=='\''&&value[len(value)-1]=='\''){value=value[1:len(value)-1]};if name==""||value==""{return "","","",false};return name,candidate,value,true}}
