@@ -18,6 +18,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -12789,6 +12790,620 @@ func TestPatternBackdropSupportsCombinedBackgroundAlphaAndImageInputs(t *testing
 	for _, point := range [][2]int{{1, 0}, {3, 1}} {
 		if got := both.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("combined output in transparent Pattern gap (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+// Consolidated from background_pattern_dual_inputs_budget_retry_test.go
+func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="backdrop-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect x="0" y="0" width="0.5" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			<filter id="pattern-budget-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha"
+					operator="in" result="alpha-input"/>
+				<feBlend in="alpha-input" in2="BackgroundImage"
+					mode="multiply" result="combined-inputs"/>
+			</filter>
+			<mask id="pattern-budget-mask" mask-type="alpha"
+				maskUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"
+					filter="url(#pattern-budget-filter)"/>
+			</mask>
+		</defs>
+		<rect id="pattern-backdrop" x="0" y="0" width="2" height="2"
+			fill="url(#backdrop-pattern)"/>
+		<rect id="pattern-target" x="0" y="0" width="2" height="2"
+			fill="lime" mask="url(#pattern-budget-mask)"/>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse Pattern dual-input budget fixture: %v", err)
+	}
+	ids := make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs = func(n *svgNode) {
+		if id := n.attrs["id"]; id != "" {
+			ids[id] = n
+		}
+		for _, child := range n.children {
+			collectIDs(child)
+		}
+	}
+	collectIDs(root)
+
+	bounds := image.Rect(0, 0, 2, 2)
+	gradients := parseGradients(root)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	backdrop := image.NewRGBA(bounds)
+	if err := renderNode(backdrop, ids["pattern-backdrop"], base, identity(),
+		gradients, patterns, ids, make(map[string]bool), make(map[string]bool), budget); err != nil {
+		releasePatterns()
+		t.Fatalf("render actual Pattern backdrop: %v", err)
+	}
+	// The Pattern tile has already been painted into the backdrop. Release its
+	// construction reservation so this test isolates the nested Mask/Filter
+	// temporary-surface failure rather than Pattern tile allocation.
+	releasePatterns()
+	// Contextual Pattern tiles are owned by the render-scoped cache rather
+	// than the buildPatterns release list. Close that cache explicitly before
+	// positioning the synthetic Filter budget baseline below.
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after releasing contextual Pattern backdrop = %d, want 0", budget.usedPixels)
+	}
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	budget.background = background
+
+	// The Mask wrapper reserves two destination-sized surfaces. Leave exactly
+	// that capacity, so the nested Filter's SourceGraphic allocation fails.
+	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	budget.usedPixels = baseline
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 31, B: 47, A: 255})
+	dst.SetRGBA(1, 0, color.RGBA{R: 61, G: 73, B: 89, A: 193})
+	dst.SetRGBA(0, 1, color.RGBA{R: 101, G: 113, B: 127, A: 129})
+	dst.SetRGBA(1, 1, color.RGBA{R: 149, G: 163, B: 179, A: 67})
+	destinationPixels := append([]byte(nil), dst.Pix...)
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err = renderNode(dst, ids["pattern-target"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("actual Pattern dual-input Mask-content Filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if !bytes.Equal(dst.Pix, destinationPixels) {
+		t.Fatalf("destination changed after Pattern Filter budget failure: got %v, want original %v", dst.Pix, destinationPixels)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after Pattern Filter budget failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background {
+		t.Fatal("Pattern Filter budget failure changed caller Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("actual Pattern backdrop mutated after budget failure: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after Pattern Filter budget failure: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+
+	// Restore capacity and retry the same graph. Both background inputs must
+	// still read the real Pattern-painted backdrop without leaking state.
+	budget.usedPixels = 0
+	if err := renderNode(dst, ids["pattern-target"], base, identity(),
+		gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("actual Pattern dual-input Filter retry after budget recovery = %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Pattern Filter retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background {
+		t.Fatal("successful Pattern Filter retry changed caller Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful Pattern Filter retry mutated actual Pattern backdrop: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after Pattern Filter retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful actual Pattern dual-input Filter retry produced no visible output")
+	}
+}
+
+// Consolidated from background_pattern_dual_inputs_mask_clip_intersection_test.go
+func TestPatternCombinedBackgroundInputsRespectMaskClipIntersection(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+	<defs>
+		<pattern id="backdrop-pattern" patternUnits="userSpaceOnUse"
+			x="2" y="2" width="2" height="2">
+			<rect x="2" y="2" width="1" height="2" fill="red" opacity="0.5"/>
+		</pattern>
+		<filter id="read-both-pattern-inputs" filterUnits="userSpaceOnUse"
+			x="2" y="2" width="4" height="4">
+			<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"
+				result="image-blend"/>
+			<feComposite in="image-blend" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<mask id="middle-area" mask-type="alpha" maskUnits="userSpaceOnUse"
+			x="2" y="2" width="4" height="4">
+			<rect x="2" y="2" width="4" height="4" fill="white"/>
+		</mask>
+		<clipPath id="right-area" clipPathUnits="userSpaceOnUse">
+			<rect x="3" y="2" width="4" height="4"/>
+		</clipPath>
+	</defs>
+	<g enable-background="new 2 2 4 4">
+		<rect x="0" y="0" width="8" height="8" fill="url(#backdrop-pattern)"/>
+		<rect x="0" y="0" width="8" height="8" fill="blue"
+			FILTER_ATTRIBUTE mask="url(#middle-area)" clip-path="url(#right-area)"/>
+	</g>
+</svg>`
+
+	render := func(filter bool) *image.RGBA {
+		t.Helper()
+		markup := strings.Replace(svg, "FILTER_ATTRIBUTE", "", 1)
+		if filter {
+			markup = strings.Replace(svg, "FILTER_ATTRIBUTE", `filter="url(#read-both-pattern-inputs)"`, 1)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(markup), dst); err != nil {
+			t.Fatalf("render combined Pattern BackgroundAlpha/BackgroundImage Mask/ClipPath fixture (filter=%v): %v", filter, err)
+		}
+		return dst
+	}
+
+	baseline := render(false)
+	filtered := render(true)
+	changedInside := false
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			before, after := baseline.RGBAAt(x, y), filtered.RGBAAt(x, y)
+			insideIntersection := x >= 3 && x < 6 && y >= 2 && y < 6
+			if !insideIntersection && after != before {
+				t.Errorf("pixel outside Pattern Background/Mask/ClipPath/filter-region intersection (%d,%d) changed: before=%#v after=%#v", x, y, before, after)
+			}
+			if insideIntersection && after != before {
+				changedInside = true
+			}
+		}
+	}
+	if !changedInside {
+		t.Fatal("combined BackgroundAlpha/BackgroundImage Pattern Filter did not change any pixel inside the shared intersection")
+	}
+}
+
+// Consolidated from background_pattern_filter_background_alpha_refresh_test.go
+func TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges(t *testing.T) {
+	render := func(t *testing.T, mutateBackdrop bool) *image.RGBA {
+		t.Helper()
+		mutation := ""
+		if mutateBackdrop {
+			mutation = `<rect x="0" y="0" width="2" height="2" fill="white"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="pattern-reads-backdrop-alpha">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+				<pattern id="alpha-filtered-pattern" patternUnits="userSpaceOnUse"
+					x="0" y="0" width="2" height="2">
+					<rect x="0" y="0" width="2" height="2" fill="blue"
+						filter="url(#pattern-reads-backdrop-alpha)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+				<rect x="0" y="0" width="2" height="2" fill="url(#alpha-filtered-pattern)"/>
+				` + mutation + `
+				<rect x="0" y="0" width="2" height="2" fill="url(#alpha-filtered-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render Pattern-content BackgroundAlpha Filter (mutation=%t): %v", mutateBackdrop, err)
+		}
+		return dst
+	}
+
+	withoutMutation := render(t, false)
+	withMutation := render(t, true)
+	before, after := withoutMutation.RGBAAt(0, 0), withMutation.RGBAAt(0, 0)
+	if before == after {
+		t.Fatalf("Pattern content BackgroundAlpha Filter reused an identical result after backdrop alpha changed: %#v", after)
+	}
+	if after.B < 240 || after.A < 240 {
+		t.Fatalf("Pattern content Filter after opaque backdrop = %#v, want opaque blue output", after)
+	}
+}
+
+// Consolidated from background_pattern_filter_background_snapshot_refresh_test.go
+func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.T) {
+	render := func(t *testing.T, mutateBackdrop bool) *image.RGBA {
+		t.Helper()
+		mutation := ""
+		if mutateBackdrop {
+			mutation = `<rect x="0" y="0" width="2" height="2" fill="white"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="pattern-reads-backdrop">
+					<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+				</filter>
+				<pattern id="filtered-pattern" patternUnits="userSpaceOnUse"
+					x="0" y="0" width="2" height="2">
+					<rect x="0" y="0" width="2" height="2" fill="blue"
+						filter="url(#pattern-reads-backdrop)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+				<rect x="0" y="0" width="2" height="2" fill="url(#filtered-pattern)"/>
+				` + mutation + `
+				<rect x="0" y="0" width="2" height="2" fill="url(#filtered-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render Pattern-content BackgroundImage Filter (mutation=%t): %v", mutateBackdrop, err)
+		}
+		return dst
+	}
+
+	withoutMutation := render(t, false)
+	withMutation := render(t, true)
+	before, after := withoutMutation.RGBAAt(0, 0), withMutation.RGBAAt(0, 0)
+	if before == after {
+		t.Fatalf("Pattern content Filter reused an identical result after backdrop changed: %#v", after)
+	}
+	if after.R > 15 || after.G > 15 || after.B < 240 || after.A < 240 {
+		t.Fatalf("Pattern content Filter after opaque white backdrop = %#v, want opaque blue multiply result", after)
+	}
+}
+
+// Consolidated from background_pattern_translucent_background_image_snapshot_test.go
+func TestBackgroundImageReadsTranslucentPatternTilesAndGaps(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2">
+			<rect x="0" y="0" width="1" height="2" fill="blue" opacity="0.5"/>
+		</pattern>
+		<filter id="observe-background-image">
+			<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="4" height="2" fill="url(#paint)"/>
+		<rect x="0" y="0" width="4" height="2" fill="red"
+			filter="url(#observe-background-image)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render translucent Pattern BackgroundImage fixture: %v", err)
+	}
+
+	// BackgroundImage retains the actual half-alpha Pattern pixels. The
+	// in operator constrains the opaque red source by that backdrop alpha;
+	// compositing the result over the original Pattern produces the
+	// expected premultiplied purple sample. Empty tile columns stay empty.
+	for _, point := range [][2]int{{0, 0}, {2, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel over translucent Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{1, 0}, {3, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel over transparent Pattern gap (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_pattern_translucent_contribution_snapshot_test.go
+func TestBackgroundCapturePublishesTranslucentPatternTilesOnce(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2">
+			<rect x="0" y="0" width="1" height="2" fill="blue" opacity="0.5"/>
+		</pattern>
+		<filter id="observe-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="4" height="2" fill="url(#paint)"/>
+		<rect x="0" y="0" width="4" height="2" fill="red"
+			filter="url(#observe-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render translucent Pattern backdrop fixture: %v", err)
+	}
+
+	// Each 2x2 tile paints only its left column. The translucent Pattern
+	// contribution must be captured once, with the tile's transparent gap
+	// preserved for the later BackgroundAlpha consumer.
+	for _, point := range [][2]int{{0, 0}, {2, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel in translucent Pattern tile (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{1, 0}, {3, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel in transparent Pattern tile gap (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_region_rotated_sheared_pixel_center_boundary_test.go
+func TestBackgroundRegionPreservesHalfOpenPixelCentersAfterRotation(t *testing.T) {
+	frame := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{
+			x:      0.5,
+			y:      0.5,
+			width:  2,
+			height: 1,
+		},
+	}
+	// A quarter-turn maps the user-space rectangle to a vertical strip.
+	// The inverse mapping must retain inclusive left/top and exclusive
+	// right/bottom semantics even though the device-space axes are swapped.
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 4, f: 0}
+	if err := configureBackgroundRegion(frame, transform, image.Rect(0, 0, 6, 6)); err != nil {
+		t.Fatalf("configure rotated fractional background region: %v", err)
+	}
+
+	for _, sample := range []struct {
+		x, y int
+		want bool
+	}{
+		{x: 3, y: 0, want: true},  // inclusive user-space left and top edges
+		{x: 3, y: 1, want: true},  // interior
+		{x: 2, y: 0, want: false}, // exclusive user-space bottom edge
+		{x: 3, y: 2, want: false}, // exclusive user-space right edge
+		{x: 4, y: 0, want: false}, // outside transformed region
+	} {
+		if got := backgroundPixelInRegion(frame, sample.x, sample.y); got != sample.want {
+			t.Errorf("rotated backgroundPixelInRegion(%d,%d) = %v, want %v", sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+func TestBackgroundRegionPreservesHalfOpenPixelCentersAfterShear(t *testing.T) {
+	frame := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{
+			x:      0,
+			y:      0.5,
+			width:  2,
+			height: 1,
+		},
+	}
+	// x'=x+y, y'=y. Device pixel centers therefore inverse-map to
+	// integer x coordinates and half-integer y coordinates. This makes
+	// both the inclusive top and exclusive bottom edges observable.
+	transform := matrix{a: 1, b: 0, c: 1, d: 1}
+	if err := configureBackgroundRegion(frame, transform, image.Rect(0, 0, 6, 4)); err != nil {
+		t.Fatalf("configure sheared fractional background region: %v", err)
+	}
+
+	for _, sample := range []struct {
+		x, y int
+		want bool
+	}{
+		{x: 0, y: 0, want: true},
+		{x: 1, y: 0, want: true},
+		{x: 2, y: 0, want: false}, // exclusive user-space right edge
+		{x: 0, y: 1, want: false}, // exclusive user-space bottom edge
+		{x: 1, y: 1, want: false},
+	} {
+		if got := backgroundPixelInRegion(frame, sample.x, sample.y); got != sample.want {
+			t.Errorf("sheared backgroundPixelInRegion(%d,%d) = %v, want %v", sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+// Consolidated from background_repeated_accumulate_pattern_generation_reclamation_test.go
+func TestRepeatedAccumulatePublicationsReclaimEachPriorPatternGeneration(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	baseline := budget.usedPixels
+
+	var previousTile *image.RGBA
+	var previousPattern *svgPattern
+	var previousGeneration uint64
+	for publication := 1; publication <= 3; publication++ {
+		restoreAccumulate := budget.pushBackgroundScope(enableBackground{
+			mode: enableBackgroundAccumulate, regionValid: true,
+		})
+		layer := image.NewRGBA(bounds)
+		layer.SetRGBA(publication-1, 0, color.RGBA{
+			R: uint8(40 * publication), G: uint8(20 * publication), A: 255,
+		})
+		budget.accumulateBackgroundSurface(layer, 1)
+		generation := owner.generation
+		if generation != uint64(publication) {
+			t.Fatalf("publication %d generation = %d, want %d", publication, generation, publication)
+		}
+
+		key := patternContextKey{
+			definitionID: "repeated-accumulate-generation",
+			background: owner, backgroundGeneration: generation,
+		}
+		tile, ok := cache.getOrAllocate(key, bounds, budget)
+		if !ok || tile == nil {
+			t.Fatalf("allocate Pattern tile for publication %d", publication)
+		}
+		if previousTile != nil {
+			if _, exists := cache.entries[patternContextKey{
+				definitionID: key.definitionID,
+				background: owner, backgroundGeneration: previousGeneration,
+			}]; exists {
+				t.Fatalf("publication %d retained generation %d cache entry", publication, previousGeneration)
+			}
+			if previousPattern.lastContextTile != nil || previousPattern.lastContextValid ||
+				previousPattern.lastContextCache != nil || previousPattern.lastContextBackground != nil ||
+				previousPattern.lastContextBackgroundGeneration != 0 {
+				t.Fatalf("publication %d retained previous generation %d fast path", publication, previousGeneration)
+			}
+			if tile == previousTile {
+				t.Fatalf("publication %d reused previous generation tile", publication)
+			}
+		}
+		if cache.pixels != 4 || budget.usedPixels != baseline+4 || len(cache.entries) != 1 {
+			t.Fatalf("publication %d accounting: cachePixels=%d reserved=%d entries=%d, want 4/%d/1",
+				publication, cache.pixels, budget.usedPixels, len(cache.entries), baseline+4)
+		}
+		if got := owner.surface.RGBAAt(publication-1, 0); got.A != 255 {
+			t.Fatalf("publication %d did not reach owner surface: %#v", publication, got)
+		}
+
+		pattern := &svgPattern{
+			lastContextTile: tile, lastContextValid: true,
+			lastContextCache: cache, lastContextBackground: owner,
+			lastContextBackgroundGeneration: generation,
+		}
+		if cache.fastPatterns == nil {
+			cache.fastPatterns = make(map[*svgPattern]struct{})
+		}
+		cache.fastPatterns[pattern] = struct{}{}
+		previousTile, previousPattern, previousGeneration = tile, pattern, generation
+		restoreAccumulate()
+		if budget.background != owner || owner.generation != generation {
+			t.Fatalf("publication %d restore changed ancestor frame or generation", publication)
+		}
+	}
+
+	cache.close()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		previousPattern.lastContextTile != nil || previousPattern.lastContextValid {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Consolidated from background_repeated_nested_feimage_dual_inputs_isolation_test.go
+func TestRepeatedNestedFeImageDualBackdropReadsRemainIsolated(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="inner-backdrop">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+			</filter>
+			<filter id="compare-references">
+				<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="first"/>
+				<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="second"/>
+				<feComposite in="first" in2="second" operator="xor"/>
+			</filter>
+			<g id="nested-target" enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="white" opacity="0.6"/>
+				<rect x="0" y="0" width="2" height="2" fill="lime" filter="url(#inner-backdrop)"/>
+			</g>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#compare-references)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render repeated nested feImage dual-input isolation fixture: %v", err)
+	}
+
+	// Both references must render against equivalent private new-scope
+	// snapshots. The inner filter consumes BackgroundAlpha and BackgroundImage;
+	// its output must not be accumulated into the caller's backdrop. XOR of
+	// the two equivalent feImage results is transparent, leaving only the
+	// caller's original half-alpha red backdrop visible.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := dst.RGBAAt(x, y)
+			if got.R < 126 || got.R > 129 || got.G != 0 || got.B != 0 || got.A < 127 || got.A > 129 {
+				t.Errorf("pixel (%d,%d) after repeated isolated dual-input feImage references = %#v, want half-alpha red caller backdrop", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_repeated_nested_feimage_new_scope_restore_test.go
+func TestRepeatedNestedFeImageNewScopeRestoresOuterBackdropSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="inner-mask">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="outer-mask">
+				<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="first-image"/>
+				<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="second-image"/>
+				<feComposite in="second-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<g id="nested-target" enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="white"/>
+				<rect x="0" y="0" width="2" height="2" fill="lime" filter="url(#inner-mask)"/>
+			</g>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-mask)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render repeated nested feImage new-scope fixture: %v", err)
+	}
+
+	// The referenced target creates its own new backdrop scope and renders
+	// twice. Its opaque white backdrop makes the inner BackgroundAlpha mask
+	// fully opaque. Once each referenced render returns, the caller must again
+	// resolve BackgroundAlpha against only the original half-alpha red outer
+	// backdrop. The final source-over result is therefore approximately 192
+	// alpha; a leaked nested snapshot changes that value.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got := dst.RGBAAt(x, y).A; got < 191 || got > 193 {
+				t.Errorf("pixel (%d,%d) alpha after repeated nested new-scope feImage = %d, want approximately 192 from restored outer half-alpha backdrop", x, y, got)
+			}
 		}
 	}
 }
