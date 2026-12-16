@@ -5487,6 +5487,15 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
+	// A duplicate ID is resolved by the document's final ID map entry. Do not
+	// retain an earlier Gradient when a later element shadows it with a
+	// different element type; Pattern indexing applies the same identity rule.
+	for id := range gradients {
+		target := ids[id]
+		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") {
+			delete(gradients, id)
+		}
+	}
 	budget := sharedBudget
 	ownsBudget := budget == nil
 	if ownsBudget {
