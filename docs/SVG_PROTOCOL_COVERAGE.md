@@ -3368,3 +3368,6 @@ L145 progress (2026-12-17): expanded marker overflow inheritance coverage to exe
 
 
 L145 progress (2026-12-17): added `TestMarkerViewportPercentagesAbsolutePixelProbes` to the existing `marker_test.go`. The fixture independently pins the 50% marker viewport to a 40×30 user-space region on an 80×60 root viewport, asserting interior red pixels and transparent pixels immediately beyond the right, top, and bottom bounds. This supplements percentage/absolute parity tests with absolute raster coordinates. Source-authored only; focused/full Go tests, `go vet ./...`, declaration audit, and independent renderer/version comparison remain required. Keep all Marker coverage grouped in `marker_test.go`.
+
+
+L145 progress (2026-12-17): added `TestMarkerViewportPercentagesUseRootViewBoxDimensions` to the existing `marker_test.go`. The fixture uses a non-zero-origin root viewBox (`10 20 80 60`) mapped to a 160×120 output and asserts absolute inside/outside pixels for 50% marker viewport dimensions. The expected marker viewport is 40×30 root user units (80×60 output pixels), so this checks the percentage basis through the root viewBox mapping rather than only on a no-viewBox root. Source-authored only; runtime execution and independent renderer/version comparison remain required.
