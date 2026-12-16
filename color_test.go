@@ -1478,9 +1478,9 @@ func TestCSSNamespaceQualifiedUniversalTypeSelectors(t *testing.T) {
 		{`{*}*`, plain, true},
 		{`{}*`, plain, true},
 		{`{}*`, svg, false},
-		{`{*}\x00rect`, svg, true},
-		{`{*}\x00rect`, custom, true},
-		{`{*}\x00circle`, custom, false},
+		{"{*}\x00rect", svg, true},
+		{"{*}\x00rect", custom, true},
+		{"{*}\x00circle", custom, false},
 	}
 	for _, tc := range cases {
 		if got := matchCSSCompound(tc.node, tc.selector); got != tc.want {
