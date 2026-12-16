@@ -322,3 +322,11 @@ The six rows immediately above this heading record independent href override reg
 | One href-inherited percentage Pattern reused across different nested viewBox extents | Authored, unexecuted | `TestPatternHrefInheritedPercentagesResolvePerNestedViewport` |
 | Non-zero viewBox origin, meet/slice, transformed nested viewport | Existing targeted tests | `pattern_nested_viewport_xy_percent_test.go`, `pattern_nested_viewport_percent_meet_slice_render_test.go`, `pattern_transformed_nested_viewport_percent_render_test.go` |
 | Multi-level viewBox and preserveAspectRatio inheritance | Existing targeted tests | `pattern_href_multilevel_viewbox_render_test.go`, `pattern_href_multilevel_viewbox_content_units_test.go` |
+
+
+### L318 — Reverse-order Pattern viewBox inheritance
+
+| Case | Status | Evidence |
+|---|---|---|
+| Base content + middle viewBox override + leaf preserveAspectRatio override | Authored, unexecuted | `TestPatternHrefLeafPreserveAspectRatioOverridesMiddleViewBox` |
+| Base viewBox + middle preserveAspectRatio override across multi-hop href | Existing targeted test | `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender` |
