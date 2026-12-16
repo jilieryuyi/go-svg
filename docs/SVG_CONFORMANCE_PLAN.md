@@ -5607,3 +5607,10 @@ Added `TestNestedFeImageReferenceFailureRestoresBackdropScope` to the existing `
 Added `TestNestedFeImageContentRenderFailureRestoresBackdropScope` to the existing `filter_test.go`. The referenced fragment resolves successfully, but painting its descendant fails with `ErrUnsupportedElement` before any nested filter is entered. The caller filter has already pinned BackgroundImage/BackgroundAlpha; the regression verifies backdrop immutability, temporary-surface release, and filter/feImage/clip stack restoration.
 
 **Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. L597 will cover failure while resolving nested viewport/transform geometry, keeping that distinct from descendant dispatch failure.
+
+
+## L597 — Nested feImage viewport/transform failure (2026-12-17)
+
+Added `TestNestedFeImageViewportTransformFailureRestoresBackdropScope` to the existing `filter_test.go`. The fragment and reference graph are valid, but a non-finite transform fails while setting up the referenced subtree's geometry. The test verifies the error remains classified as `ErrUnsupportedTransform`, the caller backdrop is unchanged, temporary surfaces are released, and filter/feImage/clip stacks unwind.
+
+**Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. L598 will consolidate the failure-path invariants across reference validation, nested filter execution, descendant dispatch, and geometry setup to guard against inconsistent cleanup.
