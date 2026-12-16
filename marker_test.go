@@ -6100,3 +6100,45 @@ func TestMarkerPatternPhaseStableAcrossNonPeriodTranslation(t *testing.T) {
 		}
 	}
 }
+
+
+// L530 — Marker orientation must rotate the Pattern coordinate frame together
+// with Marker content, rather than leaking device-space phase between instances.
+func TestMarkerAutoOrientationRotatesPatternCoordinateFrame(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20">
+		<defs>
+			<pattern id="oriented-phase-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="blue"/>
+			</pattern>
+			<marker id="oriented-phase-marker" markerUnits="userSpaceOnUse"
+				markerWidth="8" markerHeight="8" viewBox="0 0 8 8"
+				refX="0" refY="4" orient="auto">
+				<rect width="8" height="8" fill="url(#oriented-phase-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#oriented-phase-marker)"/>
+		<path d="M20 4 V8" fill="none" stroke="none" marker-end="url(#oriented-phase-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(Marker auto orientation and Pattern phase): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"horizontal marker red phase", 9, 9, red},
+		{"horizontal marker blue phase", 11, 9, blue},
+		{"vertical marker red phase", 16, 9, red},
+		{"vertical marker blue phase", 16, 11, blue},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
