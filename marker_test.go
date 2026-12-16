@@ -4278,3 +4278,63 @@ func TestRenderMarkersAreVisibleOnAllSVGBasicShapes(t *testing.T) {
 }
 
 func pointPtr(point image.Point) *image.Point { return &point }
+
+
+// L498 — every SVG basic shape must paint actual marker pixels, not merely match an empty Path render.
+func TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes(t *testing.T) {
+	shapes := []struct {
+		name, element string
+	}{
+		{"line", `<line x1="5" y1="10" x2="25" y2="10"/>`},
+		{"polyline", `<polyline points="5,15 15,5 25,15"/>`},
+		{"polygon", `<polygon points="5,15 15,5 25,15"/>`},
+		{"rect", `<rect x="5" y="5" width="20" height="15"/>`},
+		{"circle", `<circle cx="15" cy="12" r="8"/>`},
+		{"ellipse", `<ellipse cx="15" cy="12" rx="10" ry="7"/>`},
+	}
+	render := func(t *testing.T, element string, withMarker bool) image.Image {
+		t.Helper()
+		markerAttrs := ""
+		if withMarker {
+			markerAttrs = ` marker-start="url(#tip)" marker-end="url(#tip)"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+			<defs><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7"
+				viewBox="0 0 7 7" refX="1" refY="3.5" orient="auto">
+				<path d="M0 0 L7 3.5 L0 7 Z" fill="red"/>
+			</marker></defs>
+			` + strings.TrimSuffix(element, "/>") + markerAttrs + `/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(%s) error = %v", element, err)
+		}
+		return img
+	}
+	for _, shape := range shapes {
+		t.Run(shape.name, func(t *testing.T) {
+			got := render(t, shape.element, true)
+			without := render(t, shape.element, false)
+			redPixels, changedPixels := 0, 0
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					c := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					if c.R > 180 && c.G < 80 && c.B < 80 && c.A > 0 {
+						redPixels++
+					}
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(without.At(x, y)).(color.NRGBA)
+					if a != b {
+						changedPixels++
+					}
+				}
+			}
+			if redPixels == 0 {
+				t.Fatalf("%s produced no visible red marker pixels", shape.name)
+			}
+			if changedPixels == 0 {
+				t.Fatalf("%s render is unchanged when marker properties are removed", shape.name)
+			}
+		})
+	}
+}
