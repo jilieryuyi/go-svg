@@ -6365,3 +6365,10 @@ Added empty-href versus xlink:href regression coverage for Gradient and Pattern.
 ### SVG protocol increment — L338
 
 Added an `feImage` integration test for empty SVG2 href versus valid XLink fallback, including temporary-pixel-budget stability on rejection. Existing `<image>` tests already cover the same attribute precedence. Next: inspect fragment validation and malformed URI handling across both resource paths, then audit nested SVG image budget release. Go execution remains pending.
+
+
+### SVG protocol increment — L339 feImage Data URI case normalization
+
+Added an end-to-end regression in the existing `feimage_reference_target_type_test.go` for uppercase `DATA:` and `IMAGE/SVG+XML` metadata with a percent-encoded embedded SVG payload. The fixture verifies the rendered pixel, covering case-insensitive scheme and MIME handling through the complete feImage path. No new test file was created.
+
+Status: test and conformance-plan commits are present on `main`. Local Go tests, gofmt, and independent renderer comparison remain unverified. Continue with feImage fragment target categories and nested reference-stack/cycle behavior; consolidate related cases in the existing feImage test files. GitHub Actions runner allocation remains waived and is not a passing result.
