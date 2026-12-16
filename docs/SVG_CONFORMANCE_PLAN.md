@@ -5213,3 +5213,14 @@ The cascade previously treated an unlayered author `revert-layer` as an uncondit
 - Preserve the distinction between `revert-layer` and `revert`.
 
 Limitations: inline important rollback has special CSS Cascade behavior and remains separately scoped; conditional layers, imports, and complete CSS origin modeling remain future work. Go execution and independent browser comparison pending.
+
+
+## L559 — Pattern href invalid-target and optional-reference semantics (2026-12-16)
+
+- Add one grouped render-level regression matrix to the existing `pattern_test.go` for missing local fragment targets, fragment targets that are not Pattern elements, external URI references, and self-references.
+- Verify invalid/missing template targets do not synthesize inherited content or paint unrelated target elements.
+- Verify an otherwise complete Pattern with its own drawable children remains renderable when its optional href is external or cyclic; href does not override the complete local definition.
+- No production change is justified unless the focused regression exposes a behavioral defect.
+- Keep all cases in the existing Pattern test module; do not create another test file.
+
+Status: regression source committed on `main`; test execution and independent browser-renderer comparison remain pending. The cases distinguish source-level implementation from verified runtime conformance.
