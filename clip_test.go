@@ -807,3 +807,33 @@ func TestClipPathObjectBoundingBoxResolvesPercentageUsePosition(t *testing.T) {
 		t.Fatalf("outside percentage-positioned objectBoundingBox clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: a symbol instantiated through use establishes its own viewBox
+// mapping before objectBoundingBox clip bounds are computed.
+func TestClipPathObjectBoundingBoxUsesSymbolViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<symbol id="tile" viewBox="0 0 10 10" preserveAspectRatio="none">
+				<rect width="10" height="10"/>
+			</symbol>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#tile" x="10" y="5" width="20" height="10"
+			fill="blue" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(22, 8)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 240 {
+		t.Fatalf("symbol viewport objectBoundingBox interior = %#v, want opaque blue", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside symbol viewport objectBoundingBox clip = %#v, want transparent", outside)
+	}
+}
