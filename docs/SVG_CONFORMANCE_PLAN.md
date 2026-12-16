@@ -4566,3 +4566,8 @@ Added grouped regressions in marker_test.go for a leading zero segment, trailing
 ## L420 — Marker rendering at zero-length and moveto vertices (2026-12-16)
 
 Added end-to-end rendering regressions in marker_test.go for marker-mid at a repeated vertex created by a zero-length line segment, and at an intermediate one-point subpath created by consecutive moveto commands. Both tests assert visible marker geometry at the intermediate vertex. The current marker index enumeration appears to include these cases; this slice adds rendered-output coverage without changing production code. Tests not executed. Next inspect zero-length marker-start/end behavior on single-point first/last subpaths and verify closed-subpath marker placement.
+
+
+## L421 — Start/end markers on single-point boundary subpaths (2026-12-16)
+
+Added an end-to-end rendering regression in marker_test.go for a path consisting of two moveto-only single-point subpaths. It assigns distinct red marker-start and blue marker-end markers and asserts that the first path-data vertex receives marker-start (with auto-start-reverse) and the final path-data vertex receives marker-end. The existing renderMarkers enumeration selects the first vertex of the first non-empty subpath and the last vertex of the final non-empty subpath, so no production change was indicated by inspection. Tests not executed. Next verify marker-mid multiplicity at repeated coordinates and closed-path zero-length closing vertices.
