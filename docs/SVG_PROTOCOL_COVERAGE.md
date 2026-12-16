@@ -3138,3 +3138,10 @@ This increment adds source-level regression evidence only. Runtime Go test execu
 Added TestSVGFilterFeImageDataURIMediaParametersAndEncodings to the existing feimage_reference_target_type_test.go. It checks SVG media-type charset parameters with both percent-encoded and Base64 payloads, and verifies each renders the expected opaque blue output. This closes a URI metadata/payload-format regression gap alongside the existing scheme/MIME case-insensitivity, malformed fragment, href/XLink precedence, and embedded-document security tests.
 
 Source-level regression only: runtime Go tests and independent-renderer comparison remain pending. No protocol coverage percentage is inferred from unexecuted tests.
+
+
+## feImage Data URI negative matrix (L563, 2026-12-16)
+
+Added grouped negative integration coverage in the existing feimage_reference_target_type_test.go for missing data-URI separators, malformed MIME parameters, empty and unsupported media types, malformed percent escapes, invalid and truncated Base64, non-SVG XML payloads, and SVG/PNG MIME-payload mismatches. Added direct parseSVGDataURIHeader regressions for malformed RFC 2397 metadata. These tests assert malformed embedded resources fail rather than being rendered as valid feImage content.
+
+The production decoder already applies strict Base64 decoding and embedded SVG resource-byte limits; no production behavior was changed in this increment. Runtime Go test execution, explicit byte-budget boundary tests, and independent-renderer comparison remain pending. No protocol coverage percentage is inferred.
