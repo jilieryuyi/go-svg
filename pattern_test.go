@@ -16,6 +16,7 @@ import (
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
+// Consolidated from pattern_test.go
 func renderPatternFixture(t *testing.T, patternAttrs string) *image.RGBA {
 	t.Helper()
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
@@ -13774,6 +13775,909 @@ func TestPatternPaintUsesMarkerUnitsStrokeWidthScale(t *testing.T) {
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("Pattern marker pixel %d differs: strokeWidth=%#v userSpaceOnUse equivalent=%#v", i, got[i], want[i])
+		}
+	}
+}
+
+// Consolidated from pattern_mixed_coordinate_modes_test.go
+func TestPatternMixedCoordinateModesRenderContextualContent(t *testing.T) {
+	tests := []struct {
+		name string
+		src []byte
+		paintedX []int
+		transparentX []int
+		y int
+		width int
+		height int
+	}{
+		{
+			name: "user-space tile with object-bounding-box content",
+			src: []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+						<rect x="0" y="0" width="0.25" height="1" fill="blue"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#p)"/>
+			</svg>`),
+			paintedX: []int{0, 4},
+			transparentX: []int{2, 6},
+			y: 2,
+			width: 8,
+			height: 4,
+		},
+		{
+			name: "object-bounding-box tile with user-space content",
+			src: []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+				<defs>
+					<pattern id="p" patternUnits="objectBoundingBox" width="0.5" height="1">
+						<rect x="0" y="0" width="2" height="4" fill="red"/>
+					</pattern>
+				</defs>
+				<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
+			</svg>`),
+			paintedX: []int{2, 6},
+			transparentX: []int{4, 8},
+			y: 2,
+			width: 12,
+			height: 6,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render(tt.src, Options{Width: tt.width, Height: tt.height})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, x := range tt.paintedX {
+				got := img.RGBAAt(x, tt.y)
+				if got.A < 240 || got.R+got.G+got.B < 240 {
+					t.Errorf("expected contextual Pattern content at (%d,%d), got %#v", x, tt.y, got)
+				}
+			}
+			for _, x := range tt.transparentX {
+				if got := img.RGBAAt(x, tt.y); got.A != 0 {
+					t.Errorf("expected transparent tile gap at (%d,%d), got %#v", x, tt.y, got)
+				}
+			}
+		})
+	}
+}
+
+
+func TestPatternContextualContentIsolatedAcrossDifferentTargetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<pattern id="context" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#context)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#context)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The same definition is used by two targets with different object
+	// bounds. Its objectBoundingBox content occupies 25% of each target:
+	// two pixels in the 8-unit target and one pixel in the 4-unit target.
+	for _, x := range []int{0, 1, 4, 5, 8} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("expected target-contextual red content at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7, 9, 10, 11} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("target-specific Pattern content leaked or painted outside its 25%% extent at x=%d: %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_multi_use_viewport_test.go
+func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="12" viewBox="0 0 64 12">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="12" fill="red"/>
+			</pattern>
+			<g id="shape"><rect x="10" y="20" width="24" height="12" fill="url(#p)"/></g>
+		</defs>
+		<svg x="0" y="0" width="16" height="12" viewBox="10 20 16 12">
+			<use href="#shape"/>
+		</svg>
+		<svg x="24" y="0" width="24" height="12" viewBox="100 200 24 12">
+			<use href="#shape" x="90" y="180"/>
+		</svg>
+		<rect x="0" y="0" width="64" height="12" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 64, Height: 12})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The first nested viewBox resolves the shared Pattern to x=14 and
+	// width=8. The second resolves it independently to x=106 and width=12.
+	// The same <use> content is translated into each viewBox, so these
+	// samples distinguish both viewport-specific cache entries.
+	for _, x := range []int{14, 30, 42} {
+		got := img.RGBAAt(x, 5)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("nested viewport Pattern mark missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{18, 26, 34, 38, 46} {
+		if got := img.RGBAAt(x, 5); got.A != 0 {
+			t.Fatalf("Pattern cache leaked across nested viewport at x=%d: %#v", x, got)
+		}
+	}
+
+	// Leaving both nested SVGs must restore the root viewport basis:
+	// x=25% => 16 and width=50% => 32.
+	for _, x := range []int{16, 48} {
+		got := img.RGBAAt(x, 5)
+		if got.R < 240 || got.A < 240 {
+			t.Fatalf("root viewport Pattern was not restored at x=%d: %#v", x, got)
+		}
+	}
+	if got := img.RGBAAt(24, 5); got.A != 0 {
+		t.Fatalf("root viewport reused a nested Pattern period: %#v", got)
+	}
+}
+
+// Consolidated from pattern_multiple_nested_viewport_cache_test.go
+func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20" viewBox="0 0 60 20">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="20" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="10" y="0" width="12" height="12" viewBox="10 20 12 12">
+			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+		</svg>
+		<svg x="30" y="0" width="20" height="12" viewBox="5 10 20 12">
+			<rect x="5" y="10" width="20" height="12" fill="url(#p)"/>
+		</svg>
+		<rect x="0" y="12" width="60" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 60, Height: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.A >= 240
+	}
+	transparent := func(x, y int) bool {
+		return img.RGBAAt(x, y).A == 0
+	}
+
+	// First nested viewBox: x=13, tile width=6.
+	for _, point := range [][2]int{{13, 1}, {19, 1}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("first nested Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	if !transparent(16, 1) {
+		t.Errorf("first nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(16, 1))
+	}
+
+	// Second nested viewBox: x=10 in its local coordinates, tile width=10.
+	for _, point := range [][2]int{{35, 1}, {45, 1}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("second nested Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	if !transparent(40, 1) {
+		t.Errorf("second nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(40, 1))
+	}
+
+	// After both nested scopes exit, the root viewport must be restored:
+	// x=15 and tile width=30, with the original root-sized content tile.
+	if !red(15, 15) {
+		t.Errorf("root Pattern mark missing after nested viewport scopes: %#v", img.RGBAAt(15, 15))
+	}
+	if !transparent(18, 15) {
+		t.Errorf("root Pattern content leaked from a nested cache entry: %#v", img.RGBAAt(18, 15))
+	}
+}
+
+
+func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="25%" y="0" width="50%" height="100%">
+				<rect width="2" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="4" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#p)"/>
+		</svg>
+		<svg x="24" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#p)"/>
+		</svg>
+		<rect x="0" y="10" width="40" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.A >= 240
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// Each nested viewport has width 12: x=25% resolves to local 3,
+	// and width=50% resolves to 6. Their different viewport origins
+	// therefore place the red marks at global x=7 and x=27.
+	for _, point := range [][2]int{{7, 3}, {13, 3}, {27, 3}, {33, 3}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("sibling viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{10, 3}, {30, 3}, {17, 3}} {
+		if !clear(point[0], point[1]) {
+			t.Errorf("Pattern content leaked between sibling viewport contexts at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+
+	// After both nested viewport scopes exit, root percentages are restored:
+	// x=25% => 10, width=50% => 20.
+	for _, point := range [][2]int{{10, 12}, {30, 12}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("root viewport Pattern mark missing after sibling scopes at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	if !clear(15, 12) {
+		t.Errorf("nested viewport cache entry leaked into root viewport: %#v", img.RGBAAt(15, 12))
+	}
+}
+
+// Consolidated from pattern_nested_test.go
+// --- Consolidated from pattern_nested_failure_cache_retry_test.go ---
+func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	brokenFilter := &svgNode{
+		name: "filter",
+		children: []*svgNode{{name: "feUnsupported"}},
+	}
+	innerChild := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "0.25", "height": "1",
+			"fill": "blue", "filter": "url(#broken-filter)",
+		},
+	}
+	inner := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "inner-failing-pattern",
+		content: []*svgNode{innerChild},
+		ids: map[string]*svgNode{"broken-filter": brokenFilter},
+		budget: budget,
+	}
+	outer := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		contextual: true, definitionID: "outer-pattern",
+		content: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "1", "height": "1",
+				"fill": "url(#inner)",
+			},
+		}},
+		patterns: map[string]*svgPattern{"inner": inner},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+
+	if tile := outer.contextualTile(bounds, identity()); tile != nil {
+		t.Fatal("outer Pattern published a tile after its nested Pattern failed")
+	}
+	cache := budget.patternContextCacheForRender()
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed nested build left published resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.buildingDefinitions) != 0 {
+		t.Fatalf("failed nested build left active definitions: %v", cache.buildingDefinitions)
+	}
+
+	// Repair only the nested definition and retry with the same outer Pattern,
+	// budget, and target context. A cached transparent outer tile would make
+	// this retry remain blank.
+	delete(innerChild.attrs, "filter")
+	tile := outer.contextualTile(bounds, identity())
+	if tile == nil {
+		t.Fatal("outer Pattern did not recover after nested Pattern was repaired")
+	}
+	painted := false
+	for y := 0; y < tile.Bounds().Dy(); y++ {
+		for x := 0; x < tile.Bounds().Dx(); x++ {
+			if tile.RGBAAt(x, y).A != 0 {
+				painted = true
+				break
+			}
+		}
+	}
+	if !painted {
+		t.Fatal("retried outer Pattern tile remained transparent")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 32 || budget.usedPixels != 32 {
+		t.Fatalf("successful nested retry accounting: entries=%d cachePixels=%d reserved=%d, want 2/32/32",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("closing cache retained %d temporary pixels", budget.usedPixels)
+	}
+}
+
+// --- Consolidated from pattern_nested_invalid_sampling_retry_test.go ---
+func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
+	tests := []struct {
+		name    string
+		breakIt func(*svgPattern)
+		repair  func(*svgPattern)
+	}{
+		{
+			name: "unsupported tile units",
+			breakIt: func(p *svgPattern) { p.units = "unsupportedUnits" },
+			repair:  func(p *svgPattern) { p.units = "userSpaceOnUse" },
+		},
+		{
+			name: "non-positive tile dimensions",
+			breakIt: func(p *svgPattern) { p.width = 0 },
+			repair:  func(p *svgPattern) { p.width = 2 },
+		},
+		{
+			name: "invalid viewport percentage",
+			breakIt: func(p *svgPattern) {
+				p.dynamicViewportCoordinates = true
+				p.rawWidth = "invalid%"
+				p.rawHeight = "50%"
+			},
+			repair: func(p *svgPattern) { p.rawWidth = "50%"; p.rawHeight = "50%" },
+		},
+		{
+			name: "unsupported content units",
+			breakIt: func(p *svgPattern) { p.contentUnits = "unsupportedContentUnits" },
+			repair:  func(p *svgPattern) { p.contentUnits = "objectBoundingBox" },
+		},
+		{
+			name: "non-invertible pattern transform",
+			breakIt: func(p *svgPattern) { p.transform = matrix{} },
+			repair:  func(p *svgPattern) { p.transform = identity() },
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{
+				viewportWidth:  4,
+				viewportHeight: 4,
+			}
+			inner := &svgPattern{
+				width: 2, height: 2, scaleX: 1, scaleY: 1,
+				units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+				transform: identity(),
+				contextual: true, definitionID: "invalid-inner-" + tt.name,
+				content: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{"width": "1", "height": "1", "fill": "blue"},
+				}},
+				budget: budget,
+			}
+			tt.breakIt(inner)
+			outer := &svgPattern{
+				width: 2, height: 2, scaleX: 1, scaleY: 1,
+				units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+				transform: identity(),
+				contextual: true, definitionID: "outer-around-" + tt.name,
+				content: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{"width": "1", "height": "1", "fill": "url(#inner)"},
+				}},
+				patterns: map[string]*svgPattern{"inner": inner},
+				budget: budget,
+			}
+			bounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+
+			if tile := outer.contextualTile(bounds, identity()); tile != nil {
+				t.Fatal("outer tile was published after invalid nested Pattern sampling")
+			}
+			cache := budget.patternContextCacheForRender()
+			if len(cache.entries) != 0 || budget.usedPixels != 0 || len(cache.buildingDefinitions) != 0 {
+				t.Fatalf("invalid nested sampling leaked cache state: entries=%d reserved=%d building=%d", len(cache.entries), budget.usedPixels, len(cache.buildingDefinitions))
+			}
+
+			// Repair the nested definition and retry the exact same outer context.
+			tt.repair(inner)
+			tile := outer.contextualTile(bounds, identity())
+			if tile == nil {
+				t.Fatal("outer tile did not recover after nested Pattern was repaired")
+			}
+			painted := false
+			for y := 0; y < tile.Bounds().Dy(); y++ {
+				for x := 0; x < tile.Bounds().Dx(); x++ {
+					if _, _, _, a := tile.At(x, y).RGBA(); a != 0 {
+						painted = true
+						break
+					}
+				}
+			}
+			if !painted {
+				t.Fatal("recovered outer tile remained transparent")
+			}
+			if len(cache.entries) != 2 {
+				t.Fatalf("successful nested recovery cached %d entries, want 2", len(cache.entries))
+			}
+			if len(cache.buildingDefinitions) != 0 {
+				t.Fatalf("successful nested recovery retained %d active build markers", len(cache.buildingDefinitions))
+			}
+			budget.closePatternContextCache()
+			if budget.usedPixels != 0 {
+				t.Fatalf("cache close retained %d temporary pixels", budget.usedPixels)
+			}
+		})
+	}
+}
+
+// --- Consolidated from pattern_nested_viewport_percent_meet_slice_render_test.go ---
+func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		marks, gaps [][2]int
+	}{
+		{
+			name: "meet letterboxes vertically",
+			preserve: "xMidYMid meet",
+			// The 16x8 viewBox is centered in a 16x12 viewport.
+			// Percentage tile geometry is 8x4 at user coordinate (4,2).
+			marks: [][2]int{{10, 6}, {18, 6}, {10, 10}, {18, 10}},
+			gaps: [][2]int{{14, 6}, {10, 8}, {16, 10}},
+		},
+		{
+			name: "slice crops horizontally",
+			preserve: "xMidYMid slice",
+			// Slice scales the viewBox by 1.5 and crops 4 viewport
+			// units from each horizontal side. Tile period becomes 12x6.
+			marks: [][2]int{{20, 6}, {20, 12}},
+			gaps: [][2]int{{16, 6}, {20, 9}, {23, 6}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+						x="25%" y="25%" width="50%" height="50%">
+						<rect width="2" height="2" fill="red"/>
+					</pattern>
+				</defs>
+				<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 8"
+					preserveAspectRatio="` + tt.preserve + `" overflow="hidden">
+					<rect x="10" y="20" width="16" height="8" fill="url(#p)"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 48, Height: 28})
+			if err != nil {
+				t.Fatalf("Render failed: %v", err)
+			}
+
+			isRed := func(x, y int) bool {
+				got := img.RGBAAt(x, y)
+				return got.R >= 240 && got.G <= 15 && got.B <= 15 && got.A >= 240
+			}
+			isClear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+			for _, point := range tt.marks {
+				if !isRed(point[0], point[1]) {
+					t.Errorf("Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+				}
+			}
+			for _, point := range tt.gaps {
+				if !isClear(point[0], point[1]) {
+					t.Errorf("Pattern tile gap unexpectedly painted at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+				}
+			}
+
+			// The nested SVG viewport is [8,24) x [2,14), regardless
+			// of whether its viewBox content is letterboxed or sliced.
+			for y := 2; y < 14; y++ {
+				for x := 0; x < 8; x++ {
+					if !isClear(x, y) {
+						t.Fatalf("Pattern escaped nested viewport to left at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+					}
+				}
+				for x := 24; x < 48; x++ {
+					if !isClear(x, y) {
+						t.Fatalf("Pattern escaped nested viewport to right at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+					}
+				}
+			}
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 48; x++ {
+					if !isClear(x, y) {
+						t.Fatalf("Pattern escaped nested viewport to top at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+					}
+				}
+			}
+			for y := 14; y < 28; y++ {
+				for x := 0; x < 48; x++ {
+					if !isClear(x, y) {
+						t.Fatalf("Pattern escaped nested viewport to bottom at (%d,%d): %#v", x, y, img.RGBAAt(x, y))
+					}
+				}
+			}
+		})
+	}
+}
+
+// --- Consolidated from pattern_nested_viewport_test.go ---
+func TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="10" y="20" width="4" height="4">
+				<g transform="skewX(45)">
+					<rect width="2" height="6" fill="red"/>
+				</g>
+			</pattern>
+		</defs>
+		<g transform="translate(3 1) scale(1.5)">
+			<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 12" overflow="hidden">
+				<rect x="10" y="20" width="16" height="12" fill="url(#p)"/>
+			</svg>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 28})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The ancestor transform maps the nested viewport to device pixels
+	// [15,39) x [4,22). Pattern overflow must be clipped after all
+	// transforms, not merely against the untransformed nested viewport.
+	for y := 4; y < 22; y++ {
+		for x := 0; x < 15; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("transformed nested Pattern escaped viewport to left at (%d,%d): %#v", x, y, got)
+			}
+		}
+		for x := 39; x < 48; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("transformed nested Pattern escaped viewport to right at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 48; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("transformed nested Pattern escaped viewport to top at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	for y := 22; y < 28; y++ {
+		for x := 0; x < 48; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("transformed nested Pattern escaped viewport to bottom at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+	if got := img.RGBAAt(17, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("transformed nested Pattern did not paint its viewport at (17,4): %#v", got)
+	}
+}
+
+// --- Consolidated from pattern_nested_viewport_xy_percent_test.go ---
+func TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="25%" width="50%" height="50%">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
+			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+		</svg>
+		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
+		<rect x="0" y="12" width="16" height="12" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.A >= 240
+	}
+	transparent := func(x, y int) bool {
+		return img.RGBAAt(x, y).A == 0
+	}
+
+	// Root viewport: x=10, y=6, tile size=20x12.
+	for _, point := range [][2]int{{10, 6}, {11, 7}, {10, 18}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("root viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{10, 2}, {10, 13}} {
+		if !transparent(point[0], point[1]) {
+			t.Errorf("root viewport Pattern gap unexpectedly painted at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+
+	// Nested viewBox 10 20 12 12: x=3, y=3, tile size=6x6.
+	// The viewBox transform maps visible repeated marks to device positions (25,1) and (31,7).
+	for _, point := range [][2]int{{25, 1}, {26, 2}, {31, 7}} {
+		if !red(point[0], point[1]) {
+			t.Errorf("nested viewBox Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{28, 1}, {25, 4}, {31, 4}} {
+		if !transparent(point[0], point[1]) {
+			t.Errorf("nested viewBox Pattern gap unexpectedly painted at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+}
+
+// Consolidated from pattern_object_bbox_clip_composition_test.go
+func TestObjectBoundingBoxPatternAndClipPathShareTargetCoordinates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				width="50%" height="100%">
+				<rect width="25%" height="100%" fill="red"/>
+			</pattern>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="4" fill="url(#p)" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 14, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The target-local Pattern has a four-pixel tile with two pixels of
+	// content. The object-bounding-box clip keeps only the first four
+	// target-local pixels, so the second tile and the clipped half do not leak.
+	for _, point := range [][2]int{{3, 3}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("expected Pattern content at (%d,%d), got %#v", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{5, 3}, {7, 3}, {9, 3}, {11, 3}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 {
+			t.Errorf("expected transparent Pattern gap or clipped exterior at (%d,%d), got %#v", point[0], point[1], got)
+		}
+	}
+}
+
+// Consolidated from pattern_rotated_target_mixed_units_test.go
+func TestMixedUnitPatternWithObjectBoundingBoxTilesRespectsRotatedTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="mixed" patternUnits="objectBoundingBox"
+				patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="50%" height="100%">
+				<rect x="0" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(8 1) rotate(90)">
+			<rect width="4" height="2" fill="url(#mixed)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	// The objectBoundingBox tile is half the target's local width. Its
+	// user-space content paints the first half of each tile. Rotation maps
+	// that local X alternation onto device Y; it must not be rebuilt from
+	// the axis-aligned device-space bounds.
+	for _, point := range []image.Point{{7, 1}, {7, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Errorf("expected mixed-unit Pattern paint at %v, got %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{7, 2}, {7, 4}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Errorf("expected mixed-unit Pattern gap at %v, got %#v", point, got)
+		}
+	}
+}
+
+// Consolidated from pattern_shared_definition_different_target_sizes_test.go
+func TestSharedPatternDefinitionRendersContentAgainstEachTargetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="4" viewBox="0 0 20 4">
+		<defs>
+			<pattern id="shared" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#shared)"/>
+		<rect x="12" y="0" width="4" height="4" fill="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The same Pattern definition is painted onto two target boxes with
+	// different widths. Its objectBoundingBox content must be recomputed for
+	// each target: 25% is two user units in the first box and one in the
+	// second. The user-space tile remains four units wide in both cases.
+	for _, x := range []int{0, 1, 4, 5, 12} {
+		if got := img.RGBAAt(x, 1); got.R < 240 || got.A < 240 {
+			t.Errorf("shared Pattern should paint target-specific content at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7, 13, 14, 15} {
+		if got := img.RGBAAt(x, 1); got.A != 0 {
+			t.Errorf("shared Pattern should leave target-specific gap at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_shared_definition_same_bounds_different_ctm_test.go
+func TestSharedPatternDefinitionSeparatesSameBoundsAcrossCTMs(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="4" viewBox="0 0 20 4">
+		<defs>
+			<pattern id="shared-ctm" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#shared-ctm)"/>
+		<g transform="translate(12 0)">
+			<rect x="0" y="0" width="8" height="4" fill="url(#shared-ctm)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 4})
+	if err != nil {
+		t.Fatalf("render shared Pattern under distinct CTMs: %v", err)
+	}
+
+	// Both targets have identical local geometry and therefore identical
+	// target-local Pattern content. The second target is translated by its
+	// parent; its painted and transparent intervals must move with it without
+	// reusing a device-space tile from the first CTM.
+	for _, offset := range []int{0, 12} {
+		for _, x := range []int{0, 1, 4, 5} {
+			got := img.RGBAAt(offset+x, 1)
+			if got.R < 240 || got.A < 240 {
+				t.Errorf("expected translated target-local Pattern paint at x=%d, got %#v", offset+x, got)
+			}
+		}
+		for _, x := range []int{2, 3, 6, 7} {
+			got := img.RGBAAt(offset+x, 1)
+			if got.A != 0 {
+				t.Errorf("Pattern paint leaked into target-local gap at x=%d: %#v", offset+x, got)
+			}
+		}
+	}
+	for x := 8; x < 12; x++ {
+		if got := img.RGBAAt(x, 1); got.A != 0 {
+			t.Errorf("translated Pattern painted between targets at x=%d: %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_shared_nested_context_different_targets_test.go
+func TestSharedNestedContextualPatternRendersForDifferentTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="4" viewBox="0 0 20 4">
+		<defs>
+			<pattern id="inner" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="2" height="4">
+				<rect width="0.5" height="1" fill="blue"/>
+			</pattern>
+			<pattern id="outer" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect width="0.5" height="1" fill="url(#inner)"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#outer)"/>
+		<rect x="12" y="0" width="4" height="4" fill="url(#outer)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 4})
+	if err != nil {
+		t.Fatalf("render shared nested contextual Pattern definitions: %v", err)
+	}
+
+	for _, region := range []struct {
+		name string
+		minX int
+		maxX int
+	}{{"wide target", 0, 8}, {"narrow target", 12, 16}} {
+		bluePixels := 0
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := region.minX; x < region.maxX; x++ {
+				got := img.RGBAAt(x, y)
+				if got.B > 200 && got.R < 80 && got.A > 200 {
+					bluePixels++
+				}
+			}
+		}
+		if bluePixels == 0 {
+			t.Errorf("%s received no nested contextual Pattern paint", region.name)
+		}
+	}
+
+	// The gap between the two target shapes must not be painted by either
+	// target's nested Pattern context.
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 8; x < 12; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("nested Pattern leaked paint into the gap at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from pattern_skewed_nested_viewport_percent_render_test.go
+func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="25%" y="25%" width="50%" height="50%">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="skewX(15)">
+			<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 12" overflow="hidden">
+				<rect x="10" y="20" width="16" height="12" fill="url(#p)"/>
+			</svg>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 28})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	isRed := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.G <= 15 && got.B <= 15 && got.A >= 240
+	}
+	isClear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// The percentage-derived tile lattice starts at (4,3) with an 8x6
+	// period. Within the target, repeated marks begin at (12,21),
+	// (20,21), (12,27), and (20,27). The nested viewBox maps these
+	// to (10,3), (18,3), (10,9), and (18,9) before ancestor skewX(15).
+	for _, point := range [][2]int{{11, 4}, {19, 4}, {13, 10}, {21, 10}} {
+		if !isRed(point[0], point[1]) {
+			t.Errorf("skewed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	for _, point := range [][2]int{{16, 4}, {24, 4}, {17, 10}, {25, 10}} {
+		if !isClear(point[0], point[1]) {
+			t.Errorf("skewed nested viewport Pattern gap unexpectedly painted at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+
+	// The skewed viewport is a parallelogram. These samples lie outside
+	// its transformed left/right edges or beyond its top/bottom edges.
+	for _, point := range [][2]int{{8, 5}, {27, 5}, {10, 13}, {29, 13}, {10, 1}, {20, 1}, {20, 15}, {30, 15}} {
+		if !isClear(point[0], point[1]) {
+			t.Errorf("Pattern escaped skewed nested viewport at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
 }
