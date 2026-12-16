@@ -6765,15 +6765,15 @@ func TestMarkerNonScalingStrokeIgnoresHostScale(t *testing.T) {
 		</svg>`)
 		return Render(src,Options{Width:48,Height:32})
 	}
-	plain,err:=render("translate(4 4)","M4 4 H8","")
+	plain,err:=render("translate(4 4)","M4 12 H8 12","")
 	if err!=nil {t.Fatalf("Render(untransformed marker): %v",err)}
-	scaled,err:=render("translate(4 4) scale(2)","M2 2 H4","non-scaling-stroke")
+	scaled,err:=render("translate(4 4) scale(2 3)","M2 4 H4","non-scaling-stroke")
 	if err!=nil {t.Fatalf("Render(non-scaling-stroke marker): %v",err)}
 	// Compare a 4×4 marker footprint at the corresponding transformed host
 	// endpoint; the surrounding SVG is intentionally otherwise transparent.
 	for y:=0;y<4;y++ {for x:=0;x<4;x++ {
-		a:=color.NRGBAModel.Convert(plain.At(12+x,8+y)).(color.NRGBA)
-		b:=color.NRGBAModel.Convert(scaled.At(12+x,8+y)).(color.NRGBA)
+		a:=color.NRGBAModel.Convert(plain.At(12+x,16+y)).(color.NRGBA)
+		b:=color.NRGBAModel.Convert(scaled.At(12+x,16+y)).(color.NRGBA)
 		if a!=b {t.Fatalf("non-scaling marker differs at local (%d,%d): plain=%#v transformed=%#v",x,y,a,b)}
 	}}
 }
