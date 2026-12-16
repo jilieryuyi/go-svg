@@ -6234,3 +6234,8 @@ Added four image-parity regressions covering objectBoundingBox percentage/fracti
 ### SVG protocol increment — L317 inherited Pattern percentages across nested viewports
 
 Added a whole-image parity regression that reuses one href-inherited Pattern definition in two nested SVG viewports with different viewBox extents. The inherited percentage-based x/y/width/height must resolve against each active viewport independently and match equivalent explicit per-viewport definitions. Existing focused tests already cover non-zero viewBox origins, meet/slice alignment, transformed nested viewports, and multi-level viewBox/preserveAspectRatio inheritance; this increment composes those behaviors with href reuse. The new regression is authored but unexecuted.
+
+
+### SVG protocol increment — L318 reverse-order viewBox / preserveAspectRatio inheritance
+
+Added a pixel-parity regression for the reverse attribute-provider order: the base Pattern supplies content and an initial viewBox, the middle href node overrides viewBox, and the leaf overrides preserveAspectRatio. The inherited chain is compared with a fully explicit Pattern carrying the effective attributes. This complements the existing test where the middle node overrides preserveAspectRatio while viewBox comes from the base. The new regression is authored but unexecuted; no production defect has yet been confirmed.
