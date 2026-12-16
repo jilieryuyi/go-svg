@@ -3885,3 +3885,8 @@ L604 follow-up — Filter Background dependency prepass: containerHasDescendantB
 L604 follow-up — Filter feImage/use reference validator: retained its existing combined reference-depth limit and cycle semantics, but changed `visiting` (feImage) and `activeUse` stack cleanup to defer immediately after insertion. This guarantees cleanup on all recursive error returns. Existing filter_test.go cases cover direct/indirect feImage cycles, cycles crossing use, permitted use-only cycles, XLink href, and combined 256/257 boundaries. Evidence: **Implemented — unverified**.
 
 L604 follow-up — Gradient/Pattern href resolver audit: Pattern and Gradient template resolution both use finite reference-depth checks, cycle guards, and deferred visiting-set cleanup. Existing Pattern tests include exact/over-depth, cycle recovery, fuzzed graph termination, and visiting-map reuse; Gradient tests include exact 256/over-depth 257 and cycle isolation. Added `TestGradientHrefOverDepthRootDoesNotPoisonValidSubchain` in gradient_test.go to verify valid sub-definitions still resolve after an over-depth ancestor is rejected. Pattern dependency expansion is separately capped at 64 definitions and guards active builds against cycles. Evidence: **Implemented — unverified**.
+
+
+## Paint servers — L620 planned coverage
+
+Next audit: Pattern dependency ordering and cycle behavior. Required cases are forward Pattern references, a multi-level forward-reference chain, cyclic Pattern dependencies, and isolation of an unrelated valid Pattern. Tests must remain grouped in the existing `pattern_test.go`. This is a planned audit only; no L620 implementation or runtime evidence is claimed until the regression work is recorded below.
