@@ -907,8 +907,8 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Moved conditional eligibility into the common `renderNode` entry so `systemLanguage` and `requiredExtensions` are no longer switch-only; direct children, nested containers, and referenced targets now pass through the same gate.
 - Applied the same gate to the document root SVG element before painting its subtree.
 - Corrected language matching to follow SVG 2 exactly: each valid preferred language tag is compared case-insensitively for equality or as a hyphen-delimited prefix of a candidate `systemLanguage` tag. No implicit truncation of the user's preferred tag is performed; `en-US` does not match candidate `en`.
-- Added tests for non-switch elements, conditional containers, root SVG, referenced elements, and preferred-language fallback.
-- `requiredExtensions` remains false for every present value because this renderer currently advertises no extension URIs. Full BCP 47 syntax validation remains open.
+- Added tests for non-switch elements, conditional containers, root SVG, and preferred-language matching. Referenced-element behavior was subsequently corrected in L672.
+- `requiredExtensions` remains false for every present value because this renderer currently advertises no extension URIs. Full BCP 47 syntax validation was completed in L671.
 
 **Status: implementation, tests, and documentation committed on main; Go test execution pending.**
 
@@ -919,5 +919,15 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Corrected the previous increment's over-broad fallback: SVG 2 compares each user's preferred tag directly against each candidate tag, allowing equality or a preferred-tag prefix followed by `-`. It does not truncate a more-specific user preference to match a less-specific candidate.
 - Added tests for valid/invalid BCP 47 forms, malformed attributes, reverse-prefix rejection, and the normative match direction.
 - Validation is syntactic, not registry-aware canonicalization: deprecated subtags and unregistered-but-well-formed subtags are not rejected solely for registry status.
+
+**Status: implementation, tests, and documentation committed on main; Go test execution pending.**
+
+## L672 — Preserve conditional targets through `<use>` and model extension URI lists (2026-12-17)
+
+- Corrected the referenced-target behavior: the root of a target instantiated by `<use>` is cloned without its own `systemLanguage` and `requiredExtensions` tests, because SVG 2 says conditional processing does not prevent successful referencing.
+- Descendant elements in the referenced subtree still undergo conditional processing independently.
+- Added an all-of `requiredExtensions` URI token evaluator using SVG whitespace rules. An empty value is false; every URI token must be present in the capability set.
+- The renderer currently registers no extension URI capabilities, so production rendering correctly rejects all present `requiredExtensions` values without falsely advertising support.
+- Added tests for referenced-target eligibility, URI list conjunction, whitespace tokenization, empty values, unknown URIs, and the empty renderer capability registry.
 
 **Status: implementation, tests, and documentation committed on main; Go test execution pending.**
