@@ -3836,3 +3836,6 @@ Added to the existing `use_test.go`:
 - `TestMixedFeImageUseReferenceCycleUnwindsWithoutRecursingForever`, covering a cross-kind `feImage` → `<use>` → `feImage` cycle.
 
 Evidence status: **Implemented — unverified**. No focused/full Go execution, vet, formatting, or independent renderer comparison is claimed. Follow-up: reuse the same render state after a depth-limit failure and include nested SVG viewport scopes.
+
+
+L599 viewport follow-up: the mixed feImage/use chain builder now wraps each reference node in a nested SVG viewport with an explicit viewBox. The depth-boundary and cycle tests therefore combine reference-stack accounting with repeated nested viewport scope transitions. **Implemented — unverified**; same-state recovery after a depth failure remains open.
