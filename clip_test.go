@@ -753,3 +753,30 @@ func TestClipPathUserSpaceOnUseComposesUseTransformAndPosition(t *testing.T) {
 		t.Fatalf("outside transformed use clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: percentage x/y on use are resolved against the active parent
+// viewport for userSpaceOnUse clipping, matching the rendered instance.
+func TestClipPathUserSpaceOnUseResolvesPercentageUsePosition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<rect id="shape" width="20" height="10"/>
+			<clipPath id="local" clipPathUnits="userSpaceOnUse">
+				<rect width="6" height="10"/>
+			</clipPath>
+		</defs>
+		<use href="#shape" x="25%" y="25%" fill="green" clip-path="url(#local)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
+	if inside.G < 150 || inside.A < 240 {
+		t.Fatalf("percentage-positioned use clip interior = %#v, want opaque green", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside percentage-positioned use clip = %#v, want transparent", outside)
+	}
+}
