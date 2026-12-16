@@ -4295,3 +4295,8 @@ Gradient `var()` lookup now checks the cascaded custom-property value at each no
 ### L381 — sibling selectors and structural pseudo-classes
 
 Added adjacent/general sibling combinators and the structural pseudo-classes `:root`, `:first-child`, `:last-child`, and `:only-child`. Matching is based on the parsed element tree; specificity counts these pseudo-classes at the class level. Regressions remain grouped in `color_test.go`. Functional pseudo-classes and broader CSS grammar remain open. Runtime validation has not been performed.
+
+
+### L382 — nth-based structural pseudo-classes
+
+Implemented `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` with integer, odd/even, and signed `an+b` expressions. Element type filtering is applied for the of-type variants. Added grouped expression and matching regressions to `color_test.go`. The Selectors Level 4 `of S` clause and nested functional selector lists remain future work. Runtime validation remains outstanding.
