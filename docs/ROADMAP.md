@@ -7087,3 +7087,8 @@ Added compact arc syntax regressions in the existing path_parser_test.go. The te
 ## 2026-12-16 — L416 negative SVG arc radii
 
 Corrected a normative mismatch: negative elliptical-arc radii are now accepted and interpreted by absolute value, matching SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1. Added grouped parse-geometry and pixel-equivalence regressions for negative rx, negative ry, and both negative in path_parser_test.go. Tests are authored but not executed; no conformance percentage is claimed.
+
+
+## 2026-12-16 — L417 zero-length subpath linecaps
+
+Fixed a rendering gap in affineStrokeSolid: wholly zero-length subpaths now paint a centered round disk or square for stroke-linecap round/square, while butt remains invisible. The square uses SVG 2's positive-X effective tangent when the entire subpath has zero length. Added grouped pixel regressions in path_parser_test.go. Tests remain unexecuted; partial tangent handling for zero-length segments adjoining non-zero segments and closed-path/marker cases remain open.
