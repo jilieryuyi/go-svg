@@ -8780,3 +8780,6 @@ Status: **Implemented — unverified**. Go execution, vet, gofmt, and independen
 
 
 L599 follow-up: extended the mixed feImage/use reference chain in `use_test.go` so every node is rendered through a nested SVG viewport with an explicit viewBox. The exact-depth and over-depth fixtures now combine alternating reference mechanisms with nested viewport scope transitions. Source-authored only; same-state retry after a low-level depth failure remains the next gap.
+
+
+L599 follow-up: added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` to the existing `filter_test.go`. It exercises an unresolved nested feImage failure, verifies recursion/surface/background cleanup, repairs the target, then successfully retries with the same renderer budget and maps. Maximum-depth failure recovery remains open. No new test file created; test remains unverified until Go execution is available.
