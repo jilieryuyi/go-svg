@@ -4410,7 +4410,16 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
+		} else if units=="" || units=="userSpaceOnUse" {
+			// A <use> instance's x/y establishes the position of its referenced
+			// subtree in the host user coordinate system. The objectBoundingBox
+			// path already includes that offset in its measured bounds above.
+			if n.name=="use" {
+				useOffset:=matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}
+				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
+				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			}
+		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		leaveClipReference := enterSVGReferenceStack(clipStack, ref)
 		defer leaveClipReference()
