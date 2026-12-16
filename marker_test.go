@@ -4813,3 +4813,34 @@ func TestRenderMarkerFontRelativeReferenceMatchesAbsoluteCoordinate(t *testing.T
 	}
 	assertMarkerImagesEqual(t,render(t,"1em"),render(t,"10"),"1em reference coordinate equals 10 user units at 10px font size")
 }
+
+
+func TestMarkerReferenceCoordinateRemUsesComputedRootFontSize(t *testing.T) {
+	if got:=markerReferenceCoordinateWithFontMetrics("1rem",100,0,12,24); got!=24 {
+		t.Fatalf("1rem with 24px root font size = %v, want 24",got)
+	}
+	root:=&svgNode{name:"svg",attrs:map[string]string{"font-size":"24px"}}
+	if got:=rootComputedFontSize(root); got!=24 {
+		t.Fatalf("rootComputedFontSize = %v, want 24",got)
+	}
+	if got:=computedFontSizeWithRoot("1.5rem",12,24); got!=36 {
+		t.Fatalf("computed 1.5rem font size = %v, want 36",got)
+	}
+}
+
+func TestRenderMarkerRemReferenceMatchesRootFontSize(t *testing.T) {
+	render:=func(t *testing.T, refX string) image.Image {
+		t.Helper()
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" font-size="24px">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="32" markerHeight="10"
+				viewBox="0 0 32 10" refX="`+refX+`" refY="5" orient="0">
+				<rect x="0" y="0" width="5" height="10" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 L48 12" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img,err:=Render(src,Options{Width:64,Height:24})
+		if err!=nil { t.Fatalf("Render(refX=%q): %v",refX,err) }
+		return img
+	}
+	assertMarkerImagesEqual(t,render(t,"1rem"),render(t,"24"),"1rem resolves against the 24px root font size")
+}
