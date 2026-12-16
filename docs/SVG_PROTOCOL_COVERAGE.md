@@ -3294,3 +3294,6 @@ Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterPrimitive
 
 
 Filter dependency-analysis follow-up (2026-12-16): added grouped sheared-transform reverse-bound cases for fractional `feMorphology`, `feDisplacementMap` (including its bilinear sampling fringe), and fractional `feOffset` at negative origins. These extend source-level test coverage in the existing `filter_test.go`; no runtime conformance result is claimed.
+
+
+Filter Effects edge-extension follow-up (2026-12-16): added a grouped Gaussian Blur regression for all four edge modes on a one-pixel-wide, non-zero-origin source. The test checks separable sampling output and the corresponding reverse dependency rectangle, including full-input fallback for `wrap`. Added to the existing `filter_test.go`; no separate test file was created. Runtime Go test and independent renderer results are not yet available.
