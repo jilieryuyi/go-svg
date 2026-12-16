@@ -37125,3 +37125,65 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 		})
 	}
 }
+
+// L582: fractional anisotropic Gaussian support is transformed as a vector
+// footprint, then rounded outward around a one-pixel requested output. These
+// cases cover negative origins, quarter-turn, skew, and non-uniform scale.
+func TestSVGFilterGaussianBlurFractionalTransformedInputBounds(t *testing.T) {
+	tests := []struct {
+		name       string
+		deviation  string
+		output     image.Rectangle
+		transform  matrix
+		want       image.Rectangle
+	}{
+		{
+			name:      "fractional anisotropic quarter turn",
+			deviation: "0.5 1.25",
+			output:    image.Rect(6, -2, 7, -1),
+			transform: matrix{a: 0, b: 1, c: -1, d: 0},
+			want:      image.Rect(2, -4, 11, 2),
+		},
+		{
+			name:      "fractional anisotropic skew at negative origin",
+			deviation: "0.75 0.25",
+			output:    image.Rect(-7, -5, -6, -4),
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1},
+			want:      image.Rect(-11, -8, -2, -1),
+		},
+		{
+			name:      "fractional anisotropic non-uniform scale",
+			deviation: "0.25 1.25",
+			output:    image.Rect(4, 9, 5, 10),
+			transform: matrix{a: 2, d: 0.5},
+			want:      image.Rect(2, 7, 7, 12),
+		},
+		{
+			name:      "zero horizontal deviation",
+			deviation: "0 0.5",
+			output:    image.Rect(-2, 3, -1, 4),
+			transform: identity(),
+			want:      image.Rect(-2, 1, 1, 6),
+		},
+		{
+			name:      "zero deviation",
+			deviation: "0 0",
+			output:    image.Rect(-2, 3, -1, 4),
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1},
+			want:      image.Rect(-2, 3, -1, 4),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+				"stdDeviation": tc.deviation,
+				"edgeMode":     "mirror",
+			}}
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, tc.output, tc.transform)
+			if err != nil || !supported || got != tc.want {
+				t.Fatalf("required bounds = %v supported=%v err=%v; want %v",
+					got, supported, err, tc.want)
+			}
+		})
+	}
+}
