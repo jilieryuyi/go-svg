@@ -3584,3 +3584,14 @@ Next work item: audit arcEndpointTangents branch preconditions around normalized
 Added TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle to marker_test.go. It covers a nonzero subnormal normalized minor-radius ratio (1e-320), all large-arc/sweep combinations, and independently computed endpoint derivative directions. No production change was needed for this representable boundary.
 
 Status: **Implemented — unverified**. The focused test, full Go suite, gofmt, vet, and independent SVG 2 renderer comparison have not been run.
+
+
+## SVG arc tangent float64 representability threshold matrix — L502
+
+Planned work: extend the existing marker tangent oracle into a compact threshold matrix covering normalized minor-radius ratios at the normal/subnormal boundary, representative subnormal magnitudes, the smallest positive float64 subnormal, and the transition to zero after division. Keep geometry fixtures representable in the original endpoint coordinates; do not introduce rotated fixtures whose minor-axis component is rounded away before the renderer receives it.
+
+For every representable ratio, compare both endpoint directions against the independent ellipse-derivative oracle across all large-arc/sweep combinations. For the zero-after-normalization case, verify that the ellipse-space fallback still produces finite, nonzero directions from preserved local chord components. Retain the exact major-axis diameter shortcut as a separate branch and assert that it does not mask the general fallback. Reject genuinely invalid intermediate geometry rather than manufacturing a tangent.
+
+Keep all related cases grouped in marker_test.go. No production change unless a failing threshold case demonstrates a defect. After implementation, run gofmt, focused marker tests, the full Go suite, go vet, and an independent SVG 2 renderer comparison where available. GitHub CI failures remain non-blocking for this development pass.
+
+Status: **Planned**. L501's single 1e-320 case is implemented but unverified; the threshold matrix and local validation remain outstanding.
