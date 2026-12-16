@@ -6345,3 +6345,8 @@ Centralize Data URI header parsing while preserving distinct resource budgets an
 ### SVG protocol increment — L334 fragment identifiers and href precedence
 
 Test same-document fragment decoding and SVG2 href-over-xlink:href precedence. Next inspect call sites to ensure the helper's semantics are applied consistently to all applicable reference-bearing elements, not just filter image handling.
+
+
+### SVG protocol increment — L335
+
+Added integration coverage proving that `<use>` resolves percent-encoded punctuation and UTF-8 fragment identifiers to actual rendered elements. Next audit inconsistent empty-`href` fallback behavior across reference-bearing elements before broadening URI resolution.
