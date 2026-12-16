@@ -172,3 +172,42 @@ func TestSVGGroupOpacityRemainsDistinctFromInheritedFillOpacity(t *testing.T) {
 		t.Fatalf("fill-opacity and group opacity collapsed to equivalent behavior: fill=%d group=%d", fillAlpha, groupAlpha)
 	}
 }
+
+
+// Opacity is non-inherited by default, but an explicit inherit keyword must
+// see the parent's computed value even across an isolated group surface.
+func TestExplicitOpacityInheritanceAcrossGroups(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="15" height="5">
+		<g opacity=".5">
+			<rect width="5" height="5" fill="red" opacity="inherit"/>
+			<g opacity="inherit"><rect x="5" width="5" height="5" fill="green"/></g>
+			<rect x="10" width="5" height="5" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 15, Height: 5})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, tc := range []struct{x int; wantAlpha uint8}{
+		{x:2, wantAlpha:64}, // explicit leaf opacity inherits .5, then group opacity applies .5
+		{x:7, wantAlpha:64}, // nested group opacity explicitly inherits .5
+		{x:12, wantAlpha:128}, // absent opacity remains the initial value 1
+	} {
+		got := color.NRGBAModel.Convert(img.At(tc.x, 2)).(color.NRGBA)
+		if got.A < tc.wantAlpha-2 || got.A > tc.wantAlpha+2 {
+			t.Errorf("pixel alpha at x=%d = %d, want %d", tc.x, got.A, tc.wantAlpha)
+		}
+	}
+}
+
+// A child with no opacity declaration must not inherit the group's opacity as
+// a property value; only the isolated group compositing step applies it.
+func TestOpacityDoesNotBecomeInheritedForUnspecifiedChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5">
+		<g opacity=".4"><rect width="10" height="5" fill="purple"/></g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 5})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.A < 100 || got.A > 104 {
+		t.Fatalf("ordinary child alpha = %d, want about 102 from one group composite", got.A)
+	}
+}
