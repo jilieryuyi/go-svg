@@ -7727,3 +7727,16 @@ Audit context-fill/context-stroke with solid, none, gradient and pattern paints;
 
 
 L516 follow-up: ensured host context paint is injected into the marker's own parent-style context before computing the marker root. This covers `fill="context-fill"` on the marker element itself, not only on its descendants; added a rendered red/blue host-paint regression to `marker_test.go`. Runtime verification remains pending.
+
+
+L517 implementation update (2026-12-16): added a consolidated Marker regression in `marker_test.go` for `context-fill` and `context-stroke` crossing the marker boundary into nested `<use>` content. The matrix changes host fill/stroke independently and verifies that `none` suppresses only the corresponding context paint. No production change and no new test file. Source-level fixture is committed; Go execution and independent renderer comparison remain outstanding.
+
+## L518 — Marker paint-server context and reference isolation
+
+- Extend the L517 context-paint audit from solid/none values to host Gradient and Pattern paints, preserving their coordinate systems, target bounds, and transforms when consumed inside Marker content.
+- Cover nested `<use>` content and a nested Marker reference without allowing host paint state to leak into unrelated marker-local styles.
+- Verify missing, wrong-type, cyclic, and over-depth paint references retain deterministic fallback/error behavior and do not leak temporary surfaces or reference-stack entries.
+- Keep Marker regressions in `marker_test.go` and shared paint-server cases in `context_paint_test.go`; do not add one-off test files.
+- Change production code only for a demonstrated mismatch. Run focused/full Go checks and compare representative pixels with a named browser/reference renderer when execution is available.
+
+Status: planned before implementation. GitHub Actions runner-allocation failures remain deferred as requested. Do not claim L517/L518 acceptance until local execution and reference-renderer evidence exist.
