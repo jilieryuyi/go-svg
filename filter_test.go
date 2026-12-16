@@ -37354,3 +37354,50 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedExpandsConvolveAfterSubreg
 		})
 	}
 }
+
+// L582: displacement maps have two distinct reverse dependencies. The source
+// input expands by the displacement bound; the map input only needs the
+// requested output pixels. Each dependency is then clipped to its producer.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedTracksBothDisplacementInputs(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "4", "y": "5", "width": "12", "height": "12", "result": "source",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "8", "y": "10", "width": "1", "height": "2", "result": "map",
+		}},
+		{name: "feDisplacementMap", attrs: map[string]string{
+			"in": "source", "in2": "map", "scale": "4",
+			"xChannelSelector": "R", "yChannelSelector": "G",
+			"x": "8", "y": "9", "width": "2", "height": "3",
+		}},
+	}}
+
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(0, 0, 30, 30), target, filter, 2,
+		identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("finite displacement-map source and map dependencies should be analyzable")
+	}
+	if want := image.Rect(8, 9, 10, 12); got[2] != want {
+		t.Fatalf("clipped displacement output = %v; want %v", got[2], want)
+	}
+	if want := image.Rect(5, 6, 13, 15); got[0] != want {
+		t.Fatalf("displacement source dependency = %v; want expanded source bounds %v", got[0], want)
+	}
+	if want := image.Rect(8, 10, 9, 12); got[1] != want {
+		t.Fatalf("displacement map dependency = %v; want output-only map bounds %v", got[1], want)
+	}
+}
