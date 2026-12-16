@@ -6301,3 +6301,8 @@ Reject non-canonical Base64 payloads, including embedded line breaks and non-zer
 ### L326 — ordinary image Base64 strictness
 
 Apply the same strict Base64 and line-break rejection policy to embedded ordinary image resources and embedded SVG documents, with regression coverage consolidated in image_element_test.go. Runtime verification remains pending.
+
+
+### L327 — feImage MIME parameter coverage
+
+Add focused MIME parameter and metadata-casing regression cases to the existing filter image validation test module. Runtime verification remains pending.
