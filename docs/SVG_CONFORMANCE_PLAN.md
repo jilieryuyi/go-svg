@@ -3930,3 +3930,10 @@ Status: regression source committed; Go tests not executed. Next inspect SVG ima
 SVG image resources use RFC 2397 data URIs; the ordinary `image` element previously accepted only the terminal `;base64` form, while `feImage` already handled percent-encoded non-Base64 data. Extend ordinary raster image decoding for PNG/JPEG/GIF to accept percent-encoded payload bytes using URI path-unescaping semantics (literal plus remains plus), with a pre-decode encoded-size bound, a decoded-byte bound, existing MIME/format checks, and no external-resource loading. Embedded `image/svg+xml` documents intentionally retain the separately budgeted Base64 path in this increment.
 
 Regression cases are consolidated in the existing `image_element_test.go`: a public-render success case and malformed percent-escape cases. Status: implementation and tests committed; Go execution and independent renderer comparison remain pending. Next: audit whether embedded SVG document data URIs should share the percent-encoded path while preserving the embedded-document byte budget, then align ordinary image and feImage resource-size boundary behavior.
+
+
+## L330 — percent-encoded embedded SVG document data URIs (2026-12-16)
+
+Extend `image/svg+xml` Data URI decoding to accept both strict Base64 and RFC 2397 non-Base64 percent-encoded payloads. The percent-encoded path applies an encoded-length bound before unescaping, enforces the decoded source-byte bound, and reserves the decoded bytes in the render-scoped embedded-SVG budget before parsing. Preserve reference-cycle detection, nested `image`/`feImage` rejection, raster pixel budgeting, and the existing Base64 strictness.
+
+Regression coverage is consolidated in `image_element_test.go`: successful public image rendering, malformed percent escapes, decoded-byte-budget rejection, and budget release. Status: source and test commits present; Go tests, gofmt, and independent renderer comparison remain pending. Next: review RFC 2397 default media type and MIME parameter handling, then align encoded/decoded boundary cases across `image` and `feImage`.
