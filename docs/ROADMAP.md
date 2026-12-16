@@ -6804,3 +6804,9 @@ Added grouped nested viewport tests for absolute CSS/SVG units and percentage re
 
 Added a single grouped rendering test to `engine_viewport_test.go` covering transformed viewport clipping and `overflow="visible"`. Audited the affine inverse clipping path and recorded the remaining risk in `nestedSVGParentViewportSize` when viewport context is absent under rotation/skew. Tests have not been executed; continue with viewport-context propagation and nested/use integration.
 
+
+
+## 2026-12-16 — L411 `<use>` viewport coordinates
+
+Audited the existing `<use>` rendering path and added a grouped render-level regression for percentage and absolute-unit x/y coordinates, including a use-node transform. No production code change was made because the current path already delegates to `nestedSVGLength`. Next: test nested symbol viewports and replace the missing-context affine-size estimate with explicit viewport-context propagation. Tests remain unexecuted.
+
