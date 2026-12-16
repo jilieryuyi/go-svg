@@ -497,3 +497,87 @@ func TestPatternHrefHeightOverrideDoesNotChangeOtherGeometry(t *testing.T) {
 	if err != nil { t.Fatalf("Render(height override): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternHrefMultiHopMixedAttributeOverrides(t *testing.T) {
+	const base = `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		x="1" y="2" width="4" height="3" patternTransform="translate(1 0)">
+		<rect width="1" height="3" fill="red"/>
+	</pattern>`
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10"><defs>` + base + `
+		<pattern id="middle" href="#base" y="3" width="6"/>
+		<pattern id="leaf" href="#middle" x="2" height="5" patternTransform="translate(2 0)"/>
+	</defs><rect width="16" height="10" fill="url(#leaf)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="2" y="3" width="6" height="5" patternTransform="translate(2 0)">
+			<rect width="1" height="3" fill="red"/>
+		</pattern>
+	</defs><rect width="16" height="10" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 16, Height: 10})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 16, Height: 10})
+	if err != nil { t.Fatalf("Render(mixed multi-hop overrides): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefInheritedViewBoxOverridesPatternContentUnits(t *testing.T) {
+	const base = `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		width="4" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+		<rect width="1" height="2" fill="blue"/>
+	</pattern>`
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs>` + base + `
+		<pattern id="leaf" href="#base" patternContentUnits="objectBoundingBox"/>
+	</defs><rect width="12" height="8" fill="url(#leaf)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+			width="4" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+			<rect width="1" height="2" fill="blue"/>
+		</pattern>
+	</defs><rect width="12" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render(inherited viewBox): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport(t *testing.T) {
+	const base = `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		x="25%" y="25%" width="50%" height="50%">
+		<rect width="2" height="2" fill="green"/>
+	</pattern>`
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>` + base + `
+		<pattern id="leaf" href="#base"/>
+	</defs><rect width="16" height="8" fill="url(#leaf)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="25%" y="25%" width="50%" height="50%">
+			<rect width="2" height="2" fill="green"/>
+		</pattern>
+	</defs><rect width="16" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(inherited percentage geometry): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefExternalReferenceDoesNotDisableSelfContainedPattern(t *testing.T) {
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="paint" href="https://example.invalid/patterns.svg#remote"
+			patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="0" y="0" width="4" height="4">
+			<rect width="4" height="4" fill="orange"/>
+		</pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="0" y="0" width="4" height="4"><rect width="4" height="4" fill="orange"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(self-contained Pattern with external href): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
