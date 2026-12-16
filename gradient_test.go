@@ -1077,3 +1077,79 @@ func TestRadialGradientPercentageCoordinatesInheritAndOverride(t *testing.T) {
 		t.Fatalf("percentage override = %#v, want cx=.6 cy=.75 r=.4 fr=.1", overridden)
 	}
 }
+
+// L353: userSpaceOnUse radial percentages use viewport width, height, and
+// normalized diagonal independently (the latter for both r and fr).
+func TestUserSpaceRadialGradientPercentagesUseViewportDimensions(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 200 100">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse"
+			cx="25%" cy="75%" fx="40%" fy="20%" r="50%" fr="10%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := parseGradientsWithViewport(root, 200, 100)["g"]
+	if g == nil {
+		t.Fatal("gradient not resolved")
+	}
+	diagonal := math.Hypot(200, 100) / math.Sqrt2
+	want := []float64{50, 75, 80, 20, diagonal * .5, diagonal * .1}
+	got := []float64{g.cx, g.cy, g.fx, g.fy, g.r, g.fr}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-9 {
+			t.Errorf("coordinate %d = %.12g, want %.12g", i, got[i], want[i])
+		}
+	}
+}
+
+// L353: omitted radial geometry retains the SVG 50% defaults in user space,
+// and the default focal point follows the resolved center.
+func TestUserSpaceRadialGradientPercentageDefaultsUseViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 7 120 80">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := parseGradientsWithViewport(root, 120, 80)["g"]
+	diagonal := math.Hypot(120, 80) / math.Sqrt2
+	want := []float64{60, 40, diagonal * .5, 60, 40, 0}
+	got := []float64{g.cx, g.cy, g.r, g.fx, g.fy, g.fr}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-9 {
+			t.Errorf("default coordinate %d = %.12g, want %.12g", i, got[i], want[i])
+		}
+	}
+}
+
+// L353: viewport-relative radial percentages are converted before the root
+// viewBox transform, so a non-zero viewBox origin does not change the lengths.
+func TestRenderUserSpaceRadialGradientPercentagesWithNonZeroViewBoxOrigin(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="10 20 200 100">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse"
+			cx="50%" cy="50%" r="50%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<rect x="10" y="20" width="200" height="100" fill="url(#g)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 200, 100
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := color.NRGBAModel.Convert(img.At(90, 30)).(color.NRGBA)
+	nearEdge := color.NRGBAModel.Convert(img.At(150, 30)).(color.NRGBA)
+	farEdge := color.NRGBAModel.Convert(img.At(10, 30)).(color.NRGBA)
+	if center.R <= center.B {
+		t.Fatalf("viewport percentage center should be red-dominant: %#v", center)
+	}
+	if nearEdge.R >= center.R || nearEdge.B <= center.B {
+		t.Fatalf("radial transition should advance toward blue: center=%#v nearEdge=%#v", center, nearEdge)
+	}
+	if farEdge.B <= farEdge.R {
+		t.Fatalf("outside normalized-diagonal radius should be blue-dominant: %#v", farEdge)
+	}
+}
