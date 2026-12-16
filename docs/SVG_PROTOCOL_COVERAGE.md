@@ -3012,3 +3012,8 @@ L516 follow-up: corrected marker-root `context-fill` resolution so the host cont
 ### L521 inventory update — Marker context-stroke Pattern propagation
 
 The consolidated `marker_test.go` now includes a two-level nested-`<use>` Marker fixture for host-specific Pattern `context-stroke` (red/blue sibling hosts). This complements the corresponding context-fill Pattern case. It is source-authored and unverified; no conformance percentage is inferred from the added fixture.
+
+
+### L539 — Marker auto-start-reverse complex path geometry
+
+The existing `marker_test.go` now includes render-level raster comparisons for a diagonal open path, a closed-path start seam with a computed tangent bisector, and a leading zero-length segment compared with its simplified equivalent. These extend the SVG 2 `auto-start-reverse` orientation matrix beyond axis-aligned open paths. Source-authored coverage only: Go execution and independent-renderer validation remain pending; no protocol coverage percentage is inferred.
