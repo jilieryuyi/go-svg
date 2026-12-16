@@ -5291,3 +5291,14 @@ Status: grouped regression source committed on `main`; runtime and independent r
 - Do not change allocation/cropping policy.
 
 Status: regression source committed on `main`; execution and independent renderer comparison remain pending.
+
+## L593 — Pin both backdrop inputs across nested feImage (2026-12-16)
+
+- Resolve and retain both `BackgroundImage` and `BackgroundAlpha` in the caller filter before entering a nested same-document `feImage`.
+- Make the nested referenced element run its own Filter that consumes both backdrop keywords.
+- After nested rendering returns, read both caller backdrop keywords again and compare each against its pre-nested named snapshot.
+- Verify nested reads cannot alter the caller's backdrop pixels or change subsequent primitive results.
+- Keep the regression in the existing `filter_test.go`; do not create another test file.
+- Preserve invocation-local snapshot pinning and do not introduce global caching or region cropping.
+
+Status: regression source committed on `main`; Go execution and independent renderer comparison remain pending.
