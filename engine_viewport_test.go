@@ -1865,3 +1865,74 @@ func TestLineGeometryInlineDeclarationImportanceAndDuplicates(t *testing.T) {
 		t.Errorf("last same-importance declaration = %q, want 22", got)
 	}
 }
+
+
+func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<style>
+			@layer base {
+				rect { x: 11 }
+				image { x: 12 }
+				use { x: 13 }
+				line { x1: 14 }
+			}
+			rect, image, use, line { x: 31; x1: 34 }
+		</style>
+		<rect id="shape" x="1" style="x: revert-layer"/>
+		<image id="image" x="2" width="5" height="5" href="data:image/png;base64," style="x: revert-layer"/>
+		<use id="use" x="3" href="#target" style="x: revert-layer"/>
+		<line id="line" x1="4" y1="0" x2="5" y2="0" style="x1: revert-layer"/>
+		<rect id="target" width="1" height="1"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tt := range []struct{ id, property, want string }{
+		{"shape", "x", "11"},
+		{"image", "x", "12"},
+		{"use", "x", "13"},
+		{"line", "x1", "14"},
+	} {
+		t.Run(tt.id, func(t *testing.T) {
+			node := findByID(tt.id)
+			if node == nil { t.Fatalf("element %q not found", tt.id) }
+			if got := svgGeometryProperty(node, tt.property); got != tt.want {
+				t.Errorf("%s = %q, want previous layer value %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestImportantLayerDeclarationOutranksInlineImportantGeometry(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer first { rect { x: 17 !important } }
+			@layer second { rect { x: 27 !important } }
+		</style>
+		<rect id="target" x="3" style="x: 37 !important" width="5" height="5"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var target *svgNode
+	var walk func(*svgNode)
+	walk = func(n *svgNode) {
+		if n == nil || target != nil { return }
+		if n.attrs["id"] == "target" { target = n; return }
+		for _, child := range n.children { walk(child) }
+	}
+	walk(root)
+	if target == nil { t.Fatal("target rect not found") }
+	if got := svgGeometryProperty(target, "x"); got != "17" {
+		t.Errorf("important layered x = %q, want first layer value 17", got)
+	}
+}
