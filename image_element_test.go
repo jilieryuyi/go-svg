@@ -1602,3 +1602,55 @@ func TestImageOneExplicitDimensionKeepsIndependentMinMaxConstraint(t *testing.T)
 		t.Fatalf("one-explicit-dimension constrained pixel = %#v, want opaque image color", inside)
 	}
 }
+// SVG 2: every preserveAspectRatio alignment is exercised against both
+// meet and slice using a non-square, two-color source. The source colors make
+// horizontal slice positioning observable, while alpha checks verify meet bars.
+func TestDrawSVGImageNineAlignmentsMeetAndSlicePixels(t *testing.T) {
+	var encoded bytes.Buffer
+	source := image.NewNRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 { source.SetNRGBA(x, y, color.NRGBA{R: 240, A: 255}) } else { source.SetNRGBA(x, y, color.NRGBA{B: 240, A: 255}) }
+		}
+	}
+	if err := png.Encode(&encoded, source); err != nil { t.Fatalf("png.Encode() error = %v", err) }
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	alignments := []struct { name, value string; xOffset, yOffset int }{
+		{"xMinYMin", "xMinYMin", 0, 0}, {"xMidYMin", "xMidYMin", 0, 0}, {"xMaxYMin", "xMaxYMin", 0, 0},
+		{"xMinYMid", "xMinYMid", 0, 1}, {"xMidYMid", "xMidYMid", 0, 1}, {"xMaxYMid", "xMaxYMid", 0, 1},
+		{"xMinYMax", "xMinYMax", 0, 2}, {"xMidYMax", "xMidYMax", 0, 2}, {"xMaxYMax", "xMaxYMax", 0, 2},
+	}
+	for _, alignment := range alignments {
+		for _, mode := range []string{"meet", "slice"} {
+			t.Run(alignment.name+"/"+mode, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+				node := &svgNode{attrs: map[string]string{"href": href, "width": "4", "height": "4", "preserveAspectRatio": alignment.value+" "+mode}}
+				if err := drawSVGImage(dst, node, identity(), 1, &temporarySurfaceBudget{}); err != nil { t.Fatalf("drawSVGImage() error = %v", err) }
+				if mode == "meet" {
+					for y := 0; y < 4; y++ {
+						for x := 0; x < 4; x++ {
+							got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+							if y >= alignment.yOffset && y < alignment.yOffset+2 {
+								if got.A < 240 { t.Errorf("meet pixel (%d,%d) = %#v, want painted", x, y, got) }
+							} else if got.A != 0 { t.Errorf("meet letterbox pixel (%d,%d) = %#v, want transparent", x, y, got) }
+						}
+					}
+				} else {
+					for y := 0; y < 4; y++ {
+						for x := 0; x < 4; x++ {
+							got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+							if got.A < 240 { t.Errorf("slice pixel (%d,%d) = %#v, want painted", x, y, got) }
+						}
+					}
+					// With a 2x scale, xMin exposes the red half, xMax the blue half,
+					// and xMid spans the center seam.
+					left := color.NRGBAModel.Convert(dst.At(0, 1)).(color.NRGBA)
+					right := color.NRGBAModel.Convert(dst.At(3, 1)).(color.NRGBA)
+					if alignment.name[:4] == "xMin" && (left.R <= left.B || right.R <= right.B) { t.Errorf("xMin slice edge colors = %#v / %#v, want red-dominant", left, right) }
+					if alignment.name[:4] == "xMax" && (left.B <= left.R || right.B <= right.R) { t.Errorf("xMax slice edge colors = %#v / %#v, want blue-dominant", left, right) }
+					if alignment.name[:4] == "xMid" && (left.R <= left.B || right.B <= right.R) { t.Errorf("xMid slice edge colors = %#v / %#v, want red-left and blue-right", left, right) }
+				}
+			})
+		}
+	}
+}
