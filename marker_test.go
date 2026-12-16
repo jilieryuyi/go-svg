@@ -9432,7 +9432,7 @@ func TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales(t *testing.T) {
 	}
 	for _, scale := range []float64{1e-150, 1, 1e150} {
 		for _, tc := range tests {
-			t.Run(tc.name+"/scale="+strconv.FormatFloat(scale, 'g', -1, 64), func(t *testing.T) {
+			t.Run(tc.name+"/scale="+fmt.Sprintf("%g", scale), func(t *testing.T) {
 				const rotation, startAngle = 31.0, 20.0
 				rx, ry := 12*scale, 5*scale
 				start := ellipsePoint(rx, ry, rotation, startAngle)
