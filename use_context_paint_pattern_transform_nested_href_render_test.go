@@ -127,3 +127,91 @@ func TestNestedUseContextFillPatternComposesPatternAndUseTransforms(t *testing.T
 		}
 	}
 }
+
+
+func assertUseContextPatternImagesEqual(t *testing.T, want, got *image.RGBA) {
+	t.Helper()
+	if want.Bounds() != got.Bounds() {
+		t.Fatalf("image bounds differ: direct=%v context=%v", want.Bounds(), got.Bounds())
+	}
+	for y := want.Bounds().Min.Y; y < want.Bounds().Max.Y; y++ {
+		for x := want.Bounds().Min.X; x < want.Bounds().Max.X; x++ {
+			if a, b := want.RGBAAt(x, y), got.RGBAAt(x, y); a != b {
+				t.Errorf("pixel (%d,%d) differs: direct=%#v context=%#v", x, y, a, b)
+				return
+			}
+		}
+	}
+}
+
+func TestNestedUseContextFillPatternNonCommutingTransformsMatchDirectPaint(t *testing.T) {
+	const pattern = `<defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="0" y="0" width="4" height="4"
+			patternTransform="translate(1 0) rotate(90) scale(2 1)">
+			<rect width="1" height="4" fill="red"/>
+		</pattern>
+	</defs>`
+	direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">` + pattern + `
+		<g transform="translate(12 2) rotate(90) skewX(12)">
+			<rect width="8" height="4" fill="url(#paint)"/>
+		</g>
+	</svg>`)
+	context := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4"
+				patternTransform="translate(1 0) rotate(90) scale(2 1)">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<g id="leaf"><rect width="8" height="4" fill="context-fill"/></g>
+			<g id="wrapper"><use href="#leaf" transform="skewX(12)"/></g>
+		</defs>
+		<use href="#wrapper" transform="translate(12 2) rotate(90)" fill="url(#paint)"/>
+	</svg>`)
+	want, err := Render(direct, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(direct Pattern paint): %v", err)
+	}
+	got, err := Render(context, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(nested context-fill Pattern): %v", err)
+	}
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestNestedUseContextStrokePatternNonCommutingTransformsMatchDirectPaint(t *testing.T) {
+	direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4"
+				patternTransform="translate(1 0) rotate(90) scale(2 1)">
+				<rect width="1" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<g transform="translate(12 2) rotate(90) skewX(12)">
+			<path d="M0 1 H8" fill="none" stroke="url(#paint)" stroke-width="2"/>
+		</g>
+	</svg>`)
+	context := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4"
+				patternTransform="translate(1 0) rotate(90) scale(2 1)">
+				<rect width="1" height="4" fill="blue"/>
+			</pattern>
+			<g id="leaf"><path d="M0 1 H8" fill="none" stroke="context-stroke" stroke-width="2"/></g>
+			<g id="wrapper"><use href="#leaf" transform="skewX(12)"/></g>
+		</defs>
+		<use href="#wrapper" transform="translate(12 2) rotate(90)" stroke="url(#paint)"/>
+	</svg>`)
+	want, err := Render(direct, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(direct Pattern stroke): %v", err)
+	}
+	got, err := Render(context, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(nested context-stroke Pattern): %v", err)
+	}
+	assertUseContextPatternImagesEqual(t, want, got)
+}
