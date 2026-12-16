@@ -1814,10 +1814,11 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 	// external/relative IRI as an unresolved reference so its explicit SVG2
 	// fallback can still be used when external resource loading is unavailable.
 	if strings.HasPrefix(target, "#") {
-		target = target[1:]
-		if target == "" {
+		decoded, valid := decodeSVGFragmentIdentifier(target[1:])
+		if !valid {
 			return "", nil, false
 		}
+		target = decoded
 	}
 	reference = target
 	rest = strings.TrimSpace(rest)
