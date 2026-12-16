@@ -5797,3 +5797,22 @@ Pattern dependency expansion is additionally bounded by `maxPatterns` and a `bui
 5. Keep all tests in existing module files. Run focused/full Go tests, gofmt, vet, and independent-renderer checks when executable validation is available; do not block progress on GitHub CI runner failures.
 
 Acceptance: forward references resolve transitively; cycles terminate without unbounded recursion or stale/partial cache entries; independent paint servers are unaffected; test additions remain grouped in `pattern_test.go`.
+
+
+### L620 progress — forward Pattern references and cycle-safe dependency construction
+
+Audited the recursive Pattern dependency prebuild in `buildPatterns`. Forward references already recurse into later definitions, but a cycle could allow a tile to be completed and cached while a referenced Pattern was still active. Added active-path cycle propagation: when a dependency points to a currently building Pattern, every Pattern on that dependency path is marked cyclic and returned without publishing a tile. This keeps incomplete cycle-dependent tiles out of the completed Pattern map while preserving unrelated acyclic definitions.
+
+Added grouped tests to the existing `pattern_test.go`: declaration-order permutations for a three-level forward dependency chain, and a cyclic pair with an explicit fallback plus an independent valid Pattern. No new test file was created.
+
+**L620 implementation complete — unverified.** No local Go test, gofmt, vet, or independent renderer run is claimed. CI runner failures remain waived.
+
+## Next phase — L621: Pattern dependencies through referenced use content
+
+1. Audit dependency discovery for Pattern children that contain `<use href="#...">` where the referenced subtree itself uses a Gradient or Pattern as fill/stroke.
+2. Ensure dependency discovery follows only same-document final-ID targets, honors href/XLink precedence already used by the renderer, and applies the shared reference-depth/cycle limits.
+3. Add grouped render regressions in `pattern_test.go` for a Pattern whose local child uses a referenced group with a paint-server dependency, including forward declaration and wrong-type duplicate-ID cases.
+4. Cover mixed `Pattern → use → Pattern` cycles and ensure the dependency builder does not cache partial tiles or poison independent definitions.
+5. Preserve the no-external-fetch policy and keep additions in existing test files. Run focused/full Go tests, gofmt, vet, and independent-renderer checks when executable validation is available; CI runner failures do not block implementation.
+
+Acceptance: paint servers reachable through local `<use>` content are prebuilt correctly; final-ID and depth/cycle semantics are preserved; cyclic dependencies fail closed without affecting unrelated paint servers.
