@@ -3670,3 +3670,12 @@ Added `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible`. It verifies
 The test is committed but not executed. Remaining cases: transformed viewport clipping boundaries, explicit `hidden` and `scroll`, and ensuring the root SVG overflow behavior differs from nested SVG behavior.
 
 Next: cover transformed nested viewport clipping and `<use>` references to ordinary graphics elements.
+
+
+### L292 — width/height on use referencing ordinary graphics elements (2026-12-16)
+
+Added `TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement`. The referenced `<rect>` is 2×2; `<use width="6" height="4">` must not establish a viewport or scale that ordinary graphics target. Its x/y translation still applies. Pixel assertions check the native-size output region and points that would be painted by an incorrect resize.
+
+Inspection confirms that production overrides width/height only for a referenced `symbol` cloned as `svg`; ordinary graphics targets are rendered directly. No production change was needed. The test is committed but not executed.
+
+Next: cover nested `<use>` targets and dimension propagation through use chains.
