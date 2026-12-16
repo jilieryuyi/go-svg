@@ -357,3 +357,40 @@ func TestRenderNegativeRootDimensionIsIgnored(t *testing.T) {
 		}
 	}
 }
+
+
+func TestRenderRootSVGDimensionsRespectInlineCSSCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 10 10" style="width:200px;height:100px"><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 200 {
+		t.Fatalf("output width = %d, want 200 from inline CSS aspect ratio", got)
+	}
+}
+
+func TestRenderRootSVGDimensionsRespectStylesheetCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 10 10"><style>svg { width: 300px; height: 100px; }</style><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 300 {
+		t.Fatalf("output width = %d, want 300 from stylesheet aspect ratio", got)
+	}
+}
+
+func TestRenderRootSVGInvalidNegativeCSSDimensionFallsBackToAttribute(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 10 10" style="width:-10px"><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 200 {
+		t.Fatalf("output width = %d, want 200 after ignoring invalid CSS width", got)
+	}
+}
+
+func TestRenderRootSVGZeroCSSDimensionDisablesPainting(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 10 10" style="width:0px"><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(10, 10); got != (color.RGBA{}) {
+		t.Fatalf("zero CSS viewport painted center pixel = %#v, want transparent", got)
+	}
+}
