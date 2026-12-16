@@ -35,7 +35,7 @@ func TestRenderLinearGradientOnPath(t *testing.T) {
 }
 
 func TestLinearGradientSpreadRepeat(t *testing.T) {
-	g:=&svgGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{0,color.NRGBA{R:255,A:255}},{1,color.NRGBA{B:255,A:255}}}}}
+	g:=&svgGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{offset:0,col:color.NRGBA{R:255,A:255}},{offset:1,col:color.NRGBA{B:255,A:255}}}}}
 	bounds:=imageRectForGradientTest()
 	a:=color.NRGBAModel.Convert(g.sample(5,5,bounds,identity())).(color.NRGBA)
 	b:=color.NRGBAModel.Convert(g.sample(105,5,bounds,identity())).(color.NRGBA)
@@ -2162,5 +2162,53 @@ func TestGradientStopWideColorSpacePreservesAlpha(t *testing.T) {
 				t.Fatalf("color(%s ...) alpha = %d, want 94", fixture.space, got)
 			}
 		})
+	}
+}
+
+
+// L369: stop-opacity is retained at float precision rather than rounded to
+// 8-bit alpha while parsing. The compatibility NRGBA view remains available,
+// but sampling exposes the unquantized value as NRGBA64.
+func TestGradientStopOpacityPrecisionSurvivesUntilSampling(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="rgba(255, 0, 0, 0.5)" stop-opacity="50%"/>
+		<stop offset="1" stop-color="rgba(0, 0, 255, 0.5)" stop-opacity="50%"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	if got := g.stops[0].col.A; got != 64 {
+		t.Fatalf("compatibility stop alpha = %d, want rounded 8-bit value 64", got)
+	}
+	got := g.sample(50, 0.5, image.Rect(0, 0, 100, 1), identity())
+	nrgba, ok := got.(color.NRGBA64)
+	if !ok { t.Fatalf("sample type = %T, want color.NRGBA64", got) }
+	if nrgba.A != 16384 {
+		t.Fatalf("sample alpha = %d, want unquantized 0.25 alpha (16384)", nrgba.A)
+	}
+	if nrgba.R != 32768 || nrgba.B != 32768 {
+		t.Fatalf("sample RGB = %#v, want equal half-intensity red and blue", nrgba)
+	}
+}
+
+// L369: linearRGB interpolation operates on normalized float channels and
+// quantizes only when converted to the destination raster's channel depth.
+func TestGradientLinearRGBInterpolationReturnsHighPrecisionColor(t *testing.T) {
+	g := &svgGradient{
+		kind: "linearGradient", x1: 0, y1: 0, x2: 1, y2: 0,
+		units: "objectBoundingBox", spread: "pad", colorInterpolation: "linearRGB",
+		transform: identity(),
+		stops: []gradientStop{
+			{offset: 0, col: color.NRGBA{R: 255, A: 255}, rgba: [4]float64{1, 0, 0, 1}},
+			{offset: 1, col: color.NRGBA{B: 255, A: 255}, rgba: [4]float64{0, 0, 1, 1}},
+		},
+	}
+	got := g.sample(0.5, 0.5, image.Rect(0, 0, 100, 100), identity())
+	nrgba, ok := got.(color.NRGBA64)
+	if !ok { t.Fatalf("sample type = %T, want color.NRGBA64", got) }
+	// Linear-light midpoint is 0.735356... in encoded sRGB, retained at
+	// 16-bit precision instead of being rounded to the nearest 8-bit value.
+	if nrgba.R < 48190 || nrgba.R > 48210 || nrgba.B < 48190 || nrgba.B > 48210 || nrgba.A != 65535 {
+		t.Fatalf("linearRGB midpoint = %#v, want approximately (0.73536, 0, 0.73536, 1)", nrgba)
 	}
 }
