@@ -7089,3 +7089,38 @@ func TestMarkerAutoStartReverseComplexPathGeometry(t *testing.T) {
 		}
 	})
 }
+
+
+// L540 — auto-start-reverse follows analytic Bezier endpoint tangents.
+func TestMarkerAutoStartReverseBezierEndpointTangents(t *testing.T) {
+	render := func(pathData, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="32">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				refX="0" refY="3" orient="` + orient + `">
+				<path d="M0 0 L7 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			<path d="` + pathData + `" fill="none" stroke="none" marker-start="url(#arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 36, Height: 32})
+	}
+	tests := []struct { name, path string }{
+		{name: "cubic initial derivative", path: "M8 8 C8 18 18 18 28 8"},
+		{name: "quadratic initial derivative", path: "M8 8 Q8 18 28 8"},
+		{name: "cubic repeated initial control point", path: "M8 8 C8 8 18 18 28 8"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := render(tc.path, "auto-start-reverse")
+			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+			want, err := render(tc.path, "270deg")
+			if err != nil { t.Fatalf("Render(270deg): %v", err) }
+			for y := 0; y < 32; y++ {
+				for x := 0; x < 36; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("Bezier auto-start-reverse differs from 270deg at (%d,%d): got %#v want %#v", x, y, a, b) }
+				}
+			}
+		})
+	}
+}
