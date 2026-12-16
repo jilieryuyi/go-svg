@@ -384,3 +384,211 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 		t.Fatalf("successful retry retained %d temporary pixels", budget.usedPixels)
 	}
 }
+
+// Consolidated clip-path bounds and allocation-retry regression coverage.
+func TestClipPathObjectBoundingBoxSupportsNestedGroupGeometry(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+	<defs><clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath></defs>
+	<g transform="translate(5 5)" clip-path="url(#half)">
+		<rect width="20" height="10" fill="red"/>
+		<rect x="10" width="20" height="10" fill="blue"/>
+	</g></svg>`)
+	opts:=DefaultOptions();opts.Width=40;opts.Height=30
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	inside:=color.NRGBAModel.Convert(img.At(10,10)).(color.NRGBA)
+	outside:=color.NRGBAModel.Convert(img.At(30,10)).(color.NRGBA)
+	if inside.A==0{t.Fatalf("first half of group bbox should be visible: %#v",inside)}
+	if outside.A!=0{t.Fatalf("outside group bbox clip should be transparent: %#v",outside)}
+}
+
+func TestInlineClipPathOverridesPresentationAttribute(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+	<defs><clipPath id="left"><rect width="5" height="10"/></clipPath><clipPath id="right"><rect x="20" width="5" height="10"/></clipPath></defs>
+	<rect width="30" height="10" fill="red" clip-path="url(#left)" style="clip-path:url(#right)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=30;opts.Height=10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	left:=color.NRGBAModel.Convert(img.At(2,5)).(color.NRGBA)
+	right:=color.NRGBAModel.Convert(img.At(22,5)).(color.NRGBA)
+	if left.A!=0{t.Fatalf("presentation attribute should be overridden by inline style: %#v",left)}
+	if right.A==0{t.Fatalf("inline style clip path should be active: %#v",right)}
+}
+
+func TestClipPathObjectBoundingBoxUsesCubicExtrema(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+		<defs><clipPath id="upper" clipPathUnits="objectBoundingBox"><rect width="1" height="0.5"/></clipPath></defs>
+		<path d="M0 0 C0 100 100 100 100 0 Z" fill="red" clip-path="url(#upper)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 100
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	inside := color.NRGBAModel.Convert(img.At(50, 20)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(50, 45)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("point inside the cubic path and upper half of its true bounds should be painted: %#v", inside)
+	}
+	// The cubic's true vertical maximum is 75, not its control-point
+	// maximum of 100. The objectBoundingBox clip therefore ends at y=37.5.
+	if outside.A != 0 {
+		t.Fatalf("clip should use the cubic's exact 75-unit bound, not its control points: %#v", outside)
+	}
+}
+
+func TestClipPathObjectBoundingBoxUsesEllipticalArcExtrema(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+		<defs><clipPath id="upper" clipPathUnits="objectBoundingBox"><rect width="1" height="0.5"/></clipPath></defs>
+		<path d="M0 50 A50 25 0 0 1 100 50 L0 50 Z" fill="blue" clip-path="url(#upper)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 100
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	inside := color.NRGBAModel.Convert(img.At(50, 35)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(50, 40)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 200 {
+		t.Fatalf("point inside the arc and upper half of its bounds should be painted: %#v", inside)
+	}
+	// The upper semicircle has bounds y=[25,50], so the first half of
+	// its object bounding box ends at y=37.5.
+	if outside.A != 0 {
+		t.Fatalf("clip should use the arc's exact 25-unit minimum y: %#v", outside)
+	}
+}
+
+func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width":     "1",
+			"height":    "1",
+			"fill":      "red",
+			"clip-path": "url(#clip)",
+		},
+	}
+	clip := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width":  "1",
+				"height": "1",
+			},
+		}},
+	}
+	ids := map[string]*svgNode{"clip": clip}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	// Leave room for exactly the target layer. The clip mask allocation must
+	// fail after clipStack has been entered.
+	releaseReservation, err := budget.reservePixels(maxTemporarySurfacePixels - 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("renderNode error=%v, want ErrTemporaryPixelLimit", err)
+	}
+	if clipStack["clip"] {
+		t.Fatal("clipPath recursion state remained set after mask allocation failure")
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-1 {
+		t.Fatalf("temporary pixel accounting=%d after failed render, want %d",
+			budget.usedPixels, maxTemporarySurfacePixels-1)
+	}
+
+	releaseReservation()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel reservation was not released: %d", budget.usedPixels)
+	}
+
+	// The same target and clip definition must be renderable after the budget
+	// becomes available again; a stale recursion marker would skip clipping.
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("retry after restoring temporary-surface budget failed: %v", err)
+	}
+	if clipStack["clip"] {
+		t.Fatal("clipPath recursion state remained set after successful retry")
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful retry did not composite clipped target content")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("successful retry retained %d temporary pixels", budget.usedPixels)
+	}
+}
+
+func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+			"clip-path": "url(#outer)",
+		},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "1", "height": "1"},
+		}},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "1", "height": "1",
+				"clip-path": "url(#inner)",
+			},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	// The outer target layer, outer mask, and inner target layer fit. The
+	// inner mask allocation is the first allocation that must exceed budget.
+	releaseReservation, err := budget.reservePixels(maxTemporarySurfacePixels - 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("renderNode error=%v, want ErrTemporaryPixelLimit", err)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("nested clip recursion state leaked after allocation failure: %#v", clipStack)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-3 {
+		t.Fatalf("temporary pixel accounting=%d after failure, want %d",
+			budget.usedPixels, maxTemporarySurfacePixels-3)
+	}
+
+	releaseReservation()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel reservation was not released: %d", budget.usedPixels)
+	}
+
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("nested clip retry after restoring budget failed: %v", err)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("nested clip recursion state leaked after successful retry: %#v", clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful nested clip retry did not composite target content")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("successful nested clip retained %d temporary pixels", budget.usedPixels)
+	}
+}
