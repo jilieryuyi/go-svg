@@ -8393,12 +8393,22 @@ Next: L578 — audit filter input/output alias boundaries for auxiliary scratch 
 
 Status: L578 source-level regression committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
 
-## L579 — Filter input dependency and default-input conformance audit (planned)
+## L579 — Filter input dependency and default-input conformance audit (2026-12-16)
 
-- Cross-check the dependency planner and execution lookup against the same SVG Filter Effects input-resolution rules.
-- Cover single-input primitives, `feBlend`, `feComposite`, `feDisplacementMap` (including its independent `in2` slot), `feMergeNode` lists, and built-in inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`).
-- Verify omitted inputs, explicit empty values, forward references, unresolved names, and repeated named-result definitions/consumers without changing the established fallback behavior.
-- Add only missing table-driven/parser/render cases to the existing `filter_test.go`; do not add a dedicated test file.
-- Keep reverse input-region analysis conservative. Do not use its output to crop allocations until every dependency edge and primitive subregion interaction has a demonstrated safe bound.
+- Reconciled the dependency planner, execution lookup, and SourceGraphic preallocation rules for single-input primitives, `feBlend`, `feComposite`, `feDisplacementMap`, `feMergeNode`, and built-in inputs.
+- Confirmed existing grouped tests cover omitted/explicit inputs, forward and unresolved references, result redefinition, repeated consumers, and the independent secondary input slot.
+- Found and fixed a mismatch in `filterNeedsSourceGraphic`: a leading `display:none` primitive incorrectly counted as the first rendered primitive. The source-preallocation scan now skips hidden primitives, matching filter execution and dependency planning.
+- Added `TestSVGFilterHiddenPrimitiveDoesNotSuppressSourceGraphic` to the existing `filter_test.go`, covering both the allocation decision and public Render output after a hidden leading `feFlood`.
+- No new test file was created; reverse input-region analysis remains conservative and is not used to crop allocations.
 
-Status: planned; no coverage percentage is inferred from unexecuted tests.
+Status: source-level fix and regression committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
+
+## L580 — Filter input-region propagation with edge-extended sampling (planned)
+
+- Audit reverse input-region bounds for `feGaussianBlur` and `feConvolveMatrix` under all supported edge modes: `none`, `duplicate`, `wrap`, and the separately identified editor-draft `mirror` extension.
+- Check transformed sampling, non-zero image origins, kernels wider than the source, one-pixel axes, and primitive-subregion clipping.
+- Prove whether each mode can be bounded by a local expansion or requires the full source extent; keep the analyzer conservative when a proof is unavailable.
+- Add only missing grouped cases to the existing `filter_test.go`; no new test file.
+- Do not connect analyzer output to allocation cropping during this audit.
+
+Status: planned; no coverage percentage is inferred from source-only tests.
