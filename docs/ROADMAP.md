@@ -6591,3 +6591,16 @@ Add reference vectors for Display-P3, Display-P3-linear, A98 RGB, Rec.2020, ProP
 ## Phase L53 — Gradient interpolation precision architecture (planned 2026-12-16)
 
 Investigate early 8-bit sRGB quantization in the gradient stop representation. Build float64 reference vectors for source-space conversion, selected sRGB/linearRGB interpolation, alpha interpolation, and final output quantization. Compare current behavior with an internal high-precision representation before implementation. If beneficial, preserve unassociated RGBA precision through stop parsing, href inheritance, spread mapping, and sampling, and quantize only at the final paint/composite boundary. Ensure the change does not alter established SVG per-channel interpolation, duplicate-offset, or spread-boundary semantics. Keep regressions grouped in gradient_test.go; acceptance requires focused/full tests, vet, formatting, and independent browser/reference-renderer comparison.
+
+
+### L369 — preserve gradient stop precision through sampling
+
+- Added normalized float64 RGBA storage while retaining the legacy NRGBA stop view.
+- Deferred stop-opacity alpha rounding and interpolation output quantization; samples now use NRGBA64, including solid endpoints and radial repeat-boundary averages.
+- Added fractional-alpha and linearRGB midpoint precision regressions in gradient_test.go.
+- Limitation: stop RGB still enters through the current 8-bit color parser; this change does not yet preserve full CSS Color 4 source precision.
+- Tests are committed but unexecuted; formatting, Go tests, vet, and independent reference comparisons remain outstanding.
+
+## Phase L54 — Preserve source color precision before gradient stop storage (planned 2026-12-16)
+
+Audit the CSS/SVG color parsing pipeline so wide-gamut `color()` and Lab-family inputs can produce normalized float64 channels without first passing through `color.NRGBA`. Preserve unassociated alpha separately, apply stop-opacity once, and carry the source color-space conversion into the gradient's selected interpolation space. Keep ordinary solid paints behavior-compatible and quantize only at the final raster/compositing boundary. Add reference vectors for fractional CSS components, out-of-gamut colors, alpha, href inheritance, and sRGB/linearRGB interpolation. Keep gradient regressions grouped in gradient_test.go. Acceptance requires focused/full tests, vet, gofmt, and independent browser/reference-renderer comparisons.
