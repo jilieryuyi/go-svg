@@ -8668,3 +8668,7 @@ Added `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` to the 
 ## 2026-12-16 — SVG conformance L593
 
 Added `TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads` to the existing `filter_test.go`. The outer Filter resolves both BackgroundImage and BackgroundAlpha before a nested feImage invocation; the nested referenced element reads both keywords in its own Filter; subsequent outer reads are compared against the original named snapshots. No new test file was created. Runtime and independent renderer validation remain pending. L594 will extend this to nested feImage failure/retry: verify a failed nested render cannot invalidate the caller's already-pinned backdrop inputs, and a retry using the same rendering state remains deterministic.
+
+## 2026-12-16 — SVG conformance L594
+
+Added `TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry` to the existing `filter_test.go`. It exercises both BackgroundImage and BackgroundAlpha reads in a nested feImage Filter that subsequently fails, checks backdrop/context immutability and resource/recursion cleanup, then repairs the nested primitive and retries with the same graph and state. No new test file was created. Runtime and independent renderer validation remain pending. L595 will test backdrop snapshot behavior when the nested reference fails before reaching its Filter (for example, an unresolved or cyclic feImage reference), distinguishing reference-resolution unwind from nested primitive failure.
