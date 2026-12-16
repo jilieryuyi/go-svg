@@ -152,12 +152,12 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 			// Negative dimensions are invalid CSS sizes and are ignored. Zero
 			// dimensions disable painting, but must not become a negative/zero
 			// denominator while the output raster size is being inferred.
-			resolvedWidth = number(widthValue, fallbackWidth)
-			resolvedHeight = number(heightValue, fallbackHeight)
-			if resolvedWidth <= 0 || !finiteMatrixValue(resolvedWidth) {
+			resolvedWidth = number(widthValue, math.NaN())
+			resolvedHeight = number(heightValue, math.NaN())
+			if !finiteMatrixValue(resolvedWidth) || resolvedWidth < 0 {
 				resolvedWidth = fallbackWidth
 			}
-			if resolvedHeight <= 0 || !finiteMatrixValue(resolvedHeight) {
+			if !finiteMatrixValue(resolvedHeight) || resolvedHeight < 0 {
 				resolvedHeight = fallbackHeight
 			}
 		}
