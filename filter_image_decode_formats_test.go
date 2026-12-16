@@ -340,3 +340,28 @@ func TestDecodeFilterImageDataURIRejectsNonCanonicalBase64(t *testing.T) {
 		})
 	}
 }
+
+
+// A literal plus is data in an RFC 2397 payload; it is not form-urlencoded space.
+func TestDecodeFilterImageDataURIPreservesLiteralPlus(t *testing.T) {
+	var encoded bytes.Buffer
+	found := false
+	for value := 0; value < 256 && !found; value++ {
+		source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		source.SetRGBA(0, 0, color.RGBA{R: uint8(value), G: 127, B: 211, A: 255})
+		encoded.Reset()
+		if err := png.Encode(&encoded, source); err != nil { t.Fatal(err) }
+		found = bytes.Contains(encoded.Bytes(), []byte{'+'})
+	}
+	if !found { t.Fatal("could not construct PNG containing a literal plus byte") }
+	var payload strings.Builder
+	for _, value := range encoded.Bytes() {
+		if value == '+' { payload.WriteByte('+') } else { fmt.Fprintf(&payload, "%%%02X", value) }
+	}
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,"+payload.String(), budget)
+	if err != nil { t.Fatalf("decode percent-encoded PNG containing literal plus: %v", err) }
+	if release == nil || img == nil { t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil) }
+	release()
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels) }
+}
