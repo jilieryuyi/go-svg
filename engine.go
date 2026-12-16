@@ -1775,7 +1775,7 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 	// !impor\74 ant). Search for an identifier token after a bang.
 	wordStart, bang := -1, -1
 	for candidate := 0; candidate < end; candidate++ {
-		if candidate > 0 && !isCSSSpace(value[candidate-1]) { continue }
+		if candidate > 0 && !isCSSSpace(value[candidate-1]) && value[candidate-1] != '!' { continue }
 		decoded, valid := decodeCSSPropertyName(value[candidate:end])
 		if !valid || lowerASCII(decoded) != "important" { continue }
 		bangEnd := candidate
