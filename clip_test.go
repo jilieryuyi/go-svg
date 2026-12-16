@@ -961,3 +961,32 @@ func TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport(t *te
 		t.Fatalf("outside symbol without viewBox objectBoundingBox clip = %#v, want transparent", outside)
 	}
 }
+
+// L521: overflow on a symbol instance clips the geometry frame used by
+// objectBoundingBox clipping, not merely the final painted pixels.
+func TestClipPathObjectBoundingBoxRespectsSymbolInstanceOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<symbol id="wide" viewBox="0 0 10 10" overflow="hidden">
+				<rect x="-5" y="0" width="20" height="10"/>
+			</symbol>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#wide" x="10" y="5" width="20" height="10"
+			fill="orange" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(12, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	if inside.R < 200 || inside.G < 80 || inside.A < 240 {
+		t.Fatalf("symbol instance overflow clip interior = %#v, want opaque orange", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside symbol instance overflow objectBoundingBox clip = %#v, want transparent", outside)
+	}
+}
