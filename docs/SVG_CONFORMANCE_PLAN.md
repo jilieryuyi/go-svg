@@ -3661,3 +3661,12 @@ Next: add rotate/skew transform combinations and boundary clipping assertions be
 Added `TestUsePercentagePositionComposesWithRotateAndSkewTransforms`. It covers percentage-positioned symbol instances under `translate(12 -4) rotate(90)` and `translate(1 0) skewX(10)`, with pixel assertions for expected blue interior samples and transparent exterior samples.
 
 The fixture is committed but not executed. Confirm matrix order, rasterization boundaries, and transform interactions by running the focused test. Nested viewport clipping and ordinary referenced SVG width/height behavior remain next.
+
+
+### L291 — nested SVG viewport overflow clipping (2026-12-16)
+
+Added `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible`. It verifies default clipping to the exact nested viewport rectangle and verifies that `overflow="visible"` disables that clipping. The renderer's existing `compositeNestedSVGViewport` path is exercised; no production change was needed in this increment.
+
+The test is committed but not executed. Remaining cases: transformed viewport clipping boundaries, explicit `hidden` and `scroll`, and ensuring the root SVG overflow behavior differs from nested SVG behavior.
+
+Next: cover transformed nested viewport clipping and `<use>` references to ordinary graphics elements.
