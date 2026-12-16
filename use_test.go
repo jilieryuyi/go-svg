@@ -192,3 +192,40 @@ func TestUseAllowsSiblingInstancesOfSameReference(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUseResolvesPercentEncodedFragmentIdentifiers(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<rect id="shape-one" width="3" height="3" fill="red"/>
+			<rect id="✓" x="4" width="3" height="3" fill="blue"/>
+		</defs>
+		<use href="#shape%2Done"/>
+		<use href="#%E2%9C%93"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		point [2]int
+		want string
+	}{
+		{point: [2]int{1, 1}, want: "red"},
+		{point: [2]int{5, 1}, want: "blue"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(tc.point[0], tc.point[1])).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+				t.Errorf("pixel %v = %#v, want opaque red", tc.point, got)
+			}
+		case "blue":
+			if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+				t.Errorf("pixel %v = %#v, want opaque blue", tc.point, got)
+			}
+		}
+	}
+}
