@@ -190,3 +190,21 @@ L43 remains open until symbol viewport dimensions, overflow, and cross-feature c
 5. Run focused tests and the complete Go test/vet suite when executable access is available; update clause evidence before declaring L43 complete.
 
 L43 remains open pending percentage reference-viewport and instance-isolation evidence.
+
+
+### L525 — Percentage viewport and sibling-instance isolation (2026-12-16)
+
+- Added TestUseSymbolSiblingViewportDimensionIsolation to verify that three instances of one symbol with different viewport dimensions render independently and do not leak dimensions into adjacent instances.
+- Added TestUseSymbolPercentageDimensionsUseNearestViewport to verify percentage width/height on use resolve against a nested SVG viewport rather than the full output surface.
+- Source review confirmed symbol instantiation clones the symbol node and its attributes before applying valid use-level dimension overrides; each render invocation therefore receives its own SVG viewport setup.
+- Tests are authored only. Local execution and independent browser/reference-renderer checks remain pending.
+
+## Next implementation plan — L526
+
+1. Add cross-feature symbol viewport tests combining symbol overflow clipping with ancestor clipPath and mask, and verify group opacity is composited once for the complete use instance.
+2. Audit viewport percentages when nested SVGs are transformed, including rotation/skew and viewBox origins, to detect fallback to raster bounds.
+3. Verify CSS length units and invalid/non-finite values for symbol and use dimensions; keep parser limitations distinct from normative SVG behavior.
+4. Consolidate SVG 2 clause-to-test inventory for symbol/use viewport sizing, clipping, and percentage reference rules.
+5. Execute focused and full tests/vet when Go execution is available; do not mark unexecuted tests as passing.
+
+L43 remains open.
