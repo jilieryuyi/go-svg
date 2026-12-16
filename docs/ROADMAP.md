@@ -6705,3 +6705,9 @@ Next: implement static :dir() matching only where direction is explicitly availa
 Added bounded :dir(ltr)/:dir(rtl) matching from inherited explicit dir attributes. The nearest declaration wins; auto/invalid values are not guessed. Tests remain grouped in color_test.go.
 
 Next: tighten functional pseudo-class argument validation and nested specificity behavior.
+
+## 2026-12-16 — CSS functional pseudo-class semantics L395
+
+Separated forgiving and strict selector-list validation for :is(), :where(), :not(), and nth-child(... of ...). Corrected :where() validation while preserving zero argument specificity. Tests remain grouped in color_test.go.
+
+Next: audit CSS attribute selector namespace handling, flags, escaping, and operator boundaries.
