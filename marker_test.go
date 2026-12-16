@@ -7908,3 +7908,34 @@ func TestMarkerOutOfRangeReferenceCoordinatePixelProbes(t *testing.T) {
 		})
 	}
 }
+
+
+// L145 — absolute pixel probes pin refY overflow against the marker viewport clip.
+func TestMarkerOutOfRangeReferenceYCoordinatePixelProbes(t *testing.T) {
+	tests := []struct {
+		name, refY string
+		sampleX, sampleY int
+		wantVisible bool
+	}{
+		{name: "negative percentage shifts artwork down into viewport", refY: "-25%", sampleX: 9, sampleY: 8, wantVisible: true},
+		{name: "overflow percentage shifts artwork above viewport", refY: "150%", sampleX: 9, sampleY: 8, wantVisible: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+					viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="` + tt.refY + `" orient="0">
+					<rect width="4" height="4" fill="red"/>
+				</marker></defs>
+				<path d="M4 6 H8" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render(refY=%q): %v", tt.refY, err) }
+			pixel := color.NRGBAModel.Convert(img.At(tt.sampleX, tt.sampleY)).(color.NRGBA)
+			visible := pixel.R > 240 && pixel.G < 20 && pixel.B < 20 && pixel.A > 240
+			if visible != tt.wantVisible {
+				t.Fatalf("pixel (%d,%d) for refY=%q = %#v, visible=%v, want visible=%v", tt.sampleX, tt.sampleY, tt.refY, pixel, visible, tt.wantVisible)
+			}
+		})
+	}
+}
