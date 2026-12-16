@@ -6177,3 +6177,13 @@ Added two whole-image pixel-parity regressions in `use_context_paint_pattern_tra
 Both compare rendered output against an explicit equivalent Pattern definition, rather than sampling a few selected pixels.
 
 Status: authored and committed; not executed. No claim of complete Pattern href conformance or renderer parity. Next: execute L309–L310 and the existing Pattern href suite; then audit multi-hop Pattern href chains, cycle handling, and transform-list parsing/ordering.
+
+
+### SVG protocol increment — L311 multi-hop Pattern href and cycle boundary
+
+Added two focused Pattern-reference regressions in `use_context_paint_pattern_transform_nested_href_render_test.go`:
+
+- `TestPatternHrefMultiHopInheritsTransformGeometryAndChildren` compares a directly referenced Pattern with an equivalent two-hop href chain. It exercises inherited user-space tile geometry, content, and a non-commuting Pattern transform as one rendered image.
+- `TestPatternHrefCycleTerminatesWithoutPainting` checks that a mutual Pattern href cycle terminates and fails closed to transparent output instead of recursing or producing partial paint.
+
+Status: regression source and this record are committed together; execution and independent renderer comparison remain outstanding. Next: inspect SVG 2 Pattern template rules for which attributes and children inherit at each hop, add local-override cases at intermediate and leaf nodes, then run the focused Pattern href/context-paint suite when a local Go environment is available.
