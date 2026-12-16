@@ -2401,3 +2401,8 @@ Added consolidated cases for MIME parameters, media-type case normalization, cas
 ### L332 — feImage Data URI MIME parity (2026-12-16)
 
 Added tests in `filter_image_decode_formats_test.go` for RFC 2397 default text media type rejection, explicit text/plain rejection, MIME parameters, and case variants. Existing `image_element_test.go` covers corresponding ordinary-image behavior. Both paths reject non-image defaults and tests assert pixel-budget cleanup. Decoder implementations remain separate due to different resource limits; shared metadata parsing is a follow-up. Runtime tests pending.
+
+
+### L333 — Shared Data URI metadata parsing (2026-12-16)
+
+Added shared `parseSVGDataURIHeader` in `image_element.go`. Ordinary `image` and filter `feImage` now use the same parser for scheme, Base64 marker, MIME parameters, normalized media type, and payload extraction. Their decode limits and pixel-budget policies remain separate. Existing tests in `image_element_test.go` and `filter_image_decode_formats_test.go` cover supported MIME variants and rejection of RFC 2397's text/plain default. Runtime test execution pending.
