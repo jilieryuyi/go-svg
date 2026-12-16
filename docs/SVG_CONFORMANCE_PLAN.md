@@ -5574,3 +5574,6 @@ L521 validation expansion: added grouped regressions for (1) `objectBoundingBox`
 
 
 L521 percentage-position follow-up: aligned the `userSpaceOnUse` clip frame for a `<use>` host with the renderer's existing viewport/font-aware resolution of the host's `x` and `y`. This avoids treating percentage offsets as zero in the clip frame while the referenced instance is positioned using the parent viewport. Added `TestClipPathUserSpaceOnUseResolvesPercentageUsePosition` to the existing `clip_test.go`. Production commit: `b60020e`; regression commit: `1c89e8a`. **Status: Implemented — unverified.**
+
+
+L521 objectBoundingBox percentage-placement follow-up: ClipPath bounds for a `<use>` host now resolve the instance's x/y with the active parent viewport and computed font context before constructing the object bounding box. This aligns the clip's measured instance bounds with the placement used by actual `<use>` rendering. Added `TestClipPathObjectBoundingBoxResolvesPercentageUsePosition` to the existing `clip_test.go`. Production commit: `8886318`; regression commit: `eef6f53`. **Status: Implemented — unverified.**
