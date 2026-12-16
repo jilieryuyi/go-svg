@@ -5488,3 +5488,14 @@ The fixture deliberately uses a luminance mask (white/black) rather than an alph
 L268 now has focused public-render fixtures for translated Groups, transformed `use` instances, nested SVG viewport clipping variants already present in `filter_test.go`, and Filter-plus-Mask composition. Test sources are committed, but execution and pixel-level comparison against a reference renderer remain pending. No production rendering code or Filter allocation behavior was changed.
 
 Next: add the analogous Filter-plus-ClipPath composition regression, including a transformed clip geometry; then audit nested `use` references containing nested SVG viewports and filter targets. Only after these cross-feature cases pass should the reverse dependency planner be considered for production surface allocation.
+
+
+## SVG protocol increment — L268 Filter + transformed ClipPath
+
+Added `filter_transformed_clippath_composition_render_test.go` as a public-`Render` regression. A Filter flood replaces the target's paint, while a user-space ClipPath applies its own translation to the clip geometry. Pixel assertions require the filtered output to remain visible only inside the transformed clip shape, including transparent pixels in portions of the target geometry that lie outside the clip.
+
+Source audit confirms the current rendering order is implemented by wrapper recursion: ClipPath removes its own declaration before rendering the target; Mask then removes its own declaration; Filter then renders the filtered target. This makes ClipPath the outer compositing constraint for the Filter result. The new fixture records that observable contract rather than changing production order.
+
+Status: regression source committed directly to `main`; no Go test execution or independent-renderer comparison is claimed. No production behavior changed. L268 now has direct Filter composition fixtures for transformed Group, transformed `use`, Mask, and transformed ClipPath, plus existing nested SVG viewport clipping fixtures.
+
+Next L269: audit nested `use` instances whose referenced subtree contains nested SVG viewports and Filter targets, then add a single composed fixture combining transformed `use`, nested viewport, Filter, and ClipPath. After that, run focused/full Go tests and resolve any fixture failures before integrating reverse dependency bounds into temporary surface allocation.
