@@ -419,6 +419,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -1057,7 +1062,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -1285,7 +1290,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -1326,7 +1331,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -4222,6 +4227,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -4860,7 +4870,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -5088,7 +5098,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -5129,7 +5139,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -8033,6 +8043,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -8671,7 +8686,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -8899,7 +8914,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -8940,7 +8955,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -11844,6 +11859,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -12482,7 +12502,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -12710,7 +12730,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -12751,7 +12771,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -15655,6 +15675,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -16293,7 +16318,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -16521,7 +16546,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -16562,7 +16587,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -19466,6 +19491,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -20104,7 +20134,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -20332,7 +20362,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -20373,7 +20403,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -23277,6 +23307,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -23915,7 +23950,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -24143,7 +24178,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -24184,7 +24219,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -27088,6 +27123,11 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			continue
 		}
 		inputs := filterPrimitiveInputValues(primitive)
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			// The secondary input defaults to SourceGraphic for every primitive,
+			// including those that occur after an input-independent primitive.
+			return true
+		}
 		if first {
 			first = false
 			if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && len(inputs) > 1 {
@@ -27726,7 +27766,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -27954,7 +27994,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -27995,7 +28035,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := current
+			in2 := source
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
