@@ -1454,3 +1454,34 @@ func TestImageCSSGeometryPropertiesResolveCustomProperties(t *testing.T) {
 		}
 	}
 }
+
+
+func TestEmbeddedImageMinMaxSizingMatchesGeometryBounds(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<style>
+			#photo { x: 10px; y: 10px; width: 20px; height: 20px;
+				min-width: 30px; max-height: 10px; min-height: 15px; }
+		</style>
+		<image id="photo" href="`+embeddedPNG(t)+`"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(svg)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var photo *svgNode
+	for _, child := range root.children {
+		if child.attrs["id"] == "photo" { photo = child; break }
+	}
+	if photo == nil { t.Fatal("missing image element") }
+	bounds, err := nodeGeometryBoundsWithViewport(photo, nil, nil, 100, 60, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 40 || bounds.maxY != 25 {
+		t.Fatalf("constrained image positioning bounds = %#v, want (10,10)-(40,25)", bounds)
+	}
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 60
+	img, err := Render(svg, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(25, 17)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+		t.Fatalf("pixel inside constrained embedded image = %#v, want opaque image color", inside)
+	}
+}
