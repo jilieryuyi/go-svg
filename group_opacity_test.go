@@ -211,3 +211,26 @@ func TestOpacityDoesNotBecomeInheritedForUnspecifiedChildren(t *testing.T) {
 		t.Fatalf("ordinary child alpha = %d, want about 102 from one group composite", got.A)
 	}
 }
+
+
+// SVG 2 defines use as a compositing group for its shadow content. Its opacity
+// must be applied once to the complete referenced subtree, not to each child.
+func TestUseOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<defs><g id="overlap">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</g></defs>
+		<use href="#overlap" opacity=".5"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, x := range []int{7, 17} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got.A < 126 || got.A > 129 {
+			t.Errorf("pixel alpha at x=%d = %d, want about 128 from one use-group composite", x, got.A)
+		}
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 { t.Fatalf("overlapping referenced child should remain blue: %#v", got) }
+}
