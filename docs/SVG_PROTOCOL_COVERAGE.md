@@ -2237,3 +2237,10 @@ Test source is committed but has not been executed. Filter/clip descendant parit
 ### Nested ClipPath and Filter inside bounded Mask (L256, 2026-12-16)
 
 Added a Render-level regression with a userSpaceOnUse Mask at a non-zero origin, a clipped group, and an feOffset-filtered child rectangle. Assertions cover visible shifted content inside the clip and transparent pixels outside the clip and Mask region. No production code changed in this increment. Test execution and independent renderer parity are pending.
+
+
+### Filter primitive region dependency analysis (L265–L266, 2026-12-16)
+
+Added analysis-only composition of Filter Region and Primitive Subregion clipping with reverse filter dependency propagation. Per-primitive defaults now follow current and named result regions in renderer execution order; upstream producer requests are clipped to their own output subregions. Regression cases cover empty intersections, named-result chains, independent named producers feeding `feMerge` and `feBlend`, alongside existing coordinate-unit, percentage, transform, and fractional-region coverage.
+
+This is analysis/test coverage only. It is not evidence of complete SVG filter conformance or production allocation optimization. Go tests and independent-renderer comparisons remain pending.
