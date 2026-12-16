@@ -7724,3 +7724,6 @@ Corrected the marker style boundary: marker descendants now inherit from the mar
 ## L517 — Marker context paint reference and resource semantics
 
 Audit context-fill/context-stroke with solid, none, gradient and pattern paints; nested `<use>`; affine transforms and paint coordinate systems; nested marker cycles/depth; and temporary-surface cleanup. Keep marker cases in `marker_test.go` and shared paint cases in `context_paint_test.go`. Execute focused/full Go checks and named browser comparison before acceptance.
+
+
+L516 follow-up: ensured host context paint is injected into the marker's own parent-style context before computing the marker root. This covers `fill="context-fill"` on the marker element itself, not only on its descendants; added a rendered red/blue host-paint regression to `marker_test.go`. Runtime verification remains pending.
