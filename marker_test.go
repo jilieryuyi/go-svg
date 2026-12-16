@@ -10268,3 +10268,41 @@ func TestMarkerCascadeImportantRevertLayer(t *testing.T) {
 		})
 	}
 }
+
+
+// Nested layers share the parent layer's cascade context. Their declaration
+// order must remain stable for both normal and important Marker declarations.
+func TestMarkerCascadeNestedLayerRevertLayer(t *testing.T) {
+	tests := []struct {
+		name, property, stylesheet, want string
+	}{
+		{
+			name: "nested normal layer rolls back to preceding sibling",
+			property: "marker-start",
+			stylesheet: "@layer components { @layer base { .shape { marker-start: url(#base); } } @layer theme { .shape { marker-start: revert-layer; } } }",
+			want: "url(#base)",
+		},
+		{
+			name: "nested important earlier layer rolls back to later sibling",
+			property: "marker-mid",
+			stylesheet: "@layer components { @layer base { .shape { marker-mid: revert-layer !important; } } @layer theme { .shape { marker-mid: url(#theme) !important; } } }",
+			want: "url(#theme)",
+		},
+		{
+			name: "anonymous nested important layer rolls back to named sibling",
+			property: "marker-end",
+			stylesheet: "@layer components { @layer { .shape { marker-end: revert-layer !important; } } @layer named { .shape { marker-end: url(#named) !important; } } }",
+			want: "url(#named)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := markerCascadeProperty(node, tt.property, "url(#inherited)"); got != tt.want {
+				t.Fatalf("%s nested-layer result = %q, want %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
