@@ -8135,3 +8135,12 @@ Status: source regression committed on `main`; execution and independent rendere
 - Keep the regression in the existing `marker_test.go`; do not create another test file.
 
 Status: source regression committed on `main`; Go execution and independent-renderer validation remain pending. This increment does not claim runtime conformance or increase a measured protocol-coverage percentage.
+
+
+## L559 — Pattern href invalid-target and optional-reference semantics (2026-12-16)
+
+- Add grouped Pattern render regressions for missing local fragment IDs, non-Pattern targets, external URI references, and self-reference.
+- Confirm invalid template targets do not borrow unrelated content, while complete local Pattern content remains usable when href is optional and invalid.
+- Keep all cases in the existing `pattern_test.go`; no new test file.
+
+Status: source regressions and conformance notes committed on `main`; runtime and independent-renderer validation pending. Next: L560 — cross-module same-document fragment reference grammar and invalid-target consistency for Gradient, Pattern, and `use`, retaining module-local test grouping.
