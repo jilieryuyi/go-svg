@@ -183,7 +183,13 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if g.kind=="radialGradient" {
 		dx,dy:=lx-g.fx,ly-g.fy
 		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
-		if g.fr > 0 {\n\t\t\tif parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr); ok { t = parameter }\n\t\t} else if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
+		if g.fr > 0 {
+			if parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr); ok {
+				t = parameter
+			}
+		} else if hit, ok := radialGradientRayHit(dx, dy, fcx, fcy, g.r); ok {
+			t = 1 / hit
+		}
 	} else {
 		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
