@@ -3966,3 +3966,9 @@ Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and indep
 ### L627 — nested symbol/use inheritance test
 
 Added `TestPatternNestedUseInsideSymbolInstanceScopes` in existing `pattern_test.go`. It verifies symbol-root custom-property precedence and fallback to the outer use host through a nested use, with a conflicting original-DOM ancestor. Status: **test added — unverified**.
+
+## CSS cascade — L656 inline-important and layer-order correction (2026-12-17)
+
+Custom-property candidate ranking now places inline declarations above all stylesheet declarations at equal importance, including layered !important declarations. Stylesheet-important declarations retain reversed layer ordering (earlier layer wins), and layered-important declarations outrank unlayered-important declarations. Grouped path-geometry regressions were added to the existing path_parser_test.go.
+
+Evidence status: **Source and tests committed — unverified**. No local Go execution, vet, or independent browser comparison was performed. This is a targeted cascade correction, not full CSS Cascade conformance.
