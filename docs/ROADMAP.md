@@ -7005,3 +7005,18 @@ Plan:
 5. Correct any mismatch between the generic CSS cascade resolver and the property-specific initial/inheritance behavior.
 
 Acceptance: explicit declarations obey cascade precedence; omitted nested values use the defined initial behavior; sibling viewport mappings do not leak state.
+
+
+L425 implementation update (2026-12-16): added cascade precedence coverage for root `preserveAspectRatio`: stylesheet `!important` versus normal inline style, ID specificity versus a later class selector, and later source order for equal-specificity rules. Added a nested SVG regression covering the initial centered-`meet` behavior when the property is omitted and verifying that sibling SVG viewport mappings do not leak alignment state. No production change was needed: the shared `styleProperty` resolver supplies the expected precedence and the mapping reads each node independently. Tests remain in `engine_viewport_test.go`; no new test file. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L426 root/nested viewport style semantics audit
+
+Plan:
+
+1. Audit `preserveAspectRatio` property initial-value behavior when an empty declaration, `inherit`, `initial`, `unset`, or `revert` is supplied.
+2. Confirm presentation attribute fallback and CSS-wide keyword handling against the renderer's existing generic style resolver.
+3. Check whether root and nested viewport mapping should share a property-specific computed-value helper rather than relying on raw generic cascade output.
+4. Add grouped regression cases to `engine_viewport_test.go` and implement only clearly defined behavior.
+5. Record unsupported cascade keywords if the stylesheet parser cannot represent their full CSS semantics.
+
+Acceptance: CSS-wide keywords and omitted values have deterministic, documented viewport mapping behavior without breaking the common cascade path.
