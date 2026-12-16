@@ -8762,3 +8762,11 @@ Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declara
 Added `TestNestedFeImageViewportTransformFailureRestoresBackdropScope` to the existing `filter_test.go`. The feImage target and fragment graph resolve, but a non-finite transform fails during referenced-subtree geometry setup. The regression verifies `ErrUnsupportedTransform`, caller backdrop immutability, zero leaked temporary pixels, and restoration of filter/feImage/clip stacks. No new test file was created.
 
 Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L598 will consolidate the cleanup invariants across all nested feImage failure phases.
+
+
+
+## 2026-12-17 — SVG conformance L598
+
+Added `TestNestedFeImageFailurePhasesShareCleanupInvariants` to the existing `filter_test.go`. The five grouped cases cover nested filter primitive failure, unresolved nested fragment, recursive nested fragment, referenced-descendant dispatch failure, and referenced viewport-transform failure. Each asserts unchanged caller backdrop pixels, restored background-context identity, zero leaked temporary pixels, and empty filter/feImage/clip recursion stacks. Error classes are pinned where stable.
+
+Status: **Implemented — unverified**. No Go test, vet, gofmt, declaration-audit, or independent renderer result is claimed. The existing focused L594-L597 regressions remain in place. L599 will cover mixed `feImage`/`<use>` recursion and depth-boundary cleanup, including retrying with the same render state after failure. Keep tests in existing module files.
