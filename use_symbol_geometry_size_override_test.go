@@ -154,3 +154,33 @@ func TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering(t *testing.T) {
 		}
 	}
 }
+
+func TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="sized" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="orange"/>
+			</symbol>
+		</defs>
+		<use href="#sized" x="1" y="1" width="-3"/>
+		<use href="#sized" x="8" y="1" height="-3"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(negative symbol use dimensions): %v", err)
+	}
+	for _, p := range [][2]int{{1, 1}, {4, 2}, {8, 1}, {11, 2}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.R < 200 || got.G < 70 || got.B > 30 || got.A < 240 {
+			t.Errorf("negative override fallback pixel %v = %#v, want opaque orange from symbol defaults", p, got)
+		}
+	}
+	for _, p := range [][2]int{{5, 1}, {1, 3}, {12, 1}, {8, 3}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside default symbol viewport", p, got)
+		}
+	}
+}
