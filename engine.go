@@ -3073,6 +3073,48 @@ func cssRuleBlockBounds(raw string) (int, int, bool) {
 	return open, -1, false
 }
 
+// parseCSSLayerName validates the supported dotted CSS layer-name grammar.
+// Escaped dots are rejected because internal layer paths use literal dots.
+func parseCSSLayerName(raw string) (string, bool) {
+	raw = strings.Trim(raw, " \t\r\n\f")
+	if raw == "" { return "", false }
+	var parts []string
+	for i := 0; i < len(raw); {
+		if !cssIdentifierStartsValid(raw[i:]) { return "", false }
+		end, ok := cssIdentifierEnd(raw, i)
+		if !ok { return "", false }
+		part, ok := decodeCSSIdentifier(raw[i:end])
+		if !ok || part == "" || strings.Contains(part, ".") { return "", false }
+		parts = append(parts, part)
+		i = end
+		if i == len(raw) { break }
+		if raw[i] != '.' { return "", false }
+		i++
+		if i == len(raw) { return "", false }
+	}
+	return strings.Join(parts, "."), true
+}
+
+// splitCSSLayerNameList splits commas that are not part of CSS escapes.
+func splitCSSLayerNameList(raw string) ([]string, bool) {
+	var names []string
+	start := 0
+	for i := 0; i < len(raw); i++ {
+		if raw[i] == '\\' {
+			next, ok := consumeCSSIdentifierEscape(raw, i)
+			if !ok { return nil, false }
+			i = next - 1
+			continue
+		}
+		if raw[i] == ',' {
+			names = append(names, raw[start:i])
+			start = i + 1
+		}
+	}
+	names = append(names, raw[start:])
+	return names, true
+}
+
 func collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
 	order := 0
@@ -3108,7 +3150,16 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				semi := strings.IndexByte(rest, ';')
 				if blockOK && open >= 0 && (semi < 0 || open < semi) {
 					layerName := strings.TrimSpace(rest[:open])
-					if layerName == "" { layerName = fmt.Sprintf("\x00anonymous_%d", len(layerOrder)) }
+					if layerName == "" {
+						layerName = fmt.Sprintf("\x00anonymous_%d", len(layerOrder))
+					} else {
+						var valid bool
+						layerName, valid = parseCSSLayerName(layerName)
+						if !valid {
+							raw = rest[close+1:]
+							continue
+						}
+					}
 					fullName := layerName
 					if currentLayer != "" { fullName = currentLayer + "." + layerName }
 					ensureLayer(fullName)
@@ -3117,12 +3168,21 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					continue
 				}
 				if semi < 0 { return }
-				for _, layerName := range strings.Split(rest[:semi], ",") {
-					layerName = strings.TrimSpace(layerName)
-					if layerName == "" { continue }
-					fullName := layerName
-					if currentLayer != "" { fullName = currentLayer + "." + layerName }
-					ensureLayer(fullName)
+				names, validList := splitCSSLayerNameList(rest[:semi])
+				parsedNames := make([]string, 0, len(names))
+				if validList {
+					for _, rawName := range names {
+						name, valid := parseCSSLayerName(rawName)
+						if !valid { validList = false; break }
+						parsedNames = append(parsedNames, name)
+					}
+				}
+				if validList {
+					for _, layerName := range parsedNames {
+						fullName := layerName
+						if currentLayer != "" { fullName = currentLayer + "." + layerName }
+						ensureLayer(fullName)
+					}
 				}
 				raw = rest[semi+1:]
 				continue
