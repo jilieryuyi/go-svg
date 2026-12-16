@@ -22,6 +22,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -15918,6 +15919,555 @@ func TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry
 	for i, want := range originalBackdrop {
 		if got := backdrop.RGBAAt(i%2, i/2); got != want {
 			t.Fatalf("backdrop pixel (%d,%d) after retry = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+}
+
+// Consolidated from background_three_level_nested_alpha_ancestor_region_test.go
+func TestThreeLevelNestedBackgroundAlphaUsesEveryAncestorRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs>
+			<filter id="read-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new 0 0 4 1">
+			<rect width="5" height="1" fill="red" opacity="0.5"/>
+			<g enable-background="new 1 0 2 1">
+				<g enable-background="new 2 0 2 1">
+					<rect x="2" width="1" height="1" fill="lime" opacity="0.5"
+						filter="url(#read-background-alpha)"/>
+				</g>
+			</g>
+			<rect width="5" height="1" fill="blue"
+				filter="url(#read-background-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 5, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render three-level nested BackgroundAlpha scopes: %v", err)
+	}
+
+	// The leaf region [2,4) overlaps the middle [1,3) and root [0,4)
+	// only at x=2. The leaf contribution must pass through both ancestor
+	// publication boundaries; x=1 and x=3 retain the root backdrop, while
+	// x=0 is root-only and x=4 is outside the root region.
+	for x, want := range []int{192, 192, 220, 192, 128} {
+		if got := int(dst.RGBAAt(x, 0).A); got < want-3 || got > want+3 {
+			t.Errorf("alpha at x=%d = %d, want approximately %d", x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_three_stage_alternating_filter_snapshots_test.go
+func TestThreeStageFiltersConsumeRefreshedBackgroundInputs(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="read-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="read-image">
+			<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#read-alpha)"/>
+		<rect x="0" y="0" width="2" height="2" fill="lime" filter="url(#read-image)"/>
+		<rect x="0" y="0" width="2" height="2" fill="yellow" filter="url(#read-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render three-stage alternating BackgroundAlpha/BackgroundImage filters: %v", err)
+	}
+
+	// The first Filter reads the original ~128-alpha red backdrop and
+	// composites a ~128-alpha blue contribution, leaving ~192 alpha.
+	// The second, distinct Filter must read that refreshed BackgroundImage
+	// and contributes ~192 alpha, leaving ~240. The third Filter reads the
+	// refreshed BackgroundAlpha (~240), so the final alpha saturates to 255.
+	// A stale snapshot at either transition produces a lower final alpha.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got := dst.RGBAAt(x, y).A; got != 255 {
+				t.Errorf("pixel (%d,%d) alpha after three alternating background filters = %d, want 255", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_three_stage_refreshed_alpha_filters_test.go
+func TestThreeStageSiblingFiltersConsumeRefreshedBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="stage-one">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="stage-two">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="stage-three">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="red" opacity="0.5"/>
+			<rect width="2" height="2" fill="lime" filter="url(#stage-one)"/>
+			<rect width="2" height="2" fill="blue" filter="url(#stage-two)"/>
+			<rect width="2" height="2" fill="yellow" filter="url(#stage-three)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render three-stage BackgroundAlpha sibling chain: %v", err)
+	}
+
+	// Each filtered sibling must publish its completed composited output before
+	// the next Filter captures BackgroundAlpha. The expected progression is
+	// approximately 128 -> 192 -> 240 -> 255; a stale first-stage snapshot
+	// would leave the final alpha materially below full coverage.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got := dst.RGBAAt(x, y).A; got < 253 {
+				t.Errorf("final alpha at (%d,%d) = %d, want >=253 after three refreshed BackgroundAlpha stages", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_transformed_nested_feimage_explicit_region_snapshot_test.go
+func TestTransformedNestedFeImageExplicitBackgroundRegionPreservesCallerSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter, innerRef := "", ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-backdrop">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>`
+			innerRef = `filter="url(#inner-backdrop)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			` + innerFilter + `
+			<filter id="outer-filter">
+				<feImage href="#nested-target" x="0" y="0" width="8" height="8" result="nested"/>
+				<feComposite in="nested" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<svg id="nested-target" x="1" y="1" width="4" height="4"
+				viewBox="0 0 2 2" transform="matrix(0 1 -1 0 6 0)"
+				overflow="visible" enable-background="new 0 0 1 2">
+				<rect x="0" y="0" width="2" height="2" fill="blue"/>
+				<rect x="0" y="0" width="2" height="2" fill="lime" ` + innerRef + `/>
+			</svg>
+		</defs>
+		<g enable-background="new">
+			<rect width="8" height="8" fill="red" opacity="0.5"/>
+			<rect width="8" height="8" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render transformed nested feImage with explicit Background region (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedRead := render(t, true)
+	withoutNestedRead := render(t, false)
+	changedPixels := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got, baseline := withNestedRead.RGBAAt(x, y), withoutNestedRead.RGBAAt(x, y)
+			if got.A != baseline.A {
+				t.Errorf("pixel (%d,%d) caller snapshot alpha changed after nested BackgroundImage read: got %d, baseline %d", x, y, got.A, baseline.A)
+			}
+			if got != baseline {
+				changedPixels++
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("nested explicit-region BackgroundImage read did not affect any transformed feImage pixels")
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_alpha_test.go
+func TestTransformedNestedSVGBackgroundRegionClipsBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="mask-by-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<svg x="1" y="1" width="2" height="2" transform="translate(1 0)" overflow="hidden" enable-background="new 0 0 1 2">
+		<rect x="0" y="0" width="6" height="4" fill="lime" opacity="0.5"/>
+		<rect x="0" y="0" width="6" height="4" fill="red" filter="url(#mask-by-background-alpha)"/>
+	</svg>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed nested SVG BackgroundAlpha fixture: %v", err)
+	}
+
+	// The one-unit region maps to device x=[2,3). The half-alpha first
+	// sibling is visible to BackgroundAlpha only in that transformed column.
+	if got := dst.RGBAAt(2, 1).A; got != 192 {
+		t.Fatalf("alpha inside transformed background region = %d, want 192", got)
+	}
+	if got := dst.RGBAAt(3, 1).A; got != 0 {
+		t.Fatalf("alpha outside transformed background region = %d, want 0", got)
+	}
+	if got := dst.RGBAAt(1, 1).A; got != 0 {
+		t.Fatalf("alpha before transformed viewport = %d, want 0", got)
+	}
+	if got := dst.RGBAAt(4, 1).A; got != 0 {
+		t.Fatalf("alpha after transformed viewport = %d, want 0", got)
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_dual_inputs_test.go
+func TestTransformedNestedSVGFilterPublishesDualBackgroundInputsOnce(t *testing.T) {
+	render := func(t *testing.T, readNestedBackground bool) *image.RGBA {
+		t.Helper()
+		nestedFilter := ""
+		nestedFilterRef := ""
+		if readNestedBackground {
+			nestedFilter = `<filter id="nested-dual-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="with-image"/>
+				<feComposite in="with-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			nestedFilterRef = `filter="url(#nested-dual-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + nestedFilter + `
+			<filter id="observe-ancestor">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<svg x="0" y="0" width="2" height="2" transform="translate(1 0)"
+				overflow="hidden" enable-background="new">
+				<rect x="0" y="0" width="4" height="2" fill="lime" opacity="0.5"/>
+				<rect x="0" y="0" width="4" height="2" fill="blue" ` + nestedFilterRef + `/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#observe-ancestor)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render transformed nested SVG dual-background fixture (readNestedBackground=%t): %v", readNestedBackground, err)
+		}
+		return dst
+	}
+
+	withNestedReads := render(t, true)
+	withoutNestedReads := render(t, false)
+	changedInside, unchangedOutside := 0, 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := withNestedReads.RGBAAt(x, y)
+			plain := withoutNestedReads.RGBAAt(x, y)
+			// The nested viewport is translated to [1,3) on the x axis.
+			// Its dual-input Filter must affect the contribution published
+			// to the ancestor, while pixels outside the viewport stay equal.
+			if x >= 1 && x < 3 {
+				if got == plain {
+					t.Errorf("nested dual-background Filter did not affect ancestor output at (%d,%d): %#v", x, y, got)
+				} else {
+					changedInside++
+				}
+			} else if got != plain {
+				t.Errorf("nested dual-background Filter leaked outside transformed viewport at (%d,%d): %#v -> %#v", x, y, plain, got)
+			} else {
+				unchangedOutside++
+			}
+		}
+	}
+	if changedInside == 0 {
+		t.Fatal("fixture did not observe any nested dual-background Filter contribution")
+	}
+	if unchangedOutside == 0 {
+		t.Fatal("fixture did not exercise pixels outside transformed nested viewport")
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_feimage_dual_inputs_test.go
+func TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter, innerReference := "", ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-dual-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="image-mixed"/>
+				<feComposite in="image-mixed" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			innerReference = `filter="url(#inner-dual-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			` + innerFilter + `
+			<filter id="outer-dual-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="screen" result="outer-mixed"/>
+				<feComposite in="outer-mixed" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<svg id="nested-target" x="1" y="1" width="4" height="4"
+				viewBox="0 0 2 2" transform="matrix(0 1 -1 0 6 0)" overflow="visible">
+				<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5" ` + innerReference + `/>
+			</svg>
+		</defs>
+		<g enable-background="new">
+			<rect width="8" height="8" fill="red" opacity="0.5"/>
+			<rect width="8" height="8" fill="blue" filter="url(#outer-dual-background)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render transformed nested SVG dual-background feImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	changedInside, unchangedOutside := 0, 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got, plain := withNestedFilter.RGBAAt(x, y), withoutNestedFilter.RGBAAt(x, y)
+			if plain.A == 0 {
+				if got.A != 0 {
+					t.Errorf("pixel (%d,%d) outside outer filter output became visible: %#v", x, y, got)
+				}
+				continue
+			}
+			// The nested SVG's rotated 4x4 viewport is contained by the
+			// 8x8 outer filter. Only compare pixels where the control has
+			// visible output; the nested target's transformed footprint
+			// must alter some of these pixels but never the outer extent.
+			if got != plain {
+				changedInside++
+			} else {
+				unchangedOutside++
+			}
+		}
+	}
+	if changedInside == 0 {
+		t.Fatal("nested dual-background Filter did not affect transformed feImage output")
+	}
+	if unchangedOutside == 0 {
+		t.Fatal("fixture did not retain any unchanged outer-filter pixels")
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_feimage_snapshot_test.go
+func TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-mask">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+		}
+		innerFilterRef := ""
+		if nestedFilter {
+			innerFilterRef = `filter="url(#inner-mask)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			` + innerFilter + `
+			<filter id="outer-filter">
+				<feImage href="#nested-target" x="0" y="0" width="8" height="8" result="nested-image"/>
+				<feComposite in="nested-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<svg id="nested-target" x="1" y="1" width="4" height="4"
+				viewBox="0 0 2 2" transform="matrix(0 1 -1 0 6 0)" overflow="visible">
+				<rect x="0" y="0" width="2" height="2" fill="lime" ` + innerFilterRef + `/>
+			</svg>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="8" height="8" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="8" height="8" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render transformed nested SVG feImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	changedPixels := 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := withNestedFilter.RGBAAt(x, y).A
+			plain := withoutNestedFilter.RGBAAt(x, y).A
+			switch {
+			case plain >= 127 && plain <= 129:
+				if got < 127 || got > 129 {
+					t.Errorf("pixel (%d,%d) outside transformed feImage coverage alpha = %d, want approximately 128", x, y, got)
+				}
+			case plain >= 191 && plain <= 193:
+				changedPixels++
+				if got < 159 || got > 161 {
+					t.Errorf("pixel (%d,%d) inside transformed feImage coverage alpha = %d, want approximately 160 (plain result %d)", x, y, got, plain)
+				}
+			default:
+				t.Errorf("pixel (%d,%d) unfiltered reference alpha = %d, want approximately 128 or 192", x, y, plain)
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("transformed nested SVG feImage produced no covered pixels; fixture did not exercise the viewport transform")
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_filter_budget_failure_retry_test.go
+func TestTransformedNestedSVGBackgroundAlphaAllocationFailureRollsBackAndRetries(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 17, B: 29, A: 128})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 31, G: 255, B: 43, A: 192})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "4", "height": "4"},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			}},
+		},
+	}
+	nested := &svgNode{
+		name: "svg",
+		attrs: map[string]string{
+			"x": "0", "y": "0", "width": "4", "height": "4",
+			"transform": "translate(1 0) rotate(90 2 2)",
+			"overflow": "hidden", "filter": "url(#nested-filter)",
+		},
+		children: []*svgNode{
+			{name: "rect", attrs: map[string]string{
+				"x": "0", "y": "0", "width": "4", "height": "4", "fill": "lime",
+			}},
+		},
+	}
+	ids := map[string]*svgNode{"nested-filter": filter}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+		viewportWidth: 4, viewportHeight: 4,
+	}
+	// SourceGraphic and BackgroundAlpha each need one full-canvas surface.
+	// Leave room for exactly those two allocations, then fail the primitive
+	// output allocation while the transformed nested viewport is active.
+	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	releasePressure, err := budget.reservePixels(baseline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 7, G: 11, B: 13, A: 17})
+	dst.SetRGBA(3, 3, color.RGBA{R: 19, G: 23, B: 29, A: 31})
+	before := append([]byte(nil), dst.Pix...)
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+
+	render := func() error {
+		return applySVGFilter(dst, nested, base, identity(), nil, nil, ids,
+			useStack, clipStack, budget, "nested-filter")
+	}
+	for attempt := 1; attempt <= 3; attempt++ {
+		err = render()
+		if !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("transformed nested Filter allocation attempt %d error = %v, want ErrTemporaryPixelLimit", attempt, err)
+		}
+		if !bytes.Equal(dst.Pix, before) {
+			t.Fatalf("failed transformed nested Filter attempt %d partially changed destination: got %v, want %v", attempt, dst.Pix, before)
+		}
+		if budget.usedPixels != baseline {
+			t.Fatalf("temporary pixels after failed attempt %d = %d, want baseline %d", attempt, budget.usedPixels, baseline)
+		}
+		if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+			t.Fatalf("failed attempt %d changed caller Background context or backdrop", attempt)
+		}
+		if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+			t.Fatalf("scope state after failed attempt %d: filter=%v use=%v clip=%v",
+				attempt, budget.filterStack, useStack, clipStack)
+		}
+	}
+
+	releasePressure()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after releasing synthetic pressure = %d, want 0", budget.usedPixels)
+	}
+	if err := render(); err != nil {
+		t.Fatalf("transformed nested Filter retry after budget recovery = %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatal("successful retry changed caller Background context or backdrop")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after successful retry: filter=%v use=%v clip=%v",
+			budget.filterStack, useStack, clipStack)
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful transformed nested Filter retry did not publish output")
+	}
+}
+
+// Consolidated from background_transformed_nested_svg_filter_test.go
+func TestTransformedNestedSVGFilterKeepsOwnAndAncestorBackdropScopes(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<filter id="mask-by-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<svg x="0" y="0" width="2" height="2" transform="translate(1 0)"
+			overflow="hidden" enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="lime" opacity="0.5"/>
+			<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#mask-by-background-alpha)"/>
+		</svg>
+		<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#mask-by-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed nested SVG BackgroundAlpha fixture: %v", err)
+	}
+
+	// The translated nested viewport occupies [1,3) on the x axis. Its
+	// inner filter consumes the half-alpha prior sibling, then the ancestor
+	// consumes the completed nested contribution once through BackgroundAlpha.
+	for _, point := range [][2]int{{1, 0}, {2, 0}} {
+		if got := dst.RGBAAt(point[0], point[1]).A; got < 238 || got > 240 {
+			t.Errorf("pixel inside transformed nested SVG (%d,%d) alpha = %d, want approximately 239", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 0}} {
+		if got := dst.RGBAAt(point[0], point[1]).A; got != 0 {
+			t.Errorf("pixel outside transformed nested SVG (%d,%d) alpha = %d, want 0", point[0], point[1], got)
 		}
 	}
 }
