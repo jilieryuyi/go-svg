@@ -3052,3 +3052,8 @@ Added `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` to `ma
 ### L546 — closed non-scaling marker seam
 
 Added `TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam` to `marker_test.go`. The closed path is transformed by an affine matrix with both skew terms. The expected start angle is derived from the normalized incoming closing-segment vector and outgoing first-segment vector at the seam, transformed into device space, then reversed by 180 degrees. Mid and end positions are compared with ordinary `auto`. Source coverage only; runtime and independent renderer validation remain pending.
+
+
+### L547 — zero-length closed-seam segments
+
+Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to `marker_test.go`. It compares complete rasters for a baseline closed path and variants with a leading zero-length segment, trailing zero-length segment, repeated seam vertex, and both leading/trailing degeneracies. All cases use a nested affine transform and `vector-effect="non-scaling-stroke"`, checking that the start marker retains the same seam orientation and placement. Source coverage only; runtime and independent renderer validation remain pending.
