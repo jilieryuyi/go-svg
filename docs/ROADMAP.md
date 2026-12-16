@@ -9489,3 +9489,8 @@ Added an integration regression for a cross-kind recursion chain where Marker co
 ### L671 progress — Marker error-path recovery (2026-12-17)
 
 Added a regression where a malformed transform inside Marker content triggers a descendant render error. It verifies the Marker reference scope and temporary layer allocation are released, then repairs the already-parsed node and successfully retries using the same render budget. Execution remains pending. Next audit comparable nested Mask/ClipPath/Filter error paths.
+
+
+### L672 progress — Mask failure-path recovery
+
+Added a grouped `mask_test.go` regression that fails inside Mask content after resource setup, verifies the Mask reference scope and temporary surface reservations unwind, then retries the same parsed resource and budget successfully. The test source is committed but not executed. Next apply the same failure/retry invariant to ClipPath and Filter resource rendering, keeping tests in their existing module files.
