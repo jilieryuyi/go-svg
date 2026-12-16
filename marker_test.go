@@ -1655,3 +1655,26 @@ func TestClosedPathMarkerOrientationChainsImplicitContinuations(t *testing.T) {
 	}
 }
 
+
+func TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal(t *testing.T) {
+	tests := []struct {
+		name     string
+		outgoing pathPoint
+		want     float64
+	}{
+		{name: "exact reversal uses incoming direction", outgoing: pathPoint{-1, 0}, want: 0},
+		{name: "near reversal above axis keeps bisector", outgoing: pathPoint{-1, 1e-13}, want: 90},
+		{name: "near reversal below axis keeps bisector", outgoing: pathPoint{-1, -1e-13}, want: -90},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			points := []pathPoint{{0, 0}, {1, 0}, {0, 1e-13}}
+			incoming := []pathPoint{{}, {1, 0}, {}}
+			outgoing := []pathPoint{{}, tt.outgoing, {}}
+			got := markerOrientation("auto", points, incoming, outgoing, 1, false, 1)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("marker angle = %.15g, want %.15g", got, tt.want)
+			}
+		})
+	}
+}
