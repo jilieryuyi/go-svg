@@ -3032,3 +3032,8 @@ Added `TestMarkerAutoStartReverseArcEndpointTangents` to `marker_test.go`. It co
 ### L542 — arc marker-start/end/mid orientation semantics
 
 Added `TestMarkerAutoStartReverseArcPositionSemantics` to the existing `marker_test.go`. The rendered tests check that the arc's analytic start tangent is reversed for `marker-start`, while `marker-end` and an intermediate `marker-mid` at an arc-to-arc join retain ordinary `auto` orientation. Full raster comparisons use asymmetric marker artwork. Source coverage only; runtime and independent-renderer validation remain pending.
+
+
+### L543 — transformed path marker orientation
+
+Added `TestMarkerAutoStartReverseTransformedPathGeometry` to `marker_test.go`. An oblique path is rendered under rotation, uniform/non-uniform scale, skewX, skewY, and nested transforms. Each complete raster is compared between `auto-start-reverse` and its explicit local reversed tangent angle. The asymmetric marker makes orientation differences observable. Source coverage only; runtime and independent renderer validation remain pending.
