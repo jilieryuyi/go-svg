@@ -2945,13 +2945,13 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, property, want string; present bool }{
-		{"sheetFallback", "width", "12px", true},
-		{"inlineFallback", "width", "13px", true},
+		{"sheetFallback", "width", "-1px", true},
+		{"inlineFallback", "width", "-1px", true},
 		{"malformedFallback", "width", "12px", true},
 		{"unitlessFallback", "width", "12px", true},
-		{"negativeRadius", "r", "8", true},
-		{"negativeRX", "rx", "8", true},
-		{"negativeRY", "ry", "8", true},
+		{"negativeRadius", "r", "-2px", true},
+		{"negativeRX", "rx", "-3px", true},
+		{"negativeRY", "ry", "-4px", true},
 		{"badPresentation", "width", "", true},
 		{"unitlessPresentation", "width", "5", true},
 	} {
@@ -2963,5 +2963,21 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 				t.Errorf("styleProperty(%s) = (%q, %v), want (%q, %v)", tc.property, got, ok, tc.want, tc.present)
 			}
 		})
+
+	// A syntactically valid but negative CSS width computes to the SVG initial
+	// value for rect (auto, whose used value is zero), without aborting siblings.
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+		<style>#invalidCSSWidth { width: -1px }</style>
+		<rect id="invalidCSSWidth" x="5" y="5" width="20" height="20" fill="red"/>
+		<rect x="25" y="25" width="10" height="10" fill="blue"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 40})
+	if err != nil { t.Fatalf("Render() error = %v; negative CSS geometry must use its initial value", err) }
+	if got := color.NRGBAModel.Convert(img.At(10, 10)).(color.NRGBA); got.A != 0 {
+		t.Errorf("negative CSS width pixel = %#v, want transparent", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(30, 30)).(color.NRGBA); got.B < 200 || got.A < 240 {
+		t.Errorf("valid sibling pixel = %#v, want opaque blue", got)
+	}
 	}
 }
