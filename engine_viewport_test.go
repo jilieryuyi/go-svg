@@ -2725,3 +2725,95 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L700: only SVG 2 §6.6 presentation attributes may feed the XML-attribute
+// fallback; CSS declarations remain eligible independently of that whitelist.
+func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			g#cssOnly { font-kerning: normal }
+		</style>
+		<g id="ordinary" font-kerning="none" fill="red"/>
+		<g id="cssOnly" font-kerning="none"/>
+		<path id="path" d="M0 0L1 1"/>
+		<rect id="rect" rx="3" ry="4"/>
+		<ellipse id="ellipse" rx="5" ry="6"/>
+		<set id="animation" fill="freeze"/>
+		<pattern id="pattern" transform="translate(1)" patternTransform="translate(2)"/>
+		<linearGradient id="gradient" transform="translate(3)" gradientTransform="translate(4)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct {
+		id, property, want string
+		present bool
+	}{
+		{"ordinary", "font-kerning", "", false},
+		{"ordinary", "fill", "red", true},
+		{"cssOnly", "font-kerning", "normal", true},
+		{"path", "d", "M0 0L1 1", true},
+		{"rect", "rx", "3", true},
+		{"rect", "ry", "4", true},
+		{"ellipse", "rx", "5", true},
+		{"ellipse", "ry", "6", true},
+		{"animation", "fill", "", false},
+		{"pattern", "transform", "", false},
+		{"pattern", "patterntransform", "translate(2)", true},
+		{"gradient", "transform", "", false},
+		{"gradient", "gradienttransform", "translate(4)", true},
+	} {
+		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			got, ok := styleProperty(node, tc.property)
+			if ok != tc.present || got != tc.want {
+				t.Errorf("styleProperty() = (%q, %v), want (%q, %v)", got, ok, tc.want, tc.present)
+			}
+		})
+	}
+}
+
+// L700: presentation attributes are CSS values, not declaration lists.
+// !important invalidates the attribute value and cannot change its cascade rank.
+func TestSVGPresentationAttributeImportantIsInvalid(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>rect#styled { fill: blue }</style>
+		<rect id="invalid" fill="red !important"/>
+		<rect id="styled" fill="red !important"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	invalid := findByID("invalid")
+	if invalid == nil { t.Fatal("invalid presentation-attribute fixture not found") }
+	if got, ok := styleProperty(invalid, "fill"); !ok || got != "" {
+		t.Errorf("invalid presentation attribute = (%q, %v), want (empty, true)", got, ok)
+	}
+	styled := findByID("styled")
+	if styled == nil { t.Fatal("stylesheet precedence fixture not found") }
+	if got, ok := styleProperty(styled, "fill"); !ok || got != "blue" {
+		t.Errorf("stylesheet winner = (%q, %v), want (blue, true)", got, ok)
+	}
+}
