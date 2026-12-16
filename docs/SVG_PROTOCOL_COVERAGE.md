@@ -3736,4 +3736,12 @@ Status: **Implemented — unverified**. No production change was made. gofmt, fo
 
 Planned work: complete transform-number lexical coverage for leading/trailing decimal points, signed values, exponent notation, sign-adjacent numbers, comma-wsp, and SVG whitespace. Reject non-SVG whitespace, malformed exponents, repeated decimal points, empty comma arguments, trailing commas, missing function separators, and case-altered SVG transform names. Verify failures do not yield accepted partial matrices, and valid compact/separated forms produce identical matrices. Keep tests in transform_test.go.
 
-Status: **Planned**. L517 transform function equivalence and arity tests are committed but unverified.
+L518 adds transform-number lexical cases for decimal and exponent forms, signed adjacency, comma-wsp, and SVG whitespace. Rejection cases cover malformed decimals/exponents, empty/trailing commas, form-feed, vertical-tab, NBSP, and em-space. Compact signed/exponent forms are compared with separated equivalents; transform function case sensitivity and missing/trailing function-list separators are also checked.
+
+Status: **Implemented — unverified**. The stage adds conformance tests only; no production change was made. gofmt, focused tests, full Go suite, go vet, and independent SVG 1.1 transform-list comparison remain outstanding.
+
+## SVG transform composition across nested graphics elements — L519
+
+Planned work: exercise transform attribute composition through nested SVG groups and graphics elements, not only parser matrices. Compare nested parent/child transform attributes with an equivalent flattened transform on the rendered geometry. Include rotation about a center, non-uniform scale with skew, and translation order; verify transformed bounds and pixel output remain equivalent. Add malformed child transforms to ensure errors do not leak partially transformed output. Reuse existing transform/renderer tests and avoid new test files.
+
+Status: **Planned**. L518 transform numeric grammar regressions are committed but unverified.
