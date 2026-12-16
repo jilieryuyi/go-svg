@@ -4714,3 +4714,12 @@ Added two test groups in `marker_test.go`:
 Authored, not executed; no production code changed.
 
 Next: L487 — audit repeated vertices, zero-length paths, and 180-degree tangent reversals against SVG marker orientation rules.
+
+
+## L487 — Degenerate marker tangent fixtures (2026-12-16)
+
+Added two cases in `marker_test.go` for repeated vertices and all-zero-length paths. Both compare auto orientation with explicit zero degrees using asymmetric marker artwork. The exact 180-degree reversal fallback remains open pending specification confirmation.
+
+Authored, not executed; no production change.
+
+Next: L488 — establish the normative auto-orientation fallback at exact reversals and at repeated zero-length vertices around closed seams.
