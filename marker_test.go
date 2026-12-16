@@ -1335,3 +1335,35 @@ func TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths(t *testing.T) {
 		t.Fatalf("marker-end missing from last single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(11, 2)))
 	}
 }
+
+
+// L422 — a zero-length closepath segment still contributes the closing
+// vertex to marker placement; the coincident vertex before it remains a
+// marker-mid position, while the explicit closing vertex is marker-end.
+func TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment(t *testing.T) {
+	for _, tt := range []struct {
+		name, attribute string
+	}{
+		{name: "mid at repeated pre-close vertex", attribute: "marker-mid"},
+		{name: "end at explicit close vertex", attribute: "marker-end"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5" viewBox="0 0 8 5">
+				<defs>
+					<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0">
+						<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M1 2 L6 2 L1 2 Z" fill="none" stroke="black" ` + tt.attribute + `="url(#tip)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 5
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(img.At(3, 2)).(color.NRGBA)
+			if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+				t.Fatalf("%s pixel = %#v, want visible red marker at coincident closing vertex", tt.attribute, got)
+			}
+		})
+	}
+}
