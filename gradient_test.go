@@ -1272,3 +1272,74 @@ func TestRenderNestedSVGGradientInheritsOuterHrefTemplate(t *testing.T) {
 		t.Fatalf("inherited nested gradient edge should be blue-dominant: %#v", edge)
 	}
 }
+
+// L356: gradient templates may form an indirect href chain across viewport
+// scopes; raw percentages must be resolved in the derived gradient's viewport.
+func TestNestedGradientMultiLevelHrefInheritanceUsesLocalViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="outer-template" gradientUnits="userSpaceOnUse" x1="0%" x2="80%">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="middle-template" href="#outer-template"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	nested, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="local-derived" href="#middle-template"/></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	fallback := map[string]*svgNode{
+		"outer-template": root.children[0].children[0],
+		"middle-template": root.children[0].children[1],
+	}
+	gradients := parseGradientsWithViewportAndFallback(nested, 200, 100, fallback)
+	g := gradients["local-derived"]
+	if g == nil { t.Fatal("multi-level href template should resolve") }
+	if g.kind != "linearGradient" || g.units != "userSpaceOnUse" {
+		t.Fatalf("inherited kind/units = %q/%q", g.kind, g.units)
+	}
+	if math.Abs(g.x2-160) > 1e-9 {
+		t.Fatalf("inherited x2 = %g, want 160 in the nested viewport", g.x2)
+	}
+	if len(g.stops) != 2 || g.stops[0].col.R <= g.stops[0].col.B {
+		t.Fatalf("inherited stops were not cloned: %#v", g.stops)
+	}
+}
+
+// L356: local gradient attributes override inherited template values before
+// percentage lengths are converted against the nested viewport.
+func TestNestedGradientHrefLocalCoordinateOverridesTemplate(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="template" gradientUnits="userSpaceOnUse" x1="0%" x2="80%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	nested, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="derived" href="#template" x2="25%"/></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradientsWithViewportAndFallback(nested, 200, 100,
+		map[string]*svgNode{"template": root.children[0].children[0]})["derived"]
+	if g == nil { t.Fatal("derived gradient should resolve") }
+	if math.Abs(g.x2-50) > 1e-9 {
+		t.Fatalf("local x2 override = %g, want 50", g.x2)
+	}
+}
+
+// L356: cyclic href templates are invalid and must not leak a partially
+// resolved gradient into the scoped result.
+func TestNestedGradientHrefCycleIsRejected(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="a" href="#b"/>
+			<linearGradient id="b" href="#a"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradients := parseGradientsWithViewport(root, 100, 50)
+	if gradients["a"] != nil || gradients["b"] != nil {
+		t.Fatalf("cyclic gradients must not resolve: a=%#v b=%#v", gradients["a"], gradients["b"])
+	}
+}
