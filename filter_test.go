@@ -39229,3 +39229,41 @@ func TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding(t *testing.T) {
 		t.Fatalf("successful retry left reference state behind: filter=%v clip=%v use-depth=%d", budget.filterStack, clipStack, len(useStack))
 	}
 }
+
+
+// L604: the Background dependency prepass returns bool rather than error.
+// An over-depth reference chain must therefore conservatively report a
+// possible Background read instead of truncating traversal as a false result.
+func TestBackgroundDependencyPrepassBoundsNestedUseReferences(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		children: []*svgNode{{
+			name:  "feBlend",
+			attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage"},
+		}},
+	}
+	ids := map[string]*svgNode{"background-filter": filter}
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		id := fmt.Sprintf("background-chain-%d", i)
+		group := &svgNode{name: "g", attrs: map[string]string{"id": id}}
+		if i == maxSVGReferenceDepth {
+			group.attrs["filter"] = "url(#background-filter)"
+		} else {
+			group.children = []*svgNode{{
+				name:  "use",
+				attrs: map[string]string{"href": fmt.Sprintf("#background-chain-%d", i+1)},
+			}}
+		}
+		ids[id] = group
+	}
+	container := &svgNode{
+		name: "g",
+		children: []*svgNode{{
+			name:  "use",
+			attrs: map[string]string{"href": "#background-chain-0"},
+		}},
+	}
+	if !containerHasDescendantBackgroundFilter(container, ids) {
+		t.Fatal("over-depth Background dependency traversal returned false; expected conservative true")
+	}
+}
