@@ -6652,3 +6652,52 @@ func TestMarkerViewportPercentageAndZeroDimensions(t *testing.T) {
 		t.Fatal("negative markerWidth: expected an error")
 	}
 }
+
+
+// L535 — omitted markerUnits and explicit strokeWidth have identical sizing
+// semantics; invalid enumerated values use the SVG default as well.
+func TestMarkerUnitsDefaultsToStrokeWidth(t *testing.T) {
+	render := func(units string) (image.Image, error) {
+		unitsAttribute := ""
+		if units != "" {
+			unitsAttribute = ` markerUnits="` + units + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+			<defs>
+				<marker id="units-marker" markerWidth="4" markerHeight="4"` + unitsAttribute + `
+					refX="0" refY="0" orient="0">
+					<rect width="4" height="4" fill="red"/>
+				</marker>
+			</defs>
+			<path d="M8 8 H12" fill="none" stroke="none" stroke-width="2"
+				marker-end="url(#units-marker)"/>
+		</svg>`)
+		return Render(src, Options{Width: 32, Height: 20})
+	}
+
+	omitted, err := render("")
+	if err != nil {
+		t.Fatalf("Render(default markerUnits): %v", err)
+	}
+	explicit, err := render("strokeWidth")
+	if err != nil {
+		t.Fatalf("Render(markerUnits=strokeWidth): %v", err)
+	}
+	invalid, err := render("invalid-value")
+	if err != nil {
+		t.Fatalf("Render(invalid markerUnits fallback): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 32; x++ {
+			want := color.NRGBAModel.Convert(explicit.At(x, y)).(color.NRGBA)
+			for _, candidate := range []struct {
+				name string
+				img image.Image
+			}{{"omitted", omitted}, {"invalid", invalid}} {
+				if got := color.NRGBAModel.Convert(candidate.img.At(x, y)).(color.NRGBA); got != want {
+					t.Fatalf("%s markerUnits differs from strokeWidth at (%d,%d): got %#v, want %#v", candidate.name, x, y, got, want)
+				}
+			}
+		}
+	}
+}
