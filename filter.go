@@ -999,7 +999,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				primitiveOpacity = parseOpacity(raw, 1)
 			}
 			href := filterImageHref(p.attrs)
-			if strings.HasPrefix(href, "data:") {
+			if isSVGDataURI(href) {
 				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
 				if decodeErr != nil { return decodeErr }
 				out, release, err = allocatePrimitiveSurface()
