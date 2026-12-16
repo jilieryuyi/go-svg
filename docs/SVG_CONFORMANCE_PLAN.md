@@ -4290,3 +4290,8 @@ The stylesheet selector subset now supports descendant and child combinators plu
 ### L380 — gradient custom-property cascade integration
 
 Gradient `var()` lookup now checks the cascaded custom-property value at each node in the ancestor chain, including stylesheet declarations. Custom-property identity remains case-sensitive; inline normal declarations and stylesheet `!important` follow the tracked priority rules. A grouped regression was added to the existing `gradient_test.go`. Runtime validation remains outstanding.
+
+
+### L381 — sibling selectors and structural pseudo-classes
+
+Added adjacent/general sibling combinators and the structural pseudo-classes `:root`, `:first-child`, `:last-child`, and `:only-child`. Matching is based on the parsed element tree; specificity counts these pseudo-classes at the class level. Regressions remain grouped in `color_test.go`. Functional pseudo-classes and broader CSS grammar remain open. Runtime validation has not been performed.
