@@ -96,3 +96,17 @@ func TestSVGFilterRequiredPrimitiveDependenciesRejectsInvalidIndex(t *testing.T)
 		}
 	}
 }
+
+func TestSVGFilterDependencyPlanOmittedSecondaryInputUsesSourceGraphic(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood"},
+		{name: "feBlend"},
+	}}
+	got, err := svgFilterDependencyPlan(filter)
+	if err != nil { t.Fatal(err) }
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT"},
+		{PrimitiveIndex: 1, SourceIndex: -1, InputName: "SourceGraphic"},
+	}
+	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
+}
