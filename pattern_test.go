@@ -17243,3 +17243,81 @@ func TestPatternUseDependencyDepthExactBoundaryAndOverflow(t *testing.T) {
 		})
 	}
 }
+
+
+func buildMixedPatternUseDepthFixture(useFrames int, innerFirst bool) (*svgNode, map[string]*svgNode) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	ids := make(map[string]*svgNode)
+	for i := 0; i < useFrames; i++ {
+		id := fmt.Sprintf("mixed-use-depth-%d", i)
+		var children []*svgNode
+		if i == useFrames-1 {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": "url(#mixed-inner)",
+			}}}
+		} else {
+			children = []*svgNode{{name: "use", attrs: map[string]string{
+				"href": fmt.Sprintf("#mixed-use-depth-%d", i+1),
+			}}}
+		}
+		group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+		root.children = append(root.children, group)
+		ids[id] = group
+	}
+	outer := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "mixed-outer", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#mixed-use-depth-0"}}}}
+	inner := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "mixed-inner", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "red",
+	}}}}
+	sibling := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "mixed-sibling", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "blue",
+	}}}}
+	if innerFirst {
+		root.children = append(root.children, inner, outer, sibling)
+	} else {
+		root.children = append(root.children, outer, inner, sibling)
+	}
+	ids["mixed-outer"], ids["mixed-inner"], ids["mixed-sibling"] = outer, inner, sibling
+	return root, ids
+}
+
+func TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder(t *testing.T) {
+	for _, order := range []struct {
+		name       string
+		innerFirst bool
+	}{
+		{name: "outer definition first", innerFirst: false},
+		{name: "inner definition first", innerFirst: true},
+	} {
+		t.Run(order.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name      string
+				useFrames int
+				wantOuter bool
+			}{
+				{name: "exact limit", useFrames: maxSVGReferenceDepth - 2, wantOuter: true},
+				{name: "one over limit", useFrames: maxSVGReferenceDepth - 1, wantOuter: false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					root, ids := buildMixedPatternUseDepthFixture(tc.useFrames, order.innerFirst)
+					patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+					defer release()
+					if got := patterns["mixed-outer"] != nil; got != tc.wantOuter {
+						t.Fatalf("outer Pattern available = %v, want %v", got, tc.wantOuter)
+					}
+					if patterns["mixed-inner"] == nil {
+						t.Fatal("nested paint-server Pattern should remain independently buildable")
+					}
+					if patterns["mixed-sibling"] == nil {
+						t.Fatal("depth-limited mixed dependency poisoned the unrelated sibling Pattern")
+					}
+				})
+			}
+		})
+	}
+}
