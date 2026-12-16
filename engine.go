@@ -3096,6 +3096,14 @@ func nestedSVGLength(raw string, fallback, reference float64) float64 {
 	return number(raw, fallback)
 }
 
+// validUseViewportDimensionOverride reports whether a use-level dimension is
+// a valid non-negative value. SVG 2 ignores negative or malformed overrides,
+// allowing the referenced svg/symbol dimension to remain the used value.
+func validUseViewportDimensionOverride(raw string) bool {
+	value := nestedSVGLength(raw, math.NaN(), 1)
+	return finiteMatrixValue(value) && value >= 0
+}
+
 func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, float64) {
 	sx := math.Hypot(parent.a, parent.b)
 	sy := math.Hypot(parent.c, parent.d)
@@ -3296,10 +3304,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					}
 					delete(clone.attrs, "x")
 					delete(clone.attrs, "y")
-					if width, ok := n.attrs["width"]; ok {
+					if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width) {
 						clone.attrs["width"] = width
 					}
-					if height, ok := n.attrs["height"]; ok {
+					if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height) {
 						clone.attrs["height"] = height
 					}
 					instance = &clone
