@@ -330,3 +330,13 @@ The six rows immediately above this heading record independent href override reg
 |---|---|---|
 | Base content + middle viewBox override + leaf preserveAspectRatio override | Authored, unexecuted | `TestPatternHrefLeafPreserveAspectRatioOverridesMiddleViewBox` |
 | Base viewBox + middle preserveAspectRatio override across multi-hop href | Existing targeted test | `TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender` |
+
+
+### L319 — Negative Pattern viewBox fallback
+
+| Case | Status | Evidence |
+|---|---|---|
+| Negative viewBox width treated as absent | Authored, unexecuted | `TestPatternNegativeViewBoxExtentActsAsUnspecified/negative_width` |
+| Negative viewBox height treated as absent | Authored, unexecuted | `TestPatternNegativeViewBoxExtentActsAsUnspecified/negative_height` |
+| Contextual patternContentUnits restored when negative viewBox is ignored | Authored, unexecuted | `TestPatternNegativeViewBoxExtentFallsBackToContextualContentUnits` |
+| Zero viewBox width/height still disables rendering | Existing behavior retained in `patternViewBoxTransform`; no behavior change in this increment | |
