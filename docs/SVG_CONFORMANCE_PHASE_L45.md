@@ -852,3 +852,13 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - This preserves the distinction between the non-inherited CSS property and the separate group compositing operation.
 
 **Status: source and regression tests committed on main; not locally executed.** Run the focused opacity tests, go test ./..., and go vet ./... when a Go execution environment is available. Independent SVG renderer comparison remains outstanding.
+
+
+## L665 — Apply opacity to use-element shadow groups (2026-12-17)
+
+- Extended the isolated group-opacity render path to SVG use elements. When a use element has opacity below 1, its referenced shadow subtree is rendered to a temporary surface and composited once with the use element's computed opacity.
+- The inherited style context passed into the referenced subtree retains the use element's computed opacity, allowing explicit opacity: inherit in the instance to resolve against its host.
+- Added TestUseOpacityCompositesReferencedSubtreeOnce to the existing group_opacity_test.go. The fixture uses overlapping referenced children and checks both overlap and single-child alpha to distinguish group opacity from per-child opacity.
+- SVG 2 Rendering Model identifies use as a compositing group for its shadow content and lists use among elements to which opacity applies.
+
+**Status: source and regression test committed on main; test execution and browser/renderer differential validation remain pending.**
