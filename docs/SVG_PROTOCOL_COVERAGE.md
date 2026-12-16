@@ -4001,4 +4001,4 @@ Grouped tests now cover `fill`, `stroke`, `color` and marker-start/mid/end CSS-w
 
 ## Marker cascade layers — L662 (2026-12-17)
 
-Marker shorthand and marker-start/mid/end now use layer-aware cascade selection. `revert-layer` excludes the winning named layer and recomputes, including shorthand candidates. `revert` currently resolves to inherited state as a documented partial implementation. Regression tests committed but not executed.
+Marker shorthand and marker-start/mid/end now use layer-aware cascade selection. `revert-layer` excludes the winning named or unlayered layer and recomputes, including shorthand candidates; unlayered rollback exposes named-layer declarations. `revert` currently resolves to inherited state as a documented partial implementation. Regression tests committed but not executed.
