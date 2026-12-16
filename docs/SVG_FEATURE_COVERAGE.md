@@ -303,3 +303,13 @@ The six rows immediately above this heading record independent href override reg
 | Self-referential self-contained Pattern | Regression test authored (unexecuted) | `TestPatternHrefSelfReferencePreservesOwnContent` | Execute with partially templated self-reference |
 | Legacy XLink href fallback | Regression test authored (unexecuted) | `TestPatternHrefLegacyXLinkUsedWhenSVG2HrefAbsent` | Verify namespace parsing and reference behavior |
 | Explicit empty SVG 2 href precedence | Regression test authored (unexecuted) | `TestPatternHrefEmptySVG2HrefDoesNotFallBackToXLink` | Execute with href presence/absence matrix |
+
+
+### L316 — Pattern geometry boundaries
+
+| Conformance case | Status | Regression |
+|---|---|---|
+| objectBoundingBox percentages equal corresponding fractions | Authored, unexecuted | `TestPatternObjectBoundingBoxPercentagesMatchFractions` |
+| Negative objectBoundingBox x offset is permitted | Authored, unexecuted | `TestPatternNegativeObjectBoundingBoxOffsetIsAllowed` |
+| Zero tile width disables painting | Authored, unexecuted | `TestPatternZeroWidthDisablesPainting` |
+| Negative tile height invalidates Pattern | Authored, unexecuted | `TestPatternNegativeHeightDisablesInvalidPattern` |
