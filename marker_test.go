@@ -4006,3 +4006,44 @@ func TestRenderSVGBasicShapeMarkerOrientationsMatchEquivalentPath(t *testing.T) 
 		})
 	}
 }
+
+
+// L493 — degenerate SVG basic-shape markers match their equivalent path forms.
+func TestRenderDegenerateSVGBasicShapeMarkersMatchEquivalentPath(t *testing.T) {
+	tests := []struct {
+		name, element, path string
+	}{
+		{name: "zero-length line", element: `<line x1="12" y1="12" x2="12" y2="12"/>`, path: `M12 12 L12 12`},
+		{name: "repeated polyline vertices", element: `<polyline points="8,12 12,12 12,12 20,12"/>`, path: `M8 12 L12 12 L12 12 L20 12`},
+		{name: "collapsed polygon", element: `<polygon points="8,12 12,12 20,12"/>`, path: `M8 12 L12 12 L20 12 Z`},
+		{name: "zero-width rectangle", element: `<rect x="12" y="6" width="0" height="12"/>`, path: `M12 6 V18 H12 Z`},
+		{name: "zero-height rectangle", element: `<rect x="6" y="12" width="12" height="0"/>`, path: `M6 12 H18 V12 H6 Z`},
+		{name: "zero-radius circle", element: `<circle cx="12" cy="12" r="0"/>`, path: `M12 12 A0 0 0 0 1 12 12 Z`},
+		{name: "zero-x-radius ellipse", element: `<ellipse cx="12" cy="12" rx="0" ry="5"/>`, path: `M12 12 A0 5 0 0 1 12 17 A0 5 0 0 1 12 12 A0 5 0 0 1 12 7 A0 5 0 0 1 12 12 Z`},
+		{name: "zero-y-radius ellipse", element: `<ellipse cx="12" cy="12" rx="7" ry="0"/>`, path: `M19 12 A7 0 0 0 1 12 12 A7 0 0 0 1 5 12 A7 0 0 0 1 12 12 A7 0 0 1 19 12 Z`},
+	}
+	render := func(t *testing.T, geometry, property string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="1" refY="3" orient="auto-start-reverse">
+				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			` + geometry + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 28, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() geometry %q property %s: %v", geometry, property, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+				got := render(t, tt.element, property)
+				want := render(t, `<path d="`+tt.path+`"/>`, property)
+				assertMarkerImagesEqual(t, got, want, tt.name+" "+property+" versus equivalent path")
+			}
+		})
+	}
+}
