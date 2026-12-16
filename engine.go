@@ -469,7 +469,7 @@ type svgStyle struct {
 	fontSize float64
 	// customPropertyFallback carries inherited use-host scopes into referenced
 	// instance trees; entries are ordered nearest host first.
-	customPropertyFallback []*svgNode
+	customPropertyFallback []cssCustomPropertyScope
 }type matrix struct { a,b,c,d,e,f float64 }
 
 func (m matrix) finite() bool {
@@ -5152,7 +5152,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// this use instance (and so nested use elements can establish a new
 			// context from their own computed paint).
 			useContext := s
-			useContext.customPropertyFallback = append([]*svgNode{n}, s.customPropertyFallback...)
+			scope := cssCustomPropertyScope{host: n, targetRoot: instance}
+			if len(s.customPropertyFallback) > 0 { scope.hostBoundary = s.customPropertyFallback[0].targetRoot }
+			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			// Context paints use the complete referenced instance geometry as
