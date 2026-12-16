@@ -2963,6 +2963,7 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 				t.Errorf("styleProperty(%s) = (%q, %v), want (%q, %v)", tc.property, got, ok, tc.want, tc.present)
 			}
 		})
+	}
 
 	// A syntactically valid but negative CSS width computes to the SVG initial
 	// value for rect (auto, whose used value is zero), without aborting siblings.
@@ -2978,6 +2979,5 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 	}
 	if got := color.NRGBAModel.Convert(img.At(30, 30)).(color.NRGBA); got.B < 200 || got.A < 240 {
 		t.Errorf("valid sibling pixel = %#v, want opaque blue", got)
-	}
 	}
 }
