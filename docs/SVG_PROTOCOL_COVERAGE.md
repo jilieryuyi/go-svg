@@ -2873,3 +2873,11 @@ L421 implementation evidence (2026-12-16): added public API tests in the existin
 ### L422 — Root viewBox and computed viewport interaction
 
 Next audit: separate root intrinsic sizing from the actual viewBox-to-output viewport transform. Verify meet/slice/none behavior on non-square surfaces, and distinguish zero viewBox extents from zero root viewport dimensions and malformed viewBox syntax. Tests remain in existing viewport modules.
+
+
+L422 implementation evidence (2026-12-16): added viewport integration coverage to the existing `engine_viewport_test.go` proving root `viewBox` mapping for `meet`, `slice`, and `none` on a non-square raster surface. The tests distinguish zero viewBox extents (valid but non-rendering), malformed syntax (reported error), and negative extents (invalid viewBox treated as absent, with root dimension fallback). The output surface remains independent from the root viewBox user-coordinate dimensions. No production code change was required in this slice. Test-file count unchanged. Runtime validation remains pending; status Partial / unverified.
+
+
+### L423 — Root viewBox and CSS preserveAspectRatio cascade
+
+Next audit: verify whether root `preserveAspectRatio` uses the shared CSS cascade or the raw XML attribute, then cover default, presentation attribute, stylesheet, inline style, and invalid computed values. Keep tests in `engine_viewport_test.go`.
