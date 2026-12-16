@@ -7715,3 +7715,12 @@ Implemented markerWidth/markerHeight default, malformed-value fallback, numeric,
 ## L516 — Marker content style isolation and context paint
 
 Audit the boundary between the referencing element's computed style and marker descendants. Context-fill/context-stroke must be passed only through their explicit paint semantics; marker descendants should otherwise resolve inherited properties through the marker's own ancestry. Cover solid/none/URL context paints, currentColor, nested `<use>`, and nested marker content. Keep tests consolidated in `marker_test.go` and `context_paint_test.go`. Run focused/full Go tests and browser comparison when available.
+
+
+## 2026-12-16 — L516 Marker content style isolation
+
+Corrected the marker style boundary: marker descendants now inherit from the marker's own document ancestry, not the referencing shape. The host's context-fill/context-stroke paint and paint-server coordinate context are transferred explicitly. Added a consolidated regression showing host currentColor does not leak into marker content while marker-local currentColor remains effective. No new test file. Tests and independent browser comparison have not been run.
+
+## L517 — Marker context paint reference and resource semantics
+
+Audit context-fill/context-stroke with solid, none, gradient and pattern paints; nested `<use>`; affine transforms and paint coordinate systems; nested marker cycles/depth; and temporary-surface cleanup. Keep marker cases in `marker_test.go` and shared paint cases in `context_paint_test.go`. Execute focused/full Go checks and named browser comparison before acceptance.
