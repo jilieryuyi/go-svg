@@ -192,3 +192,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested `<use>` transform and x/y matrices compose through an inner `<use>` into a symbol instance | Regression test authored (unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder` | Execute; cover context-fill/context-stroke and computed style inheritance |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Nested `<use>` propagates inherited computed fill/stroke to descendant `context-fill`/`context-stroke` | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestNestedUseInheritsComputedPaintForContextFillAndContextStroke` | Execute; cover nearest-use override, explicit inner paints, paint-server references, and other inherited properties |
