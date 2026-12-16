@@ -713,3 +713,10 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Rounded rect marker-start/end parity for independent radii, inherited radii, and clamped radii | Cubic-path differential tests authored; unverified | `marker_test.go` — `TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath` | Execute focused tests; validate cubic control points and confirm behavior against a reference renderer |
+
+
+## L495 — Rounded-rectangle marker-mid parity
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rounded-rectangle intermediate marker vertices match equivalent cubic Path geometry for auto, auto-start-reverse, and fixed-angle orientation | Differential regressions authored; unverified | `marker_test.go` — `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` | Execute focused/full tests; verify cubic flattening and marker tangents against a reference renderer |
