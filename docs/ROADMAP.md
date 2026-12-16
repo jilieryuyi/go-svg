@@ -8719,3 +8719,6 @@ L145 progress (2026-12-17): added `TestMarkerViewportPercentagesUseRootViewBoxDi
 
 
 L145 progress (2026-12-17): added `TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels` to `marker_test.go`. A 4×4 marker viewport under `markerUnits="strokeWidth"` and host `stroke-width="2"` is checked with absolute raster probes for the expected 8×8 scaled viewport, including right and bottom transparent edge controls. The host path is unpainted so the probes isolate marker output. Source-authored only; execute focused/full Go tests and compare these exact pixels with a named independent SVG renderer/version before acceptance.
+
+
+L145 progress (2026-12-17): added `TestMarkerReferenceFontRelativeCoordinatesUseCascadedFontSizes` alongside the existing marker reference-coordinate tests in `marker_test.go`. It compares `2em`/`1rem` placement against equivalent absolute coordinates while marker and root font sizes come from CSS rules, exercising computed style rather than presentation attributes alone. This remains source-authored until Go test execution and independent renderer comparison are recorded; `ex` still uses the documented half-em approximation and is not claimed conformant.
