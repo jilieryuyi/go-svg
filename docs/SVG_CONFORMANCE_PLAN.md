@@ -3895,3 +3895,10 @@ Status: source and regression committed; Go execution remains pending. Continue 
 Extend feImage data URI conformance evidence beyond scheme casing. The decoder normalizes the complete metadata header before checking the data: scheme, MIME type, and ;base64 marker. Add a focused table-driven decoder regression in the existing filter_image_decode_formats_test.go covering lowercase, uppercase, and mixed-case forms of all three tokens. This is a regression/coverage slice; no production behavior change is needed because the parser already normalizes the header.
 
 Status: test source and plan entry committed; Go tests not executed. Next cover MIME parameters and strict payload decoding edge cases, including literal plus preservation and malformed base64, while retaining decoded-size and pixel-budget guards.
+
+
+## L325 — strict feImage Base64 payload validation (2026-12-16)
+
+RFC 4648 requires rejection of non-alphabet characters and non-zero unused pad bits unless a referring specification explicitly permits liberal decoding. The feImage data-URI decoder previously used Go's permissive StdEncoding.DecodeString, which ignores CR/LF and accepts non-canonical trailing pad bits. It now rejects CR/LF explicitly and uses StdEncoding.Strict(). Added regression cases for CR, LF, non-zero pad bits, misplaced padding, and trailing data in the existing filter_image_decode_formats_test.go. Existing payload size and temporary pixel-budget checks remain in place.
+
+Status: implementation and regression source committed; Go tests not executed. Follow up by auditing the separate embedded ordinary-image Base64 path so both SVG image consumers apply compatible strict decoding without enabling external resources.
