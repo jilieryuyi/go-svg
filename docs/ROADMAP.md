@@ -7659,3 +7659,16 @@ L510 implementation update: zero-width/zero-height rectangles and zero-radius ci
 - Run focused/full Go tests and independent browser/reference-renderer comparisons.
 
 Status: planned before implementation; CI runner failures remain deferred.
+
+
+L511 implementation update: unified marker shorthand and longhand selection in `markerCascadeProperty`. The resolver now compares presentation attributes, stylesheet declarations, and inline declarations in one cascade, preserving stylesheet and inline declaration order. `cssStyleRule` retains per-property declaration order so `marker` and `marker-start/mid/end` in the same rule resolve correctly; `!important`, selector specificity, source order, and inline origin are considered. Added `TestRenderMarkerShorthandLonghandCascadeOrder` with inline, same-rule stylesheet, importance, and specificity cases. Added `TestRenderInvalidAndRecursiveMarkerReferences` for missing references, `none`, quoted unresolved fragments, and recursive marker content. All tests remain in `marker_test.go`. Runtime tests are still unexecuted.
+
+## L512 — Marker viewport, clipping, and reference-instance edge cases
+
+- Audit marker viewport overflow defaults and `overflow` inheritance against SVG 2 marker rules.
+- Cover marker `viewBox`, `preserveAspectRatio`, refX/refY units, and zero/negative viewport dimensions.
+- Verify marker content inheritance/context properties and nested `<use>` reference cycles.
+- Add only focused cases to `marker_test.go`; preserve consolidated test organization.
+- Run focused and full Go tests plus independent browser/reference-renderer comparisons.
+
+Status: planned before implementation; CI runner errors remain deferred.
