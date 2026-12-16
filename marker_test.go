@@ -4463,3 +4463,47 @@ func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
 	withMid := render(t, `marker-mid="url(#m)"`)
 	assertMarkerImagesEqual(t, withMid, withoutMarker, "a single cubic segment has no interior SVG path vertex for marker-mid")
 }
+
+
+// L507 — circle and ellipse markers follow their four-quarter-arc equivalent paths.
+func TestRenderCircleEllipseMarkersMatchEquivalentArcPaths(t *testing.T) {
+	tests := []struct {
+		name, shape, path string
+	}{
+		{
+			name: "circle",
+			shape: `<circle cx="15" cy="13" r="8"/>`,
+			path: `M23 13 A8 8 0 0 1 15 21 A8 8 0 0 1 7 13 A8 8 0 0 1 15 5 A8 8 0 0 1 23 13 Z`,
+		},
+		{
+			name: "ellipse",
+			shape: `<ellipse cx="15" cy="13" rx="10" ry="6"/>`,
+			path: `M25 13 A10 6 0 0 1 15 19 A10 6 0 0 1 5 13 A10 6 0 0 1 15 7 A10 6 0 0 1 25 13 Z`,
+		},
+	}
+	render := func(t *testing.T, geometry, orient string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="30">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="1" refY="3" orient="` + orient + `">
+				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			` + geometry + ` fill="none" stroke="none"
+				marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 36, Height: 30})
+		if err != nil {
+			t.Fatalf("Render() geometry %q orient=%s: %v", geometry, orient, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, orient := range []string{"auto", "auto-start-reverse", "90deg"} {
+				got := render(t, tt.shape, orient)
+				want := render(t, `<path d="`+tt.path+`"/>`, orient)
+				assertMarkerImagesEqual(t, got, want, tt.name+" marker start/mid/end orient="+orient+" versus equivalent four-arc path")
+			}
+		})
+	}
+}
