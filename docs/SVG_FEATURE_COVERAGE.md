@@ -167,3 +167,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Percentage `<use>` x/y positioning composes with ancestor rotate and skew transforms | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionComposesWithRotateAndSkewTransforms` | Execute; verify matrix/raster boundaries, nested viewport clipping, and ordinary referenced graphics-element width/height semantics |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Nested SVG viewport clips descendant overflow by default; `overflow="visible"` disables the clip | Regression test authored (unexecuted); implementation path exists | `engine.go` — `compositeNestedSVGViewport`; `use_symbol_geometry_size_override_test.go` — `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible` | Execute; cover transformed edges, explicit hidden/scroll, and root SVG overflow distinction |
