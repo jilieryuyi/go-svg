@@ -5162,7 +5162,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
-	if n.name=="g" || n.name=="svg" {
+	if n.name=="g" || n.name=="svg" || n.name=="use" {
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
