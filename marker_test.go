@@ -3195,3 +3195,43 @@ func TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents(t *testing.T)
 		t.Fatalf("closed auto-start-reverse angle = %v, want %v", startReverse, want+180)
 	}
 }
+
+// L469 — zero-length vertices at a closed seam inherit the nearest real tangents.
+func TestClosedSubpathZeroLengthSeamInheritsMarkerTangents(t *testing.T) {
+	points := []pathPoint{
+		{x:0, y:0},
+		{x:0, y:0}, // zero-length segment at the seam
+		{x:10, y:0},
+		{x:10, y:10},
+		{x:0, y:0},
+	}
+	incoming := []pathPoint{
+		{x:0, y:-10},
+		{},
+		{x:10, y:0},
+		{x:0, y:10},
+		{x:0, y:-10},
+	}
+	outgoing := []pathPoint{
+		{},
+		{x:10, y:0},
+		{x:0, y:10},
+		{x:-10, y:0},
+		{},
+	}
+	for _, tc := range []struct {
+		name string
+		index, position int
+	}{
+		{name:"start", index:0, position:0},
+		{name:"mid at duplicate seam vertex", index:1, position:1},
+		{name:"end", index:4, position:2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := markerOrientation("auto", points, incoming, outgoing, tc.index, true, tc.position)
+			if math.Abs(got-(-45)) > 1e-9 {
+				t.Fatalf("closed zero-length seam Marker angle = %v, want -45", got)
+			}
+		})
+	}
+}
