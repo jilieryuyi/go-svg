@@ -6252,3 +6252,52 @@ func TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners(t *testing.T) {
 		}
 	}
 }
+
+// L533 — Marker preserveAspectRatio controls how viewBox content maps into
+// the marker viewport: meet letterboxes, none fills the viewport, and slice
+// scales through the viewport while retaining viewport clipping.
+func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		letterboxSample color.NRGBA
+		contentSample color.NRGBA
+	}{
+		{name: "default meet", preserve: "", letterboxSample: color.NRGBA{}, contentSample: color.NRGBA{R: 255, A: 255}},
+		{name: "none", preserve: "none", letterboxSample: color.NRGBA{R: 255, A: 255}, contentSample: color.NRGBA{R: 255, A: 255}},
+		{name: "slice", preserve: "xMidYMid slice", letterboxSample: color.NRGBA{R: 255, A: 255}, contentSample: color.NRGBA{R: 255, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			preserveAttr := ""
+			if tt.preserve != "" {
+				preserveAttr = ` preserveAspectRatio="` + tt.preserve + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16">
+				<defs>
+					<marker id="aspect-marker" markerUnits="userSpaceOnUse"
+						markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
+						refX="0" refY="2" orient="0"` + preserveAttr + `>
+						<rect width="4" height="4" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#aspect-marker)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 28, Height: 16})
+			if err != nil {
+				t.Fatalf("Render(Marker preserveAspectRatio=%q): %v", tt.preserve, err)
+			}
+			for _, sample := range []struct {
+				name string
+				x, y int
+				want color.NRGBA
+			}{
+				{"left viewport band", 9, 8, tt.letterboxSample},
+				{"central marker content", 14, 8, tt.contentSample},
+			} {
+				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+				}
+			}
+		})
+	}
+}
