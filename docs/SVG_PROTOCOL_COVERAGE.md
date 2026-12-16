@@ -2969,3 +2969,8 @@ Added three grouped render tests in `marker_test.go` for global `marker-start` /
 ### L484 — Closed-subpath marker overlap and paint order
 
 Added two render-level cases in `marker_test.go` using distinct red/green/blue marker artwork to distinguish marker-start, marker-mid, and marker-end at a closed subpath. The fixtures assert the coincident endpoint paint order and that marker-mid appears only at interior vertices. Runtime results remain unverified; no production change.
+
+
+### L485 — Marker orientation at starts and sharp joins
+
+Added two asymmetric-marker raster equivalence tests to `marker_test.go`: `auto-start-reverse` versus explicit `180deg` at marker-start, and `auto` versus explicit `-45deg` at an east-to-north sharp join. Runtime execution and independent renderer comparison remain pending; no production change.
