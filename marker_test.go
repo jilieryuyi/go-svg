@@ -4918,3 +4918,26 @@ func TestRenderMarkerViewportAbsoluteUnitsMatchCSSPixels(t *testing.T) {
 	}
 	assertMarkerImagesEqual(t, render(t, "1in", "2.54cm"), render(t, "96px", "96px"), "absolute marker units resolve to CSS pixels")
 }
+
+
+// L516 — marker content inherits its own computed style ancestry, not host style.
+func TestRenderMarkerContentStyleDoesNotLeakFromReferencingElement(t *testing.T) {
+	render := func(t *testing.T, hostColor, markerColor string) image.Image {
+		t.Helper()
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"36\" height=\"24\">" +
+			"<defs><marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"8\" markerHeight=\"8\" color=\"" + markerColor + "\">" +
+			"<rect width=\"8\" height=\"8\" fill=\"currentColor\"/></marker></defs>" +
+			"<path d=\"M8 12 L24 12\" fill=\"none\" stroke=\"none\" color=\"" + hostColor + "\" fill=\"red\" marker-end=\"url(#m)\"/>" +
+			"</svg>")
+		img, err := Render(src, Options{Width: 36, Height: 24})
+		if err != nil { t.Fatalf("Render(host color=%q, marker color=%q): %v", hostColor, markerColor, err) }
+		return img
+	}
+	hostRed := render(t, "red", "green")
+	hostBlue := render(t, "blue", "green")
+	assertMarkerImagesEqual(t, hostRed, hostBlue, "host color does not leak into marker currentColor")
+	markerBlue := render(t, "red", "blue")
+	if imagesEqual(hostRed, markerBlue) {
+		t.Fatal("changing marker's own color did not change currentColor marker content")
+	}
+}
