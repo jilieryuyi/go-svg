@@ -3357,3 +3357,16 @@ Added unit tests for odd/even kernel geometry, fractional kernelUnitLength under
 This remains analysis-only and is not wired into Mask allocation. Filter graph traversal, named results, primitive subregions, and filter-region clipping are still required before a smaller allocation can be proven safe. Destination-sized Filter fallback remains unchanged.
 
 Status: implementation and test sources committed directly to `main`; **unverified** pending Go test execution. L262 will add feDropShadow's union of direct and blurred/offset dependencies, then introduce a reverse traversal model for primitive result inputs and named results without reducing allocations yet.
+
+
+### L262 — feDropShadow dependency bounds (2026-12-16)
+
+Added a conservative primary-input dependency calculation for `feDropShadow`. The renderer first extracts SourceAlpha, blurs it, offsets the shadow, applies flood color/opacity, and composites the original input over the shadow. Therefore the required input is the union of (a) the direct output rectangle and (b) the inverse-offset, blur-expanded shadow source rectangle.
+
+The analysis applies the active affine linear transform to both offset vectors and anisotropic blur support, uses the renderer's `ceil(3σ)` Gaussian kernel radius, and preserves the default dx/dy values. Invalid values and excessive blur/offset geometry are rejected or left unsupported rather than producing unsafe integer rectangles.
+
+Added tests for default offsets, negative offsets, zero blur, anisotropic blur under rotation, and invalid geometry.
+
+This remains analysis-only. The next step is reverse dependency graph traversal across `in`, `in2`, `result`, and `feMergeNode` inputs, including the renderer's forward/unresolved-reference fallback semantics. Allocation remains destination-sized until that graph and primitive subregion clipping are fully modeled.
+
+Status: implementation and test sources committed to `main`; Go test execution is pending. L263 will introduce a separately testable reverse dependency planner for the existing filter input graph, initially without production allocation changes.
