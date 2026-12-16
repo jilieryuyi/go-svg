@@ -6408,3 +6408,7 @@ Merged `filter_dependency_plan_test.go`, `filter_primitive_input_region_in2_test
 ### Test suite consolidation — Filter primitive-region families (L345, 2026-12-16)
 
 Merged four related test files into `filter_test.go`: input-independent/dual-input and single-input region families, named/default input subregions, and public rendering regressions for merge, tile, and displacement-map subregions. All 29 test functions were retained without duplicate declarations. The Filter aggregate now contains 265 test functions. Repository tree: 987 entries total, 945 root entries, 918 root-level Go test files. gofmt, Go tests, and reference-renderer comparisons remain unrun and are not claimed as passing.
+
+### Test suite consolidation — SVG arc and turbulence (L346, 2026-12-16)
+
+Merged eight arc-focused files into `path_bounds_test.go` (18 test functions added; 51 total), and fifteen turbulence-focused files into `filter_turbulence_test.go` (39 test functions added; 49 total). The merges cover numerical arc precision/bounds/flags/radii and turbulence alpha, color-space, numeric-domain, region, stitch, and W3C-reference behavior. All 23 original files were deleted after incorporation; no duplicate function names were found in either aggregate and no new files were added. Repository tree: 964 entries total, 922 root entries, 895 root-level Go test files. Formatting, Go tests, and renderer comparisons remain unrun.
