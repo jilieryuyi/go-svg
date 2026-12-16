@@ -2984,3 +2984,57 @@ func TestCompactRepeatedRelativeSmoothMarkersMatchExplicitCurves(t *testing.T) {
 		})
 	}
 }
+
+// L460 — relative moveto after closepath resets smooth Marker tangents.
+func TestRelativeMovetoAfterClosePathResetsSmoothMarkerTangents(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto-start-reverse">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="green"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)"
+				marker-mid="url(#mid)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, shorthand, explicit string
+	}{
+		{
+			name: "relative T after closed subpath",
+			shorthand: "M8 12 Q16 40 24 24 Z m32 28 t16-16",
+			explicit: "M8 12 Q16 40 24 24 Z M40 40 Q40 40 56 24",
+		},
+		{
+			name: "relative S after closed subpath",
+			shorthand: "M8 12 C16 40 24 40 32 24 Z m32 28 s16-16 24 0",
+			explicit: "M8 12 C16 40 24 40 32 24 Z M40 40 C40 40 56 24 64 40",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.shorthand)
+			want := render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("relative moveto inherited smooth Marker tangent across closed subpaths")
+			}
+		})
+	}
+}
