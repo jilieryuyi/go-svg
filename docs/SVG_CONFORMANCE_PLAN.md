@@ -4817,3 +4817,8 @@ L506 implementation update: source inspection confirmed path Marker placement co
 
 
 L506 implementation follow-up: corrected rounded-rectangle Marker geometry. `roundedRectPath` remains the flattened raster outline, while the new `roundedRectMarkerVertices` supplies only the semantic endpoints of straight and curved segments plus the closing seam. The `rect` rendering branch now passes this semantic sequence to `renderMarkers`, preventing `marker-mid` from being emitted at cubic subdivision samples. Existing `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` in `marker_test.go` provides differential coverage for independent, inherited, and clamped radii. The CSS cascade and single-cubic tests are also in that same file. No additional test file was created. All regressions remain authored but unexecuted; reference-renderer comparison is outstanding. Next: audit circle/ellipse marker-mid semantic vertices, then execute the focused Marker suite.
+
+
+## L507 — Circle/ellipse marker semantic vertices
+
+Plan: determine the SVG 2 equivalent path for circle and ellipse, then compare implicit basic-shape markers against explicitly authored Path geometry. In particular, verify whether the current adaptive polygon points are incorrectly exposed as `marker-mid` positions. Implement semantic vertices separately from raster tessellation if confirmed. Cover marker-start/mid/end, closure seam, and orientation in the existing `marker_test.go` only. Runtime Go tests and independent renderer comparison are required before marking conformance verified. Status: planned.
