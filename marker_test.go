@@ -3038,3 +3038,33 @@ func TestRelativeMovetoAfterClosePathResetsSmoothMarkerTangents(t *testing.T) {
 		})
 	}
 }
+
+// L462 — compact SVG numbers produce the same automatic Marker orientation.
+func TestCompactNumericPathSyntaxMatchesSpacedMarkerRendering(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48" viewBox="0 0 64 48">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+				<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#arrow)"
+				marker-mid="url(#arrow)" marker-end="url(#arrow)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 64, Height: 48})
+		if err != nil { t.Fatalf("Render(%q): %v", pathData, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	tests := []struct { name, compact, spaced string }{
+		{name:"signed coordinates", compact:"M8-4L24-12L40-4", spaced:"M8 -4 L24 -12 L40 -4"},
+		{name:"fraction and exponent", compact:"M.5 2.5L1.5e1 2.5e1", spaced:"M0.5 2.5 L15 25"},
+		{name:"relative smooth exponent arguments", compact:"M8 32Q16 8 24 24t+16-8", spaced:"M8 32 Q16 8 24 24 t16 -8"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got,want:=render(tc.compact),render(tc.spaced); !bytes.Equal(got,want) {
+				t.Fatalf("compact numeric path syntax changed Marker rendering")
+			}
+		})
+	}
+}
