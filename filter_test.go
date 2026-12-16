@@ -37546,3 +37546,59 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurThroughMerge
 		}
 	}
 }
+
+
+// L582: a displacement-map branch consumed by feMerge must retain separate
+// primary-kernel and secondary-map dependencies after merge fan-out.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesDisplacementThroughMerge(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "30", "height": "30", "result": "raw",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "30", "height": "30", "result": "map",
+		}},
+		{name: "feDisplacementMap", attrs: map[string]string{
+			"in": "raw", "in2": "map", "scale": "4",
+			"xChannelSelector": "R", "yChannelSelector": "G",
+			"x": "10", "y": "10", "width": "2", "height": "2", "result": "displaced",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "9", "y": "9", "width": "4", "height": "4", "result": "other",
+		}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "displaced"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "other"}},
+		}},
+	}}
+
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(10, 10, 12, 12), target, filter, 4, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("merge consuming a displacement-map result should have finite dependency bounds")
+	}
+	want := map[int]image.Rectangle{
+		4: image.Rect(10, 10, 12, 12), // merge output
+		2: image.Rect(10, 10, 12, 12), // displaced input requested by merge
+		3: image.Rect(10, 10, 12, 12), // second merge input
+		0: image.Rect(7, 7, 15, 15),   // primary source expanded for displacement
+		1: image.Rect(10, 10, 12, 12), // secondary map remains output-sized
+	}
+	for index, bounds := range want {
+		if got[index] != bounds {
+			t.Errorf("required region for primitive %d = %v; want %v", index, got[index], bounds)
+		}
+	}
+}
