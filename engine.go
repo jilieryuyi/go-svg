@@ -1972,7 +1972,7 @@ func hasStyleProperty(style,key string) bool {
 	return ok
 }
 
-type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; ids, classes, types, order int }
+type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; namespaces map[string]string; ids, classes, types, order int }
 func consumeCSSIdentifierEscape(s string, i int) (int, bool) {
 	if i>=len(s)||s[i]!='\\'||i+1>=len(s){return i,false}
 	j:=i+1
@@ -2470,9 +2470,117 @@ func matchCSSSelector(n *svgNode,selector string)bool{
 	}
 	return match(n,len(parts)-1)
 }
+func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
+	namespaces := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
+	for {
+		trimmed := strings.TrimLeft(raw, " \t\r\n\f")
+		if !strings.HasPrefix(trimmed, "@namespace") || len(trimmed) > len("@namespace") && cssNameByte(trimmed[len("@namespace")]) {
+			return namespaces, trimmed, true
+		}
+		end := -1
+		quote, depth := byte(0), 0
+		for i := len("@namespace"); i < len(trimmed); i++ {
+			ch := trimmed[i]
+			if quote != 0 {
+				if ch == '\\' { next, ok := consumeCSSStringEscape(trimmed, i); if !ok { return namespaces, "", false }; i = next-1; continue }
+				if ch == quote { quote = 0 }
+				continue
+			}
+			if ch == '"' || ch == '\'' { quote = ch; continue }
+			if ch == '(' { depth++ }
+			if ch == ')' { depth-- }
+			if ch == ';' && depth == 0 { end = i; break }
+		}
+		if end < 0 { return namespaces, "", false }
+		fields := strings.Fields(strings.TrimSpace(trimmed[len("@namespace"):end]))
+		if len(fields) < 1 || len(fields) > 2 { return namespaces, trimmed[end+1:], false }
+		prefix, uriToken := "", fields[0]
+		if len(fields) == 2 { prefix, uriToken = fields[0], fields[1] }
+		if prefix != "" {
+			decoded, ok := decodeCSSIdentifierToken(prefix)
+			if !ok { return namespaces, trimmed[end+1:], false }
+			prefix = decoded
+		}
+		uri := ""
+		if len(uriToken) >= 2 && (uriToken[0] == '"' || uriToken[0] == '\'') && uriToken[len(uriToken)-1] == uriToken[0] {
+			decoded, ok := decodeCSSString(uriToken[1:len(uriToken)-1]); if !ok { return namespaces, trimmed[end+1:], false }; uri = decoded
+		} else if strings.HasPrefix(uriToken, "url(") && strings.HasSuffix(uriToken, ")") {
+			inside := strings.TrimSpace(uriToken[4:len(uriToken)-1])
+			if len(inside) >= 2 && (inside[0] == '"' || inside[0] == '\'') && inside[len(inside)-1] == inside[0] {
+				decoded, ok := decodeCSSString(inside[1:len(inside)-1]); if !ok { return namespaces, trimmed[end+1:], false }; uri = decoded
+			} else { uri = inside }
+		} else { return namespaces, trimmed[end+1:], false }
+		if prefix == "xml" && uri != "http://www.w3.org/XML/1998/namespace" { return namespaces, trimmed[end+1:], false }
+		if prefix == "xmlns" { return namespaces, trimmed[end+1:], false }
+		namespaces[prefix] = uri
+		raw = trimmed[end+1:]
+	}
+}
+
+func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string) (string, bool) {
+	var out strings.Builder
+	quote := byte(0)
+	for i := 0; i < len(selector); i++ {
+		ch := selector[i]
+		if quote != 0 {
+			out.WriteByte(ch)
+			if ch == '\\' { next, ok := consumeCSSStringEscape(selector, i); if !ok { return "", false }; out.WriteString(selector[i+1:next]); i = next-1; continue }
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '"' || ch == '\'' { quote = ch; out.WriteByte(ch); continue }
+		if ch != '|' || i+1 < len(selector) && selector[i+1] == '=' { out.WriteByte(ch); continue }
+		// A namespace separator is a single | between a prefix (or an empty
+		// prefix) and a local name. Attribute operators |= are handled above.
+		left := i-1
+		for left >= 0 && (cssNameByte(selector[left]) || selector[left] == '\\' || selector[left] == '*') { left-- }
+		prefixRaw := selector[left+1:i]
+		if prefixRaw == "" && (i == 0 || selector[i-1] != '[' && selector[i-1] != ' ' && selector[i-1] != '\t' && selector[i-1] != '\n') {
+			out.WriteByte(ch); continue
+		}
+		right := i+1
+		if right < len(selector) && selector[right] == '*' { right++ } else {
+			var ok bool
+			right, ok = cssIdentifierEnd(selector, right)
+			if !ok { return "", false }
+		}
+		localRaw := selector[i+1:right]
+		prefix := ""
+		if prefixRaw == "*" { prefix = "*" } else if prefixRaw != "" {
+			decoded, ok := decodeCSSIdentifierToken(prefixRaw); if !ok { return "", false }; prefix = decoded
+		}
+		uri := ""
+		if prefix == "*" { uri = "*" } else {
+			var exists bool
+			uri, exists = namespaces[prefix]
+			if !exists { return "", false }
+		}
+		local := localRaw
+		if localRaw != "*" { decoded, ok := decodeCSSIdentifierToken(localRaw); if !ok { return "", false }; local = decoded }
+		out.WriteString("{"+uri+"}"+local)
+		i = right-1
+	}
+	if quote != 0 { return "", false }
+	return out.String(), true
+}
+
+func cssQualifiedNameEnd(s string, start int) (string, int, bool) {
+	if start >= len(s) || s[start] != '{' { return "", start, false }
+	end := strings.IndexByte(s[start+1:], '}')
+	if end < 0 { return "", start, false }
+	end += start+1
+	localStart := end+1
+	if localStart < len(s) && s[localStart] == '*' { return s[start+1:end], localStart+1, true }
+	localEnd, ok := cssIdentifierEnd(s, localStart)
+	if !ok { return "", start, false }
+	local, ok := decodeCSSIdentifier(s[localStart:localEnd])
+	if !ok { return "", start, false }
+	return s[start+1:end] + "\x00" + local, localEnd, true
+}
+
 func collectCSSRules(root *svgNode)[]cssStyleRule{
  var out []cssStyleRule;order:=0;var walk func(*svgNode)
- walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);for len(raw)>0{open:=strings.IndexByte(raw,'{');if open<0{break};rel:=strings.IndexByte(raw[open+1:],'}');if rel<0{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:open+1+rel];raw=raw[open+2+rel:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};for _,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp};for _,s:=range splitCSSSelectorList(sel){a,b,c,ok:=cssSpecificity(s);if ok{out=append(out,cssStyleRule{strings.TrimSpace(s),decls,imps,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
+ walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);namespaces,raw,namespaceOK:=parseCSSNamespacePrelude(raw);if !namespaceOK{return};for len(raw)>0{open:=strings.IndexByte(raw,'{');if open<0{break};rel:=strings.IndexByte(raw[open+1:],'}');if rel<0{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:open+1+rel];raw=raw[open+2+rel:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};for _,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp};for _,s:=range splitCSSSelectorList(sel){resolved,valid:=resolveCSSNamespaceSelectors(s,namespaces);if !valid{continue};a,b,c,ok:=cssSpecificity(resolved);if ok{out=append(out,cssStyleRule{strings.TrimSpace(resolved),decls,imps,namespaces,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
 }
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
  root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1
