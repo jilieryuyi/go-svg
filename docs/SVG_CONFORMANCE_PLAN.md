@@ -4089,3 +4089,9 @@ This closes the normalized objectBoundingBox percentage equivalence slice only. 
 Implemented viewport-aware resolution for radialGradient percentage coordinates. `cx/fx` resolve against viewport width, `cy/fy` against viewport height, and `r/fr` against the normalized viewport diagonal `sqrt(W²+H²)/sqrt(2)`. The root renderer now passes the parsed viewBox/viewport dimensions into gradient parsing. Percentage source values are retained through href template inheritance so derived gradients are resolved in their final inherited/overridden gradientUnits context. Added grouped tests in the existing `gradient_test.go` for explicit values, defaults, and end-to-end rendering with a non-zero viewBox origin. No new test file.
 
 The same viewport-aware path now also handles linearGradient: x1/x2 use viewport width and y1/y2 use viewport height. Nested SVG viewport cases and browser-reference comparisons remain separate work. Formatting and Go test execution are pending.
+
+## L354 — nested SVG gradient viewport scoping (2026-12-16)
+
+When entering a nested `svg` element, the renderer now parses gradient definitions declared in that subtree against the nested viewport's user-space dimensions (viewBox width/height when present) and overlays those definitions on the inherited paint-server map for descendants. This preserves outer definitions when the nested subtree has no local gradients. Added two grouped end-to-end tests to the existing `gradient_test.go`: nested radial percentage resolution with a non-zero viewBox origin, and outer gradient availability through a nested SVG without local definitions. No new test file.
+
+Known boundary: this subtree-local parse does not yet resolve a nested gradient's href template parent when that parent is defined outside the nested subtree. Nested gradient inheritance across viewport boundaries, browser comparison, formatting, and Go test execution remain pending.
