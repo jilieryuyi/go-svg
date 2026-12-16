@@ -3490,3 +3490,12 @@ Status: **Implemented — unverified**. Runtime CSS cascade behavior for these d
 Added `TestSymbolMarkerUseHostClipMaskCSSVariables` to the existing `marker_test.go`. Three cases cover custom properties declared on an ancestor, local custom-property overrides on the use host, and missing variables resolved through URL fallbacks in `var()`. Each case compares direct and symbol/use full-raster output and checks retained/excluded pixels.
 
 Status: **Implemented — unverified**. Runtime custom-property substitution, URL token handling, and fallback semantics must be confirmed by running the test. Focused/full Go tests and independent SVG 2 renderer comparison remain required.
+
+
+## Marker directionality at moveto boundaries and closed seams — L490
+
+Added `TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams` to the existing `marker_test.go`. The grouped cases check that a fully degenerate open subpath uses the positive X-axis fallback rather than borrowing a direction from a later moveto subpath, that the following subpath uses its own direction, and that start/end marker orientation at a closed seam wraps across repeated zero-length segments within that closed subpath only.
+
+The expected behavior is based on [SVG 2 Paths, §9.4 Path directionality](https://www.w3.org/TR/SVG/paths.html#PathDirectionality) and [§9.5.3 Zero-length path segments](https://www.w3.org/TR/SVG/paths.html#ZeroLengthPathSegments).
+
+Status: **Implemented — unverified**. Source coverage is authored, but gofmt, focused/full Go tests, vet, and independent SVG renderer comparison have not been run. No production behavior is claimed as verified.
