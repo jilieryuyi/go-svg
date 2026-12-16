@@ -178,8 +178,11 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 	}
 	return out
 }
-func computedMarkerProperty(n *svgNode, key, inherited string) string {
-	return markerCascadeProperty(n, key, inherited)
+func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCustomPropertyScope) string {
+	value := markerCascadeProperty(n, key, inherited)
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	if !valid { return inherited }
+	return strings.TrimSpace(resolved)
 }
 
 func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, fallback, fontSize, rootFontSize float64) float64 {
