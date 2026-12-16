@@ -1198,16 +1198,16 @@ func TestPreserveAspectRatioCSSCaseAndDuplicateDeclarationCascade(t *testing.T) 
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
 		},
 		{
-		{
 			name: "escaped important priority survives later normal duplicate",
 			style: "preserveAspectRatio: xMinYMin meet !impor\\74 ant; preserveAspectRatio: xMaxYMax meet",
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
 		},
-					name: "later important inline duplicate wins",
+		{
+			name: "later important inline duplicate wins",
 			style: `preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet !ImPoRtAnT`,
 			painted: [2]int{115, 40}, gutter: [2]int{5, 40},
 		},
-		{
+				{
 			name: "important stylesheet duplicate survives later normal rule",
 			stylesheet: `#root { preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet; }`,
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
