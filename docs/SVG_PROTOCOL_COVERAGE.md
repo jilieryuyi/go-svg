@@ -3454,3 +3454,9 @@ Status: **Implemented — unverified**. The regression is source-authored only: 
 Added `TestSymbolMarkerUseElementTransformRespectsNestedSVGViewport` to the existing `marker_test.go`. It compares a direct Marker-bearing path beneath a transformed group with the equivalent path instantiated through a `symbol` whose `<use>` element carries the transform. Full-image parity and absolute interior/exterior nested-viewport probes are included.
 
 Status: **Implemented — unverified**. This is source-authored coverage only. Focused/full Go tests and independent SVG 2 renderer comparison remain outstanding; parity does not by itself prove normative transform ordering.
+
+## Symbol/use Marker host ClipPath and Mask composition in nested viewport — L158
+
+Added `TestSymbolMarkerUseHostClipMaskComposeInNestedViewport` to the existing `marker_test.go`. It compares a direct Marker-bearing path under a transformed group with an equivalent `symbol` instance whose `<use>` host carries the same transform, user-space ClipPath, and alpha Mask. Full-raster parity is checked, followed by independent probes for the ClipPath/Mask intersection, Mask exclusion, ClipPath exclusion, and the nested SVG viewport edge.
+
+Status: **Implemented — unverified**. This is source-authored coverage only. Focused/full Go tests and comparison with a named independent SVG 2 renderer/version remain required; parity and authored pixel probes do not constitute conformance acceptance.
