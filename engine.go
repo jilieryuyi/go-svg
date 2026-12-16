@@ -3279,7 +3279,7 @@ func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map
   if !found{return "",false,false,-1,-1,-1,-1,-1}
   keyword:=strings.ToLower(strings.TrimSpace(value))
   switch keyword{case "revert": return "revert",true,imp,bi,bc,bt,bo,bestLayerRank;case "revert-layer": if excludedLayers[bestLayer]{return "",false,false,-1,-1,-1,-1,-1};excludedLayers[bestLayer]=true;continue}
-  return value,true,imp,bi,bc,bt,bo
+  return value,true,imp,bi,bc,bt,bo,bestLayerRank
  }
 }
 func styleProperty(n *svgNode,key string)(string,bool){
