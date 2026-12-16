@@ -5530,3 +5530,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** validate automatic arc radii correction for rotated chords with both local components nonzero, including strongly eccentric ellipses where either normalized axis dominates.
 
 **Progress:** added TestCorrectArcRadiiForTwoComponentRotatedChords in path_parser_test.go and TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents in marker_test.go. The correction-factor oracle is independently calculated from normalized fixture coordinates; the marker test checks both sweep directions. **Status: Implemented — unverified.** Next inspect representability limits in the extreme-eccentricity correction/tangent pipeline.
+
+
+## S4 marker directionality plan — L173 (2026-12-17)
+
+**Scope:** preserve endpoint marker tangents for exact major-axis diameter arcs when extreme eccentricity causes the normalized minor radius to underflow.
+
+**Progress:** arcEndpointTangents now has a narrow analytic fallback for both major-axis orientations. Added TestArcMarkerTangentsSurviveExtremeEccentricScaling, covering both sweep directions and checking unit, opposite endpoint tangent directions for radius ratios up to 1e600. **Status: Implemented — unverified.** Next examine near-diameter non-exact chords at the same representability boundary.
