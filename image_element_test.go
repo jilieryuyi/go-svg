@@ -1513,8 +1513,10 @@ func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *te
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			preserveAttr := ""
+			if tt.preserve != "" { preserveAttr = ` preserveAspectRatio="` + tt.preserve + `"` }
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
-				<image x="1" y="1" style="`+tt.style+`" preserveAspectRatio="`+tt.preserve+`" href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+				<image x="1" y="1" style="`+tt.style+`"`+preserveAttr+` href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
