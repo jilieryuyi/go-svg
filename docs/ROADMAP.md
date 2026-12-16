@@ -7122,3 +7122,8 @@ Added a table-driven rendering regression for marker-mid on the repeated vertex 
 ## 2026-12-16 — L423 coincident marker paint order
 
 Added a rendering regression for marker-start, marker-mid, and marker-end at the same coordinate. Distinct colors assert that marker-end is painted last and remains visible. Current renderer ordering matches this expected sequence; no production code change in this slice. Test execution remains pending.
+
+
+## 2026-12-16 — L424 closed-path marker orientation
+
+Added markerOrientation tests for closed-path start/end vertices with a zero-length closing segment, auto-start-reverse, and a regular closed corner. The tests assert wrapped tangent lookup and corner bisecting. No production change; tests remain unexecuted.
