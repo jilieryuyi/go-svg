@@ -6792,3 +6792,9 @@ Also confirmed `parseFloatPoints` currently drops malformed or non-finite coordi
 
 Added a bounded SVG 1.1 §7 inventory and expanded `viewbox_parser_test.go` with grouped matrix cases for every preserveAspectRatio alignment in meet and slice modes, plus none's non-uniform scaling behavior. Source audit confirms root and nested viewport mapping, finite transform composition, and percentage nested viewport helpers already exist; remaining work is integration-level conformance, length units, defer applicability, and transformed containing-block percentage behavior. Tests have not been executed.
 
+
+
+## 2026-12-16 — L409 absolute units and compatibility audit
+
+Added grouped nested viewport tests for absolute CSS/SVG units and percentage reference resolution. Source inspection confirmed absolute unit conversion already exists in `number()`; this round adds evidence and integration checks rather than duplicating production code. Recorded context-dependent units as unsupported in the nested viewport helper. Also documented the SVG 2 removal of `preserveAspectRatio=defer` while retaining current legacy parser acceptance pending a strict-mode policy. Tests remain unexecuted.
+
