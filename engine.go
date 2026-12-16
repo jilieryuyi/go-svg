@@ -4401,12 +4401,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
+		targetTransform,err:=nodeTransform(n)
+		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
+		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		if units=="objectBoundingBox" {
 			bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return err}
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
-			targetTransform,err:=nodeTransform(n);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
-			clipBase,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{clipBase,err=multiplyFiniteMatrices(clipBase,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units!=""&&units!="userSpaceOnUse" { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		leaveClipReference := enterSVGReferenceStack(clipStack, ref)
