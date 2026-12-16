@@ -2408,3 +2408,23 @@ func TestGradientCustomPropertyCaseAndCycleFallback(t *testing.T) {
 		})
 	}
 }
+
+
+// L376: stop-color is inherited; unset has the same inherited behavior.
+func TestGradientStopColorInheritedAndUnsetPreservePrecision(t *testing.T) {
+	for _, fixture := range []struct{name, stop string}{
+		{name:"unspecified child stop-color", stop:`<stop offset="0"/>`},
+		{name:"unset child stop-color", stop:`<stop offset="0" stop-color="unset"/>`},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" stop-color="color(srgb 0.31415 0.27182 0.16180 / 0.618)">` + fixture.stop + `<stop offset="1" stop-color="black"/></linearGradient></defs></svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatal(err) }
+			g:=parseGradients(root)["g"]
+			if g==nil || len(g.stops)!=2 { t.Fatalf("gradient stops = %#v",g) }
+			got:=gradientStopRGBA(g.stops[0])
+			want:=[4]float64{0.31415,0.27182,0.16180,0.618}
+			for i:=range want { if math.Abs(got[i]-want[i])>1e-12 { t.Fatalf("channel %d = %.15f, want %.15f",i,got[i],want[i]) } }
+		})
+	}
+}
