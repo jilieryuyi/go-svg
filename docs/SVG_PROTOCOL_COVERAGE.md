@@ -3152,3 +3152,10 @@ The production decoder already applies strict Base64 decoding and embedded SVG r
 Added TestDecodeEmbeddedSVGDocumentRejectsOversizedPayloadsBeforeAccounting to the existing embedded_svg_resource_cleanup_test.go. It exercises payloads above the encoded-input ceiling for percent-encoded and Base64 SVG data URIs and asserts ErrInputTooLarge with no retained byte, pixel, or reference-stack accounting. The existing temporary_surface_budget_test.go already covers exact aggregate byte-budget acceptance, aggregate overflow rejection, and idempotent release.
 
 These are source-level regression additions only; Go execution and independent-renderer validation remain pending. No coverage percentage is inferred.
+
+
+## SVG Filter Primitive dependency graph inputs and results (L565, 2026-12-16)
+
+Added TestSVGFilterDependencyPlanBuiltInInputsAndResultRedefinition to the existing filter_test.go. It checks that SourceGraphic, SourceAlpha, BackgroundImage, BackgroundAlpha, FillPaint, and StrokePaint are represented as terminal sources in the dependency graph, and that a repeated result name points to its latest preceding producer. The existing grouped dependency-plan tests already cover implicit CURRENT input, SourceGraphic as the omitted secondary input, merge-node dependencies, display:none exclusion, and forward/unresolved reference fallback.
+
+No production change was made because the audited dependency planner already matches those tested rules. This is source-level regression coverage only; Go test execution and independent-renderer validation remain pending. No coverage percentage is inferred.
