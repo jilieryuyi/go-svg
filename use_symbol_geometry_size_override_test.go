@@ -306,3 +306,36 @@ func TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestUsePercentagePositionComposesWithNestedSVGTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="transformed-position" width="8" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="red"/>
+			</symbol>
+		</defs>
+		<g transform="translate(1 0)">
+			<svg x="0" y="0" width="8" height="4" viewBox="10 20 16 8" preserveAspectRatio="none" transform="translate(2 1)">
+				<use href="#transformed-position" x="75%" y="275%"/>
+			</svg>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(transformed nested SVG percentage use): %v", err)
+	}
+	for _, p := range [][2]int{{4, 3}, {6, 3}, {4, 4}, {7, 4}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("transformed percentage use pixel %v = %#v, want opaque red", p, got)
+		}
+	}
+	for _, p := range [][2]int{{3, 3}, {8, 3}, {4, 2}, {4, 5}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside transformed symbol instance", p, got)
+		}
+	}
+}
