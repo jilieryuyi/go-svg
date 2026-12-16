@@ -1170,6 +1170,15 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	// repeated IDs, but they must not be mistaken for an acyclic depth bound.
 	dependencyDepth := 0
 	depthLimited := make(map[string]bool)
+	patternDependencyDepth := make(map[string]int)
+	var activePatternDepthFrames []*int
+	recordDependencyDepth := func(depth int) {
+		for _, maximum := range activePatternDepthFrames {
+			if depth > *maximum {
+				*maximum = depth
+			}
+		}
+	}
 	// A dependency cycle invalidates every Pattern on the active build path.
 	// Do not cache a tile that was rasterized while one of its paint-server
 	// dependencies was still being constructed.
@@ -1202,6 +1211,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		dependencyDepth++
 		defer func() { dependencyDepth-- }()
+		maximumDepth := dependencyDepth
+		activePatternDepthFrames = append(activePatternDepthFrames, &maximumDepth)
+		defer func() { activePatternDepthFrames = activePatternDepthFrames[:len(activePatternDepthFrames)-1] }()
 		building[id] = true
 		defer delete(building, id)
 
@@ -1236,6 +1248,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 						} else {
 							useStack[ref] = true
 							dependencyDepth++
+							recordDependencyDepth(dependencyDepth)
 							scope := cssCustomPropertyScope{host: n, targetRoot: target}
 							if len(inheritedUseStyles) > 0 { scope.hostBoundary = inheritedUseStyles[0].targetRoot }
 							resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
@@ -1253,7 +1266,17 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 							// A previously built Pattern still consumes one reference
 							// frame from this caller. Do not let definition order bypass
 							// the active document-reference depth limit.
-							if !canEnterPatternDependencyDepth(dependencyDepth) {
+							if patterns[ref] != nil {
+								// Cached definitions carry their transitive dependency
+								// height; include it so prior build order cannot hide a
+								// deeper reference path from this caller.
+								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
+								if neededDepth > maxSVGReferenceDepth {
+									depthLimited[id] = true
+								} else {
+									recordDependencyDepth(neededDepth)
+								}
+							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
 								depthLimited[id] = true
 							} else if building[ref] {
 								cyclic[ref] = true
@@ -1313,6 +1336,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		pattern.definitionID = id
+		patternDependencyDepth[id] = maximumDepth - (dependencyDepth - 1)
 		patterns[id] = pattern
 		if release != nil {
 			releases = append(releases, release)
