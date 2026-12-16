@@ -5495,3 +5495,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** cover degenerate SVG elliptical arc behavior at marker vertices. Zero radii must use the straight-line fallback and preserve line direction; an arc whose endpoint equals its current point must be omitted rather than creating an extra coincident marker vertex.
 
 **Progress:** path.go now suppresses vertex/tangent insertion for same-endpoint arc commands while retaining existing zero-radius line fallback. Added TestMarkerOrientationArcDegeneraciesFollowSVGPathRules to marker_test.go for vertical/horizontal zero-radius arcs and a coincident-endpoint arc embedded between line segments. **Status: Implemented — unverified.** Focused/full Go tests, vet, formatting, and independent SVG 2 renderer comparison remain required. Next audit analytic arc endpoint tangents for rotated ellipses and sweep/large-arc combinations.
+
+
+## S4 marker directionality plan — L168 (2026-12-17)
+
+**Scope:** validate the complete SVG elliptical-arc flag matrix against independent parameterized ellipse derivatives: small positive sweep, large positive sweep, small reverse sweep, and large reverse sweep, including rotated ellipses.
+
+**Progress:** audited the existing L437 derivative-oracle test and corrected its reverse traversal case. A 20°→100° endpoint pair with sweep=false selects the 280° reverse arc, so largeArc must be true. The prior fixture incorrectly described the small reverse arc flag combination while expecting the derivative of the large reverse traversal. No production code change was warranted. **Status: test fixture corrected — unverified.** Runtime test, gofmt, and vet execution remain outstanding. Next, test near-semicircle boundaries and extreme ellipse eccentricities.
