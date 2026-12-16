@@ -645,3 +645,48 @@ func TestRenderRootSVGDimensionsResolveCSSCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+func TestRootSVGMinMaxSizingConstraintsAffectIntrinsicViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"
+		style="min-width:40px; max-height:5px">
+		<rect width="100%" height="100%" fill="red"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if gotW, gotH := rootSVGIntrinsicSize(root, 100, 100); gotW != 40 || gotH != 5 {
+		t.Fatalf("root intrinsic used size = (%g,%g), want min-width/max-height constrained (40,5)", gotW, gotH)
+	}
+	// An explicitly supplied output height leaves width to be inferred from
+	// the constrained root aspect ratio.
+	img, err := Render(src, Options{Height:40})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 320 {
+		t.Fatalf("inferred output width = %d, want 320 from constrained 8:1 ratio", got)
+	}
+	if got := img.Bounds().Dy(); got != 40 {
+		t.Fatalf("explicit output height = %d, want 40", got)
+	}
+	if got := img.RGBAAt(160, 20); got != (color.RGBA{R:255, A:255}) {
+		t.Fatalf("root constrained viewport interior = %#v, want opaque red", got)
+	}
+}
+
+func TestRootSVGMinWidthOverridesZeroWidthViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="20" style="min-width:12px"/>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if rootSVGHasZeroViewportDimension(root) {
+		t.Fatal("zero width with a positive min-width must not disable the root viewport")
+	}
+	if gotW, gotH := rootSVGIntrinsicSize(root, 100, 100); gotW != 12 || gotH != 20 {
+		t.Fatalf("root constrained size = (%g,%g), want (12,20)", gotW, gotH)
+	}
+}
+
+func TestRootSVGPercentageMinMaxConstraintsUseFallbackViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" style="min-width:50%; max-height:25%"/>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if gotW, gotH := rootSVGIntrinsicSize(root, 200, 80); gotW != 100 || gotH != 10 {
+		t.Fatalf("percentage constrained root size = (%g,%g), want (100,10)", gotW, gotH)
+	}
+}
