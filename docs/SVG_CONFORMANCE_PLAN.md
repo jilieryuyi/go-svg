@@ -4183,3 +4183,18 @@ Added a decreasing-offset regression proving a later offset below its predecesso
 Status: regression source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
 
 Next L224: add transparent/partially transparent stop vectors under sRGB and linearRGB, including zero-alpha colored endpoints and public-render compositing checks. Verify channel interpolation separately from the destination's alpha compositing.
+
+
+### L224 — transparent stop interpolation and alpha composition (2026-12-16)
+
+Normative basis: SVG 2 Paint Servers defines each RGBA channel as an independent linear interpolation in the selected color-interpolation space. SVG gradients are not interpolated in premultiplied-alpha space. The transparent keyword is transparent black; stop-opacity multiplies the stop-color alpha, and color channels and opacity are interpolated separately before ordinary alpha compositing. This differs from CSS Images gradients, which use premultiplied RGBA interpolation.
+
+No production algorithm change was required in this increment: the existing gradient sampler interpolates R/G/B in sRGB or linearRGB and interpolates A independently. Added four grouped regressions to gradient_test.go:
+- transparent red → opaque lime midpoint vectors in sRGB and linearRGB;
+- two zero-alpha stops retaining independently interpolated unassociated RGB;
+- transparent keyword mapping to transparent black;
+- a public Render source-over composition check over a white destination.
+
+No test file was added. Source/test commit is on main; gofmt, focused/full Go tests, vet, and browser/reference-renderer comparison have not been executed. A GitHub Actions push run was not returned for this commit, so no CI result is claimed.
+
+Next L225: extend alpha regression vectors to color stop alpha supplied directly by modern/legacy CSS color syntax (rgba()/rgb(... / alpha), 4/8-digit hex), combined with stop-opacity; audit currentColor and CSS-wide stop values with alpha-bearing colors. Add pixel-level tests for both interpolation spaces and retain all cases in gradient_test.go.
