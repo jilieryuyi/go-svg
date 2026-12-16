@@ -10,6 +10,7 @@ import (
 )
 
 // Consolidated from pattern_test.go
+// Consolidated from pattern_test.go
 func renderPatternFixture(t *testing.T, patternAttrs string) *image.RGBA {
 	t.Helper()
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
@@ -2947,5 +2948,308 @@ func TestPatternViewBoxOverridesObjectBoundingBoxContentUnits(t *testing.T) {
 	}
 	if got := img.RGBAAt(4, 1); got.A != 0 {
 		t.Fatalf("viewBox content unexpectedly filled beyond its one-unit width in next tile: %#v", got)
+	}
+}
+
+// Consolidated from pattern_stroke_vector_effect_test.go
+func TestPatternStrokePreservesNonScalingStrokeGeometry(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+		<defs>
+			<pattern id="solid-red" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<path d="M2 4 L10 4" transform="scale(2,3)" fill="none"
+			stroke="url(#solid-red)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 30})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	inside := img.RGBAAt(10, 11)
+	if inside.R < 240 || inside.G > 15 || inside.B > 15 || inside.A < 240 {
+		t.Errorf("non-scaling Pattern stroke should retain its red paint inside the host-space stroke, got %#v", inside)
+	}
+
+	outside := img.RGBAAt(10, 10)
+	if outside.A != 0 {
+		t.Errorf("non-scaling Pattern stroke should not expand with the parent transform, got %#v outside its host-space width", outside)
+	}
+}
+
+// Consolidated from pattern_stroke_dash_opacity_test.go
+func TestPatternStrokeComposesWithDashArrayAndOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="6" viewBox="0 0 16 6">
+		<defs>
+			<pattern id="solid-red" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<path d="M1 3 H15" fill="none" stroke="url(#solid-red)"
+			stroke-width="2" stroke-dasharray="4 4" stroke-opacity="0.5"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 6})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	for _, x := range []int{2, 3, 10, 11} {
+		got := img.RGBAAt(x, 3)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 110 || got.A > 145 {
+			t.Errorf("dashed Pattern stroke should retain red paint with approximately half opacity at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{6, 7, 14, 15} {
+		got := img.RGBAAt(x, 3)
+		if got.A != 0 {
+			t.Errorf("stroke dash gap should remain transparent at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_object_bbox_rotation_scale_test.go
+func renderObjectBoundingBoxPatternTransform(t *testing.T, transform string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="` + transform + `">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="2" width="6" height="5" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestPatternObjectBoundingBoxRotationScaleListMatchesEquivalentMatrix(t *testing.T) {
+	got := renderObjectBoundingBoxPatternTransform(t, "rotate(90) scale(2)")
+	want := renderObjectBoundingBoxPatternTransform(t, "matrix(0 2 -2 0 0 0)")
+	if !bytes.Equal(got, want) {
+		t.Fatal("objectBoundingBox Pattern rotate(90) scale(2) differs from its equivalent matrix transform")
+	}
+}
+
+// Consolidated from pattern_tile_overflow_clip_test.go
+func TestPatternContentIsClippedToTileByDefault(t *testing.T) {
+	for _, overflow := range []string{"", `overflow="hidden"`} {
+		name := "default"
+		if overflow != "" {
+			name = "explicit_hidden"
+		}
+		t.Run(name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" viewBox="0 0 4 4" ` + overflow + `>
+						<rect x="3" y="0" width="2" height="4" fill="red"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, x := range []int{0, 1, 2, 4, 5, 6} {
+				if got := img.RGBAAt(x, 2); got.A != 0 {
+					t.Fatalf("content outside tile leaked into x=%d: %#v", x, got)
+				}
+			}
+			for _, x := range []int{3, 7} {
+				if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+					t.Fatalf("in-tile content missing at x=%d: %#v", x, got)
+				}
+			}
+		})
+	}
+}
+
+// Consolidated from pattern_stroke_paint_test.go
+func TestPatternPaintServerCanBeUsedForStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="stroke-pattern" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<path d="M1 4 H7" fill="none" stroke="url(#stroke-pattern)" stroke-width="2"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	for _, point := range [][2]int{{1, 3}, {3, 3}, {5, 3}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("Pattern stroke should paint red stripe at (%d,%d), got %#v", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{2, 3}, {4, 3}, {6, 3}, {3, 1}, {3, 6}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 {
+			t.Errorf("Pattern stroke tile gap or outside stroke should remain transparent at (%d,%d), got %#v", point[0], point[1], got)
+		}
+	}
+}
+
+// Consolidated from pattern_object_bbox_rotation_test.go
+func TestPatternObjectBoundingBoxRotationTransformsTileAndContentTogether(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="rotate(90)">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="2" width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Rotation turns the Pattern's fractional x interval into a vertical
+	// interval in target space. The content occupies every other row band.
+	for _, y := range []int{2, 4} {
+		if got := img.RGBAAt(3, y); got.R < 240 || got.A < 240 {
+			t.Fatalf("rotated objectBoundingBox Pattern content missing at (%d,%d): %#v", 3, y, got)
+		}
+	}
+	for _, y := range []int{3, 5} {
+		if got := img.RGBAAt(3, y); got.A != 0 {
+			t.Fatalf("rotated objectBoundingBox Pattern tile/content should leave (%d,%d) transparent: %#v", 3, y, got)
+		}
+	}
+}
+
+// Consolidated from pattern_contextual_nested_pattern_test.go
+func TestContextualPatternContentCanUseIndependentNestedPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="inner" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="blue"/>
+			</pattern>
+			<pattern id="outer" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect width="0.5" height="1" fill="url(#inner)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#outer)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("render contextual Pattern with nested Pattern paint server: %v", err)
+	}
+
+	for _, x := range []int{0, 2, 4, 6} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Errorf("nested Pattern should paint opaque blue at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{1, 3, 5, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("nested Pattern or outer tile gap should remain transparent at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_marker_opacity_test.go
+func TestPatternOpacityComposesWithMarkerOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="half-pattern" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2" opacity="0.5">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<marker id="half-marker" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="0" orient="0" opacity="0.5">
+				<rect x="0" y="0" width="4" height="4" fill="url(#half-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M2 4 L3 4" fill="none" stroke="black" marker-end="url(#half-marker)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 {
+		t.Fatalf("Pattern-painted marker pixel = %#v, want red", got)
+	}
+	if got.A < 55 || got.A > 73 {
+		t.Fatalf("combined Pattern and Marker opacity alpha = %d, want about 64 (0.5 × 0.5)", got.A)
+	}
+}
+
+// Consolidated from pattern_sheared_target_context_test.go
+func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5" viewBox="0 0 10 5">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="50%" height="100%">
+				<rect width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="skewX(45)">
+			<rect width="4" height="2" fill="url(#p)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A horizontal shear must preserve the pattern in target-local space:
+	// the local X pattern alternation shifts diagonally with each output row.
+	for _, point := range []image.Point{{0, 0}, {2, 0}, {1, 1}, {3, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("sheared target pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("sheared target pattern gap lost at %v: %#v", point, got)
+		}
+	}
+}
+
+// Consolidated from pattern_contextual_nested_context_test.go
+func TestContextualPatternContentCanUseNestedContextualPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="inner" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="2" height="4">
+				<rect width="0.5" height="1" fill="blue"/>
+			</pattern>
+			<pattern id="outer" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect width="0.5" height="1" fill="url(#inner)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#outer)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("render nested contextual Patterns: %v", err)
+	}
+
+	for _, x := range []int{0, 4} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Errorf("nested contextual Pattern should paint opaque blue at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{1, 2, 3, 5, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("nested contextual Pattern should preserve target-local content and tile gaps at x=%d, got %#v", x, got)
+		}
 	}
 }
