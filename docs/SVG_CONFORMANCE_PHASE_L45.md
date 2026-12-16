@@ -825,3 +825,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Verified marker properties use `none` as initial value and inherit the parent marker for `inherit`/`unset`.
 
 **Status: tests committed — not executed.** The marker-specific cascade helper still needs layer and rollback integration; this increment establishes CSS-wide keyword behavior only.
+
+## L662 — Marker cascade layers and rollback (2026-12-17)
+
+- Reworked marker shorthand/longhand candidate selection to honor normal and important cascade-layer ordering before specificity.
+- Marker declarations now exclude the entire winning layer for `revert-layer`, including declarations contributed by the `marker` shorthand; unlayered rollback falls back to inherited marker state.
+- Added grouped regression tests for normal/important layers, unlayered important precedence, shorthand rollback, inline important declarations and presentation hints.
+- `revert` currently falls back to inherited marker state because lower-origin marker values are not modeled separately.
+
+**Status: implementation and tests committed; tests not executed.**
