@@ -6743,3 +6743,9 @@ L399 follow-up: retained strict `:not()` and forgiving `:is()` / `:where()` sema
 Improved `@namespace` tokenization, URI parsing, escaped prefix decoding, prefix redeclaration, reserved-prefix handling, and invalid-declaration isolation. Added grouped regressions in color_test.go.
 
 Next: audit namespace declaration ordering and stylesheet scope.
+
+## 2026-12-16 — CSS namespace scope L401
+
+Added escaped URL whitespace decoding and tests for style-element scope, declaration ordering, and empty default namespace behavior.
+
+Next: validate namespace selectors against XML expanded names end-to-end.
