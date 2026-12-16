@@ -140,3 +140,13 @@ Status: implementation and test source committed on main; no Go toolchain execut
 ### Next increment L389
 
 Audit and implement the CSS :dir() pseudo-class only if the renderer can derive direction from SVG/CSS computed values without inventing bidi layout. In parallel, harden selector-list tokenization around escaped delimiters and quoted functional arguments, and add malformed nested-function/depth-budget regressions. Keep tests in color_test.go; do not add per-feature files.
+
+## L389 — CSS selector-list tokenization hardening (2026-12-16)
+
+Hardened selector-list splitting and functional pseudo-class argument scanning so escaped delimiters do not split selector lists, quoted commas remain inside strings, and nested function delimiters are counted correctly. Functional pseudo-class scanning now honors CSS string/identifier escapes and enforces the existing maxCSSNestingDepth budget. Added grouped regressions to color_test.go for escaped commas in identifiers, quoted commas in attribute selectors, nested :not()/:is() matching, and nesting-limit rejection. No new test file was created.
+
+Status: source and tests committed on main; Go formatting/tests/vet and independent browser comparison remain unexecuted. This closes a parser robustness slice, not complete CSS tokenizer conformance.
+
+### Next increment L390
+
+Audit namespace-aware selectors against the parsed XML namespace model. Define an explicit supported subset for type and attribute namespace selectors, handle default/prefixed namespace bindings and wildcard/empty namespace forms without losing namespace identity, and reject unsupported/undeclared prefixes deterministically. Keep selector tests in color_test.go and preserve the renderer's existing rule that foreign-namespace elements do not masquerade as SVG elements.
