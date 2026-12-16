@@ -2632,9 +2632,44 @@ func cssQualifiedNameEnd(s string, start int) (string, int, bool) {
 	return s[start+1:end] + "\x00" + local, localEnd, true
 }
 
+func cssRuleBlockBounds(raw string) (int, int, bool) {
+	quote := byte(0)
+	open, depth := -1, 0
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\' {
+				next, ok := consumeCSSStringEscape(raw, i)
+				if !ok { return -1, -1, false }
+				i = next-1
+				continue
+			}
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '\\' {
+			next, ok := consumeCSSIdentifierEscape(raw, i)
+			if !ok { return -1, -1, false }
+			i = next-1
+			continue
+		}
+		if ch == '"' || ch == '\'' { quote = ch; continue }
+		if ch == '{' {
+			if open < 0 { open = i }
+			depth++
+			if depth > maxCSSNestingDepth { return -1, -1, false }
+		} else if ch == '}' && open >= 0 {
+			depth--
+			if depth == 0 { return open, i, true }
+			if depth < 0 { return -1, -1, false }
+		}
+	}
+	return open, -1, false
+}
+
 func collectCSSRules(root *svgNode)[]cssStyleRule{
  var out []cssStyleRule;order:=0;var walk func(*svgNode)
- walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);namespaces,raw,namespaceOK:=parseCSSNamespacePrelude(raw);if !namespaceOK{return};for len(raw)>0{open:=strings.IndexByte(raw,'{');if open<0{break};rel:=strings.IndexByte(raw[open+1:],'}');if rel<0{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:open+1+rel];raw=raw[open+2+rel:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};for _,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp};for _,s:=range splitCSSSelectorList(sel){resolved,valid:=resolveCSSNamespaceSelectors(s,namespaces);if !valid{continue};if defaultNamespace,exists:=namespaces[""];exists{resolved,valid=applyCSSDefaultNamespace(resolved,defaultNamespace);if !valid{continue}};a,b,c,ok:=cssSpecificity(resolved);if ok{out=append(out,cssStyleRule{strings.TrimSpace(resolved),decls,imps,namespaces,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
+ walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);namespaces,raw,namespaceOK:=parseCSSNamespacePrelude(raw);if !namespaceOK{return};for len(raw)>0{open,close,blockOK:=cssRuleBlockBounds(raw);if !blockOK{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:close];raw=raw[close+1:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};for _,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp};for _,s:=range splitCSSSelectorList(sel){resolved,valid:=resolveCSSNamespaceSelectors(s,namespaces);if !valid{continue};if defaultNamespace,exists:=namespaces[""];exists{resolved,valid=applyCSSDefaultNamespace(resolved,defaultNamespace);if !valid{continue}};a,b,c,ok:=cssSpecificity(resolved);if ok{out=append(out,cssStyleRule{strings.TrimSpace(resolved),decls,imps,namespaces,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
 }
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
  root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1
