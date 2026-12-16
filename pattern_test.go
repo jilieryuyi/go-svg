@@ -16741,3 +16741,51 @@ func TestNestedDerivedPatternPatternDependencyUsesFinalIDTarget(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L620: Pattern dependencies declared after their consumers must be built
+// transitively, regardless of document order.
+func TestPatternForwardDependenciesResolveTransitively(t *testing.T) {
+	patternDefinitions := []string{
+		`<pattern id="consumer" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#middle)"/></pattern>`,
+		`<pattern id="middle" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#leaf)"/></pattern>`,
+		`<pattern id="leaf" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="blue"/></pattern>`,
+	}
+	for _, order := range [][]int{{0, 1, 2}, {2, 1, 0}} {
+		t.Run(fmt.Sprintf("definition order %v", order), func(t *testing.T) {
+			var defs strings.Builder
+			for _, index := range order { defs.WriteString(patternDefinitions[index]) }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs>` + defs.String() + `</defs><rect width="8" height="4" fill="url(#consumer)"/></svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 4})
+			if err != nil { t.Fatalf("render forward Pattern dependency chain: %v", err) }
+			for _, point := range [][2]int{{1, 1}, {6, 1}} {
+				got := img.RGBAAt(point[0], point[1])
+				if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+					t.Errorf("forward dependency chain did not resolve to blue at %v: %#v", point, got)
+				}
+			}
+		})
+	}
+}
+
+// L620: a cyclic Pattern dependency must not publish a partially built tile;
+// unrelated acyclic paint servers remain available.
+func TestPatternDependencyCycleFailsClosedWithoutPoisoningSiblings(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<pattern id="cycle-a" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#cycle-b) red"/></pattern>
+			<pattern id="cycle-b" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="url(#cycle-a) blue"/></pattern>
+			<pattern id="independent" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="green"/></pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#cycle-a)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#independent)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render document containing cyclic Pattern references: %v", err) }
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("cyclic Pattern must fail closed to the consuming red fallback, got %#v", got)
+	}
+	if got := img.RGBAAt(6, 2); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("cyclic Pattern dependency poisoned independent green Pattern: %#v", got)
+	}
+}
