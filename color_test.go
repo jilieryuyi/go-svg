@@ -1786,6 +1786,7 @@ func TestCSSNamespaceResolutionInsideFunctionalSelectorLists(t *testing.T) {
 func TestCSSLangInheritanceAcrossForeignNamespaceBoundaries(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign" xml:lang="en">
 		<style>
+			@namespace s "http://www.w3.org/2000/svg";
 			s|rect:lang(en) { fill: red }
 			s|rect:lang(fr) { stroke: blue }
 			s|rect:lang(ja) { opacity: 0.5 }
