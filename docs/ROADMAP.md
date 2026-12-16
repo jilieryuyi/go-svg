@@ -6143,3 +6143,7 @@ Added `TestNestedUseContextFillPreservesPatternPaintServer`, exercising a Patter
 ### SVG protocol increment — L305 nested Pattern context-stroke
 
 Added `TestNestedUseContextStrokePreservesPatternPaintServer`, the stroke counterpart to L304. A nested use leaf path receives a userSpaceOnUse Pattern through context-stroke; blue stripes and transparent gaps assert paint-server preservation. Committed, not executed. Next: transformed nested Pattern coordinate frames.
+
+### SVG protocol increment — L306 translated Pattern context frame
+
+Added `TestNestedUseContextFillPatternTracksTranslatedInstance`, covering a userSpaceOnUse Pattern inherited through context-fill across a nested use chain with an outer translation. Painted stripes and transparent gaps assert the expected tile phase. Committed, not executed. Next: rotated context-stroke Pattern and transform composition.
