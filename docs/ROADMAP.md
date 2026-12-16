@@ -5661,3 +5661,10 @@ The change is committed directly to `main`. It is a targeted CSS Syntax correcti
 Extended `url_reference_tokenizer_test.go` to pin down valid omitted/none/color/currentColor fallbacks and reject CSS-wide keywords as nested fallback paints, multiple color tokens, and trailing declaration syntax. Whitespace after the URL with no fallback is explicitly treated as the omitted-fallback form. Added `url_reference_paint_none_fallback_render_test.go` to verify an unresolved paint server with `none` fallback renders transparent pixels.
 
 Next increment: audit fragment URI percent-encoding separately from CSS escapes; establish the normative decoding behavior and malformed-percent policy before changing identifier lookup. Then add wrong-target resource tests (for example, a gradient ID used as a ClipPath, or a ClipPath ID used as a paint server) and assert safe unresolved behavior. Continue to keep local-fragment resolution separate from external-resource fetching.
+
+
+### URI fragment decoding — first implementation slice complete
+
+Implemented `decodeSVGFragmentIdentifier` in the shared URL-reference layer. CSS escapes are decoded by the CSS URL tokenizer first; URI percent-encoded octets are then decoded as UTF-8. Literal plus signs are preserved (no form/query decoding), and malformed percent escapes or invalid UTF-8 are rejected. Wired the helper into gradient URL references and SVG 2 paint-server references, with parser and public-render regressions.
+
+Next: audit every other local URL-reference consumer (clipPath, mask, filter, marker, pattern, use, and gradient/pattern href chains) and route them through the same fragment decoder without changing external-IRI policy. Add wrong-target-type matrices after the lookup normalization is consistent. Validate percent-encoded reserved characters against the SVG/URL normative model before broadening the helper to additional attribute syntaxes.
