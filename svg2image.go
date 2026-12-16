@@ -44,11 +44,10 @@ type Options struct {
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
 
 // rootSVGIntrinsicSize resolves the root SVG's intrinsic aspect-ratio source
-// for output dimensions that the caller leaves unspecified. An explicit pair
-// of absolute width/height lengths takes precedence; otherwise a usable
-// viewBox supplies the intrinsic ratio. Percentages are deliberately not
-// treated as absolute lengths because Render has no external containing
-// viewport from which to resolve them.
+// for output dimensions that the caller leaves unspecified. Explicit absolute
+// width/height lengths take precedence; otherwise a usable viewBox supplies
+// the intrinsic ratio. Root min/max constraints are then applied to the used
+// dimensions using the caller's fallback viewport as the percentage basis.
 func rootSVGDimensionNumber(raw string) (float64, bool) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasSuffix(raw, "%") {
