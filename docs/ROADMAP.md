@@ -5959,3 +5959,12 @@ Added `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`. 
 This is a targeted affine-translation and meet-alignment parity case. It does not establish arbitrary rotation/skew of the `use` instance, `slice`/edge alignment, symbol geometry overrides, or all mask/clip unit combinations. Test source is committed but not executed; no production behavior change is claimed.
 
 Next: add a non-commuting affine transform on the `use` instance and compare against the equivalent direct nested SVG, then cover `preserveAspectRatio="slice"` and symbol width/height overrides. Keep Filter intermediate allocation conservative until the parity matrix is executed and reviewed.
+
+
+### SVG protocol increment — L278 non-commuting affine transforms on use
+
+Extended `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go` with `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`. The fixture applies a transform list containing rotation, skew, and translation to direct nested SVG content and its symbol-`use` counterpart, retaining the non-1:1 symbol viewBox mapping and Filter + user-space Mask + user-space clipPath stack. It compares corresponding viewport pixels.
+
+This is an authored regression fixture, not an executed conformance result. The exact transform-list ordering, transformed viewport clipping, and pixel correspondence still require execution and review. It does not cover arbitrary transform origins, reflection, non-uniform scaling, `slice`, or symbol width/height override semantics.
+
+Next: add `preserveAspectRatio="slice"` direct/use parity with edge alignments, then symbol width/height override cases. Execute the accumulated nested SVG/use test subset before changing renderer or Filter allocation behavior.
