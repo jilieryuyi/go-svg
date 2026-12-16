@@ -64,6 +64,16 @@ func rootSVGDimensionValue(root *svgNode, key string) string {
 	if !ok {
 		return root.attrs[key]
 	}
+	// Root sizing properties are CSS presentation properties too: resolve
+	// custom properties before deciding whether a value is an absolute length.
+	// A declared but unresolved var() is invalid at computed-value time and
+	// behaves as the non-inherited property's initial (auto) value; it must not
+	// revive the lower-priority presentation attribute.
+	resolved, resolveErr := resolveCSSVariables(root, value)
+	if resolveErr != nil {
+		return ""
+	}
+	value = resolved
 	if parsed, valid := rootSVGDimensionNumber(value); valid && parsed < 0 {
 		// Negative CSS width/height declarations are invalid. Ignore the
 		// declaration and retain the presentation-attribute fallback.
