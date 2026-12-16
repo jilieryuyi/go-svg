@@ -4836,3 +4836,10 @@ L508 implementation update: introduced `markerProperty` to resolve `marker-start
 ## L509 — Marker declaration cascade and coincident vertex ordering
 
 Audit cascade ordering for marker shorthand/longhands across presentation attributes, stylesheet specificity/order/importance, and inline declarations. Test marker-start/mid/end paint stacking when vertices coincide (closed seams and repeated/zero-length segments), and inherited marker values through nested groups and `<use>`. Keep coverage in `marker_test.go`; verify with focused/full Go tests and a reference renderer. Status: planned.
+
+
+L509 implementation update: marker properties are now carried in computed `svgStyle` and inherited through normal descendants and `<use>` rendering contexts; `renderMarkers` reads those computed values. Added `<use>` inheritance parity coverage. Added a pixel-level stacking test for coincident marker-start/mid/end, asserting marker-end is topmost. Remaining: exact same-element shorthand/longhand cascade ordering across CSS origin/specificity/importance and inline declarations, plus degenerate basic-shape marker suppression. Tests are authored but unexecuted.
+
+## L510 — Marker shorthand cascade and degenerate basic shapes
+
+Implement/verify shorthand and longhand cascade precedence at the same element across presentation attributes, stylesheet source order/specificity/`!important`, and inline style. Verify nested `<use>` inheritance, then audit zero-size/zero-radius shapes to ensure disabled graphics do not emit markers. Keep tests in `marker_test.go`; run focused/full Go tests and reference-renderer comparisons before marking verified. Status: planned.
