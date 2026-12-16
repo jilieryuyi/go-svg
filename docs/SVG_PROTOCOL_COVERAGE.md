@@ -4488,3 +4488,23 @@ Acceptance: valid escaped CSS layer identifiers preserve distinct identities fro
 5. Document any unsupported layer-order edge cases; run focused tests and the full suite when an execution environment is available.
 
 Acceptance: explicit parent relationships and flattened layer ranks agree with tested normal/important cascade precedence, and rollback selects the correct prior candidate without conflating distinct escaped identifiers.
+
+
+### L694 progress — cascade-layer tree order and element-attached precedence (2026-12-17)
+
+- Audited the flattened nested-layer order against CSS Cascade Level 5: nested sublayers are ordered before the implicit sublayer containing declarations directly in their parent layer; the parent’s own declarations therefore win later in normal order, while earlier nested layers win in important order.
+- Corrected an existing precedence error in the geometry cascade resolver: inline !important declarations are element-attached author declarations and outrank stylesheet declarations of equal importance, including important declarations in explicit cascade layers. Normal inline declarations still lose to important stylesheet declarations.
+- Corrected custom-property ranking used by var() in geometry values so inline custom-property declarations retain element-attached precedence while important stylesheet declarations still reverse the order of explicit layers and unlayered declarations.
+- Added grouped regressions in engine_viewport_test.go for inline important geometry, normal/important parent-vs-child layer ordering, and custom properties supplied by first/second/unlayered/inline declarations. Updated the earlier incorrect inline-important expectation.
+- No new test file was created. Go tests, full suite, vet, and browser comparison remain **not executed**; this work is source and regression-test coverage, not a runtime conformance claim.
+- Reference basis: CSS Cascade Level 5, sections 6.1 and 6.4.3; the spec places element-attached styles ahead of style-rule declarations at equal importance and orders nested layers before the implicit parent sublayer.
+
+## Next phase — L695: rollback boundaries and cross-layer keyword behavior
+
+1. Verify revert-layer on inline declarations, unlayered stylesheet declarations, named nested layers, and anonymous nested layers.
+2. Verify that rollback removes only the winning layer's declarations and exposes the correct next candidate, including parent implicit sublayers.
+3. Audit CSS-wide keywords (revert, revert-layer, inherit, unset, initial) through custom properties and geometry var() substitution.
+4. Add compact grouped regression cases to engine_viewport_test.go; avoid adding new test files.
+5. Keep user-origin and UA-origin cascade explicitly outside the current model, and document any unresolved keyword behavior.
+
+Acceptance: rollback boundaries are deterministic for supported author-layer cases, element-attached precedence is consistent for direct and custom-property-backed geometry, and unsupported origins are not implied to be implemented.
