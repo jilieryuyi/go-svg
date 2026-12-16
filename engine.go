@@ -1769,82 +1769,58 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 func stripCSSImportantDeclaration(raw string) (string, bool) {
 	value := strings.TrimSpace(raw)
 	end := len(value)
-	startImportant := end
-	for startImportant > 0 && isCSSSpace(value[startImportant-1]) {
-		startImportant--
+	for end > 0 && isCSSSpace(value[end-1]) { end-- }
+
+	// CSS permits escapes in the important identifier (for example,
+	// !impor\74 ant). Search for an identifier token after a bang.
+	wordStart, bang := -1, -1
+	for candidate := 0; candidate < end; candidate++ {
+		if candidate > 0 && !isCSSSpace(value[candidate-1]) { continue }
+		decoded, valid := decodeCSSPropertyName(value[candidate:end])
+		if !valid || lowerASCII(decoded) != "important" { continue }
+		bangEnd := candidate
+		for bangEnd > 0 && isCSSSpace(value[bangEnd-1]) { bangEnd-- }
+		if bangEnd > 0 && value[bangEnd-1] == '!' {
+			wordStart, bang = candidate, bangEnd-1
+			break
+		}
 	}
-	wordStart := startImportant
-	for wordStart > 0 && isCSSIdentByte(value[wordStart-1]) {
-		wordStart--
-	}
-	if !strings.EqualFold(value[wordStart:startImportant], "important") {
-		return value, false
-	}
-	bangEnd := wordStart
-	for bangEnd > 0 && isCSSSpace(value[bangEnd-1]) {
-		bangEnd--
-	}
-	if bangEnd == 0 || value[bangEnd-1] != '!' {
-		return value, false
-	}
-	bang := bangEnd - 1
+	if wordStart < 0 { return value, false }
+
 	backslashes := 0
-	for i := bang - 1; i >= 0 && value[i] == '\\'; i-- {
-		backslashes++
-	}
-	if backslashes%2 == 1 {
-		return value, false
-	}
+	for i := bang - 1; i >= 0 && value[i] == '\\'; i-- { backslashes++ }
+	if backslashes%2 == 1 { return value, false }
 
 	var stack []byte
 	var quote byte
 	escaped := false
 	for i := 0; i < bang; i++ {
 		ch := value[i]
-		if quote == 0 && ch == '\\' {
-			i++
-			continue
-		}
+		if quote == 0 && ch == '\\' { i++; continue }
 		if quote != 0 {
 			if escaped {
 				escaped = false
-				if ch == '\r' && i+1 < bang && value[i+1] == '\n' {
-					i++
-				}
-			} else if ch == '\\' {
-				escaped = true
-			} else if ch == quote {
-				quote = 0
-			} else if ch == '\n' || ch == '\r' || ch == '\f' {
-				return value, false
-			}
+				if ch == '\r' && i+1 < bang && value[i+1] == '\n' { i++ }
+			} else if ch == '\\' { escaped = true
+			} else if ch == quote { quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' { return value, false }
 			continue
 		}
 		switch ch {
-		case '\'', '"':
-			quote = ch
+		case '\'', '"': quote = ch
 		case '(', '[':
-			if len(stack) >= maxCSSNestingDepth {
-				return value, false
-			}
+			if len(stack) >= maxCSSNestingDepth { return value, false }
 			stack = append(stack, ch)
 		case ')', ']':
-			if len(stack) == 0 {
-				return value, false
-			}
+			if len(stack) == 0 { return value, false }
 			open := stack[len(stack)-1]
-			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) {
-				return value, false
-			}
+			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) { return value, false }
 			stack = stack[:len(stack)-1]
 		}
 	}
-	if quote != 0 || escaped || len(stack) != 0 {
-		return value, false
-	}
+	if quote != 0 || escaped || len(stack) != 0 { return value, false }
 	return strings.TrimSpace(value[:bang]), true
 }
-
 func isCSSSpace(ch byte) bool {
 	return ch == ' ' || ch == 9 || ch == 10 || ch == 12 || ch == 13
 }
