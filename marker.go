@@ -107,6 +107,10 @@ func parseMarkerAngle(raw string) float64 {
 }
 
 func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
+	return markerReferenceCoordinateWithFontSize(raw, extent, fallback, 16)
+}
+
+func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSize float64) float64 {
 	value := strings.TrimSpace(raw)
 	switch strings.ToLower(value) {
 	case "left", "top":
@@ -118,44 +122,39 @@ func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
 	}
 	if strings.HasSuffix(value, "%") {
 		percent := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
-		if !finiteMatrixValue(percent) || !finiteMatrixValue(extent) {
-			return fallback
-		}
+		if !finiteMatrixValue(percent) || !finiteMatrixValue(extent) { return fallback }
 		coordinate := extent * (percent / 100)
-		if !finiteMatrixValue(coordinate) {
-			return fallback
-		}
+		if !finiteMatrixValue(coordinate) { return fallback }
 		return coordinate
 	}
-	// SVG length units use the CSS reference pixel (96 dpi). Marker refX/refY
-	// are lengths in the marker's content coordinate system, so absolute CSS
-	// units must be converted before the viewBox mapping is applied.
-	unitScale := 1.0
 	lower := strings.ToLower(value)
-	for _, unit := range []struct {
-		suffix string
-		scale float64
-	}{
-		{"px", 1}, {"in", 96}, {"cm", 96 / 2.54},
-		{"mm", 96 / 25.4}, {"pt", 96 / 72}, {"pc", 16},
+	unitScale := 1.0
+	for _, unit := range []struct { suffix string; scale float64 }{
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
 	} {
-		if strings.HasSuffix(lower, unit.suffix) {
-			value = strings.TrimSpace(value[:len(value)-len(unit.suffix)])
-			unitScale = unit.scale
+		if strings.HasSuffix(lower,unit.suffix) {
+			value=strings.TrimSpace(value[:len(value)-len(unit.suffix)])
+			unitScale=unit.scale
 			break
 		}
 	}
-	parsed, err := strconv.ParseFloat(value, 64)
-	if err != nil || !finiteMatrixValue(parsed) {
-		return fallback
+	switch {
+	case strings.HasSuffix(lower,"em"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"em")),64)
+		if err!=nil || !finiteMatrixValue(n*fontSize) { return fallback }; unitScale=fontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"em"))
+	case strings.HasSuffix(lower,"ex"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"ex")),64)
+		if err!=nil || !finiteMatrixValue(n*fontSize*0.5) { return fallback }; unitScale=fontSize*0.5; value=strings.TrimSpace(strings.TrimSuffix(lower,"ex"))
+	case strings.HasSuffix(lower,"rem"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"rem")),64)
+		if err!=nil || !finiteMatrixValue(n*16) { return fallback }; unitScale=16; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
 	}
-	coordinate := parsed * unitScale
-	if !finiteMatrixValue(coordinate) {
-		return fallback
-	}
+	parsed,err:=strconv.ParseFloat(value,64)
+	if err!=nil || !finiteMatrixValue(parsed) { return fallback }
+	coordinate:=parsed*unitScale
+	if !finiteMatrixValue(coordinate) { return fallback }
 	return coordinate
 }
-
 func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 	out := make([]pathPoint, len(vectors))
 	coefficientScale := math.Max(math.Max(math.Abs(transform.a), math.Abs(transform.b)), math.Max(math.Abs(transform.c), math.Abs(transform.d)))
@@ -197,7 +196,8 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
 		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
-		refX,refY:=markerReferenceCoordinate(marker.attrs["refX"],refWidth,0),markerReferenceCoordinate(marker.attrs["refY"],refHeight,0)
+		markerStyle:=styleFor(marker,style)
+		refX,refY:=markerReferenceCoordinateWithFontSize(nodeProperty(marker,"refX"),refWidth,0,markerStyle.fontSize),markerReferenceCoordinateWithFontSize(nodeProperty(marker,"refY"),refHeight,0,markerStyle.fontSize)
 		orient:=marker.attrs["orient"]
 		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
 markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
