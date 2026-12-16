@@ -3782,3 +3782,6 @@ L521 percentage-position follow-up: `userSpaceOnUse` clipping on `<use>` now res
 
 
 L521 objectBoundingBox percentage-placement follow-up: `<use>` clip bounds now resolve percentage x/y using the active parent viewport and computed font context before constructing the object bounding box. Added a regression to the existing `clip_test.go`. Commits: `8886318`, `eef6f53`. **Implemented — unverified**; runtime tests and independent SVG renderer comparison remain outstanding.
+
+
+L521 symbol-instance follow-up: objectBoundingBox bounds for `<use>` now include symbol child geometry and the instantiated symbol viewport's viewBox/preserveAspectRatio mapping. Added `TestClipPathObjectBoundingBoxUsesSymbolViewport` to the existing `clip_test.go`. Commits: `fb191df`, `63de5d3`, `2651d37`. **Implemented — unverified**; tests and independent renderer comparison remain outstanding.
