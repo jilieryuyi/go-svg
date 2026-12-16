@@ -2,12 +2,14 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
 	"testing"
 )
 
+// Source: filter_displacement_test.go
 // Source: filter_displacement_test.go
 // Source: filter_displacement_map_axis_test.go
 func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
@@ -521,5 +523,360 @@ func TestSVGFilterDisplacementMapEmptyNamedInputKeepsOtherInputRegion(t *testing
 	want := image.Rect(8, 2, 11, 5)
 	if got != want {
 		t.Fatalf("filterPrimitiveInputRegion() = %v, want non-empty input region %v", got, want)
+	}
+}
+
+// Source: filter_displacement_map_interpolation_test.go
+func TestDisplacementMapFractionalOffsetUsesBilinearSampling(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	source := image.NewRGBA(bounds)
+	displacement := image.NewRGBA(bounds)
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(1, y, color.RGBA{B: 255, A: 255})
+		for x := 0; x < 2; x++ {
+			displacement.SetRGBA(x, y, color.RGBA{R: 191, G: 128, A: 255})
+		}
+	}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, displacement, 2, 0, 1)
+
+	got := dst.RGBAAt(0, 0)
+	if got.R < 110 || got.R > 145 || got.B < 110 || got.B > 145 || got.A < 245 {
+		t.Fatalf("fractional displacement output = %#v, want opaque bilinear red/blue blend", got)
+	}
+}
+
+func TestDisplacementMapUnpremultipliesLowAlphaMapChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	source := image.NewRGBA(bounds)
+	displacement := image.NewRGBA(bounds)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 32, G: 64, B: 96, A: 128})
+			// Stored premultiplied channel values 64/128 represent an
+			// unpremultiplied channel value of 127.5, i.e. neutral 0.5.
+			displacement.SetRGBA(x, y, color.RGBA{R: 64, G: 64, A: 128})
+		}
+	}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, displacement, 4, 0, 1)
+
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			got := dst.RGBAAt(x, y)
+			want := source.RGBAAt(x, y)
+			if displacementTestAbsInt(int(got.R)-int(want.R)) > 1 ||
+				displacementTestAbsInt(int(got.G)-int(want.G)) > 1 ||
+				displacementTestAbsInt(int(got.B)-int(want.B)) > 1 ||
+				displacementTestAbsInt(int(got.A)-int(want.A)) > 1 {
+				t.Fatalf("low-alpha neutral map output (%d,%d) = %#v, want approximately %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func displacementTestAbsInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// Source: filter_displacement_map_linear_rgb_allocation_failure_test.go
+func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feDisplacementMap",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"scale": "0", "xChannelSelector": "R", "yChannelSelector": "G",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 71, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the first linearRGB conversion fit; the second
+	// converted displacement-map input allocation must fail.
+	baseline := maxTemporarySurfacePixels - 8
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"displacement-second-input": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDisplacementMap second input allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed second displacement input allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed displacement map = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after second linearRGB displacement input allocation failure")
+	}
+
+	// sRGB needs no conversion scratch surfaces, so the same remaining budget
+	// is sufficient and proves the first failed allocation was fully rolled back.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input"); err != nil {
+		t.Fatalf("sRGB feDisplacementMap retry after second input allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB displacement retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feDisplacementMap",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"scale": "0", "xChannelSelector": "R", "yChannelSelector": "G",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 67, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and both linearRGB input conversions fit; the output
+	// allocation must fail and release both conversion surfaces.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"displacement-output": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDisplacementMap output allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed displacement output allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed displacement output = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB displacement output allocation failure")
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output"); err != nil {
+		t.Fatalf("sRGB displacement retry after output allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB displacement output retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement output retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB displacement output retry pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_displacement_map_map_subregion_render_test.go
+func TestSVGDisplacementMapUsesTransparentSamplesOutsideMapSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="map-subregion" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff8080" x="1" y="0" width="1" height="3" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					x="0" y="0" width="3" height="3"/>
+			</filter>
+		</defs>
+		<g filter="url(#map-subregion)">
+			<rect x="0" y="0" width="1" height="3" fill="red"/>
+			<rect x="1" y="0" width="1" height="3" fill="lime"/>
+			<rect x="2" y="0" width="1" height="3" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// Outside the map subregion the map is transparent black: R=0 gives
+	// -1px X displacement. Inside it, R=255 gives +1px X displacement.
+	// The in-region G=128 keeps Y neutral; outside, transparent black also
+	// shifts Y by -1px, but each source column is constant across all rows.
+	cases := []struct {
+		x    int
+		want [3]uint8
+	}{
+		{x: 1, want: [3]uint8{0, 0, 255}},
+		{x: 2, want: [3]uint8{0, 255, 0}},
+	}
+	for _, tc := range cases {
+		got := img.RGBAAt(tc.x, 1)
+		if got.R != tc.want[0] || got.G != tc.want[1] || got.B != tc.want[2] || got.A < 245 {
+			t.Errorf("pixel at (%d,1) = %#v, want opaque RGB(%d,%d,%d)", tc.x, got, tc.want[0], tc.want[1], tc.want[2])
+		}
+	}
+	if got := img.RGBAAt(0, 1); got.A != 0 {
+		t.Errorf("pixel at (0,1) = %#v, want transparent after sampling outside SourceGraphic", got)
+	}
+}
+
+// Source: filter_displacement_map_named_inputs_render_test.go
+func TestSVGDisplacementMapSignedOffsetsWithNamedInputs(t *testing.T) {
+	tests := []struct {
+		name      string
+		mapColor  string
+		want      [3]uint8
+	}{
+		{name: "positive offset samples right", mapColor: "red", want: [3]uint8{0, 0, 255}},
+		{name: "negative offset samples left", mapColor: "black", want: [3]uint8{255, 0, 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs>
+					<filter id="named-displacement" filterUnits="userSpaceOnUse"
+						x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+						<feOffset in="SourceGraphic" dx="0" dy="0" result="source"/>
+						<feFlood flood-color="` + tt.mapColor + `" result="map"/>
+						<feDisplacementMap in="source" in2="map" scale="2"
+							xChannelSelector="R" yChannelSelector="A"/>
+					</filter>
+				</defs>
+				<g filter="url(#named-displacement)">
+					<rect x="0" y="0" width="1" height="3" fill="red"/>
+					<rect x="1" y="0" width="1" height="3" fill="lime"/>
+					<rect x="2" y="0" width="1" height="3" fill="blue"/>
+				</g>
+			</svg>`)
+			img, err := Render(source, Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(1, 1)
+			if got.R != tt.want[0] || got.G != tt.want[1] || got.B != tt.want[2] || got.A < 250 {
+				t.Fatalf("center pixel = %#v, want opaque RGB(%d,%d,%d)", got, tt.want[0], tt.want[1], tt.want[2])
+			}
+		})
+	}
+}
+
+// Source: filter_displacement_map_nonzero_sampling_test.go
+func TestDisplacementMapRGBChannelProducesPositiveAndNegativeOffsets(t *testing.T) {
+	tests := []struct {
+		name       string
+		mapColor   color.RGBA
+		wantSource int
+	}{
+		{name: "positive red channel offset", mapColor: color.RGBA{R: 255, G: 128, B: 128, A: 255}, wantSource: 2},
+		{name: "negative red channel offset", mapColor: color.RGBA{R: 0, G: 128, B: 128, A: 255}, wantSource: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+				source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+				source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+			}
+
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			for y := 0; y < 1; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetRGBA(x, y, tt.mapColor)
+				}
+			}
+
+			got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			displacementMapRGBA(got, source, mapImage, 2, 0, 1)
+
+			want := [3]color.RGBA{
+				{},
+				{},
+				{},
+			}
+			wantColor := []color.RGBA{
+				{R: 255, A: 255},
+				{G: 255, A: 255},
+				{B: 255, A: 255},
+			}
+			for y := 0; y < 1; y++ {
+				for x := 0; x < 3; x++ {
+					sourceX := x + 1
+					if tt.wantSource == 0 {
+						sourceX = x - 1
+					}
+					if sourceX >= 0 && sourceX < 3 {
+						want[x] = wantColor[sourceX]
+					} else {
+						want[x] = color.RGBA{}
+					}
+					if pixel := got.RGBAAt(x, y); pixel != want[x] {
+						t.Errorf("pixel (%d,%d) = %#v, want source sample at x=%d: %#v", x, y, pixel, sourceX, want[x])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestDisplacementMapAlphaSelectorUsesMapAlpha(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+	for y := 1; y < 2; y++ { for x := 0; x < 3; x++ { source.SetRGBA(x, y, source.RGBAAt(x, 0)) } }
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	for x := 0; x < 3; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, G: 128, B: 128, A: 255})
+	}
+	got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	// A=255 yields +1px with scale=2; G=128 is effectively zero.
+	displacementMapRGBA(got, source, mapImage, 2, 3, 1)
+
+	if pixel := got.RGBAAt(0, 0); pixel != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("alpha-selected displacement pixel = %#v, want green source pixel", pixel)
+	}
+	if pixel := got.RGBAAt(2, 0); pixel != (color.RGBA{}) {
+		t.Fatalf("alpha-selected edge pixel = %#v, want transparent", pixel)
 	}
 }
