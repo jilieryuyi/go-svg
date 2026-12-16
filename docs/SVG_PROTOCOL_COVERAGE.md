@@ -3350,3 +3350,6 @@ L145 progress (2026-12-17): `marker_test.go` now includes a nested-SVG marker vi
 
 
 L145 follow-up (2026-12-17): added grouped cases for markerWidth/markerHeight percentages against a nested SVG viewport without viewBox, transformed host geometry, and font-relative `refX/refY` (`em` relative to marker font size, `rem` relative to root font size). These are source-level regression additions, not verified conformance claims.
+
+
+L145 progress (2026-12-17): grouped direct Marker reference-coordinate tests now include negative and overflow percentages/absolute coordinates. A separate characterization test records the current `ex` half-em approximation and is explicitly not counted as SVG font-metric conformance. No numeric global coverage percentage is inferred.
