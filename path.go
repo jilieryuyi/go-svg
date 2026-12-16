@@ -485,6 +485,25 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	}
 	xpn, ypn := xp/scale, yp/scale
 	rxn, ryn := rxCorrected/scale, ryCorrected/scale
+	// An extremely eccentric ellipse can lose its minor normalized radius
+	// during scaling even though the endpoint chord is exactly a diameter
+	// along the major axis. Its endpoint tangents are still well-defined.
+	if rxn == 0 && xpn == 0 && math.Abs(ypn) == ryn {
+		startSign := math.Copysign(1, yp)
+		if !sweep {
+			startSign = -startSign
+		}
+		startTangent := pathPoint{x: startSign * cosPhi, y: startSign * sinPhi}
+		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
+	}
+	if ryn == 0 && ypn == 0 && math.Abs(xpn) == rxn {
+		startSign := -math.Copysign(1, xp)
+		if !sweep {
+			startSign = -startSign
+		}
+		startTangent := pathPoint{x: -startSign * sinPhi, y: startSign * cosPhi}
+		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
+	}
 	if rxn == 0 || ryn == 0 {
 		return pathPoint{}, pathPoint{}
 	}
