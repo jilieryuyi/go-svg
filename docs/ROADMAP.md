@@ -8741,3 +8741,10 @@ L161 progress (2026-12-17): added `TestSymbolMarkerUseHostClipMaskCSSCascade` to
 L162 progress (2026-12-17): added `TestSymbolMarkerUseHostClipMaskCSSWideKeywords` to `marker_test.go`. It exercises independent `initial`/`unset` resets, explicit `inherit` from parent computed ClipPath/Mask values, and `revert`, comparing direct and symbol/use Marker hosts with retained/excluded pixel probes. Source-authored only; focused/full Go tests and independent SVG 2 renderer comparison remain required.
 
 L163 progress (2026-12-17): added `TestSymbolMarkerUseHostClipMaskCSSVariables` to `marker_test.go`. It covers ancestor custom-property values, use-host overrides, and `var()` URL fallbacks for host ClipPath/Mask, with direct/use raster parity and pixel probes. Source-authored only; execute focused/full Go tests and compare against an independent SVG 2 renderer before acceptance.
+
+
+## 2026-12-17 — SVG conformance L595
+
+Added `TestNestedFeImageReferenceFailureRestoresBackdropScope` to the existing `filter_test.go`. The grouped matrix covers (1) an unresolved feImage fragment in a nested target's filter, rejected before that nested filter reads its own inputs, and (2) a recursive feImage reference encountered while the referenced target is already active. Both cases run after the outer filter has read and pinned BackgroundImage/BackgroundAlpha, then verify caller backdrop immutability, zero leaked temporary surfaces, and restoration of filter, feImage, and clip recursion stacks. No new test file was created.
+
+Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L596 should audit equivalent failure unwind when a nested target fails during referenced-content rendering (for example unsupported descendant geometry), without conflating that path with filter-primitive or reference-validation failures.
