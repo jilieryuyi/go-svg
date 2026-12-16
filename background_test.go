@@ -21,6 +21,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -14443,6 +14444,1480 @@ func TestBackgroundCapturePublishesShearedPatternInNestedViewBox(t *testing.T) {
 	for _, point := range [][2]int{{3, 0}, {4, 3}, {1, 3}} {
 		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
 			t.Errorf("pixel in sheared Pattern gap (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_sheared_pattern_background_image_snapshot_test.go
+func TestBackgroundImageReadsShearedPatternInNestedViewBox(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+	<defs>
+		<pattern id="sheared-pattern" patternUnits="userSpaceOnUse"
+			patternContentUnits="userSpaceOnUse"
+			x="10" y="20" width="50%" height="100%">
+			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
+		</pattern>
+		<filter id="observe-background-image">
+			<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in"/>
+		</filter>
+	</defs>
+	<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+		preserveAspectRatio="none" overflow="hidden" enable-background="new">
+		<rect x="10" y="20" width="4" height="2"
+			transform="matrix(1 0 0.5 1 -10 0)" fill="url(#sheared-pattern)"/>
+		<rect x="10" y="20" width="4" height="2" fill="red"
+			filter="url(#observe-background-image)"/>
+	</svg>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render sheared nested-viewBox Pattern BackgroundImage fixture: %v", err)
+	}
+
+	// The x'=x+0.5*(y-20) shear shifts the Pattern marks rightward as
+	// y increases. BackgroundImage must expose the transformed half-alpha
+	// pixels at their final device locations, preserving transparent gaps.
+	for _, point := range [][2]int{{0, 0}, {2, 3}, {6, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel in sheared Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{3, 0}, {4, 3}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel in sheared Pattern gap (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_sibling_render_error_transaction_test.go
+func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg">
+		<rect x="0" y="0" width="1" height="1" fill="green"/>
+		<rect x="2" y="0" width="-1" height="1" fill="red"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse sibling transaction fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	parent := &backgroundContext{
+		mode: enableBackgroundNew, available: true,
+		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
+	}
+	budget := &temporarySurfaceBudget{background: parent}
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	gradients := parseGradients(root)
+	patterns := map[string]*svgPattern{}
+	ids := map[string]*svgNode{}
+
+	if err := renderNodeWithBackgroundCapture(dst, root.children[0], base, identity(),
+		gradients, patterns, ids, make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("render first valid sibling: %v", err)
+	}
+	if parent.surface == nil {
+		t.Fatal("first completed sibling did not initialize the parent Background surface")
+	}
+	firstVisible := dst.RGBAAt(0, 0)
+	firstBackdrop := parent.surface.RGBAAt(0, 0)
+	if firstVisible.A == 0 || firstBackdrop.A == 0 {
+		t.Fatalf("first sibling was not published: visible=%#v backdrop=%#v", firstVisible, firstBackdrop)
+	}
+	backdropBeforeFailure := append([]byte(nil), parent.surface.Pix...)
+	visibleBeforeFailure := append([]byte(nil), dst.Pix...)
+
+	err = renderNodeWithBackgroundCapture(dst, root.children[1], base, identity(),
+		gradients, patterns, ids, make(map[string]bool), make(map[string]bool), budget)
+	if err == nil || !strings.Contains(err.Error(), "negative rectangle dimensions") {
+		t.Fatalf("second sibling error = %v, want negative rectangle dimensions", err)
+	}
+	if budget.background != parent {
+		t.Fatal("later sibling failure changed the active parent Background frame")
+	}
+	if !bytes.Equal(dst.Pix, visibleBeforeFailure) {
+		t.Fatal("failed sibling partially changed the visible destination")
+	}
+	if !bytes.Equal(parent.surface.Pix, backdropBeforeFailure) {
+		t.Fatal("failed sibling partially changed the already-published Background contribution")
+	}
+	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
+		t.Fatalf("temporary pixels after sibling failure = %d, want only the retained parent surface (%d)",
+			budget.usedPixels, dst.Bounds().Dx()*dst.Bounds().Dy())
+	}
+	if parent.release == nil {
+		t.Fatal("parent Background surface lost its release callback")
+	}
+	parent.release()
+	parent.release = nil
+	parent.surface = nil
+	if budget.usedPixels != 0 {
+		t.Fatalf("parent cleanup leaked %d temporary pixels", budget.usedPixels)
+	}
+}
+
+// Consolidated from background_sibling_scope_pattern_cache_isolation_test.go
+func TestSiblingBackgroundScopesKeepPatternCacheIdentityIsolated(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreRoot := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	root := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate root Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	keyFor := func(frame *backgroundContext) patternContextKey {
+		t.Helper()
+		return patternContextKey{
+			definitionID: "same-pattern-in-sibling-scopes",
+			background: frame, backgroundGeneration: frame.generation,
+		}
+	}
+	rootTile, ok := cache.getOrAllocate(keyFor(root), bounds, budget)
+	if !ok || rootTile == nil {
+		t.Fatal("allocate root-scope Pattern tile")
+	}
+	rootPattern := &svgPattern{
+		lastContextTile: rootTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: root,
+		lastContextBackgroundGeneration: root.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{rootPattern: {}}
+	rootGeneration := root.generation
+
+	restoreFirst := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	first := budget.background
+	if first == root || first.parent != root {
+		t.Fatal("first sibling did not receive an independent child Background frame")
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate first sibling Background surface: %v", err)
+	}
+	firstTile, ok := cache.getOrAllocate(keyFor(first), bounds, budget)
+	if !ok || firstTile == nil || firstTile == rootTile {
+		t.Fatal("first sibling did not receive an independent Pattern tile")
+	}
+	firstPattern := &svgPattern{
+		lastContextTile: firstTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: first,
+		lastContextBackgroundGeneration: first.generation,
+	}
+	cache.fastPatterns[firstPattern] = struct{}{}
+	restoreFirst()
+
+	if budget.background != root {
+		t.Fatal("restoring first sibling did not return to root scope")
+	}
+	if _, exists := cache.entries[keyFor(first)]; exists ||
+		firstPattern.lastContextTile != nil || firstPattern.lastContextValid ||
+		firstPattern.lastContextCache != nil || firstPattern.lastContextBackground != nil {
+		t.Fatal("first sibling cache entry or fast path survived its scope")
+	}
+	if entry, exists := cache.entries[keyFor(root)]; !exists || entry.tile != rootTile {
+		t.Fatal("first sibling teardown invalidated the root Pattern entry")
+	}
+	if root.generation != rootGeneration || rootPattern.lastContextTile != rootTile ||
+		!rootPattern.lastContextValid || rootPattern.lastContextBackground != root {
+		t.Fatal("first sibling teardown changed root generation or fast path")
+	}
+
+	restoreSecond := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	second := budget.background
+	if second == first || second == root || second.parent != root {
+		t.Fatal("second sibling reused another scope's Background frame")
+	}
+	if second.generation != first.generation {
+		t.Fatalf("sibling initial generations differ: first=%d second=%d", first.generation, second.generation)
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate second sibling Background surface: %v", err)
+	}
+	secondTile, ok := cache.getOrAllocate(keyFor(second), bounds, budget)
+	if !ok || secondTile == nil || secondTile == rootTile || secondTile == firstTile {
+		t.Fatal("second sibling reused a Pattern tile from another Background frame")
+	}
+	secondPattern := &svgPattern{
+		lastContextTile: secondTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: second,
+		lastContextBackgroundGeneration: second.generation,
+	}
+	cache.fastPatterns[secondPattern] = struct{}{}
+	if len(cache.entries) != 2 || cache.pixels != 8 {
+		t.Fatalf("second sibling cache accounting: entries=%d pixels=%d, want 2/8", len(cache.entries), cache.pixels)
+	}
+	restoreSecond()
+
+	if budget.background != root {
+		t.Fatal("restoring second sibling did not return to root scope")
+	}
+	if _, exists := cache.entries[keyFor(second)]; exists ||
+		secondPattern.lastContextTile != nil || secondPattern.lastContextValid {
+		t.Fatal("second sibling cache entry or fast path survived its scope")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 4 {
+		t.Fatalf("sibling teardown did not preserve only root cache: entries=%d pixels=%d", len(cache.entries), cache.pixels)
+	}
+	if entry, exists := cache.entries[keyFor(root)]; !exists || entry.tile != rootTile {
+		t.Fatal("second sibling teardown invalidated the root Pattern entry")
+	}
+	if rootPattern.lastContextTile != rootTile || !rootPattern.lastContextValid {
+		t.Fatal("second sibling teardown invalidated root Pattern fast path")
+	}
+
+	cache.close()
+	restoreRoot()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		rootPattern.lastContextTile != nil || rootPattern.lastContextValid {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d pixels=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Consolidated from background_sibling_scope_shared_pattern_fast_path_test.go
+func TestSharedPatternFastPathIsClearedBetweenSiblingBackgroundScopes(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreRoot := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	root := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate root Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+
+	pattern := &svgPattern{}
+	bind := func(frame *backgroundContext, tile *image.RGBA) {
+		t.Helper()
+		pattern.lastContextTile = tile
+		pattern.lastContextValid = true
+		pattern.lastContextCache = cache
+		pattern.lastContextBackground = frame
+		pattern.lastContextBackgroundGeneration = frame.generation
+		if cache.fastPatterns == nil {
+			cache.fastPatterns = make(map[*svgPattern]struct{})
+		}
+		cache.fastPatterns[pattern] = struct{}{}
+	}
+	keyFor := func(frame *backgroundContext) patternContextKey {
+		t.Helper()
+		return patternContextKey{
+			definitionID: "one-shared-pattern-definition",
+			background: frame, backgroundGeneration: frame.generation,
+		}
+	}
+
+	rootTile, ok := cache.getOrAllocate(keyFor(root), bounds, budget)
+	if !ok || rootTile == nil {
+		t.Fatal("allocate root-scope Pattern tile")
+	}
+	bind(root, rootTile)
+
+	restoreFirst := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	first := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate first sibling Background surface: %v", err)
+	}
+	firstTile, ok := cache.getOrAllocate(keyFor(first), bounds, budget)
+	if !ok || firstTile == nil || firstTile == rootTile {
+		t.Fatal("first sibling did not allocate an independent Pattern tile")
+	}
+	bind(first, firstTile)
+	restoreFirst()
+
+	if budget.background != root {
+		t.Fatal("restoring first sibling did not return to root scope")
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("first sibling teardown retained the shared Pattern fast path")
+	}
+	if _, exists := cache.entries[keyFor(first)]; exists {
+		t.Fatal("first sibling Pattern cache entry survived scope teardown")
+	}
+	if entry, exists := cache.entries[keyFor(root)]; !exists || entry.tile != rootTile {
+		t.Fatal("first sibling teardown invalidated the root Pattern cache entry")
+	}
+
+	restoreSecond := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	second := budget.background
+	if second == first || second == root || second.parent != root {
+		t.Fatal("second sibling did not receive a distinct Background frame")
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate second sibling Background surface: %v", err)
+	}
+	secondTile, ok := cache.getOrAllocate(keyFor(second), bounds, budget)
+	if !ok || secondTile == nil || secondTile == rootTile || secondTile == firstTile {
+		t.Fatal("second sibling reused a Pattern tile from another Background scope")
+	}
+	bind(second, secondTile)
+	restoreSecond()
+
+	if budget.background != root {
+		t.Fatal("restoring second sibling did not return to root scope")
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("second sibling teardown retained the shared Pattern fast path")
+	}
+	if _, exists := cache.entries[keyFor(second)]; exists {
+		t.Fatal("second sibling Pattern cache entry survived scope teardown")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 4 {
+		t.Fatalf("sibling teardown retained unexpected cache state: entries=%d pixels=%d", len(cache.entries), cache.pixels)
+	}
+
+	// The same Pattern definition must be able to bind back to its still-live
+	// root tile after both sibling scopes have exited.
+	reusedRootTile, ok := cache.getOrAllocate(keyFor(root), bounds, budget)
+	if !ok || reusedRootTile != rootTile {
+		t.Fatal("shared Pattern definition could not reuse the root-scope tile")
+	}
+	bind(root, reusedRootTile)
+
+	cache.close()
+	restoreRoot()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Consolidated from background_snapshot_test.go
+func TestBackgroundSnapshotAllocationFailurePreservesOwnerPatternCacheForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	key := patternContextKey{
+		definitionID: "snapshot-allocation-failure-owner",
+		background: owner,
+		backgroundGeneration: owner.generation,
+	}
+	tile, ok := cache.getOrAllocate(key, bounds, budget)
+	if !ok {
+		t.Fatal("allocate owner Pattern cache tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: tile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: owner,
+		lastContextBackgroundGeneration: owner.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+	ownedPixels := budget.usedPixels
+	if ownedPixels != 8 || cache.pixels != 4 {
+		t.Fatalf("initial resource accounting: reserved=%d cache=%d, want 8 and 4", ownedPixels, cache.pixels)
+	}
+
+	// Force only the next 2x2 allocation to exceed the global pixel budget.
+	// The already-owned Background and Pattern resources remain live.
+	budget.usedPixels = maxTemporarySurfacePixels - 3
+	failedReservation := budget.usedPixels
+	if _, err := budget.pushBackgroundSnapshot(bounds); err == nil {
+		t.Fatal("snapshot allocation unexpectedly succeeded beyond the pixel budget")
+	}
+	if budget.background != owner || owner.surface == nil || owner.release == nil ||
+		budget.usedPixels != failedReservation {
+		t.Fatal("failed snapshot allocation changed owner scope or pixel reservation")
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		cache.entries[key].tile != tile || cache.pixels != 4 ||
+		pattern.lastContextTile != tile || !pattern.lastContextValid ||
+		pattern.lastContextCache != cache || pattern.lastContextBackground != owner {
+		t.Fatal("failed snapshot allocation invalidated the live owner Pattern cache")
+	}
+
+	// Restore the real accounting baseline and retry. The successful snapshot
+	// must coexist with the original owner cache and unwind without leaks.
+	budget.usedPixels = ownedPixels
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("snapshot retry after allocation failure: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == owner || snapshot.surface == nil ||
+		budget.usedPixels != ownedPixels+4 ||
+		cache.entries[key].tile != tile || pattern.lastContextTile != tile {
+		t.Fatal("successful retry disturbed the owner Pattern cache or accounting")
+	}
+	restoreSnapshot()
+	if budget.background != owner || snapshot.surface != nil || snapshot.release != nil ||
+		budget.usedPixels != ownedPixels || cache.entries[key].tile != tile {
+		t.Fatal("snapshot restore did not preserve owner resources after retry")
+	}
+
+	budget.closePatternContextCache()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		pattern.lastContextTile != nil || pattern.lastContextValid {
+		t.Fatalf("final cleanup leaked resources: background=%p reserved=%d entries=%d owners=%d cachePixels=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+func TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	owner.surface.SetRGBA(0, 0, color.RGBA{R: 200, G: 40, B: 20, A: 128})
+
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	key := patternContextKey{
+		definitionID: "snapshot-dual-input-owner",
+		background: owner, backgroundGeneration: owner.generation,
+	}
+	tile, ok := cache.getOrAllocate(key, bounds, budget)
+	if !ok || tile == nil {
+		t.Fatal("allocate owner contextual Pattern tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: tile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: owner,
+		lastContextBackgroundGeneration: owner.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+	ownerPixels := append([]byte(nil), owner.surface.Pix...)
+	ownerReservations := budget.usedPixels
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push private Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == owner || snapshot.surface == nil {
+		t.Fatal("snapshot did not create an isolated Background surface")
+	}
+	snapshotPixels := append([]byte(nil), snapshot.surface.Pix...)
+
+	// Change the owner after snapshot creation. The nested Filter must read
+	// both BackgroundImage and BackgroundAlpha from the immutable snapshot,
+	// not from the now-different owner surface.
+	owner.surface.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundImage",
+				"operator": "in", "result": "image-read",
+			}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "image-read", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "both-inputs-read",
+			}},
+			{name: "feUnsupported", attrs: map[string]string{}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{"snapshot-dual-input-filter": filter}
+		destination := image.NewRGBA(bounds)
+	destination.SetRGBA(0, 0, color.RGBA{R: 7, G: 11, B: 13, A: 17})
+	destinationBefore := append([]byte(nil), destination.Pix...)
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	render := func() error {
+		return applySVGFilter(destination, target, svgStyle{}, identity(), nil, nil,
+			ids, useStack, clipStack, budget, "snapshot-dual-input-filter")
+	}
+
+	if err := render(); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("late dual-input Filter failure = %v, want ErrUnsupportedElement", err)
+	}
+	if !bytes.Equal(destination.Pix, destinationBefore) {
+		t.Fatal("failed dual-input Filter partially published its destination")
+	}
+	if budget.background != snapshot || !bytes.Equal(snapshot.surface.Pix, snapshotPixels) {
+		t.Fatal("failed dual-input Filter changed the active snapshot frame")
+	}
+	if !bytes.Equal(owner.surface.Pix, []byte{
+		0, 0, 255, 255, 0, 0, 0, 0,
+		0, 0, 0, 0, 0, 0, 0, 0,
+	}) {
+		t.Fatal("owner backdrop mutation was not retained independently of the snapshot")
+	}
+	if cache.entries[key].tile != tile || pattern.lastContextTile != tile ||
+		!pattern.lastContextValid || pattern.lastContextBackground != owner ||
+		budget.usedPixels != ownerReservations+4 {
+		t.Fatal("dual-input failure changed owner Pattern cache or snapshot resource ownership")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after dual-input failure: filter=%v use=%v clip=%v",
+			budget.filterStack, useStack, clipStack)
+	}
+
+	// Remove only the late failure and retry against the same snapshot.
+	filter.children = filter.children[:2]
+	destination = image.NewRGBA(bounds)
+	if err := render(); err != nil {
+		t.Fatalf("dual-input Filter retry against retained snapshot: %v", err)
+	}
+	if destination.RGBAAt(0, 0).A == 0 {
+		t.Fatal("successful dual-input retry produced no visible output")
+	}
+	if budget.background != snapshot || !bytes.Equal(snapshot.surface.Pix, snapshotPixels) {
+		t.Fatal("successful dual-input retry changed the active snapshot")
+	}
+	if cache.entries[key].tile != tile || pattern.lastContextTile != tile ||
+		budget.usedPixels != ownerReservations+8 {
+		t.Fatal("successful dual-input retry disturbed owner Pattern cache or snapshot accounting")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after successful retry: filter=%v use=%v clip=%v",
+			budget.filterStack, useStack, clipStack)
+	}
+
+	restoreSnapshot()
+	if budget.background != owner || cache.entries[key].tile != tile ||
+		budget.usedPixels != ownerReservations {
+		t.Fatal("snapshot restore did not preserve owner Pattern cache and reservation")
+	}
+	budget.closePatternContextCache()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		pattern.lastContextTile != nil || pattern.lastContextValid {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+func TestBackgroundSnapshotCopiesOnlyPixelsInsideExplicitRegion(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 3)
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 3}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 1, y: 1, width: 2, height: 1},
+		hasRegion: true,
+		regionValid: true,
+	})
+	owner := budget.background
+	if err := configureBackgroundRegion(owner, identity(), bounds); err != nil {
+		t.Fatalf("configure explicit Background region: %v", err)
+	}
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	owner.surface, owner.release = surface, release
+
+	// Deliberately poison pixels outside the declared region. The owner
+	// surface normally receives region-clipped contributions, but snapshots
+	// must enforce the region boundary themselves rather than relying on
+	// every producer having maintained that invariant.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			surface.SetRGBA(x, y, color.RGBA{R: 255, G: 32, B: 16, A: 255})
+		}
+	}
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push explicit-region Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := snapshot.surface.RGBAAt(x, y)
+			inside := x >= 1 && x < 3 && y == 1
+			if inside {
+				if got != (color.RGBA{R: 255, G: 32, B: 16, A: 255}) {
+					t.Errorf("snapshot pixel inside explicit region (%d,%d) = %#v, want copied owner pixel", x, y, got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("snapshot leaked owner pixel outside explicit region (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+
+	restoreSnapshot()
+	if budget.background != owner {
+		t.Fatal("snapshot restore did not reinstate owner frame")
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("cleanup leaked resources: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+}
+
+func TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	ownerSurface := owner.surface
+	ownerSurface.SetRGBA(0, 0, color.RGBA{R: 100, A: 255})
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push private Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	snapshotSurface := snapshot.surface
+	if snapshot == owner || snapshotSurface == nil || snapshotSurface == ownerSurface {
+		t.Fatal("snapshot must own a distinct frame and surface")
+	}
+	if got := snapshotSurface.RGBAAt(0, 0); got != (color.RGBA{R: 100, A: 255}) {
+		t.Fatalf("snapshot initial pixel = %#v, want copied owner pixel", got)
+	}
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	accumulate := budget.background
+	if accumulate == snapshot || accumulate.surface != snapshotSurface {
+		t.Fatal("accumulate child must be a distinct frame sharing the snapshot surface")
+	}
+	if budget.usedPixels != 8 {
+		t.Fatalf("owner and snapshot reservation = %d, want 8", budget.usedPixels)
+	}
+
+	// A snapshot restore attempted inside a sharing accumulate frame must
+	// defer: the child still relies on the snapshot-owned surface.
+	restoreSnapshot()
+	if budget.background != accumulate || snapshot.surface != snapshotSurface ||
+		accumulate.surface != snapshotSurface || budget.usedPixels != 8 {
+		t.Fatal("out-of-order restore released or detached the active accumulate backdrop")
+	}
+	accumulate.surface.SetRGBA(1, 1, color.RGBA{G: 140, A: 255})
+	if got := snapshot.surface.RGBAAt(1, 1); got != (color.RGBA{G: 140, A: 255}) {
+		t.Fatalf("accumulate frame did not share snapshot pixels: got %#v", got)
+	}
+	if got := owner.surface.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Fatalf("accumulate write escaped into original owner: got %#v", got)
+	}
+
+	restoreAccumulate()
+	if budget.background != snapshot || snapshot.surface != snapshotSurface ||
+		budget.usedPixels != 8 {
+		t.Fatal("accumulate restore did not reinstate the still-live snapshot")
+	}
+	restoreSnapshot()
+	if budget.background != owner || snapshot.surface != nil || snapshot.release != nil ||
+		budget.usedPixels != 4 {
+		t.Fatalf("snapshot retry did not release only its surface: background=%p surface=%p release=%v reserved=%d",
+			budget.background, snapshot.surface, snapshot.release != nil, budget.usedPixels)
+	}
+	if got := owner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 100, A: 255}) {
+		t.Fatalf("snapshot cleanup changed owner pixels: got %#v", got)
+	}
+
+	restoreOwner()
+	if budget.background != nil || owner.surface != nil || owner.release != nil ||
+		budget.usedPixels != 0 {
+		t.Fatalf("owner cleanup leaked state: background=%p surface=%p release=%v reserved=%d",
+			budget.background, owner.surface, owner.release != nil, budget.usedPixels)
+	}
+}
+
+func TestBackgroundSnapshotRestoreIsOneShotAcrossNewerScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	ownerSurface := image.NewRGBA(bounds)
+	ownerSurface.SetRGBA(0, 0, color.RGBA{R: 120, A: 255})
+	owner := &backgroundContext{
+		mode: enableBackgroundNew,
+		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
+		available: true,
+		surface: ownerSurface,
+	}
+	budget := &temporarySurfaceBudget{background: owner}
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == owner || snapshot.surface == owner.surface {
+		t.Fatal("snapshot must own a distinct frame and surface")
+	}
+
+	restoreSnapshot()
+	if budget.background != owner {
+		t.Fatalf("snapshot restore selected %p, want original owner %p", budget.background, owner)
+	}
+	if snapshot.surface != nil || budget.usedPixels != 0 {
+		t.Fatalf("snapshot cleanup incomplete: surface=%p usedPixels=%d", snapshot.surface, budget.usedPixels)
+	}
+
+	// A newer scope may be installed after the snapshot has been restored.
+	restoreNewScope := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	newScope := budget.background
+	if newScope == owner {
+		t.Fatal("new Background scope did not create a frame")
+	}
+
+	// A duplicate invocation of the old snapshot restore must not pop the
+	// newer frame or release resources that belong to that frame.
+	restoreSnapshot()
+	if budget.background != newScope {
+		t.Fatalf("duplicate snapshot restore selected %p, want newer scope %p", budget.background, newScope)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("duplicate snapshot restore changed pixel accounting: got %d, want 0", budget.usedPixels)
+	}
+
+	restoreNewScope()
+	if budget.background != owner {
+		t.Fatalf("new scope restore selected %p, want original owner %p", budget.background, owner)
+	}
+}
+
+func TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner surface: %v", err)
+	}
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push snapshot: %v", err)
+	}
+	snapshot := budget.background
+	snapshotSurface := snapshot.surface
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulate := budget.background
+	if accumulate.surface != snapshotSurface {
+		t.Fatal("accumulate frame must share snapshot surface")
+	}
+	restoreNestedNew := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	nestedNew := budget.background
+	if nestedNew == accumulate || nestedNew.surface != nil {
+		t.Fatal("nested new frame must be independent and initially unallocated")
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate nested new surface: %v", err)
+	}
+	nestedSurface := nestedNew.surface
+	if nestedSurface == snapshotSurface || budget.usedPixels != 12 {
+		t.Fatalf("mixed nested reservations = %d, want 12 distinct pixels", budget.usedPixels)
+	}
+
+	// The snapshot restore is deliberately attempted while two descendants
+	// are active. It must remain retryable throughout both stack transitions.
+	restoreSnapshot()
+	if budget.background != nestedNew || snapshot.surface != snapshotSurface ||
+		accumulate.surface != snapshotSurface || nestedNew.surface != nestedSurface ||
+		budget.usedPixels != 12 {
+		t.Fatal("snapshot restore disturbed mixed nested scopes")
+	}
+
+	restoreNestedNew()
+	if budget.background != accumulate || nestedNew.surface != nil ||
+		nestedNew.release != nil || budget.usedPixels != 8 {
+		t.Fatal("nested new restore did not release only its private surface")
+	}
+	restoreSnapshot()
+	if budget.background != accumulate || snapshot.surface != snapshotSurface ||
+		budget.usedPixels != 8 {
+		t.Fatal("snapshot restore should still defer while accumulate descendant is active")
+	}
+
+	restoreAccumulate()
+	if budget.background != snapshot || accumulate.surface != nil ||
+		budget.usedPixels != 8 {
+		t.Fatal("accumulate restore did not return to snapshot frame")
+	}
+	restoreSnapshot()
+	if budget.background != owner || snapshot.surface != nil ||
+		snapshot.release != nil || budget.usedPixels != 4 {
+		t.Fatalf("snapshot retry failed after all descendants exited: background=%p surface=%p release=%v reserved=%d",
+			budget.background, snapshot.surface, snapshot.release != nil, budget.usedPixels)
+	}
+	restoreOwner()
+	if budget.background != nil || owner.surface != nil || owner.release != nil ||
+		budget.usedPixels != 0 {
+		t.Fatalf("final cleanup leaked resources: background=%p surface=%p release=%v reserved=%d",
+			budget.background, owner.surface, owner.release != nil, budget.usedPixels)
+	}
+}
+
+func TestBackgroundSnapshotRestoreWaitsForNestedNewScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	ownerSurface := owner.surface
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push private Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	snapshotSurface := snapshot.surface
+	if snapshot == owner || snapshotSurface == nil || snapshotSurface == ownerSurface {
+		t.Fatal("snapshot must own a distinct frame and surface")
+	}
+
+	restoreChild := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	child := budget.background
+	if child == snapshot {
+		t.Fatal("nested new scope did not create an independent frame")
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate nested new-scope surface: %v", err)
+	}
+	childSurface := child.surface
+	usedWithChild := budget.usedPixels
+	if childSurface == nil || childSurface == snapshotSurface || usedWithChild != 12 {
+		t.Fatalf("nested state: childSurface=%p snapshotSurface=%p reserved=%d, want distinct surfaces and 12 pixels",
+			childSurface, snapshotSurface, usedWithChild)
+	}
+
+	// The snapshot restore must defer while a normal nested new scope is
+	// active, preserving both surfaces and allowing the same closure to retry.
+	restoreSnapshot()
+	if budget.background != child {
+		t.Fatalf("out-of-order snapshot restore selected %p, want active child %p", budget.background, child)
+	}
+	if budget.usedPixels != usedWithChild ||
+		owner.surface != ownerSurface || snapshot.surface != snapshotSurface ||
+		child.surface != childSurface {
+		t.Fatal("out-of-order snapshot restore changed active surface ownership or budget accounting")
+	}
+
+	restoreChild()
+	if budget.background != snapshot {
+		t.Fatalf("child restore selected %p, want snapshot %p", budget.background, snapshot)
+	}
+	if child.surface != nil || child.release != nil || budget.usedPixels != 8 {
+		t.Fatalf("child restore retained resources: surface=%p release=%v reserved=%d",
+			child.surface, child.release != nil, budget.usedPixels)
+	}
+
+	restoreSnapshot()
+	if budget.background != owner {
+		t.Fatalf("snapshot retry selected %p, want original owner %p", budget.background, owner)
+	}
+	if snapshot.surface != nil || snapshot.release != nil || budget.usedPixels != 4 {
+		t.Fatalf("snapshot retry retained resources: surface=%p release=%v reserved=%d",
+			snapshot.surface, snapshot.release != nil, budget.usedPixels)
+	}
+	if owner.surface != ownerSurface {
+		t.Fatal("snapshot cleanup changed the original owner surface")
+	}
+
+	restoreOwner()
+	if budget.background != nil || owner.surface != nil || owner.release != nil || budget.usedPixels != 0 {
+		t.Fatalf("owner cleanup leaked state: background=%p surface=%p release=%v reserved=%d",
+			budget.background, owner.surface, owner.release != nil, budget.usedPixels)
+	}
+}
+
+func TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	addEntry := func(id string, frame *backgroundContext) (patternContextKey, *image.RGBA) {
+		t.Helper()
+		key := patternContextKey{
+			definitionID: id,
+			background: frame,
+			backgroundGeneration: frame.generation,
+		}
+		tile, ok := cache.getOrAllocate(key, bounds, budget)
+		if !ok {
+			t.Fatalf("allocate Pattern cache entry %q", id)
+		}
+		return key, tile
+	}
+	ownerKey, ownerTile := addEntry("snapshot-restore-owner", owner)
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	snapshotKey, snapshotTile := addEntry("snapshot-restore-private", snapshot)
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	accumulate := budget.background
+	if activeBackgroundFrame(budget) != snapshot {
+		t.Fatal("accumulate descendant did not resolve the private snapshot frame")
+	}
+
+	restoreChild := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	child := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate nested new Background surface: %v", err)
+	}
+	childKey, childTile := addEntry("snapshot-restore-child", child)
+	if budget.usedPixels != 24 {
+		t.Fatalf("reserved pixels with three surfaces and three cache tiles = %d, want 24", budget.usedPixels)
+	}
+
+	// An early restore must be a true no-op: descendant and snapshot cache
+	// entries, including their fast-path owners, remain valid until their
+	// corresponding Background frames actually leave the stack.
+	restoreSnapshot()
+	if budget.background != child || len(cache.entries) != 3 ||
+		cache.entries[ownerKey].tile != ownerTile ||
+		cache.entries[snapshotKey].tile != snapshotTile ||
+		cache.entries[childKey].tile != childTile ||
+		budget.usedPixels != 24 {
+		t.Fatal("deferred snapshot restore invalidated cache entries or changed live resource accounting")
+	}
+
+	restoreChild()
+	if budget.background != accumulate || len(cache.entries) != 2 ||
+		cache.entries[ownerKey].tile != ownerTile ||
+		cache.entries[snapshotKey].tile != snapshotTile ||
+		budget.usedPixels != 16 {
+		t.Fatal("nested new exit did not invalidate only its own Pattern cache and surface")
+	}
+	restoreSnapshot()
+	if budget.background != accumulate || len(cache.entries) != 2 ||
+		cache.entries[snapshotKey].tile != snapshotTile {
+		t.Fatal("snapshot restore was not deferred while accumulate descendant remained active")
+	}
+
+	restoreAccumulate()
+	if budget.background != snapshot {
+		t.Fatal("accumulate exit did not restore the snapshot frame")
+	}
+	restoreSnapshot()
+	if budget.background != owner || len(cache.entries) != 1 ||
+		cache.entries[ownerKey].tile != ownerTile ||
+		cache.pixels != 4 || budget.usedPixels != 8 {
+		t.Fatalf("snapshot exit did not invalidate only snapshot resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 {
+		t.Fatalf("final cleanup leaked Background or Pattern resources: frame=%p reserved=%d entries=%d owners=%d cachePixels=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+func TestBackgroundSnapshotPreservesTransformedRegionAndPublishedPixels(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 1},
+		hasRegion: true,
+		regionValid: true,
+	})
+	owner := budget.background
+
+	// Rotate the user-space region clockwise and translate it into the
+	// destination. Its device-space footprint is [2,3) x [0,2).
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 3, f: 0}
+	if err := configureBackgroundRegion(owner, transform, bounds); err != nil {
+		t.Fatalf("configure transformed owner region: %v", err)
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner backdrop: %v", err)
+	}
+
+	layer, releaseLayer, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate foreground layer: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := layer.PixOffset(x, y)
+			layer.Pix[i] = 0
+			layer.Pix[i+1] = 255
+			layer.Pix[i+2] = 0
+			layer.Pix[i+3] = 255
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+	releaseLayer()
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			want := x == 2 && (y == 0 || y == 1)
+			got := owner.surface.RGBAAt(x, y).A == 255
+			if got != want {
+				t.Errorf("owner backdrop alpha at (%d,%d) = %v, want %v", x, y, got, want)
+			}
+		}
+	}
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push transformed-region snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if !snapshot.regionMapped || snapshot.regionEmpty ||
+		snapshot.regionDeviceBounds != owner.regionDeviceBounds ||
+		snapshot.regionTransform != owner.regionTransform ||
+		snapshot.regionInverse != owner.regionInverse {
+		t.Fatal("snapshot did not preserve the owner's transformed region mapping")
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			want := x == 2 && (y == 0 || y == 1)
+			got := snapshot.surface.RGBAAt(x, y).A == 255
+			if got != want {
+				t.Errorf("snapshot alpha at (%d,%d) = %v, want %v", x, y, got, want)
+			}
+			if gotRegion := backgroundPixelInRegion(snapshot, x, y); gotRegion != want {
+				t.Errorf("snapshot region membership at (%d,%d) = %v, want %v", x, y, gotRegion, want)
+			}
+		}
+	}
+
+	restoreSnapshot()
+	if budget.background != owner {
+		t.Fatal("snapshot restore did not reinstate the owner frame")
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("cleanup leaked resources: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+}
+
+// Consolidated from background_symbol_use_accumulate_snapshot_test.go
+func TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="2">
+	<defs>
+		<symbol id="paint" viewBox="0 0 2 2" preserveAspectRatio="none">
+			<rect x="0" y="0" width="1" height="2" fill="blue" opacity="0.5"/>
+		</symbol>
+		<filter id="observe-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<g enable-background="accumulate">
+			<use href="#paint" x="1" y="0" width="4" height="2"/>
+		</g>
+		<rect x="0" y="0" width="6" height="2" fill="red"
+			filter="url(#observe-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render symbol use inside accumulate backdrop fixture: %v", err)
+	}
+
+	// preserveAspectRatio=none maps the 2x2 symbol viewBox to the 4x2
+	// use viewport. The first symbol column therefore covers [1,3) after
+	// the use x offset. Its half-alpha contribution must publish once
+	// through the nested accumulate group into the outer new scope.
+	for _, point := range [][2]int{{1, 0}, {2, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel inside symbol use (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {5, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel outside symbol contribution (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_three_level_feimage_alternating_inputs_test.go
+func TestThreeLevelFeImageAlternatingBackgroundInputsPreserveCallerSnapshot(t *testing.T) {
+	render := func(t *testing.T, innerReadsBackground bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		innerFilterRef := ""
+		if innerReadsBackground {
+			innerFilter = `<filter id="inner-filter">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			innerFilterRef = `filter="url(#inner-filter)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="backdrop" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			` + innerFilter + `
+			<filter id="middle-filter">
+				<feImage href="#inner-target" x="0" y="0" width="2" height="2" result="inner-image"/>
+				<feComposite in="inner-image" in2="BackgroundImage" operator="in"/>
+			</filter>
+			<filter id="outer-filter">
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<rect id="inner-target" width="2" height="2" fill="lime" ` + innerFilterRef + `/>
+			<rect id="middle-target" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="url(#backdrop)"/>
+			<rect width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render three-level alternating backdrop fixture (inner read=%t): %v", innerReadsBackground, err)
+		}
+		return dst
+	}
+
+	withInnerRead := render(t, true)
+	withoutInnerRead := render(t, false)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := withInnerRead.RGBAAt(x, y)
+			control := withoutInnerRead.RGBAAt(x, y)
+			if got.A >= control.A {
+				t.Errorf("pixel (%d,%d) alpha with innermost BackgroundAlpha read = %d, want less than control %d", x, y, got.A, control.A)
+			}
+			if got.A == 0 || control.A == 0 {
+				t.Errorf("pixel (%d,%d) unexpectedly transparent: nested=%#v control=%#v", x, y, got, control)
+			}
+		}
+	}
+}
+
+// Consolidated from background_three_level_feimage_combined_failure_cleanup_test.go
+func TestThreeLevelFeImageCombinedBackdropFailureRestoresScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	originalBackdrop := []color.RGBA{
+		{R: 255, G: 13, B: 29, A: 128},
+		{R: 17, G: 255, B: 31, A: 96},
+		{R: 43, G: 59, B: 255, A: 192},
+		{R: 71, G: 83, B: 97, A: 224},
+	}
+	for i, pixel := range originalBackdrop {
+		backdrop.SetRGBA(i%2, i/2, pixel)
+	}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+
+	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+		}},
+		{name: "feBlend", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply",
+		}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+	}}
+	middleFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feImage", attrs: map[string]string{
+		"href": "#inner-target", "x": "0", "y": "0", "width": "2", "height": "2",
+	}}}}
+	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feImage", attrs: map[string]string{
+		"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2",
+	}}}}
+	innerTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)",
+	}}
+	middleTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "middle": middleFilter, "inner": innerFilter,
+		"middle-target": middleTarget, "inner-target": innerTarget,
+	}
+
+	// Outer and middle feImage outputs, nested SourceGraphic, BackgroundAlpha,
+	// and the two successful primitive outputs account for 24 live pixels.
+	baseline := maxTemporarySurfacePixels - 24
+	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	originalDestination := []color.RGBA{
+		{R: 3, G: 5, B: 7, A: 11},
+		{R: 13, G: 17, B: 19, A: 23},
+		{R: 29, G: 31, B: 37, A: 41},
+		{R: 43, G: 47, B: 53, A: 59},
+	}
+	for i, pixel := range originalDestination {
+		dst.SetRGBA(i%2, i/2, pixel)
+	}
+	useStack := make(map[string]bool)
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("three-level combined-background filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for i, want := range originalDestination {
+		if got := dst.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("destination pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference stacks after failure: filter=%v feImage=%v", budget.filterStack, useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after failure = %p, want original %p", budget.background, background)
+	}
+	for i, want := range originalBackdrop {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+
+	innerFilter.children = innerFilter.children[:2]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
+		t.Fatalf("three-level combined-background retry = %v", err)
+	}
+	if budget.usedPixels != baseline || len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("state after retry: pixels=%d filter=%v feImage=%v", budget.usedPixels, budget.filterStack, useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after retry = %p, want original %p", budget.background, background)
+	}
+	for i, want := range originalBackdrop {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop pixel (%d,%d) after retry = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+}
+
+// Consolidated from background_three_level_feimage_innermost_dual_backdrop_inputs_test.go
+func TestThreeLevelFeImageInnermostFilterReadsBothBackdropInputs(t *testing.T) {
+	render := func(t *testing.T, innerReadsBackdrop bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		innerFilterRef := ""
+		if innerReadsBackdrop {
+			innerFilter = `<filter id="inner-filter">
+				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-read"/>
+				<feComposite in="image-read" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			innerFilterRef = `filter="url(#inner-filter)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="backdrop" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			` + innerFilter + `
+			<filter id="middle-filter">
+				<feImage href="#inner-target" x="0" y="0" width="2" height="2" result="inner-image"/>
+				<feComposite in="inner-image" in2="BackgroundImage" operator="in"/>
+			</filter>
+			<filter id="outer-filter">
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<rect id="inner-target" width="2" height="2" fill="lime" ` + innerFilterRef + `/>
+			<rect id="middle-target" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="url(#backdrop)"/>
+			<rect width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render three-level feImage dual-backdrop fixture (inner read=%t): %v", innerReadsBackdrop, err)
+		}
+		return dst
+	}
+
+	withInnerReads := render(t, true)
+	withoutInnerReads := render(t, false)
+	different := false
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := withInnerReads.RGBAAt(x, y)
+			control := withoutInnerReads.RGBAAt(x, y)
+			if got.A >= control.A {
+				t.Errorf("pixel (%d,%d) alpha with innermost BackgroundImage+BackgroundAlpha reads = %d, want less than control %d", x, y, got.A, control.A)
+			}
+			if got.A == 0 || control.A == 0 {
+				t.Errorf("pixel (%d,%d) unexpectedly transparent: nested=%#v control=%#v", x, y, got, control)
+			}
+			if got != control {
+				different = true
+			}
+		}
+	}
+	if !different {
+		t.Fatal("innermost dual backdrop reads did not affect the three-level feImage result")
+	}
+}
+
+// Consolidated from background_three_level_feimage_outer_stage_failure_cleanup_test.go
+func TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	originalBackdrop := []color.RGBA{
+		{R: 255, G: 13, B: 29, A: 128},
+		{R: 17, G: 255, B: 31, A: 96},
+		{R: 43, G: 59, B: 255, A: 192},
+		{R: 71, G: 83, B: 97, A: 224},
+	}
+	for i, pixel := range originalBackdrop {
+		backdrop.SetRGBA(i%2, i/2, pixel)
+	}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+
+	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+		}},
+		{name: "feBlend", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply",
+		}},
+	}}
+	middleFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feImage", attrs: map[string]string{
+		"href": "#inner-target", "x": "0", "y": "0", "width": "2", "height": "2",
+	}}}}
+	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{
+		{name: "feImage", attrs: map[string]string{
+			"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2",
+		}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+	}}
+	innerTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)",
+	}}
+	middleTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "middle": middleFilter, "inner": innerFilter,
+		"middle-target": middleTarget, "inner-target": innerTarget,
+	}
+
+	// The complete three-level feImage chain, including both innermost backdrop
+	// primitives, completes before the outer Filter's flood allocation fails.
+	// Its live outputs account for 24 pixels at the failure boundary.
+	baseline := maxTemporarySurfacePixels - 24
+	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	originalDestination := []color.RGBA{
+		{R: 3, G: 5, B: 7, A: 11},
+		{R: 13, G: 17, B: 19, A: 23},
+		{R: 29, G: 31, B: 37, A: 41},
+		{R: 43, G: 47, B: 53, A: 59},
+	}
+	for i, pixel := range originalDestination {
+		dst.SetRGBA(i%2, i/2, pixel)
+	}
+	useStack := make(map[string]bool)
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("three-level combined-background filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for i, want := range originalDestination {
+		if got := dst.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("destination pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference stacks after failure: filter=%v feImage=%v", budget.filterStack, useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after failure = %p, want original %p", budget.background, background)
+	}
+	for i, want := range originalBackdrop {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+
+	outerFilter.children = outerFilter.children[:1]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
+		t.Fatalf("three-level combined-background retry = %v", err)
+	}
+	if budget.usedPixels != baseline || len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("state after retry: pixels=%d filter=%v feImage=%v", budget.usedPixels, budget.filterStack, useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after retry = %p, want original %p", budget.background, background)
+	}
+	for i, want := range originalBackdrop {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop pixel (%d,%d) after retry = %#v, want %#v", i%2, i/2, got, want)
 		}
 	}
 }
