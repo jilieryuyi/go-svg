@@ -1229,3 +1229,24 @@ func TestCSSStylesheetBalancedRuleBlocks(t *testing.T) {
 		t.Error("unsupported @media nested rule should remain unevaluated")
 	}
 }
+
+
+func TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>
+		@import url("ignored.css");
+		@namespace s "http://www.w3.org/2000/svg";
+		s|rect { stroke: blue }
+		@media screen { s|rect { fill: red } }
+		s|rect { opacity: 0.5 }
+	</style><rect id="target"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	rect := root.children[1]
+	for property, want := range map[string]string{"stroke":"blue", "opacity":"0.5"} {
+		if got, ok := styleProperty(rect, property); !ok || got != want {
+			t.Errorf("rule following skipped at-rule %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if _, ok := styleProperty(rect, "fill"); ok {
+		t.Error("unsupported @media block unexpectedly applied nested declaration")
+	}
+}
