@@ -2989,3 +2989,8 @@ Added raster equivalence cases for auto orientation at a repeated vertex and on 
 ### L488 — Reversal fallback and repeated zero-length vertices
 
 Added regression tests for the SVG 2 exact-reversal rule (zero vector sum falls back to the incoming direction) and multiple repeated zero-length vertices. The current implementation already contains the incoming-direction fallback; no production change. Runtime validation remains pending. References: [SVG 2 Rendering Markers](https://www.w3.org/TR/SVG2/painting/#RenderingMarkers), [SVG 2 Path directionality](https://www.w3.org/TR/SVG2/paths.html#PathDirectionality).
+
+
+### L489 — Open-subpath endpoint directionality
+
+Added regression cases for leading/trailing zero-length segments at open-subpath endpoints and the positive-X direction fallback for an all-zero-length end vertex. Tests are in `marker_test.go`; production code unchanged. Runtime validation remains pending. References: [SVG 2 Path directionality](https://www.w3.org/TR/SVG/upcoming/paths.html#PathDirectionality), [SVG 2 Rendering Markers](https://www.w3.org/TR/SVG/latest/painting.html#RenderingMarkers).
