@@ -12,6 +12,7 @@ import (
 // Source: filter_displacement_test.go
 // Source: filter_displacement_test.go
 // Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
 // Source: filter_displacement_map_axis_test.go
 func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
 	bounds := image.Rect(0, 0, 3, 3)
@@ -1217,5 +1218,299 @@ func TestSVGComponentTransferDisplacementChainUsesInheritedFilterColorSpace(t *t
 	}
 	if bytes.Equal(inheritedSRGB, inheritedLinear) {
 		t.Fatal("component-transfer-generated displacement map should differ between sRGB and linearRGB")
+	}
+}
+
+// Source: filter_displacement_map_scale_render_test.go
+func TestDisplacementMapNegativeScaleReversesSelectedOffset(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 5, 3))
+	for x, c := range []color.RGBA{
+		{R: 255, A: 255},
+		{G: 255, A: 255},
+		{B: 255, A: 255},
+		{R: 255, G: 255, A: 255},
+		{R: 255, B: 255, A: 255},
+	} {
+		for y := 0; y < 3; y++ { source.SetRGBA(x, y, c) }
+	}
+	mapImage := image.NewRGBA(source.Bounds())
+	for x := 0; x < 5; x++ {
+		for y := 0; y < 3; y++ { mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 128, A: 255}) }
+	}
+
+	positive := image.NewRGBA(source.Bounds())
+	negative := image.NewRGBA(source.Bounds())
+	displacementMapRGBA(positive, source, mapImage, 2, 0, 1)
+	displacementMapRGBA(negative, source, mapImage, -2, 0, 1)
+
+	if got := positive.RGBAAt(2, 1); got != source.RGBAAt(3, 1) {
+		t.Fatalf("positive scale sample = %#v, want source x=3 %#v", got, source.RGBAAt(3, 0))
+	}
+	if got := negative.RGBAAt(2, 1); got != source.RGBAAt(1, 1) {
+		t.Fatalf("negative scale sample = %#v, want source x=1 %#v", got, source.RGBAAt(1, 0))
+	}
+}
+
+func TestDisplacementMapMaximumScaleClipsSamplesOutsideSource(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	source := image.NewRGBA(bounds)
+	mapImage := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, A: 255})
+		}
+	}
+
+	// The parser's viewport-derived maximum is 4 * max(width,height) = 12.
+	// At this scale the selected positive displacement sends every sample
+	// outside the small source surface, which must resolve to transparent.
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 12, 0, 1)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("maximum-scale sample at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_displacement_map_scale_validation_test.go
+func TestParseDisplacementMapScaleViewportBoundary(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	for _, scale := range []string{"12", "-12"} {
+		t.Run("accepted "+scale, func(t *testing.T) {
+			node := &svgNode{attrs: map[string]string{"scale": scale}}
+			if got, _, _, err := parseDisplacementMap(node, bounds); err != nil || got == 0 {
+				t.Fatalf("parseDisplacementMap(scale=%q) = %v, error %v; want accepted nonzero scale", scale, got, err)
+			}
+		})
+	}
+
+	for _, scale := range []string{"12.0001", "-12.0001", "NaN", "+Inf", "-Inf"} {
+		t.Run("rejected "+scale, func(t *testing.T) {
+			node := &svgNode{attrs: map[string]string{"scale": scale}}
+			if _, _, _, err := parseDisplacementMap(node, bounds); err == nil {
+				t.Fatalf("parseDisplacementMap(scale=%q) unexpectedly succeeded", scale)
+			}
+		})
+	}
+}
+
+func TestParseDisplacementMapDefaultsAndSelectorValidation(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 3)
+	node := &svgNode{attrs: map[string]string{}}
+	scale, x, y, err := parseDisplacementMap(node, bounds)
+	if err != nil || scale != 0 || x != 3 || y != 3 {
+		t.Fatalf("default displacement map = scale %v, selectors %d/%d, error %v; want 0/A/A", scale, x, y, err)
+	}
+
+	for _, key := range []string{"xChannelSelector", "yChannelSelector"} {
+		node := &svgNode{attrs: map[string]string{key: "Q"}}
+		if _, _, _, err := parseDisplacementMap(node, bounds); err == nil {
+			t.Fatalf("invalid %s unexpectedly succeeded", key)
+		}
+	}
+}
+
+// Source: filter_displacement_map_source_color_space_render_test.go
+func TestSVGFilterDisplacementMapLinearRGBOnlyConvertsMapInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs>
+			<filter id="displacement-source-space" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="linearRGB">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#displacement-source-space)">
+			<rect x="0" y="0" width="1" height="2" fill="black"/>
+			<rect x="1" y="0" width="1" height="2" fill="white"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// scale=1 and a white R channel sample the source halfway between
+	// the black and white pixels. Source colors stay in their original
+	// sRGB space, so the interpolated result is approximately 128, not 188.
+	got := img.RGBAAt(0, 0)
+	if got.R < 126 || got.R > 130 || got.G < 126 || got.G > 130 ||
+		got.B < 126 || got.B > 130 || got.A < 250 {
+		t.Fatalf("halfway displaced source pixel = %#v, want opaque sRGB gray near 128", got)
+	}
+}
+
+// Source: filter_displacement_map_source_color_space_test.go
+// feDisplacementMap's color-interpolation-filters applies to in2 only.
+// The displaced in image remains premultiplied and in its existing color
+// space while the source interpolant samples between neighboring pixels.
+func TestDisplacementMapKeepsSourceSamplingInOriginalColorSpace(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(1, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+	}
+
+	tests := []struct {
+		name       string
+		mapRed     uint8
+		mapGreen   uint8
+		linearMap  bool
+	}{
+		{name: "sRGB map", mapRed: 191, mapGreen: 128},
+		// These encoded values become approximately 0.75 and 0.50
+		// in linearRGB, yielding the same half-pixel X offset and
+		// effectively neutral Y offset as the sRGB case.
+		{name: "linearRGB map", mapRed: 225, mapGreen: 188, linearMap: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetNRGBA(x, y, color.NRGBA{
+						R: tt.mapRed, G: tt.mapGreen, A: 255,
+					})
+				}
+			}
+			if tt.linearMap {
+				linearMap := image.NewRGBA(mapImage.Bounds())
+				convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+				mapImage = linearMap
+			}
+
+			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+			got := dst.RGBAAt(1, 0)
+			// The source contains opaque sRGB red at x=1 and blue at x=2.
+			// Its half-pixel interpolant must remain an sRGB-space blend;
+			// converting in1 to linearRGB would produce much darker values.
+			if got.R < 125 || got.R > 130 || got.G != 0 ||
+				got.B < 125 || got.B > 130 || got.A != 255 {
+				t.Fatalf("source sample = %#v, want an opaque sRGB red/blue midpoint", got)
+			}
+		})
+	}
+}
+
+// Source: filter_displacement_map_test.go
+func TestDisplacementMapUnpremultipliesSelectedColorChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			value := uint8(x*40 + y*30)
+			source.SetRGBA(x, y, color.RGBA{R: value, A: 255})
+		}
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	// These premultiplied channels represent unpremultiplied R=G=128.
+	// Both selected channels should therefore produce zero displacement.
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 64, G: 64, A: 128})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 70, A: 255}) {
+		t.Fatalf("center pixel = %#v, want unchanged source pixel after neutral unpremultiplied channel selection", got)
+	}
+}
+
+func TestDisplacementMapAlphaSelectorUsesAlphaWithoutUnpremultiplying(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			value := uint8(x*40 + y*30)
+			source.SetRGBA(x, y, color.RGBA{R: value, A: 255})
+		}
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 64, G: 64, A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 3)
+
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 140, A: 255}) {
+		t.Fatalf("center pixel = %#v, want source sample displaced by the selected alpha channel", got)
+	}
+}
+
+func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{R: 0, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{R: 100, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{R: 200, A: 255})
+
+	mapImage := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 128})
+	}
+	linearMap := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+
+	// The selected red value is interpreted in the primitive's interpolation
+	// space: encoded sRGB 128 becomes a substantially lower linear-light value.
+	srgbOutput, linearOutput := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbOutput, source, mapImage, 2, 0, 3)
+	displacementMapRGBA(linearOutput, source, linearMap, 2, 0, 3)
+	if got, want := srgbOutput.RGBAAt(1, 0).R, uint8(100); got != want {
+		t.Fatalf("sRGB-selected center red = %d, want neutral sample %d", got, want)
+	}
+	if got := linearOutput.RGBAAt(1, 0).R; got == srgbOutput.RGBAAt(1, 0).R {
+		t.Fatalf("linearRGB red-channel selection produced %d, want a different displaced sample", got)
+	}
+
+	// Alpha is not gamma-corrected, so selecting A must yield identical
+	// displacement regardless of whether the map surface is converted.
+	srgbAlpha, linearAlpha := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbAlpha, source, mapImage, 2, 3, 3)
+	displacementMapRGBA(linearAlpha, source, linearMap, 2, 3, 3)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		if got, want := linearAlpha.RGBAAt(x, 0), srgbAlpha.RGBAAt(x, 0); got != want {
+			t.Fatalf("alpha-selected pixel at x=%d = %#v, want unchanged %#v", x, got, want)
+		}
+	}
+}
+
+func TestParseDisplacementMapDefaultsChannelSelectorsToAlpha(t *testing.T) {
+	node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "4"}}
+	scale, xChannel, yChannel, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10))
+	if err != nil {
+		t.Fatalf("parseDisplacementMap() error = %v", err)
+	}
+	if scale != 4 || xChannel != 3 || yChannel != 3 {
+		t.Fatalf("parsed displacement map = scale %v, channels (%d,%d); want scale 4 and alpha selectors", scale, xChannel, yChannel)
+	}
+}
+
+func TestDisplacementMapTreatsMissingMapPixelsAsTransparentBlack(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{G: 180, A: 255})
+	source.SetRGBA(1, 1, color.RGBA{R: 220, A: 255})
+
+	// The map only covers the top-left pixel. Outside these bounds its input
+	// is transparent black, so the default alpha selectors are both zero.
+	mapImage := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	mapImage.SetRGBA(0, 0, color.RGBA{A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 3)
+
+	// At (1,1), transparent-black map input displaces by (-1,-1), sampling
+	// the green source pixel at (0,0), rather than skipping the operation.
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{G: 180, A: 255}) {
+		t.Fatalf("pixel outside map bounds = %#v, want displaced source pixel from (0,0)", got)
 	}
 }
