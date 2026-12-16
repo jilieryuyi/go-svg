@@ -3,6 +3,7 @@ package svg2image
 import (
 	"errors"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 )
@@ -547,5 +548,35 @@ func TestNestedSVGViewportSizeAndOriginResolveAbsoluteUnits(t *testing.T) {
 	x, y := nestedSVGViewportOrigin(n, 300, 200)
 	if math.Abs(x-96) > 1e-10 || math.Abs(y-96) > 1e-10 {
 		t.Fatalf("viewport origin = (%g,%g), want (96,96)", x, y)
+	}
+}
+
+
+// L410: transformed nested viewports must clip in the transformed viewport
+// coordinate space, while overflow="visible" must retain painted overflow.
+func TestNestedSVGViewportClipHonorsTransformAndOverflow(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60">
+			<svg x="20" y="20" width="20" height="20" overflow="` + overflow + `" transform="rotate(45 10 10)">
+				<rect x="-10" y="0" width="40" height="20" fill="red"/>
+			</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 60, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(overflow=%q) error = %v", overflow, err)
+		}
+		return img
+	}
+
+	hidden := render("hidden")
+	visible := render("visible")
+	if got := hidden.RGBAAt(30, 30); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("transformed viewport center = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(20, 20); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside rotated hidden viewport = %#v, want transparent", got)
+	}
+	if got := visible.RGBAAt(20, 20); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("overflow-visible pixel outside viewport = %#v, want opaque red", got)
 	}
 }
