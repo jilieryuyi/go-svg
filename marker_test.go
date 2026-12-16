@@ -4869,3 +4869,52 @@ func TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords(t *testing.T) {
 		t.Fatalf("unset refX = %v, want non-inherited initial fallback 7",got)
 	}
 }
+
+
+// L515 — marker viewport dimensions follow SVG 2 length-percentage and error rules.
+func TestMarkerViewportLengthDefaultsUnitsPercentagesAndErrors(t *testing.T) {
+	tests := []struct { name, raw string; reference, want float64; wantErr bool }{
+		{"omitted defaults to three", "", 20, 3, false},
+		{"number", "4.5", 20, 4.5, false},
+		{"percentage", "25%", 20, 5, false},
+		{"zero percentage", "0%", 20, 0, false},
+		{"px", "12px", 20, 12, false},
+		{"inch", "1in", 20, 96, false},
+		{"centimeter", "2.54cm", 20, 96, false},
+		{"millimeter", "25.4mm", 20, 96, false},
+		{"point", "72pt", 20, 96, false},
+		{"pica", "6pc", 20, 96, false},
+		{"malformed initial value", "not-a-length", 20, 3, false},
+		{"negative number", "-1", 20, 0, true},
+		{"negative absolute", "-2px", 20, 0, true},
+		{"negative percentage", "-10%", 20, 0, true},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		got, err := markerViewportLength(tt.raw, tt.reference)
+		if (err != nil) != tt.wantErr { t.Fatalf("error = %v, wantErr %v", err, tt.wantErr) }
+		if !tt.wantErr && math.Abs(got-tt.want) > 1e-9 { t.Fatalf("got %v, want %v", got, tt.want) }
+	}) }
+}
+
+func TestRenderMarkerViewportDimensionsZeroDisableAndNegativeReject(t *testing.T) {
+	render := func(t *testing.T, width, height string) (image.Image, error) {
+		t.Helper()
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"20\"><defs><marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"" + width + "\" markerHeight=\"" + height + "\"><rect width=\"8\" height=\"8\" fill=\"red\"/></marker></defs><path d=\"M4 10 L16 10\" fill=\"none\" stroke=\"none\" marker-end=\"url(#m)\"/></svg>")
+		return Render(src, Options{Width: 24, Height: 20})
+	}
+	blank, err := render(t, "0", "3"); if err != nil { t.Fatalf("zero width: %v", err) }
+	zeroHeight, err := render(t, "3", "0"); if err != nil { t.Fatalf("zero height: %v", err) }
+	assertMarkerImagesEqual(t, zeroHeight, blank, "zero markerHeight disables marker painting")
+	for _, tt := range []struct{name, width, height string}{{"negative width", "-1", "3"}, {"negative height", "3", "-1px"}} {
+		t.Run(tt.name, func(t *testing.T) { _, err := render(t, tt.width, tt.height); if err == nil { t.Fatal("want negative marker dimension error") } })
+	}
+}
+
+func TestRenderMarkerViewportAbsoluteUnitsMatchCSSPixels(t *testing.T) {
+	render := func(t *testing.T, width, height string) image.Image {
+		t.Helper()
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"100\"><defs><marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"" + width + "\" markerHeight=\"" + height + "\"><rect width=\"96\" height=\"96\" fill=\"red\"/></marker></defs><path d=\"M8 50 L16 50\" fill=\"none\" stroke=\"none\" marker-end=\"url(#m)\"/></svg>")
+		img, err := Render(src, Options{Width: 120, Height: 100}); if err != nil { t.Fatalf("Render: %v", err) }; return img
+	}
+	assertMarkerImagesEqual(t, render(t, "1in", "2.54cm"), render(t, "96px", "96px"), "absolute marker units resolve to CSS pixels")
+}
