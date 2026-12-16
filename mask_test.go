@@ -1637,6 +1637,7 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 	}}
 	ids := map[string]*svgNode{"retry-mask": mask}
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	useStack["caller-scope"] = true
 	budget := &temporarySurfaceBudget{
 		viewportWidth: 4, viewportHeight: 4,
 		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
