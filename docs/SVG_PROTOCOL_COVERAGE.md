@@ -2458,3 +2458,6 @@ Implemented the inherited color-interpolation property for linear and radial gra
 Added four public-Render regression functions to the existing gradient_test.go, covering midpoint vectors with partial alpha, ancestor inheritance, referencing-element/template boundaries, and CSS-wide/inline declarations. No new test file was created.
 
 Evidence status: implementation and test source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. Output remains 8-bit sRGB; no full wide-gamut or CSS cascade conformance claim is made.
+
+
+L361 follow-up: added a radial-gradient public-Render linearRGB midpoint regression to the existing gradient_test.go, confirming the shared interpolation path is exercised by both linear and radial paint servers. Runtime execution remains pending.
