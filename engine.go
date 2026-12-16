@@ -2050,8 +2050,8 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 	if n==nil{return false}
 	name,op,want,flag,ok:=parseCSSAttributeFlags(selector);if !ok{return false}
 	got,present:=n.attrs[name]
-	if !present && strings.HasPrefix(name, "*\\x00") {
-		local := strings.TrimPrefix(name, "*\\x00")
+	if !present && strings.HasPrefix(name, "{*}") {
+		local := strings.TrimPrefix(name, "{*}")
 		for key, value := range n.attrs { if key == local || strings.HasSuffix(key, "}"+local) { got, present = value, true; break } }
 	}
 	if !present{return false}
@@ -2123,7 +2123,7 @@ func decodeCSSNamespaceName(raw string) (string, bool) {
 	localRaw := raw[end+1:]
 	local, ok := decodeCSSIdentifierToken(localRaw)
 	if !ok { return "", false }
-	return raw[1:end] + "\x00" + local, true
+	return raw[:end+1] + local, true
 }
 
 func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
@@ -2460,7 +2460,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 		case '*':i++
 		case '{':
 			name, end, valid := cssQualifiedNameEnd(s, i); if !valid { return false }; i = end
-			parts := strings.SplitN(name, "\\x00", 2)
+			parts := strings.SplitN(name, "\x00", 2)
 			if len(parts) == 1 {
 				if parts[0] == "*" { return false }
 				if n.namespaceURI != parts[0] { return false }
