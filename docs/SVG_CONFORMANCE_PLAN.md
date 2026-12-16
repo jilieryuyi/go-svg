@@ -5152,3 +5152,15 @@ Status: marker-specific declaration filtering committed; Go execution and browse
 - Scope limitation: this first increment covers named top-level layers only. Nested layers, anonymous-layer identity across separate stylesheets, conditional group rules, imports, and `revert-layer` remain follow-up work. Do not claim complete CSS Cascade Level 5 support.
 
 Status: parser and marker cascade changes committed; Go execution and independent browser comparison pending.
+
+
+## L554 — Marker overflow `revert-layer` rollback (2026-12-16)
+
+CSS Cascade Level 5 defines `revert-layer` as rolling back declarations in the current cascade layer for the property/element, then rerunning the cascade. For element-attached styles, rollback is scoped to the style attribute and does not erase author stylesheet layers.
+
+- Recognize `revert-layer` as a valid CSS-wide keyword.
+- Re-run marker overflow cascade after removing candidates from the winning named layer; handle style-attribute rollback separately.
+- Add raster regressions for normal layers, important layers, no lower author layer (UA marker hidden fallback), and inline rollback.
+- Remaining limitations: nested and anonymous layers are not yet modeled correctly; important inline rollback has additional origin/animation nuance; full CSS-wide keyword handling outside marker overflow remains future work.
+
+Status: marker overflow implementation and focused tests committed; Go execution and browser comparison pending.
