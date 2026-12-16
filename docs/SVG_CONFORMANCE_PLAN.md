@@ -3843,3 +3843,8 @@ Verify that one Pattern definition inherited through href can be sampled in dist
 ### L318 — Reverse-order multi-level viewBox templating (2026-12-16)
 
 Exercise independent nearest-definition resolution when viewBox and preserveAspectRatio are provided by different href nodes in the reverse order from the existing coverage: base provides both, middle replaces viewBox, leaf replaces preserveAspectRatio. Compare rendered pixels with an explicit effective definition. The test is authored, not executed. SVG 2 specifies both attributes as Pattern template attributes and applies preserveAspectRatio to the viewBox-to-tile mapping.
+
+
+### L319 — Negative Pattern viewBox extents
+
+Per SVG 2 coordinate-system rules, negative viewBox width/height invalidates the viewBox and is handled as absent; zero width/height disables rendering. Implemented negative-extent detection in both pre-rasterized and contextual Pattern tile paths, ensuring invalid viewBox does not suppress Pattern content or incorrectly override patternContentUnits. Added three parity cases (negative width, negative height, contextual content units). Authored; not executed.
