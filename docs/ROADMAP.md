@@ -9413,3 +9413,9 @@ Status: committed source and tests; not executed. The local Go test/vet gate and
 - Added grouped tests for normal/important layer order, unlayered precedence, and layer priority versus selector specificity in path_parser_test.go.
 
 Status: committed, not executed. Continue with CSS-wide rollback semantics and declaration-origin tests.
+
+### L658 progress — ordinary property rollback (2026-12-17)
+
+- Added layer rollback candidate filtering for ordinary stylesheet properties, including the unlayered bucket.
+- `revert` no longer falls through to a presentation attribute in styleProperty; absence delegates to existing property-specific behavior.
+- Added grouped path_parser_test.go regressions. Committed but not executed; full origin semantics and user/UA origin rollback remain out of scope.
