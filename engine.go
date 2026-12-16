@@ -4976,10 +4976,10 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		delete(clone.attrs, "x")
 		delete(clone.attrs, "y")
-		if width := svgGeometryProperty(n, "width"); width != "" && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+		if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
-		if height := svgGeometryProperty(n, "height"); height != "" && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+		if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
 			clone.attrs["height"] = height
 		}
 		instance = &clone
@@ -5027,8 +5027,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		x := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, 16, 16)
-		y := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, 16, 16)
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, 16, 16)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
 		// For rect, negative width/height compute to auto and use zero.
@@ -6170,10 +6170,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				clone.name = "svg"
 				delete(clone.attrs, "x")
 				delete(clone.attrs, "y")
-				if width := svgGeometryProperty(n, "width"); width != "" && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
+				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["width"] = width
 				}
-				if height := svgGeometryProperty(n, "height"); height != "" && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
+				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["height"] = height
 				}
 			}
