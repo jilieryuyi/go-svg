@@ -4759,3 +4759,8 @@ Added `TestRenderDegenerateSVGBasicShapeMarkersMatchEquivalentPath` to the conso
 ## L494 — Rounded-rectangle marker endpoint parity (2026-12-16)
 
 Added `TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath` to `marker_test.go`. The fixtures cover independent `rx/ry`, radius inheritance, and radii clamping, comparing rounded-rectangle marker-start/end output with equivalent cubic Path outlines. The comparison focuses on endpoints because intermediate marker vertices depend on the implementation's curve flattening tolerance. Status: authored, not executed; cubic control points and rendering equivalence still require runtime verification. Next: inspect negative dimensions/invalid basic-shape geometry against SVG rules and add focused rejection/no-paint assertions only after confirming the renderer's error contract.
+
+
+## L495 — Rounded-rectangle marker-mid vertex parity (2026-12-16)
+
+Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` to the existing Marker test file. It compares rounded rectangles and equivalent cubic Path outlines at marker-mid for independent radii, inherited radii, and clamped radii, with `auto`, `auto-start-reverse`, and a fixed angle. This targets curve-flattened intermediate vertices and tangent parity, complementing L494's endpoint coverage. Status: authored, not executed. If pixel parity fails, inspect the curve flattening and marker tangent pipeline before modifying geometry. Next: audit negative rectangle dimensions and zero/negative basic-shape sizes against SVG's invalid-value handling; add assertions only after confirming the renderer's established parse/render contract.
