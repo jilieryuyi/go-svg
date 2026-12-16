@@ -1687,3 +1687,36 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+// L685: line geometry uses the same computed CSS geometry-property resolver
+// in both the bounds prepass and rasterization.
+func TestLineGeometryResolvesCSSCustomProperties(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<g style="--line-x1:10%; --line-y1:20%; --line-x2:80%; --line-y2:80%">
+			<line x1="0" y1="0" x2="100" y2="60"
+				style="x1:var(--line-x1); y1:var(--line-y1); x2:var(--line-x2); y2:var(--line-y2)"
+				stroke="red" stroke-width="2"/>
+		</g>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	line := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 12 || bounds.maxX != 80 || bounds.maxY != 48 {
+		t.Fatalf("line custom-property bounds = %#v, want [10,12]-[80,48]", bounds)
+	}
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{10,12},{45,30},{80,48}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("line custom-property pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5,12},{85,48},{45,20}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("line custom-property exterior %v = %#v, want transparent", point, got) }
+	}
+}
