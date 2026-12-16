@@ -380,33 +380,20 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 		origin int // presentation hint < stylesheet < element-attached style
 		ids, classes, types, ruleOrder, declarationOrder int
 		layerOrder int
-		layered bool
+		layer string
 		found bool
 	}
-	best := candidate{}
-	consider := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder, layerOrder int, layered bool) {
+	var candidates []candidate
+	add := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder, layerOrder int, layer string) {
 		if !validMarkerOverflowValue(value) { return }
-		better := !best.found ||
-			important && !best.important ||
-			important == best.important && (origin > best.origin ||
-				origin == best.origin && ((layered || best.layered) && (layered != best.layered && (!important && !layered || important && layered) || layered == best.layered && layered && (important && layerOrder < best.layerOrder || !important && layerOrder > best.layerOrder)) ||
-					(!(layered || best.layered) || layered == best.layered && layerOrder == best.layerOrder) && (ids > best.ids ||
-					ids == best.ids && (classes > best.classes ||
-						classes == best.classes && (types > best.types ||
-							types == best.types && (ruleOrder > best.ruleOrder ||
-								ruleOrder == best.ruleOrder && declarationOrder >= best.declarationOrder))))))
-		if better {
-			best = candidate{value: strings.TrimSpace(value), important: important, origin: origin,
-				ids: ids, classes: classes, types: types, ruleOrder: ruleOrder,
-					declarationOrder: declarationOrder, layerOrder: layerOrder, layered: layered, found: true}
-		}
+		candidates = append(candidates, candidate{value: strings.TrimSpace(value), important: important, origin: origin,
+			ids: ids, classes: classes, types: types, ruleOrder: ruleOrder, declarationOrder: declarationOrder,
+			layerOrder: layerOrder, layer: layer, found: true})
 	}
 	if raw, ok := marker.attrs["overflow"]; ok {
-		if validMarkerOverflowValue(raw) {
-			consider(raw, false, 0, 0, 0, 0, 0, 0, -1, false)
-		} else {
-			// An invalid SVG presentation attribute computes to the initial value.
-			consider("auto", false, 0, 0, 0, 0, 0, 0, -1, false)
+		if validMarkerOverflowValue(raw) { add(raw, false, 0, 0, 0, 0, 0, 0, -1, "") } else {
+			// Invalid SVG presentation attributes use the property's initial value.
+			add("auto", false, 0, 0, 0, 0, 0, 0, -1, "")
 		}
 	}
 	root := marker
@@ -414,7 +401,8 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 	for _, rule := range collectCSSRules(root) {
 		if !matchCSSSelector(marker, rule.selector) { continue }
 		if value, ok := rule.declarations["overflow"]; ok {
-			consider(value, rule.important["overflow"], 1, rule.ids, rule.classes, rule.types, rule.order, rule.declarationOrder["overflow"], rule.layerOrder, rule.layer != "")
+			add(value, rule.important["overflow"], 1, rule.ids, rule.classes, rule.types, rule.order,
+				rule.declarationOrder["overflow"], rule.layerOrder, rule.layer)
 		}
 	}
 	inlineOrder := 0
@@ -424,16 +412,55 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 		name, ok := decodeCSSPropertyName(property)
 		if !ok || name != "overflow" { inlineOrder++; continue }
 		value, important := stripCSSImportantDeclaration(raw)
-		consider(value, important, 2, 0, 0, 0, 0, inlineOrder, -1, false)
+		add(value, important, 2, 0, 0, 0, 0, inlineOrder, -1, "__inline__")
 		inlineOrder++
 	}
-	if !best.found { return "hidden" } // SVG UA stylesheet: marker { overflow: hidden }
-	return best.value
+	// Re-run the cascade after each revert-layer rollback. The rollback removes
+	// declarations from the winning layer, not merely the winning declaration.
+	for len(candidates) > 0 {
+		bestIndex := 0
+		for i := 1; i < len(candidates); i++ {
+			a, b := candidates[i], candidates[bestIndex]
+			better := a.important && !b.important
+			if a.important == b.important {
+				if a.origin != b.origin { better = a.origin > b.origin
+				} else {
+					layerA, layerB := a.layerOrder, b.layerOrder
+					if a.layer == "" { if a.important { layerA = -2 } else { layerA = int(^uint(0) >> 1) } }
+					if b.layer == "" { if b.important { layerB = -2 } else { layerB = int(^uint(0) >> 1) } }
+					if layerA != layerB { if a.important { better = layerA < layerB } else { better = layerA > layerB }
+					} else if a.ids != b.ids { better = a.ids > b.ids
+					} else if a.classes != b.classes { better = a.classes > b.classes
+					} else if a.types != b.types { better = a.types > b.types
+					} else if a.ruleOrder != b.ruleOrder { better = a.ruleOrder > b.ruleOrder
+					} else { better = a.declarationOrder >= b.declarationOrder }
+				}
+			}
+			if better { bestIndex = i }
+		}
+		best := candidates[bestIndex]
+		keyword := strings.ToLower(strings.TrimSpace(best.value))
+		if keyword != "revert-layer" { return best.value }
+		if best.layer == "__inline__" {
+			// Element-attached revert-layer rolls back the style attribute only.
+			filtered := candidates[:0]
+			for _, item := range candidates { if item.layer != "__inline__" { filtered = append(filtered, item) } }
+			candidates = filtered
+		} else if best.origin == 1 && best.layer != "" {
+			filtered := candidates[:0]
+			for _, item := range candidates { if !(item.origin == 1 && item.layer == best.layer) { filtered = append(filtered, item) } }
+			candidates = filtered
+		} else {
+			// No lower author layer remains; roll back to the UA marker rule.
+			return "hidden"
+		}
+	}
+	return "hidden" // SVG UA stylesheet: marker { overflow: hidden }
 }
 
 func validMarkerOverflowValue(raw string) bool {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "visible", "auto", "hidden", "scroll", "inherit", "initial", "unset", "revert":
+	case "visible", "auto", "hidden", "scroll", "inherit", "initial", "unset", "revert", "revert-layer":
 		return true
 	default:
 		return false
