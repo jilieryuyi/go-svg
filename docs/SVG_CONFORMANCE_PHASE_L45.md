@@ -753,7 +753,7 @@ Status: source and regression tests committed — not executed. Exact revert and
 
 - Changed custom-property resolution to retain the complete set of matching author-origin candidates and recalculate the winner after CSS-wide rollback keywords.
 - Implemented revert-layer by excluding all declarations in the winning cascade layer (the inline style attribute is modeled as a separate candidate layer) and resolving the next candidate.
-- Implemented author-only revert: since this renderer currently has no user or user-agent custom-property origin candidates, revert produces the guaranteed-invalid custom-property value and permits var() fallback.
+- Implemented author-only revert: since this renderer currently has no user or user-agent custom-property origin candidates, revert exposes the inherited computed custom-property value; var() fallback applies when that value is guaranteed-invalid.
 - Added grouped tests for reverting a named layer, reverting an unlayered declaration to a layered declaration, and author-origin revert fallback.
 
 Status: committed, not executed. The implementation is scoped to the renderer's represented author styles; it does not claim full cross-origin cascade support. Nested-layer grouping and the exact CSS cascade ordering around inline important declarations remain audit items.
@@ -768,3 +768,12 @@ Status: committed, not executed. The implementation is scoped to the renderer's 
 
 
 L511 semantic correction: author-origin revert on an inherited custom property now falls back to the parent's computed custom property value when no lower-origin declaration is represented. Added a regression for inherited parent value; no longer describes revert as unconditionally guaranteed-invalid.
+
+
+## L512 — Layer rollback regression expansion
+
+- Added nested named-layer rollback and anonymous-layer rollback regressions.
+- Added a regression for layered important custom-property declarations versus inline important declarations, documenting the current cascade-layer priority model.
+- Cleaned up L511 revert documentation: custom properties inherit, so author-origin revert exposes the parent's computed value when no lower-origin declaration is represented; it is not unconditionally the guaranteed-invalid value.
+
+**Status: tests and documentation committed — not executed.** These cases require execution against the renderer before claiming full CSS Cascade conformance.

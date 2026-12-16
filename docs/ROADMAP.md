@@ -9383,10 +9383,19 @@ Status: committed, not executed. Next implement layer-aware custom-property reve
 
 - Custom-property resolution now retains matching author declarations as candidates and recomputes the cascade after rollback.
 - revert-layer removes all candidates from the winning cascade layer, exposing the next eligible layer or unlayered declaration.
-- revert rolls back the represented author origin; with no lower-origin custom-property declarations in the renderer, the value becomes guaranteed-invalid and var() fallback applies.
+- revert rolls back the represented author origin; because custom properties inherit, the parent computed value is exposed when no lower-origin declaration is represented, with var() fallback applying if that inherited value is guaranteed-invalid.
 - Added grouped tests for named-layer rollback, unlayered rollback, and author-origin rollback.
 
 Status: committed, not executed. Next audit nested/anonymous layers and inline important precedence.
 
 
 L654 correction — custom-property revert now exposes the parent's inherited computed value when the current element has no lower-origin declaration. Added a parent-inheritance regression. Tests remain unexecuted.
+
+
+### L655 progress — nested and anonymous cascade-layer regressions (2026-12-17)
+
+- Added tests for revert-layer in nested named layers and separate anonymous layers.
+- Added a layered-important versus inline-important precedence regression.
+- Corrected L511/L653 documentation to reflect inherited custom-property behavior on revert.
+
+**Status: committed, not executed.** Verify the full layer cascade behavior with focused Go tests when a local checkout is available.
