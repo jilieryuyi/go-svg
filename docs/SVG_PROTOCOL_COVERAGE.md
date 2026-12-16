@@ -2431,3 +2431,12 @@ Added tests proving that an explicitly present empty SVG2 href prevents fallback
 ### L338 — feImage empty href precedence (2026-12-16)
 
 Added a filter integration regression proving that an explicitly present empty `feImage` href is authoritative over a valid `xlink:href`. The test also checks that rejection does not reserve temporary pixels. Combined with existing `<image>` coverage, this extends the href-presence rule to both image resource elements. Runtime verification pending.
+
+
+### SVG 2 radial-gradient focal-point boundary repeat behavior (2026-12-16)
+
+Implemented the SVG Working Group's radial-gradient edge case: when fr=0, the focal point lies on the outer-circle perimeter, and spreadMethod=repeat, samples in the outward half-plane receive the offset-weighted average of the piecewise-linear gradient stops. The averaging is performed over stop-offset intervals (trapezoidal integration), matching the renderer's linear stop interpolation. Inward samples retain the regular radial-gradient solution.
+
+Added grouped regression coverage in the existing gradient_test.go for several outward positions, the inward control position, and multi-level negative r/fr template inheritance with valid derived overrides. No new test file was added.
+
+Evidence status: implementation and regression source committed; gofmt, Go test execution, vet, and independent-renderer comparison remain unverified. Do not count this as accepted conformance until those checks are run.
