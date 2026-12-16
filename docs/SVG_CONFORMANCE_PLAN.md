@@ -4989,3 +4989,14 @@ L527 implementation update (2026-12-16): added TestMarkerPatternTilePhaseStableA
 - Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
 
 L528 implementation update (2026-12-16): added TestMarkerOverflowAndPatternTileClippingCompose and corrected L527 sample coordinates. Both changes are source-authored only; actual raster coordinates and renderer parity remain unverified.
+
+
+## L529 — Non-period-aligned Marker translation and Pattern phase (2026-12-16)
+
+- Reuse one Marker containing a two-color, four-unit userSpaceOnUse Pattern at host endpoints separated by six units (not an integer multiple of the tile period).
+- Compare corresponding local samples in both Marker instances; the Marker-local Pattern phase must remain stable despite the different device-space translation.
+- Keep the regression in marker_test.go and use exact opaque-color samples rather than broad color-presence counts.
+- Next: exercise the same phase invariants under rotated Marker placement and contextual context-fill/context-stroke paints.
+- Acceptance requires focused/full Go tests and comparison against a named independent SVG renderer.
+
+L529 implementation update (2026-12-16): added TestMarkerPatternPhaseStableAcrossNonPeriodTranslation. The six-unit instance separation is deliberately not divisible by the four-unit Pattern period. Source authored; pixel locations and renderer parity remain unverified.
