@@ -5451,14 +5451,27 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 	return parentWidth, parentHeight
 }
 
+func nestedSVGViewportProperty(n *svgNode, key string) string {
+	value, ok := styleProperty(n, key)
+	if !ok { return "" }
+	resolved, err := resolveCSSVariables(n, value)
+	if err != nil {
+		// An unresolved/cyclic var() invalidates the winning CSS value at
+		// computed-value time; nested viewport dimensions then use their
+		// initial auto fallback and x/y use their initial zero fallback.
+		return ""
+	}
+	return strings.TrimSpace(resolved)
+}
+
 func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(svgGeometryProperty(n, "width"), parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(svgGeometryProperty(n, "height"), parentHeight, parentHeight, fontSize, rootFontSize)
+	return nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "width"), parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "height"), parentHeight, parentHeight, fontSize, rootFontSize)
 }
 
 // SVG x/y percentages are resolved against the containing viewport, not this
 // nested SVG element's own width and height.
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(svgGeometryProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(svgGeometryProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
+	return nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
 }
 
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (matrix, bool, error) {
