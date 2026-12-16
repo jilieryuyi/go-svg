@@ -3823,3 +3823,8 @@ Both fixtures are authored but unexecuted. They do not establish conformance unt
 ### L314 — Pattern multi-hop composition and coordinate-system boundaries (2026-12-16)
 
 Four whole-image parity regressions were added for mixed per-hop overrides, inherited viewBox precedence over patternContentUnits, viewport-relative userSpaceOnUse percentages, and preservation of a fully self-contained Pattern when href is external. All remain unexecuted. Follow-up work must validate these expectations against SVG 2 and a reference renderer before marking the cases conformant.
+
+
+### L315 — Pattern href fallback and failure boundaries (2026-12-16)
+
+Four whole-image regressions cover missing local targets, self-reference, legacy xlink:href fallback when href is absent, and explicit empty href precedence over xlink:href. The mutual-reference cycle regression remains tracked under L311. These cases are authored but not executed; the resolver's href-presence branch was inspected, not experimentally validated.
