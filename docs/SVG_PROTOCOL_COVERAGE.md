@@ -3852,3 +3852,13 @@ L599 depth-guard recovery: `TestFilterReferenceDepthFailureAllowsRetryAfterUnwin
 
 
 L599 mixed-reference boundary matrix now includes one-below (255), exact (256), and one-above (257) active-reference cases, all using the alternating feImage/use chain with nested SVG viewport wrappers. One-below and exact must render; one-above must return `ErrDocumentTooComplex`. **Implemented — unverified**.
+
+
+## Masking / references — L600 cross-mechanism composition (2026-12-17)
+
+Added to the existing `mask_test.go`:
+
+- `TestMaskUseFilterFeImageReferenceComposition`: verifies a combined outer ClipPath + Mask + `<use>` mask content + nested Filter/`feImage` reference chain, including visible-inside/transparent-outside pixel assertions.
+- `TestMaskUseCrossReferenceCycleTerminates`: verifies a mixed `mask → use → mask` cycle terminates safely and fails closed to transparent output.
+
+These tests extend the previously documented L599 mixed feImage/use coverage to Mask and ClipPath interactions. Evidence status: **Implemented — unverified**. Runtime tests, vet, formatting, and independent renderer parity remain outstanding.
