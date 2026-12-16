@@ -8629,3 +8629,6 @@ Status: planned; L586 remains in progress. The existing merge/displacement/drop-
 
 
 L586 progress (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClipsMultiInputProducerRegions` to the existing `filter_test.go`. The grouped matrix covers pointwise `feBlend` and `feComposite` with distinct named producers whose subregions are disjoint/partially intersected by the request, plus repeated-result aliases through Blend and Merge. The test asserts per-producer clipping and shared-producer union behavior. No new test file was created. This remains source-authored coverage only; Go execution, `go vet ./...`, and independent renderer comparison remain pending. L586 is still in progress.
+
+
+L586 follow-up (2026-12-16): corrected the clipped reverse-region path so `feTile`, wrapped `feGaussianBlur`, and wrapped `feConvolveMatrix` request the complete resolved input domain before producer-subregion clipping. The earlier full-region handling existed in the unclipped analysis path but was missing from the subregion-aware path. Extended the existing grouped clipped-sampling regression with `feTile`, and added a Blend default-input case covering CURRENT plus SourceGraphic. Changes are source-authored; runtime tests and independent renderer checks remain pending. L586 remains open until those validations and remaining edge/fan-out checks are complete.
