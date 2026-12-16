@@ -188,3 +188,19 @@ The fixtures assert a concrete raster pixel, extending coverage beyond style-val
 2. Test inherited Marker shorthand and independent longhand overrides on `g`, `use`, and nested `svg`.
 3. Audit generic presentation-property cascade against Marker cascade and document any intentional differences.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: ancestor rollback and inherited rendering
+
+Added `TestMarkerAncestorRollbackIsInheritedByDescendant` with two end-to-end cases:
+- A group-level declaration in a nested named layer is rolled back, exposing the lower named-layer Marker; its child path inherits and paints that marker.
+- A group-level unlayered `revert-layer` exposes the group's SVG presentation-attribute Marker hint; the child path inherits and paints the hint.
+
+This verifies that cascade resolution happens on the ancestor before the inherited computed Marker value reaches the descendant renderer. The tests are committed but have **not** been executed.
+
+## Next steps
+
+1. Add group-level shorthand inheritance with child longhand overrides, and the reverse direction.
+2. Verify `use` host inheritance when the referenced element has its own Marker declarations.
+3. Audit the generic presentation-property cascade for origin/layer ordering differences.
+4. Run focused Go tests and full test/vet suites when execution is available.
