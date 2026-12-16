@@ -127,3 +127,5 @@ L357 cross-type gradient href:
 - Fixed the resolver so cross-type templates no longer leak incompatible coordinate values.
 - Added two tests to existing `gradient_test.go` (radial-to-linear and linear-to-radial); no new test file.
 - External URL resolution, browser comparison, gofmt and Go tests remain pending.
+
+L357 follow-up: only same-type templates can contribute type-specific coordinate values. Unsupported coordinate attributes placed on a template of the opposite type are ignored; cross-type references still inherit the shared attributes and stops.
