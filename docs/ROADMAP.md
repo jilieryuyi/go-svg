@@ -6512,3 +6512,14 @@ Audit equal/duplicate stop offsets, zero-length interpolation intervals, exact s
 
 
 L361 follow-up: added a radial-gradient public-Render linearRGB midpoint case to gradient_test.go; the gradient interpolation regression set now exercises both linear and radial paint servers. Test execution and independent renderer parity remain outstanding.
+
+
+### L362 — Duplicate gradient stop offsets
+
+- Corrected exact stop-boundary sampling so the last stop in an equal-offset group owns the overlap point; this produces the SVG-defined hard transition.
+- Added two grouped regressions to the existing gradient_test.go for interior/first/last duplicate offsets and samples immediately before/after the transition. No new test file.
+- Source and tests are committed on main; gofmt, Go tests, vet, and independent renderer comparison remain unverified.
+
+## Phase L47 — Gradient spread boundaries and transparent-stop interpolation (planned 2026-12-16)
+
+Continue the Gradient module audit with repeat/reflect boundary sampling, decreasing-offset normalization, and duplicate offsets that coincide with spread wrap/reflection points. Add transparent and partially transparent stop cases in both sRGB and linearRGB, including the distinction between interpolating straight RGBA components and compositing the resulting gradient. Derive expected values independently and keep the tests in gradient_test.go. Acceptance requires focused/full Go tests, vet, formatting, and independent renderer comparison.
