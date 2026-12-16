@@ -6535,3 +6535,14 @@ Continue the Gradient module audit with repeat/reflect boundary sampling, decrea
 ## Phase L48 — Transparent gradient stop interpolation and compositing (planned 2026-12-16)
 
 Add independent reference vectors for gradients with fully transparent colored stops, partially transparent stops, and differing stop alpha. Exercise both sRGB and linearRGB and distinguish stop-channel interpolation from the later compositing of the resulting paint onto a destination. Include exact/near stop boundaries and repeat/reflect transitions where they interact with alpha. Keep all cases in gradient_test.go. Do not assume premultiplication or alter interpolation semantics without normative SVG evidence; verify with the SVG 1.1 / SVG 2 text and an independent renderer.
+
+
+### L364 — Transparent stop interpolation and compositing
+
+- Confirmed SVG's non-premultiplied per-channel gradient interpolation semantics from SVG 2 Paint Servers; CSS Images' premultiplied gradient model must not be copied into SVG.
+- Added four regressions in the existing gradient_test.go for transparent colored endpoints in sRGB/linearRGB, zero-alpha RGB retention, transparent keyword, and source-over composition. No production code change or new test file.
+- Tests are committed on main but not executed; formatting, focused/full tests, vet, and independent renderer parity remain unverified.
+
+## Phase L49 — Alpha-bearing stop color syntax and computed values (planned 2026-12-16)
+
+Extend gradient tests to CSS Color alpha-bearing color syntaxes supported by parseColor: legacy rgba(), modern rgb() with slash alpha, and 4/8-digit hex. Verify stop-opacity multiplies color alpha rather than replacing it, then verify independent interpolation of resulting alpha and RGB in both sRGB and linearRGB. Include currentColor and explicit CSS-wide values on stop-color where the computed color itself has alpha. Keep all tests in gradient_test.go; do not add a separate test file. Acceptance requires gofmt, focused/full Go tests, vet, and independent SVG renderer comparison.
