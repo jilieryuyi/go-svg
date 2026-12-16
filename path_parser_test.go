@@ -3782,3 +3782,52 @@ func TestSVGPathRejectsTruncatedCommandParameterGroups(t *testing.T) {
 		})
 	}
 }
+
+
+// L511 — repeated closepath commands are idempotent for both spellings and
+// must preserve the restored subpath origin for a following relative moveto.
+func TestSVGPathRepeatedClosepathStateTransitions(t *testing.T) {
+	tests := []struct {
+		name, closes string
+	}{
+		{name: "lowercase repeated", closes: "z z"},
+		{name: "uppercase repeated", closes: "Z Z"},
+		{name: "lowercase then uppercase", closes: "z Z"},
+		{name: "uppercase then lowercase", closes: "Z z"},
+		{name: "three mixed closes", closes: "z Z z"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := "M1 1 L4 1 " + tc.closes + " m2 3 l1 0"
+			paths, err := parsePath(data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", data, err)
+			}
+			if len(paths) != 2 {
+				t.Fatalf("subpath count = %d, want 2; paths=%#v", len(paths), paths)
+			}
+			if !paths[0].closed || paths[1].closed {
+				t.Fatalf("closed flags = (%v, %v), want (true, false)", paths[0].closed, paths[1].closed)
+			}
+			if len(paths[0].points) != 2 {
+				t.Fatalf("closed subpath point count = %d, want 2", len(paths[0].points))
+			}
+			if len(paths[1].points) != 2 {
+				t.Fatalf("continuation point count = %d, want 2", len(paths[1].points))
+			}
+			if got, want := paths[1].points[0], (pathPoint{x: 3, y: 4}); got != want {
+				t.Fatalf("relative moveto start = %#v, want restored-origin result %#v", got, want)
+			}
+			if got, want := paths[1].points[1], (pathPoint{x: 4, y: 4}); got != want {
+				t.Fatalf("continuation endpoint = %#v, want %#v", got, want)
+			}
+			bounds, err := exactPathBounds(data)
+			if err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", data, err)
+			}
+			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 4 || bounds.maxY != 4 {
+				t.Fatalf("bounds = %#v, want [1,1]-[4,4]", bounds)
+			}
+		})
+	}
+}
