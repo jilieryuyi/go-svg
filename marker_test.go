@@ -1937,7 +1937,8 @@ func TestMarkerOverflowClippingPrecedesMarkerOpacity(t *testing.T) {
 		wantOutsideAlpha uint8
 	}{
 		{name: "hidden clips before opacity", overflow: "hidden", wantOutsideAlpha: 0},
-		{name: "auto clips like hidden", overflow: "auto", wantOutsideAlpha: 0},
+		{name: "auto retains overflow", overflow: "auto", wantOutsideAlpha: 128},
+		{name: "scroll clips like hidden", overflow: "scroll", wantOutsideAlpha: 0},
 		{name: "visible retains overflow", overflow: "visible", wantOutsideAlpha: 128},
 	}
 	for _, tt := range tests {
@@ -7460,6 +7461,64 @@ func TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments(t *testing.T) {
 						t.Fatalf("%s changed strokeWidth closed-seam start marker at (%d,%d): got %#v want %#v", tc.name, x, y, a, b)
 					}
 				}
+			}
+		})
+	}
+}
+
+
+// L550 — Marker overflow resolves through the CSS cascade and CSS-wide keywords.
+func TestMarkerOverflowUsesCSSCascadeAndWideKeywords(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, parentOverflow, markerOverflow, markerStyle string
+		wantOutsideAlpha uint8
+	}{
+		{name: "stylesheet overrides presentation attribute", stylesheet: "marker { overflow: visible; }", markerOverflow: "hidden", wantOutsideAlpha: 128},
+		{name: "inline normal overrides stylesheet normal", stylesheet: "marker { overflow: hidden; }", markerStyle: "overflow: visible", wantOutsideAlpha: 128},
+		{name: "stylesheet important overrides inline normal", stylesheet: "marker { overflow: hidden !important; }", markerStyle: "overflow: visible", wantOutsideAlpha: 0},
+		{name: "inline important overrides stylesheet important", stylesheet: "marker { overflow: hidden !important; }", markerStyle: "overflow: visible !important", wantOutsideAlpha: 128},
+		{name: "inherit uses marker parent computed value", parentOverflow: "visible", markerOverflow: "inherit", wantOutsideAlpha: 128},
+		{name: "initial restores CSS initial auto", markerOverflow: "initial", wantOutsideAlpha: 128},
+		{name: "unset restores non-inherited initial auto", markerOverflow: "unset", wantOutsideAlpha: 128},
+		{name: "revert exposes marker UA hidden rule", markerOverflow: "revert", wantOutsideAlpha: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			styleElement := ""
+			if tt.stylesheet != "" {
+				styleElement = "<style>" + tt.stylesheet + "</style>"
+			}
+			parentAttribute := ""
+			if tt.parentOverflow != "" {
+				parentAttribute = " overflow=\"" + tt.parentOverflow + "\""
+			}
+			markerAttribute := ""
+			if tt.markerOverflow != "" {
+				markerAttribute = " overflow=\"" + tt.markerOverflow + "\""
+			}
+			markerStyle := ""
+			if tt.markerStyle != "" {
+				markerStyle = " style=\"" + tt.markerStyle + "\""
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">` +
+				styleElement +
+				`<defs` + parentAttribute + `>
+					<marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+						refX="0" refY="0" orient="0" opacity="0.5"` + markerAttribute + markerStyle + `>
+						<rect x="0" y="0" width="8" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 6
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+			if outside.A != tt.wantOutsideAlpha {
+				t.Fatalf("outside marker viewport pixel = %#v, want alpha %d", outside, tt.wantOutsideAlpha)
 			}
 		})
 	}
