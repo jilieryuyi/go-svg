@@ -7706,3 +7706,12 @@ L514 implementation update: corrected the earlier `rem` limitation. Computed fon
 - Trace context-fill/context-stroke/currentColor through nested markers and `<use>` instances; add regressions where gaps remain.
 - Revisit `ex` only if a real font metric source is introduced; do not silently treat a fixed approximation as full conformance.
 - Keep all marker regressions in `marker_test.go`; run focused/full Go tests and reference-renderer comparisons when possible.
+
+
+## 2026-12-16 — L515 Marker viewport dimensions
+
+Implemented markerWidth/markerHeight default, malformed-value fallback, numeric, percentage, and absolute CSS unit handling. Zero dimensions suppress marker rendering; negative dimensions are treated as an SVG rendering error. Added consolidated regressions in `marker_test.go`; no new test file. Verification remains pending: no local Go execution or independent renderer comparison is claimed.
+
+## L516 — Marker content style isolation and context paint
+
+Audit the boundary between the referencing element's computed style and marker descendants. Context-fill/context-stroke must be passed only through their explicit paint semantics; marker descendants should otherwise resolve inherited properties through the marker's own ancestry. Cover solid/none/URL context paints, currentColor, nested `<use>`, and nested marker content. Keep tests consolidated in `marker_test.go` and `context_paint_test.go`. Run focused/full Go tests and browser comparison when available.
