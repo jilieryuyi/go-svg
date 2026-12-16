@@ -394,3 +394,33 @@ func TestRenderRootSVGZeroCSSDimensionDisablesPainting(t *testing.T) {
 		t.Fatalf("zero CSS viewport painted center pixel = %#v, want transparent", got)
 	}
 }
+
+
+func TestRenderRootPercentageDimensionsUseViewBoxIntrinsicRatio(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="25%" height="100%" viewBox="0 0 200 100"><rect width="200" height="100" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 100})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 200 {
+		t.Fatalf("output width = %d, want 200 from viewBox intrinsic ratio; percentages are not intrinsic dimensions", got)
+	}
+}
+
+func TestRenderRootPercentageDimensionsDoNotOverrideExplicitRasterSurface(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="25%" height="50%"><rect width="80" height="40" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 80 { t.Fatalf("output width = %d, want explicit raster width 80", got) }
+	if got := img.Bounds().Dy(); got != 40 { t.Fatalf("output height = %d, want explicit raster height 40", got) }
+	if got := img.RGBAAt(40, 20); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("center pixel = %#v, want opaque red across standalone raster viewport", got)
+	}
+}
+
+func TestRenderRootAutoDimensionsUseStandaloneRasterFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="auto"><rect width="80" height="40" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(40, 20); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("center pixel = %#v, want auto root dimensions to use the supplied standalone raster surface", got)
+	}
+}
