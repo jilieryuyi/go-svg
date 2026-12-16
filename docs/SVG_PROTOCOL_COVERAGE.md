@@ -4013,3 +4013,10 @@ Computed marker-start/mid/end values now resolve CSS `var()` after cascade selec
 The container render path now retains the container's computed opacity in the child style context so an explicit descendant opacity: inherit resolves correctly. Unspecified descendants continue to use the initial value (1), and group opacity remains a one-time post-composition operation. Regression cases are grouped in group_opacity_test.go.
 
 Evidence status: implementation and test source committed; local execution and independent-renderer comparison are pending. This is a targeted correction, not completion of the full CSS presentation-property cascade audit.
+
+
+## use-element group opacity (2026-12-17)
+
+The opacity isolation path now includes use elements. A use instance with opacity below 1 renders its referenced subtree to an offscreen surface and composites the flattened result once. This matches the SVG 2 rendering model's use shadow-content compositing group. Regression coverage is kept in group_opacity_test.go.
+
+Validation remains source-level only; local Go tests and independent renderer comparisons have not yet been run.
