@@ -3035,3 +3035,34 @@ func TestUseSymbolPhysicalLengthViewportDimensionParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L529: font-relative dimensions on use are resolved from the computed font
+// size of the use element, including inherited and root-relative font sizes.
+func TestUseSymbolFontRelativeViewportDimensionParity(t *testing.T) {
+	render := func(fontSize, width, height string) *image.RGBA {
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\" style=\"font-size:16px\">" +
+			"<defs><symbol id=\"tile\" viewBox=\"0 0 32 16\"><rect width=\"32\" height=\"16\" fill=\"red\"/></symbol></defs>" +
+			"<g style=\"font-size:" + fontSize + "\"><use href=\"#tile\" x=\"0\" y=\"0\" width=\"" + width + "\" height=\"" + height + "\"/></g>" +
+			"</svg>")
+		img, err := Render(src, Options{Width: 120, Height: 60})
+		if err != nil { t.Fatalf("Render(font=%q, width=%q, height=%q): %v", fontSize, width, height, err) }
+		return img
+	}
+	for _, tt := range []struct{ name, font, width, height string }{
+		{"em", "16px", "2em", "1em"},
+		{"ex", "16px", "4ex", "2ex"},
+		{"inherited em", "24px", "1.3333333333333333em", "0.6666666666666666em"},
+		{"rem", "24px", "2rem", "1rem"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.font, tt.width, tt.height)
+			want := render("16px", "32px", "16px")
+			for y:=0;y<60;y++ { for x:=0;x<120;x++ {
+				if a,b:=want.RGBAAt(x,y),got.RGBAAt(x,y); a!=b {
+					t.Fatalf("font-relative viewport differs from absolute baseline at (%d,%d): got %#v, want %#v",x,y,b,a)
+				}
+			} }
+		})
+	}
+}
