@@ -2631,3 +2631,87 @@ func TestDegenerateArcAfterClosePathDoesNotLeakMarkerTangents(t *testing.T) {
 		})
 	}
 }
+
+// L454 — zero-radius arcs between quadratic/cubic segments preserve curve joins.
+func TestZeroRadiusArcBetweenBezierSegmentsPreservesMidMarkers(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56" viewBox="0 0 72 56">
+			<defs>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-mid="url(#mid)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 72, Height: 56})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, withArc, withLine string
+	}{
+		{
+			name: "quadratic then cubic",
+			withArc: "M8 40 Q16 8 24 24 A0 0 25 1 0 36 24 C44 24 52 8 64 16",
+			withLine: "M8 40 Q16 8 24 24 L36 24 C44 24 52 8 64 16",
+		},
+		{
+			name: "cubic then quadratic",
+			withArc: "M8 12 C16 40 28 40 32 24 A0 0 25 0 1 44 24 Q56 8 64 36",
+			withLine: "M8 12 C16 40 28 40 32 24 L44 24 Q56 8 64 36",
+		},
+		{
+			name: "quadratic on both sides",
+			withArc: "M8 40 Q16 8 24 24 A0 0 25 1 0 40 24 Q52 8 64 40",
+			withLine: "M8 40 Q16 8 24 24 L40 24 Q52 8 64 40",
+		},
+		{
+			name: "cubic on both sides",
+			withArc: "M8 12 C16 40 24 40 32 24 A0 0 25 0 1 44 24 C52 8 56 8 64 36",
+			withLine: "M8 12 C16 40 24 40 32 24 L44 24 C52 8 56 8 64 36",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.withArc)
+			want := render(tc.withLine)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("zero-radius arc changed Marker-mid output between Bezier segments")
+			}
+		})
+	}
+}
+
+// L454 — non-degenerate arc adjacent to Bezier curves retains distinct join tangents.
+func TestArcBetweenBezierSegmentsProducesVisibleMidMarker(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56" viewBox="0 0 72 56">
+		<defs>
+			<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+				<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M8 40 Q16 8 24 24 A16 10 25 0 1 44 24 C52 24 56 8 64 16"
+			fill="none" stroke="none" marker-mid="url(#mid)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 72, Height: 56})
+	if err != nil {
+		t.Fatalf("Render(Bezier-arc-Bezier path): %v", err)
+	}
+	visible := 0
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 0; x < img.Bounds().Dx(); x++ {
+			if color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A != 0 {
+				visible++
+			}
+		}
+	}
+	if visible < 8 {
+		t.Fatalf("Bezier/arc/Bezier path produced only %d visible Marker-mid pixels", visible)
+	}
+}
