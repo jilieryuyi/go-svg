@@ -3849,3 +3849,6 @@ Evidence: **Implemented — unverified**. Maximum-depth failure recovery and loc
 
 
 L599 depth-guard recovery: `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` now checks the shared 256-reference guard directly. At the limit, filter entry must return `ErrDocumentTooComplex` without pushing/leaking filter state; after one outer scope is removed, the same state must successfully execute the filter. This complements the unresolved-feImage same-state retry. **Implemented — unverified**.
+
+
+L599 mixed-reference boundary matrix now includes one-below (255), exact (256), and one-above (257) active-reference cases, all using the alternating feImage/use chain with nested SVG viewport wrappers. One-below and exact must render; one-above must return `ErrDocumentTooComplex`. **Implemented — unverified**.
