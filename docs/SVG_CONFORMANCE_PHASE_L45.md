@@ -396,3 +396,17 @@ These are authored regression fixtures; no Go test, formatting, or independent r
 ### Next increment L486
 
 Cover marker orientation angle units (`deg`, `grad`, `rad`, `turn`) and verify equivalent numeric orientations render identically. Also add a closed-path seam case for auto orientation where incoming/outgoing tangents wrap around the subpath.
+
+
+## L486 — Explicit angle units and closed-path seam orientation (2026-12-16)
+
+Added two grouped orientation checks to `marker_test.go`:
+
+- `TestRenderMarkerExplicitAngleUnitsAreEquivalent` compares `100grad`, `1.5707963267948966rad`, and `0.25turn` against `90deg` using asymmetric marker artwork.
+- `TestRenderMarkerAutoAtClosedSubpathSeamMatchesBisector` checks that the start vertex of a closed path combines the closing-segment incoming tangent with the first-segment outgoing tangent, matching the explicit bisector angle.
+
+The fixtures are authored but not executed. Pixel equivalence and the seam tangent behavior remain unverified; no production code is changed.
+
+### Next increment L487
+
+Audit degenerate marker tangents: repeated consecutive vertices, entirely zero-length paths, and 180-degree reversals. Verify SVG-defined fallback behavior before changing implementation, with focused cases kept in `marker_test.go`.
