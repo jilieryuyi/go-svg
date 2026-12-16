@@ -6350,3 +6350,8 @@ Test same-document fragment decoding and SVG2 href-over-xlink:href precedence. N
 ### SVG protocol increment — L335
 
 Added integration coverage proving that `<use>` resolves percent-encoded punctuation and UTF-8 fragment identifiers to actual rendered elements. Next audit inconsistent empty-`href` fallback behavior across reference-bearing elements before broadening URI resolution.
+
+
+### SVG protocol increment — L336
+
+Corrected a contradictory <use> test expectation and documented the cross-element audit. Keep SVG2 href authoritative whenever present; use xlink:href only when href is absent. Next add integration tests for Gradient and Pattern inheritance with empty and missing href, then audit <image> and <feImage> attribute edge cases.
