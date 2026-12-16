@@ -16886,7 +16886,7 @@ func TestPatternUseHrefEmptyAndXLinkFallbackPrecedence(t *testing.T) {
 		<defs>
 			<g id="xlink-target"><rect width="4" height="4" fill="blue"/></g>
 			<pattern id="xlink-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use xlink:href="#xlink-target"/></pattern>
-			<pattern id="empty-href-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use href="" xlink:href="#xlink-target"><rect width="4" height="4" fill="red"/></use></pattern>
+			<pattern id="empty-href-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use href="" xlink:href="#xlink-target"/><rect width="4" height="4" fill="red"/></pattern>
 		</defs>
 		<rect width="4" height="4" fill="url(#xlink-pattern)"/>
 		<rect x="4" width="4" height="4" fill="url(#empty-href-pattern)"/>
