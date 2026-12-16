@@ -1009,7 +1009,7 @@ func TestSVGStylesheetAttributeSelectorOperators(t *testing.T) {
  if _,ok:=styleProperty(n,"visibility");ok{t.Error("absent attribute unexpectedly matched presence selector")}
 }
 func TestCSSNthOfClauseWhitespace(t *testing.T) {
- for _,raw:=range []string{"2n of .pick","2n\\t of \\t.pick","odd\\n of\\n#chosen"} {
+ for _,raw:=range []string{"2n of .pick","2n\t of \t.pick","odd\n of\n#chosen"} {
   formula,selector,hasOf,ok:=splitCSSNthOfClause(raw)
   if !ok||!hasOf||formula==""||selector==""{t.Errorf("splitCSSNthOfClause(%q)=(%q,%q,%v,%v)",raw,formula,selector,hasOf,ok)}
  }
