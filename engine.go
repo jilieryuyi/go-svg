@@ -3395,14 +3395,11 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 			return false // These elements use fill as an animation timing attribute.
 		}
 		return true
- 	case "transform":
-		// patternTransform and gradientTransform are the host-language
-		// presentation-attribute spellings for the CSS transform property.
-		return true
-	case "patterntransform":
-		return n.name == "pattern"
-	case "gradienttransform":
-		return n.name == "linearGradient" || n.name == "radialGradient"
+	case "transform":
+		// The host-language presentation attribute is selected by element
+		// type below in styleProperty: these three elements use a distinct
+		// XML attribute spelling rather than "transform".
+		return n.name != "pattern" && n.name != "linearGradient" && n.name != "radialGradient"
 	}
 	switch key {
 	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
@@ -3447,8 +3444,21 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // A same-named XML attribute is a presentation hint only when SVG 2 §6.6
  // explicitly maps it. Preserve two separately parsed SVG 1.1 compatibility
  // attributes used by this renderer; they are not part of the SVG 2 whitelist.
+ presentationAttributeApplies := svgPresentationAttributeApplies(n, key)
+ if key == "transform" {
+	// SVG 2 §6.6 defines mutually exclusive host-attribute spellings for
+	// transform on pattern and gradient elements.
+	switch n.name {
+	case "pattern":
+		presentationAttributeApplies = attributeName == "patternTransform"
+	case "linearGradient", "radialGradient":
+		presentationAttributeApplies = attributeName == "gradientTransform"
+	default:
+		presentationAttributeApplies = attributeName == "transform" && presentationAttributeApplies
+	}
+ }
  if found && key != "enable-background" && key != "preserveaspectratio" &&
-	!svgPresentationAttributeApplies(n, key) {
+	!presentationAttributeApplies {
 	value,found = "",false
  }
  // Presentation attributes are parsed as CSS values, not declarations.
