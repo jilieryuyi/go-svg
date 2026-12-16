@@ -38099,3 +38099,88 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 		)
 	}
 }
+
+
+// L586: pointwise multi-input primitives require the requested output pixels
+// from each producer independently. Distinct producer subregions must remain
+// clipped separately, while repeated aliases must union onto one producer.
+func TestSVGFilterRequiredPrimitiveInputRegionsClipsMultiInputProducerRegions(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 40)
+	left := image.Rect(4, 5, 10, 12)
+	right := image.Rect(22, 20, 29, 28)
+	requested := image.Rect(6, 7, 26, 24)
+	tests := []struct {
+		name       string
+		primitive  *svgNode
+		regions    map[int]image.Rectangle
+		want       map[int]image.Rectangle
+	}{
+		{
+			name: "blend distinct named inputs",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
+				"in": "left", "in2": "right",
+			}},
+			regions: map[int]image.Rectangle{0: left, 1: right, 2: filterRegion},
+			want: map[int]image.Rectangle{
+				0: requested.Intersect(left), 1: requested.Intersect(right),
+				2: requested,
+			},
+		},
+		{
+			name: "composite distinct named inputs",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": "left", "in2": "right", "operator": "over",
+			}},
+			regions: map[int]image.Rectangle{0: left, 1: right, 2: filterRegion},
+			want: map[int]image.Rectangle{
+				0: requested.Intersect(left), 1: requested.Intersect(right),
+				2: requested,
+			},
+		},
+		{
+			name: "blend repeated input alias",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
+				"in": "shared", "in2": "shared",
+			}},
+			regions: map[int]image.Rectangle{0: left, 1: filterRegion},
+			want: map[int]image.Rectangle{0: requested.Intersect(left), 1: requested},
+		},
+		{
+			name: "merge repeated input alias",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+			}},
+			regions: map[int]image.Rectangle{0: left, 1: filterRegion},
+			want: map[int]image.Rectangle{0: requested.Intersect(left), 1: requested},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			children := []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "left"}},
+				{name: "feFlood", attrs: map[string]string{"result": "right"}},
+			}
+			if tc.name == "blend repeated input alias" || tc.name == "merge repeated input alias" {
+				children = []*svgNode{{name: "feFlood", attrs: map[string]string{"result": "shared"}}}
+			}
+			children = append(children, tc.primitive)
+			filter := &svgNode{name: "filter", children: children}
+			outputIndex := len(children) - 1
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, outputIndex, requested, identity(), filterRegion, tc.regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("multi-input dependency graph should be analyzable")
+			}
+			for index, want := range tc.want {
+				if got[index] != want {
+					t.Errorf("required input region for primitive %d = %v; want %v", index, got[index], want)
+				}
+			}
+		})
+	}
+}
