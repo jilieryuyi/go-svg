@@ -846,3 +846,98 @@ func TestRadialGradientFocalPointOnEndCircleUsesULPScaledTolerance(t *testing.T)
 		t.Fatalf("boundary predicate accepted a sixteen-ULP displacement: fx=%0.17g", outside)
 	}
 }
+
+// L351: radial focal-circle coordinates use the non-uniform object bounding
+// box mapping, while userSpaceOnUse retains user coordinates before the
+// optional gradientTransform is applied.
+func TestRadialGradientFocalCircleObjectBoundingBoxUsesNonUniformScale(t *testing.T) {
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	g := &svgGradient{
+		kind: "radialGradient", units: "objectBoundingBox", spread: "pad",
+		cx: .5, cy: .5, fx: .5, fy: .5, r: .5, fr: .1,
+		transform: identity(),
+		stops: []gradientStop{{offset: 0, col: red}, {offset: 1, col: blue}},
+	}
+	bounds := image.Rect(0, 0, 100, 50)
+	horizontal := color.NRGBAModel.Convert(g.sample(75, 25, bounds, identity())).(color.NRGBA)
+	vertical := color.NRGBAModel.Convert(g.sample(50, 37.5, bounds, identity())).(color.NRGBA)
+	if horizontal != vertical {
+		t.Fatalf("equal normalized radii should produce equal colors under non-uniform bbox scale: horizontal=%#v vertical=%#v", horizontal, vertical)
+	}
+	if horizontal == red || horizontal == blue {
+		t.Fatalf("intermediate focal-circle sample = %#v, want interpolated color", horizontal)
+	}
+	center := color.NRGBAModel.Convert(g.sample(50, 25, bounds, identity())).(color.NRGBA)
+	if center != red {
+		t.Fatalf("focal-circle center = %#v, want first stop %#v", center, red)
+	}
+}
+
+// User-space radial coordinates are transformed by gradientTransform after
+// being expressed in the referencing element's current user coordinate space.
+func TestRadialGradientFocalCircleUserSpaceAndGradientTransform(t *testing.T) {
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	transform, err := parseTransformList("translate(10,0)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "pad",
+		cx: 50, cy: 25, fx: 50, fy: 25, r: 25, fr: 5,
+		transform: transform,
+		stops: []gradientStop{{offset: 0, col: red}, {offset: 1, col: blue}},
+	}
+	bounds := image.Rect(0, 0, 100, 50)
+	center := color.NRGBAModel.Convert(g.sample(60, 25, bounds, identity())).(color.NRGBA)
+	if center != red {
+		t.Fatalf("translated user-space focal center = %#v, want %#v", center, red)
+	}
+	mid := color.NRGBAModel.Convert(g.sample(85, 25, bounds, identity())).(color.NRGBA)
+	if mid == red || mid == blue {
+		t.Fatalf("translated user-space intermediate sample = %#v, want interpolation", mid)
+	}
+	withoutTransform := *g
+	withoutTransform.transform = identity()
+	unshifted := color.NRGBAModel.Convert(withoutTransform.sample(50, 25, bounds, identity())).(color.NRGBA)
+	if unshifted != red {
+		t.Fatalf("untransformed user-space focal center = %#v, want %#v", unshifted, red)
+	}
+	if got := color.NRGBAModel.Convert(withoutTransform.sample(60, 25, bounds, identity())).(color.NRGBA); got == red {
+		t.Fatalf("gradientTransform identity control unexpectedly kept translated center: %#v", got)
+	}
+}
+
+func TestRadialGradientCoordinateAndTransformTemplateInheritance(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+		<defs>
+			<radialGradient id="base" gradientUnits="userSpaceOnUse" gradientTransform="translate(10,0)" cx="50" cy="25" r="25" fr="5">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+			<radialGradient id="inherited" href="#base"/>
+			<radialGradient id="units-override" xlink:href="#inherited" gradientUnits="objectBoundingBox"/>
+			<radialGradient id="transform-override" href="#inherited" gradientTransform="scale(2)"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	base, inherited := gradients["base"], gradients["inherited"]
+	if base == nil || inherited == nil {
+		t.Fatalf("base/inherited gradient unresolved: base=%#v inherited=%#v", base, inherited)
+	}
+	if inherited.units != "userSpaceOnUse" || inherited.cx != 50 || inherited.cy != 25 || inherited.r != 25 || inherited.fr != 5 {
+		t.Fatalf("inherited radial geometry = %#v, want user-space geometry from base", inherited)
+	}
+	if inherited.transform != base.transform {
+		t.Fatalf("gradientTransform was not inherited: got %#v want %#v", inherited.transform, base.transform)
+	}
+	if got := gradients["units-override"]; got == nil || got.units != "objectBoundingBox" || got.transform != base.transform {
+		t.Fatalf("explicit gradientUnits override should retain inherited transform: %#v", got)
+	}
+	if got := gradients["transform-override"]; got == nil || got.units != "userSpaceOnUse" || got.transform == base.transform {
+		t.Fatalf("explicit gradientTransform override was not applied: %#v", got)
+	}
+}
