@@ -1035,3 +1035,62 @@ func TestInvalidRootPreserveAspectRatioReturnsError(t *testing.T) {
 		}
 	}
 }
+
+
+// L425: stylesheet !important outranks a normal inline declaration; ID
+// specificity outranks a later class rule; equal-specificity later rules win.
+func TestRootPreserveAspectRatioCascadePrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		style string
+		inline string
+		painted [2]int
+		gutter [2]int
+	}{
+		{
+			name: "important stylesheet beats normal inline",
+			style: `#root { preserveAspectRatio: xMinYMin meet !important; }`,
+			inline: ` style="preserveAspectRatio: xMaxYMax meet"`,
+			painted: [2]int{5,40}, gutter: [2]int{115,40},
+		},
+		{
+			name: "id specificity beats later class selector",
+			style: `#root { preserveAspectRatio: xMinYMin meet; } .viewport { preserveAspectRatio: xMaxYMax meet; }`,
+			inline: ` class="viewport"`,
+			painted: [2]int{5,40}, gutter: [2]int{115,40},
+		},
+		{
+			name: "later equal specificity rule wins",
+			style: `.viewport { preserveAspectRatio: xMinYMin meet; } .viewport { preserveAspectRatio: xMaxYMax meet; }`,
+			inline: ` class="viewport"`,
+			painted: [2]int{115,40}, gutter: [2]int{5,40},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" id="root"` + tc.inline + `><style>` + tc.style + `</style><rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width:120, Height:80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got:=img.RGBAAt(tc.painted[0],tc.painted[1]); got!=(color.RGBA{R:255,A:255}) { t.Errorf("painted pixel = %#v",got) }
+			if got:=img.RGBAAt(tc.gutter[0],tc.gutter[1]); got!=(color.RGBA{}) { t.Errorf("gutter pixel = %#v, want transparent",got) }
+		})
+	}
+}
+
+// L425: preserveAspectRatio is not inherited. An omitted nested declaration
+// starts from xMidYMid meet, and sibling viewport mappings remain independent.
+func TestNestedSVGPreserveAspectRatioInitialValueAndSiblingIsolation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80">
+		<svg x="0" width="120" height="80" viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet"><rect width="100" height="100" fill="red"/></svg>
+		<svg x="120" width="120" height="80" viewBox="0 0 100 100"><rect width="100" height="100" fill="blue"/></svg>
+	</svg>`)
+	img, err := Render(src, Options{Width:240, Height:80})
+	if err != nil { t.Fatalf("Render() error = %v",err) }
+	checks:=[]struct{x,y int; want color.RGBA}{
+		{5,40,color.RGBA{R:255,A:255}},
+		{115,40,color.RGBA{}},
+		{125,40,color.RGBA{}},
+		{180,40,color.RGBA{B:255,A:255}},
+		{235,40,color.RGBA{}},
+	}
+	for _,tc:=range checks { if got:=img.RGBAAt(tc.x,tc.y); got!=tc.want { t.Errorf("pixel (%d,%d) = %#v, want %#v",tc.x,tc.y,got,tc.want) } }
+}
