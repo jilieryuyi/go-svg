@@ -3752,3 +3752,9 @@ Next: add the matching context-stroke fixture, then exercise Pattern context pai
 Added `TestUseContextStrokeUserSpaceGradientFollowsRotation`. A horizontal path in a referenced symbol receives a userSpaceOnUse gradient through `context-stroke`; a translated 90-degree `<use>` rotates the path into a vertical screen-space stroke. Top and bottom pixel samples assert the red-to-blue progression along the transformed axis. The fixture is committed but not executed; confirm raster coverage, sample coordinates, and paint-server transform semantics at runtime.
 
 Next: cover context-fill/context-stroke with pattern paint servers, including nested use and transformed pattern coordinate frames.
+
+### L304 — nested use preserves Pattern context-fill paint server (2026-12-16)
+
+Added `TestNestedUseContextFillPreservesPatternPaintServer`. An outer `<use>` supplies a userSpaceOnUse Pattern; a wrapper group instantiates a leaf through a nested `<use>`, and the leaf consumes the inherited paint through `context-fill`. Alternating red tile coverage and transparent gaps verify that the Pattern remains a paint server across the nested instance boundary rather than collapsing to a solid fallback. Existing focused fixtures also cover direct context-fill/context-stroke Pattern resolution and Pattern content's reciprocal context paints. This new fixture is committed but not executed.
+
+Next: add the symmetric nested context-stroke Pattern case, then test transformed/nested Pattern coordinate frames and Pattern content that itself references context paints.
