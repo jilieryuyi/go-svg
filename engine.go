@@ -2270,9 +2270,33 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 	case "last-of-type": return cssNthPosition(n,true,true)==1
 	case "empty": return len(n.children)==0 && strings.TrimSpace(n.text)==""
 	case "lang": return cssLanguageMatches(n, argument)
+	case "dir": return cssDirectionMatches(n, argument)
 	default: return false
 	}
 }
+func validCSSDirArgument(argument string) bool {
+	value, ok := decodeCSSIdentifierToken(strings.TrimSpace(argument))
+	if !ok { return false }
+	value = lowerASCII(value)
+	return value == "ltr" || value == "rtl"
+}
+
+func cssDirectionMatches(n *svgNode, argument string) bool {
+	wanted, ok := decodeCSSIdentifierToken(strings.TrimSpace(argument))
+	if !ok { return false }
+	wanted = lowerASCII(wanted)
+	if wanted != "ltr" && wanted != "rtl" { return false }
+	for current := n; current != nil; current = current.parent {
+		if value, exists := current.attrs["dir"]; exists {
+			value = lowerASCII(strings.TrimSpace(value))
+			// "auto" requires bidi analysis of descendant text. Do not
+			// guess or inherit through it when the direction is unknown.
+			return value == wanted
+		}
+	}
+	return false
+}
+
 func validCSSLangArgument(argument string) bool {
 	items := splitCSSSelectorList(argument)
 	if len(items) == 0 { return false }
@@ -2370,6 +2394,8 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 		if argument==""{return "","",start,false}
 	case "lang":
 		if !validCSSLangArgument(argument) { return "","",start,false }
+	case "dir":
+		if !validCSSDirArgument(argument) { return "","",start,false }
 	default: return "","",start,false
 	}
 	return name,argument,i,true
