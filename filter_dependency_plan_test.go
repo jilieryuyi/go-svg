@@ -271,3 +271,48 @@ func TestFilterPrimitiveInputRegionBlendOmittedInUsesCurrent(t *testing.T) {
 		t.Fatalf("blend default region with omitted in = %v; want CURRENT union named in2 %v", got, want)
 	}
 }
+
+
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedComposesNestedTargetAndViewportTransforms(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "10", "height": "10", "transform": "translate(1 2)",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "10", "height": "10",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}},
+	}}
+	// m represents an enclosing viewport/group/use transform. The target's
+	// own translate is composed after it by the region resolvers.
+	enclosing := matrix{a: 2, d: 2, e: 5, f: 4}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, viewport, target, filter, 0, enclosing, nil, 30, 30,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("finite nested transform should retain a bounded region") }
+	want := image.Rect(7, 8, 27, 28)
+	if got[0] != want {
+		t.Fatalf("nested transformed primitive region = %v; want %v", got[0], want)
+	}
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedFallsBackForUnsupportedUpstreamSecondaryGraph(t *testing.T) {
+	viewport := image.Rect(0, 0, 20, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "20", "height": "20",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feTile", attrs: map[string]string{"in": "SourceGraphic", "result": "tiled"}},
+		{name: "feBlend", attrs: map[string]string{"in": "tiled", "in2": "SourceGraphic"}},
+	}}
+	_, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, viewport, target, filter, 1, identity(), nil, 20, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if ok {
+		t.Fatal("feTile's global repetition dependency must force conservative full-region fallback")
+	}
+}
