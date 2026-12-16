@@ -2461,3 +2461,12 @@ Evidence status: implementation and test source committed on main, not executed.
 
 
 L361 follow-up: added a radial-gradient public-Render linearRGB midpoint regression to the existing gradient_test.go, confirming the shared interpolation path is exercised by both linear and radial paint servers. Runtime execution remains pending.
+
+
+### L362 — Duplicate gradient stop offsets (2026-12-16)
+
+Corrected exact-boundary sampling so the last stop in an equal-offset group controls the color at the overlap point, as required by SVG 1.1 / SVG 2. The sampler now advances across all duplicate stops at the exact boundary; adjacent intervals still interpolate from/to the correct first/last stop in the group.
+
+Added two tests to the existing gradient_test.go for interior, first, and last duplicate offsets and samples immediately before/after an interior hard transition. No new test file was created.
+
+Evidence status: source and test committed on main, not executed. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
