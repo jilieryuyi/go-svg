@@ -248,3 +248,27 @@ func TestDrawFilterRasterIgnoresLegacyDeferPrefix(t *testing.T) {
 		t.Fatal("feImage defer prefix must not alter raster fitting")
 	}
 }
+
+// SVG data URI schemes are case-insensitive. Keep feImage execution aligned
+// with validation so an uppercase DATA: scheme is decoded as an image rather
+// than misclassified as a same-document fragment.
+func TestSVGFilterFeImageAcceptsCaseInsensitiveDataScheme(t *testing.T) {
+	uri := embeddedPNG(t)
+	for _, scheme := range []string{"data:", "DATA:", "DaTa:"} {
+		t.Run(scheme, func(t *testing.T) {
+			imageURI := scheme + strings.TrimPrefix(uri, "data:")
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs><filter id="f"><feImage href="` + imageURI + `" x="0" y="0" width="2" height="2" preserveAspectRatio="none"/></filter></defs>
+				<rect width="2" height="2" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 2, 2
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+			if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+				t.Fatalf("feImage pixel = %#v, want opaque embedded red", got)
+			}
+		})
+	}
+}
