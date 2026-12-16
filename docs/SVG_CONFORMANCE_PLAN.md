@@ -5737,3 +5737,12 @@ Expanded `pattern_test.go` so the 255/256/257 matrix includes an outer `<use>`, 
 3. Update ClipPath objectBoundingBox, Mask bounds, and `<use>` context-bounds call sites to pass the current budget. Ensure each temporary geometry scope is released on success and error.
 4. Add grouped boundary and cleanup regressions to existing `geometry_bounds_test.go`, `mask_test.go`, and `marker_test.go` only where the corresponding module behavior is exercised.
 5. Verify geometry prepasses cannot bypass the combined limit or leak the counter; run focused/full Go tests, vet, and independent-renderer checks when a Go execution environment is available.
+
+
+### L603 progress — budget-aware geometry reference prepasses
+
+Threaded an optional render budget through `nodeGeometryBounds`, `nodeGeometryBoundsWithViewport`, and `nodeGeometryBoundsForUseInstance`. Their recursive `<use>` traversals now consult the shared active depth and enter/leave the render-wide counter while retaining local maps for cycle detection. ClipPath objectBoundingBox measurement, Mask target bounds, and referenced-use context-bounds call sites now pass the active budget.
+
+Added `TestGeometryBoundsUseReferencesShareRenderBudget` to the existing `geometry_bounds_test.go`. It exercises both geometry helper paths with three nested `<use>` scopes at combined depths 255/256/257, simulates active caller scopes in the budget, and verifies the counter and local cycle map unwind to their baseline after both success and error.
+
+**Status: Implemented — unverified.** Focused/full Go tests, gofmt, vet, and independent-renderer validation remain outstanding. The L603 source changes are grouped in existing engine and geometry test files; no new test file was added.
