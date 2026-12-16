@@ -265,7 +265,9 @@ func TestSVGFilterFeImageAcceptsCaseInsensitiveDataScheme(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 2, 2
 			img, err := Render(src, opts)
-			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
 			got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
 			if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
 				t.Fatalf("feImage pixel = %#v, want opaque embedded red", got)
