@@ -2253,3 +2253,10 @@ Added a shared CSS `url()` tokenizer used by local resource references and SVG 2
 `parseSVGPaintReference` now consumes the same tokenized function result while retaining unresolved external IRIs for explicit SVG 2 fallback paint handling. Focused source tests cover local fragment extraction, malformed/external local-resource references, and paint fallback parsing.
 
 Evidence status: implementation and tests are committed directly to `main`; local Go execution and independent renderer comparison have not been performed. The next audit must exercise the shared parser through Marker, ClipPath, Mask, Filter, and paint-server rendering paths, and compare CSS escape/URI edge cases with the selected SVG/CSS normative profile. This does not claim complete CSS Syntax or URL Standard conformance.
+
+
+### CSS URL resource integration matrix — initial slice (2026-12-16)
+
+Added public-render fixtures that route the shared URL tokenizer through Marker, ClipPath, Mask, and Filter references. Marker and ClipPath cases include quoted/case-insensitive URL functions and hexadecimal CSS escapes; Mask and Filter cases cover quoted/case-insensitive URL functions. Pixel assertions check visible/clipped output rather than parser acceptance alone.
+
+Evidence status: these fixtures are committed source-level regressions only. They have not been executed locally and have not been compared with an independent SVG renderer. Gradient/Pattern URL references, CSS URL escapes with non-ASCII code points, malformed function behavior through each resource consumer, and reference fallback composition remain to be audited.
