@@ -127,3 +127,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Symbol percentage width/height defaults resolved against the containing SVG viewport | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport` | Execute and verify percentage basis; add percentage use overrides, nested viewport bases, and zero/negative dimensions |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Zero width or height on a symbol use instance suppresses that instance only | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering` | Execute; add negative-value ignored/fallback tests and verify independent instance rendering |
