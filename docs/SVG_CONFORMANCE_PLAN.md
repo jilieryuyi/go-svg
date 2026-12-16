@@ -5339,3 +5339,6 @@ L145 progress (2026-12-17): `marker_test.go` now contains absolute pixel probes 
 
 
 L145 progress (2026-12-17): vertical reference-coordinate probes now assert a visible pixel for negative `refY` and a clipped pixel for overflow `refY`, exercising the marker viewport boundary rather than only coordinate conversion. Focused/full test execution and independent renderer comparison remain open.
+
+
+L145 investigation (2026-12-17): expanded the `ex` characterization matrix across different marker and root font sizes. The current approximation scales with the marker's computed font size (`0.5em`) and is independent of the root font size; this still does not establish actual font x-height conformance. Repository inspection found no existing font x-height metric interface to reuse. Do not replace the approximation with a guessed universal ratio; exact support needs a font backend/metric contract and dedicated font fixtures.
