@@ -16430,3 +16430,49 @@ func TestPatternPaintUsesFinalDuplicateIDTargets(t *testing.T) {
 		t.Fatalf("Pattern href did not inherit from final duplicate ID target: %#v", got)
 	}
 }
+
+// L613: a Pattern defined inside one nested SVG remains document-addressable,
+// while its user-space percentage tile is resolved independently at each use
+// site (including sibling viewports and the restored root viewport).
+func TestNestedSVGDefinedPatternReusesViewportSpecificTiles(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20">
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<pattern id="nested-defined" patternUnits="userSpaceOnUse"
+					patternContentUnits="userSpaceOnUse" x="0" y="0" width="50%" height="100%">
+					<rect width="2" height="100%" fill="red"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="8" fill="url(#nested-defined)"/>
+		</svg>
+		<svg x="10" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#nested-defined)"/>
+		</svg>
+		<rect x="0" y="10" width="24" height="8" fill="url(#nested-defined)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 20})
+	if err != nil { t.Fatalf("render nested-defined Pattern across viewports: %v", err) }
+	red := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.R >= 240 && got.G < 20 && got.A >= 240
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// First nested viewport: width=8, so the tile period is 4.
+	for _, point := range [][2]int{{0, 3}, {4, 3}} {
+		if !red(point[0], point[1]) { t.Errorf("first nested tile missing at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
+	}
+	if !clear(2, 3) { t.Errorf("first nested tile period was not 4: %#v", img.RGBAAt(2, 3)) }
+
+	// Sibling viewport: width=12, so the same definition's period is 6.
+	for _, point := range [][2]int{{10, 3}, {16, 3}} {
+		if !red(point[0], point[1]) { t.Errorf("sibling nested tile missing at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
+	}
+	if !clear(13, 3) { t.Errorf("sibling viewport reused the first tile period: %#v", img.RGBAAt(13, 3)) }
+
+	// Root viewport is restored after both nested scopes: period=12.
+	for _, point := range [][2]int{{0, 13}, {12, 13}} {
+		if !red(point[0], point[1]) { t.Errorf("root tile missing after nested use at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
+	}
+	if !clear(3, 13) { t.Errorf("root viewport reused a nested tile period: %#v", img.RGBAAt(3, 13)) }
+}
