@@ -5607,7 +5607,7 @@ func TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface(t *testing.T) {
 		svgStyle{markerEnd: "url(#marker)", strokeWidth: 1},
 		identity(), nil, nil,
 		map[string]*svgNode{"marker": marker, "bad-target": badTarget},
-		useStack, markerStack, budget,
+		markerStack, useStack, budget,
 	)
 	if !errors.Is(err, ErrUnsupportedTransform) {
 		t.Fatalf("renderMarkers() nested use error = %v, want ErrUnsupportedTransform", err)
