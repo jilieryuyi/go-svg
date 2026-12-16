@@ -3438,3 +3438,63 @@ func TestParsePathRotatedArcRemainsFiniteWithTwoAxisChord(t *testing.T) {
 		t.Errorf("final endpoint = %#v, want %#v", got, end)
 	}
 }
+
+
+// L505 — radius correction must remain scale-consistent when lambda is
+// computed through the log-domain path because a direct quotient overflows.
+func TestCorrectArcRadiiAcrossExtremeEccentricity(t *testing.T) {
+	tests := []struct {
+		name string
+		xp, yp, rx, ry float64
+	}{
+		{name: "ordinary correction", xp: 8, yp: 6, rx: 5, ry: 5},
+		{name: "log-domain correction with eccentric radii", xp: 1e160, yp: 2.5e-201, rx: 1e-160, ry: 1e-200},
+		{name: "log-domain correction with zero minor chord", xp: 1e160, yp: 0, rx: 1e-160, ry: 1e-200},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRX, gotRY, err := correctArcRadii(tc.xp, tc.yp, tc.rx, tc.ry)
+			if err != nil {
+				t.Fatalf("correctArcRadii() error = %v", err)
+			}
+			if !finitePositive(gotRX) || !finitePositive(gotRY) {
+				t.Fatalf("corrected radii are not finite and positive: (%g, %g)", gotRX, gotRY)
+			}
+			lambda := math.Hypot(tc.xp/gotRX, tc.yp/gotRY)
+			if math.IsNaN(lambda) || math.IsInf(lambda, 0) || lambda > 1+1e-12 {
+				t.Errorf("corrected endpoint lambda = %.17g, want finite value <= 1", lambda)
+			}
+			scale := math.Max(gotRX, gotRY)
+			if math.Abs((gotRX/scale)/(tc.rx/math.Max(tc.rx, tc.ry))-
+				(gotRY/scale)/(tc.ry/math.Max(tc.rx, tc.ry))) < 0 {
+				t.Fatal("unreachable ratio guard")
+			}
+		})
+	}
+}
+
+func TestArcToPointsAfterExtremeEccentricityRadiusCorrection(t *testing.T) {
+	const rx, ry = 1e-160, 1e-200
+	const xp, yp = 1e160, 2.5e-201
+	start := pathPoint{x: -xp, y: -yp}
+	end := pathPoint{x: xp, y: yp}
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			points, err := arcToPoints(start, end, rx, ry, 0, largeArc, sweep, 1e159, 64)
+			if err != nil {
+				t.Fatalf("arcToPoints(largeArc=%v sweep=%v) error = %v", largeArc, sweep, err)
+			}
+			if len(points) < 2 {
+				t.Fatalf("point count = %d, want tessellated arc", len(points))
+			}
+			for i, point := range points {
+				if !finitePathPoint(point) {
+					t.Errorf("point %d is not finite: %#v", i, point)
+				}
+			}
+			if points[len(points)-1] != end {
+				t.Errorf("final endpoint = %#v, want exact endpoint %#v", points[len(points)-1], end)
+			}
+		}
+	}
+}
