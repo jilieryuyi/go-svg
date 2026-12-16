@@ -632,3 +632,11 @@ This slice does not claim complete closed-path marker conformance.
 | Closed-subpath start and closing vertices inherit the first non-zero outgoing direction from a following implicit continuation subpath | Implementation + unit and pixel-parity regressions added; unverified | path.go marker tangent metadata propagation; marker_test.go — TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection and TestClosedContinuationMarkerStartMatchesExplicitOrientation | Execute focused tests; compare closed-boundary marker rendering with independent SVG renderers |
 | Zero-length initial continuation segments are skipped when selecting the outgoing tangent | Regression added; unverified | Same table-driven test | Execute and compare marker pixel placement |
 | An explicit following moveto prevents tangent propagation across the subpath boundary | Regression added; unverified | Same table-driven test | Execute and verify multiple chained subpaths |
+
+## L431 — Marker direction from implicit continuation curves
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| A closed subpath inherits the outgoing tangent from a following cubic or quadratic continuation segment | Regression added; unverified | marker_test.go — TestClosedPathMarkerOrientationUsesFollowingCurveTangent | Execute focused tests and compare reference renderer output |
+| A zero-length quadratic at the start of the continuation does not hide the next usable curve tangent | Regression added; unverified | Same table-driven test | Execute focused tests; include zero-length arc continuation cases |
+| Chained closed subpaths each inherit the first segment direction of their own immediate continuation | Regression added; unverified | marker_test.go — TestClosedPathMarkerOrientationChainsImplicitContinuations | Execute tests and verify marker-mid raster placement across chained boundaries |
