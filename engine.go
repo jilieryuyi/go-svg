@@ -1950,7 +1950,7 @@ func hasStyleProperty(style,key string) bool {
 	return ok
 }
 
-type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; declarationOrder map[string]int; namespaces map[string]string; ids, classes, types, order int }
+type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; declarationOrder map[string]int; namespaces map[string]string; ids, classes, types, order int; layer string; layerOrder int }
 func consumeCSSIdentifierEscape(s string, i int) (int, bool) {
 	if i>=len(s)||s[i]!='\\'||i+1>=len(s){return i,false}
 	j:=i+1
@@ -3042,9 +3042,100 @@ func cssRuleBlockBounds(raw string) (int, int, bool) {
 	return open, -1, false
 }
 
-func collectCSSRules(root *svgNode)[]cssStyleRule{
- var out []cssStyleRule;order:=0;var walk func(*svgNode)
- walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);namespaces,raw,namespaceOK:=parseCSSNamespacePrelude(raw);if !namespaceOK{return};for len(raw)>0{raw=strings.TrimLeft(raw," \t\r\n\f");if len(raw)==0{break};if raw[0]=='@'{remaining,ok:=skipCSSAtRule(raw);if !ok{break};raw=remaining;continue};open,close,blockOK:=cssRuleBlockBounds(raw);if !blockOK{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:close];raw=raw[close+1:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};declOrder:=map[string]int{};for declarationIndex,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp;declOrder[k]=declarationIndex};for _,s:=range splitCSSSelectorList(sel){resolved,valid:=resolveCSSNamespaceSelectors(s,namespaces);if !valid{continue};if defaultNamespace,exists:=namespaces[""];exists{resolved,valid=applyCSSDefaultNamespace(resolved,defaultNamespace);if !valid{continue}};a,b,c,ok:=cssSpecificity(resolved);if ok{out=append(out,cssStyleRule{strings.TrimSpace(resolved),decls,imps,declOrder,namespaces,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
+func collectCSSRules(root *svgNode) []cssStyleRule {
+	var out []cssStyleRule
+	order := 0
+	layerOrder := make(map[string]int)
+	ensureLayer := func(name string) int {
+		if index, ok := layerOrder[name]; ok { return index }
+		index := len(layerOrder)
+		layerOrder[name] = index
+		return index
+	}
+	var parseSheet func(raw string, namespaces map[string]string, currentLayer string)
+	parseSheet = func(raw string, namespaces map[string]string, currentLayer string) {
+		for len(raw) > 0 {
+			raw = strings.TrimLeft(raw, " \t\r\n\f")
+			if raw == "" { return }
+			if raw[0] == '@' {
+				nameEnd := 1
+				for nameEnd < len(raw) && (raw[nameEnd] == '-' || raw[nameEnd] >= 'a' && raw[nameEnd] <= 'z' || raw[nameEnd] >= 'A' && raw[nameEnd] <= 'Z') { nameEnd++ }
+				atName := strings.ToLower(raw[1:nameEnd])
+				if atName != "layer" {
+					remaining, ok := skipCSSAtRule(raw)
+					if !ok { return }
+					raw = remaining
+					continue
+				}
+				rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
+				open, close, blockOK := cssRuleBlockBounds(rest)
+				if blockOK && open >= 0 {
+					layerName := strings.TrimSpace(rest[:open])
+					if layerName == "" { layerName = fmt.Sprintf("__anonymous_%d", len(layerOrder)) }
+					fullName := layerName
+					if currentLayer != "" { fullName = currentLayer + "." + layerName }
+					ensureLayer(fullName)
+					parseSheet(rest[open+1:close], namespaces, fullName)
+					raw = rest[close+1:]
+					continue
+				}
+				semi := strings.IndexByte(rest, ';')
+				if semi < 0 { return }
+				for _, layerName := range strings.Split(rest[:semi], ",") {
+					layerName = strings.TrimSpace(layerName)
+					if layerName == "" { continue }
+					fullName := layerName
+					if currentLayer != "" { fullName = currentLayer + "." + layerName }
+					ensureLayer(fullName)
+				}
+				raw = rest[semi+1:]
+				continue
+			}
+			open, close, blockOK := cssRuleBlockBounds(raw)
+			if !blockOK { return }
+			selector := strings.TrimSpace(raw[:open])
+			body := raw[open+1:close]
+			raw = raw[close+1:]
+			decls := map[string]string{}
+			imps := map[string]bool{}
+			declOrder := map[string]int{}
+			for declarationIndex, declaration := range splitCSSDeclarations(body) {
+				property, value, ok := splitCSSPropertyValue(declaration)
+				if !ok { continue }
+				key, ok := decodeCSSPropertyName(property)
+				if !ok { continue }
+				value, important := stripCSSImportantDeclaration(value)
+				if imps[key] && !important { continue }
+				decls[key], imps[key], declOrder[key] = value, important, declarationIndex
+			}
+			for _, part := range splitCSSSelectorList(selector) {
+				resolved, valid := resolveCSSNamespaceSelectors(part, namespaces)
+				if !valid { continue }
+				if defaultNamespace, exists := namespaces[""]; exists {
+					resolved, valid = applyCSSDefaultNamespace(resolved, defaultNamespace)
+					if !valid { continue }
+				}
+				ids, classes, types, ok := cssSpecificity(resolved)
+				if !ok { continue }
+				layerIndex := -1
+				if currentLayer != "" { layerIndex = ensureLayer(currentLayer) }
+				out = append(out, cssStyleRule{strings.TrimSpace(resolved), decls, imps, declOrder, namespaces, ids, classes, types, order, currentLayer, layerIndex})
+				order++
+			}
+		}
+	}
+	var walk func(*svgNode)
+	walk = func(node *svgNode) {
+		if node == nil { return }
+		if node.name == "style" {
+			raw := stripCSSComments(node.text)
+			parsedNamespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+			if ok { parseSheet(remaining, parsedNamespaces, "") }
+		}
+		for _, child := range node.children { walk(child) }
+	}
+	walk(root)
+	return out
 }
 
 func markerCascadeProperty(n *svgNode, key, inherited string) string {
