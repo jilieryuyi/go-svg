@@ -288,8 +288,8 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
 		fontSize, rootFontSize, float64(sw), float64(sh))
 	if err != nil { return err }
-	w = svgConstrainGeometrySize(n, "width", w, viewportWidth, fontSize, rootFontSize)
-	h = svgConstrainGeometrySize(n, "height", h, viewportHeight, fontSize, rootFontSize)
+	w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
+		w, h, viewportWidth, viewportHeight, fontSize, rootFontSize)
 	if w <= 0 || h <= 0 { return nil }
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.
