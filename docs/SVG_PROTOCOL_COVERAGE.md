@@ -4467,3 +4467,24 @@ Acceptance: valid supported layer names and order statements have stable identit
 5. Keep the supported CSS grammar and unsupported user-origin/UA-origin cascade behavior explicit; run focused tests and the full suite when execution is available.
 
 Acceptance: valid escaped CSS layer identifiers preserve distinct identities from nested paths, malformed syntax recovers deterministically, and all remaining parser-subset limitations are documented.
+
+
+### L693 progress — escaped CSS layer identity and prelude comments (2026-12-17)
+
+- Replaced dotted-string layer identities with length-prefixed path segments. A decoded identifier containing a literal dot (for example, an escaped dot in CSS source) is now distinct from a nested layer path with two segments.
+- Layer parent relationships are recorded explicitly in the layer registry; final nested-layer ordering now groups children using that parent map instead of guessing ancestry from the last literal dot.
+- Layer-name parsing now returns validated decoded segments, preserving CSS case sensitivity. Repeated named paths continue to reuse the same segment sequence; anonymous nested layers remain unique.
+- Layer block and order-statement preludes now pass through the existing CSS comment stripper before parsing. Escaped delimiters remain handled by the identifier escape scanner.
+- Added tests in the existing `engine_viewport_test.go` for escaped-dot versus nesting segment parsing, case-sensitive names, and comments in layer preludes. No new test file was created.
+- Source commits: `42a5ecd618773cfa2ddbac863f00f748a6cfca18`, `ee3bb8383b775eab2d5be2dd6a8df21cf5490766`, `c6155ba4d1007269bf9a67be66afe65d765f54ce`, `ddca66be8769980aa3f64568b9616dc72546befd`, and `97bc6f854a89035d7d25bb01253966a096282543`.
+- Tests, full suite, vet, and independent browser comparison have **not** been executed. Do not treat this implementation as runtime-verified.
+
+## Next phase — L694: cascade-layer tree ordering and rollback semantics
+
+1. Audit the layer tree's ordering algorithm against CSS Cascade: sibling layer order, nested sublayer order, and the implicit declarations directly in a parent layer.
+2. Verify `revert-layer` behavior when the previous candidate is in a sibling layer, a parent layer's own declaration set, an unlayered rule, or an inline style.
+3. Verify important declarations reverse layer order consistently for nested and anonymous layers.
+4. Add a compact matrix to `engine_viewport_test.go`; keep all layer tests grouped in this existing file.
+5. Document any unsupported layer-order edge cases; run focused tests and the full suite when an execution environment is available.
+
+Acceptance: explicit parent relationships and flattened layer ranks agree with tested normal/important cascade precedence, and rollback selects the correct prior candidate without conflating distinct escaped identifiers.
