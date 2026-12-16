@@ -3712,6 +3712,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "non-scaling-stroke": s.nonScalingStroke = true
 		case "inherit": s.nonScalingStroke = parent.nonScalingStroke
+		case "none", "initial", "unset", "revert", "revert-layer": s.nonScalingStroke = false
 		default: s.nonScalingStroke = false
 		}
 	}
@@ -3732,17 +3733,65 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		if strings.EqualFold(v, "initial") { s.strokeOpacity = 1
 		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = parseOpacity(v, 1) }
 	}
-	if v, ok := property("fill-rule"); ok { s.fillRule = v }
-	if v, ok := property("clip-rule"); ok { s.clipRule = v }
+	if v, ok := property("fill-rule"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.fillRule = "nonzero"
+		case "inherit", "unset": s.fillRule = parent.fillRule
+		default: s.fillRule = v
+		}
+	}
+	if v, ok := property("clip-rule"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.clipRule = "nonzero"
+		case "inherit", "unset": s.clipRule = parent.clipRule
+		default: s.clipRule = v
+		}
+	}
 	// In a clipping context, clip-rule controls the fill algorithm for this
 	// geometry node. Keep it separate for ordinary SVG painting.
 	if s.clipGeometry && s.clipRule != "" { s.fillRule = s.clipRule }
-	if v, ok := property("stroke-linecap"); ok { s.lineCap = v }
-	if v, ok := property("stroke-linejoin"); ok { s.lineJoin = v }
-	if v, ok := property("stroke-miterlimit"); ok { s.miterLimit = number(v, 4) }
-	if v, ok := property("stroke-dasharray"); ok { s.dashArray = parseDashArray(v) }
-	if v, ok := property("stroke-dashoffset"); ok { s.dashOffset = number(v, 0) }
-	if v, ok := property("visibility"); ok { s.visibility = v }
+	if v, ok := property("stroke-linecap"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.lineCap = "butt"
+		case "inherit", "unset": s.lineCap = parent.lineCap
+		default: s.lineCap = v
+		}
+	}
+	if v, ok := property("stroke-linejoin"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.lineJoin = "miter"
+		case "inherit", "unset": s.lineJoin = parent.lineJoin
+		default: s.lineJoin = v
+		}
+	}
+	if v, ok := property("stroke-miterlimit"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.miterLimit = 4
+		case "inherit", "unset": s.miterLimit = parent.miterLimit
+		default: s.miterLimit = number(v, 4)
+		}
+	}
+	if v, ok := property("stroke-dasharray"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.dashArray = nil
+		case "inherit", "unset": s.dashArray = append([]float64(nil), parent.dashArray...)
+		default: s.dashArray = parseDashArray(v)
+		}
+	}
+	if v, ok := property("stroke-dashoffset"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.dashOffset = 0
+		case "inherit", "unset": s.dashOffset = parent.dashOffset
+		default: s.dashOffset = number(v, 0)
+		}
+	}
+	if v, ok := property("visibility"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.visibility = "visible"
+		case "inherit", "unset": s.visibility = parent.visibility
+		default: s.visibility = v
+		}
+	}
 	if v, ok := property("color-interpolation-filters"); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "initial":
