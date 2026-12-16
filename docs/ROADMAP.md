@@ -7777,3 +7777,6 @@ L519 additional depth coverage (2026-12-16): Added a Marker → nested `<use>` c
 
 
 L519 error-unwind regression (2026-12-16): Added `TestMarkerReferenceStackIsRestoredAfterEarlyErrors` in `marker_test.go`. It drives two distinct post-admission failures—malformed Marker viewBox parsing and temporary-surface allocation exhaustion—and asserts the Marker ID is removed from `useStack` and the pixel budget remains at its original value. This verifies stack cleanup on early error exits without changing production behavior. Runtime test execution remains pending.
+
+
+L519 follow-up: added `TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError`. It forces a Marker descendant to fail transform parsing after the Marker viewport surface has been allocated, then checks `ErrUnsupportedTransform`, an empty active Marker reference stack, and zero outstanding temporary pixels. This covers cleanup after child rendering begins, complementing the earlier viewBox and allocation-failure cases. Runtime execution remains pending.
