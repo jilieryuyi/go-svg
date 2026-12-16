@@ -4564,8 +4564,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		markerPoints := local
 		if len(local) > 0 {
 			// SVG basic shapes are closed for marker placement: marker-end
-			// belongs at the same seam vertex as marker-start.
-			markerPoints = append(append([]pathPoint(nil), local...), local[0])
+			// belongs at the same seam vertex as marker-start. Rounded
+			// rectangles already repeat their first point after flattening
+			// the final corner curve, so do not add a second seam vertex.
+			markerPoints = append([]pathPoint(nil), local...)
+			if markerPoints[len(markerPoints)-1] != markerPoints[0] {
+				markerPoints = append(markerPoints, markerPoints[0])
+			}
 		}
 		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "circle","ellipse":
