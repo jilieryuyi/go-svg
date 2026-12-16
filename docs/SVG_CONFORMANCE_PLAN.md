@@ -4774,3 +4774,8 @@ Added `TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError` to `ma
 ## L497 — Basic-shape Marker dispatch and nested transforms (2026-12-16)
 
 Source audit found that the `rect`, `circle`, and `ellipse` render branches painted fill/stroke but did not invoke `renderMarkers`, unlike line, polygon, polyline, and path. This made earlier basic-shape marker parity tests insufficient: equal blank marker output could pass without exercising marker placement. Fixed the three branches to pass their generated closed geometry to `renderMarkers`. Added `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` in `marker_test.go`, comparing rect and equivalent Path marker-start/mid/end output under nested group affine transforms and an element skew transform. Status: implementation and regression authored; tests not executed. Re-audit earlier L491–L495 parity tests after execution, since they now exercise actual Marker painting.
+
+
+## L498 — Assert visible Marker output on every SVG basic shape (2026-12-16)
+
+Added `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
