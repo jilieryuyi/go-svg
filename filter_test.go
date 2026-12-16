@@ -38192,4 +38192,31 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsMultiInputProducerRegions(t 
 			}
 		})
 	}
+
+	// An omitted primary input resolves to CURRENT, while an omitted
+	// secondary input resolves to the built-in SourceGraphic domain.
+	t.Run("blend current plus source graphic defaults", func(t *testing.T) {
+		filter := &svgNode{name: "filter", children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"result": "first"}},
+			{name: "feFlood", attrs: map[string]string{"result": "current"}},
+			{name: "feBlend"},
+		}}
+		regions := map[int]image.Rectangle{0: left, 1: right, 2: filterRegion}
+		got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+			filter, 2, requested, identity(), filterRegion, regions,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			t.Fatal("CURRENT plus SourceGraphic dependency graph should be analyzable")
+		}
+		if want := requested.Intersect(right); got[1] != want {
+			t.Errorf("CURRENT producer region = %v; want %v", got[1], want)
+		}
+		if want := requested.Intersect(filterRegion); got[-1] != want {
+			t.Errorf("SourceGraphic region = %v; want %v", got[-1], want)
+		}
+	})
+
 }
