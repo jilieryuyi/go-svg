@@ -897,7 +897,7 @@ func TestEmbeddedSVGImageRejectsNonCanonicalBase64(t *testing.T) {
 
 
 // TestDrawSVGImageDecodesPercentEncodedDataURIPayload verifies RFC 2397
-// non-Base64 payload decoding without treating '+' as form-encoded whitespace.
+// non-Base64 payload decoding using URI percent-escape semantics.
 func TestDrawSVGImageDecodesPercentEncodedDataURIPayload(t *testing.T) {
 	uri := embeddedPNG(t)
 	encoded, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(uri, "data:image/png;base64,"))
