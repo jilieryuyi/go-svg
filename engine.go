@@ -2406,9 +2406,19 @@ func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
 	return ids,classes,types,true
 }
 func cssMaxSpecificity(selector string)(ids,classes,types int,ok bool) {
+	return cssMaxSpecificityMode(selector, true)
+}
+func cssMaxSpecificityStrict(selector string)(ids,classes,types int,ok bool) {
+	return cssMaxSpecificityMode(selector, false)
+}
+func cssMaxSpecificityMode(selector string, forgiving bool)(ids,classes,types int,ok bool) {
 	ok=false
 	for _,candidate:=range splitCSSSelectorList(selector) {
-		a,b,c,valid:=cssSpecificity(candidate);if !valid{continue}
+		a,b,c,valid:=cssSpecificity(candidate)
+		if !valid {
+			if !forgiving { return 0,0,0,false }
+			continue
+		}
 		if !ok||a>ids||a==ids&&(b>classes||b==classes&&c>types){ids,classes,types=a,b,c;ok=true}
 	}
 	return
@@ -2457,10 +2467,14 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next
 			switch name {
 			case "where":
-			case "not","is": a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
+				if _,_,_,valid:=cssMaxSpecificity(arg);!valid{return 0,0,0,false}
+			case "not":
+				a,b,c,valid:=cssMaxSpecificityStrict(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
+			case "is":
+				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
 			case "nth-child","nth-last-child":
 				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
-				if hasOf{a,b,c,valid:=cssMaxSpecificity(filter);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c}
+				if hasOf{a,b,c,valid:=cssMaxSpecificityStrict(filter);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c}
 			case "nth-of-type","nth-last-of-type":
 				if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
 			default:classes++
