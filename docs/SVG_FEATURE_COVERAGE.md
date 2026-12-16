@@ -646,4 +646,4 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | An incoming/outgoing tangent sum falls back to the incoming direction only when the normalized vector sum is exactly zero | Implementation + regression added; unverified | marker.go markerOrientation; marker_test.go — TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal | Execute focused tests; compare near-cusp rendering against SVG reference renderers |
-| Nearly opposite tangents with a non-zero sum retain their actual angle bisector rather than being collapsed by an arbitrary epsilon | Regression added; unverified | Same test, positive and negative near-reversal cases | Exercise through parsed curve cusp geometry and raster comparison |
+| Nearly opposite tangents with a non-zero sum retain their actual angle bisector rather than being collapsed by an arbitrary epsilon | Direct-vector and parsed-path regressions added; unverified | Same test, positive and negative near-reversal cases plus parsed near-reversal line geometry | Compare cusp rendering against SVG reference renderers |
