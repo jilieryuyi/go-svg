@@ -5449,4 +5449,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** isolate whether host-level ClipPath and Mask are evaluated in the correct coordinate space when the referenced symbol has a non-zero viewBox origin and a non-uniform viewBox-to-use viewport mapping. Use a rectangular viewBox mapped to a differently proportioned use viewport, plus a rotated or skewed use transform. Compare direct and symbol instances with absolute probes on both transformed clip boundaries and the nested SVG viewport.
 
-**Acceptance:** keep the case in `marker_test.go`; avoid relying solely on parity. Pin expected inside/outside samples and document any implementation limitation if transform or clipping behavior is unsupported. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskWithNonUniformViewportAndRotation` to `marker_test.go`. It combines a non-zero-origin symbol viewBox, non-uniform use viewport sizing, rotated use-host transform, host ClipPath/Mask, and nested viewport clipping. Direct/instance raster parity, intersection paint presence, and separate exclusion probes are included. **Status: Implemented — unverified.** Focused/full Go tests and independent SVG 2 renderer comparison remain required.
+
+## S4 marker composition plan — L161 (2026-12-17)
+
+**Scope:** test CSS cascade and inherited host effects on a symbol-instantiating `<use>` element: `clip-path` and `mask` supplied through stylesheet rules, overridden by inline style, and reset with CSS-wide keywords where supported. Keep the Marker-bearing path inside the symbol and the nested viewport in place. Compare each computed-style case with an equivalent explicit presentation-attribute or inline-style control.
+
+**Acceptance:** consolidate cases in `marker_test.go`; include positive and negative pixel probes proving whether the computed ClipPath/Mask affects Marker paint as part of the complete use instance. Do not infer CSS-wide keyword correctness from parser acceptance alone. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
