@@ -3883,3 +3883,9 @@ Status: source correction and regression are committed. This is source-level con
 Audit found one secondary traversal that did not follow the renderer's existing SVG 2 use-reference precedence: containerHasDescendantBackgroundFilter treated an empty href as absent and fell back to xlink:href. The geometry and render paths already select XLink only when the unqualified href attribute is absent. Update the background dependency walk to use attribute-presence semantics and add a direct regression in the existing background_filter_inputs_test.go for both present-empty and absent-href cases.
 
 Status: source and regression committed; Go tests and integration rendering remain pending. Continue auditing shared href selection and fragment handling across use, Gradient, Pattern, Marker, ClipPath, and Mask.
+
+## L323 — ordinary image href presence precedence (2026-12-16)
+
+Audit of URI-bearing image elements found drawSVGImage selected xlink:href whenever the trimmed href value was empty. SVG 2 precedence is based on attribute presence: a present href remains authoritative even when empty, and XLink is used only when href is absent. Align drawSVGImage with filterImageHref, use, Gradient, and Pattern. Add a public Render regression in the existing image_element_test.go; the existing XLink-only alternate-prefix test continues to cover fallback when href is absent.
+
+Status: source and regression committed; Go execution remains pending. Continue the href/reference matrix across remaining SVG resource consumers.
