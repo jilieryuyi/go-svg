@@ -883,3 +883,16 @@ L513 implementation update: computed font size is now carried in `svgStyle`; mar
 | `font-size` inherited/computed lengths | Partial, unverified | `computedFontSize`; tests in `marker_test.go` | broader CSS font-size cascade and root metrics |
 | Marker `refX/refY` em/ex/rem | Partial, unverified | `markerReferenceCoordinateWithFontSize`; rendered equivalence test | actual x-height and computed root font size |
 | Marker invalid values and context paint inheritance | Audit planned | `renderMarkers`, `styleFor` | compare SVG2 behavior and add regressions |
+
+
+L514 implementation update: `rem` now uses computed root font size for `font-size` and marker reference coordinates. `refX`/`refY` resolve CSS-wide `inherit`, `initial`, and `unset`; invalid `markerUnits` falls back to `strokeWidth`. Added tests for root-relative rem rendering, inherited reference lengths, and invalid markerUnits. Status: implemented, tests authored, runtime unverified. `ex` remains approximate (0.5em) because no font x-height metrics are currently available.
+
+## L515 — Marker viewport validation and context paint
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Root-relative `rem` | Implemented, unverified | `rootComputedFontSize`; marker rendering equivalence test | broader CSS font shorthand/cascade |
+| `refX/refY` CSS-wide keywords | Implemented, unverified | `computedMarkerReferenceCoordinate`; consolidated unit test | `revert` / `revert-layer` unsupported globally |
+| Invalid `markerUnits` | Implemented, unverified | fallback to `strokeWidth`; rendering comparison test | edge-case validation |
+| Marker viewport invalid dimensions | Audit planned | `nestedSVGLength` and viewport setup | confirm negative/zero/malformed SVG2 behavior |
+| Nested context paint | Audit planned | marker context setup and `styleFor` | deep `<use>`/nested marker regressions |
