@@ -3173,3 +3173,8 @@ This is source-level regression coverage only. Runtime Go tests and independent-
 Added TestParseFilterMorphologyRadiusGrammar in filter_test.go to cover one-value and two-value radii, comma/whitespace separators, zero and fractional values, plus malformed, negative, non-finite, and excess-value rejection. Added TestSVGFilterMorphologyZeroRadiusIsIdentity to verify that zero radius preserves the original rendered pixel and does not expand its transparent neighborhood. Existing grouped tests cover erosion/dilation, anisotropic radii, alpha/color propagation, edges, transparent gaps, linearRGB, subregions, and allocation cleanup.
 
 This increment adds source-level regression cases only; runtime Go tests and independent-renderer comparisons remain pending. No protocol coverage percentage is inferred.
+
+
+## L568 — feConvolveMatrix defaults and kernel-list grammar audit (planned, 2026-12-16)
+
+Next focused audit: `feConvolveMatrix` `order` and `kernelMatrix` lexical grammar, sign-delimited numbers and exponent signs, malformed separators and coefficient counts, plus divisor/bias defaults, target-center defaults, `edgeMode` default/accepted values, and `preserveAlpha` default/boolean grammar. Related `kernelUnitLength` tests remain grouped with the existing convolution cases in `filter_test.go`. Existing tests already cover maximum kernel bounds, non-square kernels, explicit target bounds, edge sampling, preserve-alpha rendering, malformed scalar values, and fractional kernel-unit sampling. This stage adds only missing source-level regression evidence unless the specification audit identifies a production mismatch. No new test file. Runtime execution and independent-renderer comparison remain pending; no coverage percentage is inferred.
