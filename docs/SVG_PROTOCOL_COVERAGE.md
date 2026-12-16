@@ -4274,3 +4274,22 @@ Acceptance: root width/height custom properties participate in CSS computed sizi
 5. Keep all tests in the existing viewport module. No new test file; runtime and independent-renderer validation remain required.
 
 Acceptance: nested SVG viewport geometry uses computed CSS values consistently without changing its containing-viewport percentage basis or leaking viewport state.
+
+
+### L683 progress — nested SVG viewport CSS custom-property lengths (2026-12-17)
+
+- Added `nestedSVGViewportProperty` to resolve CSS custom-property substitution after selecting the winning nested viewport declaration.
+- Nested SVG `x`, `y`, `width`, and `height` now use computed values while retaining the containing viewport as the percentage basis. Unresolved/cyclic values use the existing initial fallback behavior (zero for x/y, auto-sized containing viewport for width/height).
+- Added grouped render coverage in the existing `engine_viewport_test.go` for inherited variables, nested SVG placement and dimensions, transformed parent coordinates, fallback chains, invalid variables, and left/right/bottom clipping boundaries.
+- No new test file was created. Source commits: `16ba26d`, `836f92d`, and `4f22092`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+## Next phase — L684: SVG image geometry custom-property substitution
+
+1. Audit the SVG 2 CSS geometry-property path for `image` and confirm whether x/y/width/height currently substitute custom properties after cascade selection.
+2. Add grouped tests in the existing `image_element_test.go` for inherited custom properties, nested `var()` fallback, and invalid/cyclic substitutions.
+3. Verify image viewport clipping, preserveAspectRatio mapping, intrinsic auto sizing, and temporary-resource cleanup remain unchanged.
+4. Reuse existing embedded raster fixtures/data URIs and avoid introducing new test files or duplicate image fixtures.
+
+Acceptance: SVG image geometry properties resolve computed CSS custom-property values without changing resource decoding, viewport percentage bases, or image allocation accounting. Runtime and independent-renderer validation remain required.
