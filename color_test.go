@@ -946,3 +946,30 @@ func TestCSSNthExpressionParsing(t *testing.T) {
  }
  for _,tc:=range cases{a,b,ok:=parseCSSNthExpression(tc.input);if a!=tc.a||b!=tc.b||ok!=tc.ok{t.Errorf("parseCSSNthExpression(%q)=(%d,%d,%v), want (%d,%d,%v)",tc.input,a,b,ok,tc.a,tc.b,tc.ok)}}
 }
+
+
+func TestSVGStylesheetFunctionalPseudoClasses(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect:not(.skip) { fill: red } rect:is(.chosen, #target) { stroke: blue } rect:where(#target) { opacity: 0.25 } rect:first-of-type { color: green } rect:last-of-type { visibility: hidden } g:empty { display: none }</style><g id=\"items\"><rect id=\"first\"/><circle/><rect id=\"target\"/><rect id=\"skip\" class=\"skip\"/></g><g id=\"empty\"/></svg>"))
+ if err!=nil{t.Fatal(err)}
+ g:=root.children[1]
+ cases:=[]struct{node *svgNode;property,want string}{
+  {g.children[0],"fill","red"},
+  {g.children[2],"fill","red"},
+  {g.children[2],"stroke","blue"},
+  {g.children[2],"opacity","0.25"},
+  {g.children[0],"color","green"},
+  {g.children[3],"visibility","hidden"},
+  {root.children[2],"display","none"},
+ }
+ for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %s = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
+ if _,ok:=styleProperty(g.children[3],"fill");ok{t.Error(":not(.skip) unexpectedly matched .skip")}
+}
+func TestCSSFunctionalPseudoClassSpecificity(t *testing.T) {
+ cases:=[]struct{selector string;ids,classes,types int}{
+  {"rect:where(#x)",0,0,1},
+  {"rect:is(.a, #x)",1,0,1},
+  {"rect:not(.a, #x)",1,0,1},
+  {"g rect:first-of-type",0,1,2},
+ }
+ for _,tc:=range cases{a,b,c,ok:=cssSpecificity(tc.selector);if !ok||a!=tc.ids||b!=tc.classes||c!=tc.types{t.Errorf("specificity(%q)=(%d,%d,%d,%v), want (%d,%d,%d,true)",tc.selector,a,b,c,ok,tc.ids,tc.classes,tc.types)}}
+}
