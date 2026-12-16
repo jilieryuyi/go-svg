@@ -37025,3 +37025,33 @@ func TestSVGFilterAuxiliaryScratchReusePreservesInputs(t *testing.T) {
 		}
 	}
 }
+
+
+// L579: display:none primitives do not establish the filter's initial input.
+func TestSVGFilterHiddenPrimitiveDoesNotSuppressSourceGraphic(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"display": "none"}},
+		{name: "feOffset", attrs: map[string]string{"dx": "2", "dy": "0"}},
+	}}
+	if !filterNeedsSourceGraphic(filter) {
+		t.Fatal("first visible primitive must receive SourceGraphic after a display:none primitive")
+	}
+
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="hidden-first">
+			<feFlood display="none" flood-color="blue"/>
+			<feOffset dx="2" dy="0"/>
+		</filter></defs>
+		<rect x="1" y="1" width="1" height="1" fill="red" filter="url(#hidden-first)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render filter with hidden leading primitive: %v", err)
+	}
+	if got := img.RGBAAt(3, 1); got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+		t.Fatalf("offset output = %#v, want opaque red from SourceGraphic", got)
+	}
+	if got := img.RGBAAt(1, 1); got.A != 0 {
+		t.Fatalf("unfiltered source position = %#v, want transparent", got)
+	}
+}
