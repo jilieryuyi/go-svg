@@ -9499,3 +9499,8 @@ Added a grouped `mask_test.go` regression that fails inside Mask content after r
 ### L673 progress — ClipPath failure-path recovery
 
 Added a grouped `clip_test.go` regression for a descendant transform failure after ClipPath setup, asserting all reference stacks and temporary pixel reservations unwind. The same parsed ClipPath is repaired and retried successfully with the same render budget. Tests are committed but not executed. Next audit Filter cleanup assertions and caller-owned stack preservation.
+
+
+### L674 progress — Cross-resource cleanup parity
+
+Mask and ClipPath failure/retry tests now preserve a seeded caller-owned use-reference scope. Existing Filter regressions were reviewed and already cover nested failure phases, retry with the same render state, and caller-scope preservation at the depth boundary. All tests remain in existing module test files. Source-level coverage is complete but unexecuted; next audit mixed resource-kind cycles and shared depth accounting.
