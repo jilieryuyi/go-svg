@@ -7786,3 +7786,6 @@ L520 context-paint isolation: added `TestMarkerContextPaintIsolatedAcrossMultipl
 
 
 L520 paint-server follow-up: added `TestMarkerNestedUseContextFillPreservesHostGradient`. The Marker delegates through two nested `<use>` instances to a rectangle using `context-fill`; two sibling host paths supply distinct userSpaceOnUse gradients. The regression checks that both marker samples are opaque and differ, detecting loss of the host paint server or cross-host context leakage. Runtime rendering remains unverified.
+
+
+L520 transform follow-up: added `TestMarkerNestedUseTransformsPreserveHostContextFill`. The Marker content passes through nested `<use>` instances with translation and scaling before painting via `context-fill`; separate red and blue host paths are checked in independent marker regions. The test requires each transformed instance to retain its own host paint. Runtime verification remains pending.
