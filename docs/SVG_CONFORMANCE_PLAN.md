@@ -4505,3 +4505,11 @@ Added a grouped render-level regression in `engine_viewport_test.go` for `<use>`
 
 The implementation clones a referenced symbol as an SVG viewport and copies valid use-level width/height overrides. Remaining work includes auditing symbol intrinsic dimension defaults, invalid/negative override handling against the applicable SVG 2 algorithm, nested symbol/use chains, and ensuring viewport context restoration on all exits. The missing-context affine fallback remains an independent known gap.
 
+
+
+## L413 — Nested `<use>` viewport context and dimension validation (2026-12-16)
+
+Added two grouped regressions to `engine_viewport_test.go`: (1) a symbol instance whose nested `<use>` resolves percentage coordinates against the symbol's `viewBox`, followed by a sibling root-level `<use>` that must see the restored root viewport; (2) direct validation coverage for use-level symbol viewport dimension overrides across zero, positive numeric, percentage, absolute-unit, negative, malformed, and non-finite values. These tests exercise the existing scoped viewport push/restore and override-validation helper. They are not yet executed and do not establish full SVG 2 symbol conformance.
+
+The current helper treats zero as a syntactically valid non-negative override; the viewport renderer subsequently treats a zero used dimension as non-rendering. Negative or malformed overrides are ignored so the referenced symbol's own dimension remains. This implementation behavior is now pinned by tests but still requires exact normative cross-check for symbol intrinsic defaults and all value classes. The arbitrary-skew missing-context fallback remains unresolved; no speculative production change was made in this pass.
+
