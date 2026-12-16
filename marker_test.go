@@ -5443,8 +5443,8 @@ func TestMarkerContextPaintIsolatedAcrossMultipleNestedUses(t *testing.T) {
 	}{
 		{24, 5, color.NRGBA{R: 255, A: 255}, "first host context-fill"},
 		{24, 19, color.NRGBA{G: 255, A: 255}, "second host context-fill"},
-		{20, 3, color.NRGBA{B: 128, A: 255}, "first host context-stroke"},
-		{20, 17, color.NRGBA{R: 128, B: 128, A: 255}, "second host context-stroke"},
+		{24, 3, color.NRGBA{B: 255, A: 255}, "first host context-stroke"},
+		{24, 17, color.NRGBA{R: 128, B: 128, A: 255}, "second host context-stroke"},
 	} {
 		got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA)
 		if got != sample.want {
