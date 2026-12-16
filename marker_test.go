@@ -2020,3 +2020,34 @@ func TestMarkerDescendantMaskRestrictsMarkerContent(t *testing.T) {
 		t.Fatalf("marker content outside mask = %#v, want transparent", outside)
 	}
 }
+
+
+// L440 — marker descendants run SVG filter primitives in marker coordinates.
+func TestMarkerDescendantFilterOffsetsMarkerContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<filter id="marker-filter" x="-100%" y="-100%" width="300%" height="300%">
+				<feOffset dx="1" dy="0"/>
+			</filter>
+			<marker id="filtered" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="red" filter="url(#marker-filter)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#filtered)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	shifted := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if shifted.R < 200 || shifted.G > 30 || shifted.B > 30 || shifted.A < 240 {
+		t.Fatalf("filtered marker pixel = %#v, want opaque red at offset position", shifted)
+	}
+	original := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if original.A != 0 {
+		t.Fatalf("unfiltered marker source position = %#v, want transparent", original)
+	}
+}
