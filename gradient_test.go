@@ -2534,3 +2534,29 @@ func TestGradientHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 		t.Fatalf("malformed fragment should be ignored while retaining own Gradient stops: %#v", got)
 	}
 }
+
+
+// L561: CSS url() resource references used by ClipPath, Mask, Marker, and
+// filters share strict local-fragment decoding without accepting document
+// URLs or malformed percent escapes.
+func TestSVGURLFragmentReferenceGrammar(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "percent-encoded UTF-8", raw: "url(#target%C3%A9)", want: "targeté"},
+		{name: "quoted local fragment", raw: `url("#target")`, want: "target"},
+		{name: "literal plus is preserved", raw: "url(#target+name)", want: "target+name"},
+		{name: "reject external document", raw: "url(other.svg#target)", want: ""},
+		{name: "reject malformed escape", raw: "url(#target%2G)", want: ""},
+		{name: "reject non-fragment URL", raw: "url(data:image/png;base64,AA==)", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseGradientReference(tt.raw); got != tt.want {
+				t.Fatalf("parseGradientReference(%q) = %q, want %q", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
