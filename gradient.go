@@ -209,19 +209,21 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 	scale := math.Max(math.Max(math.Abs(x), math.Abs(y)),
 		math.Max(math.Max(math.Abs(cx), math.Abs(cy)),
 			math.Max(math.Max(math.Abs(fx), math.Abs(fy)), math.Max(r, fr))))
-	if r < 0 || fr < 0 || scale == 0 {
+	if r < 0 || fr < 0 {
 		return 0, false
 	}
-	if r == fr {
-		// Equal-radius circles have no radial interpolation span. The
-		// focal circle is the only defined start boundary.
+	qx, qy := x-fx, y-fy
+	vx, vy := cx-fx, cy-fy
+	if !finiteMatrixValue(qx) || !finiteMatrixValue(qy) ||
+		!finiteMatrixValue(vx) || !finiteMatrixValue(vy) {
+		return 0, false
+	}
+	scale = math.Max(math.Max(math.Abs(qx), math.Abs(qy)),
+		math.Max(math.Max(math.Abs(vx), math.Abs(vy)), math.Max(r, fr)))
+	if scale == 0 {
 		return 0, true
 	}
-	if scale < 1 {
-		scale = 1
-	}
-	qx, qy := (x-fx)/scale, (y-fy)/scale
-	vx, vy := (cx-fx)/scale, (cy-fy)/scale
+	qx, qy, vx, vy = qx/scale, qy/scale, vx/scale, vy/scale
 	startRadius, radiusDelta := fr/scale, (r-fr)/scale
 	a := math.FMA(vx, vx, math.FMA(vy, vy, -radiusDelta*radiusDelta))
 	b := -2 * (math.FMA(qx, vx, math.FMA(qy, vy, startRadius*radiusDelta)))
