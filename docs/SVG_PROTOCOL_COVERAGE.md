@@ -4030,3 +4030,7 @@ Marker definitions already render into a dedicated viewport surface. The marker'
 ## SVG container opacity — anchor and symbol instance (2026-12-17)
 
 The shared isolated-container opacity path now includes `a` elements. Regression coverage verifies that overlapping descendants are flattened and composited once. Symbol instantiation was audited: symbol opacity is retained when the symbol is converted to its use-instance SVG viewport root, while use opacity is applied by the host use group. A nested-opacity regression checks the expected multiplicative alpha. The switch element remains outstanding pending implementation/audit of its conditional-processing child-selection rules. Tests are committed but not executed.
+
+## SVG switch group opacity and conditional selection (2026-12-17)
+
+`switch` is now treated as a group for opacity isolation. The renderer selects the first unconditional child; a child declaring `requiredExtensions` is conservatively treated as unsupported because no extension registry exists, and a child declaring `systemLanguage` is not selected because no preferred-language profile is configured. Tests cover single-composite group opacity and required-extension fallback. Full system-language negotiation and extension capability reporting remain unsupported and are not counted as complete protocol coverage.
