@@ -340,3 +340,13 @@ The six rows immediately above this heading record independent href override reg
 | Negative viewBox height treated as absent | Authored, unexecuted | `TestPatternNegativeViewBoxExtentActsAsUnspecified/negative_height` |
 | Contextual patternContentUnits restored when negative viewBox is ignored | Authored, unexecuted | `TestPatternNegativeViewBoxExtentFallsBackToContextualContentUnits` |
 | Zero viewBox width/height still disables rendering | Existing behavior retained in `patternViewBoxTransform`; no behavior change in this increment | |
+
+
+### L320 — Pattern preserveAspectRatio grammar
+
+| Case | Status | Evidence |
+|---|---|---|
+| Removed `defer` keyword falls back to initial value | Authored, unexecuted | `TestPatternInvalidPreserveAspectRatioUsesInitialValue/removed_defer_keyword` |
+| Invalid mode falls back to initial value | Authored, unexecuted | `TestPatternInvalidPreserveAspectRatioUsesInitialValue/invalid_meet-or-slice_keyword` |
+| Extra tokens fall back to initial value | Authored, unexecuted | `TestPatternInvalidPreserveAspectRatioUsesInitialValue/too_many_tokens` |
+| `none slice` behaves like `none` | Authored, unexecuted | `TestPatternPreserveAspectRatioNoneIgnoresMeetOrSlice` |
