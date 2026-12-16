@@ -1654,3 +1654,28 @@ func TestDrawSVGImageNineAlignmentsMeetAndSlicePixels(t *testing.T) {
 		}
 	}
 }
+// SVG 2: the referenced SVG root's preserveAspectRatio is ignored when
+// embedded by image; the referencing image's value defines the SVG viewport.
+func TestDrawEmbeddedSVGImagePreserveAspectRatioViewportSemantics(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="xMaxYMax"><rect x="0" y="0" width="1" height="2" fill="#ff0000"/><rect x="1" y="0" width="1" height="2" fill="#0000ff"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	for _, tc := range []struct { name, preserve string; sampleY int }{
+		{name: "referencing image aligns top", preserve: "xMinYMin meet", sampleY: 0},
+		{name: "referencing image aligns bottom", preserve: "xMaxYMax meet", sampleY: 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image x="0" y="0" width="4" height="4" preserveAspectRatio="` + tc.preserve + `" href="` + href + `"/></svg>`
+			img, err := Render([]byte(svg), Options{Width: 4, Height: 4})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			red := color.NRGBAModel.Convert(img.At(0, tc.sampleY+0)).(color.NRGBA)
+			blue := color.NRGBAModel.Convert(img.At(3, tc.sampleY+0)).(color.NRGBA)
+			if red.R < 220 || red.B > 35 || red.A < 240 { t.Errorf("left embedded SVG pixel = %#v, want opaque red", red) }
+			if blue.B < 220 || blue.R > 35 || blue.A < 240 { t.Errorf("right embedded SVG pixel = %#v, want opaque blue", blue) }
+			outsideY := 3 - tc.sampleY
+			if outsideY >= 0 && outsideY < 4 && outsideY != tc.sampleY {
+				outside := color.NRGBAModel.Convert(img.At(0, outsideY)).(color.NRGBA)
+				if outside.A != 0 { t.Errorf("outside meet row %d pixel = %#v, want transparent", outsideY, outside) }
+			}
+		})
+	}
+}
