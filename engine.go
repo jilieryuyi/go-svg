@@ -5007,6 +5007,7 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	if !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
 	raw,_:=styleProperty(n,"clip-path")
@@ -5518,11 +5519,11 @@ func systemLanguageMatches(value string, preferred []string) bool {
 	return false
 }
 
-// switchChildConditionMatches returns false for extensions this renderer does
-// not advertise. SVG 2 treats absent conditional attributes as true.
-func switchChildConditionMatches(n *svgNode, preferred []string) bool {
+// conditionalProcessingMatches applies the SVG conditional-processing tests
+// to any element. This renderer advertises no requiredExtensions URIs, so a
+// present requiredExtensions attribute cannot currently pass.
+func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if n == nil { return false }
-	if value, present := n.attrs["requiredExtensions"]; present && strings.TrimSpace(value) == "" { return false }
 	if _, present := n.attrs["requiredExtensions"]; present { return false }
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
@@ -5803,7 +5804,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if n.name == "switch" {
 		children = nil
 		for _, candidate := range n.children {
-			if !switchChildConditionMatches(candidate, budget.preferredLanguages) { continue }
+			if !conditionalProcessingMatches(candidate, budget.preferredLanguages) { continue }
 			children = []*svgNode{candidate}
 			break
 		}
@@ -6043,6 +6044,7 @@ func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
 // viewport, and background scopes) remains isolated while aggregate pixel and
 // embedded-resource accounting is shared.
 func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporarySurfaceBudget) (float64, float64, error) {
+	if root == nil { return 0, 0, nil }
 	// A zero root viewport dimension disables rendering even when a viewBox
 	// is present. Negative dimensions are invalid CSS sizes and are ignored
 	// by rootSVGIntrinsicSize rather than becoming negative viewport extents.
@@ -6099,6 +6101,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	if ownsBudget {
 		budget = &temporarySurfaceBudget{}
 	}
+	if !conditionalProcessingMatches(root, budget.preferredLanguages) { return vw, vh, nil }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
 	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	previousBackground := budget.background
