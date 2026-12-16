@@ -8274,3 +8274,17 @@ Next: L569 — audit `feConvolveMatrix` raster semantics for `kernelUnitLength` 
 - Run local Go tests/vet when possible and keep independent-renderer comparison pending if no compatible reference implementation is available.
 
 Status: planned after L568. Production implementation and regression coverage are next.
+
+
+## L569 — SVG 2 feConvolveMatrix mirror edge mode (2026-12-16)
+
+- Added `mirror` to `feConvolveMatrix` edge-mode validation while retaining `duplicate`, `wrap`, and `none`.
+- Implemented edge-inclusive reflection for integer sampling and fractional `kernelUnitLength` bilinear sampling. The mapping handles negative/non-zero image origins, repeated reflections beyond multiple image widths, and one-pixel dimensions.
+- Kept mirror input-region analysis conservative: the full filter input remains available because reflected taps can depend on distant pixels.
+- Added grouped parser, index-mapping, integer raster, fractional sampler, one-pixel, and public `Render` regressions in the existing `filter_test.go`; no new test file.
+- Updated README's filter support summary to distinguish the SVG 2 editor-draft extension from SVG 1.1's three edge modes.
+- Normative scope: the current Filter Effects editor's draft lists `mirror` for `feConvolveMatrix`; it is not claimed as an SVG 1.1 value or a finalized Recommendation requirement.
+
+Status: production and source-level regression changes committed on main. Local Go tests could not be run because this environment could not resolve github.com to obtain a checkout. GitHub Actions remains intentionally ignored per the development policy. Independent-renderer comparison remains pending.
+
+Next: L570 — audit and implement the editor-draft `mirror` edge mode for `feGaussianBlur`, whose edge extension is separately specified and defaults to `none`; add grouped pixel/parser regressions in the existing filter test file, preserving the current default blur behavior.
