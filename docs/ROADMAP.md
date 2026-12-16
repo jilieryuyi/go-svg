@@ -6479,3 +6479,7 @@ L357 follow-up: cross-type references now ignore unsupported coordinate attribut
 ### L358 — gradientTransform template chains
 
 Added tests for multi-level gradientTransform inheritance, local transform replacement, and nested-SVG end-to-end rendering. All tests remain in the existing gradient test file. External-document URL resolution and runtime/browser validation remain outstanding.
+
+### L359 — descriptive children and gradient stop templates
+
+Fixed gradient stop inheritance for descriptive-only children (title/desc/metadata), non-descriptive child content, and local stop replacement. Added parser and end-to-end rendering regressions in the existing gradient test file. Full shadow-tree style semantics and runtime/browser validation remain outstanding.
