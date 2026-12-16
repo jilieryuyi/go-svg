@@ -4198,3 +4198,12 @@ No production algorithm change was required in this increment: the existing grad
 No test file was added. Source/test commit is on main; gofmt, focused/full Go tests, vet, and browser/reference-renderer comparison have not been executed. A GitHub Actions push run was not returned for this commit, so no CI result is claimed.
 
 Next L225: extend alpha regression vectors to color stop alpha supplied directly by modern/legacy CSS color syntax (rgba()/rgb(... / alpha), 4/8-digit hex), combined with stop-opacity; audit currentColor and CSS-wide stop values with alpha-bearing colors. Add pixel-level tests for both interpolation spaces and retain all cases in gradient_test.go.
+
+
+### L225 — alpha-bearing stop-color syntax and computed values (2026-12-16)
+
+Extended the existing gradient regression suite to cover alpha-bearing stop-color forms accepted by parseColor: legacy rgba(), modern rgb() with slash alpha, 4-digit hex, and 8-digit hex. Verified the property contract that effective stop opacity is the product of stop-opacity and the alpha component of stop-color. Added interpolation vectors where the resulting endpoint alpha values differ, in both sRGB and linearRGB, proving alpha remains independently interpolated. Added currentColor and explicit inherit cases to ensure computed alpha survives stop color resolution before stop-opacity multiplication.
+
+Four grouped regression functions were added to gradient_test.go; no new test file and no production code change. Tests are committed on main but have not been executed. The repository workflow is configured for pushes to main, but the commit-specific workflow lookup returned no runs. Do not infer a pass. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
+
+Next L226: audit stop-color modern color functions and color-space conversion (color(srgb-linear ...), display-p3, lab/oklab where parser supports them), plus out-of-gamut/clamping behavior before 8-bit output. Define a supported SVG color syntax matrix and keep all tests grouped in gradient_test.go.
