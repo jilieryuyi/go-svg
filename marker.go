@@ -152,35 +152,33 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 	}
 	return out
 }
-func markerProperty(n *svgNode, key string) string {
-	for current := n; current != nil; current = current.parent {
-		if value, ok := styleProperty(current, key); ok {
-			switch strings.ToLower(strings.TrimSpace(value)) {
-			case "inherit", "unset":
-				continue
-			case "initial":
-				return "none"
-			default:
-				return strings.TrimSpace(value)
-			}
-		}
-		if value, ok := styleProperty(current, "marker"); ok {
-			switch strings.ToLower(strings.TrimSpace(value)) {
-			case "inherit", "unset":
-				continue
-			case "initial":
-				return "none"
-			default:
-				return strings.TrimSpace(value)
-			}
+func computedMarkerProperty(n *svgNode, key, inherited string) string {
+	if value, ok := styleProperty(n, key); ok {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "inherit", "unset":
+			return inherited
+		case "initial":
+			return "none"
+		default:
+			return strings.TrimSpace(value)
 		}
 	}
-	return ""
+	if value, ok := styleProperty(n, "marker"); ok {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "inherit", "unset":
+			return inherited
+		case "initial":
+			return "none"
+		default:
+			return strings.TrimSpace(value)
+		}
+	}
+	return inherited
 }
 
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
-		raw:=strings.TrimSpace(markerProperty(node,spec.attr))
+		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
 		if raw=="" || strings.EqualFold(raw,"none") { continue }
 		id:=parseGradientReference(raw)
 		marker:=ids[id]
