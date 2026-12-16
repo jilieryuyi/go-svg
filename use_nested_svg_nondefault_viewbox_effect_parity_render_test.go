@@ -92,3 +92,40 @@ func TestNonCommutingAffineUseMatchesDirectNestedSVGEffects(t *testing.T) {
 		}
 	}
 }
+
+// Verify that slice alignment and its cropped viewport region are equivalent
+// when the same nested SVG content is instantiated through symbol/use.
+func TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-1" y="-1" width="14" height="6"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="12" height="4"><rect width="12" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="2" width="8" height="4"/></clipPath>
+			<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMaxYMax slice">
+				<svg width="12" height="4" viewBox="0 0 12 4">
+					<rect x="-1" y="-1" width="14" height="6" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+				</svg>
+			</symbol>
+		</defs>
+		<svg x="1" y="2" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMaxYMax slice">
+			<rect x="-1" y="-1" width="14" height="6" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+		</svg>
+		<use href="#fixture" x="15" y="2" width="8" height="6"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 32, 16
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(slice direct/use parity): %v", err)
+	}
+	for y := 2; y < 8; y++ {
+		for x := 1; x < 9; x++ {
+			direct := img.RGBAAt(x, y)
+			instanced := img.RGBAAt(x+14, y)
+			if direct != instanced {
+				t.Errorf("slice direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity",
+					x, y, direct, x+14, y, instanced)
+			}
+		}
+	}
+}
