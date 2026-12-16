@@ -3391,7 +3391,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name == "path"
 	case "fill":
 		switch n.name {
-		case "animate", "animateColor", "animateMotion", "animateTransform", "set":
+		case "animate", "animateMotion", "animateTransform", "set":
 			return false // These elements use fill as an animation timing attribute.
 		}
 		return true
