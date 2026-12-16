@@ -92,9 +92,10 @@ L352 follow-up — radial objectBoundingBox percentage coordinates (2026-12-16):
 - Scope limitation: userSpaceOnUse percentage coordinates are not covered; they need viewport dimensions at paint-server resolution. This remains an explicit next implementation item.
 - Status: committed, not executed or renderer-validated.
 
-L353 implementation update — userSpaceOnUse radial percentages:
-- Added viewport-aware radial coordinate resolution: cx/fx use viewport width; cy/fy use viewport height; r/fr use normalized diagonal `sqrt(W²+H²)/sqrt(2)`.
+L353 implementation update — userSpaceOnUse gradient percentages:
+- LinearGradient x1/x2 use viewport width; y1/y2 use viewport height.
+- RadialGradient cx/fx use viewport width; cy/fy use viewport height; r/fr use normalized diagonal `sqrt(W²+H²)/sqrt(2)`.
 - Passed viewBox dimensions from `renderTreeWithBudget` into gradient parsing.
-- Preserved percentage source values through href inheritance, then resolved against the final gradientUnits context.
-- Added explicit-value, default-value, and non-zero-viewBox-origin render tests to existing `gradient_test.go`; no new test file.
-- Still outstanding: linearGradient percentage resolution, nested viewport coverage, formatting, Go tests, and browser-reference comparison.
+- Preserved raw percentage values through href inheritance and resolve them in the final gradientUnits context.
+- Added explicit-value and default-value tests for both gradient types, plus radial end-to-end rendering with a non-zero viewBox origin. All remain in existing `gradient_test.go`; no new test file.
+- Still outstanding: nested viewport coverage, formatting, Go tests, and browser-reference comparison.
