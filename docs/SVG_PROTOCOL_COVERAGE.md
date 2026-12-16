@@ -3901,3 +3901,15 @@ Grouped regressions added to existing `pattern_test.go`:
 - `TestPatternDependencyCycleFailsClosedWithoutPoisoningSiblings`: cyclic pair uses the consuming paint fallback and an independent Pattern remains renderable.
 
 Evidence status: **Implemented — unverified**. Tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: Pattern dependency discovery through referenced `<use>` subtrees (L621).
+
+
+## Paint servers — L621 dependencies through use subtrees (2026-12-17)
+
+Implemented in `pattern.go`: Pattern dependency discovery now follows local `<use>` targets using SVG 2 href precedence, final document ID lookup, a visited-reference stack, and `maxSVGReferenceDepth`. Paint-server URLs inside referenced subtrees are discovered before tile rasterization.
+
+Grouped regressions added to existing `pattern_test.go`:
+- `TestPatternUseSubtreeDiscoversGradientDependency`: referenced group contains a Gradient-filled shape;
+- `TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling`: mixed Pattern → use → Pattern cycle plus an independent valid Pattern;
+- `TestPatternUseDependencyUsesFinalIDTarget`: duplicate ID confirms traversal follows the final target.
+
+Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: use-instance inherited style/custom properties and href edge cases (L622).
