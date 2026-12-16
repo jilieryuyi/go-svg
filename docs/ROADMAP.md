@@ -7514,3 +7514,8 @@ Added rounded-rectangle endpoint comparisons in the existing `marker_test.go`, c
 ## 2026-12-16 — L495 Rounded-rectangle Marker intermediate vertices
 
 Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` in `marker_test.go`. The test compares marker-mid rendering for rounded rectangles against cubic Path equivalents, covering inherited, independent, and clamped radii with automatic, auto-start-reverse, and fixed-angle orientation. No production code was changed. Tests are authored but unexecuted. Next: audit negative rectangle dimensions and invalid basic-shape values against SVG semantics before deciding whether they should be ignored, rejected, or rendered as degenerate geometry.
+
+
+## 2026-12-16 — L496 Negative basic-shape geometry
+
+Added a focused Marker regression for negative rectangle dimensions and negative circle/ellipse radii when marker properties are present. Existing renderer branches return explicit geometry errors before marker placement; the test records that contract and makes no production-code change. Test authored, not executed. Next: valid marker geometry under nested/group transforms and marker viewport transforms.
