@@ -1,0 +1,364 @@
+package svg2image
+
+import (
+	"errors"
+	"math"
+	"strings"
+	"testing"
+)
+
+// --- Consolidated from transform_fuzz_test.go ---
+func FuzzParseTransformListIsDeterministicAndFinite(f *testing.F) {
+	for _, seed := range []string{
+		"",
+		"translate(10 20) scale(2)",
+		"translate(1),rotate(45,10,10),skewX(-12)",
+		"matrix(1 0 0 1 12 34)",
+		"translate(1-2) scale(.5)",
+		"rotate(1e308)",
+		"scale(1e308) scale(1e308)",
+		"translate(1,,2)",
+		"matrix(1 0 0 1 0 0 1)",
+		strings.Repeat("translate(0) ", maxSVGTransformFunctions+1),
+		"translate(" + strings.Repeat("9", 4096) + ")",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, input string) {
+		// Keep fuzz work bounded independently of the production input limit.
+		if len(input) > 1<<16 {
+			return
+		}
+
+		got, err := parseTransformList(input)
+		again, againErr := parseTransformList(input)
+		if (err == nil) != (againErr == nil) {
+			t.Fatalf("non-deterministic acceptance: first error %v, second error %v", err, againErr)
+		}
+		if err != nil {
+			return
+		}
+		if got != again {
+			t.Fatalf("non-deterministic transform: %#v != %#v", got, again)
+		}
+		if !got.finite() {
+			t.Fatalf("accepted transform contains non-finite values: %#v", got)
+		}
+		for _, value := range []float64{got.a, got.b, got.c, got.d, got.e, got.f} {
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				t.Fatalf("accepted transform contains invalid component: %#v", got)
+			}
+		}
+	})
+}
+
+func TestTransformFunctionBudgetAcceptsWhitespaceAndCommaSeparators(t *testing.T) {
+	for _, separator := range []string{" ", ","} {
+		input := strings.Repeat("translate(0)"+separator, maxSVGTransformFunctions-1) + "translate(0)"
+		if _, err := parseTransformList(input); err != nil {
+			t.Fatalf("parseTransformList() rejected %d functions separated by %q: %v", maxSVGTransformFunctions, separator, err)
+		}
+	}
+}
+
+// --- Consolidated from transform_limits_test.go ---
+func TestParseTransformListEnforcesFunctionBudget(t *testing.T) {
+	valid := strings.TrimSpace(strings.Repeat("translate(0) ", maxSVGTransformFunctions))
+	if _, err := parseTransformList(valid); err != nil {
+		t.Fatalf("parseTransformList() rejected %d valid functions: %v", maxSVGTransformFunctions, err)
+	}
+
+	tooMany := valid + " translate(0)"
+	if _, err := parseTransformList(tooMany); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parseTransformList() error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+func TestTransformNumbersRejectsExcessArgumentsEarly(t *testing.T) {
+	for _, input := range []string{
+		"translate(1 2 3 4 5 6 7)",
+		"matrix(1 0 0 1 0 0 1)",
+		"scale(1 2 3 4 5 6 7)",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parseTransformList(input); err == nil {
+				t.Fatal("expected excess transform arguments to be rejected")
+			}
+		})
+	}
+}
+
+func TestTransformNumbersAcceptsMaximumValidArgumentCount(t *testing.T) {
+	if _, err := parseTransformList("matrix(1 0 0 1 12 34)"); err != nil {
+		t.Fatalf("parseTransformList() rejected a six-argument matrix: %v", err)
+	}
+}
+
+
+func TestParseCSSPatternTransformSupports2DUnits(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(2px, 3px) rotate(0.25turn) scale(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want, err := parseTransformList("translate(2 3) rotate(90) scale(2)")
+	if err != nil {
+		t.Fatalf("parseTransformList() reference error: %v", err)
+	}
+	if got != want {
+		t.Fatalf("CSS transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformRejectsUnsupportedUnits(t *testing.T) {
+	for _, input := range []string{
+		"translate(10%, 0px)",
+		"translate(1em, 0px)",
+		"rotate(10)",
+		"rotate(1rad) translateZ(2px)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
+
+
+func TestParseCSSPatternTransformSupportsAxisScaleFunctions(t *testing.T) {
+	got, err := parseCSSPatternTransform("scaleX(2) scaleY(3)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 2, d: 3}
+	if got != want {
+		t.Fatalf("axis scale matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformEnforcesFunctionBudget(t *testing.T) {
+	valid := strings.TrimSpace(strings.Repeat("scale(1) ", maxSVGTransformFunctions))
+	if _, err := parseCSSPatternTransform(valid); err != nil {
+		t.Fatalf("CSS parser rejected function budget boundary: %v", err)
+	}
+	if _, err := parseCSSPatternTransform(valid + " scale(1)"); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("CSS parser over-budget error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits(t *testing.T) {
+	got, err := parseCSSPatternTransform("TRANSLATE(2PX, 3Px) ROTATE(90DEG) SCALEX(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want, err := parseTransformList("translate(2 3) rotate(90) scaleX(2)")
+	if err != nil {
+		t.Fatalf("parseTransformList() reference error: %v", err)
+	}
+	if got != want {
+		t.Fatalf("case-insensitive CSS transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+func TestParseCSSPatternTransformSupportsCSSMatrix(t *testing.T) {
+	got, err := parseCSSPatternTransform("matrix(1, 0, 0, 1, 4, 5)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 1, d: 1, e: 4, f: 5}
+	if got != want {
+		t.Fatalf("matrix transform mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformAxisFunctionsAndSkewMatrix(t *testing.T) {
+	got, err := parseCSSPatternTransform("translateX(4px) translateY(5px) skew(10deg, 20deg)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{
+		a: 1,
+		b: math.Tan(20 * math.Pi / 180),
+		c: math.Tan(10 * math.Pi / 180),
+		d: 1,
+		e: 4,
+		f: 5,
+	}
+	if math.Abs(got.a-want.a) > 1e-12 || math.Abs(got.b-want.b) > 1e-12 ||
+		math.Abs(got.c-want.c) > 1e-12 || math.Abs(got.d-want.d) > 1e-12 ||
+		math.Abs(got.e-want.e) > 1e-12 || math.Abs(got.f-want.f) > 1e-12 {
+		t.Fatalf("CSS axis/skew matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformAcceptsFormFeedWhitespace(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(2px\f, 3px)\fscaleY(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() rejected CSS form-feed whitespace: %v", err)
+	}
+	want := matrix{a: 1, d: 2, e: 2, f: 3}
+	if got != want {
+		t.Fatalf("form-feed transform matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformRejectsEmptyCommaArguments(t *testing.T) {
+	for _, input := range []string{
+		"matrix(1, , 0, 1, 2, 3)",
+		"matrix(1 , ,0, 1, 2, 3)",
+		"translate(1px,, 2px)",
+		"translate(1px, ,2px)",
+		"scale(,2)",
+		"rotate(20deg,)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
+func TestParseCSSPatternTransformPreservesFunctionListMatrixOrder(t *testing.T) {
+	got, err := parseCSSPatternTransform("translate(10px, 0px) scale(2)")
+	if err != nil {
+		t.Fatalf("parseCSSPatternTransform() error: %v", err)
+	}
+	want := matrix{a: 2, d: 2, e: 10}
+	if got != want {
+		t.Fatalf("CSS transform composition matrix mismatch: got %#v, want %#v", got, want)
+	}
+}
+
+
+
+func TestParseCSSPatternTransformRequiresCommaSeparatedArguments(t *testing.T) {
+	for _, input := range []string{
+		"translate(1px 2px)",
+		"matrix(1 0 0 1 2 3)",
+		"skew(10deg 20deg)",
+	} {
+		if _, err := parseCSSPatternTransform(input); err == nil {
+			t.Errorf("parseCSSPatternTransform(%q) unexpectedly accepted whitespace-only argument separators", input)
+		}
+	}
+}
+
+// --- Consolidated from transform_numeric_safety_test.go ---
+func TestMakeTransformNormalizesLargeAngles(t *testing.T) {
+	for _, name := range []string{"rotate", "skewX", "skewY"} {
+		t.Run(name, func(t *testing.T) {
+			m, err := makeTransform(name, []float64{1e308})
+			if err != nil {
+				t.Fatalf("makeTransform(%q) error = %v", name, err)
+			}
+			if !m.finite() {
+				t.Fatalf("makeTransform(%q) returned non-finite matrix: %#v", name, m)
+			}
+		})
+	}
+}
+
+func TestParseTransformListRejectsOverflowedComposition(t *testing.T) {
+	for _, input := range []string{
+		"scale(1e308) scale(1e308)",
+		"matrix(1e308 0 0 1 0 0) translate(1e308 0)",
+		"rotate(1e308) scale(1e308) scale(1e308)",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if m, err := parseTransformList(input); err == nil {
+				t.Fatalf("parseTransformList(%q) = %#v, want an overflow error", input, m)
+			}
+		})
+	}
+}
+
+func TestParseTransformListAcceptsLargeFiniteRotation(t *testing.T) {
+	m, err := parseTransformList("rotate(1e308)")
+	if err != nil {
+		t.Fatalf("parseTransformList() error = %v", err)
+	}
+	if !m.finite() || math.Abs(m.a*m.a+m.b*m.b-1) > 1e-12 {
+		t.Fatalf("unexpected rotation matrix: %#v", m)
+	}
+}
+
+func TestMatrixFiniteRejectsNonFiniteComponents(t *testing.T) {
+	m := identity()
+	if !m.finite() {
+		t.Fatal("identity matrix should be finite")
+	}
+	m.e = math.Inf(1)
+	if m.finite() {
+		t.Fatal("matrix with infinite translation should not be finite")
+	}
+}
+
+func TestMultiplyFiniteMatricesRejectsNestedOverflow(t *testing.T) {
+	parent := matrix{a: 1e308, d: 1}
+	child := matrix{a: 2, d: 1}
+	if got, err := multiplyFiniteMatrices(parent, child); err == nil {
+		t.Fatalf("multiplyFiniteMatrices() = %#v, want overflow error", got)
+	}
+}
+
+func TestMultiplyFiniteMatricesAcceptsFiniteComposition(t *testing.T) {
+	parent := matrix{a: 2, d: 3, e: 4, f: 5}
+	child := matrix{a: 7, d: 11, e: 13, f: 17}
+	got, err := multiplyFiniteMatrices(parent, child)
+	if err != nil {
+		t.Fatalf("multiplyFiniteMatrices() error = %v", err)
+	}
+	if !got.finite() || got.a != 14 || got.d != 33 || got.e != 30 || got.f != 56 {
+		t.Fatalf("unexpected composed matrix: %#v", got)
+	}
+}
+
+// --- Consolidated from transform_separator_test.go ---
+func TestTransformNumbersRejectsMalformedSeparators(t *testing.T) {
+	for _, input := range []string{",1", "1,", "1,,2", "1, ,2", ",", "1,\t,2", "1.2.3"} {
+		if _, err := transformNumbers(input); err == nil {
+			t.Errorf("transformNumbers(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
+func TestTransformNumbersAcceptsSVGSeparators(t *testing.T) {
+	for _, input := range []string{"1 2", "1,2", "1 , 2", "1-2", "1+2", "1e-3,2E+2", ".5 .6", "+1-2"} {
+		if _, err := transformNumbers(input); err != nil {
+			t.Errorf("transformNumbers(%q): %v", input, err)
+		}
+	}
+}
+
+func TestParseTransformListSeparators(t *testing.T) {
+	valid := []string{"translate(1) scale(2)", "translate(1),scale(2)", "translate(1) , scale(2)", " translate(1) "}
+	for _, input := range valid {
+		if _, err := parseTransformList(input); err != nil {
+			t.Errorf("parseTransformList(%q): %v", input, err)
+		}
+	}
+	invalid := []string{",translate(1)", "translate(1),", "translate(1),,scale(2)", "translate(1)scale(2)", "translate(1), ,scale(2)"}
+	for _, input := range invalid {
+		if _, err := parseTransformList(input); err == nil {
+			t.Errorf("parseTransformList(%q) unexpectedly succeeded", input)
+		}
+	}
+}
+
+func TestTransformListKeepsCompositionOrder(t *testing.T) {
+	m, err := parseTransformList("translate(10 20) scale(2)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, y := m.point(1, 1)
+	if math.Abs(x-12) > 1e-12 || math.Abs(y-22) > 1e-12 {
+		t.Fatalf("point = (%g,%g), want (12,22)", x, y)
+	}
+}
