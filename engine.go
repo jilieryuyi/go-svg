@@ -465,6 +465,7 @@ type svgStyle struct {
 	markerStart string
 	markerMid string
 	markerEnd string
+	fontSize float64
 }type matrix struct { a,b,c,d,e,f float64 }
 
 func (m matrix) finite() bool {
@@ -3184,17 +3185,53 @@ func inheritedSVGStyleForNode(n *svgNode) svgStyle {
 	for current := n; current != nil; current = current.parent {
 		chain = append(chain, current)
 	}
-	style := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	style := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 	for i := len(chain) - 1; i >= 0; i-- {
 		style = styleFor(chain[i], style)
 	}
 	return style
 }
 
+
+func parseCSSAbsoluteLength(value string, fallback float64) float64 {
+	value = strings.TrimSpace(strings.ToLower(value))
+	for _, unit := range []struct { suffix string; scale float64 }{
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+	} {
+		if strings.HasSuffix(value, unit.suffix) {
+			n, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value, unit.suffix)),64)
+			if err != nil || !finiteMatrixValue(n*unit.scale) { return fallback }
+			return n*unit.scale
+		}
+	}
+	n, err := strconv.ParseFloat(value,64)
+	if err != nil || !finiteMatrixValue(n) { return fallback }
+	return n
+}
+
+func computedFontSize(raw string, parent float64) float64 {
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if parent <= 0 || !finiteMatrixValue(parent) { parent = 16 }
+	switch {
+	case strings.HasSuffix(value,"em"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"em")),64); if err==nil && finiteMatrixValue(n*parent) && n>=0 { return n*parent }
+	case strings.HasSuffix(value,"ex"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"ex")),64); if err==nil && finiteMatrixValue(n*parent*0.5) && n>=0 { return n*parent*0.5 }
+	case strings.HasSuffix(value,"%"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"%")),64); if err==nil && finiteMatrixValue(n*parent/100) && n>=0 { return n*parent/100 }
+	case value=="larger": return parent*1.2
+	case value=="smaller": return parent/1.2
+	default:
+		if n:=parseCSSAbsoluteLength(value,math.NaN()); finiteMatrixValue(n) && n>=0 { return n }
+	}
+	return parent
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
+	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSize(value,parent.fontSize) } }
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart)
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid)
 	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd)
