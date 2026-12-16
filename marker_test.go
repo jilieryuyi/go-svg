@@ -1367,3 +1367,26 @@ func TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment(t *testing.T) {
 		})
 	}
 }
+
+
+// L423 — coincident marker positions are painted in marker-start,
+// marker-mid, marker-end order, leaving marker-end visually on top.
+func TestCoincidentStartMidEndMarkersUseSVGPaintOrder(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5" viewBox="0 0 8 5">
+		<defs>
+			<marker id="start" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+			<marker id="mid" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="green"/></marker>
+			<marker id="end" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+		</defs>
+		<path d="M2 2 L2 2 L2 2" fill="none" stroke="black"
+			marker-start="url(#start)" marker-mid="url(#mid)" marker-end="url(#end)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 5
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if got.B < 180 || got.R > 50 || got.G > 50 || got.A < 100 {
+		t.Fatalf("coincident marker pixel = %#v, want blue marker-end painted over start and mid", got)
+	}
+}
