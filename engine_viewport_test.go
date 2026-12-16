@@ -2113,3 +2113,54 @@ func TestGeometryCascadeLayerMalformedNamesAndRecovery(t *testing.T) {
 		})
 	}
 }
+
+
+// L693: escaped dots are part of a layer identifier, not nesting separators.
+// Layer names are also case-sensitive, and anonymous nested layers retain
+// independent identities.
+func TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer a\.b { rect#escapedIdentity { x: 10 } }
+			@layer a {
+				rect#escapedIdentity { x: 15 }
+				@layer b { rect#escapedIdentity { x: revert-layer } }
+			}
+			@layer Case { rect#caseSensitive { x: 21 } }
+			@layer case { rect#caseSensitive { x: 31 } }
+			@layer anonymousParent {
+				@layer { rect#anonymousNested { x: 41 } }
+				@layer { rect#anonymousNested { x: 51 } }
+			}
+		</style>
+		<rect id="escapedIdentity" x="1"/>
+		<rect id="caseSensitive" x="2"/>
+		<rect id="anonymousNested" x="3"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"escapedIdentity", "15"},
+		{"caseSensitive", "31"},
+		{"anonymousNested", "51"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
