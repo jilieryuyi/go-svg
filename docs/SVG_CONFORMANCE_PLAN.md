@@ -4581,3 +4581,8 @@ Added a consolidated end-to-end rendering test for path data `M1 2 L6 2 L1 2 Z`.
 ## L423 — Coincident marker paint order (2026-12-16)
 
 Added an end-to-end rendering test with a three-vertex all-zero path and distinct red, green, and blue marker-start, marker-mid, and marker-end definitions. All three markers occupy the same coordinate; the visible pixel must be blue, confirming the SVG marker paint order start → mid → end. The current renderer already iterates marker properties in this order, so no production change was indicated. Tests not executed. Next inspect automatic orientation and context when all marker positions coincide.
+
+
+## L424 — Closed-path endpoint marker orientation (2026-12-16)
+
+Added table-driven unit coverage for markerOrientation at both ends of a closed path whose closepath segment is zero-length, confirming wrapped tangent lookup and the opposing-tangent fallback. Also covers auto-start-reverse and a non-degenerate closed corner's bisected tangent. This is regression coverage for the existing implementation; no production change made. Tests not executed. Next cover marker orientation when the entire closed subpath has no non-zero segments and curve segments degenerate to zero length.
