@@ -5390,3 +5390,9 @@ Status: **Implemented — unverified**. Next add a combined host ClipPath + Mask
 Added a host-level ClipPath × Mask intersection regression for Marker paint in `marker_test.go`. The fixture deliberately offsets the two regions so the test separately proves the retained intersection and exclusion by each mechanism.
 
 Status: **Implemented — unverified**. Next inspect nested SVG viewport clipping of Marker output, including viewport overflow boundaries. Keep related Marker cases consolidated in the existing test file.
+
+## S4 marker composition progress — L151 (2026-12-17)
+
+Added a nested-`svg` viewport boundary regression for marker paint in `marker_test.go`. The marker geometry crosses the nested viewport edge; interior and exterior pixel probes distinguish nested viewport clipping from Marker-local overflow clipping.
+
+Status: **Implemented — unverified**. Next add a paired case for `overflow="visible"` on the nested SVG viewport (where supported by the implementation/spec behavior), then continue Marker overflow edge cases and Symbol/use composition. Do not infer conformance from test presence.
