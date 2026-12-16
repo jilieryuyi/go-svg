@@ -3770,3 +3770,9 @@ Next: exercise nested Pattern paint servers under non-identity transforms, inclu
 Added `TestNestedUseContextFillPatternTracksTranslatedInstance`. The outer use translates a wrapper/leaf nested-use chain while the inherited context-fill references a userSpaceOnUse Pattern with alternating painted and empty tile regions. Samples in the translated instance verify that Pattern phase remains tied to the appropriate user-space frame. The test is committed but not executed; pixel expectations require runtime confirmation.
 
 Next: add rotated nested-use context-stroke Pattern coverage and non-commuting `patternTransform`/instance transform cases.
+
+### L307 — rotated nested-use context-stroke Pattern frame (2026-12-16)
+
+Added `TestNestedUseContextStrokePatternTracksRotatedInstance`. The outer use rotates a wrapper/leaf nested-use chain by 90 degrees; the leaf's horizontal path consumes a userSpaceOnUse Pattern through context-stroke and becomes vertical in the viewport. Vertical samples check alternating blue tile coverage and transparent gaps. Committed but not executed; verify raster coverage, coordinate frame, and expected phase with Go tests.
+
+Next: add non-commuting `patternTransform` and instance transforms, then cross-check the mixed Pattern units and context-paint content cases.
