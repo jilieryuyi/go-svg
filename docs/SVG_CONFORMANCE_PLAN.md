@@ -5049,3 +5049,10 @@ Status: Implemented — unverified. The fixtures are committed but not executed;
 Added `TestMarkerAutoStartReverseBezierEndpointTangents` to the existing `marker_test.go`. It renders an asymmetric marker at the start of cubic and quadratic Bezier paths, then compares the complete raster against explicit `270deg` orientation. A cubic with its first control point equal to its start point exercises the first non-zero derivative direction. No production change or test-file addition.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons have not run. If the fixture fails, inspect the parsed endpoint tangent and expected SVG direction before altering implementation. Continue next with elliptical-arc endpoint tangents and transformed curve geometry.
+
+
+## L541 — SVG 2 auto-start-reverse on elliptical-arc endpoints (2026-12-16)
+
+Added `TestMarkerAutoStartReverseArcEndpointTangents` to the existing `marker_test.go`. Cases cover both sweep directions, a rotated elliptical arc, and large-arc selection. The test derives the expected explicit angle from the parsed analytic start tangent plus 180 degrees, then compares the complete raster against `auto-start-reverse`. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. L540's repeated-initial-control-point cubic case uses its nonzero second derivative direction (45 degrees), hence the reversed explicit orientation is 225 degrees; the other two L540 cases use 270 degrees. Next inspect transformed path geometry and ensure marker orientation is transformed consistently.
