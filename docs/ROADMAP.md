@@ -6681,3 +6681,9 @@ Next: continue CSS selector edge coverage (directionality only where derivable f
 Selector-list splitting and functional pseudo-class argument scanning now preserve escaped commas/parentheses, quoted delimiters, and nested function boundaries, with a bounded nesting depth. Regression cases remain grouped in color_test.go. Changes are source-only pending Go execution and independent renderer comparison.
 
 Next: namespace-aware CSS type/attribute selectors, then a focused audit of stylesheet at-rule handling and declaration-tokenization boundaries.
+
+## 2026-12-16 — SVG CSS selector and stylesheet increments L390–L391
+
+L390 adds @namespace parsing and namespace-aware selectors (prefix/default/wildcard/empty namespace) while preserving foreign XML namespace identity. L391 replaces naive brace slicing with balanced, escape- and quote-aware rule block scanning; unsupported block at-rules are skipped as complete blocks. Regressions remain grouped in color_test.go.
+
+Next: validate @namespace ordering/grammar and audit stylesheet at-rule handling so unsupported @import/@media/@supports/@layer constructs cannot be misapplied.
