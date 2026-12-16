@@ -121,3 +121,34 @@ func TestNestedUseContextStrokePreservesPatternPaintServer(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedUseContextFillPatternTracksTranslatedInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+		<defs>
+			<pattern id="translated-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="2" height="4" fill="red"/>
+			</pattern>
+			<g id="translated-pattern-leaf"><rect width="8" height="4" fill="context-fill"/></g>
+			<g id="translated-pattern-wrapper"><use href="#translated-pattern-leaf"/></g>
+		</defs>
+		<use href="#translated-pattern-wrapper" transform="translate(2 0)"
+			fill="url(#translated-context-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(translated nested context-fill Pattern): %v", err)
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		got := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("translated nested Pattern at x=%d = %#v, want opaque red", x, got)
+		}
+	}
+	for _, x := range []int{4, 5, 8, 9} {
+		got := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("translated nested Pattern gap at x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
