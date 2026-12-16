@@ -3813,3 +3813,15 @@ Authored a grouped regression in `filter_test.go` for a valid feImage fragment w
 ## Filter Effects — referenced viewport transform failure (L597, 2026-12-17)
 
 Authored a regression in `filter_test.go` for a valid feImage reference whose subtree transform is non-finite. It verifies error classification, backdrop immutability, temporary-surface release, and recursion-stack restoration. Evidence status: **Implemented — unverified**; Go execution and independent renderer comparison remain outstanding.
+
+
+
+## Filter Effects — nested feImage cleanup matrix (L598, 2026-12-17)
+
+Added `TestNestedFeImageFailurePhasesShareCleanupInvariants` to the existing `filter_test.go`. Its grouped matrix covers nested filter-primitive failure, unresolved fragment, recursive fragment, referenced-descendant dispatch failure, and referenced viewport-transform failure. Each case verifies caller BackgroundImage/BackgroundAlpha immutability, restoration of the original background context, zero outstanding temporary pixels, and empty filter/feImage/clip recursion stacks. Error classes are asserted for the failure paths with stable expected classifications.
+
+Evidence status: **Implemented — unverified**. The test has been authored and committed, but no local Go execution, vet, formatting check, or independent renderer comparison is claimed. This matrix complements rather than supersedes the focused L594-L597 tests.
+
+### Next audit slice — L599
+
+Audit mixed `feImage` and `<use>` reference recursion and their shared depth boundary. Cover boundary-adjacent depth values, nested viewport/filter scope rollback, and a successful render retry using the same state after failure. Keep tests grouped in `filter_test.go` and `use_test.go`.
