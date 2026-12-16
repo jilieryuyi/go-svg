@@ -3611,7 +3611,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 	}
-	gradients:=parseGradients(root)
+	gradients:=parseGradientsWithViewport(root, vw, vh)
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
