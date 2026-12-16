@@ -129,3 +129,10 @@ L357 cross-type gradient href:
 - External URL resolution, browser comparison, gofmt and Go tests remain pending.
 
 L357 follow-up: only same-type templates can contribute type-specific coordinate values. Unsupported coordinate attributes placed on a template of the opposite type are ignored; cross-type references still inherit the shared attributes and stops.
+
+L358 gradientTransform:
+- Added multi-level template-chain coverage (base → middle → derived).
+- Verified omitted local transform inherits the template transform; a specified local transform replaces the inherited value rather than multiplying it.
+- Added a nested-SVG render comparison to verify scoped template resolution preserves the transform.
+- Tests remain grouped in `gradient_test.go`; no new test file.
+- External-document href resolution, browser comparison, gofmt and Go tests remain pending.
