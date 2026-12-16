@@ -6046,3 +6046,10 @@ This test is authored but unexecuted. It specifically targets propagation of the
 Added `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin`. The nested viewport uses `viewBox="10 20 16 8"`; the referenced symbol is positioned with percentage x/y values chosen to exercise the viewBox width/height basis while the viewBox translation is non-zero. Assertions check the expected yellow instance region and transparent exterior points.
 
 This is a regression fixture only and remains unexecuted. It distinguishes percentage distance (based on viewBox width/height) from the viewBox min-x/min-y translation. Next: exercise the same path with transforms on the nested SVG and its ancestors, then check ordinary referenced SVG width/height semantics.
+
+
+### SVG protocol increment — L289 transformed nested viewport positioning
+
+Added `TestUsePercentagePositionComposesWithNestedSVGTransform`. It combines a non-zero nested viewBox origin, percentage `<use>` x/y, a translate on the nested SVG viewport, and a translate on an ancestor group. The expected red instance region checks that percentage resolution occurs in the nested viewport user coordinate system and the resulting geometry composes with ancestor and viewport transforms.
+
+The test is authored and committed but unexecuted. Rotation/skew, clipping boundaries, and CSS geometry-property cascade are still open. Next: cover rotation/skew and clipping, then verify width/height have no viewport effect when `<use>` references an ordinary graphics element.
