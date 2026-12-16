@@ -3424,3 +3424,9 @@ Status: **Implemented — unverified**. The fixture is source-level evidence onl
 Added `TestNestedSVGViewportOverflowVisiblePreservesMarkerPaint` to `marker_test.go`. The same Marker fixture is rendered with nested SVG `overflow="hidden"` and `overflow="visible"`. Both must retain paint inside the nested viewport; the sample just beyond its edge must be transparent for hidden and opaque red for visible.
 
 Status: **Implemented — unverified**. Runtime tests and independent renderer comparison remain outstanding.
+
+## Nested SVG and Marker overflow composition — L153
+
+Added `TestNestedSVGAndMarkerOverflowCompose` to `marker_test.go`. Its four-case matrix independently varies nested SVG `overflow` and Marker `overflow`. Pixel probes check content beyond the nested SVG viewport but still within the Marker viewport, and content beyond the Marker viewport itself. This distinguishes the outer viewport clip from the Marker-local overflow clip, including the case where both are visible.
+
+Status: **Implemented — unverified**. The expected pixel behavior has not yet been confirmed by executing the Go test or comparing an independent SVG renderer.
