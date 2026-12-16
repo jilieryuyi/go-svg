@@ -7906,3 +7906,5 @@ Status: regression authored; unverified.
 - Acceptance requires focused Marker tests, `go test ./...`, and `go vet ./...` when a local Go environment is available. Until then, label source fixtures unverified; GitHub Actions runner-allocation failures remain deferred as requested.
 
 Status: plan recorded before implementation. L531's source-level fixtures remain unverified; this phase does not imply full Marker or SVG protocol conformance.
+
+L532 implementation update (2026-12-16): added `TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners` to the existing `marker_test.go`. The fixture reuses one userSpaceOnUse Pattern across horizontal and vertical auto-oriented Marker instances, with Pattern child geometry extending across a tile edge and Marker content extending beyond the viewport. Pixel assertions cover the retained tile segment, the adjacent transparent tile gap, and samples outside both rotated Marker viewports. No production change and no new test file. Runtime Go execution and independent renderer comparison remain outstanding; this is authored source-level coverage, not accepted conformance.
