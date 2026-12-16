@@ -3716,3 +3716,9 @@ This is a targeted regression fixture, not full nested-use style conformance. It
 Extended `nested_use_context_paint_inheritance_test.go` with `TestNestedUseContextPaintUsesNearestExplicitUsePaint`. The inner referenced `<use>` explicitly sets green fill and yellow stroke while the outer `<use>` supplies blue/red. The symbol's `context-fill`/`context-stroke` paints are expected to resolve from the nearest inner use context.
 
 This fixture is authored but unexecuted. It tests the nearest-use override rule for solid colors only; inherited paint-server references, opacity, CSS cascade, and context frame transforms remain open. Next: audit and test paint-server context references and invalid/cyclic references through nested use.
+
+### L298 — Paint Server context-fill through use (2026-12-16)
+
+Added `TestNestedUseContextFillPreservesGradientPaintServer` to verify that a `<use>` instance supplying `fill="url(#context-gradient)"` makes the referenced symbol's `context-fill` resolve to the gradient rather than degrading to a solid fallback. The fixture samples opposite sides of a horizontal red-to-blue gradient.
+
+The test is authored and committed but not executed. It is an initial objectBoundingBox gradient case; userSpaceOnUse transforms, gradient inheritance, spread methods, stroke context paint servers, and nested use chains remain open. Next: inspect paint-server resolution for context-stroke and add userSpaceOnUse frame tests.
