@@ -36582,3 +36582,44 @@ func TestGaussianBlurRGBAEdgeModesMatchExtendedKernelSamples(t *testing.T) {
 		})
 	}
 }
+
+
+// L571: keep Gaussian-blur and convolution edge extension behavior aligned.
+func TestSVGFilterMirrorEdgeMappingMatchesAcrossPrimitives(t *testing.T) {
+	tests := []struct {
+		name             string
+		minValue, maxValue int
+		values           []int
+	}{
+		{
+			name: "negative non-zero origin with repeated reflections",
+			minValue: -7, maxValue: -3,
+			values: []int{-19, -18, -17, -16, -15, -14, -13, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5},
+		},
+		{
+			name: "positive origin",
+			minValue: 5, maxValue: 8,
+			values: []int{-8, -1, 4, 5, 6, 7, 8, 9, 15, 22},
+		},
+		{
+			name: "one-pixel extent",
+			minValue: -2, maxValue: -1,
+			values: []int{-100, -3, -2, -1, 0, 100},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, value := range tc.values {
+				blurIndex, ok := blurEdgeIndex(value, tc.minValue, tc.maxValue, "mirror")
+				convolveIndex := mirrorConvolveIndex(value, tc.minValue, tc.maxValue)
+				if !ok {
+					t.Fatalf("blurEdgeIndex(%d) unexpectedly rejected mirror sampling", value)
+				}
+				if blurIndex != convolveIndex {
+					t.Errorf("mirror mapping at %d differs: GaussianBlur=%d feConvolveMatrix=%d",
+						value, blurIndex, convolveIndex)
+				}
+			}
+		})
+	}
+}
