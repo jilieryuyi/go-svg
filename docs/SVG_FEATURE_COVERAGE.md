@@ -601,3 +601,10 @@ This slice does not claim complete closed-path marker conformance.
 | Closed-path start tangent wraps to the closing segment when the first segment is zero-length | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` | Execute; broaden to trailing/consecutive zero-length segments and compare against a reference renderer |
 | A leading zero-length marker vertex inherits the nearest non-zero closing tangent | Regression test authored; unverified | Same table-driven test | Execute; verify all marker positions and closed-path endpoint duplication |
 | `auto-start-reverse` reverses the wrapped closed-path start angle | Regression test authored; unverified | Same table-driven test | Execute and compare with SVG 2 reference behavior |
+
+
+## L427 — Consecutive leading zero-length segments in closed marker paths
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Consecutive leading zero-length segments retain distinct marker vertices while inheriting the wrapped closing tangent | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments` | Execute; verify pixel placement and trailing/consecutive zero-length variants |
