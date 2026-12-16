@@ -6475,3 +6475,7 @@ Expanded existing gradient tests for multi-level outer-to-inner href inheritance
 Fixed cross-type linear/radial gradient template inheritance to copy only type-appropriate coordinates while retaining shared attributes and stops. Added two tests to the existing gradient test file; no new test file. External-document URL support and runtime/browser validation remain outstanding.
 
 L357 follow-up: cross-type references now ignore unsupported coordinate attributes on the template itself; only shared attributes/stops cross the type boundary, and type-specific coordinates come from same-type templates or initial values.
+
+### L358 — gradientTransform template chains
+
+Added tests for multi-level gradientTransform inheritance, local transform replacement, and nested-SVG end-to-end rendering. All tests remain in the existing gradient test file. External-document URL resolution and runtime/browser validation remain outstanding.
