@@ -3734,3 +3734,9 @@ The test is authored and committed but not executed. Stroke sampling and paint-s
 Added `TestUseContextFillUserSpaceGradientTracksUseTranslation`. A symbol uses `context-fill` while its `<use>` supplies a `gradientUnits="userSpaceOnUse"` linear gradient and a non-zero x/y translation. Samples at the translated left and right edges assert the expected red-to-blue progression. This specifically exercises the distinct user-space transform carried with context paints.
 
 The fixture is committed but not executed; pixel expectations must be confirmed by running the Go test. Next: extend the matrix to nested use and non-identity transforms, then cover context-stroke userSpaceOnUse.
+
+### L301 — nested use and transformed userSpaceOnUse context paint (2026-12-16)
+
+Added `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`. An outer use applies translation and non-uniform scaling while referencing a wrapper symbol containing an inner use. The final symbol consumes the inherited gradient through `context-fill`; left, middle, and right pixel samples check opacity and red-to-blue progression. This fixture targets preservation of the originating context's user-space transform across a nested use boundary.
+
+Committed but not executed. The exact expected pixel progression remains subject to runtime confirmation. Next: add the corresponding context-stroke case and test nested transforms with rotation.
