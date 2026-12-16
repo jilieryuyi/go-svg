@@ -7972,3 +7972,6 @@ Status: planned after L534 source coverage. L534 runtime and reference-renderer 
 
 
 L535 implementation update (2026-12-16): extended the existing marker_test.go with consolidated pixel-equivalence checks for percentage viewport dimensions (25% of a 40-unit SVG width and 50% of a 20-unit SVG height) versus equivalent absolute 10×10 dimensions; verified zero markerWidth suppresses all marker painting and negative markerWidth returns an error. Added a full-raster comparison proving omitted markerUnits and an invalid markerUnits value both follow the strokeWidth default. No production code change and no new test file. Focused Go execution, full suite, vet, and independent-renderer comparison remain pending; this is authored test coverage, not verified conformance.
+
+
+L535 implementation update (2026-12-16, continued): added consolidated cases to marker_test.go for the SVG default 3×3 viewport, pixel equivalence of strokeWidth units (4×4 at stroke width 2) and userSpaceOnUse (8×8), and a non-scaling-stroke host-transform fixture. No production code was changed because runtime evidence is not yet available. The newly added transform fixture is an assertion candidate and must be validated against the implementation and an independent renderer before acceptance. Focused tests, full suite, vet, and reference-renderer comparison remain pending.
