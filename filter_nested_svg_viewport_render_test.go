@@ -195,3 +195,45 @@ func TestSVGFilterOutputRespectsNonCommutingNestedViewportTransforms(t *testing.
 		t.Errorf("overflow=visible outside composed viewport = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterMaskAndClipComposeAtNestedViewportBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="10">
+				<feFlood flood-color="red"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="6" height="4">
+				<rect x="0" y="0" width="6" height="4" fill="white"/>
+			</mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="0" width="4" height="4"/>
+			</clipPath>
+		</defs>
+		<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4">
+			<rect x="-2" y="-2" width="10" height="10"
+				filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(filter + mask + clip at nested viewport): %v", err)
+	}
+
+	inside := img.RGBAAt(5, 3)
+	if inside.R < 240 || inside.A < 240 || inside.G > 10 || inside.B > 10 {
+		t.Errorf("intersection of Filter output, Mask, and clipPath = %#v, want opaque red", inside)
+	}
+	if got := img.RGBAAt(4, 3); got.A != 0 {
+		t.Errorf("pixel excluded by clipPath = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(9, 3); got.A != 0 {
+		t.Errorf("pixel outside mask/clip intersection = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(10, 3); got.A != 0 {
+		t.Errorf("pixel outside nested SVG viewport = %#v, want transparent", got)
+	}
+}
