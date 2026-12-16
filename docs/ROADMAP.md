@@ -7345,3 +7345,15 @@ No new test file or production change. Status: authored, not executed. The test 
 Added `TestClosedSubpathZeroLengthSeamInheritsMarkerTangents` to the existing `marker_test.go`. It checks Start, Mid at a duplicate seam vertex, and End orientation when a zero-length segment borders the closure seam; each must inherit the nearest non-zero incoming/outgoing directions.
 
 No new test file or production change. Status: authored, not executed. Next: inspect extreme finite curve flattening and aggregate point-budget enforcement, then attempt focused Go tests if an executable checkout is available.
+
+
+## 2026-12-16 — L470 extreme finite curve flattening and point-budget boundaries
+
+Next Path/Marker conformance increment. Keep all parser regressions in the existing `path_parser_test.go`; do not create a standalone test file.
+
+- Add direct quadratic and cubic flattening checks for very large but finite coordinates, including collinear control points that should terminate without producing non-finite samples.
+- Exercise strongly curved finite inputs with deliberately small point budgets and require `ErrDocumentTooComplex` before the output slice exceeds its limit.
+- Verify the parser propagates the same bounded-failure behavior for curve commands and does not return partially accepted geometry on budget exhaustion.
+- Follow with focused review of the flattening depth cap, extreme-coordinate distance arithmetic, and aggregate accounting across multiple curve commands/subpaths. Only change production behavior when a concrete mismatch is demonstrated.
+
+Status: plan recorded; source-level regressions are the next implementation step. Go tests, `go vet ./...`, and independent SVG reference-renderer comparisons remain unverified and must not be reported as passing until actually run. GitHub Actions runner-allocation failures remain temporarily waived as requested.
