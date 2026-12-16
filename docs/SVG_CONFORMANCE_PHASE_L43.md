@@ -20,8 +20,11 @@ The following legacy test files have been folded into their owning module suites
 | `geometry_bounds_test.go` | `cubic_bounds_regression_test.go` |
 | `stroke_test.go` | `dash_array_limits_test.go` |
 | `paint_test.go` | `current_color_test.go` |
+| `group_opacity_test.go` | `root_opacity_test.go`, `opacity_percent_test.go` |
+| `viewbox_parser_test.go` | `preserve_aspect_ratio_parser_test.go` |
+| `reference_test.go` | `url_reference_tokenizer_test.go` |
 
-This removes four standalone test files while retaining their cases in the module-level suites. The Go test suite has not been executed in this environment; this change is source consolidation, not a test-pass claim.
+This removes eight standalone test files while retaining their cases in the module-level suites. The additional merges group root/group opacity and opacity percentage cases, viewBox/preserveAspectRatio parsing, and fragment-reference/tokenizer behavior. The Go test suite has not been executed in this environment; this change is source consolidation, not a test-pass claim.
 
 ## L43 — SVG viewport overflow and clipping audit
 

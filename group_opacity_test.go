@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image/color"
+	"strings"
 	"testing"
 )
 
@@ -27,4 +28,147 @@ func TestNestedGroupOpacityMultiplies(t *testing.T) {
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
 	got:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
 	if got.A<55||got.A>72 {t.Fatalf("nested group alpha = %d, want about 64",got.A)}
+}
+
+// Consolidated from root_opacity_test.go
+func TestRootSVGOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" opacity="0.5">
+	<rect width="15" height="10" fill="red"/><rect x="5" width="15" height="10" fill="blue"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width=20;opts.Height=10
+	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
+	got:=color.NRGBAModel.Convert(img.At(7,5)).(color.NRGBA)
+	if got.A<120||got.A>136{t.Fatalf("root overlap alpha = %d, want about 128",got.A)}
+	if got.B<200||got.R>30{t.Fatalf("top child should be blue: %#v",got)}
+}
+
+// Consolidated from opacity_percent_test.go
+// Consolidated from opacity_percent_test.go
+func TestParseOpacitySupportsPercentages(t *testing.T) {
+	tests := []struct { raw string; want float64 }{
+		{"0.5", 0.5}, {"50%", 0.5}, {" 25% ", 0.25},
+		{"150%", 1.5}, {"-10%", -0.1}, {"invalid%", 1}, {"NaN%", 1}, {"", 1},
+	}
+	for _, tt := range tests { if got := parseOpacity(tt.raw, 1); got != tt.want { t.Errorf("parseOpacity(%q) = %v, want %v", tt.raw, got, tt.want) } }
+}
+
+func TestGradientStopOpacitySupportsPercentage(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"><stop offset="0" stop-color="blue" stop-opacity="25%"/><stop offset="1" stop-color="red" style="stop-opacity: 50%"/></linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	if got := color.NRGBAModel.Convert(g.stops[0].col).(color.NRGBA).A; got != 64 { t.Errorf("presentation stop-opacity alpha = %d, want 64", got) }
+	if got := color.NRGBAModel.Convert(g.stops[1].col).(color.NRGBA).A; got != 128 { t.Errorf("style stop-opacity alpha = %d, want 128", got) }
+}
+
+func TestRenderFillAndElementOpacityPercentages(t *testing.T) {
+	for _, attr := range []string{`fill-opacity="50%"`, `opacity="50%"`, `style="fill-opacity:50%"`, `style="opacity:50%"`} {
+		t.Run(attr, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red" ` + attr + `/></svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts); if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(4, 4)
+			if got.R < 240 || got.A < 126 || got.A > 129 { t.Fatalf("pixel = %#v, want red with half alpha", got) }
+		})
+	}
+}
+
+func TestRenderStrokeOpacityPercentage(t *testing.T) {
+	for _, attr := range []string{`stroke-opacity="50%"`, `style="stroke-opacity:50%"`} {
+		t.Run(attr, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<path d="M2 6H10" fill="none" stroke="red" stroke-width="4" ` + attr + `/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 12
+			img, err := Render(src, opts)
+			if err != nil { t.Fatal(err) }
+			got := img.RGBAAt(6, 6)
+			if got.R < 240 || got.A < 126 || got.A > 129 {
+				t.Fatalf("stroke pixel = %#v, want red with half alpha", got)
+			}
+		})
+	}
+}
+
+func TestRenderCombinedOpacityPercentages(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<rect width="8" height="8" fill="red" opacity="50%" fill-opacity="50%"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 62 || got.A > 65 {
+		t.Fatalf("combined opacity pixel = %#v, want red with quarter alpha", got)
+	}
+}
+
+// Consolidated from opacity_inheritance_compositing_render_test.go
+func renderOpacityInheritanceFixture(t *testing.T, body string) []byte {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">` + body + `</svg>`)
+	img, err := Render(source, Options{Width: 20, Height: 10})
+	if err != nil {
+		t.Fatalf("Render opacity fixture: %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestSVGFillOpacityIsInheritedAndAppliedPerPaintOperation(t *testing.T) {
+	inherited := renderOpacityInheritanceFixture(t, `
+		<g fill-opacity=".5">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</g>
+	`)
+	explicit := renderOpacityInheritanceFixture(t, `
+		<rect width="15" height="10" fill="red" fill-opacity=".5"/>
+		<rect x="5" width="15" height="10" fill="blue" fill-opacity=".5"/>
+	`)
+	if string(inherited) != string(explicit) {
+		t.Fatal("group fill-opacity inheritance differs from applying the inherited value to each child paint")
+	}
+
+	// fill-opacity belongs to each paint operation: two overlapping half-alpha
+	// paints produce 75% accumulated alpha, unlike group opacity's one-time
+	// post-composition application.
+	overlap := inherited[(5*20+7)*4 : (5*20+7)*4+4]
+	single := inherited[(5*20+17)*4 : (5*20+17)*4+4]
+	if overlap[3] < 190 || overlap[3] > 192 {
+		t.Fatalf("overlap alpha = %d, want about 191 (two per-paint 50%% alphas)", overlap[3])
+	}
+	if single[3] < 126 || single[3] > 129 {
+		t.Fatalf("single-paint alpha = %d, want about 128", single[3])
+	}
+	if overlap[2] < 165 || overlap[2] > 175 || overlap[0] < 80 || overlap[0] > 90 {
+		t.Fatalf("overlap color = %v, want source-over mix of half-alpha red and blue", overlap)
+	}
+}
+
+func TestSVGGroupOpacityRemainsDistinctFromInheritedFillOpacity(t *testing.T) {
+	fillOpacity := renderOpacityInheritanceFixture(t, `
+		<g fill-opacity=".5">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</g>
+	`)
+	groupOpacity := renderOpacityInheritanceFixture(t, `
+		<g opacity=".5">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</g>
+	`)
+	fillAlpha := fillOpacity[(5*20+7)*4+3]
+	groupAlpha := groupOpacity[(5*20+7)*4+3]
+	if fillAlpha < 190 || fillAlpha > 192 {
+		t.Fatalf("fill-opacity overlap alpha = %d, want about 191", fillAlpha)
+	}
+	if groupAlpha < 126 || groupAlpha > 129 {
+		t.Fatalf("group opacity overlap alpha = %d, want about 128", groupAlpha)
+	}
+	if fillAlpha <= groupAlpha+50 {
+		t.Fatalf("fill-opacity and group opacity collapsed to equivalent behavior: fill=%d group=%d", fillAlpha, groupAlpha)
+	}
 }
