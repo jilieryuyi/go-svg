@@ -17,6 +17,7 @@ type gradientStop struct {
 
 type svgGradient struct {
 	kind string
+	coordinateValues map[string]string
 	inheritanceDepth int
 	cx,cy,r,fx,fy,fr float64
 	id string
@@ -56,6 +57,13 @@ func parseGradientOffset(raw string) float64 {
 }
 
 func parseGradients(root *svgNode) map[string]*svgGradient {
+	return parseGradientsWithViewport(root, 0, 0)
+}
+
+// parseGradientsWithViewport resolves userSpaceOnUse percentage lengths against
+// the SVG viewport in user units. Object-bounding-box percentages remain
+// normalized fractions and are deliberately independent of viewport size.
+func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight float64) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode)
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
@@ -88,7 +96,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
-		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity() }
+		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity(), coordinateValues: map[string]string{"cx":"50%","cy":"50%","r":"50%","fx":"50%","fy":"50%","fr":"0"} }
 		if parent!=nil {
 			g.inheritanceDepth=parent.inheritanceDepth+1
 			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
@@ -96,6 +104,8 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 			g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
 			g.cx,g.cy,g.r,g.fx,g.fy,g.fr=parent.cx,parent.cy,parent.r,parent.fx,parent.fy,parent.fr
 			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
+			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
+			for key, value := range parent.coordinateValues { g.coordinateValues[key] = value }
 			g.stops=append([]gradientStop(nil),parent.stops...)
 		}
 		if n.name=="linearGradient"||n.name=="radialGradient" { g.kind=n.name }
@@ -105,10 +115,13 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 			m,err:=parseTransformList(v);if err!=nil{return nil};g.transform=m
 		}
 		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
-			if v,ok:=n.attrs[key];ok { *target=parseGradientNumber(v,*target) }
+			if v,ok:=n.attrs[key];ok {
+				*target=parseGradientNumber(v,*target)
+				if key=="cx" || key=="cy" || key=="r" || key=="fx" || key=="fy" || key=="fr" { g.coordinateValues[key]=strings.TrimSpace(v) }
+			}
 		}
-		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx} }
-		if _,ok:=n.attrs["cy"];ok { if _,hasFY:=n.attrs["fy"];!hasFY {g.fy=g.cy} }
+		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx;g.coordinateValues["fx"]=g.coordinateValues["cx"]} }
+		if _,ok:=n.attrs["cy"];ok { if _,hasFY:=n.attrs["fy"];!hasFY {g.fy=g.cy;g.coordinateValues["fy"]=g.coordinateValues["cy"]} }
 		hasOwnStops:=false
 		for _,child:=range n.children { if child.name=="stop" {hasOwnStops=true;break} }
 		if hasOwnStops {
@@ -145,6 +158,21 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		return g
 	}
 	for id:=range nodes { resolve(id,0) }
+	if viewportWidth > 0 && viewportHeight > 0 {
+		diagonal := math.Hypot(viewportWidth, viewportHeight) / math.Sqrt2
+		for _, g := range resolved {
+			if g == nil || g.units != "userSpaceOnUse" || g.kind != "radialGradient" { continue }
+			for key, target := range map[string]*float64{"cx":&g.cx,"fx":&g.fx} {
+				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*viewportWidth }
+			}
+			for key, target := range map[string]*float64{"cy":&g.cy,"fy":&g.fy} {
+				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*viewportHeight }
+			}
+			for key, target := range map[string]*float64{"r":&g.r,"fr":&g.fr} {
+				if raw:=g.coordinateValues[key]; strings.HasSuffix(strings.TrimSpace(raw), "%") { *target=parseGradientNumber(raw,0)*diagonal }
+			}
+		}
+	}
 	return resolved
 }
 func (g *svgGradient) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
