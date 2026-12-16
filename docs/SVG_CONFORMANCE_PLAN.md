@@ -4338,3 +4338,9 @@ L387 follow-up: reject attribute selectors containing unescaped whitespace insid
 Added static :lang() matching using nearest inherited XML xml:lang or unqualified lang. An empty nearer declaration stops inheritance. Matching is ASCII case-insensitive and accepts comma-separated quoted/unquoted ranges, wildcard *, and terminal -* subtag ranges. The pseudo-class contributes class-level specificity; malformed empty range-list entries are rejected.
 
 Grouped tests remain in color_test.go. Source and tests are committed but not executed; formatting, focused/full Go tests, vet, and independent browser comparison remain outstanding.
+
+### L389 — CSS selector-list and functional-argument tokenization (2026-12-16)
+
+Selector-list splitting now skips escaped identifier delimiters and quoted string contents. Functional pseudo-class argument scanning honors CSS escapes and enforces the configured CSS nesting depth. Grouped tests in color_test.go cover escaped commas, quoted commas, nested functional selectors, and over-depth rejection. Source/tests are committed but not executed; formatting, Go tests, vet, and independent renderer comparison remain outstanding.
+
+Next L390: namespace-aware type and attribute selector semantics, including default/prefixed namespaces and undeclared-prefix rejection.
