@@ -3690,3 +3690,68 @@ func TestRenderClosedCompoundPathMarkersKeepGlobalEndpoints(t *testing.T) {
 		t.Fatalf("closed compound path marker-end unexpectedly painted at first subpath start (%d red pixels)", got)
 	}
 }
+
+
+// L484 — closed-subpath endpoint overlap follows marker painting order.
+func TestRenderClosedSubpathStartAndEndMarkersPaintInDefinedOrder(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+		<defs>
+			<marker id="start" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+				<rect width="4" height="4" fill="red"/>
+			</marker>
+			<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+				<rect width="4" height="4" fill="lime"/>
+			</marker>
+			<marker id="end" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+				<rect width="4" height="4" fill="blue"/>
+			</marker>
+		</defs>
+		<path d="M10 10 L18 10 L18 18 Z" fill="none" stroke="none"
+			marker-start="url(#start)" marker-mid="url(#mid)" marker-end="url(#end)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() closed-subpath marker-order fixture error = %v", err)
+	}
+
+	overlap := color.NRGBAModel.Convert(img.At(10, 10)).(color.NRGBA)
+	if overlap.B < 200 || overlap.R > 40 || overlap.G > 40 || overlap.A < 240 {
+		t.Fatalf("coincident closed-subpath start/end pixel = %#v, want end marker blue painted over start red", overlap)
+	}
+	for _, point := range []image.Point{{18, 10}, {18, 18}} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.G < 200 || got.R > 40 || got.B > 40 || got.A < 240 {
+			t.Fatalf("mid marker pixel at %v = %#v, want lime", point, got)
+		}
+	}
+}
+
+func TestRenderMarkerMidPaintsAtClosedSubpathInteriorVerticesOnly(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+		<defs><marker id="mid" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+			viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+			<rect width="4" height="4" fill="lime"/>
+		</marker></defs>
+		<path d="M10 10 L18 10 L18 18 Z" fill="none" stroke="none"
+			marker-mid="url(#mid)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() closed-subpath marker-mid fixture error = %v", err)
+	}
+	for _, point := range []image.Point{{18, 10}, {18, 18}} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.G < 200 || got.R > 40 || got.B > 40 || got.A < 240 {
+			t.Fatalf("closed-subpath mid marker at %v = %#v, want lime", point, got)
+		}
+	}
+	for _, point := range []image.Point{{10, 10}} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("closed-subpath mid unexpectedly painted at global endpoint %v: %#v", point, got)
+		}
+	}
+}
