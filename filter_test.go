@@ -36807,3 +36807,57 @@ func TestSVGFilterPrimitiveRegionAllComponentPresenceCombinations(t *testing.T) 
 		})
 	}
 }
+
+
+// L575: explicit primitive subregions with negative or out-of-range
+// percentages are clipped safely; non-positive dimensions produce no output.
+func TestSVGFilterPrimitiveRegionNumericEdgeCases(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 100, 80)
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "negative and greater than one hundred percent",
+			attrs: map[string]string{"x": "-50%", "y": "-25%", "width": "200%", "height": "150%"},
+			want: viewport,
+		},
+		{
+			name: "zero width",
+			attrs: map[string]string{"x": "10", "y": "10", "width": "0", "height": "20"},
+			want: image.Rectangle{},
+		},
+		{
+			name: "negative height",
+			attrs: map[string]string{"x": "10", "y": "10", "width": "20", "height": "-1"},
+			want: image.Rectangle{},
+		},
+		{
+			name: "large finite region clipped to viewport",
+			attrs: map[string]string{"x": "-1e100", "y": "-1e100", "width": "2e100", "height": "2e100"},
+			want: viewport,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport, target, filter, primitive,
+				identity(), nil, 100, 80,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
