@@ -549,3 +549,14 @@ The expected-factor oracle was deliberately expressed from normalized fixture co
 ### Next increment L498
 
 Review the arc correction and tangent pipeline for representable extreme eccentricities where scaling a minor radius may underflow to zero. Add focused tests that distinguish valid finite geometry from geometry whose required intermediate cannot be represented. Then assess whether a production fallback or a clearly defined invalid-geometry result is required.
+
+
+## L498 — Extreme eccentricity tangent representability (2026-12-17)
+
+Inspection found a concrete marker-tangent failure: when one corrected radius divided by the common normalization scale underflows to zero, the generic arc-center path returned zero tangents. For exact diameter chords aligned with the major axis, the endpoint directions remain mathematically well-defined. Added a narrow analytic fallback in arcEndpointTangents for both major-axis orientations, and TestArcMarkerTangentsSurviveExtremeEccentricScaling in marker_test.go checks both sweep directions and unit/opposite endpoint directions at radius ratios of 1e600.
+
+This is a targeted representability fallback, not a general solution for all extreme eccentric arcs. Tests are authored but unverified; gofmt, focused/full Go tests, vet, and renderer comparison remain outstanding.
+
+### Next increment L499
+
+Exercise near-diameter, non-exact chords at extreme eccentricity, where the normalized minor radius underflows but the center offset is nonzero. Determine whether a stable analytic formulation can preserve useful tangent directions; otherwise explicitly characterize the unsupported numerical boundary without returning misleading finite directions.
