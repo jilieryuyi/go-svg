@@ -7440,4 +7440,4 @@ Keep Marker rendering regressions grouped in marker_test.go.
 - Cover marker viewport clipping versus overflow="visible" using pixel-level assertions.
 - Keep each fixture small and deterministic; do not create another test file.
 
-Status: planned. The current suite has direct Marker orientation/reference arithmetic tests but lacks Render-level pixel assertions for Marker unit scaling, vector-effect interaction, and viewport overflow. Tests have not been executed in this workflow.
+Status: added four Render-level regressions to the existing marker_test.go, plus shared fixture/pixel-count helpers. Coverage now compares strokeWidth marker footprint at stroke widths 1 and 4, verifies userSpaceOnUse footprint is invariant to stroke width, exercises non-scaling-stroke under scale(2 1), and compares hidden versus visible marker overflow. Changes are committed. Tests have not been executed in this workflow, so pixel expectations remain unverified. Next: run focused Go tests where execution is available; then tighten any failing fixture expectations and add marker viewBox/refX/refY viewport clipping combinations.
