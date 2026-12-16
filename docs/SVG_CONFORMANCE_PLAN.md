@@ -3571,3 +3571,12 @@ Added `TestUseSymbolGeometrySizeDefaultsAndUseOverrides` in `use_symbol_geometry
 The test source is committed but not executed. It is targeted coverage only; one-axis overrides, percentage values, zero/negative dimensions, CSS handling, and the full preserveAspectRatio matrix remain open. No production code change or conformance result is claimed.
 
 Next: add width-only and height-only override cases, inspect the symbol/use sizing implementation, and execute the focused test set before changing production behavior.
+
+
+### L281 — single-axis symbol/use geometry overrides (2026-12-16)
+
+Added `TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension` to `use_symbol_geometry_size_override_test.go`. With symbol defaults of 4×2, the fixture checks a width-only use override (6×2) and a height-only override (4×4), including transparent exterior pixels.
+
+The test is committed but not executed. Percentage dimensions, zero/negative dimensions, CSS-versus-XML geometry handling, and the complete preserveAspectRatio matrix remain open. No production implementation change is claimed.
+
+Next: inspect symbol instantiation sizing and add percentage and zero-size cases; run the focused symbol/use test subset before marking the behavior verified.
