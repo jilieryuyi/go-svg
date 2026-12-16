@@ -5439,6 +5439,6 @@ Tests cover combined filter/primitive clipping and empty output; existing suites
 
 ## SVG protocol increment — L266 producer subregion propagation
 
-The reverse region-analysis path now resolves every primitive's default output subregion in execution order using the same current/named-result region model as the renderer. Reverse dependency propagation clips each intermediate producer request to that producer's subregion; built-in inputs remain bounded by the Filter Region. Added named-result/offset, multi-producer `feMerge`, and `feBlend` graph tests. Production surface allocation and raster behavior remain unchanged; Go tests have not been run.
+The reverse region-analysis path now resolves every primitive's default output subregion in execution order using the same current/named-result region model as the renderer. Reverse dependency propagation clips each intermediate producer request to that producer's subregion; built-in inputs remain bounded by the Filter Region. Added named-result/offset, multi-producer `feMerge`, and `feBlend` graph tests. Corrected omitted two-input slot region defaults (`in` → CURRENT; `in2` → SourceGraphic) and added focused regression tests. Production surface allocation and raster behavior remain unchanged; Go tests have not been run.
 
 Next L267: audit nested Filter, Group, `use`, nested SVG viewport transforms/clips and unsupported primitive fallbacks before any production allocation integration.
