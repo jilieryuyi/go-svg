@@ -3099,3 +3099,34 @@ func TestCurveFamilyTransitionsMatchExplicitSmoothMarkerTangents(t *testing.T) {
 		})
 	}
 }
+
+// L464 — non-curve commands reset smooth tangents for automatic Markers.
+func TestNonCurveCommandsResetSmoothMarkerTangents(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48" viewBox="0 0 80 48">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+				<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#arrow)"
+				marker-mid="url(#arrow)" marker-end="url(#arrow)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 80, Height: 48})
+		if err != nil { t.Fatalf("Render(%q): %v", pathData, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	tests := []struct { name, shorthand, explicit string }{
+		{name:"H before T", shorthand:"M4 8 Q12 32 20 16 H36 T52 16", explicit:"M4 8 Q12 32 20 16 H36 Q36 16 52 16"},
+		{name:"V before S", shorthand:"M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit:"M4 8 C12 32 20 32 28 16 V36 C36 36 44 20 52 36"},
+		{name:"closepath before T", shorthand:"M4 8 Q12 32 20 16 Z T36 8", explicit:"M4 8 Q12 32 20 16 Z Q20 16 36 8"},
+		{name:"moveto before S", shorthand:"M4 8 C12 32 20 32 28 16 M44 36 S60 20 68 36", explicit:"M4 8 C12 32 20 32 28 16 M44 36 C44 36 60 20 68 36"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got,want:=render(tc.shorthand),render(tc.explicit); !bytes.Equal(got,want) {
+				t.Fatalf("non-curve command leaked stale smooth Marker tangent")
+			}
+		})
+	}
+}
