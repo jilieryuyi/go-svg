@@ -4548,6 +4548,7 @@ func TestSVGMarkerCascadeLayersAndRollback(t *testing.T) {
   {name:"earlier important layer wins", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } @layer top { .shape { marker-start:url(#top) !important; } }", want:"url(#base)"},
   {name:"important layered declaration beats important unlayered", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } .shape { marker-start:url(#plain) !important; }", want:"url(#base)"},
   {name:"revert-layer reveals previous layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:revert-layer; } }", want:"url(#base)"},
+  {name:"unlayered revert-layer reveals named layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want:"url(#base)"},
   {name:"revert-layer removes marker shorthand from winning layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker:url(#top); marker-start:revert-layer; } }", want:"url(#base)"},
   {name:"inline important beats normal layer", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } }", style:"marker-start:url(#inline) !important", want:"url(#base)"},
   {name:"presentation hint loses to author stylesheet", stylesheet:".shape { marker-start:url(#css); }", want:"url(#css)"},
