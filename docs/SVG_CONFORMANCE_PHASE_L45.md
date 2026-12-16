@@ -586,3 +586,21 @@ The test and oracle are authored but unverified; gofmt, focused/full Go tests, v
 ### Next increment L501
 
 Audit correction-boundary rounding and the ellipse-space fallback's preconditions. Add tests for just-inside/just-outside feasibility, non-finite ellipse-space coordinates, and endpoint geometry consistency. Confirm that invalid or unrepresentable cases return zero tangents rather than fabricated directions; make a production change only if a reproducible defect is found.
+
+
+## L502 — SVG 2 CSS path geometry property
+
+- Added a shared `svgPathData` resolver so path geometry is resolved through the existing CSS property cascade rather than reading only the XML `d` attribute.
+- Supports the SVG 2 CSS Geometry Properties `d: path("...")` form, including CSS string escape decoding, and `d: none`.
+- Routed path rendering, exact geometry bounds, and marker path extraction through the same resolved path data so CSS geometry cannot disagree between painting and geometry-dependent features.
+- Added grouped regressions to the existing `path_parser_test.go`: CSS path() overrides the presentation attribute, exact path bounds follow the computed value, rendered pixels use the CSS geometry, `d:none` disables geometry, and malformed path() values fail explicitly. No new test file was created.
+
+**Status: source and regression tests committed — not executed.** Focused/full Go tests, gofmt, vet, and independent browser comparison remain outstanding.
+
+### Next increment L503
+
+1. Audit the CSS `d` property's initial, inherited, and invalid-at-computed-value behavior against the current SVG 2 Geometry Properties draft.
+2. Extend the shared resolver to stylesheet declarations and selector precedence with an end-to-end style-element pixel regression.
+3. Cover escaped CSS path strings, whitespace, commas, and function-token boundaries without accepting malformed CSS tokens.
+4. Verify CSS `d` participates consistently in clipPath geometry, marker placement, and objectBoundingBox calculations.
+5. Run focused path/clip/marker tests, full `go test ./...`, and `go vet ./...` when a compatible Go environment is available; keep reference-renderer evidence separate.

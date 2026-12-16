@@ -4469,7 +4469,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
-		pathBounds,err:=exactPathBounds(n.attrs["d"]);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
+		pathData,err:=svgPathData(n);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
+		pathBounds,err:=exactPathBounds(pathData);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
 		b=pathBounds
 	case "use":
 		href, hasHref := n.attrs["href"]
@@ -5352,7 +5353,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
-		paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/matrixMaxScale(m));if err!=nil{return err}
+		pathData,err:=svgPathData(n);if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
+		paths,err:=parsePathWithTolerance(pathData,0.25/matrixMaxScale(m));if err!=nil{return err}
 		markerPoints:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths));incoming:=make([][]pathPoint,0,len(paths));outgoing:=make([][]pathPoint,0,len(paths))
 		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
 		if err:=renderMarkers(dst,n,markerPoints,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}

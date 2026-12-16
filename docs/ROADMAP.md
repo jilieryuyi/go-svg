@@ -9280,3 +9280,12 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - The legacy API has no independent viewport parameter; percentage bases are available when its caller supplies the render-scoped `temporarySurfaceBudget`. Calls without that context retain zero as the viewport percentage basis. The viewport-aware bounds API remains preferred for nested SVG contexts.
 
 **Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
+
+
+### L642 progress — SVG 2 CSS path geometry property (2026-12-17)
+
+- Added shared resolution of the CSS Geometry Properties `d` value for path elements. The resolver accepts the SVG 2 `path("...")` form and `none`, while retaining ordinary path-data attribute input.
+- Path rasterization, exact geometry bounds, and marker path extraction now consume the same computed path data, avoiding divergence between visible geometry and geometry-dependent operations.
+- Added grouped tests in the existing `path_parser_test.go` for CSS override of the presentation attribute, computed geometry bounds, rendered pixels, `none`, and malformed path() syntax. No test file was added.
+
+**Status: source and regression committed — not executed.** L642 remains unverified pending gofmt, focused/full Go tests, go vet, and independent SVG renderer comparison. Next audit stylesheet selector cascade and clipPath/marker/objectBoundingBox integration for CSS `d`.

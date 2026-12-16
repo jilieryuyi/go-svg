@@ -4107,3 +4107,55 @@ func TestSVGPathSmoothCurveReflectionResetsAcrossCommandFamilies(t *testing.T) {
 		})
 	}
 }
+
+
+// SVG 2 CSS Geometry Properties: path d.
+func TestSVGPathGeometryPropertyCSSPathFunctionOverridesAttribute(t *testing.T) {
+ n := &svgNode{name: "path", attrs: map[string]string{
+  "d": "M1 1 H4 V4 H1 Z",
+  "style": `d: path("M10 10 H14 V14 H10 Z")`,
+ }}
+ data, err := svgPathData(n)
+ if err != nil { t.Fatalf("svgPathData: %v", err) }
+ if want := "M10 10 H14 V14 H10 Z"; data != want {
+  t.Fatalf("resolved path data = %q, want %q", data, want)
+ }
+ bounds, err := exactPathBounds(data)
+ if err != nil { t.Fatalf("exactPathBounds: %v", err) }
+ if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 14 || bounds.maxY != 14 {
+  t.Fatalf("resolved geometry bounds = %#v", bounds)
+ }
+
+ svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+  <path d="M1 1 H4 V4 H1 Z" style='d: path("M10 10 H14 V14 H10 Z")' fill="red"/>
+ </svg>`)
+ img, err := Render(svg, Options{Width: 20, Height: 20})
+ if err != nil { t.Fatalf("Render: %v", err) }
+ if got := img.RGBAAt(11, 11).A; got == 0 {
+  t.Fatal("CSS d path() geometry was not rendered")
+ }
+ if got := img.RGBAAt(2, 2).A; got != 0 {
+  t.Fatalf("presentation-attribute geometry remained visible after CSS override: alpha=%d", got)
+ }
+}
+
+func TestSVGPathGeometryPropertyNoneAndInvalidPathFunction(t *testing.T) {
+ none := &svgNode{name: "path", attrs: map[string]string{
+  "d": "M1 1 H8 V8 H1 Z",
+  "style": "d: none",
+ }}
+ data, err := svgPathData(none)
+ if err != nil { t.Fatalf("svgPathData(none): %v", err) }
+ if data != "" { t.Fatalf("d:none resolved to %q, want empty geometry", data) }
+
+ for _, style := range []string{
+  "d: path(unquoted)",
+  `d: path("unterminated)`,
+  `d: path("M0 0" trailing)`,
+ } {
+  n := &svgNode{name: "path", attrs: map[string]string{"style": style}}
+  if _, err := svgPathData(n); err == nil {
+   t.Errorf("svgPathData accepted invalid CSS d declaration %q", style)
+  }
+ }
+}

@@ -6,6 +6,7 @@ import (
 	"image"
 	"math"
 	"strconv"
+	"strings"
 )
 
 type pathToken struct {
@@ -734,9 +735,44 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 }
 
 
+
+ // svgPathData resolves the SVG 2 CSS Geometry Properties "d" value.
+ // Legacy path-data attributes remain accepted; CSS path() values are unquoted
+ // with the shared CSS string decoder before entering the SVG path tokenizer.
+ func svgPathData(n *svgNode) (string, error) {
+  if n == nil {
+   return "", nil
+  }
+  raw := strings.TrimSpace(nodeProperty(n, "d"))
+  if strings.EqualFold(raw, "none") {
+   return "", nil
+  }
+  if len(raw) < 5 || !strings.EqualFold(raw[:5], "path(") {
+   return raw, nil
+  }
+  if raw[len(raw)-1] != ')' {
+   return "", fmt.Errorf("invalid CSS d path() value")
+  }
+  body := strings.TrimSpace(raw[5 : len(raw)-1])
+  if len(body) < 2 {
+   return "", fmt.Errorf("invalid CSS d path() string")
+  }
+  quote := body[0]
+  if (quote != '"' && quote != '\'') || body[len(body)-1] != quote {
+   return "", fmt.Errorf("CSS d path() requires a quoted string")
+  }
+  decoded, ok := decodeCSSString(body[1 : len(body)-1])
+  if !ok {
+   return "", fmt.Errorf("invalid escape in CSS d path() string")
+  }
+  return decoded, nil
+ }
+
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern) error {
  scale:=matrixMaxScale(m)
- paths,err:=parsePathWithTolerance(n.attrs["d"],0.25/scale)
+ data,err:=svgPathData(n)
+ if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
+ paths,err:=parsePathWithTolerance(data,0.25/scale)
  if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
  floatPaths:=make([][]pathPoint,len(paths))
  for pathIndex,sub:=range paths {
@@ -747,7 +783,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  }
  paint:=resolveSVGPaint(s,gradients,patterns)
  if paint!=nil {
-  bounds, boundsErr := exactPathBounds(n.attrs["d"])
+  bounds, boundsErr := exactPathBounds(data)
   if boundsErr != nil { return fmt.Errorf("invalid path bounds: %w", boundsErr) }
   if bounds.usable() {
    rasterizeFloatPaint(dst,floatPaths,s.fillRule,func(x,y float64) color.Color {
