@@ -7975,3 +7975,6 @@ L535 implementation update (2026-12-16): extended the existing marker_test.go wi
 
 
 L535 implementation update (2026-12-16, continued): added consolidated cases to marker_test.go for the SVG default 3×3 viewport, pixel equivalence of strokeWidth units (4×4 at stroke width 2) and userSpaceOnUse (8×8), and a non-scaling-stroke host-transform fixture. No production code was changed because runtime evidence is not yet available. The newly added transform fixture is an assertion candidate and must be validated against the implementation and an independent renderer before acceptance. Focused tests, full suite, vet, and reference-renderer comparison remain pending.
+
+
+L535 test-oracle refinement (2026-12-16): corrected the markerUnits equivalence fixture so userSpaceOnUse uses an 8×8 content rectangle when comparing against a 4×4 marker under strokeWidth=2; this makes both the viewport and painted content geometrically equivalent. Corrected the non-scaling-stroke fixture so both host paths terminate at the same device-space point, then extended the host transform to non-uniform scale(2 3). These changes improve the validity of the source-level pixel assertions; they have not been executed, so expected parity remains unverified.
