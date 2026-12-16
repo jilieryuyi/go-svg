@@ -2421,3 +2421,8 @@ Added an end-to-end `<use>` rendering test for percent-encoded punctuation and U
 ### L336 — href / xlink:href precedence audit (2026-12-16)
 
 Audited <use>, <image>, <feImage>, Gradient, and Pattern. Existing implementations consistently choose SVG2 href by attribute presence, with legacy xlink:href fallback only when href is absent. Corrected the <use> test that had encoded the opposite behavior for an explicitly empty href. Runtime verification pending.
+
+
+### L337 — Empty href precedence: Gradient and Pattern (2026-12-16)
+
+Added tests proving that an explicitly present empty SVG2 href prevents fallback to a valid xlink:href for both Gradient stop inheritance and Pattern tile-content inheritance. The Gradient test inspects the resolved definition; the Pattern test checks rendered transparency. Runtime verification pending.
