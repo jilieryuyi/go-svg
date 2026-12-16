@@ -3272,11 +3272,10 @@ func TestCorrectArcRadiiForTwoComponentRotatedChords(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			xp, yp := tc.rx*tc.xRatio, tc.ry*tc.yRatio
-			// Scale first so the oracle does not depend on the production
-			// correctArcRadii quotient/hypot evaluation path.
-			scale := math.Max(math.Abs(xp), math.Max(math.Abs(yp), math.Max(tc.rx, tc.ry)))
-			nx, ny := (xp/scale)/(tc.rx/scale), (yp/scale)/(tc.ry/scale)
-			wantFactor := math.Hypot(nx, ny)
+			// The fixture is parameterized by normalized ellipse coordinates,
+			// so this independent oracle avoids reusing production's radius
+			// correction and remains safe for extreme eccentricity.
+			wantFactor := math.Hypot(tc.xRatio, tc.yRatio)
 			if wantFactor < 1 {
 				wantFactor = 1
 			}
