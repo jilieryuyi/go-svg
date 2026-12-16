@@ -71,6 +71,82 @@ func isSVGDescriptiveElement(name string) bool {
 // filterPrimitiveInputValues returns only the input slots consumed by a
 // supported SVG filter primitive. Keeping this rule shared prevents backdrop
 // discovery, source allocation, validation, and execution from disagreeing.
+// svgFilterDependency identifies one resolved input edge in filter execution
+// order. PrimitiveIndex is the consumer; SourceIndex is the earlier producer,
+// or -1 for a built-in/external input such as SourceGraphic or BackgroundImage.
+// InputName preserves the SVG input token for diagnostics and future bounds
+// propagation.
+type svgFilterDependency struct {
+	PrimitiveIndex int
+	SourceIndex int
+	InputName string
+}
+
+// svgFilterDependencyPlan resolves filter input references using the same
+// execution-order rules as applySVGFilter: only already-produced result names
+// resolve; forward/unresolved names fall back to the primitive's default
+// input. It deliberately does not calculate pixel bounds or alter allocation.
+func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
+	if filter == nil || filter.name != "filter" {
+		return nil, fmt.Errorf("invalid SVG filter dependency graph")
+	}
+	resultProducer := make(map[string]int)
+	dependencies := make([]svgFilterDependency, 0, len(filter.children)*2)
+	previousPrimitive := -1
+	resolve := func(consumer int, raw string, defaultPrevious bool) {
+		name := strings.TrimSpace(raw)
+		if name == "" && defaultPrevious {
+			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
+			return
+		}
+		if name == "" {
+			name = "SourceGraphic"
+		}
+		switch name {
+		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
+			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: name})
+		default:
+			if producer, ok := resultProducer[name]; ok {
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: producer, InputName: name})
+			} else if defaultPrevious {
+				// Forward and unresolved references use the primitive's
+				// default input, which is the immediately preceding result.
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
+			} else {
+				// lookup() treats an unresolved secondary input as its
+				// default SourceGraphic input.
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: "SourceGraphic"})
+			}
+		}
+	}
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		index := previousPrimitive + 1
+		switch primitive.name {
+		case "feFlood", "feImage", "feTurbulence":
+			// Input-independent primitives have no input edges.
+		case "feMerge":
+			for _, child := range primitive.children {
+				if child.name == "feMergeNode" {
+					resolve(index, child.attrs["in"], true)
+				}
+			}
+		case "feBlend", "feComposite", "feDisplacementMap":
+			resolve(index, primitive.attrs["in"], true)
+			resolve(index, primitive.attrs["in2"], false)
+		default:
+			resolve(index, primitive.attrs["in"], true)
+		}
+		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
+			resultProducer[result] = index
+		}
+		previousPrimitive = index
+	}
+	return dependencies, nil
+}
+
 func filterPrimitiveInputValues(primitive *svgNode) []string {
 	if primitive == nil {
 		return nil
