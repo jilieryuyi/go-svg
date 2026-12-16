@@ -1328,7 +1328,7 @@ func TestCSSFunctionalPseudoClassForgivingAndStrictLists(t *testing.T) {
 	for _, tc := range cases {
 		_, classes, _, ok := cssSpecificity(tc.selector)
 		if ok != tc.wantOK { t.Errorf("cssSpecificity(%q) valid = %v; want %v", tc.selector, ok, tc.wantOK) }
-		if ok && classes != tc.wantClasses+1 { t.Errorf("cssSpecificity(%q) classes = %d; want %d", tc.selector, classes, tc.wantClasses+1) }
+		if ok && classes != tc.wantClasses { t.Errorf("cssSpecificity(%q) classes = %d; want %d", tc.selector, classes, tc.wantClasses) }
 	}
 }
 
