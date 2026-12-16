@@ -5422,7 +5422,7 @@ func TestMarkerContextPaintIsolatedAcrossMultipleNestedUses(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
 		<defs>
 			<g id="inner-instance"><rect width="8" height="8" stroke-width="1"/></g>
-			<g id="outer-instance"><use href="#inner-instance"/></g>
+			<g id="outer-instance"><use href="#inner-instance" fill="context-fill" stroke="context-stroke"/></g>
 			<marker id="nested" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
 				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
 				<use href="#outer-instance" fill="context-fill" stroke="context-stroke"
