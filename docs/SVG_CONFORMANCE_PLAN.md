@@ -3871,3 +3871,9 @@ Normative slice: URI schemes are case-insensitive. feImage validation already re
 Implementation: route execution through the same isSVGDataURI helper used during validation. Add one table-driven public Render regression in the existing filter_image_test.go, covering lowercase, uppercase, and mixed-case scheme spellings. Keep related filter image tests together rather than creating a one-case file.
 
 Status: source and regression committed; Go execution and independent renderer comparison remain pending. Next audit ordinary SVG image and feImage for shared URI-scheme, media-type, percent-encoding, and fragment-resolution consistency without broadening external-resource loading.
+
+### L321 follow-up audit — duplicated feImage execution paths (2026-12-16)
+
+A source-wide audit found seven duplicated feImage execution branches in filter.go. The initial L321 fix had changed only one branch; the remaining seven case-sensitive data: checks would still misclassify uppercase/mixed-case schemes when those execution variants were reached. All seven remaining checks now call isSVGDataURI, matching validation and the first execution path. The regression remains consolidated in filter_image_test.go.
+
+Status: source correction and regression are committed. This is source-level consistency evidence; the Go test suite has not been executed, and each duplicated execution variant has not been independently exercised. Next continue the cross-feature href audit (Gradient, Pattern, use, Marker, ClipPath, Mask), prioritizing presence-based href/xlink precedence and strict same-document fragment handling.
