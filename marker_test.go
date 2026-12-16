@@ -6590,3 +6590,65 @@ func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 		})
 	}
 }
+
+
+// L535 — percentage marker viewport dimensions resolve against the outer SVG
+// viewport; zero dimensions suppress painting and negative dimensions fail.
+func TestMarkerViewportPercentageAndZeroDimensions(t *testing.T) {
+	render := func(markerWidth, markerHeight string, withMarker bool) (image.Image, error) {
+		marker := ""
+		if withMarker {
+			marker = `<defs>
+				<marker id="dimension-marker" markerUnits="userSpaceOnUse"
+					markerWidth="` + markerWidth + `" markerHeight="` + markerHeight + `"
+					refX="0" refY="0" orient="0">
+					<rect width="10" height="10" fill="red"/>
+				</marker>
+			</defs>
+			<path d="M10 10 H20" fill="none" stroke="none"
+				marker-end="url(#dimension-marker)"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">` + marker + `</svg>`)
+		return Render(src, Options{Width: 40, Height: 20})
+	}
+
+	percentage, err := render("25%", "50%", true)
+	if err != nil {
+		t.Fatalf("Render(percentage marker viewport): %v", err)
+	}
+	absolute, err := render("10", "10", true)
+	if err != nil {
+		t.Fatalf("Render(absolute marker viewport): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 40; x++ {
+			got := color.NRGBAModel.Convert(percentage.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("percentage viewport differs from equivalent absolute viewport at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+
+	zero, err := render("0", "10", true)
+	if err != nil {
+		t.Fatalf("Render(zero marker viewport): %v", err)
+	}
+	empty, err := render("", "", false)
+	if err != nil {
+		t.Fatalf("Render(without marker): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 40; x++ {
+			got := color.NRGBAModel.Convert(zero.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(empty.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("zero-width Marker painted at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+
+	if _, err := render("-1", "10", true); err == nil {
+		t.Fatal("negative markerWidth: expected an error")
+	}
+}
