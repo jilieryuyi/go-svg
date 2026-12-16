@@ -2363,3 +2363,10 @@ Evidence status: source and test committed, execution pending. Existing encoded-
 Aligned ordinary embedded image decoding with the strict feImage Base64 policy: CR/LF are rejected, raster streams use Strict().NewDecoder, and embedded SVG source uses Strict().DecodeString. Added PNG and SVG regression cases for line breaks and non-zero trailing pad bits in the existing image_element_test.go. No new test file; external resource loading remains disabled.
 
 Evidence status: implementation and test source committed, execution pending.
+
+
+### L327 — feImage MIME parameter conformance matrix (2026-12-16)
+
+Added feImage coverage for valid MIME parameters before the final ;base64 marker, including uppercase/mixed-case metadata. Both validation and decode are exercised, and temporary pixel budget release is asserted. This mirrors existing ordinary embedded-image MIME-parameter coverage. No production change was needed because the parser already uses mime.ParseMediaType. Test added to existing filter_image_validation_test.go; no new test file.
+
+Evidence status: source committed; test execution pending.
