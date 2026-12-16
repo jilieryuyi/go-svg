@@ -1611,3 +1611,57 @@ func TestMaskObjectBoundingBoxUsesDirectNestedSVGViewport(t *testing.T) {
 		}
 	}
 }
+
+
+// L672: a descendant failure after a Mask has acquired its isolated surfaces
+// must release the Mask reference and pixel reservations, allowing retry.
+func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	dst := image.NewRGBA(bounds)
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "4", "height": "4", "maskContentUnits": "userSpaceOnUse",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "4", "height": "4", "fill": "white",
+				"transform": "translate(NaN 0)",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "4", "height": "4", "fill": "red", "mask": "url(#retry-mask)",
+	}}
+	ids := map[string]*svgNode{"retry-mask": mask}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
+	}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("renderNode() with invalid Mask descendant transform = %v, want ErrUnsupportedTransform", err)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed Mask render leaked state: mask=%v filter=%v use=%v clip=%v pixels=%d",
+			budget.maskStack, budget.filterStack, useStack, clipStack, budget.usedPixels)
+	}
+
+	delete(mask.children[0].attrs, "transform")
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("renderNode() retry with the same document and budget: %v", err)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful Mask retry leaked state: mask=%v filter=%v use=%v clip=%v pixels=%d",
+			budget.maskStack, budget.filterStack, useStack, clipStack, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(2, 2); got.A == 0 || got.R < 200 {
+		t.Fatalf("successful Mask retry did not paint the target: %#v", got)
+	}
+}
