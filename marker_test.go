@@ -3159,3 +3159,39 @@ func TestMixedAbsoluteRelativeSmoothSequencesMatchExplicitMarkerTangents(t *test
 		})
 	}
 }
+
+// L468 — closed-subpath Start and End Markers use the wrapped join tangents.
+func TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents(t *testing.T) {
+	points := []pathPoint{
+		{x:0, y:0},
+		{x:10, y:0},
+		{x:10, y:10},
+		{x:0, y:0},
+	}
+	incoming := []pathPoint{
+		{x:0, y:-10}, // closing segment tangent at the initial vertex
+		{x:10, y:0},
+		{x:0, y:10},
+		{x:0, y:-10},
+	}
+	outgoing := []pathPoint{
+		{x:10, y:0},
+		{x:0, y:10},
+		{x:-10, y:0},
+		{},
+	}
+
+	start := markerOrientation("auto", points, incoming, outgoing, 0, true, 0)
+	end := markerOrientation("auto", points, incoming, outgoing, 3, true, 2)
+	startReverse := markerOrientation("auto-start-reverse", points, incoming, outgoing, 0, true, 0)
+	const want = -45.0
+	if math.Abs(start-want) > 1e-9 {
+		t.Fatalf("closed marker-start angle = %v, want %v", start, want)
+	}
+	if math.Abs(end-want) > 1e-9 {
+		t.Fatalf("closed marker-end angle = %v, want %v", end, want)
+	}
+	if math.Abs(startReverse-(want+180)) > 1e-9 {
+		t.Fatalf("closed auto-start-reverse angle = %v, want %v", startReverse, want+180)
+	}
+}
