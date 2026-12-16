@@ -3419,3 +3419,21 @@ func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
 		t.Errorf("symbol min-width changed XML-only sizing: got %g, want 30", got)
 	}
 }
+
+
+func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<foreignObject x="10" y="5" width="20" height="10"
+			style="min-width:30px; max-height:8px">
+			<div xmlns="http://www.w3.org/1999/xhtml">content is not laid out by this renderer</div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	foreignObject := root.children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(foreignObject, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("foreignObject geometry bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 5 || bounds.maxX != 40 || bounds.maxY != 13 {
+		t.Fatalf("foreignObject geometry bounds = %#v, want [10,5]-[40,13]", bounds)
+	}
+}
