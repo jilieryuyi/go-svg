@@ -2121,3 +2121,31 @@ func TestMarkerDescendantFilterMaskAndClipPathCompose(t *testing.T) {
 		t.Fatalf("pixel beyond mask/clip region = %#v, want transparent", restricted)
 	}
 }
+
+
+// L443 — non-scaling markers use the transformed path tangent and anchor.
+func TestNonScalingStrokeMarkerMatchesEquivalentTransformedPath(t *testing.T) {
+	render := func(path string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="22" viewBox="0 0 24 22">
+			<defs>
+				<marker id="tip" orient="auto" markerUnits="strokeWidth">
+					<path d="M0 -2 L4 0 L0 2 Z" fill="red"/>
+				</marker>
+			</defs>
+			` + path + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 22})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	transformed := render(`<path d="M2 2 L8 6" transform="scale(2,3)" fill="none"
+		stroke="black" stroke-width="2" vector-effect="non-scaling-stroke" marker-end="url(#tip)"/>`)
+	equivalent := render(`<path d="M4 6 L16 18" fill="none" stroke="black" stroke-width="2"
+		vector-effect="non-scaling-stroke" marker-end="url(#tip)"/>`)
+	if !bytes.Equal(transformed, equivalent) {
+		t.Fatal("non-scaling marker output differs from the equivalent path expressed directly in transformed coordinates")
+	}
+}
