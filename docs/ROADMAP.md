@@ -7327,3 +7327,9 @@ No new test file or production change. Status: authored, not executed. Next: cov
 Added `TestSVGPathRejectsMalformedNumericExponentsAndFractions` to the existing `path_parser_test.go`. It covers missing exponent digits, malformed exponent signs, repeated decimal points, fractional suffixes after exponents, bare decimal points, and malformed numeric tokens inside smooth quadratic commands.
 
 No new test file or production change. Status: authored, not executed. Next: verify parser rejection behavior and inspect finite-number/range handling, then add closed-curve Marker tangent cases only with explicit geometric expectations.
+
+## 2026-12-16 — L467 finite coordinate boundaries
+
+Added `TestSVGPathFiniteCoordinateBoundaries` to the consolidated `path_parser_test.go`. It checks acceptance of the largest finite float64 coordinate and rejection of out-of-range exponents plus overflow from relative line and moveto coordinate addition.
+
+No new test file or production change. Status: authored, not executed. The tokenizer and parser already contain explicit finite-number and post-command coordinate checks; these tests lock down those boundaries. Next: cover finite but extreme curve controls and closed-curve marker tangent behavior with explicit geometric comparisons.
