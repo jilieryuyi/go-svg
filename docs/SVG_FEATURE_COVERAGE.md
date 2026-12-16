@@ -616,3 +616,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Trailing zero-length vertex inherits incoming direction and wraps outgoing lookup across closepath | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns` | Execute and compare against SVG 2 reference behavior |
 | Interior consecutive zero-length vertices inherit nearest non-zero directions on both sides | Regression test authored; unverified | Same table-driven test | Execute; add rendered marker placement checks |
+
+
+## L429 — Degenerate quadratic and arc marker tangent fallback
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Fully degenerate quadratic curve in a closed path uses positive-X fallback | Regression case added; unverified | `marker_test.go` — `TestClosedAllZeroLengthPathMarkerOrientationFallback` | Execute parser and marker tests |
+| Zero-radius, coincident-endpoint arc in a closed path uses positive-X fallback | Regression case added; unverified | Same table-driven test | Execute; verify arc degeneracy follows the SVG path-data rules |
