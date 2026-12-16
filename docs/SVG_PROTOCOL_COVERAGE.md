@@ -2406,3 +2406,8 @@ Added tests in `filter_image_decode_formats_test.go` for RFC 2397 default text m
 ### L333 — Shared Data URI metadata parsing (2026-12-16)
 
 Added shared `parseSVGDataURIHeader` in `image_element.go`. Ordinary `image` and filter `feImage` now use the same parser for scheme, Base64 marker, MIME parameters, normalized media type, and payload extraction. Their decode limits and pixel-budget policies remain separate. Existing tests in `image_element_test.go` and `filter_image_decode_formats_test.go` cover supported MIME variants and rejection of RFC 2397's text/plain default. Runtime test execution pending.
+
+
+### L334 — Same-document fragment identifier semantics (2026-12-16)
+
+Added tests for percent-decoded fragment IDs (including UTF-8), literal plus handling, malformed and empty fragments, and rejection of non-fragment-only references. Added href/xlink:href precedence regressions, including explicit empty href. Tests remain in `filter_image_decode_formats_test.go`. Runtime verification pending.
