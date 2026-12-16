@@ -3589,3 +3589,12 @@ Added `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport`.
 The source is committed but not executed. The percentage reference basis must be verified by running the test; percentage use overrides, nested viewport cases, and zero/negative dimensions remain open. No production behavior change is claimed.
 
 Next: cover zero-size and percentage use overrides, then run the focused symbol sizing suite.
+
+
+### L283 — zero-sized symbol/use viewport suppression (2026-12-16)
+
+Added `TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering`. It creates separate symbol instances with use-level width=0 and height=0 and checks that both are transparent, while a third instance using symbol defaults remains visible.
+
+The test is committed but not executed. Per SVG 2, zero disables rendering when use width/height affects a referenced symbol viewport. Negative values have different semantics (invalid and ignored) and are reserved for the next increment. No production code change or conformance pass is claimed.
+
+Next: test negative width/height fallback to symbol defaults and fix the use-instance viewport handling if necessary.
