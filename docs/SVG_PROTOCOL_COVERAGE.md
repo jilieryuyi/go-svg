@@ -2762,3 +2762,9 @@ Added a bounded normative inventory aligned to SVG 1.1 Second Edition Chapters 8
 Audit finding: `parseFloatPoints` currently tokenizes on whitespace/commas and silently drops malformed or non-finite coordinate pairs. This behavior needs comparison with the normative points grammar and error handling before it can be classified as accepted. `rect` rounded-corner coupling (`rx` / `ry`) also remains an explicit audit item.
 
 L407 source-audit refinement: `renderNodeContent` already implements the lone-`rx` / lone-`ry` coupling and rejects negative corner radii, so these are not current implementation gaps. Remaining rounded-rectangle audit items are clamping radii to half the corresponding dimensions, percentage lengths, and agreement between rendered corners and analytical geometry bounds. `parseFloatPoints` silently drops malformed/non-finite coordinate pairs; normative error handling remains unresolved and no behavior change is made pending clause-level verification.
+
+
+### L408 — Coordinate systems and viewport mapping inventory (2026-12-16)
+
+Added an SVG 1.1 §7 inventory for viewBox parsing, preserveAspectRatio syntax and mapping, root/nested viewport setup, and transform-list composition. Existing implementation traces and grouped evidence are recorded with explicit partial/unverified gaps. `viewbox_parser_test.go` now includes all nine alignment positions for both `meet` and `slice`, and checks that `none` uses non-uniform scaling regardless of optional meet/slice tokens. Tests remain unexecuted in this environment; do not treat this as a verified pass.
+
