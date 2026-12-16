@@ -4857,15 +4857,15 @@ func TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords(t *testing.T) {
 	root:=&svgNode{name:"svg",attrs:map[string]string{"font-size":"20px"}}
 	parent:=&svgNode{name:"marker",parent:root,attrs:map[string]string{"font-size":"10px","refX":"2em"}}
 	child:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"inherit"}}
-	if got:=computedMarkerReferenceCoordinate(child,"refX",100,0); got!=20 {
+	if got:=computedMarkerReferenceCoordinate(child,"refX",100,0,10,20); got!=20 {
 		t.Fatalf("inherited refX = %v, want parent-computed 20px",got)
 	}
 	initial:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"initial"}}
-	if got:=computedMarkerReferenceCoordinate(initial,"refX",100,7); got!=7 {
+	if got:=computedMarkerReferenceCoordinate(initial,"refX",100,7,10,20); got!=7 {
 		t.Fatalf("initial refX = %v, want initial fallback 7",got)
 	}
 	unset:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"unset"}}
-	if got:=computedMarkerReferenceCoordinate(unset,"refX",100,7); got!=7 {
+	if got:=computedMarkerReferenceCoordinate(unset,"refX",100,7,10,20); got!=7 {
 		t.Fatalf("unset refX = %v, want non-inherited initial fallback 7",got)
 	}
 }
