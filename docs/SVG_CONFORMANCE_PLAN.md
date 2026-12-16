@@ -4702,3 +4702,15 @@ Added two render equivalence cases to the existing `marker_test.go`, using asymm
 Authored, not executed. No production code changed.
 
 Next: L486 — verify equivalent angle units (deg/grad/rad/turn) and auto tangent wrapping at a closed-subpath seam.
+
+
+## L486 — Explicit angle units and closed-path seam orientation (2026-12-16)
+
+Added two test groups in `marker_test.go`:
+
+- Compare `100grad`, `1.5707963267948966rad`, and `0.25turn` with `90deg`.
+- Compare `auto` at a closed path's first vertex with the explicit bisector angle formed by the closing and opening segments.
+
+Authored, not executed; no production code changed.
+
+Next: L487 — audit repeated vertices, zero-length paths, and 180-degree tangent reversals against SVG marker orientation rules.
