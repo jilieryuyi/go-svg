@@ -226,6 +226,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if useStack[id] { continue }
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		leaveMarkerReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
+		defer leaveMarkerReference()
 		units:=strings.TrimSpace(marker.attrs["markerUnits"])
 		unitScale:=1.0
 		// markerUnits is an enumerated SVG attribute whose invalid value
