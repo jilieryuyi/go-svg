@@ -7167,3 +7167,46 @@ func TestMarkerAutoStartReverseArcEndpointTangents(t *testing.T) {
 		})
 	}
 }
+
+
+// L542 — auto-start-reverse reverses only marker-start on arc paths.
+func TestMarkerAutoStartReverseArcPositionSemantics(t *testing.T) {
+	render := func(pathData, attribute, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				refX="0" refY="3" orient="` + orient + `">
+				<path d="M0 0 L7 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			<path d="` + pathData + `" fill="none" stroke="none" ` + attribute + `="url(#arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 40, Height: 32})
+	}
+	compare := func(t *testing.T, pathData, attribute, first, second string) {
+		t.Helper()
+		got, err := render(pathData, attribute, first)
+		if err != nil { t.Fatalf("Render(%s, %s): %v", attribute, first, err) }
+		want, err := render(pathData, attribute, second)
+		if err != nil { t.Fatalf("Render(%s, %s): %v", attribute, second, err) }
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 40; x++ {
+				a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+				if a != b { t.Fatalf("%s orientation %s differs from %s at (%d,%d): got %#v want %#v", attribute, first, second, x, y, a, b) }
+			}
+		}
+	}
+	arc := "M8 16 A8 8 0 0 1 24 16"
+	t.Run("start reverses analytic arc tangent", func(t *testing.T) {
+		paths, err := parsePath(arc)
+		if err != nil { t.Fatalf("parsePath(): %v", err) }
+		angle := markerOrientation("auto", paths[0].vertices, paths[0].incoming, paths[0].outgoing, 0, false, 0) + 180
+		compare(t, arc, "marker-start", "auto-start-reverse", fmt.Sprintf("%.12gdeg", angle))
+	})
+	t.Run("end is not reversed", func(t *testing.T) {
+		compare(t, arc, "marker-end", "auto-start-reverse", "auto")
+	})
+	t.Run("mid is not reversed at an arc join", func(t *testing.T) {
+		path := "M8 16 A8 8 0 0 1 16 24 A8 8 0 0 1 24 16"
+		compare(t, path, "marker-mid", "auto-start-reverse", "auto")
+	})
+}
