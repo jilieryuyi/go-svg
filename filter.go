@@ -288,7 +288,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 	if outputPrimitive >= len(primitives) {
 		return nil, false, fmt.Errorf("invalid SVG filter output primitive index")
 	}
-	filterRegion, err := svgFilterRegion(viewport, target, filter, transform, ids, viewportWidth, viewportHeight)
+	filterRegion, err := svgFilterRegion(viewport, target, filter, transform, ids, viewportWidth, viewportHeight, budget)
 	if err != nil {
 		return nil, false, err
 	}
@@ -304,7 +304,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 			continue
 		}
 		defaultRegion := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, namedRegions)
-		resolved, regionErr := svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion, target, filter, primitive, transform, ids, viewportWidth, viewportHeight)
+		resolved, regionErr := svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion, target, filter, primitive, transform, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil {
 			return nil, false, regionErr
 		}
@@ -792,7 +792,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
         // primitive's default input.
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight);if err!=nil{return err}
+	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,budget);if err!=nil{return err}
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
 		// payloads must still decode successfully even when no pixels are drawn.
@@ -969,7 +969,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		}
 		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, currentRegion, region, resultRegions)
-		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight)
+		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
 		var release func()
@@ -1266,7 +1266,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return unitErr
 			}
 			if hasUnitLength {
-				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids)
+				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
 				if matrixErr != nil {
 					release()
 					if releaseInput != nil { releaseInput() }
@@ -1523,7 +1523,9 @@ func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py flo
 	return ok && ux >= x && ux < x+width && uy >= y && uy < y+height
 }
 
-func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight float64)(image.Rectangle,error){
+func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight float64,budgets ...*temporarySurfaceBudget)(image.Rectangle,error){
+ var budget *temporarySurfaceBudget
+ if len(budgets)>0 { budget=budgets[0] }
  if n == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a target node") }
  if filter == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a filter node") }
  units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
@@ -1533,7 +1535,7 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
   if strings.HasSuffix(raw,"%") { raw=strings.TrimSpace(strings.TrimSuffix(raw,"%"));if raw=="" { return image.Rectangle{},fmt.Errorf("invalid SVG filter number %q",filter.attrs[key]) } }
   if _,err:=parseFilterNumber(raw,0);err!=nil{return image.Rectangle{},err}
  }
- bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return image.Rectangle{},err}
+ bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool),budget);if err!=nil{return image.Rectangle{},err}
  if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
  target:=identity()
  if n.name != "svg" { target,err=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
@@ -1715,7 +1717,9 @@ func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (flo
 	return bounds, nil
 }
 
-func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (image.Rectangle, error) {
+func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
+ var budget *temporarySurfaceBudget
+ if len(budgets)>0 { budget=budgets[0] }
 	if target == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
 	}
@@ -1762,7 +1766,7 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	if strings.TrimSpace(primitive.attrs["x"]) == "" && strings.TrimSpace(primitive.attrs["y"]) == "" && strings.TrimSpace(primitive.attrs["width"]) == "" && strings.TrimSpace(primitive.attrs["height"]) == "" {
 		return defaultRegion.Intersect(filterRegion).Intersect(viewport), nil
 	}
-	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
+	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return image.Rectangle{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return image.Rectangle{}, nil }
 	targetTransform, err := nodeTransform(target)
@@ -2942,8 +2946,10 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 	}
 }
 
-func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode) (matrix, error) {
-	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool))
+func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
+	var budget *temporarySurfaceBudget
+	if len(budgets)>0 { budget=budgets[0] }
+	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return matrix{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return matrix{}, fmt.Errorf("SVG feConvolveMatrix target has empty bounds")
