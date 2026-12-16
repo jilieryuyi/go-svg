@@ -3356,3 +3356,6 @@ L145 progress (2026-12-17): grouped direct Marker reference-coordinate tests now
 
 
 L145 progress (2026-12-17): added absolute pixel-position assertions for negative and greater-than-100% `refX` values, complementing helper-level coordinate checks and metamorphic percentage/absolute parity tests. Source-authored only; no global coverage percentage is inferred.
+
+
+L145 progress (2026-12-17): absolute pixel probes now cover out-of-range `refX` and `refY` percentages, including viewport clipping behavior on the vertical axis. The new tests are source-authored and not yet executed.
