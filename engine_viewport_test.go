@@ -3024,6 +3024,18 @@ func TestSVGNegativeDimensionsResolveAsHostSpecificAuto(t *testing.T) {
 	bounds, err := nodeGeometryBoundsWithViewport(rect, nil, nil, 100, 100, 16, 16)
 	if err != nil { t.Fatalf("negative rect bounds must not abort geometry measurement: %v", err) }
 	if bounds.valid { t.Errorf("negative rect bounds = %#v, want empty bounds", bounds) }
+
+	viewportSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+		<svg x="0" y="0" width="-1" height="-1">
+			<rect width="100%" height="100%" fill="red"/>
+		</svg>
+		<image width="-1" height="20"/>
+	</svg>`)
+	img, err := Render(viewportSVG, Options{Width: 40, Height: 40})
+	if err != nil { t.Fatalf("negative auto-sized SVG/image elements must not abort rendering: %v", err) }
+	if got := color.NRGBAModel.Convert(img.At(20, 20)).(color.NRGBA); got.R < 200 || got.A < 240 {
+		t.Errorf("nested SVG auto viewport pixel = %#v, want opaque red", got)
+	}
 }
 
 
