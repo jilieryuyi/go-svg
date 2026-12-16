@@ -1833,3 +1833,87 @@ func TestGradientDecreasingOffsetClampsAndUsesLaterStop(t *testing.T) {
 	want := color.NRGBA{B: 255, A: 255}
 	if got != want { t.Fatalf("normalized duplicate boundary = %#v, want later blue stop %#v", got, want) }
 }
+
+
+// L364: SVG gradient stop colors and opacities are interpolated separately,
+// not in premultiplied-alpha space. A transparent red stop therefore keeps
+// its red component while alpha independently rises toward the second stop.
+func TestGradientTransparentStopInterpolatesColorAndOpacitySeparately(t *testing.T) {
+	for _, fixture := range []struct {
+		name string
+		colorSpace string
+		wantR, wantG, wantB, wantA uint8
+	}{
+		{name: "sRGB", colorSpace: "sRGB", wantR: 128, wantG: 128, wantB: 0, wantA: 128},
+		{name: "linearRGB", colorSpace: "linearRGB", wantR: 188, wantG: 188, wantB: 0, wantA: 128},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+				<linearGradient id="g" color-interpolation="` + fixture.colorSpace + `">
+					<stop offset="0" stop-color="red" stop-opacity="0"/>
+					<stop offset="1" stop-color="lime" stop-opacity="1"/>
+				</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil { t.Fatal("gradient was not parsed") }
+			got := color.NRGBAModel.Convert(g.sample(50, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+			want := color.NRGBA{R: fixture.wantR, G: fixture.wantG, B: fixture.wantB, A: fixture.wantA}
+			if got != want { t.Fatalf("transparent-stop midpoint = %#v, want %#v", got, want) }
+		})
+	}
+}
+
+// L364: when both stops have zero opacity, their RGB components are still
+// interpolated independently; the zero-alpha result retains its unassociated
+// color rather than being forced to transparent black.
+func TestGradientZeroAlphaStopsRetainInterpolatedRGB(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="g">
+			<stop offset="0" stop-color="red" stop-opacity="0"/>
+			<stop offset="1" stop-color="blue" stop-opacity="0"/>
+		</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil { t.Fatal("gradient was not parsed") }
+	got := color.NRGBAModel.Convert(g.sample(50, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+	want := color.NRGBA{R: 128, B: 128, A: 0}
+	if got != want { t.Fatalf("zero-alpha midpoint = %#v, want %#v", got, want) }
+}
+
+// L364: SVG's transparent keyword is transparent black, not a color whose
+// hidden RGB channels are inferred from the neighboring stop.
+func TestGradientTransparentKeywordIsTransparentBlack(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="g">
+			<stop offset="0" stop-color="transparent"/>
+			<stop offset="1" stop-color="lime"/>
+		</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	if g.stops[0].col != (color.NRGBA{}) {
+		t.Fatalf("transparent keyword stop = %#v, want transparent black", g.stops[0].col)
+	}
+	got := color.NRGBAModel.Convert(g.sample(50, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+	want := color.NRGBA{G: 128, A: 128}
+	if got != want { t.Fatalf("transparent keyword midpoint = %#v, want %#v", got, want) }
+}
+
+// L364: a transparent gradient sample is composited over the already-painted
+// destination using ordinary source-over alpha compositing.
+func TestGradientTransparentStopCompositesOverDestination(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><linearGradient id="g">
+			<stop offset="0" stop-color="red" stop-opacity="0"/>
+			<stop offset="1" stop-color="lime" stop-opacity="1"/>
+		</linearGradient></defs>
+		<rect width="3" height="1" fill="white"/>
+		<rect width="3" height="1" fill="url(#g)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 3, Height: 1})
+	if err != nil { t.Fatal(err) }
+	got := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	if got.A != 255 || got.R < 190 || got.R > 193 || got.G < 190 || got.G > 193 || got.B < 126 || got.B > 129 {
+		t.Fatalf("transparent gradient composited pixel = %#v, want approximately (192,192,128,255)", got)
+	}
+}
