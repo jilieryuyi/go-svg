@@ -4648,3 +4648,6 @@ Added `TestNestedMarkerReferencesRespectReferenceDepthLimit` to `marker_test.go`
 ## L447 — Marker depth-error resource unwinding (2026-12-16)
 
 Strengthened `TestNestedMarkerReferencesRespectReferenceDepthLimit` to call `renderTreeWithBudget` with an observable render-scoped budget. In addition to requiring `ErrDocumentTooComplex`, it now asserts that all marker temporary surfaces have been released (`usedPixels == 0`) and that mask/filter reference stacks are empty after the recursive error unwinds. It also checks that the pattern-context cache is closed. Status: authored, not executed.
+
+
+L447 follow-up: the pattern-cache cleanup assertion checks that the cache pointer is nil after `renderTreeWithBudget` closes the render-scoped cache.
