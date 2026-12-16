@@ -3281,7 +3281,13 @@ func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int)
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key);value,found:=n.attrs[key]
  sheet,sheetOK,sheetImportant,_,_,_,_:=stylesheetProperty(n,key)
- if sheetOK && strings.EqualFold(strings.TrimSpace(sheet),"revert"){return "",false}
+ if sheetOK && strings.EqualFold(strings.TrimSpace(sheet),"revert"){
+  inlineValue,inlineOK:=cssDeclarations(n.attrs["style"])[key]
+  inlineImportant:=false
+  for _,decl:=range splitCSSDeclarations(stripCSSComments(n.attrs["style"])){p,v,ok:=splitCSSPropertyValue(decl);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok||k!=key{continue};_,imp:=stripCSSImportantDeclaration(v);inlineImportant=inlineImportant||imp}
+  if inlineOK && (!sheetImportant || inlineImportant){return inlineValue,true}
+  return "",false
+ }
  if sheetOK{value,found=sheet,true}
  inlineValue,inlineOK:=cssDeclarations(n.attrs["style"])[key]
  inlineImportant:=false
