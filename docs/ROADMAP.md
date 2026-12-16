@@ -5838,3 +5838,21 @@ Next:
 1. Add consumer-level rendering tests proving feImage explicit empty href does not load a valid XLink fallback target.
 2. Inspect shared URL reference parsing for malformed escapes, whitespace, quoting, and CSS escapes across fill/stroke, clip-path, mask, filter, and marker properties.
 3. Continue protocol coverage inventory against SVG 1.1 and SVG 2; no percentage-complete claim until measured by a traceable feature matrix.
+
+### feImage empty href rendering and CSS URL escape conformance — eleventh slice
+
+Added a consumer-level feImage rendering regression: when SVG 2 href is explicitly empty and xlink:href points to a valid red fragment, the filter output must remain transparent rather than loading the XLink target. This complements the helper-level attribute-precedence table from the previous slice.
+
+Extended the shared CSS URL tokenizer matrix with:
+- A hexadecimal CSS escape producing a non-ASCII Latin-1 identifier character.
+- A six-digit CSS escape producing a supplementary Unicode code point.
+- A simple CSS escape preserving punctuation.
+- A layered CSS-escape then URI-percent-decoding case, exercising the required tokenization order.
+- Invalid trailing backslash, escaped newline, surrogate, and out-of-range Unicode code points.
+
+The shared parser already implements CSS escape tokenization before URI fragment decoding; this slice adds conformance regressions rather than changing that implementation. Marker, ClipPath, Mask, Filter, and paint properties still need consumer-level coverage for the common tokenizer. No protocol-wide coverage percentage is asserted.
+
+Next:
+1. Run the focused feImage empty-href render test and CSS URL tokenizer tests; correct any fixture or implementation mismatch.
+2. Add equivalent escaped-fragment consumer tests for marker, clip-path, mask, filter, and paint-server references.
+3. Continue the XML namespace URI and CSS URL syntax matrices, then inventory remaining SVG 1.1/SVG 2 feature gaps.
