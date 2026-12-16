@@ -9308,3 +9308,12 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Both tests are grouped in the existing `clip_test.go`; no additional test file was introduced and no production change was needed for this integration pass.
 
 **Status: tests authored and committed, not executed.** Next verify stylesheet-driven CSS path geometry with marker-start/mid/end and audit custom properties, CSS-wide keywords, and invalid declaration handling.
+
+
+### L645 progress — CSS path geometry drives Marker placement (2026-12-17)
+
+- Added stylesheet-driven CSS `d: path(...)` coverage with separate start, mid, and end marker paint servers.
+- Rendered-pixel assertions verify each marker follows the computed CSS path vertices and that the old presentation-attribute vertices are not used.
+- Regression is grouped in the existing `marker_test.go`; no additional test file or production change was required.
+
+**Status: tests authored and committed, not executed.** Next audit `var()`, CSS-wide keywords, and CSS declaration grammar for the SVG 2 `d` geometry property.

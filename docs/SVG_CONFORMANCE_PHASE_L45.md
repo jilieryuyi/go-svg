@@ -638,3 +638,20 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 2. Audit CSS custom properties and CSS-wide keywords used by `d`, including invalid/unresolved values and fallback behavior.
 3. Separate CSS declaration grammar validation (`none | path(<string>)`) from SVG path-data parsing so malformed CSS values do not get misinterpreted as legacy path data.
 4. Keep path/marker/clip tests in existing module files and run focused/full Go tests, gofmt, and vet when possible.
+
+
+## L505 — CSS path geometry and marker placement
+
+- Added an end-to-end stylesheet-driven `d: path(...)` regression with distinct `marker-start`, `marker-mid`, and `marker-end` paints.
+- Pixel assertions verify all three markers are placed at vertices from the computed CSS path rather than the legacy presentation-attribute path.
+- Grouped the regression in the existing `marker_test.go`; no new test file or production change was needed because L502 routes marker path extraction through `svgPathData`.
+
+**Status: regression authored and committed, not executed.** CSS custom-property expansion, CSS-wide keyword behavior, and invalid CSS declaration handling remain open.
+
+### Next increment L506
+
+1. Audit `d` with `var()`, custom properties, `inherit`, `initial`, `unset`, and `revert`; confirm `d` remains non-inherited unless explicitly requested by a CSS-wide keyword.
+2. Validate the CSS Geometry Properties grammar before path parsing: accept only `none` or a syntactically valid `path(<string>)` CSS value; do not reinterpret invalid CSS values as legacy path-data.
+3. Define how invalid SVG path data inside a syntactically valid CSS path() is surfaced, separately from invalid CSS declarations.
+4. Add focused tests in existing path_parser_test.go and marker_test.go; retain the clipPath integration coverage in clip_test.go.
+5. Run focused/full Go tests, gofmt, and vet when a local Go workspace is available.

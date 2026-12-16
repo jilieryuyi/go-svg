@@ -10101,3 +10101,56 @@ func TestMarkerReferenceScopeAccountingRestoresBudget(t *testing.T) {
 			budget.activeReferenceScopes, budget.maskStack, budget.filterStack, budget.usedPixels)
 	}
 }
+
+
+// Marker placement must consume the same computed CSS d geometry as path painting.
+func TestMarkersUseStylesheetCSSPathGeometry(t *testing.T) {
+ src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="12">
+  <style>.marked-path { d: path("M2 2 L8 2 L8 8 L16 8"); }</style>
+  <defs>
+   <marker id="start" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2"
+           refX="0" refY="0" orient="0">
+    <rect width="2" height="2" fill="red"/>
+   </marker>
+   <marker id="middle" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2"
+           refX="0" refY="0" orient="0">
+    <rect width="2" height="2" fill="green"/>
+   </marker>
+   <marker id="end" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2"
+           refX="0" refY="0" orient="0">
+    <rect width="2" height="2" fill="blue"/>
+   </marker>
+  </defs>
+  <path class="marked-path" d="M2 2 L4 2 L4 4 L6 4" fill="none" stroke="black"
+        marker-start="url(#start)" marker-mid="url(#middle)" marker-end="url(#end)"/>
+ </svg>`)
+ opts := DefaultOptions()
+ opts.Width, opts.Height = 22, 12
+ img, err := Render(src, opts)
+ if err != nil { t.Fatalf("Render: %v", err) }
+ assertMarkerColor := func(x, y int, want string) {
+  t.Helper()
+  got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+  switch want {
+  case "red":
+   if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+    t.Fatalf("%s marker at (%d,%d) = %#v", want, x, y, got)
+   }
+  case "green":
+   if got.G < 100 || got.R > 80 || got.B > 80 || got.A < 240 {
+    t.Fatalf("%s marker at (%d,%d) = %#v", want, x, y, got)
+   }
+  case "blue":
+   if got.B < 200 || got.R > 40 || got.G > 40 || got.A < 240 {
+    t.Fatalf("%s marker at (%d,%d) = %#v", want, x, y, got)
+   }
+  }
+ }
+ assertMarkerColor(2, 2, "red")
+ assertMarkerColor(8, 2, "green")
+ assertMarkerColor(16, 8, "blue")
+ // The old presentation-attribute path's middle/end vertices are elsewhere.
+ if got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA); got.G > 80 {
+  t.Fatalf("marker-mid followed the presentation-attribute path: %#v", got)
+ }
+}
