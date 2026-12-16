@@ -254,7 +254,7 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 // caller supplies defaultRegion as the already-resolved default subregion
 // derived from this primitive's inputs (see filterPrimitiveInputRegion).
 // This remains analysis-only; it does not allocate or crop renderer surfaces.
-func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested, _ image.Rectangle, target, filter *svgNode, outputPrimitive int, transform matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (map[int]image.Rectangle, bool, error) {
+func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rectangle, target, filter *svgNode, outputPrimitive int, transform matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (map[int]image.Rectangle, bool, error) {
 	if filter == nil {
 		return nil, false, fmt.Errorf("SVG filter region analysis requires a filter node")
 	}
