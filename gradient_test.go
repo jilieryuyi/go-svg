@@ -1343,3 +1343,60 @@ func TestNestedGradientHrefCycleIsRejected(t *testing.T) {
 		t.Fatalf("cyclic gradients must not resolve: a=%#v b=%#v", gradients["a"], gradients["b"])
 	}
 }
+
+// L357: linearGradient may template from radialGradient, but only the
+// attributes defined for linearGradient are copied across the type boundary.
+func TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><radialGradient id="radial-template" gradientUnits="userSpaceOnUse"
+			cx="80%" cy="20%" r="70%" spreadMethod="reflect"
+			gradientTransform="translate(5 7)">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	nested, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="linear-derived" href="#radial-template"/></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradientsWithViewportAndFallback(nested, 200, 100,
+		map[string]*svgNode{"radial-template": root.children[0].children[0]})["linear-derived"]
+	if g == nil { t.Fatal("cross-type linear gradient template should resolve") }
+	if g.kind != "linearGradient" { t.Fatalf("kind = %q", g.kind) }
+	if g.x1 != 0 || g.y1 != 0 || g.x2 != 200 || g.y2 != 0 {
+		t.Fatalf("linear coordinates should use linear defaults, got (%g,%g)-(%g,%g)", g.x1,g.y1,g.x2,g.y2)
+	}
+	if g.units != "userSpaceOnUse" || g.spread != "reflect" || math.Abs(g.transform.e-5)>1e-9 || math.Abs(g.transform.f-7)>1e-9 {
+		t.Fatalf("shared template attributes not inherited: units=%q spread=%q transform=%#v",g.units,g.spread,g.transform)
+	}
+	if len(g.stops)!=2 { t.Fatalf("expected inherited stops, got %d",len(g.stops)) }
+}
+
+// L357: radialGradient may template from linearGradient, but linear-only
+// coordinates must not replace radial defaults.
+func TestRadialGradientHrefFromLinearInheritsOnlySharedAndRadialAttributes(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="linear-template" gradientUnits="userSpaceOnUse"
+			x1="20%" y1="10%" x2="90%" y2="80%" spreadMethod="repeat"
+			gradientTransform="translate(3 4)">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	nested, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><radialGradient id="radial-derived" href="#linear-template"/></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradientsWithViewportAndFallback(nested, 200, 100,
+		map[string]*svgNode{"linear-template": root.children[0].children[0]})["radial-derived"]
+	if g == nil { t.Fatal("cross-type radial gradient template should resolve") }
+	if g.kind != "radialGradient" { t.Fatalf("kind = %q", g.kind) }
+	wantR := math.Hypot(200,100)/math.Sqrt2*0.5
+	if math.Abs(g.cx-100)>1e-9 || math.Abs(g.cy-50)>1e-9 || math.Abs(g.r-wantR)>1e-9 || math.Abs(g.fx-100)>1e-9 || math.Abs(g.fy-50)>1e-9 {
+		t.Fatalf("radial coordinates should use radial defaults, got cx=%g cy=%g r=%g fx=%g fy=%g",g.cx,g.cy,g.r,g.fx,g.fy)
+	}
+	if g.units != "userSpaceOnUse" || g.spread != "repeat" || math.Abs(g.transform.e-3)>1e-9 || math.Abs(g.transform.f-4)>1e-9 {
+		t.Fatalf("shared template attributes not inherited: units=%q spread=%q transform=%#v",g.units,g.spread,g.transform)
+	}
+	if len(g.stops)!=2 { t.Fatalf("expected inherited stops, got %d",len(g.stops)) }
+}
