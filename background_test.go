@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 )
 
+// Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
@@ -3674,5 +3676,1681 @@ func TestBackgroundCaptureUsesFinalFilterMaskAndClipIntersection(t *testing.T) {
 	}
 	if got := dst.RGBAAt(3, 0); got != (color.RGBA{G: 255, A: 255}) {
 		t.Fatalf("pixel outside clip = %#v, want unmodified lime", got)
+	}
+}
+
+// Consolidated from background_filter_inputs_test.go
+func TestActiveBackgroundFrameSkipsAccumulateScopes(t *testing.T) {
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundAccumulate}}
+	outer := &backgroundContext{parent: budget.background, mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundAccumulate, available: true}
+	budget.background = inner
+	if got := activeBackgroundFrame(budget); got != outer {
+		t.Fatalf("active background frame = %p, want nearest enabled new frame %p", got, outer)
+	}
+}
+
+func TestActiveBackgroundFrameRejectsUnavailableNewScope(t *testing.T) {
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundNew, available: false}}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %#v, want nil for unavailable scope", got)
+	}
+	if got := activeBackgroundFrame(nil); got != nil {
+		t.Fatalf("nil budget returned background frame %#v", got)
+	}
+}
+
+func TestFilterAcceptsBackgroundImageInActiveNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter using BackgroundImage: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("preceding sibling pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("multiply result pixel = %#v, want opaque black from red backdrop and blue source", got)
+	}
+}
+
+func TestFilterAcceptsBackgroundAlphaInActiveNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red" opacity="0.5"/>
+	<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter using BackgroundAlpha: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1).A; got != 192 {
+		t.Fatalf("composited alpha = %d, want 192 after 50%% backdrop alpha masks opaque source", got)
+	}
+}
+
+func TestFilterBackgroundImageOutsideNewScopeIsTransparent(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage without a new scope: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("unavailable BackgroundImage result = %#v, want SourceGraphic over transparent black", got)
+	}
+}
+func TestMakeBackgroundAlphaSurfaceCopiesOnlyAlphaAndReleasesBudget(t *testing.T) {
+	bounds := image.Rect(2, 3, 4, 5)
+	surface := image.NewRGBA(bounds)
+	surface.SetRGBA(2, 3, color.RGBA{R: 200, G: 10, B: 20, A: 64})
+	surface.SetRGBA(3, 4, color.RGBA{R: 30, G: 40, B: 50, A: 192})
+	budget := &temporarySurfaceBudget{}
+	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, surface)
+	if err != nil {
+		t.Fatalf("make background alpha surface: %v", err)
+	}
+	if got := alpha.RGBAAt(2, 3); got != (color.RGBA{A: 64}) {
+		t.Fatalf("first alpha pixel = %#v, want alpha-only 64", got)
+	}
+	if got := alpha.RGBAAt(3, 4); got != (color.RGBA{A: 192}) {
+		t.Fatalf("second alpha pixel = %#v, want alpha-only 192", got)
+	}
+	if budget.usedPixels != 4 {
+		t.Fatalf("reserved pixels = %d, want 4", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestMakeBackgroundAlphaSurfaceRejectsNilBackdrop(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := makeBackgroundAlphaSurface(budget, image.Rect(0, 0, 1, 1), nil); err == nil {
+		t.Fatal("nil backdrop unexpectedly produced an alpha surface")
+	}
+}
+func TestSeedOutermostBackgroundScopeStartsTransparent(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundAccumulate}}
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	defer restore()
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed new background scope: %v", err)
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("outermost new backdrop pixel = %#v, want transparent black", got)
+	}
+	if budget.usedPixels != 2 {
+		t.Fatalf("seed reservation = %d, want 2", budget.usedPixels)
+	}
+	if budget.background.generation != 1 {
+		t.Fatalf("seeded Background generation = %d, want 1", budget.background.generation)
+	}
+}
+
+func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	ancestorSurface := image.NewRGBA(bounds)
+	ancestorSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	ancestor := &backgroundContext{mode: enableBackgroundNew, available: true, surface: ancestorSurface}
+	inner := &backgroundContext{parent: ancestor, mode: enableBackgroundNew, available: true}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	budget := &temporarySurfaceBudget{background: inner}
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed nested background scope: %v", err)
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("inherited backdrop pixel = %#v, want ancestor red", got)
+	}
+	if got := inner.surface.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("nested layer pixel = %#v, want overlaid blue", got)
+	}
+	if got := ancestor.surface.RGBAAt(1, 0); got != (color.RGBA{}) {
+		t.Fatalf("nested scope mutated ancestor backdrop: %#v", got)
+	}
+}
+
+func TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	layer := image.NewRGBA(bounds)
+	layer.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	budget := &temporarySurfaceBudget{background: &backgroundContext{mode: enableBackgroundNew, available: true}}
+	if err := budget.seedCurrentBackgroundScope(layer); err != nil {
+		t.Fatalf("seed offscreen group background: %v", err)
+	}
+	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("pre-scope destination pixel = %#v, want transparent black", got)
+	}
+	if got := budget.background.surface.RGBAAt(1, 0); got != (color.RGBA{}) {
+		t.Fatalf("current layer pixel at scope entry = %#v, want transparent black", got)
+	}
+}
+func TestBackgroundImageExcludesPixelsPaintedBeforeNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new"><rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/></g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter with pre-scope backdrop: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("pre-scope backdrop blend = %#v, want source blue over transparent new buffer", got)
+	}
+}
+
+func TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new"><rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/></g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested new scope filter: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("nested backdrop blend = %#v, want opaque black", got)
+	}
+}
+
+func TestConfigureBackgroundRegionMapsAndClipsUserSpaceRegion(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 1, y: 1, width: 2, height: 2},
+	}
+	bounds := image.Rect(0, 0, 5, 5)
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 4, f: 0}
+	if err := configureBackgroundRegion(frame, transform, bounds); err != nil {
+		t.Fatalf("configure rotated region: %v", err)
+	}
+	if got, want := frame.regionDeviceBounds, image.Rect(1, 1, 3, 3); got != want {
+		t.Fatalf("device region = %v, want %v", got, want)
+	}
+	if !backgroundPixelInRegion(frame, 1, 1) || !backgroundPixelInRegion(frame, 2, 2) {
+		t.Fatal("rotated region rejected pixels whose centers map inside user-space region")
+	}
+	if backgroundPixelInRegion(frame, 0, 1) || backgroundPixelInRegion(frame, 3, 2) {
+		t.Fatal("rotated region accepted pixels outside transformed region")
+	}
+}
+
+func TestBackgroundRegionUsesInverseMappingForShear(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 1, b: 0, c: 1, d: 1}, image.Rect(0, 0, 5, 4)); err != nil {
+		t.Fatalf("configure sheared region: %v", err)
+	}
+	if !backgroundPixelInRegion(frame, 1, 1) {
+		t.Fatal("sheared region rejected an interior pixel")
+	}
+	if backgroundPixelInRegion(frame, 3, 0) {
+		t.Fatal("sheared region accepted a pixel inside its bounding box but outside its parallelogram")
+	}
+}
+
+func TestConfigureBackgroundRegionRejectsDerivedOverflow(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: math.MaxFloat64 / 2, y: 0, width: math.MaxFloat64 / 2, height: 1},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 2, d: 1}, image.Rect(0, 0, 4, 4)); err == nil {
+		t.Fatal("overflowing transformed region unexpectedly succeeded")
+	}
+	frame.region = enableBackgroundRegion{x: math.MaxFloat64, y: 0, width: math.MaxFloat64, height: 1}
+	if err := configureBackgroundRegion(frame, identity(), image.Rect(0, 0, 4, 4)); err == nil {
+		t.Fatal("overflowing region max coordinate unexpectedly succeeded")
+	}
+}
+
+func TestBackgroundFilterCapturesOnlyExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render region-limited BackgroundImage: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("inside-region blend = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside-region blend = %#v, want source blue over transparent backdrop", got)
+	}
+}
+
+func TestBackgroundFilterRegionUsesElementTransform(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g transform="matrix(2 0 0 2 2 0)" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed BackgroundImage region: %v", err)
+	}
+	if got := dst.RGBAAt(4, 2); got != (color.RGBA{A: 255}) {
+		t.Fatalf("transformed-region pixel = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(2, 2); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside transformed region = %#v, want source blue", got)
+	}
+}
+
+
+func TestBackgroundAlphaIsTransparentOutsideExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<g enable-background="new 1 1 2 2">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render region-limited BackgroundAlpha: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("inside-region alpha composite = %#v, want opaque blue", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("outside-region alpha composite = %#v, want unchanged red backdrop", got)
+	}
+}
+
+
+func TestBackgroundRegionUsesNestedSVGViewBoxMapping(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<rect x="0" y="0" width="8" height="8" fill="red"/>
+	<svg x="1" y="1" width="6" height="6" viewBox="0 0 3 3" enable-background="new 1 1 1 1">
+	<rect x="0" y="0" width="3" height="3" fill="red"/>
+	<rect x="0" y="0" width="3" height="3" fill="blue" filter="url(#f)"/>
+	</svg></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested SVG region: %v", err)
+	}
+	if got := dst.RGBAAt(3, 3); got != (color.RGBA{A: 255}) {
+		t.Fatalf("nested viewBox region pixel = %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(2, 3); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside nested viewBox region = %#v, want source blue", got)
+	}
+}
+
+
+func TestConfigureBackgroundRegionClipsToDestinationBounds(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: -1, y: -1, width: 2, height: 2},
+	}
+	bounds := image.Rect(0, 0, 2, 2)
+	if err := configureBackgroundRegion(frame, identity(), bounds); err != nil {
+		t.Fatalf("configure partially visible region: %v", err)
+	}
+	if got, want := frame.regionDeviceBounds, image.Rect(0, 0, 1, 1); got != want {
+		t.Fatalf("clipped device bounds = %v, want %v", got, want)
+	}
+	if !backgroundPixelInRegion(frame, 0, 0) || backgroundPixelInRegion(frame, 1, 1) {
+		t.Fatal("destination clipping did not preserve the exact region boundary")
+	}
+}
+
+func TestConfigureBackgroundRegionTreatsSingularTransformAsEmpty(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+	}
+	if err := configureBackgroundRegion(frame, matrix{a: 0, d: 1}, image.Rect(0, 0, 4, 4)); err != nil {
+		t.Fatalf("configure singular region transform: %v", err)
+	}
+	if !frame.regionEmpty || backgroundPixelInRegion(frame, 0, 0) {
+		t.Fatal("singular transformed region should expose no backdrop pixels")
+	}
+}
+
+
+func TestNestedAccumulateGroupPublishesSiblingsInPainterOrder(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
+	<g enable-background="new 1 1 2 2">
+	<g enable-background="accumulate">
+	<rect x="0" y="0" width="4" height="4" fill="red"/>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#f)"/>
+	</g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested accumulate siblings: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{A: 255}) {
+		t.Fatalf("later sibling did not see earlier backdrop: %#v, want opaque black", got)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("outside outer background region = %#v, want source blue", got)
+	}
+}
+
+
+func TestFilterBackgroundAlphaOutsideNewScopeIsTransparent(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundAlpha without a new scope: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("unavailable BackgroundAlpha result = %#v, want transparent black", got)
+	}
+}
+
+
+func TestNewContainerOwnOpacityDoesNotAffectItsBackgroundBuffer(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new" opacity="0.5">
+	<rect x="0" y="0" width="2" height="2" fill="red"/>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render new container with opacity: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0).A; got != 128 {
+		t.Fatalf("result alpha = %d, want 128; the new container's own opacity must not be applied to BackgroundAlpha", got)
+	}
+}
+
+func TestChildGroupOpacityIsIncludedInAncestorBackgroundBuffer(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+	<g opacity="0.5"><rect x="0" y="0" width="2" height="2" fill="red"/></g>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render child group opacity in background buffer: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0).A; got != 192 {
+		t.Fatalf("result alpha = %d, want 192 after a half-alpha prior sibling masks the blue source", got)
+	}
+}
+
+
+func TestFilterChainCanReadBackgroundAlphaThenBackgroundImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="backdrop-chain">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="backdrop-masked"/>
+			<feBlend in="backdrop-masked" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#backdrop-chain)"/>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render chained BackgroundAlpha/BackgroundImage filter: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 192}) {
+		t.Fatalf("chained backdrop filter pixel = %#v, want opaque-black RGB with alpha 192", got)
+	}
+}
+
+
+func TestNestedNewScopeBackgroundAlphaIncludesAncestorBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="ancestor-alpha"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#ancestor-alpha)"/>
+		</g>
+	</g></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested BackgroundAlpha filter: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 85, G: 0, B: 170, A: 192}) {
+		t.Fatalf("nested ancestor-alpha composite = %#v, want red/blue blend with alpha 192", got)
+	}
+}
+
+
+func TestFailedFilterValidationRestoresFilterReferenceStack(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		children: []*svgNode{{
+			name: "feBlend",
+			attrs: map[string]string{"in2": "SourceGraphic", "mode": "unsupported"},
+		}},
+	}
+	ids := map[string]*svgNode{"broken": filter}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	node := &svgNode{name: "rect", attrs: map[string]string{}}
+
+	for attempt := 0; attempt < 2; attempt++ {
+		err := applySVGFilter(dst, node, svgStyle{}, identity(), nil, nil, ids, nil, nil, budget, "broken")
+		if err == nil || !strings.Contains(err.Error(), "unsupported SVG feBlend mode") {
+			t.Fatalf("attempt %d error = %v, want unsupported feBlend mode validation error", attempt+1, err)
+		}
+		if len(budget.filterStack) != 0 {
+			t.Fatalf("attempt %d left filter reference stack populated: %#v", attempt+1, budget.filterStack)
+		}
+	}
+}
+
+
+func TestBackgroundScopeReleaseIsIdempotentAndRestoresParent(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	parent := &backgroundContext{mode: enableBackgroundNew, available: true}
+	budget := &temporarySurfaceBudget{background: parent}
+
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	child := budget.background
+	if child == nil || child.parent != parent {
+		t.Fatalf("pushed background scope = %#v, want child of parent scope", child)
+	}
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate child backdrop: %v", err)
+	}
+	if child.surface == nil || child.release == nil {
+		t.Fatal("child backdrop surface was not allocated")
+	}
+	if got, want := budget.usedPixels, int64(bounds.Dx()*bounds.Dy()); got != want {
+		t.Fatalf("temporary pixels while child scope is active = %d, want %d", got, want)
+	}
+
+	restore()
+	if budget.background != parent {
+		t.Fatalf("background after restore = %p, want parent %p", budget.background, parent)
+	}
+	if child.surface != nil || child.release != nil {
+		t.Fatalf("child surface retained after restore: surface=%p release=%v", child.surface, child.release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after restore = %d, want 0", budget.usedPixels)
+	}
+
+	restore()
+	if budget.background != parent || budget.usedPixels != 0 {
+		t.Fatalf("second restore changed state: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+}
+
+
+func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) {
+	bounds := image.Rect(3, 4, 5, 5)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(3, 4, color.RGBA{R: 220, G: 80, B: 40, A: 96})
+	backdrop.SetRGBA(4, 4, color.RGBA{B: 200, A: 192})
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		surface: backdrop,
+	}
+	budget := &temporarySurfaceBudget{}
+	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, surface)
+	if err != nil {
+		t.Fatalf("materialize BackgroundAlpha snapshot: %v", err)
+	}
+	defer release()
+
+	backdrop.SetRGBA(3, 4, color.RGBA{G: 255, A: 224})
+	backdrop.SetRGBA(4, 4, color.RGBA{})
+	if got, want := snapshot.RGBAAt(3, 4), (color.RGBA{A: 96}); got != want {
+		t.Errorf("first cached alpha pixel changed with backdrop mutation: got=%#v want=%#v", got, want)
+	}
+	if got, want := snapshot.RGBAAt(4, 4), (color.RGBA{A: 192}); got != want {
+		t.Errorf("second cached alpha pixel changed with backdrop mutation: got=%#v want=%#v", got, want)
+	}
+	if got, want := budget.usedPixels, 2; got != want {
+		t.Fatalf("snapshot reservation after source mutation = %d, want %d", got, want)
+	}
+}
+
+
+func TestFilterDisplacementMapConsumesBackgroundAlphaAsAlphaChannel(t *testing.T) {
+	render := func(t *testing.T, mapInput string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs>
+				<filter id="backdrop-displacement">
+					<feDisplacementMap in="SourceGraphic" in2="` + mapInput + `"
+						scale="2" xChannelSelector="A" yChannelSelector="G"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red" opacity="0.5"/>
+				<rect x="2" y="0" width="2" height="3" fill="red"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with %s: %v", mapInput, err)
+		}
+		return dst
+	}
+
+	backgroundAlpha := render(t, "BackgroundAlpha")
+	sourceAlpha := render(t, "SourceAlpha")
+	if bytes.Equal(backgroundAlpha.Pix, sourceAlpha.Pix) {
+		t.Fatal("BackgroundAlpha displacement map produced the same pixels as SourceAlpha control; backdrop alpha did not affect displacement")
+	}
+	changed := 0
+	for i := 0; i < len(backgroundAlpha.Pix); i += 4 {
+		if !bytes.Equal(backgroundAlpha.Pix[i:i+4], sourceAlpha.Pix[i:i+4]) {
+			changed++
+		}
+	}
+	if changed == 0 {
+		t.Fatal("no output pixel changed when displacement map input switched to BackgroundAlpha")
+	}
+}
+
+
+func TestFilterDisplacementMapConsumesBackgroundImageColorChannels(t *testing.T) {
+	render := func(t *testing.T, mapInput string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs>
+				<filter id="backdrop-displacement">
+					<feDisplacementMap in="SourceGraphic" in2="` + mapInput + `"
+						scale="2" xChannelSelector="R" yChannelSelector="G"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red"/>
+				<rect x="2" y="0" width="2" height="3" fill="lime"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with %s: %v", mapInput, err)
+		}
+		return dst
+	}
+
+	backgroundImage := render(t, "BackgroundImage")
+	sourceGraphic := render(t, "SourceGraphic")
+	if bytes.Equal(backgroundImage.Pix, sourceGraphic.Pix) {
+		t.Fatal("BackgroundImage displacement map produced the same pixels as SourceGraphic control; backdrop color channels did not affect displacement")
+	}
+	changed := 0
+	for i := 0; i < len(backgroundImage.Pix); i += 4 {
+		if !bytes.Equal(backgroundImage.Pix[i:i+4], sourceGraphic.Pix[i:i+4]) {
+			changed++
+		}
+	}
+	if changed == 0 {
+		t.Fatal("no output pixel changed when displacement map input switched to BackgroundImage")
+	}
+}
+
+
+func TestFilterDisplacementMapDefaultsPrimaryInputWithBackgroundImageMap(t *testing.T) {
+	render := func(t *testing.T, primaryInput string) *image.RGBA {
+		t.Helper()
+		inputAttribute := ""
+		if primaryInput != "" {
+			inputAttribute = `in="` + primaryInput + `" `
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+			<defs><filter id="backdrop-displacement">
+				<feDisplacementMap ` + inputAttribute + `in2="BackgroundImage"
+					scale="2" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="3" fill="red"/>
+				<rect x="2" y="0" width="2" height="3" fill="lime"/>
+				<rect x="0" y="0" width="6" height="3" fill="blue"
+					filter="url(#backdrop-displacement)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 6, 3))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render displacement map with primary input %q: %v", primaryInput, err)
+		}
+		return dst
+	}
+
+	implicitSourceGraphic := render(t, "")
+	explicitSourceGraphic := render(t, "SourceGraphic")
+	if !bytes.Equal(implicitSourceGraphic.Pix, explicitSourceGraphic.Pix) {
+		t.Fatal("omitted feDisplacementMap in did not default to SourceGraphic when in2 is BackgroundImage")
+	}
+}
+
+
+func TestBackgroundImageNamedResultPreservesPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="named-image">
+			<feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"
+				x="1" y="1" width="2" height="2" result="backdrop-image"/>
+			<feComposite in="backdrop-image" in2="SourceGraphic" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="6" height="4" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="6" height="4" fill="blue" filter="url(#named-image)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage named-result subregion fixture: %v", err)
+	}
+
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 192}); got != want {
+		t.Fatalf("pixel inside BackgroundImage named-result subregion = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside BackgroundImage named-result subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+
+func TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="dual-backdrop">
+			<feComposite in="BackgroundImage" in2="BackgroundAlpha" operator="in"
+				x="1" y="1" width="2" height="2"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<rect x="0" y="0" width="6" height="4" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="6" height="4" fill="blue" filter="url(#dual-backdrop)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render combined BackgroundImage/BackgroundAlpha primitive subregion: %v", err)
+	}
+
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 160}); got != want {
+		t.Fatalf("pixel inside dual-input primitive subregion = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside dual-input primitive subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+func TestActiveBackgroundFrameDoesNotSkipUnavailableNearestNewScope(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	budget := &temporarySurfaceBudget{background: inner}
+
+	if got := nearestBackgroundNewFrame(budget); got != inner {
+		t.Fatalf("nearest new frame = %p, want unavailable inner frame %p", got, inner)
+	}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %p, want nil rather than falling through to available ancestor %p", got, outer)
+	}
+}
+
+func TestActiveBackgroundFrameDoesNotFallBackPastUnavailableMiddleNewScope(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	middle := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	innerAccumulate := &backgroundContext{parent: middle, mode: enableBackgroundAccumulate, available: true}
+	budget := &temporarySurfaceBudget{background: innerAccumulate}
+
+	if got := nearestBackgroundNewFrame(budget); got != middle {
+		t.Fatalf("nearest new frame = %p, want unavailable middle frame %p", got, middle)
+	}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %p, want nil rather than falling through to outer frame %p", got, outer)
+	}
+}
+
+func TestActiveBackgroundFrameUsesSameScopeForImageAndAlphaInputs(t *testing.T) {
+	outer := &backgroundContext{mode: enableBackgroundNew, available: true}
+	inner := &backgroundContext{parent: outer, mode: enableBackgroundNew, available: false}
+	budget := &temporarySurfaceBudget{background: inner}
+
+	// Both SVG background filter inputs are resolved through activeBackgroundFrame.
+	// Keeping the resolver result nil ensures neither input can bypass the
+	// unavailable nearest new scope and read a more distant ancestor.
+	for _, input := range []string{"BackgroundImage", "BackgroundAlpha"} {
+		if got := activeBackgroundFrame(budget); got != nil {
+			t.Errorf("%s resolved to frame %p, want unavailable", input, got)
+		}
+	}
+}
+
+func TestFilterBackgroundAlphaOutsideNewScopeIsTransparent(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs><filter id="f"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter></defs>
+	<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#f)"/>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundAlpha without a new scope: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("pixel (%d,%d) with unavailable BackgroundAlpha = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="screen-backdrop">
+		<feBlend in="SourceGraphic" in2="BackgroundImage" mode="screen"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#screen-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render blend with unavailable nested BackgroundImage: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want blue %#v; unavailable BackgroundImage must not expose outer red", x, got, want)
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+	<defs><filter id="displace-backdrop">
+		<feDisplacementMap in="BackgroundImage" in2="SourceGraphic" scale="0"/>
+		<feColorMatrix type="matrix" values="
+			0 0 0 0 0
+			0 0 0 0 0
+			1 0 0 0 0
+			0 0 0 1 0"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="3" height="3" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="3" height="3" fill="blue" filter="url(#displace-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render displacement map with unavailable nested BackgroundImage: %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			if got, want := dst.RGBAAt(x, y), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("pixel (%d,%d) = %#v, want untouched outer red %#v; unavailable BackgroundImage must not expose ancestor backdrop", x, y, want)
+			}
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+	<defs><filter id="displace-alpha-backdrop">
+		<feDisplacementMap in="BackgroundAlpha" in2="SourceGraphic" scale="0"/>
+		<feColorMatrix type="matrix" values="
+			0 0 0 0 0
+			0 0 0 0 0
+			0 0 0 1 0
+			0 0 0 1 0"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="3" height="3" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="3" height="3" fill="blue" filter="url(#displace-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render displacement map with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			if got, want := dst.RGBAAt(x, y), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("pixel (%d,%d) = %#v, want untouched outer red %#v; unavailable BackgroundAlpha must not expose ancestor backdrop", x, y, want)
+			}
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeBlendDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="multiply-alpha-backdrop">
+		<feBlend in="SourceGraphic" in2="BackgroundAlpha" mode="multiply"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#multiply-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render blend with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want blue %#v; unavailable BackgroundAlpha must not expose opaque ancestor alpha", x, got, want)
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeCompositeDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="composite-alpha-backdrop">
+		<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#composite-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render composite with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want untouched outer red %#v; unavailable BackgroundAlpha must not expose ancestor alpha", x, got, want)
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="merge-alpha-backdrop">
+		<feMerge>
+			<feMergeNode in="SourceGraphic"/>
+			<feMergeNode in="BackgroundAlpha"/>
+		</feMerge>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#merge-alpha-backdrop)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render merge with unavailable nested BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want blue %#v; unavailable BackgroundAlpha must not expose opaque ancestor alpha", x, got, want)
+		}
+	}
+}
+
+func TestUnavailableNestedNewScopeMergeDoesNotReadAncestorBackgroundImageOrAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs><filter id="merge-all-backdrop-inputs">
+		<feMerge>
+			<feMergeNode in="SourceGraphic"/>
+			<feMergeNode in="BackgroundImage"/>
+			<feMergeNode in="BackgroundAlpha"/>
+		</feMerge>
+	</filter></defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<g enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="blue" filter="url(#merge-all-backdrop-inputs)"/>
+		</g>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render merge with unavailable nested backdrop inputs: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want blue %#v; unavailable BackgroundImage and BackgroundAlpha must not expose ancestor backdrop", x, got, want)
+		}
+	}
+}
+
+func TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs>
+		<filter id="nested-alpha-read">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="caller-image">
+			<feImage href="#nested-target" x="0" y="0" width="2" height="1"/>
+		</filter>
+		<g id="nested-target" enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="lime" filter="url(#nested-alpha-read)"/>
+		</g>
+	</defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<rect width="2" height="1" fill="blue" filter="url(#caller-image)"/>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render feImage target with unavailable nested BackgroundAlpha scope: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want caller red %#v; nested feImage target must not borrow caller BackgroundAlpha", x, got, want)
+		}
+	}
+}
+
+func TestNestedFeImageUnavailableNewScopeDoesNotReadCallerBackgroundImageOrAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+	<defs>
+		<filter id="nested-both-backdrop-reads">
+			<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-masked"/>
+			<feComposite in="image-masked" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="caller-image">
+			<feImage href="#nested-target" x="0" y="0" width="2" height="1"/>
+		</filter>
+		<g id="nested-target" enable-background="new 0 0 0 1">
+			<rect width="2" height="1" fill="lime" filter="url(#nested-both-backdrop-reads)"/>
+		</g>
+	</defs>
+	<g enable-background="new">
+		<rect width="2" height="1" fill="red"/>
+		<rect width="2" height="1" fill="blue" filter="url(#caller-image)"/>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render feImage target with unavailable nested BackgroundImage and BackgroundAlpha: %v", err)
+	}
+	for x := 0; x < 2; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want caller red %#v; nested feImage target must not borrow either caller backdrop input", x, got, want)
+		}
+	}
+}
+
+func TestNestedFeImageFollowupPrimitivesKeepCallerBackdropSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+	<defs>
+		<filter id="nested-target-mask">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<filter id="caller-filter">
+			<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="nested-image"/>
+			<feComposite in="nested-image" in2="BackgroundImage" operator="in" result="image-masked"/>
+			<feComposite in="image-masked" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+		<rect id="nested-target" width="2" height="2" fill="lime" filter="url(#nested-target-mask)"/>
+	</defs>
+	<g enable-background="new">
+		<rect width="2" height="2" fill="red" opacity="0.5"/>
+		<rect width="2" height="2" fill="blue" filter="url(#caller-filter)"/>
+	</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render caller filter primitives after nested feImage: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			// The nested target's filter yields a half-alpha image. The two
+			// caller-side composites then consume the original half-alpha
+			// BackgroundImage and BackgroundAlpha snapshots, leaving a
+			// quarter-alpha filter result over the original half-alpha red
+			// sibling (approximately 144 final alpha).
+			if got := dst.RGBAAt(x, y).A; got < 143 || got > 145 {
+				t.Errorf("pixel (%d,%d) alpha after caller follow-up primitives = %d, want approximately 144; nested feImage must not replace the caller backdrop snapshot", x, y, got)
+			}
+		}
+	}
+}
+
+
+func TestContainerBackgroundFilterTraversalHonorsUseHrefPresencePrecedence(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage"}}}}
+	target := &svgNode{name: "g", children: []*svgNode{{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}}}}
+	ids := map[string]*svgNode{"target": target, "backdrop-filter": filter}
+	root := &svgNode{name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": "", "xlink:href": "#target"}}}}
+	if containerHasDescendantBackgroundFilter(root, ids) {
+		t.Fatal("present empty href must suppress xlink:href fallback during background dependency traversal")
+	}
+	root.children[0].attrs = map[string]string{"xlink:href": "#target"}
+	if !containerHasDescendantBackgroundFilter(root, ids) {
+		t.Fatal("xlink:href must be used when the SVG 2 href attribute is absent")
+	}
+}
+
+// Consolidated from background_filter_mask_clip_budget_retry_test.go
+func TestBackgroundFilterBudgetFailureUnwindsNestedMaskClipScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 128})
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "1", "height": "1",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			}},
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "budget-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "1", "height": "1",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "1", "height": "1", "fill": "white"},
+		}},
+	}
+	clip := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"id": "budget-clip", "clipPathUnits": "userSpaceOnUse"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "1", "height": "1"},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "lime",
+			"filter": "url(#budget-filter)",
+			"mask": "url(#budget-mask)",
+			"clip-path": "url(#budget-clip)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"budget-filter": filter,
+		"budget-mask": mask,
+		"budget-clip": clip,
+	}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+		viewportWidth: 1, viewportHeight: 1,
+	}
+	dst := image.NewRGBA(bounds)
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	// The outer ClipPath layer and the Mask's target/content layers consume
+	// three pixels. Leave no capacity for the Filter's SourceGraphic surface:
+	// its allocation is the first one that must fail, while both outer scopes
+	// are active.
+	baseline := maxTemporarySurfacePixels - 3
+	releaseReservation, err := budget.reservePixels(baseline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("nested Mask/ClipPath Background Filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("destination after nested Filter budget failure = %#v, want transparent (failed child must not publish partial output)", got)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after nested Filter budget failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background {
+		t.Fatal("nested Filter budget failure changed the caller's Background context")
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after nested Filter budget failure: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+
+	releaseReservation()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel reservation after release = %d, want 0", budget.usedPixels)
+	}
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("nested Mask/ClipPath Background Filter retry after budget recovery = %v", err)
+	}
+	if budget.background != background {
+		t.Fatal("successful nested Filter retry changed the caller's Background context")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after nested Filter retry = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after nested Filter retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful nested Mask/ClipPath Filter retry produced no visible output")
+	}
+}
+
+// Consolidated from background_filter_mask_sibling_failure_transaction_test.go
+func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	parent := &backgroundContext{
+		mode: enableBackgroundNew,
+		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
+	}
+	budget := &temporarySurfaceBudget{
+		background: parent,
+		viewportWidth: 3,
+		viewportHeight: 2,
+		filterStack: make(map[string]bool),
+		maskStack: make(map[string]bool),
+	}
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	first := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "1", "y": "0", "width": "1", "height": "1", "fill": "red",
+	}}
+	// Use the same destination for both siblings so the completed first
+	// contribution is observable and must survive a later effect failure.
+	dst := image.NewRGBA(bounds)
+	if err := renderNodeWithBackgroundCapture(dst, first, base, identity(),
+		nil, nil, nil, make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("render first completed sibling: %v", err)
+	}
+	firstVisible := append([]byte(nil), dst.Pix...)
+	if parent.surface == nil {
+		t.Fatal("first sibling did not publish a Background surface")
+	}
+	firstBackdrop := append([]byte(nil), parent.surface.Pix...)
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "3", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in",
+			}},
+			{name: "feUnsupported"},
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "transaction-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "3", "height": "2",
+		},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "3", "height": "2", "fill": "white",
+		}}},
+	}
+	clip := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"id": "transaction-clip", "clipPathUnits": "userSpaceOnUse"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{
+			"x": "1", "width": "2", "height": "2",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "1", "width": "2", "height": "2", "fill": "lime",
+		"filter": "url(#transaction-filter)",
+		"mask": "url(#transaction-mask)",
+		"clip-path": "url(#transaction-clip)",
+	}}
+	ids := map[string]*svgNode{
+		"transaction-filter": filter,
+		"transaction-mask": mask,
+		"transaction-clip": clip,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := renderNodeWithBackgroundCapture(dst, target, base, identity(),
+		nil, nil, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("second sibling Filter/Mask failure = %v, want ErrUnsupportedElement", err)
+	}
+	if !bytes.Equal(dst.Pix, firstVisible) {
+		t.Fatal("failed Filter/Mask sibling changed the already-published visible sibling")
+	}
+	if !bytes.Equal(parent.surface.Pix, firstBackdrop) {
+		t.Fatal("failed Filter/Mask sibling changed the completed Background snapshot")
+	}
+	if budget.background != parent {
+		t.Fatal("failed Filter/Mask sibling changed the active Background frame")
+	}
+	if budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
+		t.Fatalf("temporary pixels after failed sibling = %d, want retained Background surface %d",
+			budget.usedPixels, bounds.Dx()*bounds.Dy())
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("effect/reference stacks after failure: filter=%v mask=%v use=%v clip=%v",
+			budget.filterStack, budget.maskStack, useStack, clipStack)
+	}
+
+	filter.children = filter.children[:1]
+	if err := renderNodeWithBackgroundCapture(dst, target, base, identity(),
+		nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("retry Filter/Mask sibling after repairing primitive: %v", err)
+	}
+	if budget.background != parent {
+		t.Fatal("successful Filter/Mask retry changed the active Background frame")
+	}
+	if budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
+		t.Fatalf("temporary pixels after successful retry = %d, want retained Background surface %d",
+			budget.usedPixels, bounds.Dx()*bounds.Dy())
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("effect/reference stacks after retry: filter=%v mask=%v use=%v clip=%v",
+			budget.filterStack, budget.maskStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(1, 0); got.A == 0 {
+		t.Fatal("successful Filter/Mask retry did not publish visible output")
+	}
+	if got := parent.surface.RGBAAt(1, 0); got.G < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("successful retry was not published to the parent Background surface: %#v", got)
+	}
+	parent.release()
+	parent.release = nil
+	parent.surface = nil
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after final Background cleanup = %d, want 0", budget.usedPixels)
+	}
+}
+
+// Consolidated from background_image_filter_mask_region_composition_test.go
+func TestBackgroundImageFilterRegionAndPostFilterMaskComposeIndependently(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+	<defs>
+		<filter id="backdrop-image">
+			<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+		<mask id="left-half" mask-type="alpha" maskUnits="userSpaceOnUse"
+			x="0" y="0" width="8" height="8">
+			<rect x="2" y="2" width="2" height="4" fill="white"/>
+		</mask>
+	</defs>
+	<g enable-background="new 2 2 4 4">
+		<rect x="0" y="0" width="8" height="8" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="8" height="8" fill="blue"
+			filter="url(#backdrop-image)" mask="url(#left-half)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage filter with post-filter alpha mask: %v", err)
+	}
+
+	// BackgroundImage supplies the half-alpha red backdrop to multiply.
+	// The independent mask admits only x=[2,4), while the explicit
+	// background region is x=[2,6), y=[2,6).
+	if got, want := dst.RGBAAt(3, 3), (color.RGBA{R: 85, A: 192}); got != want {
+		t.Fatalf("pixel inside background region and mask = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{5, 3}, {1, 3}, {7, 7}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside background-region/mask intersection (%d,%d) = %#v, want prior half-alpha red backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_image_region_mask_intersection_test.go
+func TestBackgroundImageRegionWithIndependentPostFilterMask(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			<mask id="right-half" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="1" y="0" width="2" height="2">
+				<rect x="1" y="0" width="2" height="2" fill="white"/>
+			</mask>
+			<filter id="blend-background-image" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+		</defs>
+		<g enable-background="new 0 0 2 2">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#blend-background-image)" mask="url(#right-half)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage region with independent alpha Mask: %v", err)
+	}
+
+	// The filter output region follows the 2x2 BackgroundImage capture region,
+	// while the independent Mask covers columns 1-2. Only column 1 is in both.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := dst.RGBAAt(x, y)
+			if x == 1 {
+				if got.A < 188 || got.A > 196 || got.R != 0 || got.G != 0 {
+					t.Errorf("intersection pixel (%d,%d) = %#v, want opaque-range multiply result", x, y, got)
+				}
+				continue
+			}
+			if got != (color.RGBA{R: 255, A: 128}) {
+				t.Errorf("excluded pixel (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_image_repeated_lookup_cache_test.go
+func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 100, G: 20, B: 40, A: 128})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "sRGB",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "SourceGraphic",
+				"operator": "in", "result": "first-image-read",
+			}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "first-image-read", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-gated-image",
+			}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "alpha-gated-image",
+				"operator": "in",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "white",
+	}}
+
+	// SourceGraphic, one derived BackgroundAlpha materialization, and three
+	// primitive outputs account for exactly twenty pixels. BackgroundImage
+	// reads borrow the active immutable backdrop and must not allocate copies.
+	baseline := maxTemporarySurfacePixels - 20
+	budget := &temporarySurfaceBudget{
+		background: background,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"repeated-image": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "repeated-image"); err != nil {
+		t.Fatalf("filter with repeated BackgroundImage reads around BackgroundAlpha: %v", err)
+	}
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 25, G: 5, B: 10, A: 32}); got != want {
+		t.Fatalf("repeated BackgroundImage output = %#v, want %#v", got, want)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+		t.Fatal("repeated BackgroundImage lookups mutated or replaced the caller backdrop")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after repeated BackgroundImage lookups = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after repeated BackgroundImage lookups = %v, want empty", budget.filterStack)
+	}
+}
+
+// Consolidated from background_image_snapshot_failure_retry_refresh_test.go
+func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "SourceGraphic", "operator": "in",
+			}},
+			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime"}}
+	ids := map[string]*svgNode{"retry-filter": filter}
+	// SourceGraphic and the first primitive output each reserve four pixels;
+	// the following flood allocation must exceed the remaining budget.
+	baseline := maxTemporarySurfacePixels - 8
+	budget := &temporarySurfaceBudget{
+		background: background,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 7, G: 13, B: 19, A: 23})
+	destinationBefore := append([]byte(nil), dst.Pix...)
+	useStack := make(map[string]bool)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("first filter evaluation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failed evaluation = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter stack after failed evaluation = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, destinationBefore) {
+		t.Fatalf("destination changed after failed BackgroundImage filter: got %v, want %v", dst.Pix, destinationBefore)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+		t.Fatal("failed BackgroundImage filter mutated the caller backdrop or replaced its background context")
+	}
+
+	// A retry in the same scope must observe the changed BackgroundImage,
+	// rather than retaining any state from the failed invocation.
+	backdrop.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
+	filter.children = filter.children[:1]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
+		t.Fatalf("retry after changing backdrop: %v", err)
+	}
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{G: 255, A: 255}); got != want {
+		t.Fatalf("retry output = %#v, want refreshed BackgroundImage %#v", got, want)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+		t.Fatal("successful BackgroundImage retry mutated the caller backdrop or replaced its background context")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference stacks after retry: filter=%v feImage=%v, want empty", budget.filterStack, useStack)
+	}
+}
+
+// Consolidated from background_inputs_filter_mask_clip_composition_test.go
+func TestBackgroundInputsFilterRegionMaskAndClipComposeIndependently(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+	<defs>
+		<filter id="backdrop-chain">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+			<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+		</filter>
+		<mask id="middle-strip" mask-type="alpha" maskUnits="userSpaceOnUse"
+			x="0" y="0" width="8" height="8">
+			<rect x="2" y="2" width="2" height="4" fill="white"/>
+		</mask>
+		<clipPath id="right-strip">
+			<rect x="3" y="2" width="2" height="4"/>
+		</clipPath>
+	</defs>
+	<g enable-background="new 2 2 4 4">
+		<rect x="0" y="0" width="8" height="8" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="8" height="8" fill="blue"
+			filter="url(#backdrop-chain)" mask="url(#middle-strip)"
+			clip-path="url(#right-strip)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render combined BackgroundAlpha/BackgroundImage Filter with Mask and ClipPath: %v", err)
+	}
+
+	// The backdrop region is [2,6)x[2,6), the alpha Mask is
+	// [2,4)x[2,6), and the ClipPath is [3,5)x[2,6). Only
+	// x=[3,4), y=[2,6) belongs to all three regions.
+	if got, want := dst.RGBAAt(3, 3), (color.RGBA{A: 192}); got != want {
+		t.Fatalf("pixel in background/Mask/ClipPath intersection = %#v, want %#v", got, want)
+	}
+	// These points independently exercise Mask-only, ClipPath-only,
+	// background-region-only, and outside-all coverage.
+	for _, point := range [][2]int{{2, 3}, {4, 3}, {5, 3}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+			t.Errorf("pixel outside combined coverage (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
+		}
+	}
+}
+
+// Consolidated from background_invalid_nested_new_sibling_image_snapshot_test.go
+func TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="backdrop-image">
+				<feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<g enable-background="new 0 0 0 2">
+				<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5"/>
+			</g>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#backdrop-image)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested invalid new BackgroundImage fixture: %v", err)
+	}
+
+	// The completed nested group must be published to the outer new scope
+	// before the following sibling reads BackgroundImage. The captured
+	// backdrop has approximately 192 alpha; compositing that filtered result
+	// over the same backdrop yields approximately 239. Without publication,
+	// the output would retain only the original half-alpha red backdrop.
+	if got := dst.RGBAAt(0, 0).A; got < 237 || got > 241 {
+		t.Fatalf("following sibling alpha = %d, want approximately 239 after nested group BackgroundImage publication", got)
+	}
+}
+
+// Consolidated from background_invalid_nested_new_sibling_snapshot_test.go
+func TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="backdrop-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<g enable-background="new 0 0 0 2">
+				<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5"/>
+			</g>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#backdrop-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested invalid new backdrop fixture: %v", err)
+	}
+
+	// The completed nested group (green over half-alpha red) must be
+	// published to the outer new scope before the blue sibling evaluates
+	// BackgroundAlpha. The resulting backdrop alpha is about 192; masking
+	// the blue source by it and compositing over that backdrop yields about
+	// 239. If the nested group is omitted from the outer snapshot, the result
+	// is about 224 instead.
+	if got := dst.RGBAAt(0, 0).A; got < 237 || got > 241 {
+		t.Fatalf("following sibling alpha = %d, want approximately 239 after nested group publication", got)
 	}
 }
