@@ -55,6 +55,13 @@ func TestMarkerReferenceCoordinateSupportsSVG2Keywords(t *testing.T) {
 		{name:"bottom",raw:"bottom",extent:8,want:8},
 		{name:"percentage",raw:"25%",extent:12,want:3},
 		{name:"numeric",raw:"2.5",extent:12,want:2.5},
+		{name:"px length",raw:"12px",extent:12,want:12},
+		{name:"inch length",raw:"1in",extent:12,want:96},
+		{name:"centimeter length",raw:"2.54cm",extent:12,want:96},
+		{name:"millimeter length",raw:"25.4mm",extent:12,want:96},
+		{name:"point length",raw:"72pt",extent:12,want:96},
+		{name:"pica length",raw:"6pc",extent:12,want:96},
+		{name:"invalid unit fallback",raw:"1qu",extent:12,want:7},
 		{name:"invalid fallback",raw:"invalid",extent:12,want:7},
 	}
 	for _,tt:=range tests {
