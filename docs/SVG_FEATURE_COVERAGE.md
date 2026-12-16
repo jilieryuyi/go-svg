@@ -350,3 +350,15 @@ The six rows immediately above this heading record independent href override reg
 | Invalid mode falls back to initial value | Authored, unexecuted | `TestPatternInvalidPreserveAspectRatioUsesInitialValue/invalid_meet-or-slice_keyword` |
 | Extra tokens fall back to initial value | Authored, unexecuted | `TestPatternInvalidPreserveAspectRatioUsesInitialValue/too_many_tokens` |
 | `none slice` behaves like `none` | Authored, unexecuted | `TestPatternPreserveAspectRatioNoneIgnoresMeetOrSlice` |
+
+
+### Test organization — Pattern href files
+
+| Consolidated file | Former files merged | Scope |
+|---|---:|---|
+| `pattern_href_inheritance_test.go` | 7 | Attribute/style/content inheritance and coordinate modes |
+| `pattern_href_references_test.go` | 9 | Reference validity, precedence, cycles, depth and fallback |
+| `pattern_href_transforms_test.go` | 3 | CSS and multi-level transforms |
+| `pattern_href_multilevel_viewbox_render_test.go` | 1 absorbed | viewBox, preserveAspectRatio, content units and recent edge cases |
+
+Twenty original small files are reduced to four cohesive test files. Test cases were moved, not intentionally deleted. Compilation and test execution remain pending.
