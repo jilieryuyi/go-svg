@@ -801,3 +801,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added grouped regression tests to path_parser_test.go for prior-layer reveal, removal of all declarations in a layer, revert suppression, and unlayered revert-layer.
 
 **Status: source and tests committed — not executed.** This is scoped author-stylesheet rollback support, not full CSS origin rollback. Local gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
+
+## L659 — Correct non-inherited opacity computation (2026-12-17)
+
+- Corrected styleFor initialization so `opacity` starts at its initial value (1) instead of being copied from the parent computed style. Group opacity remains a compositing operation; descendants must not inherit the group's opacity as a property value.
+- Preserved inherited behavior for `fill-opacity`; explicit `opacity: inherit` copies the parent's computed opacity, while `initial` and `unset` use 1.
+- Added a grouped styleFor regression matrix to path_parser_test.go for absent, inherit, initial, unset, and a neighboring inherited property control.
+
+**Status: source and tests committed — not executed.** This is a targeted computed-value correction; continue auditing remaining SVG properties and verify group compositing with rendered output.
