@@ -69,6 +69,52 @@ func parseGradientOffset(raw string) float64 {
 	return math.Max(0, math.Min(1, value))
 }
 
+
+// computedGradientStopColor resolves the stop-color property's CSS-wide
+// keywords against the definition tree. stop-color is non-inherited by
+// default, but an explicit inherit uses the parent's computed value.
+func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color {
+	value, specified := styleProperty(n, "stop-color")
+	if !specified {
+		return color.Black
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "initial", "unset":
+		return color.Black
+	case "inherit":
+		if n.parent == nil {
+			return color.Black
+		}
+		parentStyle := inheritedSVGStyleForNode(n.parent)
+		return computedGradientStopColor(n.parent, parentStyle.currentColor)
+	default:
+		if parsed := parsePaintColor(value, currentColor); parsed != nil {
+			return parsed
+		}
+		return color.Black
+	}
+}
+
+// computedGradientStopOpacity resolves the non-inherited stop-opacity
+// property, including explicit inheritance and CSS-wide initial/unset.
+func computedGradientStopOpacity(n *svgNode) float64 {
+	value, specified := styleProperty(n, "stop-opacity")
+	if !specified {
+		return 1
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "initial", "unset":
+		return 1
+	case "inherit":
+		if n.parent == nil {
+			return 1
+		}
+		return computedGradientStopOpacity(n.parent)
+	default:
+		return parseOpacity(value, 1)
+	}
+}
+
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	return parseGradientsWithViewport(root, 0, 0)
 }
@@ -185,21 +231,10 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 				offset:=parseGradientOffset(child.attrs["offset"])
 				if len(g.stops)>0 && offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset}
 				stopStyle := styleFor(child, gradientStyle)
-				raw, specified := styleProperty(child, "stop-color")
-				if !specified { raw = "black" }
-				stopColor:=parsePaintColor(raw, stopStyle.currentColor);if stopColor==nil {stopColor=color.Black}
-				c:=color.NRGBAModel.Convert(stopColor).(color.NRGBA)
-				opacity:=parseOpacity(child.attrs["stop-opacity"],1)
-				if style:=child.attrs["style"];style!="" {
-					// Reuse the renderer's CSS declaration parser so duplicate
-					// declarations and !important follow the same cascade rules.
-					for k,v:=range cssDeclarations(style) {
-						switch k {
-						case "stop-opacity": opacity=parseOpacity(v,1)
-						}
-					}
-				}
-				opacity=math.Max(0,math.Min(1,opacity))
+				stopColor := computedGradientStopColor(child, stopStyle.currentColor)
+				c := color.NRGBAModel.Convert(stopColor).(color.NRGBA)
+				opacity := computedGradientStopOpacity(child)
+				opacity = math.Max(0, math.Min(1, opacity))
 				c.A=uint8(float64(c.A)*opacity+0.5)
 				g.stops=append(g.stops,gradientStop{offset,c})
 			}
