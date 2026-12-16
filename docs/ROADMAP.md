@@ -6693,3 +6693,9 @@ Next: validate @namespace ordering/grammar and audit stylesheet at-rule handling
 Added safe statement/block at-rule skipping, including leading @import/@charset before @namespace declarations and whole-block skipping for unsupported conditional/layer rules. Added grouped tests in color_test.go to ensure later rules survive and nested media declarations are not applied.
 
 Next: harden declaration tokenization around quoted/function delimiters and top-level !important handling.
+
+## 2026-12-16 — SVG CSS declaration parser L393
+
+Added malformed-delimiter recovery and regression coverage for quoted/function-contained separators, escaped property names, custom-property text containing !important, and subsequent valid declarations after malformed input. Tests remain grouped in color_test.go.
+
+Next: implement static :dir() matching only where direction is explicitly available through inherited dir attributes.
