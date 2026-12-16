@@ -8960,3 +8960,12 @@ L622 adds an explicit inherited-style bridge for Pattern dependency discovery th
 Added grouped regressions to the existing `pattern_test.go`: `TestPatternUseSubtreeInheritsHostCustomProperties` checks nested fallback resolution to a host-provided Gradient; `TestPatternUseHrefEmptyAndXLinkFallbackPrecedence` checks XLink-only local references and confirms an explicitly present empty SVG 2 href suppresses XLink fallback. No new test file was added.
 
 **Status: Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons have not been run. L623 will audit nested use-instance inheritance chains and CSS custom-property cycles/fallback edge cases, then verify that invalid inherited values do not cause unrelated paint servers to be discarded.
+
+
+## 2026-12-17 — L623 nested use-instance custom-property scopes
+
+L623 audit found two related gaps: Pattern dependency discovery retained only one use host, so an inner use could discard outer-host variables; and the renderer's computed fill/stroke resolution did not carry custom properties from a use host into the referenced instance. Added ordered custom-property fallback scopes (nearest use host first) and propagated those scopes through nested use rendering. Pattern dependency scanning now carries the same ordered host chain while traversing referenced subtrees. Both fill and stroke use the instance-aware resolver.
+
+Added grouped regressions to the existing `pattern_test.go`: `TestPatternNestedUseCustomPropertyScopesPreferNearestHost` checks inner-host precedence; `TestPatternNestedUseOuterVariableAndCyclicFallback` checks outer-host inheritance through a nested use and fallback after a cyclic custom property; `TestPatternUseHostInheritedStrokePaintDependency` checks stroke paint inherited from the use host. No new test file was added.
+
+**Status: Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons have not been executed. L624 will audit CSS custom-property scope semantics against shadow-tree inheritance and ensure custom properties on referenced subtree ancestors, use hosts, and ordinary Pattern ancestors resolve consistently; it will also test the reference-depth boundary across nested uses.
