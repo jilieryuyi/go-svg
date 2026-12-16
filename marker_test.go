@@ -10520,3 +10520,59 @@ func TestMarkerNestedLayerRollbackRendersSelectedMarker(t *testing.T) {
 		t.Fatalf("nested-layer rollback marker pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestMarkerInheritanceAcrossGroupAndNestedSVG(t *testing.T) {
+	tests := []struct {
+		name, body string
+	}{
+		{
+			name: "group ancestor",
+			body: `<g marker-end="url(#tip)"><path d="M1 2 L4 2" fill="none" stroke="none"/></g>`,
+		},
+		{
+			name: "nested svg descendant",
+			body: `<g marker-end="url(#tip)"><svg x="0" y="0" width="8" height="4" viewBox="0 0 8 4"><path d="M1 2 L4 2" fill="none" stroke="none"/></svg></g>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs><marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+					<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+				</marker></defs>` + tt.body + `</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+				t.Fatalf("inherited marker pixel = %#v, want opaque red", got)
+			}
+		})
+	}
+}
+
+func TestMarkerInheritanceFromUseHost(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+			<path id="shape" d="M1 2 L4 2" fill="none" stroke="none"/>
+		</defs>
+		<use href="#shape" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("use-host marker pixel = %#v, want opaque red", got)
+	}
+}
