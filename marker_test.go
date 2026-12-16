@@ -4507,3 +4507,61 @@ func TestRenderCircleEllipseMarkersMatchEquivalentArcPaths(t *testing.T) {
 		})
 	}
 }
+
+
+// L508 — marker shorthand expands to all three inherited vertex-marker properties.
+func TestRenderMarkerShorthandAndInheritance(t *testing.T) {
+	render := func(t *testing.T, groupAttrs, pathAttrs, stylesheet string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="42" height="30">
+			<style>` + stylesheet + `</style>
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="2.5" refY="2.5" orient="0">
+				<rect width="5" height="5" fill="red"/>
+			</marker></defs>
+			<g ` + groupAttrs + `>
+				<path d="M6 8 L20 8 L34 8" fill="none" stroke="none" ` + pathAttrs + `/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 42, Height: 30})
+		if err != nil {
+			t.Fatalf("Render() group attrs=%q path attrs=%q stylesheet=%q: %v", groupAttrs, pathAttrs, stylesheet, err)
+		}
+		return img
+	}
+	allLonghands := `marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"`
+	tests := []struct {
+		name, groupAttrs, pathAttrs, css, wantAttrs string
+	}{
+		{
+			name: "presentation shorthand inherited by child",
+			groupAttrs: `marker="url(#m)"`,
+			wantAttrs: allLonghands,
+		},
+		{
+			name: "stylesheet shorthand inherited by child",
+			groupAttrs: `class="marked"`,
+			css: `.marked { marker: url(#m) }`,
+			wantAttrs: allLonghands,
+		},
+		{
+			name: "child longhand overrides inherited shorthand",
+			groupAttrs: `marker="url(#m)"`,
+			pathAttrs: `marker-mid="none"`,
+			wantAttrs: `marker-start="url(#m)" marker-end="url(#m)"`,
+		},
+		{
+			name: "child shorthand overrides inherited longhands",
+			groupAttrs: allLonghands,
+			pathAttrs: `marker="none"`,
+			wantAttrs: `marker-start="none" marker-mid="none" marker-end="none"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(t, tt.groupAttrs, tt.pathAttrs, tt.css)
+			want := render(t, "", tt.wantAttrs, "")
+			assertMarkerImagesEqual(t, got, want, tt.name)
+		})
+	}
+}
