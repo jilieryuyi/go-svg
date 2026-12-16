@@ -9206,3 +9206,6 @@ L641 follow-up (2026-12-17): added viewport-aware percentage resolution for `cir
 - Kept all image tests in the existing image-element test module; no new test file was added.
 
 **Status: source and regression committed — not executed.** L641 remains open for nested viewport image percentage tests, computed-style/inheritance edge cases, and numeric invalid/overflow boundaries. Full Go tests, gofmt, vet, and external renderer comparisons remain pending.
+
+
+L641 nested image follow-up (2026-12-17): added `TestImagePercentageLengthsUseNestedViewBoxViewport` to the existing `image_element_test.go`. The test checks image bounds in nested viewBox user units and rendered pixels after the nested viewport transform, including samples outside the image and viewport. No additional test file was introduced. Both root and nested image percentage tests are source-authored and remain unexecuted.
