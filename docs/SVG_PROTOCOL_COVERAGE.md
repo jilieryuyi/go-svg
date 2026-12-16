@@ -2411,3 +2411,8 @@ Added shared `parseSVGDataURIHeader` in `image_element.go`. Ordinary `image` and
 ### L334 — Same-document fragment identifier semantics (2026-12-16)
 
 Added tests for percent-decoded fragment IDs (including UTF-8), literal plus handling, malformed and empty fragments, and rejection of non-fragment-only references. Added href/xlink:href precedence regressions, including explicit empty href. Tests remain in `filter_image_decode_formats_test.go`. Runtime verification pending.
+
+
+### L335 — `<use>` percent-encoded fragment integration (2026-12-16)
+
+Added an end-to-end `<use>` rendering test for percent-encoded punctuation and UTF-8 fragment IDs in the existing `use_test.go`. This complements helper-level fragment decoding cases. Runtime verification pending. A cross-element audit of empty `href` versus `xlink:href` fallback is still required.
