@@ -6564,3 +6564,26 @@ Acceptance: geometry values are parsed and resolved according to their property-
 7. Keep regressions consolidated in `engine_viewport_test.go`; execute focused/full tests and browser comparisons when a Go runtime is available.
 
 Acceptance: invalid geometry declarations follow CSS parse/computed-value semantics and do not suppress valid fallback declarations; invalid XML geometry suppresses only the affected element, and unsupported contextual units are never misinterpreted as unitless numbers.
+
+
+### L704 progress — geometry declaration grammar and SVG negative-value semantics (2026-12-17)
+
+- Added a property-aware basic `<length-percentage>` token validator for geometry properties `x`, `y`, `width`, `height`, `r`, `rx`, and `ry`. It rejects malformed values and non-zero unitless CSS lengths before stylesheet and inline declarations enter cascade selection. A valid earlier declaration in the same declaration block is retained when a later declaration is invalid.
+- Kept SVG presentation-attribute parsing distinct from CSS declaration parsing: presentation attributes may use unitless numbers as SVG 2 specifies, while CSS declarations accept unitless zero only. Invalid presentation-attribute values retain the property's initial-value slot at presentation-hint origin, allowing valid author CSS to override it.
+- Corrected the negative-value rule after checking the 2026 SVG 2 Candidate Recommendation §7: negative `cx`/`cy`/`x`/`y` are allowed; negative `r`, `rx`, `ry`, `width`, and `height` are not parse-time-discarded CSS declarations. They compute as their property-specific initial values (0 for `r`; `auto` for `rx`, `ry`, `width`, and `height`). Therefore negative CSS declarations remain cascade winners; they must not expose lower-priority declarations. The initial-value/used-value handling is already covered for circle radii, ellipse/rect radii, and rect dimensions in their current geometry consumers.
+- Added consolidated tests for malformed and unitless CSS declarations, invalid declarations in the same rule and inline style, negative CSS geometry values retaining cascade priority, negative `x`, and unitless presentation attributes. Added a render regression proving a negative CSS rect width does not abort sibling rendering.
+- Tests remain in `engine_viewport_test.go`; no new test file.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+- Normative references: SVG 2 2026 Candidate Recommendation §7 Geometry Properties and CSS Values & Units Level 4.
+
+## Next phase — L705: complete initial/used values for all geometry hosts
+
+1. Apply the negative `width`/`height` initial value `auto` correctly to each applicable host: outer/nested `svg`, `image`, `foreignObject`, `use`, `symbol`, and `rect`. The used value of `auto` differs by host (viewport fill, intrinsic image size, or zero).
+2. Ensure negative `rx`/`ry` resolve as `auto` independently and symmetrically, including when the other radius is negative or `auto`, for both `rect` and `ellipse`.
+3. Audit `r` initial zero, zero-radius non-rendering, and negative CSS/presentation values.
+4. Validate geometry-property applicability per element without blocking CSS declarations on valid host elements.
+5. Audit `d` as a CSS path-data property, including `none`, `path()`, and invalid path syntax; do not conflate it with XML path-data tokenization.
+6. Resolve font-relative and viewport-relative units only with actual computed font and viewport context; keep unsupported math functions explicit.
+7. Keep regressions in `engine_viewport_test.go`; run focused/full tests, vet, and browser comparison when execution is available.
+
+Acceptance: malformed CSS declarations are discarded before cascade; syntactically valid but property-invalid negative geometry values compute to the specified initial value and do not reveal lower-priority declarations; every host element uses its own correct `auto` used-value rule.
