@@ -36,6 +36,25 @@ type Options struct {
 
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
 
+// rootSVGIntrinsicSize resolves the root SVG's intrinsic aspect-ratio source
+// for output dimensions that the caller leaves unspecified. An explicit pair
+// of absolute width/height lengths takes precedence; otherwise a usable
+// viewBox supplies the intrinsic ratio. Percentages are deliberately not
+// treated as absolute lengths because Render has no external containing
+// viewport from which to resolve them.
+func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) (float64, float64) {
+	width := number(root.attrs["width"], -1)
+	height := number(root.attrs["height"], -1)
+	if width > 0 && height > 0 && finiteMatrixValue(width) && finiteMatrixValue(height) {
+		return width, height
+	}
+	_, _, viewBoxWidth, viewBoxHeight, hasViewBox, _ := parseViewBox(root.attrs["viewBox"])
+	if hasViewBox && viewBoxWidth > 0 && viewBoxHeight > 0 {
+		return viewBoxWidth, viewBoxHeight
+	}
+	return number(root.attrs["width"], fallbackWidth), number(root.attrs["height"], fallbackHeight)
+}
+
 func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	defer func(){if v:=recover();v!=nil{img=nil;err=fmt.Errorf("%w: %v",ErrRenderPanic,v)}}()
 	if len(bytes.TrimSpace(src))==0{return nil,ErrEmptySVG}
@@ -46,11 +65,13 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if w==0&&h==0{w,h=256,256}
 	root, e := parseSVG(bytes.NewReader(src))
 	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
-	_, _, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
+	_, _, _, _, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return nil, fmt.Errorf("svg2image: parse SVG viewport: %w", viewBoxErr) }
+	vw, vh := rootSVGIntrinsicSize(root, float64(max(w, 1)), float64(max(h, 1)))
 	if !hasViewBox {
-		vw = number(root.attrs["width"], float64(max(w, 1)))
-		vh = number(root.attrs["height"], float64(max(h, 1)))
+		// Without a viewBox, the root viewport itself defines user space.
+		// rootSVGIntrinsicSize has already applied the absolute-length pair
+		// when available and output-size fallbacks otherwise.
 	}
 	if w == 0 { if vw <= 0 || vh <= 0 { return nil, ErrInvalidSize }; w = max(1, int(float64(h)*vw/vh+0.5)) }
 	if h == 0 { if vw <= 0 || vh <= 0 { return nil, ErrInvalidSize }; h = max(1, int(float64(w)*vh/vw+0.5)) }
