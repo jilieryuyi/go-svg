@@ -6810,3 +6810,9 @@ Added a single grouped rendering test to `engine_viewport_test.go` covering tran
 
 Audited the existing `<use>` rendering path and added a grouped render-level regression for percentage and absolute-unit x/y coordinates, including a use-node transform. No production code change was made because the current path already delegates to `nestedSVGLength`. Next: test nested symbol viewports and replace the missing-context affine-size estimate with explicit viewport-context propagation. Tests remain unexecuted.
 
+
+
+## 2026-12-16 — L412 symbol viewport integration
+
+Added a consolidated viewport regression for `<use>`-instantiated symbols, covering absolute and percentage width/height overrides and `viewBox` meet alignment. No production change was made because the current symbol clone path already forwards valid overrides into the nested SVG viewport machinery; this pass adds a concrete regression target before changing semantics. Next: verify SVG 2 symbol dimension defaults and invalid override rules, then cover nested symbol/use viewport restoration and affine context propagation. Tests remain unexecuted.
+
