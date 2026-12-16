@@ -7453,3 +7453,15 @@ Keep all Marker render tests in marker_test.go; reuse existing fixtures rather t
 - Add multi-subpath start/mid/end placement equivalence checks only where existing tests do not already cover the case.
 
 Status: added two Render-level Path + Marker regressions to the existing marker_test.go. One combines a non-zero viewBox origin, xMidYMid meet mapping, viewBox-space refX/refY, and nested translate/scale transforms; the other checks marker viewport clipping after nested transforms. Existing coverage for basic viewBox clipping, reference coordinates, percentage dimensions, and multi-subpath placement was reused rather than duplicated. Changes are committed. Tests have not been executed in this workflow, so pixel coordinates and clipping assertions remain unverified. Next: validate these fixtures in a Go test environment, then audit preserveAspectRatio slice/none and marker overflow behavior under rotated/skewed ancestors.
+
+
+## 2026-12-16 — L479 Marker preserveAspectRatio and affine clipping
+
+Keep additions in marker_test.go and build on the existing Render-level pixel helpers.
+
+- Compare Marker viewBox preserveAspectRatio="slice" and "none" against meet using deliberately asymmetric marker geometry.
+- Exercise Marker viewport clipping under rotated and skewed ancestor transforms.
+- Compare overflow="hidden" and overflow="visible" with the same transformed fixture and verify visible paint extends beyond the viewport clip.
+- Reuse existing meet/reference and nested translate/scale tests; do not duplicate those cases.
+
+Status: planned. The existing suite has meet mapping and nested translation/scaling coverage but no direct slice/none differential or rotated/skewed viewport clipping regression. Tests have not been executed in this workflow.
