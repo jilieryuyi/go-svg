@@ -8825,3 +8825,9 @@ L602 is source-implementation complete but unverified: local Go execution, forma
 
 
 L603 progress (2026-12-17): geometry-bounds prepasses now accept and propagate the render-scoped budget. Recursive <use> measurement uses the shared active reference depth and balanced counter scopes. ClipPath objectBoundingBox, Mask target bounds, and <use> context-bounds pass the current budget. Added a grouped 255/256/257 nested-use geometry-prepass test with cleanup assertions in geometry_bounds_test.go. Source-authored only; Go execution, formatting, vet, and independent-renderer validation remain pending.
+
+## 2026-12-17 — L603 complete; L604 planned
+
+L603 completed shared-budget propagation through geometry prepasses in engine and Filter code: ClipPath/Mask bounds, referenced-use context bounds, Filter region and primitive subregions, and feConvolveMatrix kernel-unit geometry. Marker release is now deferred immediately after reference entry to cover early-return paths. Filter analysis helpers accept and propagate an optional budget. Tests stay in existing module test files.
+
+L603 is source-implementation complete but unverified. The authored geometry boundary test models caller scopes through the shared counter; runtime Go execution, formatting, vet, and independent renderer comparison remain pending. L604 audits analysis-only traversals that follow references, particularly Filter background-dependency and image-cycle prepasses, for bounded recursion and truthful incomplete-result handling.
