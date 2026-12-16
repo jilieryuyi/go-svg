@@ -320,8 +320,7 @@ if nonScalingMarker {
 					for _,child:=range marker.children {
 						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
 					}
-					overflow:=strings.ToLower(strings.TrimSpace(nodeProperty(marker,"overflow")))
-					if overflow=="visible" {
+					if markerOverflowAllowsVisible(marker) {
 						compositeOpacity(dst,layer,markerOpacity)
 					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();delete(useStack,id);return err
@@ -359,3 +358,36 @@ func ellipseMarkerGeometry(cx, cy, rx, ry float64) ([]pathPoint, []pathPoint, []
 	return points, incoming, outgoing
 }
 
+
+
+// markerOverflowAllowsVisible resolves the CSS overflow value for a marker.
+// The SVG UA stylesheet defaults marker elements to hidden, but the CSS
+// initial value is auto (which SVG treats as visible when no scroll UI exists).
+// Keeping those defaults distinct is important for CSS-wide keywords.
+func markerOverflowAllowsVisible(marker *svgNode) bool {
+	value, found := styleProperty(marker, "overflow")
+	if !found {
+		return false // SVG UA stylesheet: marker { overflow: hidden }
+	}
+	return markerOverflowValueAllowsVisible(value, marker.parent)
+}
+
+func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "visible", "auto", "initial", "unset":
+		return true
+	case "inherit":
+		if parent == nil {
+			return true // inherited from the initial value on the document root
+		}
+		value, found := styleProperty(parent, "overflow")
+		if !found {
+			return true // CSS initial value is auto
+		}
+		return markerOverflowValueAllowsVisible(value, parent.parent)
+	case "revert":
+		return false // revert exposes the SVG UA marker rule (hidden)
+	default:
+		return false // hidden, scroll, or an invalid value falling back to UA style
+	}
+}
