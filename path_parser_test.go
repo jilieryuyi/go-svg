@@ -4226,7 +4226,6 @@ func TestSVGPathGeometryPropertyCSSWideKeywords(t *testing.T) {
   {name:"unset uses initial for non-inherited d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: unset", childD:"M1 1 H5 V5 Z", want:""},
   {name:"inherit explicitly copies parent computed d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: inherit", childD:"M1 1 H5 V5 Z", want:"M10 10 H20 V20 Z"},
   {name:"revert uses initial user-agent value", childStyle:"d: revert", childD:"M1 1 H5 V5 Z", want:""},
-  {name:"revert-layer uses initial user-agent value", childStyle:"d: revert-layer", childD:"M1 1 H5 V5 Z", want:""},
  }
  for _, tc := range tests {
   t.Run(tc.name, func(t *testing.T) {
@@ -4249,5 +4248,12 @@ func TestSVGPathGeometryPropertyExplicitInheritUsesParentPresentationAttribute(t
  if err != nil { t.Fatalf("svgPathData: %v", err) }
  if want := "M3 4 H9 V10 Z"; got != want {
   t.Fatalf("inherited computed d = %q, want %q", got, want)
+ }
+}
+
+func TestSVGPathGeometryPropertyRevertLayerRequiresCascadeContext(t *testing.T) {
+ n := &svgNode{name:"path", attrs:map[string]string{"style":"d: revert-layer"}}
+ if _, err := svgPathData(n); err == nil {
+  t.Fatal("revert-layer was resolved without the layer-aware cascade context it requires")
  }
 }

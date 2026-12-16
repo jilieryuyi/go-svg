@@ -9321,7 +9321,7 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 
 ### L646 progress — CSS-wide keywords for SVG d geometry (2026-12-17)
 
-- Implemented computed-value handling for `initial`, `unset`, `revert`, and `revert-layer` on the SVG `d` geometry property, using the initial `none` value for this non-inherited property.
+- Implemented computed-value handling for `initial`, `unset`, and `revert` on the SVG `d` geometry property. `revert-layer` now fails explicitly until layer-aware cascade resolution is available, avoiding an incorrect initial-value assumption.
 - Implemented explicit `inherit` by resolving the parent's computed `d` value recursively; default behavior remains non-inherited.
 - Added grouped regression coverage in the existing `path_parser_test.go`.
 - Unresolved `var()` now fails explicitly instead of being treated as SVG path data; custom-property substitution remains a follow-up task.
