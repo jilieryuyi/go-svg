@@ -6206,3 +6206,14 @@ Status: regression source and this record are committed together; execution and 
 Added six whole-image parity regressions for independent `patternUnits` and `patternContentUnits` overrides, and independent overrides of `x`, `y`, `width`, and `height`. Each derived Pattern is compared with an explicit equivalent definition to ensure unrelated attributes continue to inherit through `href`.
 
 Status: tests and tracking docs committed but not executed. Production resolver currently copies the enumerated template attributes independently; this increment is intended to validate behavior, not claim a discovered implementation fix. Next: mixed-depth combinations, percentage coordinates, and invalid-value/default handling.
+
+
+### SVG protocol increment — L314 Pattern multi-hop, viewBox, percentages, and external href
+
+Added four end-to-end image parity regressions:
+- mixed overrides distributed across a three-node Pattern href chain;
+- inherited viewBox remaining authoritative when the leaf overrides patternContentUnits;
+- userSpaceOnUse percentage geometry inherited and resolved against the active viewport;
+- a self-contained Pattern retaining its own content when its optional href is external.
+
+These tests are authored but unexecuted. They do not establish passing conformance or change the measured coverage percentage. Next: execute focused tests when a local Go runtime is available; add invalid/missing href and malformed geometry cases only after verifying expected SVG 2 fallback behavior.
