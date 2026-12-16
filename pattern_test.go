@@ -16400,3 +16400,33 @@ func TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint(t *testin
 		t.Fatalf("wrong-type Pattern target did not use green fallback: %#v", got)
 	}
 }
+
+// L612: Pattern collection and href resolution must both use the final
+// document ID target, including when a Pattern is shadowed by a non-Pattern.
+func TestPatternPaintUsesFinalDuplicateIDTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+		<defs>
+			<pattern id="shared-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+			<pattern id="shared-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="green"/>
+			</pattern>
+			<pattern id="derived-pattern" href="#shared-pattern" patternUnits="userSpaceOnUse" width="4" height="4"/>
+			<pattern id="shadowed-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect id="shadowed-pattern" x="0" y="0" width="1" height="1" fill="none"/>
+		<rect x="0" y="0" width="8" height="8" fill="url(#shadowed-pattern) red"/>
+		<rect x="8" y="0" width="8" height="8" fill="url(#derived-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 8})
+	if err != nil { t.Fatalf("render duplicate Pattern IDs: %v", err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("shadowed Pattern target did not use red fallback: %#v", got)
+	}
+	if got := img.RGBAAt(12, 4); got.G < 240 || got.R > 20 || got.A < 240 {
+		t.Fatalf("Pattern href did not inherit from final duplicate ID target: %#v", got)
+	}
+}
