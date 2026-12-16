@@ -3478,7 +3478,7 @@ func TestRenderNestedMarkerViewportClipsNestedMarkerPaint(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
 		<defs>
 			<marker id="inner" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
-				viewBox="0 0 8 4" preserveAspectRatio="none" refX="0" refY="2" orient="0">
+				viewBox="0 0 8 4" preserveAspectRatio="none" refX="0" refY="2" orient="auto">
 				<rect x="0" y="1" width="8" height="2" fill="red"/>
 			</marker>
 			<marker id="outer" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
@@ -6281,6 +6281,7 @@ func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
 					</marker>
 				</defs>
 				<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#aspect-marker)"/>
+				<path d="M28 4 V8" fill="none" stroke="none" marker-end="url(#aspect-marker)"/>
 			</svg>`)
 			img, err := Render(src, Options{Width: 28, Height: 16})
 			if err != nil {
@@ -6293,6 +6294,8 @@ func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
 			}{
 				{"left marker viewport band", 13, 8, tt.letterboxSample},
 				{"central marker content", 14, 8, tt.contentSample},
+				{"vertical left marker viewport band", 28, 9, tt.letterboxSample},
+				{"vertical central marker content", 28, 14, tt.contentSample},
 			} {
 				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
