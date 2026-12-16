@@ -3436,3 +3436,9 @@ Status: **Implemented — unverified**. The expected pixel behavior has not yet 
 Added `TestUseInstantiatedMarkerHostRespectsNestedSVGViewport` to `marker_test.go`. It renders equivalent direct-path and `<use>`-instantiated Marker hosts inside a nested SVG viewport, compares every output pixel, and checks that Marker paint remains visible inside the viewport but is clipped immediately beyond its edge.
 
 Status: **Implemented — unverified**. Go test execution and independent SVG renderer comparison remain outstanding.
+
+## symbol-instantiated Marker host in nested SVG viewport — L155
+
+Added `TestSymbolInstantiatedMarkerHostRespectsNestedSVGViewport` to `marker_test.go`. It compares a direct Marker-bearing path with the same path instantiated through a `symbol`/`use` pair inside a nested SVG viewport. The test checks full-image pixel parity and verifies that marker paint is retained inside, but clipped outside, the nested viewport.
+
+Status: **Implemented — unverified**. Runtime execution and independent SVG renderer comparison remain outstanding.
