@@ -6199,3 +6199,10 @@ Status: regression source and this record are committed together; execution and 
 - `TestPatternHrefMiddleChildrenReplaceBasePatternContent`：中间节点提供内容后，末端空节点沿链继承该内容。
 
 每项均与等价的显式 Pattern 定义比较整张图像。测试源已提交，尚未执行；不能据此宣称当前实现通过。下一步覆盖 `patternUnits`、`patternContentUnits`、`x/y/width/height` 的独立继承与覆盖，并审查无效及外部 href。
+
+
+### SVG protocol increment — L313 Pattern units and geometry inheritance
+
+Added six whole-image parity regressions for independent `patternUnits` and `patternContentUnits` overrides, and independent overrides of `x`, `y`, `width`, and `height`. Each derived Pattern is compared with an explicit equivalent definition to ensure unrelated attributes continue to inherit through `href`.
+
+Status: tests and tracking docs committed but not executed. Production resolver currently copies the enumerated template attributes independently; this increment is intended to validate behavior, not claim a discovered implementation fix. Next: mixed-depth combinations, percentage coordinates, and invalid-value/default handling.
