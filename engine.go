@@ -3422,10 +3422,19 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name == "circle" || n.name == "ellipse"
 	case "r":
 		return n.name == "circle"
-	case "x", "y", "width", "height":
+	case "x", "y":
 		switch n.name {
-		case "foreignObject", "image", "rect", "svg", "symbol", "use":
+		case "foreignObject", "image", "rect", "svg":
 			return true
+		}
+	case "width", "height":
+		switch n.name {
+		case "foreignObject", "image", "rect":
+			return true
+		case "svg":
+			// SVG 2 exposes width/height as CSS geometry properties only
+			// on the outermost svg. Nested svg keeps XML attribute sizing.
+			return n.parent == nil
 		}
 	}
 	return false
