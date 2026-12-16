@@ -1,6 +1,9 @@
 package svg2image
 
-import "testing"
+import (
+	"image"
+	"testing"
+)
 
 func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
 	render := func(overflow string) *image.RGBA {
