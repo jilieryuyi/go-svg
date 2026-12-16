@@ -3761,3 +3761,12 @@ Status: **Implemented — unverified**. No production change was made. gofmt, fo
 Planned work: audit transform propagation through SVG use, symbol, clipPath, and referenced geometry. Compare equivalent transform placement on the referencing element, referenced container, and referenced child where SVG semantics permit. Verify userSpaceOnUse clip geometry follows the correct current user coordinate system under nested transforms, while objectBoundingBox clips remain tied to target bounds. Include nested references and malformed transforms; reuse existing use/clip test files.
 
 Status: **Planned**. L520 nested viewport transform-chain regressions are committed but unverified.
+
+
+## ClipPath transform frame and referenced content — L521 progress
+
+The renderer now composes a referencing element's transform into the ClipPath base matrix for both `userSpaceOnUse` and `objectBoundingBox`. For object-bounding-box clips, the target's local geometry bounds mapping is applied after the target transform. This aligns clip geometry with the target's transformed coordinate system instead of leaving user-space clip geometry behind when the target has a transform attribute.
+
+Added grouped cases in the existing `clip_test.go` for a transformed target and for combined ancestor/target transforms. No additional test file was introduced.
+
+Status: **Implemented — unverified**. Commits: `a3fc38d` (renderer) and `4ab5e8e` (tests). Continue L521 with `use`/symbol instantiation and nested reference transform propagation. Focused/full Go tests, gofmt, vet, and independent SVG 2 renderer comparison remain outstanding.
