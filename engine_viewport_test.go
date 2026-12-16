@@ -1258,3 +1258,20 @@ func TestNestedPreserveAspectRatioStyledAncestorInheritanceAndSiblingIsolation(t
 		}
 	}
 }
+
+// L428: CSS-wide keywords use CSS identifier escape decoding and ASCII case folding.
+func TestPreserveAspectRatioEscapedAndCaseInsensitiveCSSWideKeywords(t *testing.T) {
+	for _, tc := range []struct { name, declaration string }{
+		{name: "uppercase initial", declaration: "INITIAL"},
+		{name: "uppercase unset", declaration: "UNSET"},
+		{name: "escaped inherit", declaration: `in\\68 erit`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" style="preserveAspectRatio: ` + tc.declaration + `"><rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(60, 40); got != (color.RGBA{R: 255, A: 255}) { t.Errorf("center pixel = %#v, want opaque red", got) }
+			if got := img.RGBAAt(5, 40); got != (color.RGBA{}) { t.Errorf("left gutter = %#v, want transparent", got) }
+		})
+	}
+}
