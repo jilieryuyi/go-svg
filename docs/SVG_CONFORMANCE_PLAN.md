@@ -6692,3 +6692,22 @@ Acceptance: unsupported CSS geometry declarations never affect geometry; applica
 6. Keep tests consolidated in engine_viewport_test.go and use_test.go; run focused/full Go tests and vet when executable validation is available.
 
 Acceptance: the XML presentation-attribute host table matches SVG 2 §6.6; CSS geometry host restrictions match Chapter 7; stylesheet values, used geometry, rendered pixels, and analytical bounds agree for covered cases.
+
+
+### L710 progress — stylesheet geometry bounds/paint parity
+
+- Added a consolidated regression in engine_viewport_test.go that exercises stylesheet-driven rect x/y/width/height, ellipse cx/cy/rx/ry, and circle cx/cy/r through both analytical geometry bounds and raster output.
+- Percentage checks use the correct property-specific reference basis: x/width use viewport width, y/height use viewport height, ellipse radii use their corresponding viewport axes, and circle r uses the normalized viewport diagonal. The circle expectation is calculated from the same SVG normalized-diagonal definition rather than assuming a horizontal or vertical percentage basis.
+- This is a focused parity slice, not a claim that all transforms, nested viewports, font-relative units, or sizing constraints have been completed.
+- The current engine geometry resolver has no explicit min-width/max-width/min-height/max-height stage. L711 will first pin down which SVG 2 sizing hosts and computed/used-value algorithms require these constraints before implementing them; do not apply generic HTML layout behavior to SVG shapes.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L711: SVG sizing constraints and coordinate-context audit
+
+1. Verify the normative applicability and used-value behavior of min-width/max-width/min-height/max-height for outermost svg, nested svg, rect, image, and foreignObject; implement only where SVG 2 and the relevant CSS sizing model require it.
+2. Audit percentage basis and font-relative units for every geometry property, including circle r's normalized diagonal and nested viewport/font inheritance.
+3. Extend bounds-versus-paint parity coverage to transformed elements and nested SVG viewports, including negative x/y and zero/auto dimensions.
+4. Check stylesheet CSS-wide keywords and custom-property substitution on geometry properties against invalid-at-computed-value semantics.
+5. Keep related tests grouped in engine_viewport_test.go and use_test.go; record executable test and independent-renderer evidence separately from implementation status.
+
+Acceptance: percentage reference bases match SVG 2 for each property; stylesheet computed values produce consistent bounds and painted geometry; sizing constraints are implemented only on normatively applicable hosts.
