@@ -4056,3 +4056,10 @@ Evidence status: plan authored; implementation and tests not yet completed or ex
 Implemented the SVG 2 `fr` field with initial value zero, href/xlink:href template inheritance and explicit override, and focal-circle interpolation. The existing `gradient_test.go` now contains direct and pixel-level coverage for concentric/offset circles, first-stop/focal-circle behavior, template inheritance, explicit override, malformed inherited values, negative `fr`, transparent cone regions, fully containing start circles, and non-finite solver inputs. The solver uses relative-coordinate normalization and bounded arithmetic; no new test file was added.
 
 Source and regression commits are on `main`; gofmt, focused/full Go tests, go vet, and reference-renderer comparison remain unexecuted. This slice is Implemented — unverified, not Accepted. Remaining radial-gradient gaps include multi-level invalid `r/fr` template cases, focal-point-on-end-circle plus `spreadMethod="repeat"` weighted-average behavior, and broader SVG 1.1/SVG 2 coordinate/reference parity.
+
+
+### L349 implementation progress — radial-gradient boundary repeat behavior (2026-12-16)
+
+Completed the next L44 source slice: for fr=0, a focal point on the end-circle perimeter, and spreadMethod=repeat, samples in the outward half-plane now use the offset-weighted average of the piecewise-linear stop ramp, as required by the SVG 2 paint-server resolution. The ordinary inward gradient path is unchanged. Added grouped tests to the existing gradient_test.go for outward/inward samples and multi-level negative r/fr template inheritance with valid overrides. No new test file was created.
+
+Status: Implemented — unverified. Local formatting, focused/full tests, vet, and independent-renderer comparison remain pending. Next L44 work: validate weighted-average behavior with non-uniform stop offsets and alpha, verify the exact boundary tolerance, and close remaining radial-gradient coordinate and template parity cases before moving to the next paint-server family.
