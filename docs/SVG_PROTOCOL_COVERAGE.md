@@ -3175,6 +3175,10 @@ Added TestParseFilterMorphologyRadiusGrammar in filter_test.go to cover one-valu
 This increment adds source-level regression cases only; runtime Go tests and independent-renderer comparisons remain pending. No protocol coverage percentage is inferred.
 
 
-## L568 — feConvolveMatrix defaults and kernel-list grammar audit (planned, 2026-12-16)
+## L568 — feConvolveMatrix defaults and kernel-list grammar (2026-12-16)
+
+Added three grouped parser tests to the existing `filter_test.go`: `TestParseConvolveMatrixKernelListSVGNumberGrammar` covers comma-wsp, sign-delimited numbers, exponent signs, malformed separators, unsigned adjacency, and malformed suffixes; `TestParseConvolveMatrixDefaultsAndExplicitValues` checks omitted order, kernel-sum divisor, zero-sum/explicit-zero divisor fallback, zero bias, integer-center target defaults, duplicate edge mode, and explicit overrides; `TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms` checks signed dimension separation and malformed/out-of-range forms. Existing target-bound, edge-mode, preserve-alpha, scalar-boundary, and kernel-resource tests remain in the same file. No new test file and no production change were needed because the parser already satisfies the audited cases.
+
+This is source-level regression coverage only. Runtime Go tests and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
 
 Next focused audit: `feConvolveMatrix` `order` and `kernelMatrix` lexical grammar, sign-delimited numbers and exponent signs, malformed separators and coefficient counts, plus divisor/bias defaults, target-center defaults, `edgeMode` default/accepted values, and `preserveAlpha` default/boolean grammar. Related `kernelUnitLength` tests remain grouped with the existing convolution cases in `filter_test.go`. Existing tests already cover maximum kernel bounds, non-square kernels, explicit target bounds, edge sampling, preserve-alpha rendering, malformed scalar values, and fractional kernel-unit sampling. This stage adds only missing source-level regression evidence unless the specification audit identifies a production mismatch. No new test file. Runtime execution and independent-renderer comparison remain pending; no coverage percentage is inferred.
