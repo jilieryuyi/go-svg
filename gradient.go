@@ -225,6 +225,7 @@ type cssCustomPropertyScope struct {
 	host *svgNode
 	hostBoundary *svgNode
 	targetRoot *svgNode
+	instanceRoot *svgNode
 }
 
 // resolveCSSCustomPropertiesWithFallback resolves values in a referenced
@@ -261,7 +262,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		if len(inherited) > 0 { localBoundary = inherited[0].targetRoot }
 		for current:=n; current!=nil; current=current.parent {
 			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
-			if localBoundary != nil && current == localBoundary { break }
+			if (localBoundary != nil && current == localBoundary) || (len(inherited) > 0 && inherited[0].instanceRoot != nil && current == inherited[0].instanceRoot) { break }
 		}
 		if !found {
 			for _, scope := range inherited {
