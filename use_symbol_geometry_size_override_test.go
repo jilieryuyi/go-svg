@@ -445,3 +445,35 @@ func TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10" viewBox="0 0 16 10">
+		<defs>
+			<symbol id="nested-symbol" width="2" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="lime"/>
+			</symbol>
+			<use id="inner-use" href="#nested-symbol" x="1" y="1" width="3" height="2"/>
+		</defs>
+		<use href="#inner-use" x="5" y="2" width="8" height="6"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested use with symbol viewport): %v", err)
+	}
+	isLime := func(x, y int) bool {
+		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return p.G > 220 && p.R > 220 && p.B < 40 && p.A > 240
+	}
+	for _, p := range [][2]int{{6, 3}, {8, 3}, {6, 4}, {8, 4}} {
+		if !isLime(p[0], p[1]) {
+			t.Errorf("pixel %v should be inside the inner symbol's 3×2 viewport", p)
+		}
+	}
+	for _, p := range [][2]int{{5, 3}, {9, 3}, {6, 2}, {6, 5}, {12, 5}} {
+		if isLime(p[0], p[1]) {
+			t.Errorf("pixel %v should be outside the nested use instance", p)
+		}
+	}
+}
