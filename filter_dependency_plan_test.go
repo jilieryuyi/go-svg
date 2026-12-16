@@ -1,7 +1,7 @@
 package svg2image
 
 import (
-	"reflect"
+	"image"\n\t"reflect"
 	"testing"
 )
 
@@ -109,4 +109,42 @@ func TestSVGFilterDependencyPlanOmittedSecondaryInputUsesSourceGraphic(t *testin
 		{PrimitiveIndex: 1, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in2"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsPropagatesOffsetAndBlur(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "1", "result": "soft"}},
+		{name: "feOffset", attrs: map[string]string{"in": "soft", "dx": "3", "dy": "-2", "result": "shifted"}},
+		{name: "feBlend", attrs: map[string]string{"in": "shifted", "in2": "SourceGraphic"}},
+	}}
+	output := image.Rect(10, 10, 20, 20)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegions(filter, 2, output, identity())
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("expected all input dependencies to have finite local bounds") }
+	if got[2] != output { t.Fatalf("output primitive region = %v; want %v", got[2], output) }
+	if got[1] != output { t.Fatalf("blend input region = %v; want %v", got[1], output) }
+	wantOffsetInput := image.Rect(7, 12, 17, 22)
+	if got[0] != wantOffsetInput { t.Fatalf("offset input region = %v; want %v", got[0], wantOffsetInput) }
+	wantSource := image.Rect(4, 9, 20, 25)
+	if got[-1] != wantSource { t.Fatalf("SourceGraphic required region = %v; want %v", got[-1], wantSource) }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsFallsBackForUnknownPrimitive(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feTile"},
+	}}
+	_, ok, err := svgFilterRequiredPrimitiveInputRegions(filter, 0, image.Rect(0, 0, 8, 8), identity())
+	if err != nil { t.Fatal(err) }
+	if ok { t.Fatal("unsupported primitive must request conservative full-region fallback") }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsHandlesIndependentPrimitive(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood"},
+	}}
+	output := image.Rect(3, 4, 9, 12)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegions(filter, 0, output, identity())
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("independent primitive should not require upstream input bounds") }
+	if len(got) != 1 || got[0] != output { t.Fatalf("required regions = %#v; want only output region", got) }
 }
