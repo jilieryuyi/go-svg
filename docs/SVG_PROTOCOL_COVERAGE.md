@@ -2604,3 +2604,12 @@ Expanded the bounded stylesheet selector matcher:
 Added grouped regressions to the existing `color_test.go` for adjacent/general sibling matching and structural pseudo-classes. Also corrected escaped raw-string delimiters in the previously added selector test fixtures. No test file was added.
 
 Remaining exclusions include functional pseudo-classes (including `:nth-child()`), pseudo-elements, namespace selectors, CSS escapes, attribute case flags, at-rules/media queries, and complete CSS tokenization. Tests are committed but not executed; formatting and Go validation remain outstanding.
+
+
+### L382 — functional nth structural pseudo-classes (2026-12-16)
+
+Added support for `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` using integer, odd/even, and `an+b` formulas, including negative coefficients and whitespace normalization. The formula parser rejects malformed expressions and matching uses element-child order; of-type variants count only siblings with the same element name. Pseudo-class specificity is counted at the class level.
+
+Grouped regression coverage was added to the existing `color_test.go`, including mixed element siblings and formula parsing edge cases. No test file was added.
+
+The `of S` clause in Selectors Level 4 nth syntax, nested functional selector lists, pseudo-elements, namespace selectors, CSS escapes, and full tokenization remain unsupported. Source and tests are committed; runtime test execution and formatting remain outstanding.
