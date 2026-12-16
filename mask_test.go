@@ -1340,3 +1340,65 @@ func TestMaskPercentEncodedFragmentReference(t *testing.T) {
 		t.Fatalf("outside percent-encoded Mask region = %#v, want transparent", got)
 	}
 }
+
+
+// L600: exercise one reference chain across Masking, <use>, and Filter
+// Effects. The mask content is instantiated from a reusable subtree whose
+// filter samples a separate same-document feImage target.
+func TestMaskUseFilterFeImageReferenceComposition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<rect id="image-source" width="12" height="8" fill="white"/>
+			<filter id="image-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+				<feImage href="#image-source" x="0" y="0" width="12" height="8"/>
+			</filter>
+			<g id="mask-shape">
+				<rect width="12" height="8" fill="white" filter="url(#image-filter)"/>
+			</g>
+			<mask id="composed-mask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+				<use href="#mask-shape"/>
+			</mask>
+			<clipPath id="left-half">
+				<rect width="6" height="8"/>
+			</clipPath>
+		</defs>
+		<rect width="12" height="8" fill="red" mask="url(#composed-mask)" clip-path="url(#left-half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() mask/use/filter/feImage composition: %v", err)
+	}
+	if got := img.RGBAAt(3, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("mask/use/filter/feImage chain should reveal clipped source: %#v", got)
+	}
+	if got := img.RGBAAt(9, 4); got.A != 0 {
+		t.Fatalf("outer clipPath should hide the right half after mask composition: %#v", got)
+	}
+}
+
+// L600: a mask -> use -> mask cycle crosses two reference mechanisms and
+// must fail closed without leaving a partially painted source behind.
+func TestMaskUseCrossReferenceCycleTerminates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="mask-content">
+				<rect width="8" height="8" fill="white" mask="url(#recursive-mask)"/>
+			</g>
+			<mask id="recursive-mask" mask-type="alpha">
+				<use href="#mask-content"/>
+			</mask>
+		</defs>
+		<rect width="8" height="8" fill="blue" mask="url(#recursive-mask)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() mixed mask/use cycle should terminate safely: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.A != 0 {
+		t.Fatalf("mixed mask/use cycle should fail closed to transparent: %#v", got)
+	}
+}
