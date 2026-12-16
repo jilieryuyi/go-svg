@@ -16935,7 +16935,7 @@ func TestPatternNestedUseOuterVariableAndCyclicFallback(t *testing.T) {
 		<defs>
 			<linearGradient id="outer-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
 			<linearGradient id="sibling-gradient"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
-			<g id="inner-target"><rect width="4" height="4" fill="var(--outer-paint, red)"/></g>
+			<g id="inner-target"><rect width="4" height="4" fill="var(--cycle, var(--outer-paint, red))"/></g>
 			<g id="outer-target"><use href="#inner-target" style="--cycle:var(--cycle)"/></g>
 			<pattern id="outer-var-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
 				<use href="#outer-target" style="--outer-paint:url(#outer-gradient)"/>
