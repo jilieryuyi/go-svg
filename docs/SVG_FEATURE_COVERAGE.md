@@ -745,3 +745,10 @@ This slice does not claim complete closed-path marker conformance.
 
 
 | Marker overflow default and transformed viewport clipping | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute locally; verify omitted and explicit hidden are pixel-identical and visible overflow paints beyond the clipped viewport under non-commuting affine transforms. |
+
+
+## L498 — Visible Marker paint on all six basic shapes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker-start/end produce visible output on line, polyline, polygon, rect, circle, and ellipse | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` | Execute test; assert per-shape marker locations and orientation, not only nonzero red pixels |
