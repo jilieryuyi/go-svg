@@ -1537,3 +1537,33 @@ func TestGradientHrefLocalStopsReplaceTemplateAlongsideDescriptiveChildren(t *te
 		t.Fatalf("derived gradient did not retain its own lime stop: %#v",g.stops[0].col)
 	}
 }
+
+// L359: descriptive metadata on a derived gradient must not change the
+// rendered paint produced by its inherited template stops.
+func TestRenderGradientHrefDescriptiveChildrenPreserveInheritedStops(t *testing.T) {
+	base := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="8">
+		<defs><linearGradient id="paint" x2="100%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+		<rect width="32" height="8" fill="url(#paint)"/>
+	</svg>`)
+	derived := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="8">
+		<defs>
+			<linearGradient id="paint" x2="100%">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="derived" href="#paint">
+				<title>Inherited paint</title><desc>Descriptive-only child content</desc>
+				<metadata>metadata</metadata>
+			</linearGradient>
+		</defs>
+		<rect width="32" height="8" fill="url(#derived)"/>
+	</svg>`)
+	baseImage, err := Render(base, Options{Width:32,Height:8})
+	if err != nil { t.Fatal(err) }
+	derivedImage, err := Render(derived, Options{Width:32,Height:8})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(baseImage.Pix,derivedImage.Pix) {
+		t.Fatal("descriptive-only children changed inherited gradient rendering")
+	}
+}
