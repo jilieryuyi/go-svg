@@ -3091,3 +3091,73 @@ func TestSVGGeometrySizingPropertyHostApplicability(t *testing.T) {
 		}
 	}
 }
+
+
+// L707: SVG 2 §7 geometry-property host applicability. XML presentation
+// attributes are mapped only on hosts where the corresponding CSS geometry
+// property applies; non-CSS viewport attributes on use/symbol/nested svg
+// remain available to their dedicated XML-attribute layout paths.
+func TestSVGGeometryPresentationAttributeHostMatrix(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		property string
+		element  string
+		root     bool
+		want     bool
+	}{
+		{"cx", "circle", false, true}, {"cx", "ellipse", false, true},
+		{"cx", "rect", false, false}, {"cy", "ellipse", false, true},
+		{"cy", "line", false, false}, {"r", "circle", false, true},
+		{"r", "ellipse", false, false},
+		{"rx", "rect", false, true}, {"rx", "ellipse", false, true},
+		{"rx", "circle", false, false}, {"ry", "rect", false, true},
+		{"ry", "ellipse", false, true}, {"ry", "circle", false, false},
+		{"x", "svg", true, true}, {"x", "svg", false, true},
+		{"x", "rect", false, true}, {"x", "image", false, true},
+		{"x", "foreignObject", false, true}, {"x", "use", false, false},
+		{"x", "symbol", false, false}, {"y", "use", false, false},
+		{"width", "svg", true, true}, {"height", "svg", true, true},
+		{"width", "svg", false, false}, {"height", "svg", false, false},
+		{"width", "rect", false, true}, {"height", "rect", false, true},
+		{"width", "image", false, true}, {"height", "foreignObject", false, true},
+		{"width", "use", false, false}, {"height", "use", false, false},
+		{"width", "symbol", false, false}, {"height", "symbol", false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
+			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{}}
+			if !tc.root && tc.element == "svg" {
+				n.parent = &svgNode{name: "g", namespaceURI: svgNS}
+			}
+			got := svgPresentationAttributeApplies(n, tc.property)
+			if got != tc.want {
+				t.Errorf("svgPresentationAttributeApplies(%s on %s, root=%v) = %v, want %v",
+					tc.property, tc.element, tc.root, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	use := &svgNode{name: "use", namespaceURI: svgNS, attrs: map[string]string{
+		"x": "3", "y": "4", "width": "40", "height": "50",
+	}}
+	for property, want := range map[string]string{"x": "3", "y": "4", "width": "40", "height": "50"} {
+		if svgPresentationAttributeApplies(use, property) {
+			t.Errorf("use %s unexpectedly maps as a CSS presentation attribute", property)
+		}
+		if got := svgUseGeometryAttribute(use, property); got != want {
+			t.Errorf("use XML %s = %q, want %q", property, got, want)
+		}
+	}
+
+	symbol := &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{
+		"width": "24", "height": "16",
+	}}
+	for _, property := range []string{"width", "height"} {
+		if svgPresentationAttributeApplies(symbol, property) {
+			t.Errorf("symbol %s unexpectedly maps as a CSS presentation attribute", property)
+		}
+	}
+}
