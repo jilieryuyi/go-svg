@@ -9494,3 +9494,8 @@ Added a regression where a malformed transform inside Marker content triggers a 
 ### L672 progress — Mask failure-path recovery
 
 Added a grouped `mask_test.go` regression that fails inside Mask content after resource setup, verifies the Mask reference scope and temporary surface reservations unwind, then retries the same parsed resource and budget successfully. The test source is committed but not executed. Next apply the same failure/retry invariant to ClipPath and Filter resource rendering, keeping tests in their existing module files.
+
+
+### L673 progress — ClipPath failure-path recovery
+
+Added a grouped `clip_test.go` regression for a descendant transform failure after ClipPath setup, asserting all reference stacks and temporary pixel reservations unwind. The same parsed ClipPath is repaired and retried successfully with the same render budget. Tests are committed but not executed. Next audit Filter cleanup assertions and caller-owned stack preservation.
