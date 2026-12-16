@@ -204,3 +204,21 @@ This verifies that cascade resolution happens on the ancestor before the inherit
 2. Verify `use` host inheritance when the referenced element has its own Marker declarations.
 3. Audit the generic presentation-property cascade for origin/layer ordering differences.
 4. Run focused Go tests and full test/vet suites when execution is available.
+
+
+## Increment: shorthand inheritance and `use` instance precedence
+
+Added render-level tests to the existing Marker suite:
+- A child `marker-end` longhand overrides a Marker shorthand inherited from its group.
+- A child Marker shorthand overrides an inherited group-level `marker-end`.
+- A referenced element's own Marker declaration overrides the Marker inherited from its `use` host.
+- A referenced element with no Marker declaration inherits the host's Marker value.
+
+The tests assert final raster colors, covering both shorthand expansion and the style inheritance boundary of referenced instances. They are committed but have **not** been executed; the `use` precedence cases especially need runtime confirmation against the renderer's instance-tree implementation.
+
+## Next steps
+
+1. Add `use` cases where the referenced element has an explicit `revert-layer` declaration and where its own declaration is inherited from a referenced ancestor.
+2. Check shorthand/longhand interaction with presentation attributes at the child boundary.
+3. Compare Marker cascade behavior with generic presentation-property cascade and fix only demonstrated inconsistencies.
+4. Run focused Marker tests and full test/vet suites when execution is available.
