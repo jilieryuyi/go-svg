@@ -416,6 +416,7 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 
 type svgNode struct {
 	name string
+	namespaceURI string
 	attrs map[string]string
 	text string
 	parent *svgNode
@@ -768,7 +769,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				// SVG elements merely because their local names happen to match.
 				name = "{" + t.Name.Space + "}" + t.Name.Local
 			}
-			n:=&svgNode{name:name,attrs:make(map[string]string,len(t.Attr))}
+			n:=&svgNode{name:name,namespaceURI:t.Name.Space,attrs:make(map[string]string,len(t.Attr))}
 			for _, a := range t.Attr {
 				// Namespace declarations affect name resolution but are not
 				// ordinary SVG attributes and must not enter the render tree.
