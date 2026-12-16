@@ -924,3 +924,25 @@ func TestSVGStylesheetStructuralPseudoClasses(t *testing.T) {
  if got,_:=styleProperty(last,"stroke");got!="green"{t.Fatalf("last-child stroke = %q",got)}
  only:=root.children[2].children[0];if got,_:=styleProperty(only,"opacity");got!="0.5"{t.Fatalf("only-child opacity = %q",got)}
 }
+
+
+func TestSVGStylesheetNthStructuralPseudoClasses(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect:nth-child(odd) { fill: red } rect:nth-child(-n+2) { stroke: blue } rect:nth-of-type(2n) { opacity: 0.5 } circle:nth-last-child(2) { display: none } rect:nth-last-of-type(1) { visibility: hidden }</style><g><rect id=\"r1\"/><circle id=\"c1\"/><rect id=\"r2\"/><rect id=\"r3\"/><circle id=\"c2\"/><rect id=\"r4\"/></g></svg>"))
+ if err!=nil{t.Fatal(err)}
+ g:=root.children[1]
+ cases:=[]struct{node *svgNode;property,want string}{
+  {g.children[0],"fill","red"},
+  {g.children[0],"stroke","blue"},
+  {g.children[2],"opacity","0.5"},
+  {g.children[4],"display","none"},
+  {g.children[5],"visibility","hidden"},
+ }
+ for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %s = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
+ if _,ok:=styleProperty(g.children[2],"stroke");ok{t.Error("third child unexpectedly matched -n+2")}
+}
+func TestCSSNthExpressionParsing(t *testing.T) {
+ cases:=[]struct{input string;a,b int;ok bool}{
+  {"odd",2,1,true},{"even",2,0,true},{"n",1,0,true},{"+n",1,0,true},{"-n",-1,0,true},{"2n+3",2,3,true},{"-2n + 5",-2,5,true},{"4",0,4,true},{"",0,0,false},{"2n+",0,0,false},{"foo",0,0,false},
+ }
+ for _,tc:=range cases{a,b,ok:=parseCSSNthExpression(tc.input);if a!=tc.a||b!=tc.b||ok!=tc.ok{t.Errorf("parseCSSNthExpression(%q)=(%d,%d,%v), want (%d,%d,%v)",tc.input,a,b,ok,tc.a,tc.b,tc.ok)}}
+}
