@@ -7872,9 +7872,21 @@ func TestMarkerReferenceCoordinatesAllowNegativeAndOverflowPercentages(t *testin
 
 // L145 — records the current ex conversion separately from SVG font-metric conformance.
 func TestMarkerReferenceExUnitUsesDocumentedHalfEmApproximation(t *testing.T) {
-	got := markerReferenceCoordinateWithFontMetrics("2ex", 100, 7, 12, 16)
-	if math.Abs(got-12) > 1e-9 {
-		t.Fatalf("current 2ex conversion = %v, want documented 12px half-em approximation", got)
+	tests := []struct {
+		name, raw string
+		fontSize, rootFontSize, want float64
+	}{
+		{name: "one ex at 8px", raw: "1ex", fontSize: 8, rootFontSize: 16, want: 4},
+		{name: "two ex at 12px", raw: "2ex", fontSize: 12, rootFontSize: 16, want: 12},
+		{name: "one ex at 20px with smaller root", raw: "1ex", fontSize: 20, rootFontSize: 10, want: 10},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := markerReferenceCoordinateWithFontMetrics(tt.raw, 100, 7, tt.fontSize, tt.rootFontSize)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("current %s conversion (font=%v root=%v) = %v, want half-em approximation %v", tt.raw, tt.fontSize, tt.rootFontSize, got, tt.want)
+			}
+		})
 	}
 }
 
