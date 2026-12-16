@@ -2593,3 +2593,27 @@ func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
 		})
 	}
 }
+
+
+// L415 — SVG path arc flags are single-character grammar tokens and may be
+// adjacent to each other or to the following coordinate without separators.
+func TestSVGArcCompactFlagTokenization(t *testing.T) {
+	for _, tc := range []struct {
+		name, compact, expanded string
+	}{
+		{name: "both flags and x coordinate adjacent", compact: "M0 0 A10 8 25 0110 20", expanded: "M0 0 A10 8 25 0 1 10 20"},
+		{name: "flags adjacent with signed x coordinate", compact: "M0 0 A10 8 25 01-10 20", expanded: "M0 0 A10 8 25 0 1 -10 20"},
+		{name: "relative arc compact flags", compact: "M5 7 a10 8 25 0110 13", expanded: "M5 7 a10 8 25 0 1 10 13"},
+		{name: "repeated arc parameter groups", compact: "M0 0 A10 8 25 0110 20 10 8 25 1010 0", expanded: "M0 0 A10 8 25 0 1 10 20 10 8 25 1 0 10 0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil { t.Fatalf("parsePath(compact): %v", err) }
+			want, err := parsePath(tc.expanded)
+			if err != nil { t.Fatalf("parsePath(expanded): %v", err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact arc path geometry differs from expanded form: got %#v, want %#v", got, want)
+			}
+		})
+	}
+}
