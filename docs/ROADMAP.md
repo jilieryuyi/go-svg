@@ -7160,3 +7160,7 @@ Validation remains pending. Next inspect parser tangent vectors for degenerate q
 Expanded the existing all-zero closed-path marker orientation test cases in `marker_test.go` to include a fully degenerate quadratic Bézier segment and a zero-radius arc whose endpoint coincides with its start. Both are expected to follow the existing no-defined-tangent positive-X fallback. This is a test-only conformance slice; no new test file or production change.
 
 Validation remains pending, especially parser acceptance and normalization of the zero-radius arc. Next execute focused parser/marker tests, inspect any failures before changing implementation, and add rendered marker-pixel assertions for the confirmed cases. Keep the marker coverage grouped in `marker_test.go`.
+
+## 2026-12-16 — L430 implicit post-close marker tangent continuation
+
+Fixed a closed-path marker direction gap for path data that continues drawing after closepath without an intervening moveto. The parser now distinguishes explicit moveto subpaths from implicit continuation subpaths and propagates the first non-zero outgoing tangent from the continuation to both closed-boundary marker vertices. Zero-length initial continuation segments are skipped; an explicit moveto prevents propagation. Added a grouped regression matrix to the existing marker_test.go. No new test file. Runtime Go tests and independent renderer comparison remain pending.
