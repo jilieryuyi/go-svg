@@ -4152,6 +4152,48 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 	if !other.valid{return}
 	for _,p:=range [][2]float64{{other.minX,other.minY},{other.maxX,other.minY},{other.maxX,other.maxY},{other.minX,other.maxY}} {x,y:=m.point(p[0],p[1]);b.addPoint(x,y)}
 }
+// nodeGeometryBoundsForUseInstance resolves a use host's placement in its
+// active parent viewport before measuring the referenced geometry. The
+// viewport/font inputs mirror renderNodeContent's use-instance placement.
+func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
+	var bounds floatBounds
+	href, hasHref := n.attrs["href"]
+	if !hasHref {
+		href = n.attrs["xlink:href"]
+	}
+	id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+	if id == "" || useStack[id] {
+		return bounds, nil
+	}
+	if len(useStack) >= maxSVGReferenceDepth {
+		return bounds, ErrDocumentTooComplex
+	}
+	target := ids[id]
+	if target == nil {
+		return bounds, nil
+	}
+	useStack[id] = true
+	targetBounds, err := nodeGeometryBounds(target, ids, useStack)
+	delete(useStack, id)
+	if err != nil {
+		return bounds, err
+	}
+	targetTransform, err := nodeTransform(target)
+	if err != nil {
+		return bounds, err
+	}
+	useX := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, fontSize, rootFontSize)
+	useY := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, fontSize, rootFontSize)
+	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
+	if err != nil {
+		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
+		return bounds, err
+	}
+	return bounds, nil
+}
+
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
 	var b floatBounds
 	// display:none removes this node and its entire subtree from rendering;
@@ -4406,7 +4448,18 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
 		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		if units=="objectBoundingBox" {
-			bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool));if err!=nil{return err}
+			var bounds floatBounds
+			if n.name == "use" {
+				parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+				}
+				useStyle := styleFor(n, parent)
+				bounds, err = nodeGeometryBoundsForUseInstance(n, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, useStyle.fontSize, rootComputedFontSize(n))
+			} else {
+				bounds, err = nodeGeometryBounds(n, ids, make(map[string]bool))
+			}
+			if err != nil { return err }
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
