@@ -2658,3 +2658,60 @@ func TestGeometryPresentationAttributeDoesNotDefineCustomProperty(t *testing.T) 
 		t.Errorf("computed x = %q, want var() fallback 29", got)
 	}
 }
+
+
+// L699: geometry presentation attributes are element- and namespace-specific.
+// CSS declarations still apply independently when the XML attribute is not a
+// presentation attribute on that element.
+func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"
+		xmlns:foreign="urn:example:foreign">
+		<style>
+			g#styled { x: 10 }
+		</style>
+		<g id="group" x="88"/>
+		<g id="styled" x="89"/>
+		<radialGradient id="gradient" r="12"/>
+		<circle id="circle" r="5" cx="6" cy="7"/>
+		<ellipse id="ellipse" cx="8" cy="9"/>
+		<rect id="rect" x="11" y="12" width="13" height="14"/>
+		<foreign:rect id="foreignRect" x="15"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, property, want string }{
+		{"group", "x", ""},
+		{"styled", "x", "10"},
+		{"gradient", "r", ""},
+		{"circle", "r", "5"},
+		{"circle", "cx", "6"},
+		{"circle", "cy", "7"},
+		{"ellipse", "cx", "8"},
+		{"ellipse", "cy", "9"},
+		{"ellipse", "r", ""},
+		{"rect", "x", "11"},
+		{"rect", "y", "12"},
+		{"rect", "width", "13"},
+		{"rect", "height", "14"},
+		{"foreignRect", "x", ""},
+	} {
+		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, tc.property); got != tc.want {
+				t.Errorf("computed %s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
