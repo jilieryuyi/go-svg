@@ -4266,3 +4266,10 @@ Gradient stop precision now resolves `currentColor` from the inherited `color` p
 ### L234 — custom-property identity and inherited stop-color semantics (2026-12-16)
 
 Corrected gradient custom-property lookup to preserve case-sensitive names, matching CSS custom-property identity rather than the case-insensitive lookup used for ordinary properties. Corrected `stop-color` computed-value behavior so an omitted value and CSS-wide `unset` inherit the parent value (while `initial` remains opaque black). Added regressions for differently cased custom properties, cyclic variables with use-site fallback, omitted child stop-color, and `unset` inheritance. Shared stylesheet/cascade integration remains outstanding. Tests are committed but unexecuted.
+
+
+## Phase L45 — CSS cascade and computed paint values
+
+L45 closes the gap between inline-only style lookup and the static SVG CSS presentation model. Implement a bounded, explicit selector subset in the shared computed-style path; define presentation-attribute, stylesheet, inline, specificity, source-order, and importance precedence; then resolve inherited custom properties and currentColor from computed values. The phase is tracked separately from existing gradient parser support: accepting `var()` in an inline declaration does not mean stylesheet cascade is supported.
+
+Initial evidence baseline (L377): grouped regressions in `gradient_test.go` cover root/intermediate ancestor custom-property inheritance, nearest declaration precedence, stop-local overrides, and inherited root currentColor. These tests are authored but unexecuted. The next implementation increment is style-element parsing and selector matching, followed by public-render pixel regressions. See [SVG_CONFORMANCE_PHASE_L45.md](SVG_CONFORMANCE_PHASE_L45.md).
