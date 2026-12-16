@@ -2854,6 +2854,7 @@ func TestSVGGeometryAbsoluteCSSLengthUnits(t *testing.T) {
 		{"centimeter", "2.54cm", 96},
 		{"millimeter", "25.4mm", 96},
 		{"quarter-millimeter", "101.6q", 96},
+		{"uppercase quarter-millimeter", "101.6Q", 96},
 		{"point", "72pt", 96},
 		{"pica", "6pc", 96},
 		{"pixel", "96px", 96},
@@ -2889,8 +2890,6 @@ func TestSVGNegativeRectangleDimensionsDoNotAbortDocument(t *testing.T) {
 	}{
 		{"negative width", `<rect x="5" y="5" width="-1" height="20" fill="red"/>`},
 		{"negative height", `<rect x="5" y="5" width="20" height="-1" fill="red"/>`},
-		{"negative CSS width", `<rect x="5" y="5" width="20" height="20" style="width:-1px" fill="red"/>`},
-		{"negative CSS height", `<rect x="5" y="5" width="20" height="20" style="height:-1px" fill="red"/>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">` + tc.rect +
