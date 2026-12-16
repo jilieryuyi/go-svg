@@ -2800,3 +2800,10 @@ Added `TestUseSymbolViewportDimensionsAndViewBoxAlignment` to the existing viewp
 
 Added `TestNestedUseSymbolViewportContextRestores` to verify an inner `<use>` uses its enclosing symbol's viewBox coordinate dimensions and that the following sibling `<use>` returns to the root viewport. Added `TestUseViewportDimensionOverrideValidation` for zero, positive, percentage, absolute-unit, negative, malformed, and non-finite override values. These regressions are unexecuted. Current implementation accepts zero as a non-negative override but produces no painted viewport for zero extent; invalid/negative values fall back to the referenced symbol dimensions. Normative default/intrinsic dimension behavior remains open.
 
+
+
+### L414 — Affine containing-viewport fallback audit (2026-12-16)
+
+Next bounded slice: correct the missing-context `nestedSVGParentViewportSize` estimate for non-singular affine transforms. The current independent column-length division does not account for the cross-axis contribution of skew. The planned implementation solves the two transformed bounding-extent equations using absolute matrix coefficients and keeps the existing scale-based estimate only when the system is singular, near-singular, or yields invalid dimensions. Grouped unit tests belong in the existing `engine_viewport_test.go`; no new test file is planned.
+
+Evidence status before implementation: source audit only. This is a targeted coordinate-system fallback improvement, not complete transformed viewport or SVG conformance. Runtime Go tests, vet, formatting, and independent renderer comparison remain pending.
