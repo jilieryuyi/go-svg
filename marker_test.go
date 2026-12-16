@@ -5998,13 +5998,63 @@ func TestMarkerPatternTilePhaseStableAcrossInstances(t *testing.T) {
 		x, y int
 		want color.NRGBA
 	}{
-		{"first marker red phase", 5, 5, red},
-		{"second marker red phase", 17, 5, red},
-		{"first marker blue phase", 7, 5, blue},
-		{"second marker blue phase", 19, 5, blue},
+		{"first marker red phase", 9, 5, red},
+		{"second marker red phase", 21, 5, red},
+		{"first marker blue phase", 11, 5, blue},
+		{"second marker blue phase", 23, 5, blue},
 	} {
 		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+
+// L528 — Pattern tile clipping must remain correct when Marker overflow
+// changes whether content outside the Marker viewport is composited.
+func TestMarkerOverflowAndPatternTileClippingCompose(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+		<defs>
+			<pattern id="overflow-tile-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect x="3" y="1" width="3" height="2" fill="red"/>
+			</pattern>
+			<marker id="tile-hidden-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0" overflow="hidden">
+				<rect x="-4" y="0" width="16" height="8" fill="url(#overflow-tile-pattern)"/>
+			</marker>
+			<marker id="tile-visible-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0" overflow="visible">
+				<rect x="-4" y="0" width="16" height="8" fill="url(#overflow-tile-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M4 4 H12" fill="none" stroke="none" marker-end="url(#tile-hidden-marker)"/>
+		<path d="M4 20 H12" fill="none" stroke="none" marker-end="url(#tile-visible-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker overflow and Pattern tile clipping): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"hidden marker tile segment inside viewport", 15, 1, red},
+		{"visible marker tile segment inside viewport", 15, 17, red},
+		{"visible marker tile segment outside viewport", 23, 17, red},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+	for _, sample := range []struct{ x, y int }{
+		{14, 1}, {16, 1}, {18, 1}, {20, 1},
+		{14, 17}, {16, 17}, {18, 17}, {20, 17}, {22, 17},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got.A != 0 {
+			t.Errorf("Pattern content leaked across tile boundary at (%d,%d): %#v", sample.x, sample.y, got)
 		}
 	}
 }
