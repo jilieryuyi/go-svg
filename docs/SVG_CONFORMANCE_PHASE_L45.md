@@ -119,3 +119,8 @@ Not yet implemented: CSS escapes in identifiers and strings, pseudo-elements, na
 ## L386 implementation progress — 2026-12-16
 
 Added escaped CSS identifier decoding and matching for IDs, classes, and type selectors. Hex escapes accept up to six digits and an optional whitespace terminator. Added grouped tests for escaped punctuation, escaped whitespace, Unicode escapes, type selectors, and specificity. Attribute-name escapes and string escape parsing are not yet covered. No Go tests or formatting checks have been run.
+
+
+## L387 implementation progress — 2026-12-16
+
+Added escaped attribute-name and attribute-value support, including CSS quoted-string escapes and escaped line continuations. Updated attribute-selector scanning to preserve escaped delimiters. Added grouped tests to `color_test.go`; no new test file was created. Go formatting and test commands have not been run.
