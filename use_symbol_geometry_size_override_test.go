@@ -373,3 +373,46 @@ func TestUsePercentagePositionComposesWithRotateAndSkewTransforms(t *testing.T) 
 		}
 	}
 }
+
+func TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+			<svg x="2" y="2" width="4" height="3" viewBox="0 0 4 3" preserveAspectRatio="none"` + overflowAttr + `>
+				<rect x="-1" y="0" width="6" height="3" fill="green"/>
+			</svg>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 10, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(nested SVG overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+	isGreen := func(img *image.RGBA, x, y int) bool {
+		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return p.G > 80 && p.G > p.R*2 && p.G > p.B*2 && p.A > 240
+	}
+	clipped := render("")
+	for _, p := range [][2]int{{2, 3}, {5, 3}, {3, 2}, {3, 4}} {
+		if !isGreen(clipped, p[0], p[1]) {
+			t.Errorf("default overflow pixel %v should be inside nested viewport", p)
+		}
+	}
+	for _, p := range [][2]int{{1, 3}, {6, 3}, {3, 1}, {3, 5}} {
+		if isGreen(clipped, p[0], p[1]) {
+			t.Errorf("default overflow pixel %v should be clipped by nested viewport", p)
+		}
+	}
+	visible := render("visible")
+	for _, p := range [][2]int{{1, 3}, {6, 3}, {3, 1}, {3, 5}} {
+		if !isGreen(visible, p[0], p[1]) {
+			t.Errorf("overflow=visible pixel %v should remain visible outside nested viewport", p)
+		}
+	}
+}
