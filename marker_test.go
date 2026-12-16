@@ -2149,3 +2149,57 @@ func TestNonScalingStrokeMarkerMatchesEquivalentTransformedPath(t *testing.T) {
 		t.Fatal("non-scaling marker output differs from the equivalent path expressed directly in transformed coordinates")
 	}
 }
+
+
+// L444 — recursive marker references terminate without suppressing the outer marker.
+func TestMarkerReferenceCyclesTerminate(t *testing.T) {
+	tests := []struct {
+		name string
+		defs string
+		root string
+	}{
+		{
+			name: "self reference",
+			defs: `<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="3" height="3" fill="red"/>
+				<path d="M0 0 L1 0" fill="none" stroke="none" marker-end="url(#a)"/>
+			</marker>`,
+			root: `<path d="M4 4 L4 4" fill="none" stroke="none" marker-end="url(#a)"/>`,
+		},
+		{
+			name: "mutual reference",
+			defs: `<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="3" height="3" fill="red"/>
+				<path d="M0 0 L1 0" fill="none" stroke="none" marker-end="url(#b)"/>
+			</marker>
+			<marker id="b" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="blue"/>
+				<path d="M0 0 L1 0" fill="none" stroke="none" marker-end="url(#a)"/>
+			</marker>`,
+			root: `<path d="M4 4 L4 4" fill="none" stroke="none" marker-end="url(#a)"/>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs>` + tt.defs + `</defs>` + tt.root + `
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v, want cyclic marker references to terminate safely", err)
+			}
+			painted := false
+			for y := 0; y < img.Bounds().Dy() && !painted; y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					if color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A != 0 {
+						painted = true
+						break
+					}
+				}
+			}
+			if !painted {
+				t.Fatal("outer marker content was suppressed while resolving a recursive marker reference")
+			}
+		})
+	}
+}
