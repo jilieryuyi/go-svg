@@ -8261,3 +8261,16 @@ Status: L568 plan recorded on main; implementation and source-level regressions 
 Status: source-level regression tests committed on main. Runtime Go test execution and independent-renderer comparison remain pending; this stage is not marked runtime-verified.
 
 Next: L569 — audit `feConvolveMatrix` raster semantics for `kernelUnitLength` transformed offsets, fractional bilinear sampling, premultiplied color behavior, `edgeMode` boundaries, and `preserveAlpha` interaction; add only missing focused cases to the existing `filter_test.go`.
+
+
+## L569 — SVG 2 feConvolveMatrix mirror edge mode (2026-12-16)
+
+- Extend `feConvolveMatrix` edge-mode parsing and sampling with the SVG 2 Filter Effects editor-draft `mirror` value, retaining SVG 1.1 `duplicate`, `wrap`, and `none` behavior.
+- Match the specified edge-inclusive reflection: the first sample beyond an edge repeats the edge pixel, the next sample reflects the adjacent pixel, and the pattern repeats safely for kernels wider than the input.
+- Apply the same boundary mapping to integer and fractional `kernelUnitLength` sampling, including non-zero image bounds and one-pixel dimensions.
+- Add grouped parser, low-level raster, and public Render regressions in the existing `filter_test.go`; do not create a new test file.
+- Ensure dependency-region analysis remains conservative for mirror sampling, because reflected samples may depend on the far side of the complete input surface.
+- Treat `mirror` as SVG 2 Filter Effects editor-draft coverage; do not misrepresent it as an SVG 1.1 value or as a finalized Recommendation requirement.
+- Run local Go tests/vet when possible and keep independent-renderer comparison pending if no compatible reference implementation is available.
+
+Status: planned after L568. Production implementation and regression coverage are next.
