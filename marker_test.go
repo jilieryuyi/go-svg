@@ -7671,3 +7671,24 @@ func TestMarkerOverflowNestedCascadeLayerIdentity(t *testing.T) {
 		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
 	}) }
 }
+
+
+// L558 — revert-layer rolls back nested and implicit outer layers correctly.
+func TestMarkerOverflowRevertLayerNestedAndUnlayered(t *testing.T) {
+	tests := []struct { name, stylesheet string; wantOutsideAlpha uint8 }{
+		{name: "nested child rollback exposes parent implicit sublayer", stylesheet: "@layer framework { marker { overflow: hidden; } @layer theme { marker { overflow: visible; } marker { overflow: revert-layer; } } }", wantOutsideAlpha: 0},
+		{name: "nested important rollback exposes parent important sublayer", stylesheet: "@layer framework { marker { overflow: hidden !important; } @layer theme { marker { overflow: visible !important; } marker { overflow: revert-layer !important; } } }", wantOutsideAlpha: 0},
+		{name: "unlayered rollback exposes explicit layer", stylesheet: "@layer base { marker { overflow: hidden; } } marker { overflow: visible; } marker { overflow: revert-layer; }", wantOutsideAlpha: 0},
+		{name: "unlayered rollback preserves presentation hint", stylesheet: "@layer base { marker { overflow: visible; } } marker { overflow: revert-layer; }", wantOutsideAlpha: 128},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6"><style>` + tt.stylesheet + `</style>
+		<defs><marker id="box" overflow="hidden" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" opacity="0.5">
+		<rect x="0" y="0" width="8" height="2" fill="red"/></marker></defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/></svg>`)
+		opts := DefaultOptions(); opts.Width, opts.Height = 12, 6
+		img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
+		outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
+	}) }
+}
