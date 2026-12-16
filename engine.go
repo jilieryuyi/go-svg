@@ -1071,6 +1071,23 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 // parseCSSColorFunctionFloat parses CSS Color 4 color() values without
 // quantizing the converted sRGB channels to 8-bit. Gradient stops use this
 // path so fractional source coordinates survive until interpolation.
+
+// hslToRGBFloat converts normalized HSL components without 8-bit quantization.
+func hslToRGBFloat(h, saturation, lightness float64) [3]float64 {
+	if saturation == 0 { return [3]float64{lightness, lightness, lightness} }
+	q := lightness * (1+saturation)
+	if lightness >= 0.5 { q = lightness + saturation - lightness*saturation }
+	p := 2*lightness-q
+	hue := func(t float64) float64 {
+		if t < 0 { t++ }; if t > 1 { t-- }
+		if t < 1.0/6 { return p+(q-p)*6*t }
+		if t < 0.5 { return q }
+		if t < 2.0/3 { return p+(q-p)*(2.0/3-t)*6 }
+		return p
+	}
+	return [3]float64{clampUnit(hue(h+1.0/3)),clampUnit(hue(h)),clampUnit(hue(h-1.0/3))}
+}
+
 func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	var result [4]float64
 	value := strings.TrimSpace(strings.ToLower(raw))
@@ -1078,6 +1095,58 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	open := strings.IndexByte(value, '(')
 	if open <= 0 { return result, false }
 	name := strings.TrimSpace(value[:open])
+	if name == "rgb" || name == "rgba" || name == "hsl" || name == "hsla" || name == "hwb" {
+		body := strings.TrimSpace(value[open+1:len(value)-1])
+		commaSyntax := strings.Contains(body, ",")
+		body = strings.ReplaceAll(body, ",", " ")
+		body = strings.ReplaceAll(body, "/", " / ")
+		fields := strings.Fields(body)
+		alpha := 1.0
+		if commaSyntax && len(fields) == 4 && name != "hwb" {
+			parsed, ok := parseCSSAlpha(fields[3]); if !ok { return result, false }; alpha = parsed; fields = fields[:3]
+		} else {
+			slash := -1
+			for i, field := range fields { if field == "/" { if slash >= 0 { return result, false }; slash = i } }
+			if slash >= 0 {
+				if slash+2 != len(fields) { return result, false }
+				parsed, ok := parseCSSAlpha(fields[slash+1]); if !ok { return result, false }; alpha = parsed; fields = fields[:slash]
+			}
+		}
+		if len(fields) != 3 { return result, false }
+		var rgb [3]float64
+		switch name {
+		case "rgb", "rgba":
+			percent := strings.HasSuffix(fields[0], "%")
+			for i, field := range fields {
+				if strings.HasSuffix(field, "%") != percent { return result, false }
+				if strings.EqualFold(field, "none") { rgb[i] = 0; continue }
+				if percent {
+					v, err := strconv.ParseFloat(strings.TrimSuffix(field, "%"), 64)
+					if err != nil || math.IsNaN(v) || math.IsInf(v, 0) { return result, false }
+					rgb[i] = clampUnit(v/100)
+				} else {
+					v, err := strconv.ParseFloat(field, 64)
+					if err != nil || math.IsNaN(v) || math.IsInf(v, 0) { return result, false }
+					rgb[i] = clampUnit(v/255)
+				}
+			}
+		case "hsl", "hsla", "hwb":
+			h, ok := parseHue(fields[0]); if !ok { return result, false }
+			second, ok := parsePercent(fields[1]); if !ok { return result, false }
+			third, ok := parsePercent(fields[2]); if !ok { return result, false }
+			if name == "hwb" {
+				w, b := second, third
+				if w+b >= 1 { gray := w/(w+b); rgb = [3]float64{gray,gray,gray} } else {
+					base := hslToRGBFloat(h,1,0.5); factor := 1-w-b
+					for i := range rgb { rgb[i] = base[i]*factor+w }
+				}
+			} else {
+				rgb = hslToRGBFloat(h,second,third)
+			}
+		}
+		result = [4]float64{clampUnit(rgb[0]),clampUnit(rgb[1]),clampUnit(rgb[2]),clampUnit(alpha)}
+		return result, true
+	}
 	if name == "lab" || name == "lch" || name == "oklab" || name == "oklch" {
 		body := strings.Fields(strings.ReplaceAll(value[open+1:len(value)-1], "/", " / "))
 		slash := -1
