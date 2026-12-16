@@ -5125,3 +5125,73 @@ func TestRenderMarkerContextStrokeUsesHostGradientAndPattern(t *testing.T) {
 		render(t, pattern("blue"), "url(#p)"),
 		"Pattern context-stroke")
 }
+
+
+// L519 — cyclic Marker references terminate without leaking state to sibling hosts.
+func TestMarkerReferenceCyclesTerminateAndRemainIsolated(t *testing.T) {
+	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
+		<defs>
+			<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="0" refY="2" orient="0">
+				<path d="M0 2 L4 2" fill="none" stroke="context-stroke" stroke-width="2"
+					marker-end="url(#a)"/>
+			</marker>
+		</defs>
+		<path d="M2 8 L10 8" fill="none" stroke="red" stroke-width="2" marker-end="url(#a)"/>
+		<path d="M14 8 L22 8" fill="none" stroke="blue" stroke-width="2" marker-end="url(#a)"/>
+	</svg>\`)
+	img, err := Render(src, Options{Width: 32, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(self-referential Marker): %v", err)
+	}
+	for _, sample := range []struct {
+		x, y int
+		want color.NRGBA
+		name string
+	}{
+		{12, 8, color.NRGBA{R: 255, A: 255}, "first host context-stroke"},
+		{24, 8, color.NRGBA{B: 255, A: 255}, "second host context-stroke"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA)
+		if got != sample.want {
+			t.Errorf("%s pixel (%d,%d) = %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+// L519 — a mutual Marker cycle must terminate without poisoning a later use.
+func TestMutualMarkerReferenceCycleDoesNotLeakToLaterHost(t *testing.T) {
+	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="16">
+		<defs>
+			<marker id="a" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="0" refY="2" orient="0">
+				<path d="M0 2 L4 2" fill="none" stroke="context-stroke" stroke-width="2"
+					marker-end="url(#b)"/>
+			</marker>
+			<marker id="b" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="0" refY="2" orient="0">
+				<path d="M0 2 L4 2" fill="none" stroke="context-stroke" stroke-width="2"
+					marker-end="url(#a)"/>
+			</marker>
+		</defs>
+		<path d="M2 8 L10 8" fill="none" stroke="red" stroke-width="2" marker-end="url(#a)"/>
+		<path d="M18 8 L26 8" fill="none" stroke="blue" stroke-width="2" marker-end="url(#b)"/>
+	</svg>\`)
+	img, err := Render(src, Options{Width: 36, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(mutually-referential Markers): %v", err)
+	}
+	for _, sample := range []struct {
+		x, y int
+		want color.NRGBA
+		name string
+	}{
+		{12, 8, color.NRGBA{R: 255, A: 255}, "first host after A-to-B-to-A cycle"},
+		{28, 8, color.NRGBA{B: 255, A: 255}, "second host after B-to-A-to-B cycle"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA)
+		if got != sample.want {
+			t.Errorf("%s pixel (%d,%d) = %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
