@@ -172,3 +172,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested SVG viewport clips descendant overflow by default; `overflow="visible"` disables the clip | Regression test authored (unexecuted); implementation path exists | `engine.go` — `compositeNestedSVGViewport`; `use_symbol_geometry_size_override_test.go` — `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible` | Execute; cover transformed edges, explicit hidden/scroll, and root SVG overflow distinction |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `<use>` width/height do not resize an ordinary referenced graphics element | Regression test authored (unexecuted); current dispatch appears to preserve native geometry | `engine.go` — width/height override is scoped to `target.name == "symbol"`; `use_symbol_geometry_size_override_test.go` — `TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement` | Execute; test CSS geometry properties, zero/negative dimensions, and nested use chains |
