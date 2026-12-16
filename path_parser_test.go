@@ -3841,8 +3841,8 @@ func TestSVGPathCommandLettersCannotInterruptParameterGroups(t *testing.T) {
 	}{
 		{name: "moveto", path: "M0 0 M1"},
 		{name: "lineto", path: "M0 0 L1 M2 3"},
-		{name: "horizontal lineto", path: "M0 0 H1 L2 3"},
-		{name: "vertical lineto", path: "M0 0 V1 L2 3"},
+		{name: "horizontal lineto", path: "M0 0 H L2 3"},
+		{name: "vertical lineto", path: "M0 0 V L2 3"},
 		{name: "cubic bezier", path: "M0 0 C1 2 3 4 5 L6 7"},
 		{name: "smooth cubic", path: "M0 0 S1 2 3 L4 5"},
 		{name: "quadratic bezier", path: "M0 0 Q1 2 3 L4 5"},
