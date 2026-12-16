@@ -4228,7 +4228,7 @@ func TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath(t *test
 
 
 // L498 — verify that each SVG basic-shape branch actually paints marker artwork.
-func TestRenderMarkersAreVisibleOnAllSVGBasicShapes(t *testing.T) {
+func TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes(t *testing.T) {
 	tests := []struct {
 		name, element string
 		start, end image.Point
