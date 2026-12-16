@@ -277,6 +277,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	href, hasHref := n.attrs["href"]
 	if !hasHref { href = n.attrs["xlink:href"] }
 	href = strings.TrimSpace(href)
+	if href == "" { return nil }
 	if err := validatePreserveAspectRatio(n); err != nil { return err }
 	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
