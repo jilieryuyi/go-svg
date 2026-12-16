@@ -2381,3 +2381,30 @@ func TestGradientCurrentColorAndVariableStopsPreservePrecision(t *testing.T) {
 		})
 	}
 }
+
+
+// L375: CSS custom property names are case-sensitive, and cyclic values use
+// the var() fallback at the reference site.
+func TestGradientCustomPropertyCaseAndCycleFallback(t *testing.T) {
+	for _, fixture := range []struct{name, markup string; want [4]float64}{
+		{
+			name: "case-sensitive names",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" style="--Brand: color(srgb 0.11111 0.22222 0.33333 / 0.7); --brand: color(srgb 0.44444 0.55555 0.66666 / 0.8)"><stop offset="0" stop-color="var(--Brand)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.11111,0.22222,0.33333,0.7},
+		},
+		{
+			name: "cycle falls back at use site",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" style="--cycle: var(--cycle)"><stop offset="0" stop-color="var(--cycle, color(srgb 0.21212 0.32323 0.43434 / 0.65))"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.21212,0.32323,0.43434,0.65},
+		},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(fixture.markup))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops)!=2 { t.Fatalf("gradient stops = %#v",g) }
+			got:=gradientStopRGBA(g.stops[0])
+			for i:=range fixture.want { if math.Abs(got[i]-fixture.want[i])>1e-12 { t.Fatalf("channel %d = %.15f, want %.15f",i,got[i],fixture.want[i]) } }
+		})
+	}
+}
