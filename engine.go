@@ -3513,7 +3513,7 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
 }
 
 func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds floatBounds, opacity,width float64, style svgStyle, m matrix) {
-	if paint==nil || width<=0 || len(pts)<2 { return }
+	if paint==nil || width<=0 || len(pts)==0 || (len(pts)<2 && !closed) { return }
 	sample:=func(x,y float64) color.Color { return withOpacity(paint.colorAt(x,y,bounds,m),opacity) }
 	if style.nonScalingStroke {
 		hostPoints:=transformFloatPoints(pts,m)
@@ -3613,7 +3613,7 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x
  if dst==nil||sample==nil||width<=0||math.IsNaN(width)||math.IsInf(width,0){return}
  path:=append([]pathPoint(nil),pts...)
  for _,p:=range path{if math.IsNaN(p.x)||math.IsInf(p.x,0)||math.IsNaN(p.y)||math.IsInf(p.y,0){return}}
- if len(path)<2{return}
+ if len(path)==0 || (len(path)<2 && !closed){return}
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  r:=width/2
  // A wholly zero-length subpath is still stroked for round and square
