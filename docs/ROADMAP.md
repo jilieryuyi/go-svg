@@ -5894,3 +5894,10 @@ Next: L268 validates nested SVG viewport clipping and transform propagation thro
 Added a public-`Render` regression for Filter output that extends outside a nested `svg` viewport. It checks default overflow clipping and the explicit `overflow="visible"` control. This is a targeted axis-aligned case; transformed viewport/use composition and Mask/clip ordering remain open. Test source is committed, not executed. Production rendering and intermediate allocation remain unchanged.
 
 Next: cover transformed nested viewports and transformed `use` instances, then verify Filter output against Mask and clipPath boundaries before considering any allocation optimization.
+
+
+### SVG protocol increment — L269 transformed nested viewport Filter
+
+Extended the nested SVG Filter overflow regression to cover a translated nested viewport in both default-clipped and `overflow="visible"` modes. This adds a transformed public-`Render` case without changing production rendering. Translation is covered only; rotated/skewed and non-commuting transforms, `use` viewport integration, and combined nested-viewport/Mask/clipPath cases remain outstanding. Test source is committed, not executed.
+
+Next: rotated nested viewport with non-commuting parent/child transforms, then Filter + Mask + clipPath composition at that boundary.
