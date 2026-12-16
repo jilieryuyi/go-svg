@@ -2581,3 +2581,50 @@ func TestGradientHrefOverDepthRootDoesNotPoisonValidSubchain(t *testing.T) {
 		t.Fatalf("last in-range gradient should inherit from terminal definition: %#v", middle)
 	}
 }
+
+// L605: CSS custom-property expansion stops at its recursion boundary and
+// falls back at the consuming stop rather than poisoning sibling gradients.
+func TestGradientCustomPropertyExpansionDepthBoundary(t *testing.T) {
+	makeMarkup := func(chainLength int) string {
+		var declarations strings.Builder
+		for i := 0; i < chainLength; i++ {
+			name := fmt.Sprintf("--depth-%d", i)
+			value := "color(srgb 0.12345 0.23456 0.34567 / 0.78)"
+			if i+1 < chainLength {
+				value = fmt.Sprintf("var(--depth-%d)", i+1)
+			}
+			fmt.Fprintf(&declarations, "%s: %s;", name, value)
+		}
+		return `<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="boundary" style="` + declarations.String() + `">
+		<stop offset="0" stop-color="var(--depth-0, color(srgb 0.76543 0.65432 0.54321 / 0.67))"/>
+		<stop offset="1" stop-color="black"/>
+		</linearGradient>
+		<linearGradient id="independent"><stop offset="0" stop-color="color(srgb 0.31415 0.27182 0.16180 / 0.618)"/><stop offset="1" stop-color="black"/></linearGradient>
+		</defs></svg>`
+	}
+	for _, fixture := range []struct {
+		name string
+		chainLength int
+		want [4]float64
+	}{
+		{name: "at recursion limit", chainLength: 33, want: [4]float64{0.12345, 0.23456, 0.34567, 0.78}},
+		{name: "one beyond recursion limit uses fallback", chainLength: 34, want: [4]float64{0.76543, 0.65432, 0.54321, 0.67}},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(makeMarkup(fixture.chainLength)))
+			if err != nil { t.Fatal(err) }
+			gradients := parseGradients(root)
+			for id, want := range map[string][4]float64{"boundary": fixture.want, "independent": {0.31415, 0.27182, 0.16180, 0.618}} {
+				g := gradients[id]
+				if g == nil || len(g.stops) != 2 { t.Fatalf("gradient %q = %#v", id, g) }
+				got := gradientStopRGBA(g.stops[0])
+				for channel := range want {
+					if math.Abs(got[channel]-want[channel]) > 1e-12 {
+						t.Fatalf("gradient %q channel %d = %.15f, want %.15f", id, channel, got[channel], want[channel])
+					}
+				}
+			}
+		})
+	}
+}
