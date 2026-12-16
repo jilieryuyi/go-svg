@@ -6272,18 +6272,18 @@ func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
 			if tt.preserve != "" {
 				preserveAttr = ` preserveAspectRatio="` + tt.preserve + `"`
 			}
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16">
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
 				<defs>
 					<marker id="aspect-marker" markerUnits="userSpaceOnUse"
 						markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
-						refX="0" refY="2" orient="0"` + preserveAttr + `>
+						refX="0" refY="2" orient="auto"` + preserveAttr + `>
 						<rect width="4" height="4" fill="red"/>
 					</marker>
 				</defs>
 				<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#aspect-marker)"/>
 				<path d="M28 4 V8" fill="none" stroke="none" marker-end="url(#aspect-marker)"/>
 			</svg>`)
-			img, err := Render(src, Options{Width: 28, Height: 16})
+			img, err := Render(src, Options{Width: 36, Height: 24})
 			if err != nil {
 				t.Fatalf("Render(Marker preserveAspectRatio=%q): %v", tt.preserve, err)
 			}
