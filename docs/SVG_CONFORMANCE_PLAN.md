@@ -4829,3 +4829,10 @@ L507 implementation update: confirmed against SVG 2 Basic Shapes that circle and
 ## L508 — Basic-shape marker parity, shorthand, and painting order
 
 Audit the equivalent-path semantics for all basic shapes and cover marker shorthand/inheritance and coincident-vertex painting order. Verify semantic tangent handling under transforms, including non-scaling-stroke. Extend only `marker_test.go`; production fixes must be tied to demonstrated mismatches. Run focused/full Go tests and independent browser/reference-renderer comparisons before claiming conformance. Status: planned.
+
+
+L508 implementation update: introduced `markerProperty` to resolve `marker-start`, `marker-mid`, and `marker-end` through the `marker` shorthand and inherited ancestor values. Explicit child longhands override inherited shorthand; child shorthand overrides inherited longhands. Added consolidated coverage for presentation shorthand, stylesheet shorthand on a parent group, and both override directions. Remaining: same-element shorthand/longhand cascade ordering, coincident vertex paint order, nested `<use>` inheritance, and transformed tangent parity. Tests are authored but unexecuted.
+
+## L509 — Marker declaration cascade and coincident vertex ordering
+
+Audit cascade ordering for marker shorthand/longhands across presentation attributes, stylesheet specificity/order/importance, and inline declarations. Test marker-start/mid/end paint stacking when vertices coincide (closed seams and repeated/zero-length segments), and inherited marker values through nested groups and `<use>`. Keep coverage in `marker_test.go`; verify with focused/full Go tests and a reference renderer. Status: planned.
