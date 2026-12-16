@@ -279,11 +279,107 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested, defaultR
 	if err != nil {
 		return nil, false, err
 	}
-	clippedOutput := requested.Intersect(primitiveRegion).Intersect(filterRegion).Intersect(viewport)
+	// Resolve every primitive's output region in execution order. This mirrors
+	// applySVGFilter's currentRegion/resultRegions bookkeeping, so named,
+	// multi-input, and merge defaults are based on the actual producer regions.
+	primitiveRegions := make(map[int]image.Rectangle)
+	namedRegions := make(map[string]image.Rectangle)
+	currentRegion := filterRegion
+	index := 0
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		defaultRegion := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, namedRegions)
+		resolved, regionErr := svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion, target, filter, primitive, transform, ids, viewportWidth, viewportHeight)
+		if regionErr != nil {
+			return nil, false, regionErr
+		}
+		primitiveRegions[index] = resolved
+		currentRegion = resolved
+		if name := strings.TrimSpace(primitive.attrs["result"]); name != "" {
+			namedRegions[name] = resolved
+		}
+		index++
+	}
+	clippedOutput := requested.Intersect(primitiveRegions[outputPrimitive]).Intersect(filterRegion).Intersect(viewport)
 	if clippedOutput.Empty() {
 		return map[int]image.Rectangle{outputPrimitive: image.Rectangle{}}, true, nil
 	}
-	return svgFilterRequiredPrimitiveInputRegions(filter, outputPrimitive, clippedOutput, transform)
+	return svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter, outputPrimitive, clippedOutput, transform, filterRegion, primitiveRegions)
+}
+
+// svgFilterRequiredPrimitiveInputRegionsWithSubregions propagates requested
+// regions backwards and clips each produced intermediate input to that
+// producer's resolved primitive subregion. Built-in inputs remain bounded by
+// the filter region. Unsupported primitive geometry still requests fallback.
+func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outputPrimitive int, output image.Rectangle, transform matrix, filterRegion image.Rectangle, primitiveRegions map[int]image.Rectangle) (map[int]image.Rectangle, bool, error) {
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		return nil, false, err
+	}
+	if outputPrimitive < 0 || output.Empty() {
+		return nil, false, fmt.Errorf("invalid SVG filter output region")
+	}
+	primitives := make([]*svgNode, 0, len(filter.children))
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		primitives = append(primitives, primitive)
+	}
+	if outputPrimitive >= len(primitives) {
+		return nil, false, fmt.Errorf("invalid SVG filter output primitive index")
+	}
+	required := map[int]image.Rectangle{outputPrimitive: output.Intersect(primitiveRegions[outputPrimitive])}
+	for consumer := outputPrimitive; consumer >= 0; consumer-- {
+		requested, needed := required[consumer]
+		if !needed {
+			continue
+		}
+		primitive := primitives[consumer]
+		for _, dependency := range plan {
+			if dependency.PrimitiveIndex != consumer {
+				continue
+			}
+			var input image.Rectangle
+			var ok bool
+			switch {
+			case dependency.InputSlot == "merge":
+				input, ok = requested, true
+			case dependency.InputSlot == "in2":
+				if primitive.name == "feDisplacementMap" {
+					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
+					if err != nil { return nil, false, err }
+				} else if primitive.name == "feBlend" || primitive.name == "feComposite" {
+					input, ok = requested, true
+				}
+			case primitive.name == "feBlend" || primitive.name == "feComposite":
+				input, ok = requested, true
+			default:
+				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
+				if err != nil { return nil, false, err }
+			}
+			if !ok {
+				return nil, false, nil
+			}
+			if dependency.SourceIndex >= 0 {
+				producerRegion, exists := primitiveRegions[dependency.SourceIndex]
+				if !exists {
+					return nil, false, nil
+				}
+				input = input.Intersect(producerRegion)
+			} else {
+				input = input.Intersect(filterRegion)
+			}
+			if previous, exists := required[dependency.SourceIndex]; exists {
+				required[dependency.SourceIndex] = previous.Union(input)
+			} else {
+				required[dependency.SourceIndex] = input
+			}
+		}
+	}
+	return required, true, nil
 }
 
 func filterPrimitiveInputValues(primitive *svgNode) []string {
