@@ -3696,4 +3696,12 @@ Status: **Implemented — unverified**. Existing parser behavior appears consist
 
 Planned work: complete the arc-specific lexical matrix for flag adjacency and coordinate boundaries. Cover all four large-arc/sweep flag combinations in compact and separated forms; ensure flags are exactly one character each and are not parsed as general numbers; test adjacency to signed, decimal, and exponent-form endpoint coordinates; reject non-binary flags, extra digits, missing flags, and ambiguous comma placements. Compare compact and expanded forms for equivalent parsed geometry, and keep cases grouped in path_parser_test.go.
 
-Status: **Planned**. L512 command-arity and empty-path regressions are committed but unverified.
+L513 adds a 4-by-4 compact arc-flag matrix in path_parser_test.go. All large-arc/sweep combinations are compared with separated-flag equivalents while endpoint coordinates touch the flags and use positive integers, signed integers, fractions, and exponents. A rejection matrix covers non-binary flags, signed/decimal flag values, and incomplete arc parameter groups.
+
+Status: **Implemented — unverified**. No arc-tokenizer production change was justified by the matrix. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path command-family semantic equivalence — L514
+
+Planned work: compare absolute and relative command families under equivalent coordinate transforms, including repeated groups, smooth-control reflection, horizontal/vertical shorthand, and arc flags. Verify both flattened geometry and exact bounds where applicable, and exercise transitions between incompatible command families to ensure reflection state is cleared. Prefer table-driven paired inputs in existing parser tests; use marker tests only where command semantics affect tangent continuity.
+
+Status: **Planned**. L513 compact arc-flag matrix is committed but unverified.
