@@ -3803,3 +3803,8 @@ L521 symbol overflow coverage: symbol instances now pass through the same viewpo
 ## Filter Effects — nested feImage failure unwind (L595, 2026-12-17)
 
 Authored grouped regression coverage in `filter_test.go` for unresolved nested fragment references and recursive feImage references after the caller filter has resolved its backdrop inputs. The tests assert backdrop immutability, zero leaked temporary pixels, and restoration of filter/feImage/clip stacks. Evidence status: **Implemented — unverified**; no Go execution or independent-renderer comparison is claimed.
+
+
+## Filter Effects — referenced subtree render failure (L596, 2026-12-17)
+
+Authored a grouped regression in `filter_test.go` for a valid feImage fragment whose referenced subtree fails during descendant rendering. It checks caller backdrop immutability, zero leaked temporary pixels, and restored recursion stacks. Evidence status: **Implemented — unverified**; Go execution and independent renderer comparison remain outstanding.
