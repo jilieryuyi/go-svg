@@ -7499,3 +7499,8 @@ Keep Marker protocol tests grouped in `marker_test.go`. Added full-raster equiva
 ## 2026-12-16 — L492 Basic-shape marker orientation modes
 
 Extended `marker_test.go` with full-raster comparisons for the six basic SVG shapes against equivalent Path geometry. The cases cover `auto-start-reverse`, fixed `90deg`, and equivalent `0.25turn` angle syntax across marker-start/mid/end. No production code was changed. Tests are authored but unexecuted, so no pass is claimed. Next: zero-size and zero-radius basic shapes, retaining the single consolidated Marker test file.
+
+
+## 2026-12-16 — L493 Degenerate basic-shape marker semantics
+
+Added differential render coverage in the existing `marker_test.go` for zero-length and degenerate basic shapes, comparing each with equivalent Path data for marker-start/mid/end under `auto-start-reverse`. The fixtures deliberately assert equivalence rather than assuming degenerate shapes paint markers. No production change was made. Tests remain unexecuted and unverified. Next: audit negative dimensions and rounded-rectangle marker equivalence, adding cases only where SVG shape-to-path semantics leave a real gap.
