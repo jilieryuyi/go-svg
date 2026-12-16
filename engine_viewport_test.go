@@ -3161,3 +3161,73 @@ func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
 		}
 	}
 }
+
+
+// L708: CSS geometry properties have their own host matrix, independent of
+// XML presentation attributes and XML-only viewport attributes.
+func TestSVGGeometryCSSPropertyHostApplicability(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		property, element string
+		root, want        bool
+	}{
+		{"cx", "circle", false, true}, {"cx", "ellipse", false, true},
+		{"cx", "rect", false, false}, {"cy", "ellipse", false, true},
+		{"r", "circle", false, true}, {"r", "ellipse", false, false},
+		{"rx", "rect", false, true}, {"ry", "ellipse", false, true},
+		{"rx", "circle", false, false}, {"ry", "line", false, false},
+		{"x", "svg", false, true}, {"y", "rect", false, true},
+		{"x", "image", false, true}, {"y", "foreignObject", false, true},
+		{"x", "use", false, false}, {"y", "symbol", false, false},
+		{"width", "svg", true, true}, {"height", "svg", false, false},
+		{"width", "rect", false, true}, {"height", "image", false, true},
+		{"width", "foreignObject", false, true}, {"width", "use", false, false},
+		{"height", "symbol", false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
+			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{}}
+			if tc.element == "svg" && !tc.root {
+				n.parent = &svgNode{name: "g", namespaceURI: svgNS}
+			}
+			if got := svgGeometryCSSPropertyApplies(n, tc.property); got != tc.want {
+				t.Errorf("CSS %s applicability on %s (root=%v) = %v, want %v",
+					tc.property, tc.element, tc.root, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSVGGeometryCSSDeclarationsAreIgnoredOnUnsupportedHosts(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		element, property, value string
+	}{
+		{"rect", "cx", "12px"},
+		{"ellipse", "r", "9px"},
+		{"circle", "rx", "8px"},
+		{"line", "x", "7px"},
+		{"use", "width", "40px"},
+		{"symbol", "height", "30px"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.element+"/"+tc.property, func(t *testing.T) {
+			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{
+				"style": tc.property + ":" + tc.value,
+			}}
+			if got := svgGeometryProperty(n, tc.property); got != "" {
+				t.Errorf("unsupported CSS geometry declaration resolved to %q, want initial/absent value", got)
+			}
+		})
+	}
+
+	circle := &svgNode{name: "circle", namespaceURI: svgNS, attrs: map[string]string{
+		"style": "cx:12px;r:9px",
+	}}
+	if got := svgGeometryProperty(circle, "cx"); got != "12px" {
+		t.Errorf("circle cx = %q, want 12px", got)
+	}
+	if got := svgGeometryProperty(circle, "r"); got != "9px" {
+		t.Errorf("circle r = %q, want 9px", got)
+	}
+}
