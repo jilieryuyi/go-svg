@@ -7112,3 +7112,8 @@ Added two end-to-end marker rendering tests in marker_test.go: marker-mid at a r
 ## 2026-12-16 — L421 boundary markers on single-point subpaths
 
 Added a combined pixel-rendering test for marker-start and marker-end on the first and last single-point subpaths in consecutive moveto path data. Distinct colors make placement independently observable. No production change; current enumeration appears to select the complete path-data extremes. Tests not executed. Next test repeated-coordinate marker multiplicity and closed-path zero-length closing vertices.
+
+
+## 2026-12-16 — L422 markers around zero-length closepath
+
+Added a table-driven rendering regression for marker-mid on the repeated vertex immediately before Z and marker-end on the explicit closing vertex introduced by Z. Both vertices occupy the same coordinate, so the test verifies that vertex identity/position in path data is not collapsed merely because coordinates coincide. Tests not executed; no production change in this slice.
