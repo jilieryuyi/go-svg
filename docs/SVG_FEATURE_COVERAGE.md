@@ -117,3 +117,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Symbol width/height geometry defaults with explicit use width/height override | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolGeometrySizeDefaultsAndUseOverrides` | Execute; add width-only/height-only, percentage, zero/negative, CSS/XML attribute precedence, and viewBox alignment cases |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Single-axis use width or height override while retaining the other symbol geometry dimension | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension` | Execute; add percentage, zero/negative, CSS/XML precedence, and viewBox alignment variants |
