@@ -6026,3 +6026,20 @@ The existing `TestPatternMarkerPaintRespectsHostClipPathAndMask` already covers 
 5. Repair the same parsed subtree and retry with the same budget. Keep cases in existing `pattern_test.go` or `marker_test.go`.
 
 Acceptance: contextual Pattern cache construction remains bounded and recoverable when Marker and Filter/`feImage` scopes overlap; no partial tile or stale resource scope survives failure.
+
+
+### L632 progress — Pattern-backed Marker under host Filter/feImage
+
+Extended the existing grouped Marker/Pattern rendering regression in `marker_test.go` to apply a host Filter containing a same-document `feImage` reference and `feComposite` to the path that paints the Marker. The Marker content itself uses a Pattern. Existing pixel assertions continue to cover opaque Pattern paint, transparent tile gaps, and host ClipPath/Mask exclusions; the test now exercises the overlap of Pattern build, Marker rendering, host Filter, and feImage resolution in one render.
+
+No new test file or production change was introduced. The source is committed but not executed, so the pixel expectations remain unverified in this environment. L632 still needs failure/retry coverage with the same render budget and explicit Pattern cache/resource-scope cleanup assertions.
+
+## Next phase — L633: Pattern/Marker/Filter failure recovery and cache integrity
+
+1. Add a grouped regression in `marker_test.go` or `pattern_test.go` that injects a deterministic failure in the host Filter/feImage path after Pattern-backed Marker setup has begun.
+2. Verify the failed render does not retain active reference scopes, Filter/Mask/ClipPath/Marker/use stack entries, Pattern cache build markers, cached partial tiles, or temporary pixel reservations.
+3. Repair the same parsed subtree and retry with the same render budget; assert the Marker Pattern paints and the cache contains only completed tiles.
+4. Add an independent sibling Pattern/Marker to prove one failed dependency does not poison unrelated resources.
+5. Keep all cases grouped in existing module test files; do not add per-case test files.
+
+Acceptance: Pattern-backed Marker rendering remains correct under host Filter/feImage, and a failed nested render is fully recoverable without stale cache or resource state.
