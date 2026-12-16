@@ -5199,7 +5199,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// A nested SVG establishes a new percentage reference viewport. Parse
 		// gradient definitions in this subtree against that viewport and shadow
 		// same-ID outer definitions only for descendants of this nested SVG.
-		if nested := parseGradientsWithViewportAndFallback(n, budget.viewportWidth, budget.viewportHeight, ids); len(nested) > 0 {
+		if nested := parseGradientsWithViewportAndFallbackAndIDs(n, budget.viewportWidth, budget.viewportHeight, ids, ids); len(nested) > 0 {
 			scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
 			for id, gradient := range gradients { scoped[id] = gradient }
 			for id, gradient := range nested { scoped[id] = gradient }
