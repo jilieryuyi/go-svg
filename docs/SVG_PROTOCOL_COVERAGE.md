@@ -4624,3 +4624,7 @@ Additional L713 sizing coverage (2026-12-17): image sizing tests now cover one-e
 
 
 PreserveAspectRatio interaction update (L713, 2026-12-17): added non-square intrinsic-image regression cases proving that min/max constraint transfer establishes the image positioning rectangle before preserveAspectRatio mapping. Tests compare default meet letterboxing with preserveAspectRatio="none" filling the constrained rectangle. Broader slice/alignment/defer coverage remains open.
+
+### L713 — SVG image preserveAspectRatio grammar follow-up (2026-12-17)
+
+Added a table-driven regression to the existing engine_viewport_test.go module test file. It covers omitted meet, explicit meet/slice, all current parser alignment families represented by boundary values, none with an ignored meetOrSlice token, defer-prefixed values, and malformed token-count/alignment/mode inputs. This is parser-level evidence only: it does not establish rendered image alignment, slice clipping, or embedded-SVG defer behavior. Status: authored — unverified; no Go execution or independent renderer comparison is claimed. L713 remains open.
