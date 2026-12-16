@@ -6372,3 +6372,10 @@ Added an `feImage` integration test for empty SVG2 href versus valid XLink fallb
 Added an end-to-end regression in the existing `feimage_reference_target_type_test.go` for uppercase `DATA:` and `IMAGE/SVG+XML` metadata with a percent-encoded embedded SVG payload. The fixture verifies the rendered pixel, covering case-insensitive scheme and MIME handling through the complete feImage path. No new test file was created.
 
 Status: test and conformance-plan commits are present on `main`. Local Go tests, gofmt, and independent renderer comparison remain unverified. Continue with feImage fragment target categories and nested reference-stack/cycle behavior; consolidate related cases in the existing feImage test files. GitHub Actions runner allocation remains waived and is not a passing result.
+
+
+### SVG protocol increment — L340 feImage fragment target categories and cycle safety
+
+Added end-to-end coverage in the existing feimage_reference_target_type_test.go for rendering a fragment that targets a use instance and for safely terminating a nested feImage/filter cycle. Related target-type, URI, and reference-stack regressions remain grouped in the existing feImage test module; no new test file was created.
+
+Status: test source and conformance-plan entry committed on main. Go tests and independent renderer comparison remain unverified. Next inspect nested feImage/use references and successful reuse after nested rendering, with particular attention to reference-stack and temporary-surface cleanup. CI runner allocation remains waived, not passed.
