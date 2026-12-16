@@ -4447,3 +4447,9 @@ Scope guard: this table does not imply all clauses within a cited section are co
 2. Audit `points` list tokenization and malformed pairs for `polyline` / `polygon`.
 3. Audit path arc flags and command repetition, then add only missing regression cases to the existing `path_parser_test.go` / `geometry_bounds_test.go`.
 4. Keep all new tests grouped with the existing geometry module; do not create one test file per shape.
+
+### L407 source-audit correction
+
+Before implementing the queued rounded-rectangle work, source inspection confirmed that the renderer already couples a lone `rx` / `ry` to the omitted counterpart and rejects negative corner radii. The remaining rounded-rectangle gaps are radius clamping to half the rectangle dimensions, percentage-length resolution, and consistency between painted geometry and analytical bounds. Avoid duplicate tests for already implemented coupling.
+
+The `parseFloatPoints` helper silently drops malformed/non-finite coordinate pairs. Its normative error behavior is not yet resolved; retain this as an audit question rather than changing behavior based on assumption.
