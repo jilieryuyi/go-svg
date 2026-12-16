@@ -1913,7 +1913,7 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 	}
 }
 
-func TestImportantLayerDeclarationOutranksInlineImportantGeometry(t *testing.T) {
+func TestInlineImportantGeometryOutranksImportantCascadeLayers(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer first { rect { x: 17 !important } }
