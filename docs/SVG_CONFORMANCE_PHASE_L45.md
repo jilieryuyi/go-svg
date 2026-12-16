@@ -871,3 +871,14 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - No production change was needed in this increment; the existing marker isolation path is now covered by a focused render regression.
 
 **Status: regression test and documentation committed on main; execution and independent renderer comparison pending.**
+
+
+## L667 — Apply group opacity to anchor containers and verify symbol instances (2026-12-17)
+
+- Added SVG `a` to the shared container opacity isolation path. Its children render into one temporary surface when the anchor's computed opacity is below 1, then the completed surface is composited once.
+- Updated the background-container isolation predicate and the ordinary child style context so anchor opacity is treated consistently with other container groups.
+- Added `TestAnchorOpacityCompositesOverlappingChildrenOnce` in the existing `group_opacity_test.go`.
+- Audited `symbol` instantiation: the referenced symbol is cloned as an SVG viewport root, retaining its opacity declaration; the surrounding use element has its own independent group-opacity step. Added `TestSymbolAndUseOpacityComposeAsNestedGroups` to cover both effects.
+- `switch` remains an explicit follow-up: correct support requires SVG conditional-processing selection, not merely treating every child as a normal group.
+
+**Status: source, regression tests, and documentation committed on main; Go test execution and independent renderer comparison remain pending.**
