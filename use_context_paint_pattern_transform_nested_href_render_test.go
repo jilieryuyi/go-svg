@@ -262,3 +262,44 @@ func TestPatternHrefLocalPatternTransformOverridesReferencedValue(t *testing.T) 
 	}
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternHrefMultiHopInheritsTransformGeometryAndChildren(t *testing.T) {
+	const defs = `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		x="1" y="0" width="4" height="4" patternTransform="translate(1 0) rotate(90) scale(2 1)">
+		<rect width="1" height="4" fill="red"/>
+	</pattern>`
+	direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + defs +
+		`</defs><rect x="2" y="2" width="12" height="8" fill="url(#base)"/></svg>`)
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + defs + `
+		<pattern id="middle" href="#base"/>
+		<pattern id="leaf" href="#middle"/>
+	</defs><rect x="2" y="2" width="12" height="8" fill="url(#leaf)"/></svg>`)
+	want, err := Render(direct, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(base Pattern): %v", err)
+	}
+	got, err := Render(chained, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(two-hop href Pattern): %v", err)
+	}
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefCycleTerminatesWithoutPainting(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="a" href="#b"/>
+		<pattern id="b" href="#a"/>
+	</defs><rect width="8" height="8" fill="url(#a)"/></svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(cyclic Pattern href): %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("cyclic Pattern href painted pixel (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
