@@ -650,3 +650,61 @@ func TestUseSymbolViewportDimensionsAndViewBoxAlignment(t *testing.T) {
 		}
 	}
 }
+
+
+// L413: nested use instances must resolve percentages in the symbol's
+// viewBox coordinate system, then restore the containing root viewport.
+func TestNestedUseSymbolViewportContextRestores(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<rect id="mark" width="4" height="4" fill="red"/>
+			<symbol id="outer" viewBox="0 0 20 20">
+				<use href="#mark" x="50%" y="50%"/>
+			</symbol>
+		</defs>
+		<use href="#outer" x="10" y="10" width="40" height="40"/>
+		<use href="#mark" x="50%" y="50%"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+	}{
+		{"inner use uses symbol viewBox", 31, 31},
+		{"following use restores root viewport", 51, 41},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := img.RGBAAt(tc.x, tc.y); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque red", tc.x, tc.y, got)
+			}
+		})
+	}
+}
+
+// L413: symbol viewport overrides accept zero and valid percentages/absolute
+// units, but reject negative, malformed, and non-finite values.
+func TestUseViewportDimensionOverrideValidation(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  bool
+	}{
+		{"0", true},
+		{"12", true},
+		{"50%", true},
+		{"1in", true},
+		{"-1", false},
+		{"-10%", false},
+		{"NaN", false},
+		{"Inf", false},
+		{"12p x", false},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			if got := validUseViewportDimensionOverride(tc.value); got != tc.want {
+				t.Fatalf("validUseViewportDimensionOverride(%q) = %v, want %v", tc.value, got, tc.want)
+			}
+		})
+	}
+}
