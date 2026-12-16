@@ -2934,3 +2934,53 @@ func TestArcToSmoothBezierMarkerDirectionsMatchExplicitCurves(t *testing.T) {
 		})
 	}
 }
+
+// L459 — compact repeated relative smooth commands preserve Marker rendering.
+func TestCompactRepeatedRelativeSmoothMarkersMatchExplicitCurves(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-mid="url(#mid)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, compact, explicit string
+	}{
+		{
+			name: "relative t comma-separated",
+			compact: "M8 40 Q16 8 24 24 t16,0 16,16",
+			explicit: "M8 40 Q16 8 24 24 Q32 40 40 24 Q48 8 56 40",
+		},
+		{
+			name: "relative s comma-separated",
+			compact: "M8 12 C16 40 24 40 32 24 s16,-16 24,0 16,16 24,0",
+			explicit: "M8 12 C16 40 24 40 32 24 C40 8 48 8 56 24 C64 40 72 40 80 24",
+		},
+		{
+			name: "relative t compact signed numbers",
+			compact: "M8 40 Q16 8 24 24 t+16-0",
+			explicit: "M8 40 Q16 8 24 24 Q32 40 40 24",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.compact)
+			want := render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("compact relative smooth path changed Marker rendering")
+			}
+		})
+	}
+}
