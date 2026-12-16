@@ -51,3 +51,11 @@ The current SVG 2 editor's draft activity includes clarifications around overflo
 ## Following slices
 
 After L43, continue the S0 clause inventory and close the existing unverified acceptance gates in Pattern, Filter Lighting, and Background inputs. Then audit text/font support and explicitly classify interactive, animated, scripted, accessibility-only, and external-resource-dependent behavior as excluded or separately scoped. A 100% target applies only to a clearly defined static-rendering profile, not all of SVG 1.1/2.
+
+
+### L519 — Marker reference cycles and stack isolation (2026-12-16)
+
+- Planned focused coverage in the existing marker_test.go: self-reference, mutual A↔B reference cycles, and independent sibling hosts after cycle traversal.
+- The new pixel fixtures require each host to retain its own context-stroke (red versus blue), while recursive re-entry terminates safely.
+- No new test file and no production-code change in this slice. The cases are source-authored and committed; Go execution, full-suite validation, and independent renderer comparison remain pending.
+- Follow-up still required: explicit maximum-depth boundary and error-path cleanup through nested <use> plus Marker references. Do not treat the cycle fixtures as proof of full SVG reference-depth conformance.
