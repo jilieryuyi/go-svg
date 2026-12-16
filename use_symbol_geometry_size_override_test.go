@@ -123,3 +123,34 @@ func TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport(t *
 		}
 	}
 }
+
+func TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="8" viewBox="0 0 18 8">
+		<defs>
+			<symbol id="sized" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="purple"/>
+			</symbol>
+		</defs>
+		<use href="#sized" x="1" y="1" width="0"/>
+		<use href="#sized" x="8" y="1" height="0"/>
+		<use href="#sized" x="13" y="1"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(zero-sized symbol use instances): %v", err)
+	}
+	for _, p := range [][2]int{{1, 1}, {4, 2}, {8, 1}, {11, 2}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("zero-sized use pixel %v = %#v, want transparent", p, got)
+		}
+	}
+	for _, p := range [][2]int{{13, 1}, {16, 2}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.R < 100 || got.B < 100 || got.A < 240 {
+			t.Errorf("default-sized symbol pixel %v = %#v, want opaque purple", p, got)
+		}
+	}
+}
