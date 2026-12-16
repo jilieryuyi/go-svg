@@ -7227,3 +7227,11 @@ Added two render-equivalence cases to the consolidated `marker_test.go`:
 - A coincident-endpoint arc inserted between two line segments must not add or alter a `marker-mid` vertex compared with the path that omits the arc.
 
 These cases exercise interior path vertices rather than only isolated start/end markers, extending L450's degenerate-arc checks. No new test file or production change. Status: authored, not executed; focused/full Go tests and independent SVG renderer comparison remain pending. Next: cover closed-subpath joins where a degenerate arc sits immediately before/after `Z`, including start/end marker direction and the closing-segment mid marker.
+
+## 2026-12-16 — L452 degenerate arcs at closed-subpath joins
+
+Added two closed-path rendering comparisons in `marker_test.go`:
+- A coincident-endpoint arc immediately before `Z` must not change start, mid, or end Marker output.
+- A zero-radius arc immediately before `Z` must match the equivalent explicit line segment, including the closing join's Marker directions.
+
+The fixtures use distinct start/mid/end marker colors so differences in marker placement or orientation affect the raster. Tests remain grouped in the existing Marker module. Status: authored, not executed. Next: cover the same degenerate-arc cases immediately after a closepath followed by a new moveto/subpath, ensuring no tangent or marker vertex leaks across subpath boundaries.
