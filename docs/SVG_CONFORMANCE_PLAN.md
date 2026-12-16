@@ -4328,3 +4328,6 @@ Implemented escaped identifier parsing for ID, class, and type selectors, includ
 ### L387 — attribute selector escapes
 
 Implemented escape decoding in CSS attribute selectors: escaped attribute names, unquoted values, quoted string values, escaped quotes, hexadecimal code points, and newline continuations. Updated selector scanning so escaped delimiters do not terminate attribute selectors. Regression tests remain grouped in `color_test.go`. Remaining selector work includes namespace handling, pseudo-elements, full tokenization, and at-rules. Runtime validation remains outstanding.
+
+
+L387 follow-up: reject attribute selectors containing unescaped whitespace inside identifier tokens. Regression coverage includes malformed presence, equality, and unquoted-value forms.
