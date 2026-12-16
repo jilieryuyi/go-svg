@@ -2384,3 +2384,10 @@ Evidence status: test source committed, execution pending.
 Ordinary SVG `image` raster resources now accept RFC 2397 non-Base64 payloads for PNG/JPEG/GIF. Percent decoding uses URI path semantics, so literal `+` is not converted to a space; malformed escapes and oversized encoded/decoded payloads are rejected. Existing strict Base64 behavior and MIME/decoded-format matching remain in place. No network or filesystem resource loading was added. Embedded `image/svg+xml` documents remain Base64-only in this increment because they use a separately accounted source-byte budget.
 
 Added public-render and malformed-percent regressions to the existing `image_element_test.go`. Implementation and test source are committed but not executed. Independent renderer comparison is pending. This is a narrow ordinary-image Data URI increment, not full image-element URI conformance.
+
+
+### L330 — percent-encoded embedded SVG document data URIs (2026-12-16)
+
+Embedded `image/svg+xml` data resources now accept both strict Base64 and non-Base64 percent-encoded payloads. Percent-encoded input is bounded before decoding; decoded source bytes are checked against and reserved from the existing embedded-SVG byte budget before XML parsing. Existing nested-image rejection, cycle/reference checks, and raster pixel budget remain unchanged.
+
+Success rendering, malformed-escape rejection, decoded-byte-budget rejection, and resource-release regressions are in the existing `image_element_test.go`; no new test file was added. Source and test are committed, but runtime execution and independent renderer comparison are pending.
