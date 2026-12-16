@@ -3422,19 +3422,14 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name == "circle" || n.name == "ellipse"
 	case "r":
 		return n.name == "circle"
-	case "x", "y":
+	case "x", "y", "width", "height":
+		// SVG 2 §6.6 maps these XML presentation attributes on use and
+		// symbol as well as the ordinary viewport/shape elements. This is
+		// deliberately broader than CSS geometry-property applicability:
+		// use, symbol, and nested svg retain XML-only sizing/placement.
 		switch n.name {
-		case "foreignObject", "image", "rect", "svg":
+		case "foreignObject", "image", "rect", "svg", "symbol", "use":
 			return true
-		}
-	case "width", "height":
-		switch n.name {
-		case "foreignObject", "image", "rect":
-			return true
-		case "svg":
-			// SVG 2 exposes width/height as CSS geometry properties only
-			// on the outermost svg. Nested svg keeps XML attribute sizing.
-			return n.parent == nil
 		}
 	}
 	return false
