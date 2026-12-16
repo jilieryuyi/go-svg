@@ -1565,3 +1565,42 @@ func TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection(t *tes
 	}
 }
 
+func renderClosedContinuationMarkerStartFixture(t *testing.T, pathData, orient string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="0" refY="2" orient="` + orient + `">
+				<path d="M0 0 L4 2 L0 4 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="` + pathData + `" fill="none" stroke="none" marker-start="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(path=%q orient=%q): %v", pathData, orient, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestClosedContinuationMarkerStartMatchesExplicitOrientation(t *testing.T) {
+	tests := []struct {
+		name       string
+		path       string
+		autoAngle  string
+	}{
+		{name: "implicit continuation", path: "M3 6 L7 6 Z L7 10", autoAngle: "112.5deg"},
+		{name: "skip zero-length continuation", path: "M3 6 L7 6 Z L3 6 L7 10", autoAngle: "112.5deg"},
+		{name: "explicit moveto isolates closed subpath", path: "M3 6 L7 6 Z M3 6 L7 10", autoAngle: "180deg"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := renderClosedContinuationMarkerStartFixture(t, tt.path, "auto")
+			want := renderClosedContinuationMarkerStartFixture(t, tt.path, tt.autoAngle)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("auto marker raster differs from explicit %s orientation", tt.autoAngle)
+			}
+		})
+	}
+}
+
