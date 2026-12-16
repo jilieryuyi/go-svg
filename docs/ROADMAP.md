@@ -8425,21 +8425,24 @@ Status: source-level implementation and regressions committed on main. Go tests,
 Status: planned; no coverage percentage is inferred from source-only tests.
 
 
-## L581 — Filter source integrity and duplicate-definition repair (2026-12-16)
+## L581 — Filter source integrity and duplicate-definition repair (completed 2026-12-16)
 
-A cross-check of the L580 implementation against the current main source found a higher-priority integrity problem: filter.go contains eight repeated copies of a large filter implementation region. A source scan finds 8 declarations for 79 helper functions and 16 declarations of filterPrimitiveRequiredInputBounds. The repeated regions are not byte-identical: the first copy contains the display:none SourceGraphic fix while later copies retain older logic, and the L580 edge-mode correction is not consistently present in the later copies. This prevents treating a local textual patch as proof that the effective implementation is correct and is consistent with a compile-breaking duplicate-declaration state.
+- Compared the repeated implementation regions in filter.go by function body and preserved the newest canonical region rather than deleting by fixed line count.
+- Consolidated filter.go from 31,120 lines to 4,229 lines. Removed 26,891 repeated/orphaned lines while retaining the first region's newer SourceGraphic visibility handling, filter input-region logic, strict data-URI handling, mirror convolution sampling, and local edge-mode dependency analysis.
+- Preserved the later-only blurEdgeIndex and gaussianBlurRGBAWithEdgeMode helpers from the final appended region.
+- Removed the stale second filterPrimitiveRequiredInputBounds declaration from the canonical region. A fresh scan found 104 top-level functions in filter.go and no duplicate function declarations.
+- A further scan of filter_test.go found five repeated test function names (three color-interpolation tests and two preserveAspectRatio tests). Renamed the declarations descriptively without deleting their distinct assertions; the file now has 1,229 test functions and no duplicate Test function names.
+- Kept all filter regressions in filter_test.go; no test file was added.
 
-L581 is therefore re-scoped as a source-integrity recovery stage before continuing optimization or adding more protocol claims:
+Validation status: GitHub Actions run 49815258736 for the consolidation commit failed. The job steps endpoint returned no steps and the log artifact returned BlobNotFound, so the failure cause cannot be determined. The subsequent test-name cleanup is committed separately; its CI run and local go test/go vet results are not yet verified. Source-level duplicate checks passed for filter.go and filter_test.go only; a repository-wide duplicate declaration scan remains pending. Do not treat the CI failure as a runner-allocation issue without evidence.
 
-- Map the exact repeated block boundaries and compare each copy against the earliest canonical implementation and Git history.
-- Identify any unique code added only in later copies; preserve it deliberately rather than deleting by line count.
-- Consolidate filter.go to one declaration per function, retaining the newest intended behavior for SourceGraphic visibility and Gaussian/convolution edge modes.
-- Run a repository-wide duplicate top-level declaration scan, then gofmt, go test ./..., and go vet ./... where a Go environment is available. Continue to waive GitHub Actions runner-allocation failures only; do not waive compiler or test failures.
-- Keep regression cases in filter_test.go; do not add a new test file for this repair.
-- Only after the source is structurally valid, resume transformed-bound L581 coverage and then re-evaluate whether L580 analyzer behavior is truly conservative.
+## L582 — Transformed filter dependency bounds and repository-wide compile validation (planned)
 
-Status: integrity defect confirmed by remote source inspection; no destructive deduplication has been attempted because later copies may contain unique edits. SVG protocol coverage percentage remains unclaimed.
+- Run a repository-wide scan for duplicate top-level declarations across production and test Go files, accounting for package directories and build tags.
+- Format the consolidated filter implementation and grouped filter tests with gofmt.
+- Execute go test ./... and go vet ./... in an environment with Go tooling; resolve actual compiler/test failures separately from CI infrastructure failures.
+- Continue fractional kernelUnitLength and Gaussian support-bound tests for negative/non-zero origins, one-pixel axes, kernels wider than source, quarter-turn/skew/non-uniform transforms, and primitive-subregion clipping.
+- Compare the reverse dependency bounds with actual sampling footprints. Keep allocation cropping disabled until the analyzer is proven conservative.
+- Keep filter regression cases in filter_test.go and avoid adding test files for individual cases.
 
-## L582 — Resume transformed filter dependency-bound conformance (planned)
-
-After L581 restores a single authoritative implementation, continue fractional kernel, transform-rounding, non-zero-origin, one-pixel, and primitive-subregion boundary tests in the existing filter_test.go. Keep allocation cropping disabled until runtime and independent-renderer evidence is available.
+Status: planned; SVG protocol coverage percentage remains unclaimed until a standards-based coverage inventory and executable validation are available.
