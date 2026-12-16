@@ -125,3 +125,36 @@ func TestNestedUseContextStrokePreservesGradientPaintServer(t *testing.T) {
 		t.Errorf("right context-stroke gradient sample = %#v, want blue-dominant", right)
 	}
 }
+
+func TestUseContextFillUserSpaceGradientTracksUseTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<linearGradient id="user-space-context-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="6" y2="0">
+				<stop offset="0%" stop-color="red"/>
+				<stop offset="100%" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="user-space-context-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="0" y="0" width="6" height="4" fill="context-fill"/>
+			</symbol>
+		</defs>
+		<use href="#user-space-context-symbol" x="2" y="2" fill="url(#user-space-context-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(userSpaceOnUse context-fill gradient): %v", err)
+	}
+
+	left := color.NRGBAModel.Convert(img.At(2, 3)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+	if left.A == 0 || right.A == 0 {
+		t.Fatalf("translated context gradient samples must be painted: left=%#v right=%#v", left, right)
+	}
+	if left.R <= left.B {
+		t.Errorf("left userSpaceOnUse context sample = %#v, want red-dominant", left)
+	}
+	if right.B <= right.R {
+		t.Errorf("right userSpaceOnUse context sample = %#v, want blue-dominant", right)
+	}
+}
