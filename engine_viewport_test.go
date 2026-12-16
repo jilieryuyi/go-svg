@@ -1189,7 +1189,7 @@ func TestPreserveAspectRatioCSSCaseAndDuplicateDeclarationCascade(t *testing.T) 
 		},
 		{
 			name: "escaped inline property name",
-			style: `preserve\\41 spectRatio: xMinYMin meet`,
+			style: `preserve\41 spectRatio: xMinYMin meet`,
 			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
 		},
 		{
