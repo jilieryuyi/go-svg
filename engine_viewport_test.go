@@ -3058,3 +3058,33 @@ func TestSVGRadiiNegativeValuesResolveAsAuto(t *testing.T) {
 		})
 	}
 }
+
+
+// L706: CSS width/height declarations do not size nested SVG or use hosts;
+// those hosts retain their XML attribute dimensions. The outermost SVG and
+// rect/image/foreignObject sizing remain CSS geometry-property consumers.
+func TestSVGGeometrySizingPropertyHostApplicability(t *testing.T) {
+	parent := &svgNode{name: "svg", attrs: map[string]string{}}
+	nested := &svgNode{name: "svg", parent: parent, attrs: map[string]string{
+		"width": "30", "height": "20", "style": "width:10px;height:5px",
+	}}
+	w, h := nestedSVGViewportSizeInParent(nested, 100, 80, 16, 16)
+	if w != 30 || h != 20 {
+		t.Errorf("nested SVG sizing = (%g,%g), want XML attribute dimensions (30,20)", w, h)
+	}
+
+	outermost := &svgNode{name: "svg", attrs: map[string]string{"style": "width:10px;height:5px"}}
+	if got := nestedSVGViewportProperty(outermost, "width"); got != "10px" {
+		t.Errorf("outermost SVG CSS width = %q, want 10px", got)
+	}
+
+	use := &svgNode{name: "use", attrs: map[string]string{
+		"x": "3", "y": "4", "width": "40", "height": "50",
+		"style": "x:9px;y:8px;width:10px;height:20px",
+	}}
+	for key, want := range map[string]string{"x": "3", "y": "4", "width": "40", "height": "50"} {
+		if got := svgUseGeometryAttribute(use, key); got != want {
+			t.Errorf("use %s attribute = %q, want %q", key, got, want)
+		}
+	}
+}
