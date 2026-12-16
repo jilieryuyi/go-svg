@@ -2735,6 +2735,7 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 			g#cssOnly { font-kerning: normal }
 		</style>
 		<g id="ordinary" font-kerning="none" fill="red"/>
+		<rect id="wrongCase" FILL="red"/>
 		<g id="cssOnly" font-kerning="none"/>
 		<path id="path" d="M0 0L1 1"/>
 		<rect id="rect" rx="3" ry="4"/>
@@ -2762,6 +2763,7 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 	}{
 		{"ordinary", "font-kerning", "", false},
 		{"ordinary", "fill", "red", true},
+		{"wrongCase", "fill", "", false},
 		{"cssOnly", "font-kerning", "normal", true},
 		{"path", "d", "M0 0L1 1", true},
 		{"rect", "rx", "3", true},
@@ -2770,9 +2772,9 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		{"ellipse", "ry", "6", true},
 		{"animation", "fill", "", false},
 		{"pattern", "transform", "", false},
-		{"pattern", "patterntransform", "translate(2)", true},
+		{"pattern", "transform", "translate(2)", true},
 		{"gradient", "transform", "", false},
-		{"gradient", "gradienttransform", "translate(4)", true},
+		{"gradient", "transform", "translate(4)", true},
 	} {
 		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
 			node := findByID(tc.id)
