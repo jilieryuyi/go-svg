@@ -6287,3 +6287,7 @@ Aligned background dependency traversal for use with SVG 2 href-over-XLink prece
 ### SVG protocol increment — L323 ordinary image href precedence
 
 Aligned ordinary SVG image href selection with SVG 2: an explicitly present empty href suppresses xlink:href fallback. Added a public-render regression in image_element_test.go; existing XLink-only coverage remains in the same module test file. Source and tests committed; execution pending.
+
+### L324 — data URI metadata case matrix
+
+Added a consolidated decoder regression covering case-insensitive RFC 2397 scheme, image MIME, and base64 marker handling. Parser already normalizes the header; no production change was needed. Execution remains pending.
