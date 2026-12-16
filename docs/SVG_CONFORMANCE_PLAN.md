@@ -4769,3 +4769,8 @@ Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` to the existing
 ## L496 — Negative basic-shape geometry with marker properties (2026-12-16)
 
 Added `TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError` to `marker_test.go`. It verifies that negative rectangle width/height and negative circle/ellipse radii produce the renderer's existing geometry errors even when marker-start, marker-mid, or marker-end is specified. Source inspection confirmed these checks occur in the basic-shape rendering branches before marker placement; this locks down the current error contract without changing production behavior. Status: authored, not executed. Next: cover valid marker geometry under element/group transforms and marker viewport transforms.
+
+
+## L497 — Basic-shape Marker dispatch and nested transforms (2026-12-16)
+
+Source audit found that the `rect`, `circle`, and `ellipse` render branches painted fill/stroke but did not invoke `renderMarkers`, unlike line, polygon, polyline, and path. This made earlier basic-shape marker parity tests insufficient: equal blank marker output could pass without exercising marker placement. Fixed the three branches to pass their generated closed geometry to `renderMarkers`. Added `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` in `marker_test.go`, comparing rect and equivalent Path marker-start/mid/end output under nested group affine transforms and an element skew transform. Status: implementation and regression authored; tests not executed. Re-audit earlier L491–L495 parity tests after execution, since they now exercise actual Marker painting.
