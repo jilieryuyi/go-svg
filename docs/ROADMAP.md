@@ -5943,3 +5943,10 @@ Next: exercise the same effect stack under a rotated ancestor, then compare dire
 Added a Render-level Filter + user-space Mask + user-space clipPath + nested SVG fixture beneath a 90-degree rotated ancestor. It checks the transformed visible intersection, a clipPath-excluded point, and a point outside the rotated nested viewport. This is targeted right-angle coverage; arbitrary affine transforms and direct-versus-`use` parity remain open. Test source is committed but not executed.
 
 Next: compare direct nested SVG rendering with equivalent `use`-instantiated content while retaining the same effect stack.
+
+
+### SVG protocol increment — L276 direct/`use` nested SVG parity
+
+Added a pixel-by-pixel comparison between direct nested SVG rendering and the same nested SVG effect stack instantiated from a symbol using `<use>`. The fixture combines Filter, user-space Mask, and user-space clipPath and compares the corresponding viewport pixels. Current coverage is 1:1 mapping only; transformed `<use>` and alternate viewBox scaling remain open. Test source is committed but not executed.
+
+Next: exercise transformed `<use>` and non-default symbol/viewBox mappings while retaining the same effect stack.
