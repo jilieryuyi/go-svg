@@ -4421,7 +4421,19 @@ func TestSVGPathGeometryCustomPropertyNestedAndAnonymousLayerRollback(t *testing
    want:"M2 2 H6 V6 Z",
   },
   {
-   name:"layered important declaration outranks inline important",
+   name:"inline important declaration outranks layered important",
+   style:"--shape: \"M3 3 H8 V8 Z\" !important; d: path(var(--shape))",
+   stylesheet:"@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
+   want:"M3 3 H8 V8 Z",
+  },
+  {
+   name:"earlier layer important declaration outranks later layer",
+   style:"d: path(var(--shape))",
+   stylesheet:"@layer first { .shape { --shape: \"M1 1 H4 V4 Z\" !important; } } @layer later { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
+   want:"M1 1 H4 V4 Z",
+  },
+  {
+   name:"layered important declaration outranks unlayered important",
    style:"--shape: \"M3 3 H8 V8 Z\" !important; d: path(var(--shape))",
    stylesheet:"@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
    want:"M5 5 H9 V9 Z",
