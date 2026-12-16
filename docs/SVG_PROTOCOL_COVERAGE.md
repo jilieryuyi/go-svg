@@ -3654,4 +3654,12 @@ Planned work: audit coincident endpoints, zero radii, near-diameter chords, and 
 
 Keep cases grouped in path_parser_test.go and marker_test.go. Reuse existing helpers and avoid new test files. Do not force a tangent for a truly absent arc; distinguish semantic degeneracy from numerical instability.
 
-Status: **Planned**. L507 scale-invariance tests are committed but unverified.
+L508 adds near-diameter boundary regressions in the existing test files. TestArcToPointsNearDiameterFeasibilityBoundary checks tessellation just below, exactly at, and just above the chord-diameter limit for all four large-arc/sweep combinations, including finite coordinates and exact endpoint preservation. TestArcMarkerTangentsNearDiameterFeasibilityBoundary checks finite, nonzero endpoint derivatives and their expected near-perpendicular orientation on the same boundary matrix. Earlier consolidated tests already cover coincident endpoints as a no-op and zero-radius arcs as straight-line fallbacks, including marker behavior and raster equivalence.
+
+Status: **Implemented — unverified**. No production change was justified by this boundary audit. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG path command grammar conformance matrix — L509
+
+Planned work: audit path-data lexical and parameter grammar across every command family, with emphasis on sign-delimited numbers, decimal adjacency, exponent notation, comma-wsp rules, repeated parameter groups, implicit command repetition, and close-path behavior. Add paired acceptance/rejection cases where the SVG grammar draws a meaningful distinction; verify malformed input fails deterministically without partially returning paths. Keep cases grouped in the existing parser test files and avoid redundant test files.
+
+Status: **Planned**. L508 boundary regressions are committed but unverified.
