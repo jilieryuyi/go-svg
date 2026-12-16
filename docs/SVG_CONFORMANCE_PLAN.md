@@ -4638,3 +4638,8 @@ Added `TestMarkerReferenceCyclesTerminate` to the consolidated `marker_test.go`.
 ## L445 — Acyclic nested marker reference chain (2026-12-16)
 
 Added `TestNestedMarkerReferencesRenderAcyclicChain` to the consolidated `marker_test.go`. Three marker definitions form an acyclic nested reference chain; each level paints a distinct color and references the next level through a descendant path's `marker-end`. The test verifies that all three levels contribute visible pixels, complementing L444's self- and mutual-cycle termination cases. Status: authored, not executed. Next: inspect the shared SVG reference-depth guard and add a boundary-focused regression using the actual configured limit rather than assuming a numeric threshold.
+
+
+## L446 — Nested marker reference depth limit (2026-12-16)
+
+Added `TestNestedMarkerReferencesRespectReferenceDepthLimit` to `marker_test.go`. The fixture builds an acyclic marker chain with `maxSVGReferenceDepth + 1` marker definitions and asserts that rendering returns `ErrDocumentTooComplex` at the configured boundary (currently 256). This exercises the same guard used by nested SVG references without hard-coding the threshold in the test. Status: authored, not executed.
