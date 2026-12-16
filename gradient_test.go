@@ -624,7 +624,7 @@ func TestRadialGradientFocalCircleParameterConcentricAndOffset(t *testing.T) {
 		{name: "inside focal circle", x: .1, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: 0},
 		{name: "between concentric circles", x: .35, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: .5},
 		{name: "outside outer circle", x: .6, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: 4.0 / 3.0},
-		{name: "offset focal center", x: .5, y: 0, cx: 0, cy: 0, fx: .1, fy: 0, r: .5, fr: .1, want: .8},
+		{name: "offset focal center", x: .4, y: 0, cx: 0, cy: 0, fx: .1, fy: 0, r: .5, fr: .1, want: 2.0 / 3.0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
