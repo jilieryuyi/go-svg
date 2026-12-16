@@ -18206,7 +18206,7 @@ func TestGaussianBlurClippedTapRangesMatchReference(t *testing.T) {
 func gaussianBlurReference(src *image.RGBA, sx, sy float64) *image.RGBA {
 	bounds := src.Bounds()
 	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
-	vertical := gaussianKernel(sy)
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
 	rx, ry := len(horizontal)/2, len(vertical)/2
 	for y := 0; y < bounds.Dy(); y++ {
 		sr, dr := src.PixOffset(bounds.Min.X, bounds.Min.Y+y), tmp.PixOffset(bounds.Min.X, bounds.Min.Y+y)
