@@ -1277,7 +1277,7 @@ func TestPreserveAspectRatioEscapedAndCaseInsensitiveCSSWideKeywords(t *testing.
 }
 
 func TestPreserveAspectRatioEscapedInheritUsesParentComputedValue(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><g style="preserveAspectRatio: xMaxYMax meet"><svg width="120" height="80" viewBox="0 0 100 100" style="preserveAspectRatio: in\\68 erit"><rect width="100" height="100" fill="red"/></svg></g></svg>`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><g style="preserveAspectRatio: xMaxYMax meet"><svg width="120" height="80" viewBox="0 0 100 100" style="preserveAspectRatio: in\68 erit"><rect width="100" height="100" fill="red"/></svg></g></svg>`)
 	img, err := Render(src, Options{Width: 120, Height: 80})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
 	if got := img.RGBAAt(5, 40); got != (color.RGBA{}) { t.Errorf("left gutter = %#v, want transparent", got) }
