@@ -412,3 +412,45 @@ func TestDecodeFilterImageDataURIAcceptsMIMEParameters(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGSameDocumentFragmentIDDecodesPercentEncodedIdentifiers(t *testing.T) {
+	for _, tc := range []struct {
+		name, href, want string
+		ok bool
+	}{
+		{name: "plain ASCII", href: "#shape", want: "shape", ok: true},
+		{name: "encoded punctuation", href: "#shape%2Done", want: "shape-one", ok: true},
+		{name: "encoded UTF-8", href: "#%E2%9C%93", want: "✓", ok: true},
+		{name: "plus remains literal", href: "#a+b", want: "a+b", ok: true},
+		{name: "empty fragment", href: "#", ok: false},
+		{name: "malformed escape", href: "#bad%GG", ok: false},
+		{name: "not fragment-only", href: "other.svg#shape", ok: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := svgSameDocumentFragmentID(tc.href)
+			if got != tc.want || ok != tc.ok {
+				t.Fatalf("svgSameDocumentFragmentID(%q) = (%q, %v), want (%q, %v)", tc.href, got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}
+
+func TestFilterImageHrefUsesHrefPresenceForXLinkPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+		want string
+	}{
+		{name: "modern href", attrs: map[string]string{"href": "#modern", "xlink:href": "#legacy"}, want: "#modern"},
+		{name: "legacy fallback", attrs: map[string]string{"xlink:href": "#legacy"}, want: "#legacy"},
+		{name: "explicit empty modern href", attrs: map[string]string{"href": "", "xlink:href": "#legacy"}, want: ""},
+		{name: "trim modern href", attrs: map[string]string{"href": "  #modern  ", "xlink:href": "#legacy"}, want: "#modern"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterImageHref(tc.attrs); got != tc.want {
+				t.Fatalf("filterImageHref() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
