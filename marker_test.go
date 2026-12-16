@@ -7283,3 +7283,55 @@ func TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent(t *testing
 		}
 	}
 }
+
+
+// L545 — non-scaling-stroke marker directions follow skewed device-space
+// tangents, and auto-start-reverse remains position-specific.
+func TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions(t *testing.T) {
+	const pathData = "M8 8 L20 16 L28 22"
+	type transformCase struct {
+		name string
+		value string
+		dx, dy float64
+	}
+	tanX := math.Tan(20 * math.Pi / 180)
+	tanY := math.Tan(-15 * math.Pi / 180)
+	cases := []transformCase{
+		{name: "skewX", value: "translate(8 8) skewX(20)", dx: 12 + tanX*8, dy: 8},
+		{name: "skewY", value: "translate(8 8) skewY(-15)", dx: 12, dy: 8 + tanY*12},
+	}
+	render := func(transform, position, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+			<defs><marker id="fixed-arrow" markerWidth="10" markerHeight="8" refX="0" refY="4"
+				orient="` + orient + `">
+				<path d="M0 0 L9 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path transform="` + transform + `" d="` + pathData + `"
+				fill="none" stroke="none" stroke-width="2"
+				vector-effect="non-scaling-stroke" marker-` + position + `="url(#fixed-arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 64, Height: 48})
+	}
+	for _, tc := range cases {
+		for _, position := range []string{"start", "mid", "end"} {
+			t.Run(tc.name+"/"+position, func(t *testing.T) {
+				wantOrient := "auto"
+				if position == "start" {
+					angle := math.Atan2(tc.dy, tc.dx)*180/math.Pi + 180
+					wantOrient = fmt.Sprintf("%.12gdeg", angle)
+				}
+				got, err := render(tc.value, position, "auto-start-reverse")
+				if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+				want, err := render(tc.value, position, wantOrient)
+				if err != nil { t.Fatalf("Render(%s): %v", wantOrient, err) }
+				for y := 0; y < 48; y++ {
+					for x := 0; x < 64; x++ {
+						a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+						b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+						if a != b { t.Fatalf("%s %s marker differs from expected %s orientation at (%d,%d): got %#v want %#v", tc.name, position, wantOrient, x, y, a, b) }
+					}
+				}
+			})
+		}
+	}
+}
