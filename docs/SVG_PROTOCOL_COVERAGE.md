@@ -3785,3 +3785,6 @@ L521 objectBoundingBox percentage-placement follow-up: `<use>` clip bounds now r
 
 
 L521 symbol-instance follow-up: objectBoundingBox bounds for `<use>` now include symbol child geometry and the instantiated symbol viewport's viewBox/preserveAspectRatio mapping. Added `TestClipPathObjectBoundingBoxUsesSymbolViewport` to the existing `clip_test.go`. Commits: `fb191df`, `63de5d3`, `2651d37`. **Implemented — unverified**; tests and independent renderer comparison remain outstanding.
+
+
+L521 nested-use follow-up: objectBoundingBox geometry traversal now propagates viewport/font context into nested `<use>` references and uses a symbol's valid viewBox dimensions for nested percentage placement. Added `TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox` to the existing `clip_test.go`. Commits: `43df98c`, `de34ca1`, `aed1057`. **Implemented — unverified**; runtime and external renderer checks remain outstanding.
