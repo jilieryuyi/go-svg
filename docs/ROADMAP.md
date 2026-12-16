@@ -5552,3 +5552,18 @@ Source review of `gradient.go` confirms that Gradient resolution uses a per-call
 Status: test source committed directly to `main`; Go tests were not executed in this environment. No production implementation changed. This closes a missing explicit depth-boundary test for Gradient href inheritance, not the complete Gradient specification surface.
 
 Next: audit Gradient href type/URI handling and rendering inheritance semantics against SVG 1.1/SVG 2, then cover remaining reference-bearing resources (Mask, ClipPath, Filter, Marker, and embedded SVG image) with exact-boundary, cycle-isolation, and wrong-target-type cases.
+
+
+## SVG protocol increment — Gradient SVG 2 href precedence
+
+Source comparison with the existing Pattern resolver exposed an inconsistency in Gradient template resolution: `gradient.go` previously fell back to `xlink:href` whenever the SVG 2 `href` value was empty. The Pattern resolver already distinguishes an absent `href` attribute from a present-but-empty one.
+
+Updated Gradient resolution to use `xlink:href` only when the `href` attribute is absent. A present empty `href` is now authoritative and does not inherit stops from the XLink target.
+
+Added `gradient_href_precedence_test.go`:
+- SVG 2 `href` wins when both `href` and `xlink:href` are present and point to different gradients.
+- An explicitly empty SVG 2 `href` does not fall back to XLink stops, while the referencing Gradient definition itself remains valid.
+
+Status: production fix and regression tests committed directly to `main`. Tests have not been executed here. This is a targeted href precedence correction, not a claim of complete Gradient URI processing or full SVG 2 conformance.
+
+Next: inspect Gradient reference target typing and invalid/external URI handling; then audit the corresponding href precedence rules for other SVG reference-bearing elements and resource elements.
