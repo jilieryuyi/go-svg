@@ -6798,3 +6798,9 @@ Added a bounded SVG 1.1 §7 inventory and expanded `viewbox_parser_test.go` with
 
 Added grouped nested viewport tests for absolute CSS/SVG units and percentage reference resolution. Source inspection confirmed absolute unit conversion already exists in `number()`; this round adds evidence and integration checks rather than duplicating production code. Recorded context-dependent units as unsupported in the nested viewport helper. Also documented the SVG 2 removal of `preserveAspectRatio=defer` while retaining current legacy parser acceptance pending a strict-mode policy. Tests remain unexecuted.
 
+
+
+## 2026-12-16 — L410 transformed nested SVG clipping
+
+Added a single grouped rendering test to `engine_viewport_test.go` covering transformed viewport clipping and `overflow="visible"`. Audited the affine inverse clipping path and recorded the remaining risk in `nestedSVGParentViewportSize` when viewport context is absent under rotation/skew. Tests have not been executed; continue with viewport-context propagation and nested/use integration.
+
