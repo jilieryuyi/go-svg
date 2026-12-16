@@ -18,6 +18,7 @@ import (
 // Consolidated from filter_test.go
 // Consolidated from filter_test.go
 // Consolidated from filter_test.go
+// Consolidated from filter_test.go
 func TestSVGFilterOffsetMovesSourceGraphic(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs><filter id="f"><feOffset dx="3" dy="2"/></filter></defs>
@@ -4226,5 +4227,311 @@ func TestConvolveMatrixPreserveAlphaStillConvolvesColorChannels(t *testing.T) {
 	got = convolved.RGBAAt(1, 0)
 	if got != (color.RGBA{R: 48, G: 24, B: 12, A: 96}) {
 		t.Fatalf("ordinary convolution center pixel = %#v, want all four channels convolved", got)
+	}
+}
+
+// Consolidated from filter_blend_unequal_alpha_pixel_test.go
+func TestBlendFilterSurfacesModesWithUnequalAlpha(t *testing.T) {
+	tests := []struct {
+		mode string
+		want [4]uint8
+	}{
+		{"normal", [4]uint8{100, 104, 124, 207}},
+		{"multiply", [4]uint8{64, 92, 121, 207}},
+		{"screen", [4]uint8{100, 116, 151, 207}},
+		{"darken", [4]uint8{64, 104, 124, 207}},
+		{"lighten", [4]uint8{100, 104, 148, 207}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			// Both samples are premultiplied. Their alpha values are
+			// approximately 25% and 75%, respectively.
+			a.Pix = []uint8{64, 32, 16, 64}
+			b.Pix = []uint8{48, 96, 144, 191}
+
+			blendFilterSurfaces(dst, a, b, tc.mode)
+			for channel, want := range tc.want {
+				if got := dst.Pix[channel]; got != want {
+					t.Errorf("%s channel %d = %d, want %d (pixel %v)", tc.mode, channel, got, want, dst.Pix)
+				}
+			}
+		})
+	}
+}
+
+// Consolidated from filter_convolve_kernel_unit_length_edge_modes_test.go
+func TestConvolveKernelUnitLengthFractionalSpacingAcrossEdgeModes(t *testing.T) {
+	bounds := image.Rect(-3, 2, -1, 3)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(-3, 2, color.RGBA{R: 20, G: 20, B: 20, A: 255})
+	src.SetRGBA(-2, 2, color.RGBA{R: 100, G: 100, B: 100, A: 255})
+
+	tests := []struct {
+		mode string
+		want uint8
+		wantAlpha uint8
+	}{
+		{mode: "duplicate", want: 100, wantAlpha: 255},
+		{mode: "wrap", want: 60, wantAlpha: 255},
+		{mode: "none", want: 0, wantAlpha: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			convolveMatrixRGBAWithUnitLength(
+				dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, tc.mode, false,
+				matrix{a: 1.5, d: 1}, matrix{},
+			)
+			got := dst.RGBAAt(-2, 2)
+			if got.R != tc.want || got.G != tc.want || got.B != tc.want || got.A != tc.wantAlpha {
+				t.Fatalf("fractional sample at right edge = %#v, want grayscale %d alpha %d", got, tc.want, tc.wantAlpha)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_gaussian_blur_deviation_limit_test.go
+func TestSVGGaussianBlurDeviationLimitAtPublicRenderBoundary(t *testing.T) {
+	render := func(deviation string) error {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs><filter id="bounded-blur" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<feGaussianBlur stdDeviation="` + deviation + `"/>
+			</filter></defs>
+			<rect width="2" height="2" fill="red" filter="url(#bounded-blur)"/>
+		</svg>`)
+		_, err := Render(source, Options{Width: 2, Height: 2})
+		return err
+	}
+
+	if err := render("64"); err != nil {
+		t.Fatalf("Render(stdDeviation=64) error = %v, want accepted boundary", err)
+	}
+	for _, deviation := range []string{"64.0001", "65", "1e300"} {
+		t.Run(deviation, func(t *testing.T) {
+			err := render(deviation)
+			if err == nil || !strings.Contains(err.Error(), "blur deviation exceeds limit") {
+				t.Fatalf("Render(stdDeviation=%s) error = %v, want blur deviation limit error", deviation, err)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_single_input_empty_region_in2_render_test.go
+func TestSVGSingleInputPrimitiveDoesNotWidenEmptyNamedRegionWithIn2(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="0" y="0" width="0" height="8" result="empty"/>
+			<feFlood flood-color="blue" x="4" y="0" width="4" height="8" result="current"/>
+			<feOffset in="empty" in2="SourceGraphic" dx="0" dy="0"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent output from the empty named input; irrelevant in2 must not widen the primitive region", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_href_attribute_precedence_test.go
+func TestFilterImageHrefUsesAttributePresencePrecedence(t *testing.T) {
+	tests := []struct {
+		name  string
+		attrs map[string]string
+		want  string
+	}{
+		{
+			name:  "SVG2 href wins over XLink",
+			attrs: map[string]string{"href": "#svg2", "xlink:href": "#legacy"},
+			want:  "#svg2",
+		},
+		{
+			name:  "empty SVG2 href does not fall back",
+			attrs: map[string]string{"href": "", "xlink:href": "#legacy"},
+			want:  "",
+		},
+		{
+			name:  "whitespace SVG2 href does not fall back",
+			attrs: map[string]string{"href": "  ", "xlink:href": "#legacy"},
+			want:  "",
+		},
+		{
+			name:  "XLink is used when SVG2 href is absent",
+			attrs: map[string]string{"xlink:href": "#legacy"},
+			want:  "#legacy",
+		},
+		{
+			name:  "missing both references",
+			attrs: map[string]string{},
+			want:  "",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterImageHref(tt.attrs); got != tt.want {
+				t.Fatalf("filterImageHref(%#v) = %q, want %q", tt.attrs, got, tt.want)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_bilinear_sampling_bounds_test.go
+func TestSampleFilterBilinearRejectsNonFiniteAndExtremeCoordinates(t *testing.T) {
+	source := image.NewRGBA(image.Rect(-1, 2, 2, 4))
+	for y := 2; y < 4; y++ {
+		for x := -1; x < 2; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 255, G: 64, B: 32, A: 255})
+		}
+	}
+
+	coordinates := []struct {
+		name string
+		x    float64
+		y    float64
+	}{
+		{name: "NaN x", x: math.NaN(), y: 2},
+		{name: "positive infinity x", x: math.Inf(1), y: 2},
+		{name: "negative infinity y", x: 0, y: math.Inf(-1)},
+		{name: "maximum finite x", x: math.MaxFloat64, y: 2},
+		{name: "minimum finite y", x: 0, y: -math.MaxFloat64},
+	}
+
+	for _, tt := range coordinates {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst.SetRGBA(0, 0, color.RGBA{R: 1, G: 2, B: 3, A: 255})
+			sampleFilterBilinear(dst, 0, 0, source, tt.x, tt.y)
+			if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+				t.Fatalf("out-of-range sample = %#v, want transparent black", got)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_composite_non_arithmetic_coefficients_render_test.go
+func TestSVGCompositeNonArithmeticIgnoresMalformedArithmeticCoefficients(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs><filter id="ignored-arithmetic-coefficients" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2" primitiveUnits="userSpaceOnUse">
+			<feComposite in="SourceGraphic" in2="SourceGraphic" operator="over" k1="not-a-number" k2="NaN" k3="Infinity" k4="-Infinity"/>
+		</filter></defs>
+		<rect width="2" height="2" fill="red" filter="url(#ignored-arithmetic-coefficients)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v; arithmetic coefficients must not affect non-arithmetic operators", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want opaque red; malformed arithmetic coefficients must be ignored", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_blend_default_mode_test.go
+func TestSVGBlendDefaultsToNormalMode(t *testing.T) {
+	render := func(mode string) []byte {
+		modeAttribute := ""
+		if mode != "" {
+			modeAttribute = ` mode="` + mode + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="blend-default" x="0" y="0" width="4" height="2" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feFlood flood-color="#e04020" result="bottom"/>
+					<feFlood flood-color="#2040e0" result="top"/>
+					<feBlend in="bottom" in2="top"` + modeAttribute + `/>
+				</filter>
+			</defs>
+			<rect width="4" height="2" fill="white" filter="url(#blend-default)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 4, Height: 2})
+		if err != nil {
+			t.Fatalf("Render(mode=%q): %v", mode, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	implicit := render("")
+	explicit := render("normal")
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feBlend without mode must behave exactly like mode=\"normal\"")
+	}
+}
+
+// Consolidated from filter_offset_ignores_color_interpolation_test.go
+func TestSVGFilterOffsetIgnoresColorInterpolationFilters(t *testing.T) {
+	render := func(colorSpace string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="2"
+				color-interpolation-filters="` + colorSpace + `">
+				<feOffset dx="0.5" dy="0"/>
+			</filter></defs>
+			<rect x="0" y="0" width="2" height="2" fill="#808080" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 4, Height: 2})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", colorSpace, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	sRGB := render("sRGB")
+	linearRGB := render("linearRGB")
+	if len(sRGB) != len(linearRGB) {
+		t.Fatalf("rendered buffers differ in length: sRGB=%d linearRGB=%d", len(sRGB), len(linearRGB))
+	}
+	for i := range sRGB {
+		if sRGB[i] != linearRGB[i] {
+			t.Fatalf("feOffset changed under color-interpolation-filters at byte %d: sRGB=%d linearRGB=%d", i, sRGB[i], linearRGB[i])
+		}
+	}
+}
+
+// Consolidated from filter_gaussian_blur_primitive_subregion_render_test.go
+func TestSVGGaussianBlurSpreadIsClippedByPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="8"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feGaussianBlur in="SourceGraphic" stdDeviation="1" x="4" y="0" width="2" height="8"/>
+		</filter></defs>
+		<rect x="3" y="2" width="1" height="4" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	insideHasBlur := false
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 4 && x < 6 {
+				if got.A > 0 {
+					insideHasBlur = true
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside primitive subregion [4,6)", x, y, got)
+			}
+		}
+	}
+	if !insideHasBlur {
+		t.Fatal("Gaussian blur produced no pixels inside its primitive subregion")
 	}
 }
