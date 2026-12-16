@@ -2608,7 +2608,7 @@ Remaining exclusions include functional pseudo-classes (including `:nth-child()`
 
 ### L382 — functional nth structural pseudo-classes (2026-12-16)
 
-Added support for `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` using integer, odd/even, and `an+b` formulas, including negative coefficients and whitespace normalization. The formula parser rejects malformed expressions and matching uses element-child order; of-type variants count only siblings with the same element name. Pseudo-class specificity is counted at the class level.
+Added support for `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` using integer, odd/even, and `an+b` formulas, including negative coefficients and whitespace normalization. The formula parser rejects malformed expressions and matching uses element-child order; of-type variants count only siblings with the same element name. Selector tokenization preserves whitespace inside functional pseudo-class arguments, including spaced `an+b` expressions. Pseudo-class specificity is counted at the class level.
 
 Grouped regression coverage was added to the existing `color_test.go`, including mixed element siblings and formula parsing edge cases. No test file was added.
 
