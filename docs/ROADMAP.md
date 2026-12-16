@@ -5442,3 +5442,20 @@ Tests cover combined filter/primitive clipping and empty output; existing suites
 The reverse region-analysis path now resolves every primitive's default output subregion in execution order using the same current/named-result region model as the renderer. Reverse dependency propagation clips each intermediate producer request to that producer's subregion; built-in inputs remain bounded by the Filter Region. Added named-result/offset, multi-producer `feMerge`, and `feBlend` graph tests. Corrected omitted two-input slot region defaults (`in` → CURRENT; `in2` → SourceGraphic) and added focused regression tests. Production surface allocation and raster behavior remain unchanged; Go tests have not been run.
 
 Next L267: audit nested Filter, Group, `use`, nested SVG viewport transforms/clips and unsupported primitive fallbacks before any production allocation integration.
+
+
+## SVG protocol increment — L267 nested transform and clipping audit
+
+Audited the Filter execution boundary against the renderer's Group, `use`, and nested-SVG traversal:
+
+- Filter application clones the target without its own `filter` and `opacity` declarations, then renders SourceGraphic through the normal node traversal. This keeps target transforms and inherited container state on the normal rendering path rather than applying the target transform twice.
+- Filter-region and primitive-subregion resolution independently compose the parent matrix with the target's local transform. Nested `svg` targets additionally resolve their physical viewport, optional `viewBox` mapping, and viewport clipping; `overflow="visible"` intentionally disables that viewport clip.
+- Nested SVG filter clipping is tested for translation, rotation, non-uniform scale, skew, and `preserveAspectRatio` meet/slice. The existing renderer also carries use/clip/mask/filter reference-depth guards through recursive rendering.
+- Backward input-bound analysis must receive the complete target-to-device affine transform, including the nested viewport mapping where applicable. The planner must not infer this matrix from an axis-aligned transformed bounding box.
+- Unsupported or non-local primitive dependencies must continue to return an explicit conservative fallback. In particular, `feTile`, `feImage`, and edge modes that can sample a distant part of the input cannot justify a smaller intermediate surface from a local influence estimate.
+
+Added `filter_nested_transform_analysis_test.go` with rotated-offset, sheared/non-uniform Gaussian-blur, and unsupported-primitive fallback cases. These tests exercise the analysis helper's full-transform contract; they do not yet prove that production allocation can safely use the calculated rectangles.
+
+Status: source audit and focused test source committed directly to `main`. Go execution and independent-renderer comparisons remain pending. No production allocation behavior was changed; destination-sized Filter surfaces remain the correctness baseline.
+
+Next L268: add public-`Render` regressions for Filter on transformed Groups and `use` instances, including non-commuting parent/target transforms, nested SVG `viewBox` mapping, rotated/skewed viewport clips, and Filter output that expands across a viewport or Mask boundary. Then define and test one explicit target-to-device transform contract for the reverse planner. Keep allocation integration deferred until every primitive dependency and every nested clipping boundary is either proven bounded or forces the full-surface fallback.
