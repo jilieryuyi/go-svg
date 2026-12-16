@@ -122,3 +122,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Single-axis use width or height override while retaining the other symbol geometry dimension | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension` | Execute; add percentage, zero/negative, CSS/XML precedence, and viewBox alignment variants |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Symbol percentage width/height defaults resolved against the containing SVG viewport | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport` | Execute and verify percentage basis; add percentage use overrides, nested viewport bases, and zero/negative dimensions |
