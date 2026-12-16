@@ -2739,6 +2739,10 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		<rect id="wrongCase" FILL="red"/>
 		<g id="cssOnly" font-kerning="none"/>
 		<g id="cssTransform"/>
+		<g id="ordinaryTransform" transform="translate(6)"/>
+		<pattern id="wrongPatternTransform" transform="translate(7)"/>
+		<linearGradient id="wrongGradientTransform" transform="translate(8)"/>
+		<g id="namespacedFill" xmlns:foreign="urn:example:foreign" foreign:fill="red"/>
 		<path id="path" d="M0 0L1 1"/>
 		<rect id="rect" rx="3" ry="4"/>
 		<ellipse id="ellipse" rx="5" ry="6"/>
@@ -2763,6 +2767,7 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		{"pattern", 2},
 		{"gradient", 4},
 		{"cssTransform", 5},
+		{"ordinaryTransform", 6},
 	} {
 		t.Run(tc.id+"/transform-consumer", func(t *testing.T) {
 			node := findByID(tc.id)
@@ -2786,10 +2791,11 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		{"ellipse", "rx", "5", true},
 		{"ellipse", "ry", "6", true},
 		{"animation", "fill", "", false},
-		{"pattern", "transform", "", false},
 		{"pattern", "transform", "translate(2)", true},
-		{"gradient", "transform", "", false},
 		{"gradient", "transform", "translate(4)", true},
+		{"wrongPatternTransform", "transform", "", false},
+		{"wrongGradientTransform", "transform", "", false},
+		{"namespacedFill", "fill", "", false},
 	} {
 		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
 			node := findByID(tc.id)
