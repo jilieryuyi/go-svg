@@ -3114,14 +3114,14 @@ func TestSVGGeometryPresentationAttributeHostMatrix(t *testing.T) {
 		{"ry", "ellipse", false, true}, {"ry", "circle", false, false},
 		{"x", "svg", true, true}, {"x", "svg", false, true},
 		{"x", "rect", false, true}, {"x", "image", false, true},
-		{"x", "foreignObject", false, true}, {"x", "use", false, false},
-		{"x", "symbol", false, false}, {"y", "use", false, false},
+		{"x", "foreignObject", false, true}, {"x", "use", false, true},
+		{"x", "symbol", false, true}, {"y", "use", false, true},
 		{"width", "svg", true, true}, {"height", "svg", true, true},
-		{"width", "svg", false, false}, {"height", "svg", false, false},
+		{"width", "svg", false, true}, {"height", "svg", false, true},
 		{"width", "rect", false, true}, {"height", "rect", false, true},
 		{"width", "image", false, true}, {"height", "foreignObject", false, true},
-		{"width", "use", false, false}, {"height", "use", false, false},
-		{"width", "symbol", false, false}, {"height", "symbol", false, false},
+		{"width", "use", false, true}, {"height", "use", false, true},
+		{"width", "symbol", false, true}, {"height", "symbol", false, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
@@ -3144,8 +3144,11 @@ func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
 		"x": "3", "y": "4", "width": "40", "height": "50",
 	}}
 	for property, want := range map[string]string{"x": "3", "y": "4", "width": "40", "height": "50"} {
-		if svgPresentationAttributeApplies(use, property) {
-			t.Errorf("use %s unexpectedly maps as a CSS presentation attribute", property)
+		if !svgPresentationAttributeApplies(use, property) {
+			t.Errorf("use %s XML attribute must be recognized as a presentation attribute", property)
+		}
+		if svgGeometryCSSPropertyApplies(use, property) {
+			t.Errorf("use %s must not be accepted as a CSS geometry property", property)
 		}
 		if got := svgUseGeometryAttribute(use, property); got != want {
 			t.Errorf("use XML %s = %q, want %q", property, got, want)
@@ -3153,11 +3156,14 @@ func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
 	}
 
 	symbol := &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{
-		"width": "24", "height": "16",
+		"x": "2", "y": "3", "width": "24", "height": "16",
 	}}
-	for _, property := range []string{"width", "height"} {
-		if svgPresentationAttributeApplies(symbol, property) {
-			t.Errorf("symbol %s unexpectedly maps as a CSS presentation attribute", property)
+	for _, property := range []string{"x", "y", "width", "height"} {
+		if !svgPresentationAttributeApplies(symbol, property) {
+			t.Errorf("symbol %s XML attribute must be recognized as a presentation attribute", property)
+		}
+		if svgGeometryCSSPropertyApplies(symbol, property) {
+			t.Errorf("symbol %s must not be accepted as a CSS geometry property", property)
 		}
 	}
 }
@@ -3229,5 +3235,48 @@ func TestSVGGeometryCSSDeclarationsAreIgnoredOnUnsupportedHosts(t *testing.T) {
 	}
 	if got := svgGeometryProperty(circle, "r"); got != "9px" {
 		t.Errorf("circle r = %q, want 9px", got)
+	}
+}
+
+
+// L709: stylesheet declarations must pass through the CSS geometry host
+// matrix, while XML presentation attributes keep their broader SVG 2 §6.6 map.
+func TestSVGGeometryStylesheetCascadeAndNegativeRadiusValues(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<style>
+			#rounded { rx: 20%; ry: 25%; }
+			#oval { rx: 20%; ry: -4px; }
+			#unsupported { cx: 30px; }
+		</style>
+		<rect id="rounded" x="10" y="10" width="40" height="30" fill="red"/>
+		<ellipse id="oval" cx="50" cy="30" rx="1" ry="1" fill="blue"/>
+		<rect id="unsupported" x="70" y="10" width="20" height="20" fill="green"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if got := svgGeometryProperty(root.children[0], "rx"); got != "20%" {
+		t.Fatalf("stylesheet rect rx = %q, want 20%%", got)
+	}
+	if got := svgGeometryProperty(root.children[1], "ry"); got != "-4px" {
+		t.Fatalf("stylesheet ellipse ry = %q, want -4px", got)
+	}
+	if got := svgGeometryProperty(root.children[2], "cx"); got != "" {
+		t.Fatalf("unsupported stylesheet rect cx = %q, want ignored", got)
+	}
+	rx, ry := svgEllipseRadii(svgGeometryProperty(root.children[1], "rx"),
+		svgGeometryProperty(root.children[1], "ry"), 100, 60, 16, 16)
+	if rx != 20 || ry != 20 {
+		t.Fatalf("negative stylesheet ry used radii = (%g,%g), want (20,20)", rx, ry)
+	}
+
+	img, err := Render(src, Options{Width:100, Height:60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	roundedCorner := color.NRGBAModel.Convert(img.At(11,11)).(color.NRGBA)
+	if roundedCorner.A != 0 {
+		t.Fatalf("stylesheet rounded rect corner = %#v, want transparent", roundedCorner)
+	}
+	ovalCenter := color.NRGBAModel.Convert(img.At(50,30)).(color.NRGBA)
+	if ovalCenter.B < 200 || ovalCenter.R > 30 || ovalCenter.G > 30 || ovalCenter.A < 240 {
+		t.Fatalf("stylesheet ellipse center = %#v, want opaque blue", ovalCenter)
 	}
 }
