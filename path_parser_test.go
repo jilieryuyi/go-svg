@@ -4503,3 +4503,15 @@ func TestStylesheetPropertyCascadeRollback(t *testing.T) {
  }
  for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};style:=&svgNode{name:"style",text:tc.stylesheet,parent:root};root.children=append(root.children,style);n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape"}};got,ok,_,_,_,_,_:=stylesheetProperty(n,"fill");if ok!=tc.wantOK{t.Fatalf("found=%v want %v",ok,tc.wantOK)};if got!=tc.want{t.Fatalf("fill=%q want %q",got,tc.want)}})}
 }
+
+func TestSVGStyleOpacityCSSWideInheritance(t *testing.T) {
+ parent := svgStyle{opacity:0.25, fillOpacity:0.4}
+ tests := []struct{name, style string; wantOpacity, wantFillOpacity float64}{
+  {name:"absent opacity uses initial value while inherited fill opacity remains", wantOpacity:1, wantFillOpacity:0.4},
+  {name:"opacity inherit explicitly copies parent", style:"opacity: inherit", wantOpacity:0.25, wantFillOpacity:0.4},
+  {name:"opacity initial uses initial value", style:"opacity: initial", wantOpacity:1, wantFillOpacity:0.4},
+  {name:"opacity unset uses initial value", style:"opacity: unset", wantOpacity:1, wantFillOpacity:0.4},
+  {name:"fill opacity unset uses initial value", style:"fill-opacity: unset", wantOpacity:1, wantFillOpacity:1},
+ }
+ for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){n:=&svgNode{name:"path",attrs:map[string]string{}};if tc.style!=""{n.attrs["style"]=tc.style};got:=styleFor(n,parent);if math.Abs(got.opacity-tc.wantOpacity)>1e-9{t.Fatalf("opacity=%v want %v",got.opacity,tc.wantOpacity)};if math.Abs(got.fillOpacity-tc.wantFillOpacity)>1e-9{t.Fatalf("fill-opacity=%v want %v",got.fillOpacity,tc.wantFillOpacity)}})}
+}
