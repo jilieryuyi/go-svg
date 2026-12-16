@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"image/color"
 	"testing"
 )
 
@@ -423,6 +424,217 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := filterNeedsSourceGraphic(tt.filter); got != tt.want {
 				t.Fatalf("filterNeedsSourceGraphic() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
+
+// Consolidated related SVG filter tests.
+func TestSVGFiltersWithDistinctReferencesCanReuseBudget(t *testing.T) {
+	makeFilter := func(color string) *svgNode {
+		return &svgNode{
+			name: "filter",
+			attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "2", "height": "2",
+			},
+			children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"flood-color": color}},
+			},
+		}
+	}
+	ids := map[string]*svgNode{
+		"first":  makeFilter("red"),
+		"second": makeFilter("blue"),
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{filterStack: make(map[string]bool)}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	for _, tc := range []struct {
+		ref string
+		want color.RGBA
+	}{
+		{ref: "first", want: color.RGBA{R: 255, A: 255}},
+		{ref: "second", want: color.RGBA{B: 255, A: 255}},
+	} {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+			ids, useStack, clipStack, budget, tc.ref); err != nil {
+			t.Fatalf("applySVGFilter(%q) = %v", tc.ref, err)
+		}
+		if got := dst.RGBAAt(0, 0); got != tc.want {
+			t.Fatalf("applySVGFilter(%q) pixel = %#v, want %#v", tc.ref, got, tc.want)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixel budget after %q = %d, want 0", tc.ref, budget.usedPixels)
+		}
+		if len(budget.filterStack) != 0 {
+			t.Fatalf("filter recursion stack after %q = %v, want empty", tc.ref, budget.filterStack)
+		}
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after distinct filters = %v, want empty", useStack)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("clip reference stack after distinct filters = %v, want empty", clipStack)
+	}
+}
+
+func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
+	builtins := []string{
+		"SourceGraphic",
+		"SourceAlpha",
+		"BackgroundImage",
+		"BackgroundAlpha",
+		"FillPaint",
+		"StrokePaint",
+	}
+	for _, input := range builtins {
+		t.Run("first single input "+input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": input}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(%q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first dual primary "+input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feBlend", attrs: map[string]string{"in": input, "in2": "BackgroundAlpha"}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(primary %q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first dual secondary "+input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feComposite", attrs: map[string]string{"in": "BackgroundImage", "in2": input}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(secondary %q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first merge node "+input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": input}},
+				}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(merge %q) = %v, want %v", input, got, want)
+			}
+		})
+	}
+}
+
+func TestFilterNeedsSourceGraphicBuiltinInputsDoNotHideLaterSourceInputs(t *testing.T) {
+	for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+		t.Run(input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}},
+				{name: "feOffset", attrs: map[string]string{"in": input}},
+			}}
+			if !filterNeedsSourceGraphic(filter) {
+				t.Fatalf("filterNeedsSourceGraphic() = false, want true for later %s input", input)
+			}
+		})
+	}
+}
+
+func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
+	tests := []struct {
+		name   string
+		filter *svgNode
+		want   bool
+	}{
+		{
+			name: "flood followed by implicit current input",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feGaussianBlur"},
+			}},
+			want: false,
+		},
+		{
+			name: "image followed by implicit current input",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feImage", attrs: map[string]string{"href": "data:image/png;base64,"}},
+				{name: "feColorMatrix"},
+			}},
+			want: false,
+		},
+		{
+			name: "first tile defaults to source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feTile"},
+			}},
+			want: true,
+		},
+		{
+			name: "explicit source graphic on later primitive",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "previous"}},
+			}},
+			want: true,
+		},
+		{
+			name: "explicit source alpha on later primitive",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feTile", attrs: map[string]string{"in": "SourceAlpha"}},
+			}},
+			want: true,
+		},
+		{
+			name: "merge node source alpha",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "first merge node explicitly reads source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "later merge node omitted input reads current result",
+			filter: &svgNode{children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode"},
+				}},
+			}},
+			want: false,
+		},
+		{
+			name: "empty filter preserves source graphic",
+			filter: &svgNode{children: []*svgNode{
+				{name: "title"},
+				{name: "desc"},
+			}},
+			want: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tt.filter); got != tt.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %v, want %v", got, tt.want)
 			}
 		})
 	}
