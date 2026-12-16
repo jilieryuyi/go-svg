@@ -8777,3 +8777,6 @@ Status: **Implemented — unverified**. No Go test, vet, gofmt, declaration-audi
 Added mixed `feImage`/`<use>` recursion and reference-depth tests to the existing `use_test.go`. The chain alternates the two reference mechanisms and verifies acceptance at the exact shared depth limit (256), rejection one scope beyond it with `ErrDocumentTooComplex`, and safe termination of a cross-kind cycle. No new test file was created.
 
 Status: **Implemented — unverified**. Go execution, vet, gofmt, and independent renderer comparison remain outstanding. Continue L599 by checking same-state recovery after a depth-limit failure and nested-SVG viewport scopes within the mixed chain.
+
+
+L599 follow-up: extended the mixed feImage/use reference chain in `use_test.go` so every node is rendered through a nested SVG viewport with an explicit viewBox. The exact-depth and over-depth fixtures now combine alternating reference mechanisms with nested viewport scope transitions. Source-authored only; same-state retry after a low-level depth failure remains the next gap.
