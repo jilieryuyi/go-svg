@@ -8436,13 +8436,21 @@ Status: planned; no coverage percentage is inferred from source-only tests.
 
 Validation status: GitHub Actions run 49815258736 for the consolidation commit failed. The job steps endpoint returned no steps and the log artifact returned BlobNotFound, so the failure cause cannot be determined. The subsequent test-name cleanup is committed separately; its CI run and local go test/go vet results are not yet verified. Source-level duplicate checks passed for filter.go and filter_test.go only; a repository-wide duplicate declaration scan remains pending. Do not treat the CI failure as a runner-allocation issue without evidence.
 
-## L582 — Transformed filter dependency bounds and repository-wide compile validation (planned)
+## L582 — Transformed filter dependency bounds and repository-wide compile validation (in progress)
 
-- Run a repository-wide scan for duplicate top-level declarations across production and test Go files, accounting for package directories and build tags.
+Completed during this continuation:
+
+- Targeted declaration scans found additional duplicate test symbols across background_test.go, filter_test.go, pattern_test.go, and feimage_reference_target_type_test.go. Renamed the repeated declarations while preserving the different test bodies: BackgroundAlpha outside-scope pixel checks, two morphology fuzz input models, primitive-level and Render-level empty feImage href checks, and two pattern href precedence render cases.
+- Rechecked the four affected test files together: no duplicate Test/Fuzz/Example names remain among those files.
+- Rechecked filter.go after consolidation: 104 top-level function declarations, no duplicate names.
+
+Still required:
+
+- Complete the repository-wide scan for duplicate top-level declarations across all production and test Go files, accounting for package directories and build tags.
 - Format the consolidated filter implementation and grouped filter tests with gofmt.
 - Execute go test ./... and go vet ./... in an environment with Go tooling; resolve actual compiler/test failures separately from CI infrastructure failures.
 - Continue fractional kernelUnitLength and Gaussian support-bound tests for negative/non-zero origins, one-pixel axes, kernels wider than source, quarter-turn/skew/non-uniform transforms, and primitive-subregion clipping.
-- Compare the reverse dependency bounds with actual sampling footprints. Keep allocation cropping disabled until the analyzer is proven conservative.
+- Compare reverse dependency bounds with actual sampling footprints. Keep allocation cropping disabled until the analyzer is proven conservative.
 - Keep filter regression cases in filter_test.go and avoid adding test files for individual cases.
 
-Status: planned; SVG protocol coverage percentage remains unclaimed until a standards-based coverage inventory and executable validation are available.
+Validation status: latest push workflow run 49816850096 failed; its job-steps endpoint returned an empty list and logs remain unavailable. The cause is unknown and is not classified as runner-allocation failure. Local go test/go vet have not been run. SVG protocol coverage percentage remains unclaimed.
