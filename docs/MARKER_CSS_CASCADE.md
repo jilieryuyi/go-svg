@@ -80,3 +80,21 @@ These cases specifically exercise the nested-layer flattening performed by `coll
 3. Clarify and test inline-style `revert-layer` behavior against layered and unlayered stylesheet declarations.
 4. Exercise computed Marker resolution and end-to-end SVG rendering.
 5. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: shorthand/longhand and inline unlayered rollback
+
+Added four regression cases to the existing `marker_test.go`:
+- A longhand `revert-layer` exposes a lower-layer `marker` shorthand.
+- A shorthand `revert-layer` exposes a lower-layer longhand for the affected component.
+- Reverting the shorthand does not manufacture values for unrelated longhands; those continue to inherit.
+- An inline style-attribute `revert-layer` removes the unlayered author layer and exposes a named-layer declaration beneath it.
+
+The tests target the per-longhand cascade path in `markerCascadeProperty`. They are committed but have **not** been executed; the shorthand expansion and style-attribute layer model still require validation against a standards-conformant browser or SVG renderer.
+
+## Next steps
+
+1. Cover repeated nested layer statements and layer-order statements, including dotted nested names.
+2. Verify inline important declarations against layered important declarations.
+3. Exercise computed Marker resolution and end-to-end rendering for shorthand rollback.
+4. Run focused Go tests and the full test/vet suites when execution is available.
