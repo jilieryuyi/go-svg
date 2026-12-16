@@ -242,7 +242,7 @@ if nonScalingMarker {
 						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
 					}
 					overflow:=strings.ToLower(strings.TrimSpace(nodeProperty(marker,"overflow")))
-					if overflow=="visible" {
+					if overflow=="visible" || overflow=="auto" {
 						compositeOpacity(dst,layer,markerOpacity)
 					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();delete(useStack,id);return err
