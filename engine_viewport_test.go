@@ -2356,7 +2356,7 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 // the computed-value stage, and var() fallbacks observe that invalidity.
 func TestGeometryCustomPropertyCSSWideKeywordResolution(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
-		<g style="--inherited: 17">
+		<g style="--local: 17">
 			<rect id="inherit" style="--local: inherit; x: var(--local)"/>
 			<rect id="unset" style="--local: unset; x: var(--local)"/>
 			<rect id="revert" style="--local: revert; x: var(--local)"/>
