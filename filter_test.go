@@ -36744,3 +36744,63 @@ func TestSVGFilterPrimitivePartialDefaultsInheritIndependentlyAfterRotation(t *t
 		})
 	}
 }
+
+
+// L574: all explicit/omitted primitive-region component combinations retain
+// their coordinate-system-specific percentage and input-default semantics.
+func TestSVGFilterPrimitiveRegionAllComponentPresenceCombinations(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	input := image.Rect(20, 25, 40, 35)
+	for _, units := range []string{"userSpaceOnUse", "objectBoundingBox"} {
+		t.Run(units, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"primitiveUnits": units,
+			}}
+			for mask := 0; mask < 16; mask++ {
+				t.Run(fmt.Sprintf("presence-%04b", mask), func(t *testing.T) {
+					attrs := make(map[string]string)
+					values := [4]float64{20, 25, 20, 10}
+					explicitUser := [4]string{"5", "6", "7", "8"}
+					explicitObject := [4]string{"25%", "30%", "40%", "50%"}
+					for i, key := range []string{"x", "y", "width", "height"} {
+						if mask&(1<<i) != 0 {
+							if units == "userSpaceOnUse" {
+								attrs[key] = explicitUser[i]
+								values[i] = []float64{5, 6, 7, 8}[i]
+							} else {
+								attrs[key] = explicitObject[i]
+								values[i] = []float64{0.25, 0.30, 0.40, 0.50}[i]
+							}
+						}
+					}
+					var want image.Rectangle
+					if units == "userSpaceOnUse" {
+						want = image.Rect(
+							int(math.Floor(values[0])), int(math.Floor(values[1])),
+							int(math.Ceil(values[0]+values[2])), int(math.Ceil(values[1]+values[3])),
+						)
+					} else {
+						want = image.Rect(
+							int(math.Floor(10+values[0]*40)), int(math.Floor(20+values[1]*20)),
+							int(math.Ceil(10+(values[0]+values[2])*40)), int(math.Ceil(20+(values[1]+values[3])*20)),
+						)
+					}
+					primitive := &svgNode{name: "feFlood", attrs: attrs}
+					got, err := svgFilterPrimitiveRegion(
+						viewport, viewport, input, target, filter, primitive,
+						identity(), nil, 100, 100,
+					)
+					if err != nil {
+						t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+					}
+					if got != want {
+						t.Fatalf("primitive region = %v, want %v (attrs=%v)", got, want, attrs)
+					}
+				})
+			}
+		})
+	}
+}
