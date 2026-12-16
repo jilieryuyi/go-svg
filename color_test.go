@@ -1152,3 +1152,46 @@ func TestCSSPseudoArgumentNestingLimit(t *testing.T) {
 		t.Fatal("selector exceeding CSS nesting budget was accepted")
 	}
 }
+
+
+func TestCSSNamespaceTypeAndAttributeSelectors(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" xmlns:c="urn:custom"><style>
+		@namespace s url("http://www.w3.org/2000/svg");
+		@namespace c "urn:custom";
+		s|rect { fill: red }
+		c|rect { stroke: blue }
+		s|rect[c|role="target"] { opacity: 0.5 }
+		s|rect[*|flag] { color: green }
+		missing|rect { visibility: hidden }
+	</style><rect id="svg" c:role="target" s:flag="yes"/><c:rect id="custom"/><g xmlns=""><rect id="plain" role="target"/></g></svg>`))
+	if err != nil { t.Fatal(err) }
+	svgRect, customRect, plainRect := root.children[1], root.children[2], root.children[3].children[0]
+	for property, want := range map[string]string{"fill":"red", "opacity":"0.5", "color":"green"} {
+		if got, ok := styleProperty(svgRect, property); !ok || got != want {
+			t.Errorf("SVG namespaced selector %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if got, ok := styleProperty(customRect, "stroke"); !ok || got != "blue" {
+		t.Errorf("custom namespace selector stroke = %q, %v; want blue", got, ok)
+	}
+	if _, ok := styleProperty(svgRect, "visibility"); ok {
+		t.Error("undeclared namespace prefix unexpectedly matched")
+	}
+	if _, ok := styleProperty(plainRect, "fill"); ok {
+		t.Error("SVG namespace selector unexpectedly matched no-namespace element")
+	}
+}
+
+func TestCSSNamespaceSelectorSpecificityAndEmptyNamespace(t *testing.T) {
+	for _, selector := range []string{`{urn:custom}rect`, `{http://www.w3.org/2000/svg}rect`} {
+		ids, classes, types, ok := cssSpecificity(selector)
+		if !ok || ids != 0 || classes != 0 || types != 1 {
+			t.Errorf("specificity(%q) = (%d,%d,%d,%v), want (0,0,1,true)", selector, ids, classes, types, ok)
+		}
+	}
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>@namespace ""; |rect { fill: blue }</style><g xmlns=""><rect id="plain"/></g></svg>`))
+	if err != nil { t.Fatal(err) }
+	if got, ok := styleProperty(root.children[1].children[0], "fill"); !ok || got != "blue" {
+		t.Errorf("empty namespace selector fill = %q, %v; want blue", got, ok)
+	}
+}
