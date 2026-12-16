@@ -208,3 +208,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | `<use>` context-stroke preserves a referenced linearGradient paint server | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestNestedUseContextStrokePreservesGradientPaintServer` | Execute; verify userSpaceOnUse frames, transformed instances, and gradient inheritance |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `context-fill` with `gradientUnits="userSpaceOnUse"` through translated `<use>` | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestUseContextFillUserSpaceGradientTracksUseTranslation` | Execute; cover nested use, rotation/scale, and context-stroke |
