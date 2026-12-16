@@ -8595,3 +8595,7 @@ Added two consolidated use-module regressions: sibling symbol instances with dif
 ## 2026-12-16 — SVG conformance L526
 
 Added a combined symbol/use regression for symbol overflow clipping composed with ancestor clipPath, mask, and group opacity. The overlap alpha assertion distinguishes one-time group compositing from per-child opacity. Test execution and independent renderer comparison remain pending; L527 targets transformed percentage viewports and dimension-unit auditing.
+
+## 2026-12-16 — SVG conformance L527
+
+Added a transformed nested-viewBox percentage parity regression: a non-zero viewBox origin with skew and rotation is rendered using percentage dimensions and equivalent absolute dimensions, then compared pixel-for-pixel. Execution/reference-renderer evidence remains pending. L528 continues with isolated transform cases and length-unit/cascade auditing.
