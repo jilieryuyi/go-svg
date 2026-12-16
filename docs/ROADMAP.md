@@ -7996,3 +7996,6 @@ Status: planned after L535 dimension/markerUnits source coverage. L535 and L536 
 
 
 L536 implementation update (2026-12-16): added two consolidated tests in marker_test.go. TestMarkerOverflowVisibleVersusHidden checks pixels beyond a 4×4 Marker viewport for hidden versus visible overflow. TestMarkerReferencePercentagesUseViewBoxCoordinates compares refX/refY=50% against the equivalent absolute 8/8 coordinates in a 16×16 viewBox. No production code change and no new test file. Focused Go execution, full suite, vet, and independent-renderer comparison remain pending.
+
+
+L536 implementation update (2026-12-16, continued): added TestMarkerReferencePercentagesWithViewBoxOriginAndNone to marker_test.go. It compares percentage refX/refY against absolute coordinates in a non-zero-origin viewBox under preserveAspectRatio="none", supplementing the centered 16×16 viewBox case. No production code changed. All L536 assertions remain unexecuted; focused tests, full suite, vet, and independent renderer comparison are pending.
