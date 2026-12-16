@@ -9573,3 +9573,48 @@ func TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents(t *testing.
 		})
 	}
 }
+
+
+// L498 — normalized minor radii may underflow even when diameter tangents remain defined.
+func TestArcMarkerTangentsSurviveExtremeEccentricScaling(t *testing.T) {
+	tests := []struct {
+		name string
+		start, end pathPoint
+		rx, ry float64
+		wantSweep pathPoint
+	}{
+		{
+			name: "minor x radius underflows after normalization",
+			start: pathPoint{x: 0, y: -1e300}, end: pathPoint{x: 0, y: 1e300},
+			rx: 1e-300, ry: 1e300, wantSweep: pathPoint{x: 1},
+		},
+		{
+			name: "minor y radius underflows after normalization",
+			start: pathPoint{x: -1e300, y: 0}, end: pathPoint{x: 1e300, y: 0},
+			rx: 1e300, ry: 1e-300, wantSweep: pathPoint{y: -1},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, sweep := range []bool{false, true} {
+				start, end := arcEndpointTangents(tc.start, tc.end, tc.rx, tc.ry, 0, false, sweep)
+				want := tc.wantSweep
+				if !sweep {
+					want.x, want.y = -want.x, -want.y
+				}
+				for label, got := range map[string]pathPoint{"start": start, "end": end} {
+					length := math.Hypot(got.x, got.y)
+					if math.Abs(length-1) > 1e-12 {
+						t.Errorf("sweep=%v %s tangent length = %g, want unit tangent; got %#v", sweep, label, length, got)
+					}
+				}
+				if start.x*want.x+start.y*want.y < 1-1e-12 {
+					t.Errorf("sweep=%v start tangent = %#v, want direction %#v", sweep, start, want)
+				}
+				if end.x*want.x+end.y*want.y > -1+1e-12 {
+					t.Errorf("sweep=%v end tangent = %#v, want opposite direction %#v", sweep, end, want)
+				}
+			}
+		})
+	}
+}
