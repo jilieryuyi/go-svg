@@ -3947,3 +3947,10 @@ Grouped regressions in existing `pattern_test.go`:
 - `TestPatternNestedUseReferenceDepthBoundary`: exact reference-depth limit is accepted and one additional use reference is rejected as `ErrDocumentTooComplex`.
 
 Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next: L625 host-ancestor/symbol scope and CSS cascade fidelity.
+
+
+## Paint servers — L625 use-host inheritance and symbol custom-property scopes (2026-12-17)
+
+Added grouped Pattern regressions for use-host ancestor inheritance, nearest nested-host precedence, symbol-root custom-property precedence, and CSS custom-property cascade with stylesheet/inline `!important`. Tests are in the existing `pattern_test.go`; no test files were added.
+
+Evidence status: **Implemented — unverified**. No Go tests, gofmt, vet, or independent renderer comparison have been executed. L626 will extend declaration-origin coverage and mixed symbol/use reference-boundary checks.
