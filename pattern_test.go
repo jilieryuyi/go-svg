@@ -16289,3 +16289,32 @@ func TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry(t *testing.
 			budget.activeReferenceScopes, budget.usedPixels, budget.maskStack, budget.filterStack, budget.patternContexts)
 	}
 }
+
+// L606: CSS custom properties are substituted before Pattern paint-server
+// dependency discovery and before ordinary fill/stroke paint parsing.
+func TestPatternPaintCSSVariablesResolveNestedPaintServersAndFallbacks(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+	<defs>
+		<pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4" style="--nested-paint: url(#inner)">
+			<rect width="4" height="4" fill="var(--nested-paint)"/>
+		</pattern>
+		<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4">
+			<rect width="4" height="4" fill="blue"/>
+		</pattern>
+	</defs>
+	<rect x="0" y="0" width="4" height="4" fill="url(#outer)"/>
+	<rect x="4" y="0" width="4" height="4" style="--fallback-paint: red" fill="var(--missing-paint, var(--fallback-paint))"/>
+	<rect x="8" y="0" width="4" height="4" style="--cyclic-paint: var(--cyclic-paint)" fill="var(--cyclic-paint, green)" stroke="var(--missing-stroke, blue)" stroke-width="1"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 4})
+	if err != nil { t.Fatalf("render CSS-variable paint servers: %v", err) }
+	if got := img.RGBAAt(1, 2); got.B < 240 || got.A < 240 {
+		t.Fatalf("nested Pattern referenced through custom property = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(5, 2); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("nested var() fallback fill = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(10, 2); got.G < 240 || got.A < 240 {
+		t.Fatalf("cyclic custom property did not use consuming-site fallback: %#v", got)
+	}
+}
