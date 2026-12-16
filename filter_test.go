@@ -38342,3 +38342,58 @@ func TestSVGFilterRequiredPrimitiveInputRegionsUnionsNestedMergeAndBlendFanIn(t 
 		t.Errorf("shared producer region = %v; want union %v", got[0], wantShared)
 	}
 }
+
+
+// L587: region propagation must follow the same fallback edges as execution
+// for forward and unresolved named results.
+func TestSVGFilterRequiredPrimitiveInputRegionsFallbackForForwardAndMissingResults(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	requested := image.Rect(7, 6, 19, 17)
+	cases := []struct {
+		name string
+		children []*svgNode
+		output int
+		regions map[int]image.Rectangle
+		want map[int]image.Rectangle
+	}{
+		{
+			name: "first primitive forward reference falls back to SourceGraphic",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "later", "result": "first"}},
+				{name: "feFlood", attrs: map[string]string{"result": "later"}},
+			},
+			output: 0,
+			regions: map[int]image.Rectangle{0: filterRegion, 1: filterRegion},
+			want: map[int]image.Rectangle{-1: requested},
+		},
+		{
+			name: "unresolved named input falls back to previous result",
+			children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "missing", "result": "shifted"}},
+			},
+			output: 1,
+			regions: map[int]image.Rectangle{0: image.Rect(4, 5, 14, 15), 1: filterRegion},
+			want: map[int]image.Rectangle{0: requested.Intersect(image.Rect(4, 5, 14, 15))},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: tc.children}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, tc.output, requested, identity(), filterRegion, tc.regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("fallback dependency graph should be analyzable")
+			}
+			for index, want := range tc.want {
+				if got[index] != want {
+					t.Errorf("fallback input %d region = %v; want %v", index, got[index], want)
+				}
+			}
+		})
+	}
+}
