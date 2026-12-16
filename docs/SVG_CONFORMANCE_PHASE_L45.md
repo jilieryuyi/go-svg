@@ -481,3 +481,16 @@ No production change was made: the audit has only established the intended expec
 ### Next increment L492
 
 Audit zero-length elliptical arc commands and degenerate arc parameters at marker vertices. Confirm the parser preserves the required zero-length vertex while leaving tangent metadata undefined for inheritance, and that SVG arc fallback cases (rx=0, ry=0, coincident endpoints) produce the correct line or omitted-segment behavior. Keep all cases in marker_test.go and existing path tests; do not add a new test file.
+
+
+## L492 — Degenerate elliptical arcs and marker vertices (2026-12-17)
+
+Audited SVG 2 arc endpoint behavior. An elliptical arc with either radius equal to zero is rendered as a straight line, so its marker tangent must be the line direction. An arc whose endpoint equals its current point is omitted entirely; it must not introduce an extra coincident vertex or marker. See [SVG 2 Paths, elliptical arc implementation notes](https://www.w3.org/TR/SVG/paths.html#ArcOutOfRangeParameters).
+
+Fixed the parser in path.go so a same-endpoint arc does not append a synthetic vertex or tangent entry. Zero-radius arcs continue through the existing line fallback and retain their endpoint tangent. Added TestMarkerOrientationArcDegeneraciesFollowSVGPathRules to the existing marker_test.go, covering vertical and horizontal zero-radius arcs plus omission of a same-endpoint arc between ordinary line segments.
+
+Status: production change and grouped regression authored; gofmt, focused/full Go tests, vet, and independent renderer comparison have not been run. Runtime behavior remains unverified.
+
+### Next increment L493
+
+Audit arc endpoint tangent calculations for radii correction, sweep direction, and rotated ellipses. Compare analytic incoming/outgoing vectors with numerically sampled points near both endpoints, and verify marker orientation for each sweep/large-arc combination. Keep arc parser and marker assertions grouped in existing path/marker test files.
