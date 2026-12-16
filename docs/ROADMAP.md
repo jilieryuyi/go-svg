@@ -7321,3 +7321,9 @@ No new test file or production change. Status: authored, not executed. Next: ins
 Added parser comparisons for alternating `T`/`t` and `S`/`s` command sequences, including implicit repeated groups, against equivalent explicit `Q`/`C` segments. Added Marker raster comparisons for alternating quadratic and cubic smooth commands with automatic orientation.
 
 No new test file or production change. Status: authored, not executed. Next: cover endpoint-degenerate smooth curves and Marker tangent fallback, then test closepath joins and first/last vertex Marker behavior.
+
+## 2026-12-16 — L466 malformed SVG numeric tokens
+
+Added `TestSVGPathRejectsMalformedNumericExponentsAndFractions` to the existing `path_parser_test.go`. It covers missing exponent digits, malformed exponent signs, repeated decimal points, fractional suffixes after exponents, bare decimal points, and malformed numeric tokens inside smooth quadratic commands.
+
+No new test file or production change. Status: authored, not executed. Next: verify parser rejection behavior and inspect finite-number/range handling, then add closed-curve Marker tangent cases only with explicit geometric expectations.
