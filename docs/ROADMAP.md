@@ -6335,3 +6335,8 @@ Lock MIME parameter handling, media-type case normalization, Base64 marker case-
 ### SVG protocol increment — L332 feImage Data URI MIME parity
 
 Cover RFC 2397 default text media type rejection and MIME parameters for feImage in the existing filter image test module. Preserve separate byte/pixel budgets; assess a shared MIME metadata parser as the next refactor. Runtime verification pending.
+
+
+### SVG protocol increment — L333 shared Data URI metadata parsing
+
+Centralize Data URI header parsing while preserving distinct resource budgets and decode paths. Next audit: fragment URI percent-decoding and external-resource rejection consistency. Runtime verification pending.
