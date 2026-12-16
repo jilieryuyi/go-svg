@@ -277,3 +277,36 @@ func TestSymbolAndUseOpacityComposeAsNestedGroups(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
 	if got.B < 200 || got.R > 30 { t.Fatalf("overlapping symbol child should remain blue: %#v", got) }
 }
+
+// switch is a container group: it selects one eligible child, then applies
+// its opacity once to the selected child subtree.
+func TestSwitchOpacityCompositesSelectedChildOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<switch opacity=".5">
+			<g><rect width="15" height="10" fill="red"/><rect x="5" width="15" height="10" fill="blue"/></g>
+			<rect width="20" height="10" fill="green"/>
+		</switch>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, x := range []int{7, 17} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got.A < 126 || got.A > 129 { t.Errorf("switch alpha at x=%d = %d, want about 128", x, got.A) }
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 { t.Fatalf("selected switch child should preserve blue top child: %#v", got) }
+}
+
+// Unsupported requiredExtensions must not be treated as an eligible switch child.
+func TestSwitchSkipsChildWithUnsupportedRequiredExtensions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<switch>
+			<rect requiredExtensions="urn:unsupported:feature" width="10" height="10" fill="red"/>
+			<rect width="10" height="10" fill="green"/>
+		</switch>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.G < 200 || got.R > 30 { t.Fatalf("switch should skip unsupported extension child and select green fallback: %#v", got) }
+}
