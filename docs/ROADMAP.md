@@ -7393,3 +7393,15 @@ Continue in path_parser_test.go; keep arc and Path parser cases grouped with the
 - Inspect finite extreme-coordinate bounds behavior in the existing geometry tests; change production code only for a reproducible discrepancy.
 
 Status: added TestParsePathArcAfterClosePathMatchesExplicitSubpathStart to the existing path_parser_test.go. It compares implicit versus explicit post-closepath arc subpaths for ordinary arcs, zero-radius arcs, and same-endpoint arcs, including the restored initial point. Existing direct arc tessellation tests already cover zero/insufficient point budgets; existing parser tests cover implicit line and curve starts, so those were not duplicated. No production defect was demonstrated. Tests have not been executed in this workflow. Next: inspect finite-but-extreme path bounds and add only missing regression cases to geometry_bounds_test.go.
+
+
+## 2026-12-16 — L474 finite-coordinate bounds span safety
+
+Keep bounds regressions in geometry_bounds_test.go; do not create a new test file.
+
+- Test local geometry bounds containing finite coordinates near opposite float64 extremes.
+- Verify that coordinate finiteness is distinguished from a representable finite width/height; downstream layout must not treat an infinite span as usable geometry.
+- Exercise exact cubic extrema with extreme finite control points and confirm all reported extrema remain finite and enclosed.
+- Inspect floatBounds.usable and its callers. Make the smallest production change only if a finite-coordinate range with overflowing extent is currently accepted as usable.
+
+Status: planned. Existing geometry bounds tests cover non-finite coordinates and transformed overflow but do not explicitly cover finite endpoints whose subtraction overflows. Tests have not been executed in this workflow.
