@@ -162,3 +162,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Percentage `<use>` positioning composes with nested SVG and ancestor translations | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionComposesWithNestedSVGTransform` | Execute; add rotate/skew and clipping-edge cases; test ordinary referenced SVG width/height semantics |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Percentage `<use>` x/y positioning composes with ancestor rotate and skew transforms | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUsePercentagePositionComposesWithRotateAndSkewTransforms` | Execute; verify matrix/raster boundaries, nested viewport clipping, and ordinary referenced graphics-element width/height semantics |
