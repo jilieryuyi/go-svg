@@ -4466,6 +4466,9 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 	depth := len(useStack) + len(clipStack)
 	if budget != nil {
 		depth += len(budget.maskStack) + len(budget.filterStack)
+		if budget.patternContexts != nil {
+			depth += len(budget.patternContexts.buildingDefinitions)
+		}
 	}
 	return depth
 }
