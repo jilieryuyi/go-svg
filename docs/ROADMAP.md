@@ -6404,3 +6404,7 @@ Merged three focused Filter input-bounds test files into the existing `filter_te
 ### Test suite consolidation — Filter dependency graph and displacement (L344, 2026-12-16)
 
 Merged `filter_dependency_plan_test.go`, `filter_primitive_input_region_in2_test.go`, and `filter_displacement_map_bounds_test.go` into the existing `filter_test.go`. The 26 test functions were preserved without duplicate declarations. The Filter aggregate now contains 236 test functions. Repository tree is 991 entries total, 949 root entries, with 922 root-level Go test files. Go formatting, local tests, and renderer comparison remain unrun; no passing status is asserted.
+
+### Test suite consolidation — Filter primitive-region families (L345, 2026-12-16)
+
+Merged four related test files into `filter_test.go`: input-independent/dual-input and single-input region families, named/default input subregions, and public rendering regressions for merge, tile, and displacement-map subregions. All 29 test functions were retained without duplicate declarations. The Filter aggregate now contains 265 test functions. Repository tree: 987 entries total, 945 root entries, 918 root-level Go test files. gofmt, Go tests, and reference-renderer comparisons remain unrun and are not claimed as passing.
