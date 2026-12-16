@@ -85,7 +85,7 @@ func TestParseSVGPaintReferenceFallbackGrammar(t *testing.T) {
 		{name: "CSS unset is not a fallback paint", raw: "url(#missing) unset"},
 		{name: "two fallback tokens", raw: "url(#missing) red blue"},
 		{name: "trailing junk", raw: "url(#missing) red !important"},
-		{name: "empty fallback", raw: "url(#missing) "},
+		{name: "whitespace-only omitted fallback", raw: "url(#missing)   ", wantRef: "missing", wantValid: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
