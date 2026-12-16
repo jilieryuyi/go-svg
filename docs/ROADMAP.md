@@ -6900,3 +6900,18 @@ Plan:
 5. Update coverage evidence precisely; keep runtime validation status separate from authored tests.
 
 Acceptance: root intrinsic sizing and root render suppression consume the same resolved CSS width/height values; stylesheet and inline declarations follow the existing cascade rules; unsupported computed values do not silently become arbitrary dimensions.
+
+
+L418 implementation update (2026-12-16): root width/height lookup now goes through the existing `styleProperty` CSS cascade resolver, so presentation attributes, stylesheet declarations, and inline style participate in the same precedence model already used elsewhere in the renderer. Negative numeric CSS dimensions are discarded and fall back to the presentation attribute; zero absolute and zero-percent computed dimensions continue to disable rendering. The same resolved values feed intrinsic output sizing and root zero-viewport suppression. Added grouped public API tests in existing `svg2image_test.go` for inline style ratio, stylesheet ratio, invalid negative CSS fallback, and zero CSS width. No new test file. Runtime Go tests, gofmt, vet, and independent renderer comparison remain unexecuted.
+
+## 2026-12-16 — L419 root percentage sizing contract
+
+Plan:
+
+1. Audit the root SVG percentage width/height behavior for standalone rendering versus embedded SVG sizing. Distinguish an external CSS containing block from the concrete raster dimensions supplied through `Options`.
+2. Verify whether the current renderer's fallback-to-viewBox ratio is consistent with SVG 2 intrinsic sizing, and whether percentage dimensions should affect painting or only the embedding context.
+3. Inspect `auto`, percentages, absolute dimensions, and missing dimensions as separate computed-value cases. Do not invent a containing block for the byte-to-raster API.
+4. Add grouped tests only for behaviors that can be specified by the current API contract; keep cases in `svg2image_test.go` and `length_units_test.go`.
+5. Document any intentionally unsupported host-layout behavior rather than claiming full CSS replaced-element sizing.
+
+Acceptance: standalone rendering has deterministic behavior without fabricating a containing block; intrinsic ratio rules follow SVG 2; unsupported host-layout percentage resolution is explicit.
