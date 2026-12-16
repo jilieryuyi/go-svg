@@ -3947,7 +3947,7 @@ func TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath(t *testing.T)
 				viewBox="0 0 6 6" refX="1" refY="3" orient="auto">
 				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
 			</marker></defs>
-			` + geometry + ` fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
+			` + geometry + ` fill="none" stroke="none" ` + markerAttribute + `/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 28, Height: 24})
 		if err != nil {
@@ -4444,7 +4444,7 @@ func TestRenderMarkerOverflowCascadeSpecificityAndImportant(t *testing.T) {
 
 // L506 — marker-mid applies to authored path vertices, not curve-flattening samples.
 func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
-	render := func(t *testing.T, markerProperty string) image.Image {
+	render := func(t *testing.T, markerAttribute string) image.Image {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
 			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
@@ -4455,11 +4455,11 @@ func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
 		</svg>`)
 		img, err := Render(src, Options{Width: 40, Height: 32})
 		if err != nil {
-			t.Fatalf("Render() marker property %q: %v", markerProperty, err)
+			t.Fatalf("Render() marker attribute %q: %v", markerAttribute, err)
 		}
 		return img
 	}
-	withoutMarker := render(t, "marker-start='none'")
-	withMid := render(t, "marker-mid")
+	withoutMarker := render(t, "")
+	withMid := render(t, `marker-mid="url(#m)"`)
 	assertMarkerImagesEqual(t, withMid, withoutMarker, "a single cubic segment has no interior SVG path vertex for marker-mid")
 }
