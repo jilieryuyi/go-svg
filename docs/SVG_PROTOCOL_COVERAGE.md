@@ -2514,3 +2514,8 @@ Evidence status: tests committed on main but not executed. These CSS Color 4 par
 Added black/reference-white endpoint tests for ten supported CSS color() source spaces, including the distinct XYZ D50 and D65 white points. Added alpha preservation tests across representative Display-P3, A98 RGB, Rec.2020, ProPhoto RGB, and XYZ inputs. All cases remain in gradient_test.go; no production change or new test file.
 
 Evidence status: tests committed on main but not executed. Independent reference-renderer/color-science comparison, gofmt, focused/full tests, and vet remain outstanding.
+
+
+### L369 — gradient stop precision through sampling (2026-12-16)
+
+Gradient stops now retain normalized float64 RGBA alongside the legacy NRGBA view. `stop-opacity` multiplication no longer rounds alpha to 8-bit at parse time; sRGB/linearRGB interpolation, solid endpoints, and radial repeat-boundary averaging return NRGBA64 so raster conversion is the quantization boundary. Tests cover fractional alpha and linear-light midpoint precision in gradient_test.go. RGB source parsing remains 8-bit and is explicitly not claimed as full-precision wide-gamut preservation. Tests have not been executed; formatting, focused/full Go tests, vet, and independent reference rendering remain pending.
