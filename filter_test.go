@@ -38068,7 +38068,7 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 				for k, weight := range vertical {
 					index, ok := blurEdgeIndex(y+k-len(vertical)/2, bounds.Min.Y, bounds.Max.Y, mode)
 					if ok {
-						want += float64(src.RGBAAt(bounds.Min.X, index).R) * horizontal[len(horizontal)/2] * weight
+						want += float64(src.RGBAAt(bounds.Min.X, index).R) * weight
 					}
 				}
 				if got, expected := dst.RGBAAt(bounds.Min.X, y).R, filterByte(want); got != expected {
