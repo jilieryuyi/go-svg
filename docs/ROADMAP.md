@@ -8287,7 +8287,7 @@ Status: planned after L568. Production implementation and regression coverage ar
 
 Status: production and source-level regression changes committed on main. Local Go tests could not be run because this environment could not resolve github.com to obtain a checkout. GitHub Actions remains intentionally ignored per the development policy. Independent-renderer comparison remains pending.
 
-Next: L570 — audit and implement the editor-draft `mirror` edge mode for `feGaussianBlur`, whose edge extension is separately specified and defaults to `none`; add grouped pixel/parser regressions in the existing filter test file, preserving the current default blur behavior.
+Next: L571 — cross-primitive filter edge conformance audit, including filter input-region/dependency calculations and transformed/subregion sampling.
 
 
 ## L570 — feGaussianBlur edgeMode (2026-12-16)
