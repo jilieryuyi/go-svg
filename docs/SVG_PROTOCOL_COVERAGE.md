@@ -3004,3 +3004,6 @@ Implemented source-level resolution for markerWidth/markerHeight defaults, malfo
 ### L516 — Marker content style isolation
 
 Fixed marker content style inheritance so marker descendants resolve inherited properties from the marker's own document ancestry rather than the referencing shape. The referencing shape's fill/stroke paint is transferred only through explicit context-fill/context-stroke state, including the corresponding paint-server coordinate context. Added a consolidated currentColor isolation regression in `marker_test.go`. Status: Implemented — unverified; Go execution and independent-renderer comparison remain pending. More context paint variants and nested reference/resource cases are tracked in L517.
+
+
+L516 follow-up: corrected marker-root `context-fill` resolution so the host context paint is injected before computing the marker element's own style. Added a rendered regression proving marker-root `fill="context-fill"` reaches child geometry. The case remains source-level/unverified.
