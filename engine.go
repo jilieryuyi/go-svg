@@ -1802,23 +1802,12 @@ func parsePaintColor(value string,current color.Color) color.Color {
 // intentionally distinct from an invalid declaration because omitted/none
 // fallback paints are transparent when the referenced server cannot resolve.
 func parseSVGPaintReference(raw string, current color.Color) (reference string, fallback color.Color, valid bool) {
-	value := strings.TrimSpace(raw)
-	if len(value) < 6 || !strings.EqualFold(value[:4], "url(") {
+	target, rest, ok := parseCSSURLFunction(raw)
+	if !ok {
 		return "", nil, false
 	}
-	close := strings.IndexByte(value[4:], ')')
-	if close < 0 {
-		return "", nil, false
-	}
-	close += 4
-	target := strings.TrimSpace(value[4:close])
-	if len(target) >= 2 && ((target[0] == '\'' && target[len(target)-1] == '\'') ||
-		(target[0] == '"' && target[len(target)-1] == '"')) {
-		target = target[1:len(target)-1]
-	} else if strings.ContainsAny(target, " \t\r\n\f\"'") {
-		return "", nil, false
-	}
-	if target == "" || strings.ContainsAny(target, " \t\r\n\f") {
+	target = strings.TrimSpace(target)
+	if target == "" || strings.ContainsAny(target, " \\t\\r\\n\\f") {
 		return "", nil, false
 	}
 	// Local fragments are keyed by their fragment identifier. Preserve an
@@ -1831,11 +1820,8 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 		}
 	}
 	reference = target
-	rest := strings.TrimSpace(value[close+1:])
-	if rest == "" {
-		return reference, nil, true
-	}
-	if strings.EqualFold(rest, "none") {
+	rest = strings.TrimSpace(rest)
+	if rest == "" || strings.EqualFold(rest, "none") {
 		return reference, nil, true
 	}
 	fallback = parsePaintColor(rest, current)
