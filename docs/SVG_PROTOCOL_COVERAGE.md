@@ -3662,4 +3662,12 @@ Status: **Implemented — unverified**. No production change was justified by th
 
 Planned work: audit path-data lexical and parameter grammar across every command family, with emphasis on sign-delimited numbers, decimal adjacency, exponent notation, comma-wsp rules, repeated parameter groups, implicit command repetition, and close-path behavior. Add paired acceptance/rejection cases where the SVG grammar draws a meaningful distinction; verify malformed input fails deterministically without partially returning paths. Keep cases grouped in the existing parser test files and avoid redundant test files.
 
-Status: **Planned**. L508 boundary regressions are committed but unverified.
+L509 adds a consolidated grammar matrix in path_parser_test.go. Repeated parameter groups are compared against explicit command repetition for M/m, L/l, H/h, V/v, C/c, S/s, Q/q, T/t, and A/a. Number/separator cases cover leading plus, trailing and leading decimal points, signed exponents, comma-wsp around separators, and comma-wsp between repeated groups. Rejection cases cover commas in forbidden positions, malformed decimal/exponent forms, and incomplete repeated C/A groups; parser errors must not return partial geometry.
+
+Status: **Implemented — unverified**. No tokenizer production change was justified by this conformance pass. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path numeric representability and command-token boundaries — L510
+
+Planned work: make the float64 implementation boundary explicit with tests for signed zero, smallest representable subnormal values, largest finite values, overflow, and underflow; verify deterministic handling of unsupported command letters and non-ASCII/non-grammar whitespace. Add command-boundary truncation cases for every parameter arity and ensure incomplete commands cannot leak partial geometry. Keep the tests in existing parser test files and distinguish SVG grammar validity from implementation representability limits.
+
+Status: **Planned**. L509 grammar matrix is committed but unverified.
