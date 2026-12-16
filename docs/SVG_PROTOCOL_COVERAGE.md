@@ -2999,3 +2999,8 @@ Added regression cases for leading/trailing zero-length segments at open-subpath
 ### L515 — Marker viewport dimensions
 
 Implemented source-level resolution for markerWidth/markerHeight defaults, malformed values, numeric values, percentages, and CSS absolute units. Zero disables marker painting; negative values return an SVG rendering error. Consolidated helper and render regressions are in `marker_test.go`. This remains Implemented — unverified: Go tests and independent-renderer comparisons have not run. Marker context-content style isolation and context-fill/context-stroke/currentColor ancestry remain open for L516.
+
+
+### L516 — Marker content style isolation
+
+Fixed marker content style inheritance so marker descendants resolve inherited properties from the marker's own document ancestry rather than the referencing shape. The referencing shape's fill/stroke paint is transferred only through explicit context-fill/context-stroke state, including the corresponding paint-server coordinate context. Added a consolidated currentColor isolation regression in `marker_test.go`. Status: Implemented — unverified; Go execution and independent-renderer comparison remain pending. More context paint variants and nested reference/resource cases are tracked in L517.
