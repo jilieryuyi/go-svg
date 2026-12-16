@@ -1096,7 +1096,7 @@ func TestSVGStylesheetLangPseudoClass(t *testing.T) {
 		rect:lang("en", "zh-Hant") { stroke: blue }
 		rect:lang(zh-*) { opacity: 0.5 }
 		rect:lang(*) { color: green }
-		g:lang(en) rect { visibility: hidden }
+		rect:lang(en) { visibility: hidden }
 	</style><g><rect id="inherited"/><rect id="overridden" lang="en-US"/><rect id="reset" xml:lang=""/></g></svg>`))
 	if err != nil { t.Fatal(err) }
 	group := root.children[1]
@@ -1121,7 +1121,7 @@ func TestCSSLangPseudoClassSpecificityAndValidation(t *testing.T) {
 			t.Errorf("specificity(%q) = (%d,%d,%d,%v), want (0,1,1,true)", selector, ids, classes, types, ok)
 		}
 	}
-	for _, selector := range []string{`rect:lang()`, `rect:lang(en,)`, `rect:lang(en)junk`} {
+	for _, selector := range []string{`rect:lang()`, `rect:lang(en,)`, `rect:lang("unterminated)`} {
 		if _, ok := cssSpecificity(selector); ok { t.Errorf("malformed selector %q accepted", selector) }
 	}
 }
