@@ -246,3 +246,979 @@ func TestMarkerOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
 		t.Errorf("overlapping marker child should remain blue: %#v", overlap)
 	}
 }
+
+// Consolidated marker orientation, geometry, rendering, and context-paint coverage.
+func TestMarkerContextFillSurvivesNestedUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-fill"/>
+			<g id="nested-instance"><use href="#context-shape"/></g>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<use href="#nested-instance"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="red" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("nested-use marker context-fill pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestMarkerContextStrokeSurvivesNestedUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-stroke"/>
+			<g id="nested-instance"><use href="#context-shape"/></g>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<use href="#nested-instance"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="blue" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("nested-use marker context-stroke pixel = %#v, want opaque blue", got)
+	}
+}
+
+
+func TestPatternMarkerContextFillSurvivesNestedUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2"><rect width="2" height="2" fill="red"/></pattern>
+			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-fill"/>
+			<g id="nested-instance"><use href="#context-shape"/></g>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><use href="#nested-instance"/></marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="url(#paint)" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("nested-use Pattern context-fill pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestPatternMarkerContextStrokeSurvivesNestedUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2"><rect width="2" height="2" fill="blue"/></pattern>
+			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-stroke"/>
+			<g id="nested-instance"><use href="#context-shape"/></g>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><use href="#nested-instance"/></marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="url(#paint)" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("nested-use Pattern context-stroke pixel = %#v, want opaque blue", got)
+	}
+}
+
+
+func TestUseContextFillUsesComputedUsePaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><rect id="shape" width="2" height="2" fill="context-fill"/></defs>
+		<use href="#shape" x="1" y="1" fill="red"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+		t.Fatalf("use context-fill pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestUseContextStrokeUsesComputedUsePaintThroughNestedUse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs>
+			<path id="shape" d="M0 1 L4 1" fill="none" stroke="context-stroke" stroke-width="2"/>
+			<g id="nested"><use href="#shape"/></g>
+		</defs>
+		<use href="#nested" x="1" y="1" stroke="blue" fill="none"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 10 || got.G > 10 || got.A < 240 {
+		t.Fatalf("nested use context-stroke pixel = %#v, want opaque blue", got)
+	}
+}
+
+
+func TestUseContextPaintIsIsolatedAcrossSiblingInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><rect id="shape" width="3" height="2" fill="context-fill"/></defs>
+		<g>
+			<use href="#shape" x="0" y="1" fill="red"/>
+			<use href="#shape" x="4" y="1" fill="blue"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if red.R < 240 || red.G > 10 || red.B > 10 || red.A < 240 {
+		t.Fatalf("first use context-fill pixel = %#v, want opaque red", red)
+	}
+	blue := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
+	if blue.B < 240 || blue.R > 10 || blue.G > 10 || blue.A < 240 {
+		t.Fatalf("second use context-fill pixel = %#v, want opaque blue", blue)
+	}
+}
+
+
+func TestUseContextFillPreservesGradientPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="context-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<rect id="shape" width="4" height="2" fill="context-fill"/>
+		</defs>
+		<use href="#shape" x="1" y="1" fill="url(#context-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(4, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left context-gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right context-gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+func TestUseContextStrokePreservesGradientPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="context-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<path id="shape" d="M0 1 L4 1" fill="none" stroke="context-stroke" stroke-width="2"/>
+		</defs>
+		<use href="#shape" x="1" y="1" stroke="url(#context-gradient)" />
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 2)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left context-stroke gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right context-stroke gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+
+func TestUseContextFillObjectBoundingBoxGradientUsesWholeInstanceBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="2">
+		<defs>
+			<linearGradient id="instance-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="multi-shape">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#multi-shape" fill="url(#instance-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 2
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left instance-context gradient pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right instance-context gradient pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+
+func TestUseContextFillObjectBoundingBoxGradientIncludesReferencedRootTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="2">
+		<defs>
+			<linearGradient id="transformed-instance-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="transformed-shapes" transform="translate(1 0)">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#transformed-shapes" fill="url(#transformed-instance-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 2
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(2, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left transformed context pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right transformed context pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+func TestUseContextStrokeObjectBoundingBoxGradientUsesWholeInstanceBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<linearGradient id="stroke-instance-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="outlined-shapes">
+				<rect x="0" y="0" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
+				<rect x="6" y="0" width="2" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
+			</g>
+		</defs>
+		<use href="#outlined-shapes" stroke="url(#stroke-instance-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(0, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 200 {
+		t.Fatalf("left context-stroke pixel = %#v, want red-dominant stroke", left)
+	}
+	if right.B <= right.R || right.A < 200 {
+		t.Fatalf("right context-stroke pixel = %#v, want blue-dominant stroke", right)
+	}
+}
+
+
+func TestNestedUseContextFillEstablishesItsOwnInstanceFrame(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="3">
+		<defs>
+			<linearGradient id="nested-instance-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="nested-shapes">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+			<g id="nested-wrapper">
+				<use href="#nested-shapes" fill="url(#nested-instance-gradient)"/>
+			</g>
+		</defs>
+		<use href="#nested-wrapper" x="1" y="0" fill="green"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(2, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left nested context pixel = %#v, want opaque red-dominant", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right nested context pixel = %#v, want opaque blue-dominant", right)
+	}
+}
+
+
+func TestNestedUseInheritedContextFillRetainsOuterGradientFrame(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="3">
+		<defs>
+			<linearGradient id="outer-frame-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="0.25" stop-color="blue"/>
+			</linearGradient>
+			<g id="nested-pieces">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+			<g id="outer-instance">
+				<rect x="0" y="0" width="2" height="2" fill="none"/>
+				<use href="#nested-pieces" x="4" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#outer-instance" fill="url(#outer-frame-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	near := color.NRGBAModel.Convert(img.At(4, 1)).(color.NRGBA)
+	far := color.NRGBAModel.Convert(img.At(10, 1)).(color.NRGBA)
+	if near.R <= near.B || near.A < 240 {
+		t.Fatalf("near inherited context pixel = %#v, want red-dominant", near)
+	}
+	if far.B <= far.R || far.A < 240 {
+		t.Fatalf("far inherited context pixel = %#v, want blue-dominant", far)
+	}
+}
+
+
+func TestUseContextFillPreservesObjectBoundingBoxPatternPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="3">
+		<defs>
+			<pattern id="context-pattern" patternUnits="objectBoundingBox"
+				patternContentUnits="objectBoundingBox" x="0" y="0"
+				width="0.5" height="1">
+				<rect x="0" y="0" width="0.25" height="1" fill="red"/>
+			</pattern>
+			<g id="pattern-context-shapes">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+				<rect x="6" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#pattern-context-shapes" fill="url(#context-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 240 {
+		t.Fatalf("left context Pattern pixel = %#v, want opaque red", left)
+	}
+	if right.A > 20 {
+		t.Fatalf("right context Pattern pixel = %#v, want transparent area outside the shared-frame tile content", right)
+	}
+}
+
+
+func TestUseContextStrokePreservesObjectBoundingBoxPatternPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs>
+			<pattern id="context-stroke-pattern" patternUnits="objectBoundingBox"
+				patternContentUnits="objectBoundingBox" x="0" y="0"
+				width="0.5" height="1">
+				<rect x="0" y="0" width="0.25" height="1" fill="red"/>
+			</pattern>
+			<g id="pattern-context-strokes">
+				<rect x="0" y="1" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+				<rect x="6" y="1" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+			</g>
+		</defs>
+		<use href="#pattern-context-strokes" stroke="url(#context-stroke-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 0)).(color.NRGBA)
+	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 200 {
+		t.Fatalf("left context-stroke Pattern pixel = %#v, want red-dominant stroke", left)
+	}
+	if right.A > 20 {
+		t.Fatalf("right context-stroke Pattern pixel = %#v, want transparent area outside shared-frame tile content", right)
+	}
+}
+
+
+func TestUseContextFillUserSpaceGradientUsesUseCoordinateSystem(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="3">
+		<defs>
+			<linearGradient id="use-user-space-gradient" gradientUnits="userSpaceOnUse"
+				x1="1" y1="0" x2="3" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="translated-context-target" transform="translate(4 0)">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#translated-context-target" fill="url(#use-user-space-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 3
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The referenced root's translate moves the geometry, but it must not
+	// rebase a userSpaceOnUse context paint away from the <use> context.
+	got := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("translated context userSpace gradient pixel = %#v, want padded blue", got)
+	}
+}
+
+
+func TestUseContextStrokeUserSpaceGradientUsesUseCoordinateSystem(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+		<defs>
+			<linearGradient id="use-user-space-stroke-gradient" gradientUnits="userSpaceOnUse"
+				x1="1" y1="0" x2="3" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<g id="translated-context-stroke-target" transform="translate(4 0)">
+				<rect x="0" y="0" width="2" height="2" fill="none"
+					stroke="context-stroke" stroke-width="1"/>
+			</g>
+		</defs>
+		<use href="#translated-context-stroke-target" stroke="url(#use-user-space-stroke-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 0)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 200 {
+		t.Fatalf("translated context userSpace stroke pixel = %#v, want padded blue", got)
+	}
+}
+
+func TestUseContextFillUserSpacePatternUsesUseCoordinateSystem(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4">
+		<defs>
+			<pattern id="use-user-space-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="1" y="0" width="2" height="2">
+				<rect x="1" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<g id="translated-pattern-target" transform="translate(4 0)">
+				<rect x="0" y="0" width="2" height="2" fill="context-fill"/>
+			</g>
+		</defs>
+		<use href="#translated-pattern-target" fill="url(#use-user-space-pattern)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("translated context userSpace Pattern pixel = %#v, want red", got)
+	}
+}
+
+func TestMarkerUnitsStrokeWidthHonorsNonScalingStroke(t *testing.T) {
+    src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+        <defs><marker id="tip" orient="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker></defs>
+        <path d="M2 2.5 L10 2.5" transform="scale(2)" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke" marker-end="url(#tip)"/>
+        <path d="M2 5 L10 5" transform="scale(2)" fill="none" stroke="black" stroke-width="2" marker-end="url(#tip)"/>
+    </svg>`)
+    opts:=DefaultOptions();opts.Width,opts.Height=40,20
+    img,err:=Render(src,opts)
+    if err!=nil { t.Fatalf("Render() error = %v",err) }
+    pixel:=func(x,y int) color.NRGBA { return color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA) }
+    if got:=pixel(28,5);got.A!=0 { t.Fatalf("non-scaling marker extended with the element transform: pixel(28,5)=%#v, want transparent",got) }
+    if got:=pixel(24,5);got.R<180 || got.G>50 || got.B>50 || got.A<100 { t.Fatalf("non-scaling marker body pixel = %#v, want visible red",got) }
+    if got:=pixel(28,10);got.R<180 || got.G>50 || got.B>50 || got.A<100 { t.Fatalf("ordinary marker pixel = %#v, want marker to scale with its referencing element",got) }
+}
+
+func TestNonScalingStrokeMarkerIgnoresNonUniformElementScale(t *testing.T) {
+    src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">
+        <defs><marker id="tip" orient="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker></defs>
+        <path d="M2 3 L10 3" transform="scale(2,3)" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke" marker-end="url(#tip)"/>
+        <path d="M2 7 L10 7" transform="scale(2,3)" fill="none" stroke="black" stroke-width="2" marker-end="url(#tip)"/>
+    </svg>`)
+    opts:=DefaultOptions();opts.Width,opts.Height=40,30
+    img,err:=Render(src,opts)
+    if err!=nil { t.Fatalf("Render() error = %v",err) }
+    pixel:=func(x,y int) color.NRGBA { return color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA) }
+    if got:=pixel(22,6);got.A!=0 { t.Fatalf("non-scaling marker was stretched vertically: pixel(22,6)=%#v, want transparent",got) }
+    if got:=pixel(22,18);got.R<180 || got.G>50 || got.B>50 || got.A<100 { t.Fatalf("ordinary marker did not inherit non-uniform scale: pixel(22,18)=%#v, want visible red",got) }
+}
+
+// SVG marker orient accepts an angle value, including deg, grad, rad and turn.
+// Compare full raster output so this exercises parsing, matrix construction,
+// marker viewport placement and rasterization together (not just the parser).
+func renderMarkerAngleUnitFixture(t *testing.T, orient string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="2" orient="` + orient + `">
+				<path d="M0 0 L4 2 L0 4 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M3 6 L7 6" fill="none" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(orient=%q) error = %v", orient, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMarkerOrientEquivalentAngleUnitsRenderIdentically(t *testing.T) {
+	reference := renderMarkerAngleUnitFixture(t, "90")
+	for _, orient := range []string{"90deg", "100grad", "1.5707963267948966rad", "0.25turn", "0.25TURN"} {
+		t.Run(orient, func(t *testing.T) {
+			got := renderMarkerAngleUnitFixture(t, orient)
+			if !bytes.Equal(got, reference) {
+				t.Fatalf("orient=%q produced a different marker raster from 90 degrees", orient)
+			}
+		})
+	}
+}
+
+func renderMarkerReferenceCoordinateFixture(t *testing.T, refX, refY string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="` + refX + `" refY="` + refY + `" orient="0">
+				<path d="M0 0 L4 2 L0 4 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M6 6 L10 6" fill="none" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(refX=%q, refY=%q) error = %v", refX, refY, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMarkerReferenceCoordinateKeywordsAndPercentagesRenderLikeLengths(t *testing.T) {
+	tests := []struct {
+		name, refX, refY, equivalentX, equivalentY string
+	}{
+		{name: "center keywords", refX: "center", refY: "center", equivalentX: "2", equivalentY: "2"},
+		{name: "left top keywords", refX: "left", refY: "top", equivalentX: "0", equivalentY: "0"},
+		{name: "right bottom keywords", refX: "right", refY: "bottom", equivalentX: "4", equivalentY: "4"},
+		{name: "percentages", refX: "50%", refY: "50%", equivalentX: "2", equivalentY: "2"},
+		{name: "mixed percentage", refX: "25%", refY: "75%", equivalentX: "1", equivalentY: "3"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := renderMarkerReferenceCoordinateFixture(t, tt.refX, tt.refY)
+			want := renderMarkerReferenceCoordinateFixture(t, tt.equivalentX, tt.equivalentY)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("refX/refY %q/%q raster differs from equivalent lengths %q/%q",
+					tt.refX, tt.refY, tt.equivalentX, tt.equivalentY)
+			}
+		})
+	}
+}
+
+func renderMarkerReferenceViewBoxFixture(t *testing.T, refX, refY string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 8 4" refX="` + refX + `" refY="` + refY + `" orient="0">
+				<path d="M0 0 L8 2 L0 4 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M6 6 L10 6" fill="none" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(refX=%q, refY=%q) error = %v", refX, refY, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+// The non-square viewBox is mapped into a square marker viewport using the
+// default xMidYMid meet behavior. refX/refY remain in viewBox user units.
+func TestMarkerReferenceCoordinatesUseViewBoxUserSpace(t *testing.T) {
+	tests := []struct {
+		name, refX, refY, equivalentX, equivalentY string
+	}{
+		{name: "center", refX: "center", refY: "center", equivalentX: "4", equivalentY: "2"},
+		{name: "start edges", refX: "left", refY: "top", equivalentX: "0", equivalentY: "0"},
+		{name: "end edges", refX: "right", refY: "bottom", equivalentX: "8", equivalentY: "4"},
+		{name: "percentages", refX: "25%", refY: "75%", equivalentX: "2", equivalentY: "3"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := renderMarkerReferenceViewBoxFixture(t, tt.refX, tt.refY)
+			want := renderMarkerReferenceViewBoxFixture(t, tt.equivalentX, tt.equivalentY)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("viewBox reference %q/%q differs from numeric user-space coordinates %q/%q",
+					tt.refX, tt.refY, tt.equivalentX, tt.equivalentY)
+			}
+		})
+	}
+}
+
+func TestMarkerEndAutoOrientationRendersReferencedGeometry(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=8,4
+	img,err:=Render(src,opts);if err!=nil{t.Fatalf("Render() error = %v",err)}
+	got:=color.NRGBAModel.Convert(img.At(5,2)).(color.NRGBA)
+	if got.R<200 || got.G>30 || got.B>30 || got.A<240 {t.Fatalf("marker tip pixel = %#v, want opaque red",got)}
+}
+
+func TestMarkerStartAutoStartReversePointsAgainstPathDirection(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="black" marker-start="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(0, 2)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("auto-start-reverse marker pixel = %#v, want visible red marker extending before the path start", got)
+	}
+}
+
+func TestMarkerMidRendersAtIntermediatePathVertex(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4" viewBox="0 0 9 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2 L7 2" fill="none" stroke="black" marker-mid="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("marker-mid tip pixel = %#v, want visible red marker at the intermediate vertex", got)
+	}
+}
+
+func TestMarkerEndOnClosedPathRendersAlongClosingSegment(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M5 5 L9 5 L9 9 Z" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("closed-path marker-end pixel = %#v, want visible red marker along closing segment", got)
+	}
+}
+
+func TestMarkerStartOnClosedPathRendersBeforeFirstVertex(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M5 5 L9 5 L9 9 Z" fill="none" stroke="black" marker-start="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 7)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("closed-path marker-start pixel = %#v, want visible red marker before first vertex", got)
+	}
+}
+
+func TestMarkerMidOnClosedPathSkipsFirstAndLastVertices(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M5 5 L9 5 L9 9 Z" fill="none" stroke="black" marker-mid="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 4)).(color.NRGBA)
+	if got.R > 50 && got.G < 50 && got.B < 50 && got.A > 100 {
+		t.Fatalf("closed-path marker-mid unexpectedly painted at the coincident first/last vertex: %#v", got)
+	}
+}
+
+func TestMarkersStartAndEndOnlyAtPathDataExtremes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L6 3 M14 3 L18 3" fill="none" stroke="black"
+			marker-start="url(#tip)" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	isRed := func(x, y int) bool {
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100
+	}
+	if !isRed(0, 3) {
+		t.Fatal("marker-start missing at the first subpath's first vertex")
+	}
+	if isRed(12, 3) {
+		t.Fatal("marker-start incorrectly rendered at the second subpath's first vertex")
+	}
+	if isRed(8, 3) {
+		t.Fatal("marker-end incorrectly rendered at the first subpath's last vertex")
+	}
+	if !isRed(20, 3) {
+		t.Fatal("marker-end missing at the final subpath's last vertex")
+	}
+}
+
+func TestPolygonMarkerEndUsesClosingVertex(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<polygon points="5,5 9,5 9,9" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
+		t.Fatalf("polygon marker-end pixel = %#v, want visible red marker at the closing first vertex", got)
+	}
+}
+
+func TestPathSubpathPreservesCommandVertices(t *testing.T) {
+	paths,err:=parsePathWithTolerance("M0 0 C0 10 10 10 10 0 L20 0",0.05)
+	if err!=nil {t.Fatalf("parsePathWithTolerance() error = %v",err)}
+	if len(paths)!=1 {t.Fatalf("got %d subpaths, want 1",len(paths))}
+	if got,want:=len(paths[0].points),len(paths[0].vertices);got<=want {t.Fatalf("flattened points = %d, command vertices = %d; want curve subdivision",got,want)}
+	want:=[]pathPoint{{0,0},{10,0},{20,0}}
+	if len(paths[0].vertices)!=len(want) {t.Fatalf("vertices = %#v, want %#v",paths[0].vertices,want)}
+	for i,p:=range want {if paths[0].vertices[i]!=p {t.Errorf("vertex %d = %#v, want %#v",i,paths[0].vertices[i],p)}}
+}
+
+func TestMarkerAutoOrientationUsesJoinBisector(t *testing.T) {
+	points:=[]pathPoint{{0,0},{10,0},{10,10}}
+	got:=markerOrientation("auto",points,nil,nil,1,false,1)
+	if math.Abs(got-45)>1e-9 {t.Fatalf("join orientation = %v degrees, want 45",got)}
+	start:=markerOrientation("auto",points,nil,nil,0,false,0)
+	end:=markerOrientation("auto",points,nil,nil,2,false,2)
+	if math.Abs(start)>1e-9 || math.Abs(end-90)>1e-9 {t.Fatalf("endpoint orientations = (%v,%v), want (0,90)",start,end)}
+	reversed:=markerOrientation("auto-start-reverse",points,nil,nil,0,false,0)
+	if math.Abs(reversed-180)>1e-9 {t.Fatalf("auto-start-reverse = %v degrees, want 180",reversed)}
+}
+
+func TestMarkerAutoOrientationUsesCurveEndpointTangents(t *testing.T) {
+	paths,err:=parsePath("M0 0 C0 10 10 10 10 0")
+	if err!=nil {t.Fatal(err)}
+	sub:=paths[0]
+	start:=markerOrientation("auto",sub.vertices,sub.incoming,sub.outgoing,0,false,0)
+	end:=markerOrientation("auto",sub.vertices,sub.incoming,sub.outgoing,1,false,2)
+	if math.Abs(start-90)>1e-9 {t.Fatalf("curve start angle = %v, want 90",start)}
+	if math.Abs(end+90)>1e-9 {t.Fatalf("curve end angle = %v, want -90",end)}
+}
+
+func TestMarkerMidUsesCurveAndLineTangents(t *testing.T) {
+	paths,err:=parsePath("M0 0 C0 10 10 10 10 0 L20 0")
+	if err!=nil {t.Fatal(err)}
+	sub:=paths[0]
+	got:=markerOrientation("auto",sub.vertices,sub.incoming,sub.outgoing,1,false,1)
+	if math.Abs(got+45)>1e-9 {t.Fatalf("curve/line join angle = %v, want -45",got)}
+}
+
+func TestMarkerMidClosedPathStartUsesClosingAndOutgoingTangents(t *testing.T) {
+	paths, err := parsePath("M1 1 L5 1 L5 5 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("parsed subpaths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 0, true, 1)
+	want := -67.5
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("closed-path start marker angle = %v degrees, want %v", got, want)
+	}
+}
+
+func TestMarkerEndClosedPathUsesClosingSegmentTangent(t *testing.T) {
+	paths, err := parsePath("M1 1 L5 1 L5 5 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("parsed subpaths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	last := len(sub.vertices) - 1
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, last, true, 2)
+	want := -67.5
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("closed-path end marker angle = %v degrees, want %v", got, want)
+	}
+}
+
+func TestMarkerStartClosedPathUsesFirstSegmentTangent(t *testing.T) {
+	paths, err := parsePath("M1 1 L5 1 L5 5 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("parsed subpaths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 0, true, 0)
+	if math.Abs(got+67.5) > 1e-9 {
+		t.Fatalf("closed-path start marker angle = %v degrees, want -67.5 from closing/first-segment bisector", got)
+	}
+	reversed := markerOrientation("auto-start-reverse", sub.vertices, sub.incoming, sub.outgoing, 0, true, 0)
+	if math.Abs(reversed-112.5) > 1e-9 {
+		t.Fatalf("closed-path auto-start-reverse angle = %v degrees, want 112.5", reversed)
+	}
+}
+
+
+func TestParseMarkerAngleSupportsSVGAngleUnits(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		want float64
+	}{
+		{name: "unitless degrees", raw: "45", want: 45},
+		{name: "degrees", raw: "90deg", want: 90},
+		{name: "gradians", raw: "100grad", want: 90},
+		{name: "radians", raw: "1.5707963267948966rad", want: 90},
+		{name: "turns", raw: "0.25turn", want: 90},
+		{name: "case insensitive unit", raw: "0.5TURN", want: 180},
+		{name: "negative radians", raw: "-3.141592653589793rad", want: -180},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseMarkerAngle(tt.raw); math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("parseMarkerAngle(%q) = %v, want %v", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseMarkerAngleRejectsInvalidAndNonFiniteValues(t *testing.T) {
+	for _, raw := range []string{"", "auto", "12foo", "NaN", "Inf", "1e999deg"} {
+		if got := parseMarkerAngle(raw); got != 0 {
+			t.Errorf("parseMarkerAngle(%q) = %v, want 0 for invalid angle", raw, got)
+		}
+	}
+}
+
+
+func TestPathSubpathPreservesZeroLengthSegmentVertices(t *testing.T) {
+	paths, err := parsePath("M0 0 L10 0 L10 0 L20 0")
+	if err != nil { t.Fatalf("parsePath() error = %v", err) }
+	if len(paths) != 1 { t.Fatalf("got %d subpaths, want 1", len(paths)) }
+	sub := paths[0]
+	want := []pathPoint{{0,0},{10,0},{10,0},{20,0}}
+	if len(sub.vertices) != len(want) { t.Fatalf("vertices = %#v, want %#v", sub.vertices, want) }
+	for i, point := range want {
+		if sub.vertices[i] != point { t.Errorf("vertex %d = %#v, want %#v", i, sub.vertices[i], point) }
+	}
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 2, false, 1)
+	if math.Abs(got) > 1e-9 { t.Fatalf("zero-length segment marker angle = %v, want 0 degrees", got) }
+}
+
+func TestPathSubpathPreservesZeroLengthClosingVertex(t *testing.T) {
+	paths, err := parsePath("M0 0 L10 0 L0 0 Z")
+	if err != nil { t.Fatalf("parsePath() error = %v", err) }
+	sub := paths[0]
+	if len(sub.vertices) != 4 || sub.vertices[2] != (pathPoint{0,0}) || sub.vertices[3] != (pathPoint{0,0}) {
+		t.Fatalf("vertices = %#v, want explicit return vertex and zero-length close vertex", sub.vertices)
+	}
+}
