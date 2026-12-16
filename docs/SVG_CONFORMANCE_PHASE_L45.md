@@ -1,0 +1,49 @@
+# SVG Conformance Phase L45 — CSS cascade and computed paint values
+
+Date: 2026-12-16
+
+## Development constraints
+
+- Work directly on `main`; do not create branches or pull requests.
+- Keep the renderer dependency-free beyond the Go standard library and preserve the public API.
+- Keep gradient stop, computed-color, and CSS cascade regressions in the existing `gradient_test.go` and the owning existing module test files. Do not create one-file-per-case tests.
+- Treat unexecuted tests and unavailable GitHub Actions runs as unverified, never as passing.
+- Keep SVG 1.1 and SVG 2 differences explicit. Do not publish a global conformance percentage until the normative denominator and exclusions are fixed.
+
+## Why this phase
+
+The recent L369–L377 work improved gradient stop precision, CSS Color 4 conversion, `currentColor`, and inline custom-property lookup. However, `styleProperty` currently resolves only presentation attributes and declarations in an element's inline `style` attribute. A document-level `style` element and selector-based cascade are not yet integrated into computed SVG style. Consequently, an inline-only test inventory must not be mistaken for CSS cascade conformance.
+
+## Work order
+
+1. Establish a clause-linked CSS/SVG presentation-property matrix for the static renderer: presentation attributes, inline declarations, style elements, selector matching, specificity, source order, and `!important`.
+2. Implement a bounded stylesheet parser for the explicitly selected static subset. Initial selector scope: type, universal, class, ID, simple attribute-presence/value selectors, and descendant/child combinators only where the node model can represent them safely.
+3. Apply declarations using deterministic origin/importance/specificity/source-order precedence. Preserve presentation attributes as the lowest-priority author declarations and inline style precedence as specified.
+4. Integrate inherited computed values and CSS custom properties into one shared style-resolution path rather than adding gradient-only special cases.
+5. Resolve `var()` after custom-property inheritance/cascade, including nested functions, fallback values, case-sensitive custom-property names, cycle invalidation, and CSS-wide keywords.
+6. Add grouped parser and public-render regressions to existing module test files. Cover overlapping selectors, specificity ties, source order, `!important`, inherited custom properties, `currentColor`, invalid-at-computed-value declarations, and interaction with gradient href templates.
+7. Keep unsupported selectors and dynamic CSS behavior explicitly out of scope; never silently fetch external stylesheets or resources.
+8. Run gofmt, focused tests, `go test ./...`, and `go vet ./...` in a compatible Go environment. Compare canonical cascade fixtures with an independent browser renderer and record version/tolerances.
+
+## Acceptance criteria
+
+- Stylesheet declarations affect rendered pixels and computed inherited values.
+- Specificity, source order, importance, and presentation-attribute precedence have independent regressions.
+- Custom-property resolution uses the cascaded inherited value and preserves float channels through gradient sampling.
+- Invalid declarations fail according to computed-value processing without corrupting unrelated style properties.
+- Parsing and selector matching remain bounded for untrusted SVG input.
+- Tests remain grouped in existing module test files; no per-case test files.
+- Authored, executed, and independent-renderer evidence are reported separately.
+
+## L377 — ancestor custom-property and currentColor regression baseline
+
+Added grouped cases to the existing `gradient_test.go` to establish the currently implemented inline/presentation-attribute behavior before stylesheet cascade work:
+- custom properties inherited from the root and intermediate ancestors;
+- nearest ancestor and stop-local custom-property precedence;
+- inherited root `currentColor` with fractional RGBA channels.
+
+This is regression inventory only. It does not implement or claim stylesheet selector/cascade support. The tests have not been executed in this environment.
+
+## Next increment
+
+Implement the stylesheet declaration collection and selector/specificity model in the shared style-resolution layer, then add the first style-element-to-gradient pixel test without creating a new test file.
