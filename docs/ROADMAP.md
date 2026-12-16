@@ -9438,4 +9438,4 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 ### L662 progress — Marker cascade layers (2026-12-17)
 
 - Marker shorthand and longhands now share layer-aware candidate ordering. Normal layers follow declaration order; important layer order is reversed; important unlayered declarations rank below important layered declarations.
-- `revert-layer` retries after excluding the complete winning layer, including shorthand candidates. Added grouped regression tests. `revert` origin rollback remains partial; tests not executed.
+- `revert-layer` retries after excluding the complete winning named or unlayered layer, including shorthand candidates; unlayered rollback reveals the strongest remaining named layer. Added grouped regression tests. `revert` origin rollback remains partial; tests not executed.
