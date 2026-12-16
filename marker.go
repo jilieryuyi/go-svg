@@ -224,7 +224,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		marker:=ids[id]
 		if marker==nil || marker.name!="marker" { continue }
 		if useStack[id] { continue }
-		if len(useStack)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		useStack[id]=true
 		units:=strings.TrimSpace(marker.attrs["markerUnits"])
 		unitScale:=1.0
