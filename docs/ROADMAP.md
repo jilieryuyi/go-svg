@@ -9162,3 +9162,21 @@ L640 will add a non-commuting nested transform case comparing `<use>` geometry b
 Added `TestUseNestedNonCommutingTransformsMatchGeometryAndRaster` to the existing `use_test.go`. The fixture composes a transformed outer group, a rotated `use` host with x/y placement, a transformed referenced group, and a transformed rectangle. It asserts the analytically derived instance bounds `[10,19]-[16,27]` and checks representative interior/exterior raster pixels. All transforms are deliberately non-commuting so an order mismatch cannot be hidden by translation-only parity.
 
 **Status: Test committed on main — not executed.** No Go tests, gofmt, vet, or independent renderer comparison have been run. L640 remains open for the audit of legacy geometry callers in ClipPath/Mask objectBoundingBox calculations and any viewport-aware parity cases justified by that audit. No new test file was created.
+
+
+## 2026-12-17 — SVG conformance L640 completion and L641 plan
+
+L640 completed its source-level transform-order and effect-target geometry audit. The existing `use_test.go` now checks a non-commuting outer-group / use-host / referenced-target / child-transform composition against both analytically measured bounds and rendered pixels. The audit also found that ClipPath and Mask objectBoundingBox setup used the legacy viewport-agnostic geometry path for non-`use` targets. Both paths now call `nodeGeometryBoundsWithViewport` with the active viewport and computed font context. Added direct nested-SVG viewport regressions to the existing `clip_test.go` and `mask_test.go`. No new test files were created.
+
+**Status: Source and regression changes committed — not executed.** No Go tests, gofmt, vet, or independent renderer comparisons have been run. L640 is implementation-complete but not accepted.
+
+## L641 — viewport-relative basic-shape length resolution (planned, 2026-12-17)
+
+- Audit percentage length resolution for SVG basic shapes: rectangle/image x/y/width/height, circle/ellipse centers and radii, and line endpoints. Distinguish horizontal, vertical, and normalized-diagonal percentage bases, and account for the active viewBox viewport extent/origin.
+- Use one bounded length-resolution helper from both raster rendering and viewport-aware geometry measurement so ClipPath/Mask objectBoundingBox bounds cannot diverge from painted geometry.
+- Start with the rectangle percentage slice and its geometry/effect integration; expand to circle, ellipse, line, and image only after each basis has independent expected-value tests.
+- Add grouped regressions to existing viewport/shape module test files, especially `engine_viewport_test.go`, `clip_test.go`, and `mask_test.go`; do not create one file per primitive.
+- Preserve absolute/physical/font-relative length behavior and invalid-value handling. Do not change public APIs or introduce runtime dependencies.
+- Keep viewBox origin, nested viewport, transformed target, zero/negative dimensions, and finite-overflow boundaries explicit. Do not silently treat parser acceptance as rendering coverage.
+
+**Exit criteria:** rendering and geometry bounds agree for each supported percentage basis; focused/full Go tests and vet execute successfully; representative effect composition is reference-compared. Until then, mark authored source as unverified.
