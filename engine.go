@@ -3368,7 +3368,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
   case "revert-layer":
    // Inline declarations are in the unlayered author layer. Roll back that
    // layer, then allow the last applicable layered declaration to win.
-   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
+   layered,ok,_,_,_,_,_,_:=stylesheetProperty(n,key)
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return layered,true
