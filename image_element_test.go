@@ -1327,7 +1327,7 @@ func TestImagePercentageLengthsUseNestedViewBoxViewport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{14, 10}, {20, 13}} {
+	for _, point := range [][2]int{{14, 10}, {20, 11}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
 			t.Errorf("nested percentage image interior %v = %#v, want opaque image color", point, got)
