@@ -254,7 +254,10 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 			return 0, false
 		}
 		if t < 0 {
-			t = 0
+			if c <= 0 {
+				return 0, true
+			}
+			return 0, false
 		}
 		return t, true
 	}
