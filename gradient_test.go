@@ -2628,3 +2628,26 @@ func TestGradientCustomPropertyExpansionDepthBoundary(t *testing.T) {
 		})
 	}
 }
+
+// L609: href templates must not inherit from a Gradient whose ID is shadowed
+// by a later element of another type in the same document.
+func TestGradientHrefTemplateRespectsFinalShadowingID(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<linearGradient id="base-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="derived-gradient" href="#base-gradient"/>
+		</defs>
+		<rect id="base-gradient" x="0" y="0" width="1" height="1" fill="none"/>
+		<rect x="0" y="0" width="8" height="8" fill="url(#derived-gradient) red"/>
+		<linearGradient id="independent-gradient"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+		<rect x="8" y="0" width="8" height="8" fill="url(#independent-gradient)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("render shadowed Gradient href template: %v", err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("derived Gradient inherited a shadowed href target instead of red fallback: %#v", got)
+	}
+	if got := img.RGBAAt(12, 4); got.G < 240 || got.A < 240 {
+		t.Fatalf("independent Gradient was affected by shadowed href target: %#v", got)
+	}
+}
