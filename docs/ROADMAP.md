@@ -8320,4 +8320,13 @@ Status: source-level regression committed on main. Runtime Go tests, `go vet ./.
 
 Status: source-level regressions committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
-Next: L573 — filter primitive subregion default inheritance under transformed partial attributes. Exercise omitted x/y/width/height independently and in combinations under rotation, skew, nested transforms, named-result input unions, and empty/disjoint producer subregions. Preserve the four-corner inverse mapping and fail-closed behavior for singular transforms; keep tests grouped in `filter_test.go`.
+## L573 — partial primitive subregion defaults under transforms (2026-12-16)
+
+- Added a grouped table-driven regression in the existing `filter_test.go` for independently omitted `x`, `y`, `width`, and `height`, plus the all-omitted case.
+- The cases use a quarter-turn transform and a non-origin input subregion, verifying that each omitted component is inherited from the inverse-mapped input bounds while explicit components replace only their corresponding defaults.
+- Existing grouped coverage already exercises skew, non-uniform target transforms, transformed render output, named-result input unions, empty/disjoint regions, and rejection of non-invertible transforms. No production behavior change was justified by this increment.
+- Kept all new cases in `filter_test.go`; no additional test file was created.
+
+Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L574 — end-to-end filter primitive subregion conformance matrix. Exercise all 16 explicit/omitted x/y/width/height presence combinations across userSpaceOnUse and objectBoundingBox, including fractional and negative values, clipping boundaries, transformed targets, and named-input unions. Reuse table-driven helpers and existing `filter_test.go`; modify production code only when a reproducible spec mismatch is demonstrated.
