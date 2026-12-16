@@ -1104,3 +1104,52 @@ func TestClipPathObjectBoundingBoxUsesComputedCSSPathBounds(t *testing.T) {
   t.Fatalf("legacy presentation-attribute path geometry affected target bounds: %#v", got)
  }
 }
+
+
+// L673: a ClipPath descendant failure after its isolated surfaces and
+// reference scope are acquired must unwind cleanly and permit a same-state retry.
+func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	dst := image.NewRGBA(bounds)
+	clip := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "4", "height": "4", "transform": "translate(NaN 0)",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "4", "height": "4", "fill": "red", "clip-path": "url(#retry-clip)",
+	}}
+	ids := map[string]*svgNode{"retry-clip": clip}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
+	}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("renderNode() with invalid ClipPath descendant transform = %v, want ErrUnsupportedTransform", err)
+	}
+	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed ClipPath render leaked state: clip=%v mask=%v filter=%v use=%v pixels=%d",
+			clipStack, budget.maskStack, budget.filterStack, useStack, budget.usedPixels)
+	}
+
+	delete(clip.children[0].attrs, "transform")
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("renderNode() ClipPath retry with the same document and budget: %v", err)
+	}
+	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful ClipPath retry leaked state: clip=%v mask=%v filter=%v use=%v pixels=%d",
+			clipStack, budget.maskStack, budget.filterStack, useStack, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(2, 2); got.A == 0 || got.R < 200 {
+		t.Fatalf("successful ClipPath retry did not paint the target: %#v", got)
+	}
+}
