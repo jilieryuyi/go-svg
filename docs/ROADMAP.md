@@ -6269,3 +6269,9 @@ Grouped 16 previously one-case Pattern viewBox slice files into two cohesive fil
 - `pattern_viewbox_slice_render_test.go`: tile aspect/scale, nested group transform, vertical/horizontal alignment, and rotated/skewed target rendering (8 former files including the existing render file).
 
 Together with the Pattern href cleanup, 37 small files have been reduced to 6 cohesive files across these two related conformance families. Test functions were moved, not intentionally removed. Tests and gofmt have not been run; compilation verification remains pending.
+
+## L321 — feImage data URI scheme normalization (2026-12-16)
+
+Fixed a validation/execution mismatch: feImage validation accepted the case-insensitive data: URI scheme, while execution recognized only lowercase data:. Execution now uses the shared isSVGDataURI helper. Added a public-render regression in the existing filter_image_test.go for lowercase, uppercase, and mixed-case scheme spellings.
+
+Evidence status: implementation and test source committed, not executed. Independent renderer comparison remains pending. This is a narrow URI-scheme correction, not complete feImage or image-resource URI conformance. Next audit scheme normalization and URI decoding consistently across ordinary image, feImage, and same-document references.
