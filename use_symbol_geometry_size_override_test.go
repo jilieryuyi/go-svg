@@ -94,3 +94,32 @@ func TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension(t *tes
 		assertClear(p[0], p[1])
 	}
 }
+
+func TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="percent" width="50%" height="50%" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="green"/>
+			</symbol>
+		</defs>
+		<use href="#percent" x="2" y="1"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(percentage symbol geometry defaults): %v", err)
+	}
+	for _, p := range [][2]int{{2, 1}, {9, 4}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.G < 100 || got.R > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("percentage-sized symbol pixel %v = %#v, want opaque green", p, got)
+		}
+	}
+	for _, p := range [][2]int{{1, 1}, {10, 4}, {2, 5}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside 50%% symbol viewport", p, got)
+		}
+	}
+}
