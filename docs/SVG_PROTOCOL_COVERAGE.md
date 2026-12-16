@@ -3972,3 +3972,9 @@ Added `TestPatternNestedUseInsideSymbolInstanceScopes` in existing `pattern_test
 Custom-property candidate ranking now places inline declarations above all stylesheet declarations at equal importance, including layered !important declarations. Stylesheet-important declarations retain reversed layer ordering (earlier layer wins), and layered-important declarations outrank unlayered-important declarations. Grouped path-geometry regressions were added to the existing path_parser_test.go.
 
 Evidence status: **Source and tests committed — unverified**. No local Go execution, vet, or independent browser comparison was performed. This is a targeted cascade correction, not full CSS Cascade conformance.
+
+## CSS cascade — L657 ordinary property layer ordering (2026-12-17)
+
+The stylesheetProperty cascade now ranks layer order before selector specificity: later layers win for normal declarations; earlier layers win for important declarations; unlayered normal declarations outrank layered normal declarations; layered important declarations outrank unlayered important declarations. Grouped regressions are in path_parser_test.go.
+
+Evidence status: **Source and tests committed — unverified**. No local Go execution, vet, or independent browser comparison was performed.
