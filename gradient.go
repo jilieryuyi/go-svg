@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"math"
 	"strings"
+	"strconv"
+	"unicode/utf8"
 )
 
 type gradientStop struct {
@@ -273,10 +275,141 @@ func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradi
 	})
 }
 
+// parseCSSURLFunction tokenizes one CSS url() function. It decodes CSS escapes,
+// distinguishes quoted strings from unquoted URL tokens, and returns any value
+// following the closing parenthesis (used by SVG2 paint fallbacks).
+func parseCSSURLFunction(raw string) (target, rest string, ok bool) {
+	value := strings.TrimSpace(raw)
+	if len(value) < 5 || !strings.EqualFold(value[:4], "url(") {
+		return "", "", false
+	}
+	i := 4
+	skipSpace := func() {
+		for i < len(value) && isCSSURLWhitespace(value[i]) {
+			i++
+		}
+	}
+	skipSpace()
+	var decoded strings.Builder
+	if i >= len(value) {
+		return "", "", false
+	}
+	if value[i] == '\'' || value[i] == '"' {
+		quote := value[i]
+		i++
+		closed := false
+		for i < len(value) {
+			if value[i] == quote {
+				i++
+				closed = true
+				break
+			}
+			if value[i] == '\\' {
+				if !appendCSSURLEscape(value, &i, &decoded) {
+					return "", "", false
+				}
+				continue
+			}
+			if value[i] == '\n' || value[i] == '\r' || value[i] == '\f' {
+				return "", "", false
+			}
+			r, size := utf8.DecodeRuneInString(value[i:])
+			if r == utf8.RuneError && size == 1 {
+				return "", "", false
+			}
+			decoded.WriteRune(r)
+			i += size
+		}
+		if !closed {
+			return "", "", false
+		}
+		skipSpace()
+		if i >= len(value) || value[i] != ')' {
+			return "", "", false
+		}
+	} else {
+		spaceSeen := false
+		for i < len(value) && value[i] != ')' {
+			if value[i] == '\\' {
+				if !appendCSSURLEscape(value, &i, &decoded) {
+					return "", "", false
+				}
+				continue
+			}
+			if isCSSURLWhitespace(value[i]) {
+				spaceSeen = true
+				i++
+				continue
+			}
+			if spaceSeen || value[i] == '\'' || value[i] == '"' || value[i] == '(' {
+				return "", "", false
+			}
+			r, size := utf8.DecodeRuneInString(value[i:])
+			if r == utf8.RuneError && size == 1 {
+				return "", "", false
+			}
+			decoded.WriteRune(r)
+			i += size
+		}
+		if i >= len(value) || value[i] != ')' {
+			return "", "", false
+		}
+	}
+	return decoded.String(), strings.TrimSpace(value[i+1:]), true
+}
+
+func isCSSURLWhitespace(value byte) bool {
+	return value == ' ' || value == '\t' || value == '\n' || value == '\r' || value == '\f'
+}
+
+// appendCSSURLEscape decodes one CSS escape at *index, which must point at a
+// backslash. Hex escapes consume at most six digits and one optional whitespace.
+func appendCSSURLEscape(raw string, index *int, dst *strings.Builder) bool {
+	i := *index + 1
+	if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
+		return false
+	}
+	isHex := func(b byte) bool {
+		return b >= '0' && b <= '9' || b >= 'a' && b <= 'f' || b >= 'A' && b <= 'F'
+	}
+	if isHex(raw[i]) {
+		start := i
+		for i < len(raw) && i-start < 6 && isHex(raw[i]) {
+			i++
+		}
+		code, err := strconv.ParseUint(raw[start:i], 16, 32)
+		if err != nil {
+			return false
+		}
+		if i < len(raw) && isCSSURLWhitespace(raw[i]) {
+			i++
+		}
+		r := rune(code)
+		if r == 0 || r > utf8.MaxRune || r >= 0xD800 && r <= 0xDFFF {
+			r = utf8.RuneError
+		}
+		dst.WriteRune(r)
+		*index = i
+		return true
+	}
+	r, size := utf8.DecodeRuneInString(raw[i:])
+	if r == utf8.RuneError && size == 1 {
+		return false
+	}
+	dst.WriteRune(r)
+	*index = i + size
+	return true
+}
+
 func parseGradientReference(raw string) string {
-	raw=strings.TrimSpace(raw);if !strings.HasPrefix(raw,"url(")||!strings.HasSuffix(raw,")"){return ""}
-	v:=strings.TrimSpace(raw[4:len(raw)-1]);v=strings.Trim(v,"'\"")
-	if strings.HasPrefix(v,"#"){return strings.TrimPrefix(v,"#")}
-	return ""
+	target, rest, ok := parseCSSURLFunction(raw)
+	if !ok || rest != "" {
+		return ""
+	}
+	target = strings.TrimSpace(target)
+	if !strings.HasPrefix(target, "#") || len(target) == 1 {
+		return ""
+	}
+	return target[1:]
 }
 
