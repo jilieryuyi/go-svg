@@ -3848,3 +3848,8 @@ Exercise independent nearest-definition resolution when viewBox and preserveAspe
 ### L319 — Negative Pattern viewBox extents
 
 Per SVG 2 coordinate-system rules, negative viewBox width/height invalidates the viewBox and is handled as absent; zero width/height disables rendering. Implemented negative-extent detection in both pre-rasterized and contextual Pattern tile paths, ensuring invalid viewBox does not suppress Pattern content or incorrectly override patternContentUnits. Added three parity cases (negative width, negative height, contextual content units). Authored; not executed.
+
+
+### L320 — Pattern preserveAspectRatio value processing
+
+Validate the SVG 2 preserveAspectRatio grammar and initial-value behavior. SVG 2 removed `defer`; the optional meetOrSlice component is ignored for `none`; invalid attribute values use the initial value. Implemented the parser correction and added four regression scenarios. Authored, not executed.
