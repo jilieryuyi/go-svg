@@ -7692,3 +7692,26 @@ func TestMarkerOverflowRevertLayerNestedAndUnlayered(t *testing.T) {
 		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
 	}) }
 }
+
+
+// L561: Marker presentation attributes resolve percent-encoded local
+// fragment IDs through the same CSS url() reference parser as ClipPath/Mask.
+func TestMarkerPercentEncodedFragmentReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="markeré" markerUnits="userSpaceOnUse" markerWidth="3" markerHeight="2"
+				refX="0" refY="1" orient="0">
+				<rect x="0" y="0" width="3" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="none" marker-end="url(#marker%C3%A9)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(5, 2)
+	if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("percent-encoded Marker reference pixel = %#v, want opaque red", got)
+	}
+}
