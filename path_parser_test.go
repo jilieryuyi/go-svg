@@ -2744,3 +2744,36 @@ func TestSVGRepeatedRelativeSmoothCommandsCompactGrammar(t *testing.T) {
 		})
 	}
 }
+
+// L460 — relative moveto after closepath resets smooth-control reflection.
+func TestSVGRelativeMovetoResetsSmoothCurveControlState(t *testing.T) {
+	tests := []struct {
+		name, compact, explicit string
+	}{
+		{
+			name: "relative quadratic after closed subpath",
+			compact: "M8 12 Q16 40 24 24 Z m32 28 t16-16",
+			explicit: "M8 12 Q16 40 24 24 Z M40 40 Q40 40 56 24",
+		},
+		{
+			name: "relative cubic after closed subpath",
+			compact: "M8 12 C16 40 24 40 32 24 Z m32 28 s16-16 24 0",
+			explicit: "M8 12 C16 40 24 40 32 24 Z M40 40 C40 40 56 24 64 40",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parse relative subpath: %v", err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parse explicit subpath: %v", err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("relative moveto smooth state parsed as %#v, want %#v", got, want)
+			}
+		})
+	}
+}
