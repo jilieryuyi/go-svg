@@ -3728,4 +3728,12 @@ Status: **Implemented — unverified**. No production change was made. gofmt, fo
 
 Planned work: audit the transform-list parser and affine composition rules. Add paired matrix-equivalence cases for matrix(), translate(), scale(), rotate() with optional center, skewX(), and skewY(); verify transform-list order and nested transform composition using transformed points or rendered bounds. Cover comma-wsp and compact signed-number separators, malformed arity, unsupported names, non-finite values, and trailing separators. Keep tests grouped in the existing transform test file and update this inventory before implementation; production changes require a demonstrated mismatch with SVG transform semantics.
 
-Status: **Planned**. L516 marker junction regressions are committed but unverified.
+L517 adds affine-equivalence assertions for matrix/translate, one- and two-argument translate and scale, centered rotation, skewX, and skewY. It compares all six matrix components and representative transformed points. A composition case verifies translate/scale/rotate list order against a combined matrix and point oracle. Invalid arity and unsupported transform names are also covered.
+
+Status: **Implemented — unverified**. No production change was made. gofmt, focused tests, full Go suite, go vet, and independent SVG 1.1 transform-list comparison remain outstanding.
+
+## SVG transform numeric grammar and separator boundaries — L518
+
+Planned work: complete transform-number lexical coverage for leading/trailing decimal points, signed values, exponent notation, sign-adjacent numbers, comma-wsp, and SVG whitespace. Reject non-SVG whitespace, malformed exponents, repeated decimal points, empty comma arguments, trailing commas, missing function separators, and case-altered SVG transform names. Verify failures do not yield accepted partial matrices, and valid compact/separated forms produce identical matrices. Keep tests in transform_test.go.
+
+Status: **Planned**. L517 transform function equivalence and arity tests are committed but unverified.
