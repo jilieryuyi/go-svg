@@ -699,3 +699,10 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Basic-shape marker orientation parity for `auto-start-reverse`, `90deg`, and `0.25turn` across marker-start/mid/end | Render-equivalence regression authored; unverified | `marker_test.go` — `TestRenderSVGBasicShapeMarkerOrientationsMatchEquivalentPath` | Execute focused/full Go tests and compare with an independent SVG renderer; add degenerate basic-shape cases |
+
+
+## L493 — Degenerate basic-shape marker semantics
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Degenerate line/polyline/polygon/rect/circle/ellipse marker output matches equivalent degenerate Path geometry | Differential render regressions authored; unverified | `marker_test.go` — `TestRenderDegenerateSVGBasicShapeMarkersMatchEquivalentPath` | Execute focused/full Go tests; confirm normative degenerate geometry behavior and compare reference renderer |
