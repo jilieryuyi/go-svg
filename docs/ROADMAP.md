@@ -8164,3 +8164,14 @@ Status: shared parser behavior is covered by source-level unit and render regres
 - Keep tests in existing gradient_test.go, clip_test.go, mask_test.go, marker_test.go, and image_element_test.go; no new test files.
 
 Status: parser matrix and ClipPath / Mask / Marker render regressions committed on main. Existing image-element regressions already cover external URLs, empty href precedence, secure embedded SVG, and nested image / feImage rejection. Runtime tests and independent-renderer comparisons remain pending. Next: L562 — audit fragment-reference decoding and failure behavior for filter primitives and feImage separately, then cross-check all SVG resource URL consumers against SVG 1.1 URI/CSS syntax requirements.
+
+ 
+## L562 — feImage SVG Data URI metadata and payload encodings (2026-12-16)
+
+- Extend the existing feImage URI regression group with SVG data URIs carrying a charset media-type parameter.
+- Verify both percent-encoded and Base64 payload forms render the same embedded SVG content.
+- Keep tests in feimage_reference_target_type_test.go; do not create a new test file.
+- Preserve the existing security boundary: embedded SVG remains an isolated document and nested image / feImage resource loading stays rejected.
+- Runtime Go tests and independent-renderer comparisons remain required before claiming conformance.
+
+Status: source-level regressions committed on main; execution and independent-renderer validation pending. Next: L563 — complete the feImage data URI negative matrix (invalid media-type parameters, malformed percent escapes, malformed Base64, MIME/payload mismatch, and size-budget boundaries), then consolidate the SVG 1.1/SVG 2 reference syntax matrix for href, xlink:href, CSS url(), and data URIs.
