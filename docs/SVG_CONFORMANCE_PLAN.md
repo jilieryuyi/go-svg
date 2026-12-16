@@ -5280,3 +5280,14 @@ Status: grouped regression source committed on `main`; runtime execution and ind
 - Retain conservative allocation behavior; do not enable region-based cropping.
 
 Status: grouped regression source committed on `main`; runtime and independent renderer validation remain pending.
+
+## L592 — BackgroundAlpha snapshot semantics at non-zero bounds (2026-12-16)
+
+- Add an end-to-end Filter regression using a non-zero-origin backdrop surface.
+- Verify BackgroundAlpha acts as an alpha mask for SourceGraphic across transparent, partially transparent, and opaque backdrop pixels.
+- Verify the alpha snapshot does not mutate or replace the caller's BackgroundImage surface.
+- Verify temporary surface accounting and filter recursion state are restored after evaluation.
+- Keep the test in the existing `filter_test.go`; do not create a dedicated test file.
+- Do not change allocation/cropping policy.
+
+Status: regression source committed on `main`; execution and independent renderer comparison remain pending.
