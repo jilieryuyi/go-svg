@@ -2319,3 +2319,9 @@ Added public-render regressions for cross-resource type mismatches. The tests co
 ### Wrong-target-type matrix expansion (2026-12-16)
 
 Expanded the public-render matrix with two additional cases: a local fragment that resolves to an ordinary rectangle is not a paint server, so an explicit SVG 2 paint fallback is used; and a `use` reference to a Gradient definition produces no rendered pixels and does not crash. These tests capture current renderer behavior and should be checked against the normative SVG element-instantiation and paint fallback rules before claiming full conformance.
+
+## L321 — feImage data URI scheme normalization (2026-12-16)
+
+Fixed a validation/execution mismatch: feImage validation accepted the case-insensitive data: URI scheme, while execution recognized only lowercase data:. Execution now uses the shared isSVGDataURI helper. Added a public-render regression in the existing filter_image_test.go for lowercase, uppercase, and mixed-case scheme spellings.
+
+Evidence status: implementation and test source committed, not executed. Independent renderer comparison remains pending. This is a narrow URI-scheme correction, not complete feImage or image-resource URI conformance. Next audit scheme normalization and URI decoding consistently across ordinary image, feImage, and same-document references.
