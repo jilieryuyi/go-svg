@@ -9111,3 +9111,14 @@ L636 added two integration regressions to the existing `use_test.go`. `TestUseNe
 ## 2026-12-17 — L637 plan: reference stack and viewport parity
 
 L637 will audit geometry and render traversal for nested `<use>` with symbol/svg viewport targets, percentage dimensions, transforms, and sibling instances after a cycle or depth-limit failure. Add tests that compare resolved geometry against rasterized occupied regions for supported shapes and verify unsupported/resource targets stay non-renderable. Review whether geometry traversal applies the same reference-depth budget and target filtering as rendering. Keep tests in existing `use_test.go` and `reference_test.go`, do not create new test files, and do not claim test success or 100% SVG coverage without execution and protocol-by-protocol evidence.
+
+
+## 2026-12-17 — L637 symbol viewport geometry/render parity started
+
+L637 added `TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale` to `use_test.go`. The case instantiates a symbol with a 10×10 viewBox into a 20×10 viewport using `preserveAspectRatio="none"`; a rectangle at `[1,2]-[4,6]` should map to `[7,8]-[13,12]` after scaling and the use-element translation. The regression checks both `nodeGeometryBoundsForUseInstance` and rendered interior/exterior pixels, providing a direct geometry-versus-raster parity assertion for a non-uniform symbol viewport.
+
+**Status: Test added — not executed.** No Go tests, gofmt, vet, or external renderer comparison have been run. L637 remains open for transform, sibling-after-cycle, and depth-boundary parity cases.
+
+## 2026-12-17 — L638 plan: use reference stack cleanup and viewport edge cases
+
+L638 will test that a cyclic or depth-limited `<use>` instance does not poison a later sibling that references the same target at a shallower depth, and compare geometry/raster behavior under nested SVG transforms and symbol viewport clipping. Review `nodeGeometryBoundsForUseInstance` and `renderNode` for consistent reference-stack entry/exit and target filtering. Keep additions in `use_test.go`; do not create new test files. Execute targeted Go tests and formatting if a supported repository execution path becomes available; otherwise keep verification explicitly marked unexecuted.
