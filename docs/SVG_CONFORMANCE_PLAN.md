@@ -5701,3 +5701,22 @@ Acceptance: the mixed boundary is justified by inspected scope transitions; clea
 Added `buildMixedMaskUseFilterReferenceDepthSVG` and `TestMixedMaskClipUseFilterReferenceDepthBoundary` to the existing `mask_test.go`. The 255/256/257 triplet is derived from live stack participation: two distinct ClipPath scopes, M nested Mask scopes, U nested `<use>` scopes, one Filter scope, and the final feImage fragment scope. The cases use (M,U) = (126,125), (126,126), and (127,126), respectively. Below-limit and exact-limit cases require opaque output; one-over requires `ErrDocumentTooComplex`.
 
 **Status: Implemented — unverified.** This is an integration boundary regression authored on `main`; Go execution, gofmt, vet, declaration audit, and independent-renderer comparison remain outstanding. Next close L601's failure/retry invariant for the combined path, then audit Marker/Gradient/Pattern reference participation against the same shared-depth contract. Keep all related tests in existing module test files.
+
+
+### L601 completion — shared Pattern build depth and retry recovery
+
+Added `TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry` to `mask_test.go`. It parses the mixed 257-scope fixture once, renders with a caller-owned `temporarySurfaceBudget`, verifies the failed render leaves the destination pixel unchanged and restores Mask/Filter stacks, pixel reservations, and Background identity, then removes the final over-depth Mask edge and successfully retries with the same parsed tree and budget.
+
+The reference audit found that Marker references already use the shared `useStack`, while Gradient and Pattern `href` template inheritance are bounded during definition resolution. Runtime contextual Pattern tile construction is a separate active reference mechanism. `activeSVGReferenceDepth` now includes `patternContextCache.buildingDefinitions`; `TestContextualPatternUseReferenceDepthBoundary` in the existing `pattern_test.go` covers 255/256/257 combined Pattern-build + `<use>` scopes and expects fail-closed transparency one over the limit.
+
+**L601 source implementation complete — unverified.** No Go tests, gofmt, vet, declaration audit, or independent-renderer comparison have run. The audit also exposed a remaining accounting gap: contextual Pattern builders create fresh local `useStack` / `clipStack` maps, so caller reference scopes can be invisible to nested tile rendering. L602 addresses this cross-context accounting rather than claiming the current helper fully solves all mixed chains.
+
+## Next phase — L602: preserve reference depth across contextual paint-server scopes
+
+1. Add render-budget-owned active reference-scope accounting so scopes remain visible when contextual Pattern tile builders create fresh local traversal maps.
+2. Route all runtime scope entry/exit paths through balanced accounting: `<use>`, feImage, Marker, ClipPath, Mask, Filter, and contextual Pattern builds. Keep per-kind maps for cycle detection and use the budget counter for cross-context depth; avoid double-counting scopes visible in both.
+3. Add a mixed integration matrix with an outer caller reference scope, nested contextual Pattern builds, and an inner reference. Cover 255/256/257 total active scopes, including failure cleanup and same-budget retry.
+4. Keep related tests in existing `pattern_test.go`, `mask_test.go`, `filter_test.go`, and `marker_test.go`; do not create one-file-per-case tests.
+5. Run gofmt, focused/full Go tests, vet, and an independent renderer comparison when executable validation is available. CI runner allocation remains waived and is not a passing result.
+
+Acceptance requires exact-once accounting at every push/pop, stack recovery on all error paths, and a test demonstrating that an outer reference remains counted while a contextual Pattern uses a fresh local traversal stack.
