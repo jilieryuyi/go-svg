@@ -2711,3 +2711,9 @@ Default namespace transformation now traverses selector-list functional pseudo-c
 Runtime validation remains pending.
 
 L399 follow-up: selector-list namespace expansion now discards invalid forgiving-list members but rejects invalid strict `:not()` members.
+
+### L400 — CSS namespace declaration parsing
+
+Namespace declarations now use token-aware parsing for quoted and `url(...)` URI values, decode escaped prefixes, enforce reserved prefixes, and isolate malformed declarations from subsequent valid rules. Regression tests remain in color_test.go.
+
+Runtime validation remains pending.
