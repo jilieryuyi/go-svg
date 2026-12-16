@@ -5962,7 +5962,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize)
-		if w<0||h<0{return errors.New("negative rectangle dimensions")}
+		// Negative width/height are invalid geometry values: the rect is
+		// not rendered, but the rest of the SVG document remains renderable.
+		if w < 0 || h < 0 { break }
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
