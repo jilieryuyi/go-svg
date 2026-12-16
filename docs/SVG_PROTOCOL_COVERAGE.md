@@ -3131,3 +3131,10 @@ These are source-level regression additions only. Do not mark runtime conformanc
 The CSS url() parser used by ClipPath, Mask, Marker, and Filter references is covered for quoted and unquoted local fragments, percent-encoded UTF-8 identifiers, literal-plus preservation, malformed percent escapes, and external-document rejection. New render regressions in the existing ClipPath, Mask, and Marker test files verify that a percent-encoded UTF-8 fragment resolves to the intended local resource. Existing image-element tests already establish that external image URLs are rejected, SVG data URIs are parsed as isolated documents, and nested image / feImage references are rejected.
 
 This increment adds source-level regression evidence only. Runtime Go test execution and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
+
+ 
+## feImage SVG Data URI metadata and encodings (L562, 2026-12-16)
+
+Added TestSVGFilterFeImageDataURIMediaParametersAndEncodings to the existing feimage_reference_target_type_test.go. It checks SVG media-type charset parameters with both percent-encoded and Base64 payloads, and verifies each renders the expected opaque blue output. This closes a URI metadata/payload-format regression gap alongside the existing scheme/MIME case-insensitivity, malformed fragment, href/XLink precedence, and embedded-document security tests.
+
+Source-level regression only: runtime Go tests and independent-renderer comparison remain pending. No protocol coverage percentage is inferred from unexecuted tests.
