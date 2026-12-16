@@ -1450,3 +1450,18 @@ func TestCSSNthOfTypeSeparatesForeignNamespaceElements(t *testing.T) {
 		t.Error("foreign rect did not have an independent :nth-of-type position")
 	}
 }
+
+
+func TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames(t *testing.T) {
+	selector, ok := resolveCSSNamespaceSelectors(`.foo\\|bar`, map[string]string{})
+	if !ok || selector != `.foo\\|bar` {
+		t.Errorf("escaped pipe selector resolved to %q, %v; want unchanged valid selector", selector, ok)
+	}
+	selector, ok = resolveCSSNamespaceSelectors(`s|r\\65 ct`, map[string]string{"s": "urn:svg"})
+	if !ok || selector != `{urn:svg}rect` {
+		t.Errorf("escaped namespaced local name resolved to %q, %v; want {urn:svg}rect", selector, ok)
+	}
+	if _, _, _, ok := cssSpecificity(`.foo\\|bar`); !ok {
+		t.Error("escaped pipe in class identifier was rejected by specificity parser")
+	}
+}
