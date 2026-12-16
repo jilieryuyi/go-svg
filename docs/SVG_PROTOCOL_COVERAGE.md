@@ -2644,3 +2644,10 @@ Extended CSS escape handling to attribute selectors. Attribute names and unquote
 
 
 L387 follow-up: attribute identifier tokens are now validated as single CSS identifiers, so unescaped whitespace in attribute names or unquoted values is rejected rather than being accepted as a literal name/value. Added malformed-token regression cases in `color_test.go`.
+
+
+### L388 — CSS language-range pseudo-class
+
+The bounded stylesheet selector subset now recognizes :lang() using inherited xml:lang / lang, nearest-declaration override, empty-value inheritance reset, case-insensitive language-prefix matching, selector lists, and wildcard ranges. Added grouped regressions to color_test.go; no new test file was added.
+
+Evidence is source-only until Go tests, gofmt, vet, and independent browser comparison are executed.
