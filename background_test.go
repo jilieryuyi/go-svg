@@ -16,6 +16,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -5352,5 +5353,1074 @@ func TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter(t 
 	// is about 224 instead.
 	if got := dst.RGBAAt(0, 0).A; got < 237 || got > 241 {
 		t.Fatalf("following sibling alpha = %d, want approximately 239 after nested group publication", got)
+	}
+}
+
+// Consolidated from background_lighting_unavailable_nearest_new_scope_test.go
+// Lighting must observe the nearest new Background scope, even when that
+// scope's explicit region is empty. It must not fall through to an available
+// ancestor backdrop while evaluating an feImage-referenced target.
+func TestNestedFeImageLightingDoesNotFallBackPastUnavailableNearestNewScope(t *testing.T) {
+	for _, primitive := range []struct {
+		name string
+		markup string
+	}{
+		{
+			name: "diffuse",
+			markup: `<feDiffuseLighting in="BackgroundAlpha" surfaceScale="1" diffuseConstant="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`,
+		},
+		{
+			name: "specular",
+			markup: `<feSpecularLighting in="BackgroundAlpha" surfaceScale="1" specularConstant="1" specularExponent="4" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`,
+		},
+	} {
+		t.Run(primitive.name, func(t *testing.T) {
+			render := func(t *testing.T, filterReferencedTarget bool) *image.RGBA {
+				t.Helper()
+				innerFilter, innerFilterRef := "", ""
+				if filterReferencedTarget {
+					innerFilter = `<filter id="inner-lighting">
+						` + primitive.markup + `
+						<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-read"/>
+						<feComposite in="image-read" in2="BackgroundAlpha" operator="in"/>
+					</filter>`
+					innerFilterRef = `filter="url(#inner-lighting)"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+					<defs>
+						` + innerFilter + `
+						<filter id="outer-feimage"><feImage href="#nested-target" x="0" y="0" width="2" height="1"/></filter>
+						<rect id="nested-target" width="2" height="1" fill="lime" ` + innerFilterRef + `/>
+					</defs>
+					<g enable-background="new">
+						<rect width="2" height="1" fill="red"/>
+						<g enable-background="new 0 0 0 1">
+							<rect width="2" height="1" fill="blue" filter="url(#outer-feimage)"/>
+						</g>
+					</g>
+				</svg>`
+				dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+				if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+					t.Fatalf("render nested feImage %s Lighting fixture (referenced filter=%t): %v", primitive.name, filterReferencedTarget, err)
+				}
+				return dst
+			}
+
+			withLighting := render(t, true)
+			withoutLighting := render(t, false)
+			for x := 0; x < 2; x++ {
+				if got, want := withLighting.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+					t.Errorf("pixel (%d,0) with nested %s backdrop reads = %#v, want untouched outer red %#v", x, primitive.name, got, want)
+				}
+				if got := withoutLighting.RGBAAt(x, 0); got == (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("pixel (%d,0) without nested target filter = %#v, want visible referenced lime image", x, got)
+				}
+			}
+		})
+	}
+}
+
+// Consolidated from background_mask_content_clip_combined_background_failure_retry_test.go
+func TestMaskContentClipPathCombinedBackgroundFilterFailureRestoresScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+
+	maskFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-input",
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "alpha-input", "in2": "BackgroundImage",
+				"mode": "multiply", "result": "combined-inputs",
+			}},
+			{name: "feUnsupported"},
+		},
+	}
+	maskContentClip := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{
+			"id": "mask-content-clip", "clipPathUnits": "userSpaceOnUse",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"x": "1", "y": "0", "width": "1", "height": "2"},
+		}},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "combined-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "white",
+				"clip-path": "url(#mask-content-clip)",
+				"filter": "url(#combined-mask-filter)",
+			},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime",
+			"mask": "url(#combined-mask)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"combined-mask": mask,
+		"combined-mask-filter": maskFilter,
+		"mask-content-clip": maskContentClip,
+	}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+		viewportWidth: 2, viewportHeight: 2,
+	}
+	dst := image.NewRGBA(bounds)
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Mask-content ClipPath combined-background Filter error = %v, want ErrUnsupportedElement", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after Mask-content Filter failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if budget.background != background {
+		t.Fatal("failed Mask-content ClipPath Filter changed caller Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("failed Mask-content ClipPath Filter mutated backdrop: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Mask-content ClipPath Filter failure = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after Mask-content ClipPath Filter failure: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+
+	// Remove only the injected failure and retry the same graph and state.
+	maskFilter.children = maskFilter.children[:2]
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("Mask-content ClipPath combined-background Filter retry = %v", err)
+	}
+	if budget.background != background {
+		t.Fatal("successful Mask-content ClipPath Filter retry changed caller Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful Mask-content ClipPath Filter retry mutated backdrop: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Mask-content ClipPath Filter retry = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("scope state after Mask-content ClipPath Filter retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(1, 0).A; got == 0 {
+		t.Fatal("successful Mask-content ClipPath Filter retry produced no visible clipped output")
+	}
+	if got := dst.RGBAAt(0, 0).A; got != 0 {
+		t.Fatalf("successful Mask-content ClipPath Filter retry escaped clipped mask-content area: alpha=%d, want 0", got)
+	}
+}
+
+// Consolidated from background_mask_content_combined_background_budget_retry_test.go
+func TestMaskContentCombinedBackgroundFilterPixelBudgetFailureRestoresScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+
+	maskFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-input",
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "alpha-input", "in2": "BackgroundImage",
+				"mode": "multiply", "result": "combined-inputs",
+			}},
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "budget-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "white",
+				"filter": "url(#budget-mask-filter)",
+			},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime",
+			"mask": "url(#budget-mask)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"budget-mask":        mask,
+		"budget-mask-filter": maskFilter,
+	}
+	// Mask evaluation reserves two full destination-sized surfaces before
+	// rendering its content. Leave room for exactly those two 2x2 surfaces;
+	// the Mask child's Filter must then fail when it requests its first
+	// temporary surface.
+	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	budget := &temporarySurfaceBudget{
+		background: background,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+		viewportWidth: 2, viewportHeight: 2,
+	}
+	dst := image.NewRGBA(bounds)
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("Mask-content combined-background Filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after Mask-content Filter failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after Mask-content Filter budget failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background {
+		t.Fatal("Mask-content Filter budget failure changed the caller's Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("Mask-content Filter budget failure mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after Mask-content Filter budget failure: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+
+	// Restore capacity and retry the exact same node graph and state.
+	budget.usedPixels = 0
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("Mask-content combined-background Filter retry after budget recovery = %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Mask-content Filter retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background {
+		t.Fatal("successful Mask-content Filter retry changed the caller's Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful Mask-content Filter retry mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after budget recovery retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful Mask-content combined-background Filter retry produced no visible output")
+	}
+}
+
+// Consolidated from background_mask_content_combined_background_failure_retry_test.go
+func TestMaskContentCombinedBackgroundInputsFailureRestoresScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, G: 11, B: 19, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 23, G: 255, B: 37, A: 96})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 41, G: 53, B: 255, A: 192})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 67, G: 79, B: 89, A: 224})
+	backdropPixels := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+
+	maskFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-input",
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "alpha-input", "in2": "BackgroundImage",
+				"mode": "multiply", "result": "combined-inputs",
+			}},
+			{name: "feUnsupported"},
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "combined-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "white",
+				"filter": "url(#combined-mask-filter)",
+			},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime",
+			"mask": "url(#combined-mask)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"combined-mask":        mask,
+		"combined-mask-filter": maskFilter,
+	}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+		viewportWidth: 2, viewportHeight: 2,
+	}
+	dst := image.NewRGBA(bounds)
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Mask-content combined BackgroundAlpha/BackgroundImage Filter error = %v, want ErrUnsupportedElement", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after Mask-content Filter failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if budget.background != background {
+		t.Fatal("failed combined-input Mask Filter changed the caller's Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("failed combined-input Mask Filter mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after combined-input Mask Filter failure = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after combined-input failure: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+
+	// Remove only the injected failure and retry the same graph and state.
+	maskFilter.children = maskFilter.children[:2]
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("combined-input Mask Filter retry = %v", err)
+	}
+	if budget.background != background {
+		t.Fatal("successful combined-input Mask Filter retry changed the caller's Background context")
+	}
+	if !bytes.Equal(backdrop.Pix, backdropPixels) {
+		t.Fatalf("successful combined-input Mask Filter retry mutated caller backdrop pixels: got %v, want %v", backdrop.Pix, backdropPixels)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after combined-input retry = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after combined-input retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful combined-input Mask Filter retry produced no visible output")
+	}
+}
+
+// Consolidated from background_mask_content_filter_failure_retry_test.go
+func TestMaskContentBackgroundFilterFailureRestoresScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 128})
+	background := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		surface:   backdrop,
+	}
+
+	maskFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "background-masked",
+			}},
+			{name: "feUnsupported"},
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"id": "content-mask", "mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "white",
+				"filter": "url(#mask-filter)",
+			},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime",
+			"mask": "url(#content-mask)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"content-mask": mask,
+		"mask-filter":  maskFilter,
+	}
+	budget := &temporarySurfaceBudget{
+		background:  background,
+		filterStack: make(map[string]bool),
+		viewportWidth: 2, viewportHeight: 2,
+	}
+	dst := image.NewRGBA(bounds)
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Mask-content BackgroundAlpha Filter error = %v, want ErrUnsupportedElement", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after Mask-content Filter failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if budget.background != background {
+		t.Fatal("failed Mask-content Filter changed the caller's Background context")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Mask-content Filter failure = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
+		t.Fatalf("recursion state after Mask-content Filter failure: mask=%v filter=%v",
+			budget.maskStack, budget.filterStack)
+	}
+	if len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("reference state after Mask-content Filter failure: use=%v clip=%v",
+			useStack, clipStack)
+	}
+
+	// Remove only the injected unsupported primitive and retry the same
+	// target, Mask, Filter, recursion maps, and temporary-surface budget.
+	maskFilter.children = maskFilter.children[:1]
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("Mask-content BackgroundAlpha Filter retry = %v", err)
+	}
+	if budget.background != background {
+		t.Fatal("successful Mask-content Filter retry changed the caller's Background context")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after Mask-content Filter retry = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("reference state after retry: mask=%v filter=%v use=%v clip=%v",
+			budget.maskStack, budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful Mask-content Filter retry produced no visible output")
+	}
+}
+
+// Consolidated from background_mixed_new_accumulate_feimage_outer_failure_cleanup_test.go
+func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	originalBackdrop := []color.RGBA{
+		{R: 255, G: 13, B: 29, A: 128}, {R: 17, G: 255, B: 31, A: 96},
+		{R: 43, G: 59, B: 255, A: 192}, {R: 71, G: 83, B: 97, A: 224},
+	}
+	for i, pixel := range originalBackdrop {
+		backdrop.SetRGBA(i%2, i/2, pixel)
+	}
+	root := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+
+	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in"}},
+		{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply"}},
+	}}
+	middleFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feImage", attrs: map[string]string{
+		"href": "#inner-target", "x": "0", "y": "0", "width": "2", "height": "2",
+	}}}}
+	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{
+		{name: "feImage", attrs: map[string]string{"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2"}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+	}}
+	innerTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)"}}
+	middleTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)"}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "middle": middleFilter, "inner": innerFilter,
+		"middle-target": middleTarget, "inner-target": innerTarget,
+	}
+
+	// Reserve room for the nested feImage chain to finish and force failure
+	// only when the outer Filter reaches its final feFlood allocation.
+	baseline := maxTemporarySurfacePixels - 24
+	budget := &temporarySurfaceBudget{background: root, usedPixels: baseline, filterStack: make(map[string]bool)}
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulate := budget.background
+	restoreNew := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	nestedNew := budget.background
+	restoreInnerAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	innerAccumulate := budget.background
+	if innerAccumulate == nil || innerAccumulate.parent != nestedNew ||
+		nestedNew == nil || nestedNew.parent != accumulate ||
+		accumulate == nil || accumulate.parent != root {
+		t.Fatal("mixed new/accumulate fixture did not establish the expected parent chain")
+	}
+
+	dst := image.NewRGBA(bounds)
+	originalDestination := []color.RGBA{{R: 3, G: 5, B: 7, A: 11}, {R: 13, G: 17, B: 19, A: 23},
+		{R: 29, G: 31, B: 37, A: 41}, {R: 43, G: 47, B: 53, A: 59}}
+	for i, pixel := range originalDestination {
+		dst.SetRGBA(i%2, i/2, pixel)
+	}
+	useStack := make(map[string]bool)
+	apply := func() error {
+		return applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+			ids, useStack, make(map[string]bool), budget, "outer")
+	}
+	err := apply()
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("outer-stage failure = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for i, want := range originalDestination {
+		if got := dst.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("destination pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+	if budget.background != innerAccumulate {
+		t.Fatal("nested feImage failure did not restore the caller's innermost accumulate frame")
+	}
+	if budget.usedPixels != baseline || len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("failure cleanup: reserved=%d filter=%v feImage=%v", budget.usedPixels, budget.filterStack, useStack)
+	}
+	for i, want := range originalBackdrop {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("root backdrop pixel (%d,%d) after failure = %#v, want %#v", i%2, i/2, got, want)
+		}
+	}
+
+	// Remove the outer failure and retry while the same mixed scope chain is
+	// active; then unwind each caller-owned frame and verify exact restoration.
+	outerFilter.children = outerFilter.children[:1]
+	if err := apply(); err != nil {
+		t.Fatalf("retry with mixed scopes active: %v", err)
+	}
+	if budget.background != innerAccumulate || budget.usedPixels != baseline ||
+		len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("retry state: background=%p want=%p reserved=%d filter=%v feImage=%v",
+			budget.background, innerAccumulate, budget.usedPixels, budget.filterStack, useStack)
+	}
+
+	restoreInnerAccumulate()
+	if budget.background != nestedNew {
+		t.Fatal("popping inner accumulate did not restore nested new")
+	}
+	restoreNew()
+	if budget.background != accumulate {
+		t.Fatal("popping nested new did not restore outer accumulate")
+	}
+	restoreAccumulate()
+	if budget.background != root {
+		t.Fatal("popping outer accumulate did not restore root Background")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("scope unwind changed caller-owned temporary baseline: got %d want %d", budget.usedPixels, baseline)
+	}
+}
+
+// Consolidated from background_mixed_scope_feimage_failure_pattern_cache_test.go
+func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2, filterStack: make(map[string]bool)}
+	restoreRoot := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	root := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate root Background surface: %v", err)
+	}
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 2, height: 2, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": fill,
+			}}},
+			budget: budget,
+		}
+	}
+	rootPattern := newPattern("mixed-scope-root-cache", "red")
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+	rootTile := rootPattern.contextualTile(targetBounds, identity())
+	if rootTile == nil {
+		t.Fatal("build root-scope contextual Pattern tile")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || cache.pixels != 4 {
+		t.Fatalf("root cache state: cache=%p entries=%d pixels=%d", cache, len(cache.entries), cache.pixels)
+	}
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulate := budget.background
+	restoreNew := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	nestedNew := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate nested new Background surface: %v", err)
+	}
+	nestedPattern := newPattern("mixed-scope-inner-cache", "blue")
+	nestedTile := nestedPattern.contextualTile(targetBounds, identity())
+	if nestedTile == nil || nestedTile == rootTile {
+		t.Fatal("build independent nested-scope contextual Pattern tile")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 8 || budget.usedPixels != 16 {
+		t.Fatalf("nested cache state: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feUnsupported"}}}
+	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+	}, children: []*svgNode{{name: "feImage", attrs: map[string]string{
+		"href": "#nested-target", "x": "0", "y": "0", "width": "2", "height": "2",
+	}}}}
+	nestedTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget}
+	dst := image.NewRGBA(bounds)
+	useStack := make(map[string]bool)
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("nested feImage failure = %v, want ErrUnsupportedElement", err)
+	}
+	if budget.background != nestedNew {
+		t.Fatal("nested feImage failure changed the caller's active new-scope frame")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference stacks after failure: filter=%v feImage=%v", budget.filterStack, useStack)
+	}
+	if len(cache.entries) != 2 || cache.pixels != 8 || budget.usedPixels != 16 {
+		t.Fatalf("nested feImage failure damaged live Pattern cache accounting: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if got := rootPattern.contextualTile(targetBounds, identity()); got != rootTile {
+		t.Fatal("failed nested feImage invalidated the still-live ancestor Pattern tile")
+	}
+	if got := nestedPattern.contextualTile(targetBounds, identity()); got != nestedTile {
+		t.Fatal("failed nested feImage invalidated the active nested-scope Pattern tile")
+	}
+	if budget.usedPixels != 16 || len(cache.entries) != 2 || cache.pixels != 8 {
+		t.Fatalf("Pattern cache reuse changed accounting: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	restoreNew()
+	if budget.background != accumulate {
+		t.Fatal("nested new scope exit did not restore accumulate parent")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 4 || budget.usedPixels != 8 {
+		t.Fatalf("nested scope exit retained inner cache resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if nestedPattern.lastContextTile != nil || nestedPattern.lastContextValid ||
+		nestedPattern.lastContextCache != nil || nestedPattern.lastContextBackground != nil {
+		t.Fatal("nested Pattern retained fast-path references after its scope exited")
+	}
+	restoreAccumulate()
+	if budget.background != root {
+		t.Fatal("accumulate scope exit did not restore root Background frame")
+	}
+	if got := rootPattern.contextualTile(targetBounds, identity()); got != rootTile {
+		t.Fatal("root Pattern cache entry was not reusable after nested failure and unwind")
+	}
+	restoreRoot()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 {
+		t.Fatalf("final Background cleanup leaked cache or surfaces: background=%p reserved=%d entries=%d owners=%d cachePixels=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Consolidated from background_multilevel_feimage_alpha_failure_cleanup_test.go
+func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	originalBackdropPixels := []color.RGBA{
+		{R: 255, G: 11, B: 19, A: 128},
+		{R: 23, G: 255, B: 37, A: 96},
+		{R: 41, G: 53, B: 255, A: 192},
+		{R: 67, G: 79, B: 89, A: 224},
+	}
+	for i, pixel := range originalBackdropPixels {
+		backdrop.SetRGBA(i%2, i/2, pixel)
+	}
+	background := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		surface:   backdrop,
+	}
+
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			}},
+			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		},
+	}
+	middleFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{
+				"href": "#inner-target", "x": "0", "y": "0", "width": "2", "height": "2",
+			}},
+		},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{
+				"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2",
+			}},
+		},
+	}
+	innerTarget := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)",
+		},
+	}
+	middleTarget := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)",
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "middle": middleFilter, "inner": innerFilter,
+		"middle-target": middleTarget, "inner-target": innerTarget,
+	}
+
+	// The two feImage outputs, nested SourceGraphic, BackgroundAlpha snapshot,
+	// and first inner primitive output account for 20 live pixels. The next
+	// inner primitive must fail without leaking any of those reservations.
+	baseline := maxTemporarySurfacePixels - 20
+	budget := &temporarySurfaceBudget{
+		background:  background,
+		usedPixels:  baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	originalPixels := []color.RGBA{
+		{R: 17, G: 31, B: 47, A: 63},
+		{R: 71, G: 89, B: 107, A: 127},
+		{R: 131, G: 149, B: 167, A: 191},
+		{R: 193, G: 211, B: 229, A: 251},
+	}
+	for i, pixel := range originalPixels {
+		dst.SetRGBA(i%2, i/2, pixel)
+	}
+	useStack := make(map[string]bool)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("multi-level nested filter error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	for i, want := range originalPixels {
+		if got := dst.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("destination pixel (%d,%d) after failed nested filter = %#v, want original %#v", i%2, i/2, got, want)
+		}
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget after multi-level failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after multi-level failure = %v, want empty", budget.filterStack)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after multi-level failure = %v, want empty", useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after multi-level failure = %p, want original scope %p", budget.background, background)
+	}
+	for i, want := range originalBackdropPixels {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop snapshot pixel (%d,%d) after failed nested filter = %#v, want original %#v", i%2, i/2, got, want)
+		}
+	}
+
+	innerFilter.children = innerFilter.children[:1]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
+		t.Fatalf("multi-level nested filter retry after cleanup = %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget after multi-level retry = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference stacks after multi-level retry: filter=%v feImage=%v", budget.filterStack, useStack)
+	}
+	if budget.background != background {
+		t.Fatalf("active background after multi-level retry = %p, want original scope %p", budget.background, background)
+	}
+	for i, want := range originalBackdropPixels {
+		if got := backdrop.RGBAAt(i%2, i/2); got != want {
+			t.Fatalf("backdrop snapshot pixel (%d,%d) after nested filter retry = %#v, want original %#v", i%2, i/2, got, want)
+		}
+	}
+}
+
+// Consolidated from background_multilevel_feimage_background_image_snapshot_test.go
+func TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-mask">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="outer-backdrop-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			` + innerFilter + `
+			<filter id="middle-filter">
+				<feImage href="#inner-target" x="0" y="0" width="2" height="2"/>
+			</filter>
+			<filter id="outer-filter">
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundImage" operator="in"/>
+			</filter>
+			<rect id="inner-target" x="0" y="0" width="2" height="2" fill="lime" ` + func() string {
+				if nestedFilter {
+					return `filter="url(#inner-mask)"`
+				}
+				return ""
+			}() + `/>
+			<rect id="middle-target" x="0" y="0" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="url(#outer-backdrop-pattern)"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render multi-level feImage BackgroundImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			// The nested filter reduces the referenced image alpha to 128.
+			// The outer filter must use the original half-alpha sibling as
+			// BackgroundImage, not a backdrop modified by isolated feImage
+			// rendering. The named middle-image result remains the foreground.
+			if got := withNestedFilter.RGBAAt(x, y).A; got < 159 || got > 161 {
+				t.Fatalf("pixel (%d,%d) alpha with nested BackgroundAlpha = %d, want approximately 160", x, y, got)
+			}
+			if got := withoutNestedFilter.RGBAAt(x, y).A; got < 191 || got > 193 {
+				t.Fatalf("pixel (%d,%d) alpha without nested BackgroundAlpha = %d, want approximately 192", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_multilevel_feimage_snapshot_isolation_test.go
+func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter := ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-mask">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<pattern id="outer-backdrop-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="red" opacity="0.5"/>
+			</pattern>
+			` + innerFilter + `
+			<filter id="middle-filter">
+				<feImage href="#inner-target" x="0" y="0" width="2" height="2"/>
+			</filter>
+			<filter id="outer-filter">
+				<feImage href="#middle-target" x="0" y="0" width="2" height="2" result="middle-image"/>
+				<feComposite in="middle-image" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<rect id="inner-target" x="0" y="0" width="2" height="2" fill="lime" ` + func() string {
+				if nestedFilter {
+					return `filter="url(#inner-mask)"`
+				}
+				return ""
+			}() + `/>
+			<rect id="middle-target" x="0" y="0" width="2" height="2" fill="yellow" filter="url(#middle-filter)"/>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="url(#outer-backdrop-pattern)"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#outer-filter)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render multi-level feImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			// The inner BackgroundAlpha read intentionally changes the
+			// referenced image's alpha from 255 to 128. The outer filter must
+			// still read the original sibling backdrop (alpha 128), producing
+			// alpha 64 before compositing over it (final alpha 160). Without
+			// the inner filter, the outer result is alpha 128 (final alpha 192).
+			if got := withNestedFilter.RGBAAt(x, y).A; got < 159 || got > 161 {
+				t.Fatalf("pixel (%d,%d) alpha with nested BackgroundAlpha = %d, want approximately 160", x, y, got)
+			}
+			if got := withoutNestedFilter.RGBAAt(x, y).A; got < 191 || got > 193 {
+				t.Fatalf("pixel (%d,%d) alpha without nested BackgroundAlpha = %d, want approximately 192", x, y, got)
+			}
+		}
 	}
 }
