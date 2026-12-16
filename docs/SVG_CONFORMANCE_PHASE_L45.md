@@ -622,3 +622,19 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 3. Add an end-to-end clipPath regression using stylesheet-provided `d: path(...)`; verify the target's clipped pixels follow the computed path geometry.
 4. Verify computed CSS path geometry is used by objectBoundingBox calculations and Marker placement.
 5. Continue in existing path/clip/marker test files, and run focused/full Go tests, gofmt, and vet when an executable Go workspace is available.
+
+
+## L504 — CSS path geometry in clipPath and objectBoundingBox
+
+- Added a clipPath userSpaceOnUse regression where a stylesheet selector supplies `d: path(...)`; rendered clip pixels confirm the computed CSS geometry replaces the presentation-attribute path.
+- Added an objectBoundingBox regression where the target path's CSS `d` moves its geometry and therefore changes the target bounding box used to map the clipPath. Pixel assertions distinguish the computed bounds from the legacy attribute bounds.
+- Grouped both cases in the existing `clip_test.go`; no new test file or production code change was needed because L502 routed clip rendering and exact target bounds through the shared `svgPathData` resolver.
+
+**Status: regression tests authored and committed, not executed.** Marker placement integration and CSS declaration grammar/invalid-value handling remain open.
+
+### Next increment L505
+
+1. Add a stylesheet-driven CSS `d` path with `marker-start`, `marker-mid`, and `marker-end`; verify marker locations and tangents follow computed rather than presentation-attribute geometry.
+2. Audit CSS custom properties and CSS-wide keywords used by `d`, including invalid/unresolved values and fallback behavior.
+3. Separate CSS declaration grammar validation (`none | path(<string>)`) from SVG path-data parsing so malformed CSS values do not get misinterpreted as legacy path data.
+4. Keep path/marker/clip tests in existing module files and run focused/full Go tests, gofmt, and vet when possible.

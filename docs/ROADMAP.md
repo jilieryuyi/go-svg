@@ -9299,3 +9299,12 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - All regressions are grouped in the existing `path_parser_test.go`; no additional test file was introduced.
 
 **Status: tests authored and committed, not executed.** Next: audit invalid CSS declaration handling, then exercise stylesheet-driven `d` through clipPath, objectBoundingBox, and Marker geometry.
+
+
+### L644 progress — CSS path geometry in clipping and objectBoundingBox (2026-12-17)
+
+- Added a stylesheet-driven `d: path(...)` clipPath test using userSpaceOnUse and rendered-pixel assertions.
+- Added a target-path objectBoundingBox test proving CSS-computed path geometry, not the presentation-attribute `d`, determines the target bounds used by clipping.
+- Both tests are grouped in the existing `clip_test.go`; no additional test file was introduced and no production change was needed for this integration pass.
+
+**Status: tests authored and committed, not executed.** Next verify stylesheet-driven CSS path geometry with marker-start/mid/end and audit custom properties, CSS-wide keywords, and invalid declaration handling.

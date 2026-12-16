@@ -1054,3 +1054,53 @@ func TestClipPathObjectBoundingBoxTracksPercentageRectInNestedViewBox(t *testing
 		}
 	}
 }
+
+
+// CSS Geometry Properties d is shared by clipPath rendering and target bounds.
+func TestClipPathUsesStylesheetCSSPathGeometry(t *testing.T) {
+ src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+  <style>.clip-geometry { d: path("M10 0 H15 V12 H10 Z"); }</style>
+  <defs>
+   <clipPath id="css-clip" clipPathUnits="userSpaceOnUse">
+    <path class="clip-geometry" d="M0 0 H5 V12 H0 Z"/>
+   </clipPath>
+  </defs>
+  <rect width="24" height="12" fill="red" clip-path="url(#css-clip)"/>
+ </svg>`)
+ opts := DefaultOptions()
+ opts.Width, opts.Height = 24, 12
+ img, err := Render(src, opts)
+ if err != nil { t.Fatalf("Render: %v", err) }
+ if got := color.NRGBAModel.Convert(img.At(12, 6)).(color.NRGBA); got.A == 0 {
+  t.Fatalf("stylesheet CSS d path should define the clip region: %#v", got)
+ }
+ if got := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA); got.A != 0 {
+  t.Fatalf("clip used the legacy presentation-attribute path: %#v", got)
+ }
+}
+
+func TestClipPathObjectBoundingBoxUsesComputedCSSPathBounds(t *testing.T) {
+ src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+  <style>.target-geometry { d: path("M10 2 H30 V22 H10 Z"); }</style>
+  <defs>
+   <clipPath id="left-half" clipPathUnits="objectBoundingBox">
+    <rect width="0.5" height="1"/>
+   </clipPath>
+  </defs>
+  <path class="target-geometry" d="M0 2 H10 V22 H0 Z"
+        fill="blue" clip-path="url(#left-half)"/>
+ </svg>`)
+ opts := DefaultOptions()
+ opts.Width, opts.Height = 40, 24
+ img, err := Render(src, opts)
+ if err != nil { t.Fatalf("Render: %v", err) }
+ if got := color.NRGBAModel.Convert(img.At(15, 12)).(color.NRGBA); got.A == 0 {
+  t.Fatalf("objectBoundingBox clip should use computed CSS path bounds: %#v", got)
+ }
+ if got := color.NRGBAModel.Convert(img.At(25, 12)).(color.NRGBA); got.A != 0 {
+  t.Fatalf("objectBoundingBox clip did not restrict the computed path's right half: %#v", got)
+ }
+ if got := color.NRGBAModel.Convert(img.At(5, 12)).(color.NRGBA); got.A != 0 {
+  t.Fatalf("legacy presentation-attribute path geometry affected target bounds: %#v", got)
+ }
+}
