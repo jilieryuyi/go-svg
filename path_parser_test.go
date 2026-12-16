@@ -3831,3 +3831,69 @@ func TestSVGPathRepeatedClosepathStateTransitions(t *testing.T) {
 		})
 	}
 }
+
+
+// L512 — command letters may not interrupt an incomplete parameter group;
+// each command family must reject the interruption without partial geometry.
+func TestSVGPathCommandLettersCannotInterruptParameterGroups(t *testing.T) {
+	tests := []struct {
+		name, path string
+	}{
+		{name: "moveto", path: "M0 0 M1"},
+		{name: "lineto", path: "M0 0 L1 M2 3"},
+		{name: "horizontal lineto", path: "M0 0 H1 L2 3"},
+		{name: "vertical lineto", path: "M0 0 V1 L2 3"},
+		{name: "cubic bezier", path: "M0 0 C1 2 3 4 5 L6 7"},
+		{name: "smooth cubic", path: "M0 0 S1 2 3 L4 5"},
+		{name: "quadratic bezier", path: "M0 0 Q1 2 3 L4 5"},
+		{name: "smooth quadratic", path: "M0 0 T1 L2 3"},
+		{name: "elliptical arc", path: "M0 0 A1 2 3 0 1 L4 5"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.path)
+			if err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly accepted command interruption: %#v", tc.path, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry %#v", tc.path, got)
+			}
+		})
+	}
+}
+
+// L512 — after closepath the command state is cleared; numeric data cannot
+// silently continue the previous drawing command or create an implicit line.
+func TestSVGPathClosepathRequiresNewCommandBeforeFollowingNumbers(t *testing.T) {
+	for _, path := range []string{
+		"M0 0 L1 1 Z 2 3",
+		"M0 0 Z -1 -2",
+		"M0 0 L1 1 z .5 .75",
+	} {
+		t.Run(path, func(t *testing.T) {
+			got, err := parsePath(path)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted numeric data after closepath without a command: %#v", path, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry %#v", path, got)
+			}
+		})
+	}
+}
+
+// L512 — empty and SVG-whitespace-only path data represent an empty path,
+// not a malformed command or a synthetic zero-length subpath.
+func TestSVGPathEmptyAndWhitespaceOnlyData(t *testing.T) {
+	for _, data := range []string{"", " ", "\t\n\r", " \t\n\r "} {
+		t.Run(fmt.Sprintf("%q", data), func(t *testing.T) {
+			paths, err := parsePath(data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", data, err)
+			}
+			if len(paths) != 0 {
+				t.Fatalf("parsePath(%q) returned %d subpaths, want none: %#v", data, len(paths), paths)
+			}
+		})
+	}
+}
