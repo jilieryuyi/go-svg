@@ -3879,3 +3879,50 @@ func TestRenderMarkerAutoAllZeroLengthEndUsesPositiveXAxis(t *testing.T) {
 	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-end", "0deg")
 	assertMarkerImagesEqual(t, auto, explicit, "all-zero-length open-subpath end uses positive X direction")
 }
+
+
+// L490 — marker-start and marker-end apply to SVG basic shapes via their equivalent paths.
+func TestRenderMarkerStartAndEndApplyToSVGBasicShapes(t *testing.T) {
+	tests := []struct {
+		name       string
+		element    string
+		first      image.Point
+		last       image.Point
+	}{
+		{name: "line", element: `<line x1="4" y1="10" x2="20" y2="10"/>`, first: image.Pt(4, 10), last: image.Pt(20, 10)},
+		{name: "polyline", element: `<polyline points="4,10 12,6 20,10"/>`, first: image.Pt(4, 10), last: image.Pt(20, 10)},
+		{name: "polygon", element: `<polygon points="4,6 20,6 12,18"/>`, first: image.Pt(4, 6), last: image.Pt(4, 6)},
+		{name: "rect", element: `<rect x="4" y="6" width="16" height="12"/>`, first: image.Pt(4, 6), last: image.Pt(4, 6)},
+		{name: "circle", element: `<circle cx="12" cy="12" r="6"/>`, first: image.Pt(18, 12), last: image.Pt(18, 12)},
+		{name: "ellipse", element: `<ellipse cx="12" cy="12" rx="8" ry="4"/>`, first: image.Pt(20, 12), last: image.Pt(20, 12)},
+	}
+
+	render := func(t *testing.T, element, property string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+				<rect width="4" height="4" fill="red"/>
+			</marker></defs>
+			` + element + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 28, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() %s %s fixture error = %v", property, element, err)
+		}
+		return img
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			start := render(t, tt.element, "marker-start")
+			if got := markerRedPixelsNear(start, tt.first.X, tt.first.Y); got == 0 {
+				t.Fatalf("marker-start missing at equivalent-path first vertex %v", tt.first)
+			}
+			end := render(t, tt.element, "marker-end")
+			if got := markerRedPixelsNear(end, tt.last.X, tt.last.Y); got == 0 {
+				t.Fatalf("marker-end missing at equivalent-path final vertex %v", tt.last)
+			}
+		})
+	}
+}
