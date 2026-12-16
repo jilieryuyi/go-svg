@@ -4944,3 +4944,14 @@ L523 implementation update (2026-12-16): added TestMarkerContextFillPatternConte
 - Acceptance remains blocked on focused/full Go execution and independent renderer comparison.
 
 L524 implementation update (2026-12-16): added TestMarkerContextStrokePatternContentClipsAtTileEdges. The fixture routes a userSpaceOnUse Pattern stroke through Marker context-stroke and checks that the Marker region receives the host's red Pattern paint. This is a transfer/rendering regression, not yet a definitive tile-leakage assertion; tile-edge isolation is still pending stronger boundary assertions. Runtime and independent renderer checks remain unverified.
+
+
+## L525 — Marker overflow viewport clipping (2026-12-16)
+
+- Compare explicit overflow="hidden" and overflow="visible" on otherwise equivalent Marker viewports.
+- Extend Marker content beyond the viewport on both sides and assert clipping versus visible overflow using pixel samples.
+- Keep the regression in marker_test.go.
+- Follow with transformed Pattern tile phase and Marker/Pattern transform composition.
+- Acceptance requires focused/full Go tests and comparison with a named independent SVG renderer.
+
+L525 implementation update (2026-12-16): added TestMarkerOverflowControlsViewportClipping. The paired Marker fixtures use identical 8×8 viewports and content extending four units beyond each side; pixel assertions distinguish hidden clipping from visible overflow. This is source-authored only; runtime coordinates and independent renderer parity remain unverified.
