@@ -5276,3 +5276,43 @@ func TestMarkerNestedUseReferencesRespectCombinedDepthLimit(t *testing.T) {
 		t.Errorf("temporary reference stacks were not unwound: mask=%d filter=%d", len(budget.maskStack), len(budget.filterStack))
 	}
 }
+
+ 
+// L519 — Marker admission also counts active Mask and Filter references.
+func TestMarkerReferenceDepthIncludesMaskAndFilterStacks(t *testing.T) {
+	for _, stackName := range []string{"mask", "filter"} {
+		t.Run(stackName, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			stack := make(map[string]bool, maxSVGReferenceDepth)
+			for i := 0; i < maxSVGReferenceDepth; i++ {
+				stack[fmt.Sprintf("%s-%d", stackName, i)] = true
+			}
+			if stackName == "mask" {
+				budget.maskStack = stack
+			} else {
+				budget.filterStack = stack
+			}
+			marker := &svgNode{name: "marker", attrs: map[string]string{
+				"markerUnits": "userSpaceOnUse", "markerWidth": "2", "markerHeight": "2",
+			}}
+			style := svgStyle{markerEnd: "url(#marker)", strokeWidth: 1}
+			err := renderMarkers(
+				image.NewRGBA(image.Rect(0, 0, 4, 4)),
+				&svgNode{name: "path"},
+				[][]pathPoint{{{x: 1, y: 1}, {x: 2, y: 1}}},
+				[]bool{false}, [][]pathPoint{{}}, [][]pathPoint{{}},
+				style, identity(), nil, nil, map[string]*svgNode{"marker": marker},
+				make(map[string]bool), make(map[string]bool), budget,
+			)
+			if !errors.Is(err, ErrDocumentTooComplex) {
+				t.Fatalf("renderMarkers() error = %v, want ErrDocumentTooComplex with %d active %s references", err, maxSVGReferenceDepth, stackName)
+			}
+			if len(stack) != maxSVGReferenceDepth {
+				t.Errorf("%s reference stack size = %d, want unchanged %d", stackName, len(stack), maxSVGReferenceDepth)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("temporary surface budget = %d pixels, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
