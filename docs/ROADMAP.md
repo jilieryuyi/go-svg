@@ -6018,3 +6018,10 @@ The test is authored but unexecuted. Negative use dimensions are intentionally e
 Updated the symbol instantiation path so negative or malformed use-level width/height values are not copied onto the referenced symbol viewport; the symbol's own geometry dimension remains in effect. Added `TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain` to check independent negative width and height overrides against visible symbol-default-sized instances.
 
 This follows SVG 2's rule that negative use width/height values are invalid and ignored, unlike zero values which disable rendering. The implementation and regression test are committed but not executed. Unit parsing beyond the engine's currently supported numeric/percentage forms remains an open compatibility item.
+
+
+### SVG protocol increment — L285 percentage use dimensions and single-pass resolution
+
+Updated nested SVG viewport sizing to consume the already-resolved viewport dimensions rather than parsing percentage width/height a second time. This prevents percentage dimensions on a symbol instance from being scaled twice. Added `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored`, covering 50% use-level width/height overrides and negative percentage values falling back to the symbol's declared 4×2 dimensions.
+
+The production change and test are committed but unexecuted. This sizing path is shared by nested SVG viewports, so regression execution must include existing nested-SVG percentage tests as well as the new symbol/use fixture. CSS geometry properties and additional length units remain open.
