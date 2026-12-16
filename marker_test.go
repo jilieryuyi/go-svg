@@ -2082,3 +2082,42 @@ func TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates(t *testing.T) {
 		t.Fatalf("marker viewBox letterbox pixel = %#v, want transparent", leftLetterbox)
 	}
 }
+
+
+// L442 — marker descendants compose Filter, Mask, and ClipPath on one paint.
+func TestMarkerDescendantFilterMaskAndClipPathCompose(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="7">
+		<defs>
+			<filter id="shift" x="-100%" y="-100%" width="300%" height="300%">
+				<feOffset dx="1" dy="0"/>
+			</filter>
+			<mask id="limit" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="2" mask-type="alpha">
+				<rect x="0" y="0" width="3" height="2" fill="white"/>
+			</mask>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="3" height="2"/>
+			</clipPath>
+			<marker id="combined" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="2"
+				refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="red"
+					filter="url(#shift)" mask="url(#limit)" clip-path="url(#clip)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#combined)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 7
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	visible := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if visible.R < 200 || visible.G > 30 || visible.B > 30 || visible.A < 240 {
+		t.Fatalf("combined-effect marker pixel = %#v, want opaque red", visible)
+	}
+	restricted := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if restricted.A != 0 {
+		t.Fatalf("pixel beyond mask/clip region = %#v, want transparent", restricted)
+	}
+}
