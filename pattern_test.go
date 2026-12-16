@@ -2742,3 +2742,21 @@ func TestUserSpacePatternSkewPreservesFractionalTilePeriod(t *testing.T) {
 		}
 	}
 }
+
+
+func TestPatternEmptyHrefDoesNotFallBackToXLinkHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4" height="4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<pattern id="derived" href="" xlink:href="#base"/>
+		</defs>
+		<rect width="4" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("empty SVG2 href unexpectedly inherited XLink Pattern content: %#v", got)
+	}
+}
