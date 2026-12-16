@@ -4891,3 +4891,14 @@ Implemented SVG 2 marker viewport dimension handling in `marker.go`: omitted and
 - Confirm `<use>` shadow-tree inheritance does not accidentally cross the marker content boundary.
 - Keep tests in `marker_test.go` and `context_paint_test.go` only; do not create more Marker test files.
 - Execute focused/full Go tests and compare representative cases with a browser/reference renderer before acceptance.
+
+
+L516 implementation update (2026-12-16): source audit found marker descendants were being computed from the referencing shape's style, causing host `color`/`currentColor` and other inherited paint properties to cross the marker-content boundary. Changed marker rendering to compute the marker's style from its own document ancestry, then explicitly transfer only the host context-fill/context-stroke paint and associated paint-server coordinate context. Added `TestRenderMarkerContentStyleDoesNotLeakFromReferencingElement` to `marker_test.go`, checking that host color changes do not alter marker currentColor while marker-local color does. Tests remain unexecuted; context-fill/context-stroke edge cases and independent renderer comparison remain open.
+
+## L517 — Marker context paint reference and resource semantics
+
+- Test context-fill/context-stroke for solid colors, `none`, gradients/patterns, nested `<use>`, and marker descendants with their own fill/stroke declarations.
+- Verify context paint coordinate systems and object-bounding-box/reference transforms under affine host transforms.
+- Check nested marker references, cycle/depth handling, and temporary-surface cleanup on errors.
+- Keep marker-specific cases in `marker_test.go` and shared paint semantics in `context_paint_test.go`.
+- Run focused/full Go tests and compare key fixtures against a named browser renderer before accepting the slice.
