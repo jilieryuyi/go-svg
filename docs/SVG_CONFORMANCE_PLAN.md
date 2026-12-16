@@ -5772,3 +5772,10 @@ Acceptance: every reference-following prepass has a documented finite bound and 
 Audited the analysis-only Filter Background dependency predicate, which follows same-document use references before rendering but returns only bool and cannot propagate ErrDocumentTooComplex. Its use-reference traversal now enforces maxSVGReferenceDepth. If another valid local reference exists at the boundary, it returns true conservatively so the caller preserves the Background snapshot; the actual render path remains responsible for reporting the over-depth document error. The per-reference map entry is released with defer on every return path.
 
 Added TestBackgroundDependencyPrepassBoundsNestedUseReferences to the existing filter_test.go. It builds an acyclic chain longer than the shared reference limit with a BackgroundImage-reading filter beyond the cutoff and asserts the prepass does not incorrectly report a definite absence. **Implemented — unverified**; Go execution, formatting, vet, and renderer comparison remain pending.
+
+
+### L604 progress — Filter feImage/use cycle-analysis cleanup
+
+The bounded Filter image-reference validator already enforces the combined feImage + use depth limit and distinguishes feImage cycles from use-only cycles. A lifecycle audit found that its local `visiting` and `activeUse` maps were manually deleted after recursive calls. Changed both entries to deferred cleanup immediately after insertion, ensuring every early error return unwinds the current reference path consistently. Existing grouped tests already cover direct/indirect feImage cycles, cycles closed through `<use>`, allowed use-only cycles, XLink references, exact-depth acceptance, and combined-depth rejection.
+
+**Implemented — unverified.** No Go test, gofmt, vet, or independent renderer run has been performed.
