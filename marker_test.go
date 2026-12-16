@@ -6648,8 +6648,29 @@ func TestMarkerViewportPercentageAndZeroDimensions(t *testing.T) {
 		}
 	}
 
+	zeroHeight, err := render("10", "0", true)
+	if err != nil { t.Fatalf("Render(zero markerHeight): %v", err) }
+	for y := 0; y < 20; y++ { for x := 0; x < 40; x++ {
+		got := color.NRGBAModel.Convert(zeroHeight.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(empty.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("zero-height Marker painted at (%d,%d): got %#v, want %#v", x, y, got, want) }
+	} }
+
+	malformed, err := render("not-a-length", "10", true)
+	if err != nil { t.Fatalf("Render(malformed markerWidth fallback): %v", err) }
+	defaultWidth, err := render("3", "10", true)
+	if err != nil { t.Fatalf("Render(defaulted markerWidth): %v", err) }
+	for y := 0; y < 20; y++ { for x := 0; x < 40; x++ {
+		got := color.NRGBAModel.Convert(malformed.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(defaultWidth.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("malformed markerWidth fallback differs from default at (%d,%d): got %#v, want %#v", x, y, got, want) }
+	} }
+
 	if _, err := render("-1", "10", true); err == nil {
 		t.Fatal("negative markerWidth: expected an error")
+	}
+	if _, err := render("10", "-1", true); err == nil {
+		t.Fatal("negative markerHeight: expected an error")
 	}
 }
 
