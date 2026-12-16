@@ -2260,3 +2260,10 @@ Evidence status: implementation and tests are committed directly to `main`; loca
 Added public-render fixtures that route the shared URL tokenizer through Marker, ClipPath, Mask, and Filter references. Marker and ClipPath cases include quoted/case-insensitive URL functions and hexadecimal CSS escapes; Mask and Filter cases cover quoted/case-insensitive URL functions. Pixel assertions check visible/clipped output rather than parser acceptance alone.
 
 Evidence status: these fixtures are committed source-level regressions only. They have not been executed locally and have not been compared with an independent SVG renderer. Gradient/Pattern URL references, CSS URL escapes with non-ASCII code points, malformed function behavior through each resource consumer, and reference fallback composition remain to be audited.
+
+
+### CSS URL tokenizer — Gradient and Pattern paint-server integration (2026-12-16)
+
+Added public `Render` regressions for Gradient and Pattern paint-server references. Each resource is exercised with both a quoted, case-insensitive `URL()` function and a hexadecimal CSS escape in the local fragment identifier. Pixel assertions verify gradient endpoint colors and Pattern tile repetition/transparency.
+
+This completes the first source-level integration slice across Marker, ClipPath, Mask, Filter, Gradient, and Pattern consumers. The tests are committed but not executed in this environment. Remaining work includes a broader malformed/escaped-reference cross-product, SVG 2 paint fallback rendering cases, wrong-target behavior for each consumer, URI normalization decisions, and independent renderer comparison.
