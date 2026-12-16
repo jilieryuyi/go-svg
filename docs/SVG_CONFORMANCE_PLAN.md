@@ -5372,3 +5372,9 @@ Status: **Implemented — unverified**. This is source-level evidence only. Do n
 Added a consolidated regression for nested group transforms and direct-path/`use` parity. The inner group owns a `userSpaceOnUse` clipPath; both direct path painting and a `use` instance render the same marker geometry under two nested translations. The test checks complete pixel equality between the two outputs and absolute inside/outside clip probes.
 
 Status: **Implemented — unverified**. Next inspect any failure in the local test run when execution becomes available, then extend the same suite to marker hosts nested under transformed `use` ancestors and verify clip/marker ordering against an independent SVG renderer. Keep this work in `marker_test.go`.
+
+## S4 marker composition progress — L148 (2026-12-17)
+
+Added a direct-group versus transformed-`use` parity regression for Marker hosts under nested transformed ancestors and inherited user-space clipping. The test is consolidated in `marker_test.go`; it compares complete raster outputs and explicit inside/outside clip samples.
+
+Status: **Implemented — unverified**. Next cover Marker clipping/order interactions with Mask, then test nested SVG viewport boundaries and marker overflow behavior. Keep same-module regressions in the existing Marker test file.
