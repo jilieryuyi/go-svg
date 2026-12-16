@@ -4801,3 +4801,8 @@ Added `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` in `marker_test.go`. It
 ## L504 — Closed-seam reverse orientation and Marker overflow cascade (2026-12-16)
 
 Extended the consolidated Marker regressions in `marker_test.go`. Closed rect, polygon, circle, and ellipse now compare `marker-start orient="auto-start-reverse"` against `marker-end orient="auto"` at the shared seam, in addition to fixed and auto angle cases. The overflow regression now verifies inline CSS `style="overflow:…"` overrides the marker's presentation attribute in both directions (hidden → visible and visible → hidden). Tests are authored but not executed. Next: verify stylesheet selector cascade (not just inline style), and check rounded-rectangle seam tangents and marker-mid at curve subdivision vertices.
+
+
+## L505 — Rounded-rectangle seam normalization and stylesheet cascade (2026-12-16)
+
+Fixed the basic-rectangle Marker point sequence so the closed seam is appended only when the generated outline does not already end at its first point. Rounded rectangles' final flattened cubic already emits the starting coordinate; appending it again created a redundant zero-length seam vertex and could produce an extra `marker-mid`. Square-corner rectangles still receive the missing closing vertex. Added stylesheet-rule coverage for marker `overflow` precedence in both directions, alongside the inline-style cases. Tests authored but not executed. Next: inspect curve-subdivision marker-mid parity, stylesheet specificity/`!important` interactions, and SVG reference-renderer behavior.
