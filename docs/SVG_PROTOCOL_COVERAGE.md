@@ -3484,3 +3484,9 @@ Status: **Implemented — unverified**. CSS selector/cascade support for these e
 Added `TestSymbolMarkerUseHostClipMaskCSSWideKeywords` to the existing `marker_test.go`. The table covers `initial` on ClipPath while Mask remains active, `unset` on non-inherited Mask while ClipPath remains active, explicit `inherit` from a parent with computed URL values, and `revert` for both properties. Direct-path and symbol/use outputs are compared across the full raster with retained/excluded pixel probes.
 
 Status: **Implemented — unverified**. Runtime CSS cascade behavior for these declarations is not yet confirmed. Focused/full Go tests and independent SVG 2 renderer comparison remain required; CSS origin rollback semantics must be checked before conformance acceptance.
+
+## CSS custom properties for symbol/use Marker host ClipPath/Mask — L163
+
+Added `TestSymbolMarkerUseHostClipMaskCSSVariables` to the existing `marker_test.go`. Three cases cover custom properties declared on an ancestor, local custom-property overrides on the use host, and missing variables resolved through URL fallbacks in `var()`. Each case compares direct and symbol/use full-raster output and checks retained/excluded pixels.
+
+Status: **Implemented — unverified**. Runtime custom-property substitution, URL token handling, and fallback semantics must be confirmed by running the test. Focused/full Go tests and independent SVG 2 renderer comparison remain required.
