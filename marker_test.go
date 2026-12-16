@@ -10625,3 +10625,92 @@ func TestMarkerAncestorRollbackIsInheritedByDescendant(t *testing.T) {
 		})
 	}
 }
+
+
+func TestMarkerShorthandInheritanceAndChildLonghandOverride(t *testing.T) {
+	tests := []struct {
+		name, groupStyle, childStyle, want string
+	}{
+		{
+			name: "child longhand overrides inherited shorthand",
+			groupStyle: "marker: url(#red)",
+			childStyle: "marker-end: url(#blue)",
+			want: "blue",
+		},
+		{
+			name: "child shorthand overrides inherited longhand",
+			groupStyle: "marker-end: url(#red)",
+			childStyle: "marker: url(#blue)",
+			want: "blue",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<style>
+					.host { ` + tt.groupStyle + `; }
+					.shape { ` + tt.childStyle + `; }
+				</style>
+				<defs>
+					<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+					<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+				</defs>
+				<g class="host"><path class="shape" d="M1 2 L4 2" fill="none" stroke="none"/></g>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			switch tt.want {
+			case "blue":
+				if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+					t.Fatalf("child marker pixel = %#v, want opaque blue", got)
+				}
+			}
+		})
+	}
+}
+
+func TestMarkerUseReferencedElementOverridesHostInheritance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+			<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+			<path id="shape" d="M1 2 L4 2" fill="none" stroke="none" marker-end="url(#blue)"/>
+		</defs>
+		<use href="#shape" marker-end="url(#red)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("referenced element marker pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestMarkerUseReferencedElementInheritsHostWhenUnspecified(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+			<path id="shape" d="M1 2 L4 2" fill="none" stroke="none"/>
+		</defs>
+		<use href="#shape" marker-end="url(#red)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("referenced element inherited marker pixel = %#v, want opaque red", got)
+	}
+}
