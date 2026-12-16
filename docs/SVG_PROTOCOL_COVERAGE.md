@@ -2267,3 +2267,10 @@ Evidence status: these fixtures are committed source-level regressions only. The
 Added public `Render` regressions for Gradient and Pattern paint-server references. Each resource is exercised with both a quoted, case-insensitive `URL()` function and a hexadecimal CSS escape in the local fragment identifier. Pixel assertions verify gradient endpoint colors and Pattern tile repetition/transparency.
 
 This completes the first source-level integration slice across Marker, ClipPath, Mask, Filter, Gradient, and Pattern consumers. The tests are committed but not executed in this environment. Remaining work includes a broader malformed/escaped-reference cross-product, SVG 2 paint fallback rendering cases, wrong-target behavior for each consumer, URI normalization decisions, and independent renderer comparison.
+
+
+### SVG 2 unresolved paint-server fallback rendering (2026-12-16)
+
+Added `url_reference_paint_fallback_render_test.go` with public-render checks for a missing local paint server, an unsupported external paint server, and a quoted/case-insensitive URL with an explicit hexadecimal color fallback. Pixel assertions verify that the specified fallback paint is actually rendered, not merely accepted by the URL parser.
+
+The cases cover fallback application for unresolved references only. They do not establish external document loading, URI fetching, or complete SVG 2 paint grammar conformance. Test execution and independent renderer comparison remain pending.
