@@ -7429,3 +7429,15 @@ Keep regressions in marker_test.go.
 - Inspect marker viewport transform composition and ensure existing checked matrix multiplication continues to reject unsupported overflow.
 
 Status: reproduced and fixed both arithmetic edges in marker.go. Percentage refX/refY now computes the percentage factor before multiplying and falls back when the result is non-finite; non-finite numeric references also use the supplied fallback. transformMarkerVectors now independently scales the matrix linear coefficients and tangent vector before multiplication, preserving direction while avoiding intermediate overflow. Added two cases to the existing marker_test.go for overflowing/large finite percentage references and extreme finite transformed tangent vectors. Marker viewport placement still uses checked matrix composition and returns ErrUnsupportedTransform on overflow. Changes are committed; tests have not been executed in this workflow. Next: add render-level Path+Marker regressions for strokeWidth units, non-scaling-stroke, and marker viewport clipping under nested transforms.
+
+
+## 2026-12-16 — L477 Path + Marker render integration
+
+Keep Marker rendering regressions grouped in marker_test.go.
+
+- Add Render-level fixtures for markerUnits="strokeWidth" versus userSpaceOnUse and assert the rendered marker footprint responds to stroke width as specified.
+- Cover non-scaling-stroke under a non-uniform parent transform and verify marker geometry remains visible and bounded in the target viewport.
+- Cover marker viewport clipping versus overflow="visible" using pixel-level assertions.
+- Keep each fixture small and deterministic; do not create another test file.
+
+Status: planned. The current suite has direct Marker orientation/reference arithmetic tests but lacks Render-level pixel assertions for Marker unit scaling, vector-effect interaction, and viewport overflow. Tests have not been executed in this workflow.
