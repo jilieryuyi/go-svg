@@ -3506,3 +3506,10 @@ Status: **Implemented — unverified**. Source coverage is authored, but gofmt, 
 Added TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments to the existing marker_test.go. The table exercises parser-generated tangent arrays for zero-length cubic and quadratic segments at an open-subpath start, an interior zero-length cubic between horizontal and vertical segments, and a non-zero cubic with coincident control points. It feeds the parsed vertices/incoming/outgoing metadata into the marker orientation resolver to check the expected direction inheritance and bisector behavior.
 
 Status: **Implemented — unverified**. Tests are authored but have not been run; gofmt, focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding. No production change is claimed.
+
+
+## Degenerate elliptical arc marker directionality — L492
+
+Updated path.go so an SVG arc whose endpoint equals its current point is omitted from marker vertex/tangent metadata, matching the SVG 2 arc rule. Zero-radius arcs continue to use the straight-line fallback. Added TestMarkerOrientationArcDegeneraciesFollowSVGPathRules to the existing marker_test.go, covering horizontal and vertical zero-radius arcs plus a coincident-endpoint arc embedded between ordinary line segments.
+
+Status: **Implemented — unverified**. Production and regression changes are committed in source, but gofmt, focused/full Go tests, vet, and independent SVG renderer comparison have not been run.
