@@ -16177,3 +16177,54 @@ func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 		t.Fatalf("malformed Pattern href should retain own red content, got %#v", malformed)
 	}
 }
+
+
+// buildNestedContextualPatternUseDepthSVG creates an acyclic chain of mixed
+// coordinate-space Patterns. Each Pattern builds a target-specific tile; the
+// final Pattern enters one <use> scope while all Pattern build scopes remain
+// active in the shared render budget.
+func buildNestedContextualPatternUseDepthSVG(patternCount int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
+	for i := 0; i < patternCount; i++ {
+		if i+1 < patternCount {
+			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><rect width="1" height="1" fill="url(#context-depth-%d)"/></pattern>`, i, i+1)
+		} else {
+			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><use href="#context-depth-leaf"/></pattern>`, i)
+		}
+	}
+	source.WriteString(`<g id="context-depth-leaf"><rect width="1" height="1" fill="white"/></g></defs><rect width="1" height="1" fill="url(#context-depth-0)"/></svg>`)
+	return []byte(source.String())
+}
+
+// L601: contextual Pattern builds participate in the same active reference
+// budget as <use>, ClipPath, Mask, and Filter references. The final <use>
+// contributes one additional scope beyond the nested Pattern build stack.
+func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
+	tests := []struct {
+		name         string
+		patternCount int
+		wantOpaque   bool
+	}{
+		{name: "one below", patternCount: maxSVGReferenceDepth - 2, wantOpaque: true},
+		{name: "exact limit", patternCount: maxSVGReferenceDepth - 1, wantOpaque: true},
+		{name: "one over", patternCount: maxSVGReferenceDepth, wantOpaque: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 1, 1
+			img, err := Render(buildNestedContextualPatternUseDepthSVG(tc.patternCount), opts)
+			if err != nil {
+				t.Fatalf("Render() with %d contextual Pattern scopes: %v", tc.patternCount, err)
+			}
+			got := img.RGBAAt(0, 0)
+			if tc.wantOpaque && got.A < 240 {
+				t.Fatalf("mixed Pattern/<use> depth %d pixel = %#v, want opaque", tc.patternCount+1, got)
+			}
+			if !tc.wantOpaque && got.A != 0 {
+				t.Fatalf("mixed Pattern/<use> depth %d pixel = %#v, want fail-closed transparency", tc.patternCount+1, got)
+			}
+		})
+	}
+}
