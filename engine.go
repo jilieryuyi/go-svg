@@ -4878,7 +4878,12 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	const initial = "xMidYMid meet"
 	value, ok := styleProperty(n, "preserveAspectRatio")
 	if !ok { return initial, nil }
-	switch strings.ToLower(strings.TrimSpace(value)) {
+	keyword := strings.TrimSpace(value)
+	// CSS-wide keywords are identifier tokens too; decode escapes before matching.
+	if decoded, valid := decodeCSSPropertyName(keyword); valid {
+		keyword = decoded
+	}
+	switch keyword {
 	case "", "initial", "unset", "revert":
 		return initial, nil
 	case "inherit":
