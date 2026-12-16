@@ -7033,3 +7033,16 @@ Plan:
 3. Audit whether stylesheet declarations and inline declarations preserve CSS-wide keywords through tokenization.
 4. Test root keyword behavior when no presentation attribute exists and nested sibling isolation after explicit inheritance.
 5. Keep `revert` limitation explicit until cascade origins/layers are represented; do not claim full CSS cascade conformance.
+
+
+L427 implementation update (2026-12-16): extended the existing viewport test suite with stylesheet-driven `inherit`, `initial`, and `unset` cases; explicit inheritance is verified through an intermediate `g` with no declaration. Added rejection coverage for an invalid nested effective value and confirmed root-level `inherit` falls back to the initial value. No production change was needed: the L426 recursive computed-value helper already resolves the parent chain, while the existing parser rejects invalid alignment tokens. Test files remain at 40. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L428 viewport property computed-value and CSS parser audit
+
+Plan:
+
+1. Inspect CSS declaration tokenization for escaped/case-varied CSS-wide keywords and duplicate declarations with `!important`.
+2. Verify that a later normal declaration cannot erase an earlier important declaration for the same property.
+3. Check `inherit` chains when intermediate ancestors have stylesheet rules, and confirm each nested SVG resolves its own computed value.
+4. Add focused tests in `engine_viewport_test.go`; change the generic cascade only if a demonstrated defect affects other presentation properties consistently.
+5. Keep `revert` behavior explicitly partial until cascade origins and layers are modeled.
