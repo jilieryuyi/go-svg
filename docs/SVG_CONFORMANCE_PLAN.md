@@ -5042,3 +5042,10 @@ Status: Implemented — unverified. Focused/full Go execution, `go vet ./...`, a
 Added `TestMarkerAutoStartReverseComplexPathGeometry` to the existing `marker_test.go`. It compares complete rendered rasters for (1) a diagonal open start against an explicit 225-degree orientation, (2) a closed-path seam whose incoming -X and outgoing 45-degree tangents yield a 112.5-degree bisector and a 292.5-degree reversed orientation, and (3) a leading zero-length segment against the equivalent simplified path. All cases use asymmetric marker artwork to make orientation differences observable. No production change or test-file addition.
 
 Status: Implemented — unverified. The fixtures are committed but not executed; focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. If runtime execution finds a discrepancy, first determine whether the expected angle or renderer behavior is incorrect before changing implementation. Next continue Marker's normative audit and preserve explicit distinction between authored and verified coverage.
+
+
+## L540 — SVG 2 auto-start-reverse on Bezier endpoint tangents (2026-12-16)
+
+Added `TestMarkerAutoStartReverseBezierEndpointTangents` to the existing `marker_test.go`. It renders an asymmetric marker at the start of cubic and quadratic Bezier paths, then compares the complete raster against explicit `270deg` orientation. A cubic with its first control point equal to its start point exercises the first non-zero derivative direction. No production change or test-file addition.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons have not run. If the fixture fails, inspect the parsed endpoint tangent and expected SVG direction before altering implementation. Continue next with elliptical-arc endpoint tangents and transformed curve geometry.
