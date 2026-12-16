@@ -582,3 +582,13 @@ This slice does not claim complete closed-path marker conformance.
 | auto-start-reverse on closed zero-length close | Unit regression added; unverified | Same table-driven test | Execute test |
 | Bisector at non-degenerate closed corner | Unit regression added; unverified | Same table-driven test | Execute test |
 
+
+
+## L425 — All-zero closed path marker orientation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| All-zero closed line path tangent fallback | Unit regression added; unverified | TestClosedAllZeroLengthPathMarkerOrientationFallback | Execute test |
+| Fully degenerate cubic curve tangent fallback | Unit regression added; unverified | Same test | Execute test |
+| auto-start-reverse on all-zero closed path | Unit regression added; unverified | Same test | Execute test |
+
