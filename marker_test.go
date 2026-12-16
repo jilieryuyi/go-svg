@@ -4338,3 +4338,51 @@ func TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes(t *testing.T) {
 		})
 	}
 }
+
+
+// L499 — omitted marker overflow has the same clipped viewport behavior as hidden.
+func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T) {
+	render := func(t *testing.T, overflow string) image.Image {
+		t.Helper()
+		overflowAttribute := ""
+		if overflow != "" {
+			overflowAttribute = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="2" orient="auto"` + overflowAttribute + `>
+				<rect x="0" y="0" width="10" height="4" fill="red"/>
+			</marker></defs>
+			<g transform="translate(7 4) rotate(23 12 12)">
+				<g transform="matrix(1.3 0.2 0.35 0.8 1 2)">
+					<path d="M10 14 L28 14" fill="none" stroke="none" marker-start="url(#m)"/>
+				</g>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() overflow=%q: %v", overflow, err)
+		}
+		return img
+	}
+	defaultOverflow := render(t, "")
+	hiddenOverflow := render(t, "hidden")
+	visibleOverflow := render(t, "visible")
+	assertMarkerImagesEqual(t, defaultOverflow, hiddenOverflow, "omitted marker overflow versus explicit hidden")
+
+	countRed := func(img image.Image) int {
+		count := 0
+		for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+			for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+				c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+				if c.R > 200 && c.G < 40 && c.B < 40 && c.A > 200 {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if visible, clipped := countRed(visibleOverflow), countRed(hiddenOverflow); visible <= clipped {
+		t.Fatalf("overflow=visible red pixels = %d, want more than clipped default/hidden count %d", visible, clipped)
+	}
+}
