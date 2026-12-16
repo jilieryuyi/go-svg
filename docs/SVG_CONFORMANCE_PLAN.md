@@ -4313,3 +4313,8 @@ Implemented Selectors Level 4 `:nth-child(An+B of S)` and `:nth-last-child(An+B 
 
 
 L384 follow-up: completed the attribute-selector matching path for all six supported operators and added regression coverage for presence, token, language-prefix, prefix, suffix, and substring matching. Tests remain in `color_test.go`; runtime validation remains outstanding.
+
+
+### L385 — attribute flags and malformed combinators
+
+Implemented `[attr operator value i]` and `[attr operator value s]` handling with ASCII-only case folding for `i`. Default matching remains case-sensitive. Improved combinator syntax validation for dangling and repeated operators. Grouped tests remain in `color_test.go`. Next: CSS escaped identifiers and string escapes, then pseudo-elements and at-rule handling. Runtime validation remains outstanding.
