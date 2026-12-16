@@ -5224,3 +5224,10 @@ Limitations: inline important rollback has special CSS Cascade behavior and rema
 - Keep all cases in the existing Pattern test module; do not create another test file.
 
 Status: regression source committed on `main`; test execution and independent browser-renderer comparison remain pending. The cases distinguish source-level implementation from verified runtime conformance.
+
+## L582 — Transformed filter dependency bounds (continued, 2026-12-16)
+
+- Extended the existing `filter_test.go` dependency-bound matrix with fractional anisotropic Gaussian blur under quarter-turn, skew, and non-uniform-scale transforms.
+- Added one-pixel requested output rectangles at negative and non-zero origins, plus zero/anisotropic deviation boundaries. Expected rectangles are calculated from the implementation contract: `ceil(3*stdDeviation)` kernel support transformed by the affine basis, followed by outward integer rounding.
+- Kept the cases in `filter_test.go`; no new test file was created and allocation cropping remains disabled.
+- This is source-level regression coverage only. The repository-wide declaration scan, gofmt, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain open. Do not mark this slice executed or accepted until those checks actually run.
