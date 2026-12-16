@@ -517,3 +517,16 @@ Normative basis: SVG 2 §9.4 and §9.5.3. This slice addresses wholly zero-lengt
 | `M x y Z` with square cap | Implementation + regression added; unverified | One-point closed path now reaches all-zero square geometry | Execute tests; dashed stroke |
 
 This is a focused correction to L417, not full zero-length segment or marker conformance.
+
+
+## L419 — Zero-length segment marker orientation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Leading zero-length segment | Regression added; unverified | TestMarkerAutoOrientationAcrossZeroLengthSegmentRuns | Execute tests; render marker |
+| Trailing zero-length segment | Regression added; unverified | TestMarkerAutoOrientationAcrossZeroLengthSegmentRuns | Execute tests; render marker |
+| Zero segment between perpendicular tangents | Regression added; unverified | Bisector expectation of 45 degrees | Execute tests |
+| Consecutive zero-length segment run | Regression added; unverified | Both intermediate vertices inherit nearest non-zero tangents | Execute tests; render marker count |
+| Entirely zero-length path | Regression added; unverified | Positive-X fallback test | Execute tests; repeated moveto marker placement |
+
+This slice expands marker direction evidence; it does not establish complete marker rendering conformance.
