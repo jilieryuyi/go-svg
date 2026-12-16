@@ -8149,8 +8149,18 @@ Status: source regressions and conformance notes committed on `main`; runtime an
 ## L560 — shared same-document fragment href grammar (2026-12-16)
 
 - Lock down the common href / xlink:href fragment parser used by Gradient, Pattern, and use: trim surrounding whitespace, decode percent escapes once, preserve literal plus, accept UTF-8 identifiers, and reject empty, malformed, invalid-UTF-8, CSS-wrapped, and external-document references.
-- Add module-local integration regressions for percent-encoded IDs containing plus across Gradient inheritance, Pattern templating, and use instantiation.
+- Add module-local integration regressions for percent-encoded UTF-8 IDs across Gradient inheritance, Pattern templating, and use instantiation.
 - Verify malformed percent escapes fail closed consistently: Gradient and Pattern retain their own valid content; use does not resolve a different ID.
 - Keep tests in the existing gradient_test.go, pattern_test.go, and use_test.go; do not add test files.
 
 Status: shared parser behavior is covered by source-level unit and render regressions committed on main. Runtime execution and independent-renderer validation remain pending. Next: L561 — audit same-document fragment reference handling in ClipPath, Mask, Marker, and embedded SVG image references; unify only where their normative URI grammar is identical, preserving each resource's target-type and failure semantics.
+
+
+## L561 — CSS URL fragment references across SVG resources (2026-12-16)
+
+- Audit the shared CSS url() fragment parser used by ClipPath, Mask, Marker, and Filter references; cover quoted/unquoted local fragments, percent-encoded UTF-8, literal plus preservation, malformed escapes, and external-document rejection.
+- Add rendered regressions for percent-encoded local IDs in ClipPath, Mask, and Marker, grouped in their existing module test files.
+- Confirm embedded SVG image data URIs remain isolated documents: external image URLs and nested image / feImage references stay rejected; do not reinterpret an image href as a same-document resource fragment.
+- Keep tests in existing gradient_test.go, clip_test.go, mask_test.go, marker_test.go, and image_element_test.go; no new test files.
+
+Status: parser matrix and ClipPath / Mask / Marker render regressions committed on main. Existing image-element regressions already cover external URLs, empty href precedence, secure embedded SVG, and nested image / feImage rejection. Runtime tests and independent-renderer comparisons remain pending. Next: L562 — audit fragment-reference decoding and failure behavior for filter primitives and feImage separately, then cross-check all SVG resource URL consumers against SVG 1.1 URI/CSS syntax requirements.
