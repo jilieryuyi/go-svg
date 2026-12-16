@@ -4038,3 +4038,7 @@ The shared isolated-container opacity path now includes `a` elements. Regression
 ## systemLanguage conditional processing (2026-12-17)
 
 `Options.Languages` supplies preferred BCP 47 language tags in priority order. `switch` evaluates candidate `systemLanguage` comma-separated tags case-insensitively and accepts exact matches or when a preferred language is a hyphen-delimited prefix of the candidate tag, following SVG 2. It selects the first matching child and falls back to the first unconditional child. `requiredExtensions` remains unsupported and evaluates false when present. Full BCP 47 syntax validation and extension registry support remain open.
+
+## General conditional-processing gate (2026-12-17)
+
+Conditional eligibility is evaluated at the common rendered-node entry point and for the root SVG, not only while selecting `<switch>` children. A present `requiredExtensions` currently evaluates false because no extension URI is advertised. `systemLanguage` checks all listed tags against preferred languages, including progressively less-specific preferred-language fallbacks; matching is ASCII case-insensitive and accepts exact tags or hyphen-delimited candidate prefixes. This is still not full BCP 47 syntax validation or extension registry support.
