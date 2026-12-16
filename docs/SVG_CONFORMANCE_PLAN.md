@@ -3833,3 +3833,8 @@ Four whole-image regressions cover missing local targets, self-reference, legacy
 ### L316 — Pattern geometry boundaries (2026-12-16)
 
 Reference basis: SVG 2 paint servers, Pattern attributes, and object bounding box units. Test equivalence of objectBoundingBox percentage and fractional geometry, allow negative offsets, disable zero-sized tiles, and reject negative dimensions. The new tests are authored but unexecuted. Next inspect viewport percentages and nested viewBox coordinate transforms.
+
+
+### L317 — Href-inherited percentages in nested viewports (2026-12-16)
+
+Verify that one Pattern definition inherited through href can be sampled in distinct nested SVG viewports without reusing root or previous-viewport percentage geometry. Compare the shared inherited definition against equivalent explicit definitions for each viewport. Related existing evidence includes `pattern_nested_viewport_xy_percent_test.go`, `pattern_nested_viewport_percent_meet_slice_render_test.go`, `pattern_transformed_nested_viewport_percent_render_test.go`, and `pattern_href_multilevel_viewbox_render_test.go`. New test authored, not executed.
