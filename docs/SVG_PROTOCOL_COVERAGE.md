@@ -3320,3 +3320,6 @@ L587 follow-up (2026-12-16): the grouped `filter_test.go` matrix now covers a fi
 
 
 L587 nested fan-in follow-up (2026-12-16): added a regression for a shared producer consumed directly by `feBlend` and indirectly through `feOffset`→`feMerge`→`feBlend`. It asserts the union of direct and translated dependency rectangles at the original producer. Source-authored only; Go execution and independent renderer validation remain outstanding.
+
+
+L587 fallback-region coverage (2026-12-16): grouped regression now verifies both first-primitive forward-reference fallback to SourceGraphic and later unresolved-result fallback to CURRENT/previous producer, including producer-subregion clipping. No new test file was added. Tests are authored but not yet executed.
