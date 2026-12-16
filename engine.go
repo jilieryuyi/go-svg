@@ -5018,7 +5018,11 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	// hidden geometry must not enlarge objectBoundingBox clip calculations.
 	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
 	switch n.name {
-	case "rect", "image":
+	case "image":
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
+		return nodeGeometryBoundsWithViewport(n, nil, useStack, viewportWidth, viewportHeight, 16, 16, budget)
+	case "rect":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
