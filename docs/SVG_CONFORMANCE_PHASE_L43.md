@@ -298,3 +298,20 @@ L43 remains open.
 5. Build the SVG 2 clause-to-test evidence table and run focused/full Go tests plus vet when execution is available.
 
 L43 remains open.
+
+
+### L531 — Invalid viewport override hardening (2026-12-16)
+
+- Extended TestUseSymbolViewportDimensionOverrideMatrix with NaN, positive/negative infinity, and numeric-overflow inputs. Each invalid override must be ignored and preserve the symbol template's intrinsic viewport dimensions.
+- Existing consolidated tests already cover default/visible/hidden symbol overflow, nested SVG overflow, negative/malformed dimensions, and zero-sized use instances; L531 extends the existing regression matrix rather than duplicating those suites.
+- Source-level assertions only; execution and reference-renderer comparison remain pending.
+
+## Next implementation plan — L532
+
+1. Audit computed font-size resolution for root rem, inherited em, and font-size specified directly on use; correct parity fixtures where needed.
+2. Verify symbol overflow default semantics against SVG 2 and stylesheet cascade, including overflow on the instantiated viewport.
+3. Exercise extreme but finite viewport dimensions and confirm graceful errors without integer/allocation overflow.
+4. Inspect nested SVG clipping with rotation/skew and non-zero viewBox origins, checking hidden and visible overflow.
+5. Add a traceable SVG 2 clause-to-test evidence table, separating implemented, partially supported, unsupported, and unverified behaviors.
+
+L43 remains open.
