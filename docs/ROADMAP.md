@@ -5762,3 +5762,18 @@ Next:
 2. Audit XML namespace-aware handling of `xlink:href` and ensure the parser's normalized attribute keys match these tests.
 3. Apply the same encoded-fragment matrix to `use`, paint servers, Gradient, Pattern, Marker, ClipPath, Mask, and Filter.
 4. Continue the filter primitive attribute/value grammar matrix, then compare behavior against SVG 1.1/SVG 2 specifications and independent renderers.
+
+### feImage XLink namespace edge cases — seventh slice
+
+Added two additional Render-level regression cases:
+
+- An alternate namespace prefix bound to the XLink namespace (`legacy:href`) is normalized and accepted as the legacy `xlink:href` fallback.
+- A present but empty SVG 2 `href` does not silently fall back to a valid `xlink:href`; attribute presence preserves SVG 2 precedence and the invalid reference is rejected.
+
+This slice follows the source audit of `filterImageHref`: it checks key presence rather than non-empty value, then trims the selected value. The parser's namespace normalization is separately exercised by the alternate-prefix case.
+
+Next:
+1. Run the focused feImage test group when a Go runtime is available; the new cases are committed but not yet executed here.
+2. Audit namespace handling for all href-bearing elements, especially external namespace attributes that must not be mistaken for XLink.
+3. Extend precedence/fallback cases to Gradient, Pattern, `use`, and other reference-bearing SVG elements, distinguishing shared parser behavior from element-specific resolution.
+4. Continue systematic SVG 1.1/SVG 2 coverage for filter primitive attributes, URI references, and invalid-value handling. Do not report protocol coverage as complete until the feature matrix and executable tests support that claim.
