@@ -4172,3 +4172,14 @@ Added two grouped tests to gradient_test.go covering interior, first, and last d
 Status: implementation and tests committed on main, not executed. gofmt, focused/full Go tests, vet, and independent-renderer comparison remain outstanding.
 
 Next L223: verify duplicate offsets combined with repeat/reflect spread boundaries and clamped decreasing offsets, then test transparent stop colors and partially transparent hard transitions in both sRGB and linearRGB.
+
+
+### L223 — repeat/reflect boundaries and decreasing stop offsets (2026-12-16)
+
+Audited the existing spread transform: repeat uses fractional modulo with floor semantics, while reflect uses a two-unit period and normalizes negative remainders. Added grouped direct-sampler regressions for exact period boundaries at negative, zero, and positive parameters. Repeat maps every integer boundary to the first stop; reflect alternates between first and last stops as expected.
+
+Added a decreasing-offset regression proving a later offset below its predecessor is clamped to the preceding maximum and, at that duplicate boundary, the later stop controls the color. Tests remain in gradient_test.go; no new test file or production spread change was needed.
+
+Status: regression source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+Next L224: add transparent/partially transparent stop vectors under sRGB and linearRGB, including zero-alpha colored endpoints and public-render compositing checks. Verify channel interpolation separately from the destination's alpha compositing.
