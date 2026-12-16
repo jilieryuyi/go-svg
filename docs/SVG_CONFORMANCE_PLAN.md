@@ -4159,3 +4159,16 @@ Next L222: audit gradient stop interpolation around duplicate/equal offsets, rep
 
 
 L221 radial-gradient follow-up: added a public-Render midpoint regression for a userSpaceOnUse radial gradient using linearRGB. It exercises the shared stop interpolation path with focal/outer-circle geometry, alongside the linear-gradient vectors. The test remains in gradient_test.go; execution and independent-renderer comparison are still pending.
+
+
+### L222 — duplicate gradient stop offsets and exact boundaries (2026-12-16)
+
+Normative basis: SVG 1.1 Second Edition and SVG 2 Paint Servers specify non-decreasing stop offsets; a decreasing offset is raised to the previous maximum, and when multiple stops share an offset, the latter stop controls the color at the overlap point. This is a hard transition, not a zero-width interpolation from the first duplicate.
+
+Fixed gradient sampling so an exact stop boundary advances across every equal-offset stop and uses the last stop in that group. Samples strictly before the boundary interpolate toward the first stop in the group; samples after it interpolate from the last stop in the group. The same sampler is shared by linear and radial gradients and retains the selected color-interpolation space.
+
+Added two grouped tests to gradient_test.go covering interior, first, and last duplicate boundaries plus samples immediately on both sides of an interior hard transition. No new test file was added.
+
+Status: implementation and tests committed on main, not executed. gofmt, focused/full Go tests, vet, and independent-renderer comparison remain outstanding.
+
+Next L223: verify duplicate offsets combined with repeat/reflect spread boundaries and clamped decreasing offsets, then test transparent stop colors and partially transparent hard transitions in both sRGB and linearRGB.
