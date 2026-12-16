@@ -1917,3 +1917,88 @@ func TestGradientTransparentStopCompositesOverDestination(t *testing.T) {
 		t.Fatalf("transparent gradient composited pixel = %#v, want approximately (192,192,128,255)", got)
 	}
 }
+
+
+// L365: stop-opacity multiplies alpha already present in stop-color; it does
+// not replace it. Cover legacy rgba(), modern rgb() slash alpha, and alpha hex.
+func TestGradientStopOpacityMultipliesAlphaBearingColorSyntax(t *testing.T) {
+	fixtures := []struct {
+		name, stopColor string
+		wantAlpha uint8
+	}{
+		{name: "legacy rgba", stopColor: "rgba(255, 0, 0, 0.5)", wantAlpha: 64},
+		{name: "modern rgb slash alpha", stopColor: "rgb(255 0 0 / 50%)", wantAlpha: 64},
+		{name: "four digit hex", stopColor: "#f008", wantAlpha: 68},
+		{name: "eight digit hex", stopColor: "#ff000080", wantAlpha: 64},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="` + fixture.stopColor + `" stop-opacity="50%"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			if got := g.stops[0].col.A; got != fixture.wantAlpha {
+				t.Fatalf("computed stop alpha = %d, want %d", got, fixture.wantAlpha)
+			}
+		})
+	}
+}
+
+// L365: the alpha channel resulting from stop-color alpha multiplied by
+// stop-opacity is interpolated independently from RGB in both color spaces.
+func TestGradientAlphaBearingStopsInterpolateResultingAlpha(t *testing.T) {
+	for _, fixture := range []struct {
+		name, colorSpace string
+		wantR, wantG, wantA uint8
+	}{
+		{name: "sRGB", colorSpace: "sRGB", wantR: 128, wantG: 128, wantA: 80},
+		{name: "linearRGB", colorSpace: "linearRGB", wantR: 188, wantG: 188, wantA: 80},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+				<linearGradient id="g" color-interpolation="` + fixture.colorSpace + `">
+					<stop offset="0" stop-color="rgba(255, 0, 0, 0.5)" stop-opacity="50%"/>
+					<stop offset="1" stop-color="rgb(0 255 0 / 75%)" stop-opacity="50%"/>
+				</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil { t.Fatal("gradient was not parsed") }
+			got := color.NRGBAModel.Convert(g.sample(50, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+			want := color.NRGBA{R: fixture.wantR, G: fixture.wantG, A: fixture.wantA}
+			if got != want { t.Fatalf("alpha-bearing midpoint = %#v, want %#v", got, want) }
+		})
+	}
+}
+
+// L365: currentColor carries its computed alpha into stop-color, and the
+// stop's stop-opacity multiplies that alpha just like an explicit color.
+func TestGradientCurrentColorAlphaMultipliesStopOpacity(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="g" color="rgb(255 0 0 / 50%)">
+			<stop offset="0" stop-color="currentColor" stop-opacity="50%"/>
+			<stop offset="1" stop-color="blue"/>
+		</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	got := g.stops[0].col
+	want := color.NRGBA{R: 255, A: 64}
+	if got != want { t.Fatalf("currentColor stop = %#v, want %#v", got, want) }
+}
+
+// L365: explicit inherit on stop-color obtains the parent's alpha-bearing
+// computed color, then stop-opacity is applied to the inherited alpha.
+func TestGradientInheritedStopColorPreservesComputedAlpha(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="g" stop-color="rgba(255, 0, 0, 0.5)" stop-opacity="50%">
+			<stop offset="0" stop-color="inherit" stop-opacity="inherit"/>
+		</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 1 { t.Fatalf("gradient stops = %#v", g) }
+	want := color.NRGBA{R: 255, A: 64}
+	if got := g.stops[0].col; got != want { t.Fatalf("inherited alpha-bearing stop = %#v, want %#v", got, want) }
+}
