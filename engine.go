@@ -4520,7 +4520,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Width/height describe the nested viewport in the containing
 		// coordinate system. viewBox describes its user coordinate system and
 		// must not replace the viewport dimensions when width/height are omitted.
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
 		overflow := strings.TrimSpace(nodeProperty(n,"overflow"))
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
@@ -4536,7 +4536,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 					clipTransform,err=multiplyFiniteMatrices(clipTransform,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 				}
-				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight)
+				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
 				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
@@ -4701,8 +4701,8 @@ func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeig
 	return nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, fontSize, rootFontSize)
 }
 
-func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight float64) (matrix, bool, error) {
-	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight)
+func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (matrix, bool, error) {
+	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize)
 	_, hasWidth := n.attrs["width"]
 	_, hasHeight := n.attrs["height"]
 	// viewportWidth/Height are already resolved against the containing
@@ -4795,7 +4795,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if n.name == "svg" {
 		var visible bool
 		var err error
-		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight)
+		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize)
 		if err != nil { return err }
 		if !visible { return nil }
 	}
