@@ -4565,3 +4565,50 @@ func TestRenderMarkerShorthandAndInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+// L509 — marker-start, marker-mid, and marker-end paint in SVG-defined stacking order.
+func TestRenderMarkerPaintingOrderAtCoincidentVertices(t *testing.T) {
+	render := func(t *testing.T, geometry string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+					viewBox="0 0 6 6" refX="3" refY="3" orient="0"><rect width="6" height="6" fill="red"/></marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+					viewBox="0 0 6 6" refX="3" refY="3" orient="0"><rect width="6" height="6" fill="lime"/></marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+					viewBox="0 0 6 6" refX="3" refY="3" orient="0"><rect width="6" height="6" fill="blue"/></marker>
+			</defs>
+			` + geometry + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render() geometry %q: %v", geometry, err)
+		}
+		return img
+	}
+	tests := []struct {
+		name, geometry string
+	}{
+		{
+			name: "open path with repeated coincident vertices",
+			geometry: `<path d="M15 15 L15 15 L15 15" fill="none" stroke="none"
+				marker-start="url(#start)" marker-mid="url(#mid)" marker-end="url(#end)"/>`,
+		},
+		{
+			name: "closed rectangle seam",
+			geometry: `<rect x="15" y="15" width="10" height="10" fill="none" stroke="none"
+				marker-start="url(#start)" marker-mid="url(#mid)" marker-end="url(#end)"/>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img := render(t, tt.geometry)
+			got := color.NRGBAModel.Convert(img.At(13, 13)).(color.NRGBA)
+			if got.B < 200 || got.R > 40 || got.G > 40 || got.A < 200 {
+				t.Fatalf("coincident marker pixel = %#v, want opaque blue marker-end painted above start/mid", got)
+			}
+		})
+	}
+}
