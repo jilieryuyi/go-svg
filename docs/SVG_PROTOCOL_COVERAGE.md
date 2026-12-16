@@ -2241,6 +2241,6 @@ Added a Render-level regression with a userSpaceOnUse Mask at a non-zero origin,
 
 ### Filter primitive region dependency analysis (L265–L266, 2026-12-16)
 
-Added analysis-only composition of Filter Region and Primitive Subregion clipping with reverse filter dependency propagation. Per-primitive defaults now follow current and named result regions in renderer execution order; upstream producer requests are clipped to their own output subregions. Regression cases cover empty intersections, named-result chains, independent named producers feeding `feMerge` and `feBlend`, alongside existing coordinate-unit, percentage, transform, and fractional-region coverage.
+Added analysis-only composition of Filter Region and Primitive Subregion clipping with reverse filter dependency propagation. Per-primitive defaults now follow current and named result regions in renderer execution order; upstream producer requests are clipped to their own output subregions. Regression cases cover empty intersections, named-result chains, independent named producers feeding `feMerge` and `feBlend`, and the distinct omitted `in`/`in2` defaults, alongside existing coordinate-unit, percentage, transform, and fractional-region coverage.
 
 This is analysis/test coverage only. It is not evidence of complete SVG filter conformance or production allocation optimization. Go tests and independent-renderer comparisons remain pending.
