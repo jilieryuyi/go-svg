@@ -2626,3 +2626,8 @@ Added filtered sibling indexing for `:nth-child(An+B of S)` and `:nth-last-child
 
 
 L384 follow-up: implemented the CSS attribute selector matcher used by presence and value selectors, covering `=`, `~=`, `|=`, `^=`, `$=`, and `*=` operators. Added grouped operator regressions to `color_test.go`. Also covered tabs/newlines around the nth `of` keyword. Runtime validation remains outstanding.
+
+
+### L385 — attribute selector case flags and selector syntax validation (2026-12-16)
+
+Added CSS attribute selector `i` and `s` flags. The `i` flag applies ASCII case-insensitive matching; `s` explicitly preserves case-sensitive matching, which is also the default. Attribute parsing now validates unsupported flags and duplicate flag tokens. Hardened selector combinator parsing to reject leading, trailing, and repeated combinators while preserving valid descendant, child, adjacent-sibling, and general-sibling forms. Added grouped regressions in the existing `color_test.go`. Runtime validation remains outstanding.
