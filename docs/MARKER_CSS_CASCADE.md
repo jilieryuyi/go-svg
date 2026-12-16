@@ -116,3 +116,20 @@ These cases cover the parser's `ensureLayer` identity reuse and nested layer-ord
 2. Check repeated dotted statements and anonymous nested layers together.
 3. Exercise computed Marker resolution and end-to-end SVG rendering for rollback cases.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: inline important declarations and layer precedence
+
+Added three inline-important cases to `marker_test.go`:
+- A named-layer important Marker declaration outranks an inline important declaration in the unlayered style attribute.
+- Inline `revert-layer !important` removes the unlayered layer and exposes a named-layer important declaration.
+- If the exposed named-layer declaration is normal (not important), it becomes the winner after the inline important declaration is rolled back.
+
+These tests document the implementation's intended distinction between importance, layer precedence, and inline specificity. They are committed but have **not** been executed; the cascade ordering still needs independent renderer verification.
+
+## Next steps
+
+1. Test important declarations across repeated dotted layer-order statements and anonymous layers.
+2. Exercise the full computed Marker resolution path and end-to-end SVG rendering for these cascade cases.
+3. Audit other SVG presentation properties for shared cascade helper inconsistencies.
+4. Run focused Go tests and the full test/vet suites when execution is available.
