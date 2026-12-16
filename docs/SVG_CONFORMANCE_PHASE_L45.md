@@ -382,3 +382,17 @@ These tests make overlap and paint order observable through distinct colors. The
 ### Next increment L485
 
 Audit marker orientation at a closed path's coincident start/end vertex and at a sharp join, including `auto`, `auto-start-reverse`, and explicit angle behavior. Use asymmetric marker artwork so orientation differences are detectable.
+
+
+## L485 — Marker orientation at starts and sharp joins (2026-12-16)
+
+Added two orientation equivalence tests to the existing `marker_test.go`. The helper uses an asymmetric arrow so a half-turn or bisector rotation changes the raster visibly.
+
+- `TestRenderMarkerAutoStartReverseMatchesExplicitHalfTurn` compares `auto-start-reverse` at a horizontal marker-start with explicit `180deg`.
+- `TestRenderMarkerAutoSharpJoinMatchesExplicitBisectorAngle` compares `auto` at an east-to-north corner with explicit `-45deg`.
+
+These are authored regression fixtures; no Go test, formatting, or independent renderer has been run. No production change is made in this increment.
+
+### Next increment L486
+
+Cover marker orientation angle units (`deg`, `grad`, `rad`, `turn`) and verify equivalent numeric orientations render identically. Also add a closed-path seam case for auto orientation where incoming/outgoing tangents wrap around the subpath.
