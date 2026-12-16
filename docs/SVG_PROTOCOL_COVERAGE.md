@@ -2391,3 +2391,8 @@ Added public-render and malformed-percent regressions to the existing `image_ele
 Embedded `image/svg+xml` data resources now accept both strict Base64 and non-Base64 percent-encoded payloads. Percent-encoded input is bounded before decoding; decoded source bytes are checked against and reserved from the existing embedded-SVG byte budget before XML parsing. Existing nested-image rejection, cycle/reference checks, and raster pixel budget remain unchanged.
 
 Success rendering, malformed-escape rejection, decoded-byte-budget rejection, and resource-release regressions are in the existing `image_element_test.go`; no new test file was added. Source and test are committed, but runtime execution and independent renderer comparison are pending.
+
+
+### L331 — Data URI MIME metadata regression coverage (2026-12-16)
+
+Added consolidated cases for MIME parameters, media-type case normalization, case-insensitive Base64 marker, and omitted media type. RFC 2397's omitted media type defaults to text/plain; it is not accepted as an image. The existing parser's MIME normalization and parameter handling are now covered by tests in `image_element_test.go`. No production change in this increment; runtime verification pending.
