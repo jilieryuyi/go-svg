@@ -3357,7 +3357,9 @@ func styleProperty(n *svgNode,key string)(string,bool){
  value,found:=n.attrs[key]
  sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
- inlineWins:=inlineOK&&(!sheetImportant||!inlineImportant||sheetLayerRank<0)
+ // Element-attached declarations outrank stylesheet rules at equal importance.
+ // A normal inline declaration still loses to any important stylesheet rule.
+ inlineWins:=inlineOK&&(inlineImportant||!sheetImportant)
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
@@ -3441,11 +3443,9 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    if valid && key == name {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
-    // Normal inline declarations belong to the unlayered author layer and
-    // outrank layered normal declarations. Important declarations reverse
-    // layer order, so unlayered inline important declarations rank below
-    // every important declaration in an explicit cascade layer.
-    if important { layerRank = -1 }
+    // Element-attached declarations outrank stylesheet declarations of the
+    // same importance. The inline flag breaks ties after layer precedence.
+    if important { layerRank = 1 << 30 }
     candidates = append(candidates, candidate{
      value:value, important:important, layerRank:layerRank,
      layer:"\x00inline", inline:true, declarationOrder:inlineOrder,
