@@ -6768,3 +6768,9 @@ Both increments are committed on `main`. Go formatting, focused/full Go tests, v
 Audited CSS `:lang()` against per-element XML expanded-name attributes. Added regression coverage for inherited `xml:lang` through SVG and foreign-namespace elements, same-element precedence of `xml:lang` over unqualified `lang`, empty-value inheritance stops, `[xml|lang]` matching, and exact/hyphen-boundary language ranges (`en` does not match `eng`). Tests remain grouped in `color_test.go`; existing XML attribute retention coverage remains in `xml_test.go`.
 
 Commit is on `main`. No formatting, Go test, vet, or browser conformance result is claimed. Next increment L406: effective inherited `xml:space` behavior and its effect on rendered text whitespace.
+
+## 2026-12-16 — `xml:space` support boundary L406
+
+Audited `xml:space`: XML parsing retains the per-element expanded-name attribute and existing `xml_test.go` covers `preserve` / `default` retention without synthesizing inherited values. The renderer currently does not consume this attribute and SVG text layout is not implemented, so effective whitespace behavior remains unsupported. Updated `TEXT_LAYOUT_PLAN.md` to make inherited `xml:space` handling an explicit text compatibility requirement. No unused production helper was introduced.
+
+Next: L407 continues the non-text SVG protocol audit with an explicit normative clause inventory; text rendering remains gated by Pattern acceptance and the existing text-layout entry conditions.
