@@ -540,3 +540,14 @@ This slice expands marker direction evidence; it does not establish complete mar
 | marker-mid at intermediate consecutive moveto vertex | Rendering regression added; unverified | TestMarkerMidRendersAtIntermediateMovetoOnlySubpath | Execute test; verify start/end on single-point subpaths |
 
 This adds rendered-output coverage for two SVG 2 marker cases. It does not claim complete marker conformance.
+
+
+## L421 — Boundary markers on single-point subpaths
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| marker-start on first moveto-only single-point subpath | Rendering regression added; unverified | TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths (red marker) | Execute test |
+| marker-end on final moveto-only single-point subpath | Rendering regression added; unverified | Same test (blue marker) | Execute test |
+| auto-start-reverse at single-point first vertex | Rendering regression added; unverified | Red marker points against the default +X tangent | Execute test; additional orientation cases |
+
+This slice covers start/end placement at the extremes of multi-subpath path data. It does not claim full marker conformance.
