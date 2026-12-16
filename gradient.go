@@ -171,6 +171,25 @@ func parseGradientOffset(raw string) float64 {
 // computedGradientStopColor resolves the stop-color property's CSS-wide
 // keywords against the definition tree. stop-color is non-inherited by
 // default, but an explicit inherit uses the parent's computed value.
+// computedGradientStopRGBA preserves functional-color precision through
+// explicit inheritance. currentColor and variable-based values retain the
+// established paint resolver as their fallback.
+func computedGradientStopRGBA(n *svgNode) ([4]float64, bool) {
+	var zero [4]float64
+	if n == nil { return zero, false }
+	value, specified := styleProperty(n, "stop-color")
+	if !specified { return zero, false }
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "inherit":
+		if n.parent == nil { return zero, false }
+		return computedGradientStopRGBA(n.parent)
+	case "initial", "unset":
+		return [4]float64{0, 0, 0, 1}, true
+	default:
+		return parseCSSColorFunctionFloat(value)
+	}
+}
+
 func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color {
 	value, specified := styleProperty(n, "stop-color")
 	if !specified {
@@ -334,9 +353,7 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 				opacity := computedGradientStopOpacity(child)
 				opacity = math.Max(0, math.Min(1, opacity))
 				rgba := [4]float64{float64(c.R) / 255, float64(c.G) / 255, float64(c.B) / 255, float64(c.A) / 255}
-				if rawStopColor, specified := styleProperty(child, "stop-color"); specified {
-					if precise, ok := parseCSSColorFunctionFloat(rawStopColor); ok { rgba = precise }
-				}
+				if precise, ok := computedGradientStopRGBA(child); ok { rgba = precise }
 				rgba[3] *= opacity
 				c.A = uint8(math.Round(rgba[3] * 255))
 				stop := gradientStop{offset: offset, col: c, rgba: rgba}
