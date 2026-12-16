@@ -7609,3 +7609,23 @@ func TestMarkerOverflowRevertLayer(t *testing.T) {
 		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
 	}) }
 }
+
+
+// L555 — layer identity and order remain stable across style elements.
+func TestMarkerOverflowCascadeLayerAcrossStyleElements(t *testing.T) {
+	tests := []struct { name, styles string; wantOutsideAlpha uint8 }{
+		{name: "layer order statement in earlier style element", styles: `<style>@layer base, theme;</style><style>@layer base { marker { overflow: hidden; } }</style><style>@layer theme { marker { overflow: visible; } }</style>`, wantOutsideAlpha: 128},
+		{name: "reopened named layer keeps its identity", styles: `<style>@layer theme { marker { overflow: hidden; } }</style><style>@layer theme { marker { overflow: visible; } }</style>`, wantOutsideAlpha: 128},
+		{name: "anonymous layers have distinct identities", styles: `<style>@layer { marker { overflow: hidden; } }</style><style>@layer { marker { overflow: visible; } }</style>`, wantOutsideAlpha: 128},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">` + tt.styles + `
+		<defs><marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" opacity="0.5">
+		<rect x="0" y="0" width="8" height="2" fill="red"/></marker></defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/></svg>`)
+		opts := DefaultOptions(); opts.Width, opts.Height = 12, 6
+		img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
+		outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
+	}) }
+}
