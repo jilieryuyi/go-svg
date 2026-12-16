@@ -6381,7 +6381,8 @@ func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
 }
 
 // L533 — meet alignment positions a non-square viewBox independently on
-// both axes; min/min and max/max exercise opposite letterbox offsets.
+// both axes. A uniform meet scale can create surplus on only one axis for
+// each viewport, so horizontal and vertical fixtures are checked separately.
 func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	tests := []struct {
 		name, preserve string
@@ -6399,45 +6400,61 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	}
 	red := color.NRGBA{R: 255, A: 255}
 	transparent := color.NRGBA{}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
-				<defs>
-					<marker id="alignment-marker" markerUnits="userSpaceOnUse"
-						markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
-						preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0" orient="0">
-						<rect width="4" height="2" fill="red"/>
-					</marker>
-				</defs>
-				<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#alignment-marker)"/>
-			</svg>`)
-			img, err := Render(src, Options{Width: 36, Height: 24})
-			if err != nil {
-				t.Fatalf("Render(Marker preserveAspectRatio=%q): %v", tt.preserve, err)
+			render := func(width, height int) image.Image {
+				t.Helper()
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+					<defs>
+						<marker id="alignment-marker" markerUnits="userSpaceOnUse"
+							markerWidth="` + fmt.Sprint(width) + `" markerHeight="` + fmt.Sprint(height) + `"
+							viewBox="0 0 4 4" preserveAspectRatio="` + tt.preserve + `"
+							refX="0" refY="0" orient="0">
+							<rect width="4" height="2" fill="red"/>
+						</marker>
+					</defs>
+					<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#alignment-marker)"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 36, Height: 24})
+				if err != nil {
+					t.Fatalf("Render(Marker preserveAspectRatio=%q, viewport=%dx%d): %v", tt.preserve, width, height, err)
+				}
+				return img
 			}
-			// A 4x4 viewBox meets a 12x8 viewport at scale 2. The
-			// painted 4x2 rectangle is therefore 8x4 device units.
+
+			// Wide viewport: 4x4 meets 12x8 at scale 2, leaving four
+			// horizontal units of surplus. Only xMin/xMid/xMax can move
+			// the painted rectangle in this fixture.
+			wide := render(12, 8)
 			for _, sample := range []struct {
 				name string
-				x, y int
-				painted bool
+				x int
 			}{
-				{"top-left", 13, 9, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
-				{"top-middle", 15, 9, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
-				{"top-right", 17, 9, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
-				{"top-trailing", 21, 9, tt.xStart <= 9 && 9 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
-				{"middle-left", 13, 11, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
-				{"middle-center", 15, 11, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
-				{"middle-right", 17, 11, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
-				{"bottom-left", 13, 13, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
-				{"bottom-center", 15, 13, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
-				{"bottom-right", 17, 13, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
-				{"bottom-trailing", 21, 15, tt.xStart <= 9 && 9 < tt.xStart+8 && tt.yStart <= 7 && 7 < tt.yStart+4},
+				{"leading", 1}, {"middle", 3}, {"trailing", 5}, {"outside", 9},
 			} {
+				painted := tt.xStart <= sample.x && sample.x < tt.xStart+8
 				want := transparent
-				if sample.painted { want = red }
-				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != want {
-					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, want)
+				if painted { want = red }
+				if got := color.NRGBAModel.Convert(wide.At(13+sample.x, 9)).(color.NRGBA); got != want {
+					t.Errorf("wide %s sample at local x=%d: got %#v, want %#v", sample.name, sample.x, got, want)
+				}
+			}
+
+			// Tall viewport: the same meet scale leaves four vertical
+			// units of surplus. Only YMin/YMid/YMax can move the content.
+			tall := render(8, 12)
+			for _, sample := range []struct {
+				name string
+				y int
+			}{
+				{"leading", 1}, {"middle", 3}, {"trailing", 5}, {"outside", 7},
+			} {
+				painted := tt.yStart <= sample.y && sample.y < tt.yStart+4
+				want := transparent
+				if painted { want = red }
+				if got := color.NRGBAModel.Convert(tall.At(13+1, 9+sample.y)).(color.NRGBA); got != want {
+					t.Errorf("tall %s sample at local y=%d: got %#v, want %#v", sample.name, sample.y, got, want)
 				}
 			}
 		})
