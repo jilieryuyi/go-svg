@@ -4443,7 +4443,7 @@ Scope guard: this table does not imply all clauses within a cited section are co
 
 ### L407 follow-up queue
 
-1. Audit `rect` corner-radius coupling: if one of `rx` / `ry` is omitted, it takes the other's value; if both are omitted, both are zero; negative values are invalid; radii are clamped to half the corresponding dimensions.
+1. Audit `rect` corner-radius clamping to half the corresponding dimensions, percentage-length resolution, and agreement between painted geometry and analytical bounds. Lone `rx` / `ry` coupling and negative-radius rejection are already implemented.
 2. Audit `points` list tokenization and malformed pairs for `polyline` / `polygon`.
 3. Audit path arc flags and command repetition, then add only missing regression cases to the existing `path_parser_test.go` / `geometry_bounds_test.go`.
 4. Keep all new tests grouped with the existing geometry module; do not create one test file per shape.
