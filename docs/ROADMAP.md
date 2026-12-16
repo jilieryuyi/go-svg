@@ -7241,3 +7241,11 @@ The fixtures use distinct start/mid/end marker colors so differences in marker p
 Added a table-driven regression in the existing `marker_test.go` for zero-radius and coincident-endpoint arcs placed in a new subpath after `Z`. Each rendering is compared with an equivalent path that omits the degenerate arc. Distinct start/mid/end marker shapes make the comparison sensitive to accidental tangent or vertex inheritance from the preceding closed subpath.
 
 No new test file or production change. Status: authored, not executed. Next: broaden Path/Marker interaction coverage to quadratic and cubic segments adjacent to degenerate arcs, checking incoming/outgoing tangent selection for `marker-mid` without adding duplicate fixtures outside the existing test module.
+
+## 2026-12-16 — L454 Bezier/arc Marker-mid joins
+
+Added grouped cases to the existing `marker_test.go`:
+- Four render-equivalence cases place a zero-radius arc between quadratic and cubic segments (quadratic/cubic in both orders and like-curve pairs). Each must match the same path with the degenerate arc represented as its equivalent line segment.
+- A non-degenerate elliptical arc between quadratic and cubic segments must render a visible `marker-mid`, exercising a real curve/arc/curve junction.
+
+No new test file or production implementation change. Status: authored, not executed; verify the fixture's expected Marker-mid geometry when Go tests can run. Next: add tangent-sensitive comparisons for quadratic/cubic endpoint derivatives adjacent to elliptical arcs, then cover smooth `T`/`S` command reflection at those joins.
