@@ -4054,3 +4054,7 @@ SVG 2 conditional processing does not prevent an element from being successfully
 ## `requiredExtensions` URI list semantics (2026-12-17)
 
 The evaluator tokenizes the value using SVG/HTML ASCII whitespace and requires every URI token to be present in the supplied capability set. Empty or whitespace-only values evaluate false. The renderer currently supplies an empty capability set because it has no implemented extension handlers; it does not claim support for arbitrary caller-provided extension names.
+
+## Conditional processing in graphical-effect resources (2026-12-17)
+
+SVG 2 distinguishes never-rendered resource elements from their content. Conditional processing on the resource root (`mask`, `clipPath`, `pattern`, `marker`) does not suppress use of the resource. Conditional processing on child graphics still controls whether that content contributes to the generated effect. The renderer's resource builders pass each child through `renderNode`, preserving the common conditional gate; resource roots are resolved directly and are not themselves passed through that gate.
