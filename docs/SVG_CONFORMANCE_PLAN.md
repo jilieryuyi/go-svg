@@ -5634,3 +5634,12 @@ The matrix supplements the focused L594-L597 regressions rather than replacing t
 5. Keep regressions grouped in `filter_test.go` and the existing `use_test.go`; do not add per-case test files.
 
 Acceptance gate: focused tests, full `go test ./...`, `go vet ./...`, gofmt, declaration uniqueness audit, and named independent-renderer comparisons for successful rendering semantics. Until execution is recorded, L598/L599 remain authored or implemented-unverified, not accepted.
+
+
+### L599 progress — mixed feImage/use reference depth (2026-12-17)
+
+Added a mixed-reference chain builder and grouped tests to the existing `use_test.go`. The chain alternates Filter Effects `feImage` fragment references with SVG `<use>` references, so both mechanisms contribute to the shared active-reference budget. Tests cover the exact `maxSVGReferenceDepth` boundary, one reference over the limit (expecting `ErrDocumentTooComplex`), and a mixed-kind cycle that must terminate without unbounded recursion.
+
+The expected exact-boundary depth is derived from the active scopes: the initial `<use>`, 85 nested filter/`feImage` pairs, and 85 nested `<use>` instances total 256 active references. This is source-authored only; local execution and independent renderer checks remain outstanding.
+
+**Status: Implemented — unverified.** Next extend L599 to assert same-state recovery after a depth failure and to include nested SVG viewport scope in the mixed chain. Keep tests in `use_test.go`.
