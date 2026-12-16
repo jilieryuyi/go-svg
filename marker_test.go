@@ -1443,3 +1443,37 @@ func TestClosedAllZeroLengthPathMarkerOrientationFallback(t *testing.T) {
 		})
 	}
 }
+
+
+// L426 — closed paths with a zero-length segment at the beginning inherit
+// the closing tangent across the subpath boundary when computing auto angles.
+func TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment(t *testing.T) {
+	paths, err := parsePath("M0 0 L0 0 L10 0 L10 10 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("paths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	tests := []struct {
+		name     string
+		index    int
+		position int
+		orient   string
+		want     float64
+	}{
+		{name: "first vertex wraps incoming closing tangent", index: 0, position: 0, orient: "auto", want: -67.5},
+		{name: "leading zero vertex inherits closing tangent", index: 1, position: 1, orient: "auto", want: -67.5},
+		{name: "auto-start-reverse reverses wrapped start angle", index: 0, position: 0, orient: "auto-start-reverse", want: 112.5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := markerOrientation(tt.orient, sub.vertices, sub.incoming, sub.outgoing, tt.index, sub.closed, tt.position)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("markerOrientation(%q, vertex %d) = %v, want %v; vertices=%#v incoming=%#v outgoing=%#v",
+					tt.orient, tt.index, got, tt.want, sub.vertices, sub.incoming, sub.outgoing)
+			}
+		})
+	}
+}
