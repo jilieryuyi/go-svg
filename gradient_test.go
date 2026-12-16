@@ -1348,7 +1348,7 @@ func TestNestedGradientHrefCycleIsRejected(t *testing.T) {
 // attributes defined for linearGradient are copied across the type boundary.
 func TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
-		<defs><radialGradient id="radial-template" gradientUnits="userSpaceOnUse"
+		<defs><radialGradient id="radial-template" gradientUnits="userSpaceOnUse" x1="17%"
 			cx="80%" cy="20%" r="70%" spreadMethod="reflect"
 			gradientTransform="translate(5 7)">
 			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
@@ -1376,7 +1376,7 @@ func TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes(t *te
 // coordinates must not replace radial defaults.
 func TestRadialGradientHrefFromLinearInheritsOnlySharedAndRadialAttributes(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
-		<defs><linearGradient id="linear-template" gradientUnits="userSpaceOnUse"
+		<defs><linearGradient id="linear-template" gradientUnits="userSpaceOnUse" cx="17%"
 			x1="20%" y1="10%" x2="90%" y2="80%" spreadMethod="repeat"
 			gradientTransform="translate(3 4)">
 			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
