@@ -38530,3 +38530,97 @@ func TestSVGFilterRequiredPrimitiveInputRegionsSecondaryFallbackMatrix(t *testin
 		})
 	}
 }
+
+// L590: omitted/whitespace secondary inputs default to SourceGraphic, while
+// SourceGraphic and SourceAlpha remain distinct names on the shared built-in
+// dependency domain and therefore union without creating producer nodes.
+func TestSVGFilterRequiredPrimitiveInputRegionsSecondaryDefaultAndBuiltInAliases(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	requested := image.Rect(7, 6, 19, 17)
+	producerRegion := image.Rect(4, 5, 14, 15)
+	primitives := []struct {
+		name string
+		tag  string
+	}{
+		{name: "blend", tag: "feBlend"},
+		{name: "composite", tag: "feComposite"},
+		{name: "displacement map", tag: "feDisplacementMap"},
+	}
+	for _, primitive := range primitives {
+		for _, raw := range []struct {
+			name string
+			in2  string
+		}{
+			{name: "omitted", in2: ""},
+			{name: "whitespace", in2: "   "},
+		} {
+			t.Run(primitive.name+" "+raw.name+" secondary defaults to SourceGraphic", func(t *testing.T) {
+				filter := &svgNode{name: "filter", children: []*svgNode{
+					{name: "feFlood", attrs: map[string]string{"result": "primary"}},
+					{name: primitive.tag, attrs: map[string]string{"in": "primary", "in2": raw.in2}},
+				}}
+				regions := map[int]image.Rectangle{0: producerRegion, 1: filterRegion}
+				got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+					filter, 1, requested, identity(), filterRegion, regions,
+				)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !ok {
+					t.Fatal("default secondary input dependency should be analyzable")
+				}
+				if got[0] != requested.Intersect(producerRegion) {
+					t.Errorf("primary producer region = %v; want %v", got[0], requested.Intersect(producerRegion))
+				}
+				if got[-1] != requested {
+					t.Errorf("default SourceGraphic region = %v; want %v", got[-1], requested)
+				}
+			})
+		}
+	}
+
+	t.Run("SourceGraphic and SourceAlpha share built-in region without losing either edge", func(t *testing.T) {
+		filter := &svgNode{name: "filter", children: []*svgNode{
+			{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "SourceAlpha"}},
+		}}
+		got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+			filter, 0, requested, identity(), filterRegion,
+			map[int]image.Rectangle{0: filterRegion},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			t.Fatal("built-in alpha/source alias dependencies should be analyzable")
+		}
+		if got[-1] != requested {
+			t.Errorf("shared built-in dependency region = %v; want union %v", got[-1], requested)
+		}
+		if len(got) != 2 {
+			t.Errorf("dependency region map = %#v; want output plus one shared built-in region", got)
+		}
+	})
+
+	t.Run("built-in alias and named producer remain separate", func(t *testing.T) {
+		filter := &svgNode{name: "filter", children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"result": "named"}},
+			{name: "feBlend", attrs: map[string]string{"in": "named", "in2": "SourceAlpha"}},
+		}}
+		got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+			filter, 1, requested, identity(), filterRegion,
+			map[int]image.Rectangle{0: producerRegion, 1: filterRegion},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			t.Fatal("named plus built-in dependencies should be analyzable")
+		}
+		if got[0] != requested.Intersect(producerRegion) {
+			t.Errorf("named producer region = %v; want %v", got[0], requested.Intersect(producerRegion))
+		}
+		if got[-1] != requested {
+			t.Errorf("SourceAlpha built-in region = %v; want %v", got[-1], requested)
+		}
+	})
+}
