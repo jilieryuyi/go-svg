@@ -7635,7 +7635,7 @@ func TestMarkerOverflowCascadeLayerAcrossStyleElements(t *testing.T) {
 func TestMarkerOverflowNestedCascadeLayerOrder(t *testing.T) {
 	tests := []struct { name, stylesheet string; wantOutsideAlpha uint8 }{
 		{name: "later top-level layer follows earlier parent's late nested layer", stylesheet: "@layer framework, utilities; @layer utilities { marker { overflow: hidden; } } @layer framework.theme { marker { overflow: visible; } }", wantOutsideAlpha: 0},
-		{name: "parent normal declaration follows nested sublayer", stylesheet: "@layer framework { marker { overflow: visible; } @layer theme { marker { overflow: hidden; } } }", wantOutsideAlpha: 0},
+		{name: "parent normal declaration follows nested sublayer", stylesheet: "@layer framework { marker { overflow: visible; } @layer theme { marker { overflow: hidden; } } }", wantOutsideAlpha: 128},
 		{name: "nested important declaration precedes parent important declaration", stylesheet: "@layer framework { marker { overflow: hidden !important; } @layer theme { marker { overflow: visible !important; } } }", wantOutsideAlpha: 128},
 	}
 	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
