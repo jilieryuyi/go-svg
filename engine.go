@@ -4600,17 +4600,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
 		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		if units=="objectBoundingBox" {
-			var bounds floatBounds
-			if n.name == "use" {
-				parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
-				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
-					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
-				}
-				useStyle := styleFor(n, parent)
-				bounds, err = nodeGeometryBoundsForUseInstance(n, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, useStyle.fontSize, rootComputedFontSize(n), budget)
-			} else {
-				bounds, err = nodeGeometryBounds(n, ids, make(map[string]bool), budget)
+			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
+			targetStyle := styleFor(n, parent)
+			bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
 			if err != nil { return err }
 			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
@@ -4667,7 +4663,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
 		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-		bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool),budget); if err!=nil{return err}; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
+		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		targetStyle := styleFor(n, parent)
+		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
+		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
 		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
