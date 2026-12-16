@@ -2865,3 +2865,11 @@ L420 implementation evidence (2026-12-16): added a table-driven edge matrix to t
 ### L421 — Root sizing cascade edge cases
 
 Audit target: exercise the existing shared CSS style resolver for `!important`, specificity, source order, inline styles, and invalid declarations on the outermost SVG width/height properties. Ensure intrinsic sizing and zero-viewport suppression use the same winning declaration. Tests remain grouped in `svg2image_test.go`.
+
+
+L421 implementation evidence (2026-12-16): added public API tests in the existing `svg2image_test.go` covering stylesheet `!important`, inline normal declarations, ID-vs-class specificity, equal-specificity source order, and stylesheet override of a zero presentation attribute. The existing CSS cascade resolver is reused by both root intrinsic sizing and root zero-size suppression; no production changes were required. Test-file count unchanged. Runtime validation remains pending; status Partial / unverified.
+
+
+### L422 — Root viewBox and computed viewport interaction
+
+Next audit: separate root intrinsic sizing from the actual viewBox-to-output viewport transform. Verify meet/slice/none behavior on non-square surfaces, and distinguish zero viewBox extents from zero root viewport dimensions and malformed viewBox syntax. Tests remain in existing viewport modules.
