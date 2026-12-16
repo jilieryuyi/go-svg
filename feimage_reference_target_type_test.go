@@ -293,3 +293,47 @@ func TestSVGFilterFeImageRejectsNestedReferenceCycle(t *testing.T) {
 		t.Fatal("nested feImage reference cycle must terminate with an error")
 	}
 }
+
+
+func TestSVGFilterFeImageReferenceStackAndSurfaceAreReleasedOnNestedError(t *testing.T) {
+	stack := make(map[string]bool)
+	released := false
+	key := "feImage:target"
+	err := renderFeImageFragment(
+		image.NewRGBA(image.Rect(0, 0, 2, 2)),
+		image.Rect(0, 0, 2, 2),
+		stack,
+		key,
+		func() { released = true },
+		func() error { return ErrDocumentTooComplex },
+	)
+	if err == nil {
+		t.Fatal("nested render error should be propagated")
+	}
+	if !released {
+		t.Fatal("failed nested render must release its temporary surface")
+	}
+	if stack[key] {
+		t.Fatal("failed nested render must remove its active reference-stack entry")
+	}
+}
+
+func TestSVGFilterFeImageCanReuseFragmentAfterNestedRender(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="target"><rect width="8" height="8" fill="green"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+				<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("a fragment should be reusable after a prior nested feImage render: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.G < 100 || got.R > 15 || got.A < 240 {
+		t.Fatalf("reused feImage fragment pixel = %#v, want opaque green", got)
+	}
+}
