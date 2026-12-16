@@ -3897,3 +3897,70 @@ func TestSVGPathEmptyAndWhitespaceOnlyData(t *testing.T) {
 		})
 	}
 }
+
+
+// L513 — compact arc flags are exactly one binary character each and may
+// directly abut signed, fractional, or exponent-form endpoint coordinates.
+func TestSVGArcCompactFlagCoordinateBoundaryMatrix(t *testing.T) {
+	flags := []struct {
+		name, large, sweep string
+	}{
+		{name: "small clockwise", large: "0", sweep: "0"},
+		{name: "small counterclockwise", large: "0", sweep: "1"},
+		{name: "large clockwise", large: "1", sweep: "0"},
+		{name: "large counterclockwise", large: "1", sweep: "1"},
+	}
+	coordinates := []struct {
+		name, compactX, compactY, explicitX, explicitY string
+	}{
+		{name: "positive integers", compactX: "10", compactY: "20", explicitX: "10", explicitY: "20"},
+		{name: "signed integers", compactX: "-10", compactY: "+20", explicitX: "-10", explicitY: "20"},
+		{name: "fractional coordinates", compactX: ".5", compactY: "-.25", explicitX: "0.5", explicitY: "-0.25"},
+		{name: "exponent coordinates", compactX: "1e1", compactY: "-2e0", explicitX: "10", explicitY: "-2"},
+	}
+	for _, flag := range flags {
+		for _, coordinate := range coordinates {
+			t.Run(flag.name+"/"+coordinate.name, func(t *testing.T) {
+				compact := "M0 0 A10 8 30 " + flag.large + flag.sweep + coordinate.compactX + coordinate.compactY
+				explicit := "M0 0 A10 8 30 " + flag.large + " " + flag.sweep + " " + coordinate.explicitX + " " + coordinate.explicitY
+				got, err := parsePath(compact)
+				if err != nil {
+					t.Fatalf("parse compact arc %q: %v", compact, err)
+				}
+				want, err := parsePath(explicit)
+				if err != nil {
+					t.Fatalf("parse explicit arc %q: %v", explicit, err)
+				}
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("compact arc geometry = %#v, explicit geometry = %#v", got, want)
+				}
+			})
+		}
+	}
+}
+
+// L513 — arc flags reject values outside the single-character binary grammar,
+// including when an invalid digit is adjacent to the next coordinate.
+func TestSVGArcCompactFlagsRejectNonBinaryAndMissingValues(t *testing.T) {
+	invalid := []struct {
+		name, path string
+	}{
+		{name: "large flag two", path: "M0 0 A10 8 0 2 0 10 20"},
+		{name: "sweep flag two", path: "M0 0 A10 8 0 0 2 10 20"},
+		{name: "large flag negative", path: "M0 0 A10 8 0 -1 0 10 20"},
+		{name: "sweep flag decimal", path: "M0 0 A10 8 0 0 .5 10 20"},
+		{name: "missing large flag", path: "M0 0 A10 8 0 10 20"},
+		{name: "missing sweep flag", path: "M0 0 A10 8 0 0 10 20"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.path)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted invalid arc flag syntax: %#v", tc.path, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry %#v", tc.path, got)
+			}
+		})
+	}
+}
