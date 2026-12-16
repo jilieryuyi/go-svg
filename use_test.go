@@ -3595,3 +3595,35 @@ func TestUseSymbolViewportResolvesCSSCustomProperties(t *testing.T) {
 		if got.A != 0 { t.Errorf("use symbol exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// Invalid computed <use> x/y values use their initial zero values and do not
+// fall back to the superseded x/y presentation attributes.
+func TestUseInvalidCustomPropertyCoordinatesUseInitialValues(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30">
+		<defs><rect id="invalid-use-target" width="4" height="4" fill="red"/></defs>
+		<use href="#invalid-use-target" x="50" y="20"
+			style="--cycle-a:var(--cycle-b); --cycle-b:var(--cycle-a); x:var(--missing-x); y:var(--cycle-a)"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := map[string]*svgNode{"invalid-use-target": root.children[0].children[0]}
+	use := root.children[1]
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 60, 30, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 4 || bounds.maxY != 4 {
+		t.Fatalf("invalid use custom-property bounds = %#v, want [0,0]-[4,4]", bounds)
+	}
+	img, err := Render(src, Options{Width: 60, Height: 30})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{1,1},{3,3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("invalid use interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{51,21},{10,10}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("invalid use exterior %v = %#v, want transparent", point, got) }
+	}
+}
