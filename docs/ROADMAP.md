@@ -6039,3 +6039,10 @@ Implementation and regression source are committed but unexecuted. The current c
 Added `TestUsePercentagePositionUsesNearestNestedSVGViewBox` to cover a symbol use instance positioned at 50%/50% inside a nested SVG with a non-default 16×8 viewBox mapped into an 8×4 viewport. The fixture checks the expected transformed lime pixels and representative transparent exterior pixels.
 
 This test is authored but unexecuted. It specifically targets propagation of the nearest viewport's user-space dimensions through the nested SVG scope; it does not yet cover nested viewBox origins, rotated/skewed parent transforms, or percentage positions with CSS geometry properties. Next: cover non-zero viewBox origins and transformed nested viewport coordinate propagation.
+
+
+### SVG protocol increment — L288 non-zero nested viewBox origin
+
+Added `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin`. The nested viewport uses `viewBox="10 20 16 8"`; the referenced symbol is positioned with percentage x/y values chosen to exercise the viewBox width/height basis while the viewBox translation is non-zero. Assertions check the expected yellow instance region and transparent exterior points.
+
+This is a regression fixture only and remains unexecuted. It distinguishes percentage distance (based on viewBox width/height) from the viewBox min-x/min-y translation. Next: exercise the same path with transforms on the nested SVG and its ancestors, then check ordinary referenced SVG width/height semantics.
