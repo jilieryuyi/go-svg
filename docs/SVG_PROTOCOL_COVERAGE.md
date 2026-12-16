@@ -2477,3 +2477,12 @@ Evidence status: source and test committed on main, not executed. Formatting, fo
 Added grouped regressions for repeat/reflect at exact negative, zero, and positive period boundaries, plus decreasing stop-offset normalization and last-stop ownership at the resulting duplicate boundary. The existing implementation's spread math matched the audited boundary expectations, so no production change was required. All cases are in gradient_test.go; no new test file.
 
 Evidence status: tests committed on main, not executed. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+### L364 — Transparent stop interpolation and compositing (2026-12-16)
+
+Confirmed SVG gradient interpolation is per-channel RGBA interpolation in the selected sRGB/linearRGB space, with color channels and opacity interpolated independently (not premultiplied-alpha interpolation). The transparent keyword is transparent black. Existing implementation already follows this model; this increment adds evidence rather than changing production code.
+
+Added four grouped regressions to gradient_test.go: transparent red to opaque lime vectors in both color spaces, zero-alpha RGB retention, transparent-keyword semantics, and public Render source-over composition over white. No new test file.
+
+Evidence status: test source committed on main but not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding; no CI pass is claimed.
