@@ -2370,3 +2370,10 @@ Evidence status: implementation and test source committed, execution pending.
 Added feImage coverage for valid MIME parameters before the final ;base64 marker, including uppercase/mixed-case metadata. Both validation and decode are exercised, and temporary pixel budget release is asserted. This mirrors existing ordinary embedded-image MIME-parameter coverage. No production change was needed because the parser already uses mime.ParseMediaType. Test added to existing filter_image_validation_test.go; no new test file.
 
 Evidence status: source committed; test execution pending.
+
+
+### L328 — feImage literal-plus URI payload handling (2026-12-16)
+
+Added a regression proving that a literal '+' in a percent-encoded feImage data URI remains the plus byte (not a space), using a valid PNG payload and checking resource-budget release. Existing malformed-percent tests remain in the same file. Production already uses url.PathUnescape, which is correct for URI semantics; no production change was required.
+
+Evidence status: test source committed, execution pending.
