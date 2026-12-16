@@ -8722,3 +8722,6 @@ L145 progress (2026-12-17): added `TestMarkerViewportDimensionsScaleWithStrokeWi
 
 
 L145 progress (2026-12-17): added `TestMarkerReferenceFontRelativeCoordinatesUseCascadedFontSizes` alongside the existing marker reference-coordinate tests in `marker_test.go`. It compares `2em`/`1rem` placement against equivalent absolute coordinates while marker and root font sizes come from CSS rules, exercising computed style rather than presentation attributes alone. This remains source-authored until Go test execution and independent renderer comparison are recorded; `ex` still uses the documented half-em approximation and is not claimed conformant.
+
+
+L145 progress (2026-12-17): added `TestMarkerPatternTileGradientComposesWithinViewport` to the existing `marker_test.go`. It exercises a user-space gradient painted through a user-space Pattern tile inside Marker content, with red-dominant and blue-dominant interior probes and a transparent probe beyond the Marker viewport. This adds a focused Marker × Pattern × Gradient composition case; it is source-authored only until runtime execution and independent renderer/version comparison are completed.
