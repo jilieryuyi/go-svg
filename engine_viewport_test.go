@@ -2913,7 +2913,7 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			#sheetFallback { width: -1px }
-			rect { width: 12px }
+			rect.fallback { width: 12px }
 			#inlineFallback { width: 13px }
 			#malformedFallback { width: banana }
 			#unitlessFallback { width: 5 }
@@ -2921,10 +2921,10 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 			#negativeRX { rx: -3px }
 			#negativeRY { ry: -4px }
 		</style>
-		<rect id="sheetFallback" width="20" height="10"/>
+		<rect id="sheetFallback" class="fallback" width="20" height="10"/>
 		<rect id="inlineFallback" width="20" height="10" style="width:-1px"/>
-		<rect id="malformedFallback" width="20" height="10" style="width:banana"/>
-		<rect id="unitlessFallback" width="20" height="10" style="width:5"/>
+		<rect id="malformedFallback" class="fallback" width="20" height="10" style="width:banana"/>
+		<rect id="unitlessFallback" class="fallback" width="20" height="10" style="width:5"/>
 		<circle id="negativeRadius" r="8"/>
 		<rect id="negativeRX" rx="8" ry="8" width="20" height="20"/>
 		<rect id="negativeRY" rx="8" ry="8" width="20" height="20"/>
