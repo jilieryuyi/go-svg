@@ -5575,8 +5575,8 @@ func TestMarkerNestedUseTransformsPreserveHostContextStroke(t *testing.T) {
 // and release the Marker surface allocation.
 func TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
-	markerStack := make(map[string]bool)
 	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
 	marker := &svgNode{
 		name: "marker",
 		attrs: map[string]string{
@@ -5607,18 +5607,63 @@ func TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface(t *testing.T) {
 		svgStyle{markerEnd: "url(#marker)", strokeWidth: 1},
 		identity(), nil, nil,
 		map[string]*svgNode{"marker": marker, "bad-target": badTarget},
-		markerStack, useStack, budget,
+		useStack, clipStack, budget,
 	)
 	if !errors.Is(err, ErrUnsupportedTransform) {
 		t.Fatalf("renderMarkers() nested use error = %v, want ErrUnsupportedTransform", err)
 	}
-	if len(markerStack) != 0 {
-		t.Errorf("Marker reference stack after nested use error = %#v, want empty", markerStack)
-	}
 	if len(useStack) != 0 {
-		t.Errorf("use reference stack after nested use error = %#v, want empty", useStack)
+		t.Errorf("combined Marker/use reference stack after nested use error = %#v, want empty", useStack)
+	}
+	if len(clipStack) != 0 {
+		t.Errorf("clip reference stack after nested use error = %#v, want empty", clipStack)
 	}
 	if budget.usedPixels != 0 {
 		t.Errorf("temporary pixel budget after nested use error = %d, want 0", budget.usedPixels)
+	}
+}
+
+ 
+// L520 — host Pattern context-fill survives a two-level use chain in Marker content.
+func TestMarkerNestedUseContextFillPreservesHostPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+		<defs>
+			<pattern id="warm" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<pattern id="cool" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="blue"/>
+			</pattern>
+			<g id="shape"><rect width="8" height="8"/></g>
+			<g id="inner"><use href="#shape" fill="context-fill"/></g>
+			<g id="outer"><use href="#inner" fill="context-fill"/></g>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
+				<use href="#outer" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="url(#warm)" stroke="none" marker-end="url(#m)"/>
+		<path d="M4 21 L20 21" fill="url(#cool)" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(nested-use Pattern context-fill): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if n := countColor(image.Rect(20, 0, 34, 14), color.NRGBA{R: 255, A: 255}); n == 0 {
+		t.Fatal("nested-use Marker lost the first host's red Pattern context-fill")
+	}
+	if n := countColor(image.Rect(20, 14, 34, 28), color.NRGBA{B: 255, A: 255}); n == 0 {
+		t.Fatal("nested-use Marker lost the second host's blue Pattern context-fill")
 	}
 }
