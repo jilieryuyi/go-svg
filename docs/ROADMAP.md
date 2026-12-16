@@ -7563,3 +7563,8 @@ Added a focused location regression to complement the existing all-shapes non-em
 ## 2026-12-16 — L502 Correct nested-transform Marker fixture
 
 Repaired the L497 regression so its SVG is well-formed and the comparison genuinely exercises marker-start, marker-mid, and marker-end. Removed the duplicate weaker non-empty-pixel test; retained the stronger per-vertex location regression. No production code changed. Tests remain unexecuted. Next: add orientation-sensitive assertions at the closed seam of rect, polygon, circle, and ellipse, then review marker overflow CSS cascade.
+
+
+## 2026-12-16 — L503 Closed basic-shape Marker seam
+
+Fixed rect, circle, and ellipse marker point sequences to include the repeated closing vertex, matching SVG closed-subpath marker semantics. This affects only the geometry passed to Marker placement; fill and stroke outlines are unchanged. Added one consolidated regression covering rect, polygon, circle, and ellipse, comparing marker-start/end output under fixed and auto orientation. Tests remain unexecuted. Next: cover auto-start-reverse seam direction, rounded-rectangle seam tangents, and marker overflow CSS cascade.
