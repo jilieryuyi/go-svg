@@ -262,3 +262,22 @@ L43 remains open.
 5. Build a clause-to-test evidence table for SVG 2 symbol/use viewport sizing, clipping, and percentage resolution; run focused/full tests and vet when Go execution is available.
 
 L43 remains open.
+
+
+### L529 — Font-relative use viewport dimensions (2026-12-16)
+
+- Added a font-aware nested SVG length resolver for em/ex/rem while preserving percentage and absolute-unit resolution.
+- renderNodeContent computes the element style before resolving nested SVG viewport dimensions. use x/y and symbol width/height overrides use the computed font context of the use element.
+- Added TestUseSymbolFontRelativeViewportDimensionParity for em/ex/rem dimensions.
+- ex currently uses the renderer's existing font-size × 0.5 approximation, not measured font metrics; exact font-metric conformance remains open.
+- Test source is authored; Go execution and independent browser/reference-renderer validation remain pending.
+
+## Next implementation plan — L530
+
+1. Correct and expand font-relative test baselines; exercise root rem, inherited em, and font-size on use itself.
+2. Test rotation-only and skew-only percentage viewport behavior independently.
+3. Verify symbol overflow defaults, stylesheet rules, and use presentation-attribute cascade.
+4. Add malformed/non-finite/negative/extreme viewport dimension tests and allocation guards.
+5. Build the SVG 2 clause-to-test evidence table; run focused/full tests and vet when Go execution is available.
+
+L43 remains open.
