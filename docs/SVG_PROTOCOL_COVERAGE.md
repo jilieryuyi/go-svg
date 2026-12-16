@@ -3221,4 +3221,12 @@ The audit found a concrete mismatch: `filterNeedsSourceGraphic` counted a leadin
 
 No new test file was created. This is source-level regression evidence only; runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending. No protocol coverage percentage is inferred.
 
-Next: L580 — audit reverse filter input-region propagation for edge-extended sampling. Cross-check `feGaussianBlur` and `feConvolveMatrix` under `duplicate`, `wrap`, `mirror`, and `none`, including transformed sampling and primitive subregion clipping. Preserve conservative full-input requirements wherever a safe bounded region cannot be proven; add only missing grouped cases to `filter_test.go`.
+## L580 — Filter input-region bounds for edge-extended sampling (2026-12-16)
+
+Audited reverse input-region bounds for `feGaussianBlur` and `feConvolveMatrix`. `wrap` can sample from the opposite edge of the complete input and therefore remains explicitly unsupported by local bounds analysis. `none` uses transparent extension, `duplicate` clamps to the nearest edge, and `mirror` reflects samples within the source extent; all three have dependencies bounded by the transformed kernel support. The previous convolution analyzer conservatively rejected every non-`none` mode, and the Gaussian analyzer incorrectly treated `wrap` as local.
+
+Updated `filterPrimitiveRequiredInputBounds` so Gaussian blur validates its edge mode, returns no local bound for `wrap`, and computes transformed support for `none`, `duplicate`, and `mirror`. Convolution now uses local kernel support for `duplicate` and `mirror`, retaining the full-input fallback for `wrap`. Expanded the existing `filter_test.go` convolution table and added `TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode`, including invalid-token handling. No new test file was created, and analyzer output is still not used to crop allocations.
+
+This is source-level implementation and regression evidence only. Runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
+
+Next: L581 — audit transformed blur/convolution dependency bounds at fractional kernel positions and primitive-subregion boundaries, including negative/non-zero origins and one-pixel inputs. Confirm the local support expansion remains conservative after inverse/forward transform rounding; add only missing cases to `filter_test.go` and keep allocation cropping disabled.
