@@ -2029,9 +2029,13 @@ func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok b
 		if ch=='"'||ch=='\\'' { quote=ch; continue }
 		if ch=='[' { bracket++ }; if ch==']' { bracket-- }
 		if bracket==0 { if ch=='(' { depth++ }; if ch==')' { depth-- } }
-		if depth==0&&bracket==0&&i+4<=len(raw)&&strings.EqualFold(raw[i:i+4]," of ") {
-			formula=strings.TrimSpace(raw[:i]);selector=strings.TrimSpace(raw[i+4:])
-			return formula,selector,true,formula!=""&&selector!=""
+		if depth==0&&bracket==0&&i+2<=len(raw)&&strings.EqualFold(raw[i:i+2],"of")&&i>0&&i+2<len(raw) {
+			before,after:=raw[i-1],raw[i+2]
+			isSpace:=func(ch byte)bool{return ch==' '||ch=='\\t'||ch=='\\n'||ch=='\\r'||ch=='\\f'}
+			if isSpace(before)&&isSpace(after) {
+				formula=strings.TrimSpace(raw[:i-1]);selector=strings.TrimSpace(raw[i+3:])
+				return formula,selector,true,formula!=""&&selector!=""
+			}
 		}
 	}
 	return strings.TrimSpace(raw),"",false,strings.TrimSpace(raw)!=""
