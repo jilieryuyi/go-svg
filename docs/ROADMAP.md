@@ -6360,3 +6360,8 @@ Corrected a contradictory <use> test expectation and documented the cross-elemen
 ### SVG protocol increment — L337
 
 Added empty-href versus xlink:href regression coverage for Gradient and Pattern. Next audit <image> and <feImage> for the same attribute-presence semantics, malformed/empty fragments, and resource-budget cleanup. Runtime execution remains pending.
+
+
+### SVG protocol increment — L338
+
+Added an `feImage` integration test for empty SVG2 href versus valid XLink fallback, including temporary-pixel-budget stability on rejection. Existing `<image>` tests already cover the same attribute precedence. Next: inspect fragment validation and malformed URI handling across both resource paths, then audit nested SVG image budget release. Go execution remains pending.
