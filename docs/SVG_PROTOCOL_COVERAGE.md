@@ -2776,3 +2776,9 @@ The existing `number()` helper already resolves absolute SVG/CSS units at 96 CSS
 
 SVG 2 removes legacy `defer` from `preserveAspectRatio` (per the SVG 2 Changes document). The current parser continues to accept it as a legacy compatibility extension; strict SVG 2 grammar conformance is therefore not claimed.
 
+
+
+### L410 — Transformed nested viewport clipping (2026-12-16)
+
+Added an integration regression in `engine_viewport_test.go` contrasting transformed nested SVG clipping with `overflow="visible"`. The clipping implementation inverse-maps destination pixel centers through the affine transform and tests them against the viewport rectangle. The missing-context fallback `nestedSVGParentViewportSize` still uses separate column magnitudes and is not proven for rotated/skewed containing blocks. Status remains Partial pending execution and broader nested/use/filter integration coverage.
+
