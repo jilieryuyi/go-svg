@@ -4977,3 +4977,15 @@ L526 implementation update (2026-12-16): added TestMarkerPatternTransformCompose
 - Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
 
 L527 implementation update (2026-12-16): added TestMarkerPatternTilePhaseStableAcrossInstances. The two Marker origins are separated by twelve user units (three Pattern periods); four pixel samples assert matching red and blue local phases. Runtime coordinate correctness and independent renderer parity remain unverified.
+
+
+## L528 — Marker overflow and Pattern tile clipping composition (2026-12-16)
+
+- Combine the same userSpaceOnUse Pattern with Marker overflow hidden and visible.
+- Pattern child geometry deliberately crosses a tile edge; only the intersection with each four-unit tile may paint.
+- Assert tile clipping independently inside and outside the Marker viewport, distinguishing Marker overflow behavior from Pattern tile clipping.
+- L527 phase samples were corrected to lie inside the two rendered Marker instances (the previous coordinates were outside their painted bounds).
+- Next: test non-period-aligned Marker translations and rotated Marker placement with Pattern tile clipping.
+- Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
+
+L528 implementation update (2026-12-16): added TestMarkerOverflowAndPatternTileClippingCompose and corrected L527 sample coordinates. Both changes are source-authored only; actual raster coordinates and renderer parity remain unverified.
