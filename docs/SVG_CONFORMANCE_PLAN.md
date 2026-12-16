@@ -4331,3 +4331,10 @@ Implemented escape decoding in CSS attribute selectors: escaped attribute names,
 
 
 L387 follow-up: reject attribute selectors containing unescaped whitespace inside identifier tokens. Regression coverage includes malformed presence, equality, and unquoted-value forms.
+
+
+### L388 — CSS :lang() selector support (2026-12-16)
+
+Added static :lang() matching using nearest inherited XML xml:lang or unqualified lang. An empty nearer declaration stops inheritance. Matching is ASCII case-insensitive and accepts comma-separated quoted/unquoted ranges, wildcard *, and terminal -* subtag ranges. The pseudo-class contributes class-level specificity; malformed empty range-list entries are rejected.
+
+Grouped tests remain in color_test.go. Source and tests are committed but not executed; formatting, focused/full Go tests, vet, and independent browser comparison remain outstanding.
