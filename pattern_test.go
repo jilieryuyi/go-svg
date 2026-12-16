@@ -16180,9 +16180,9 @@ func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 
 
 // buildNestedContextualPatternUseDepthSVG creates an acyclic chain of mixed
-// coordinate-space Patterns. Each Pattern builds a target-specific tile; the
-// final Pattern enters one <use> scope while all Pattern build scopes remain
-// active in the shared render budget.
+// coordinate-space Patterns inside an outer <use> instance. Each Pattern
+// builds a target-specific tile; the final Pattern enters a second, inner
+// <use> scope while the outer caller scope remains active in the shared budget.
 func buildNestedContextualPatternUseDepthSVG(patternCount int) []byte {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
