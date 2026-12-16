@@ -1732,3 +1732,58 @@ func TestRadialGradientColorInterpolationUsesLinearRGB(t *testing.T) {
 		t.Fatalf("radial linearRGB midpoint = %#v, want 188 gray", got)
 	}
 }
+
+
+// L362: at an equal-offset boundary the last stop in the group controls the
+// color, producing the specified hard transition rather than the first stop.
+func TestGradientDuplicateOffsetsLastStopOwnsBoundary(t *testing.T) {
+	fixtures := []struct {
+		name string
+		stops string
+		x float64
+		want color.NRGBA
+	}{
+		{
+			name: "interior boundary",
+			stops: `<stop offset="0" stop-color="white"/><stop offset=".2" stop-color="red"/><stop offset=".2" stop-color="blue"/><stop offset="1" stop-color="black"/>`,
+			x: 20, want: color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name: "first boundary",
+			stops: `<stop offset="0" stop-color="red"/><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="white"/>`,
+			x: 0, want: color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name: "last boundary",
+			stops: `<stop offset="0" stop-color="red"/><stop offset="1" stop-color="white"/><stop offset="1" stop-color="blue"/>`,
+			x: 100, want: color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">` + fixture.stops + `</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil { t.Fatal("gradient was not parsed") }
+			got := color.NRGBAModel.Convert(g.sample(fixture.x, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+			if got != fixture.want { t.Fatalf("boundary sample = %#v, want %#v", got, fixture.want) }
+		})
+	}
+}
+
+// L362: samples immediately before and after a duplicate interior offset stay
+// on opposite sides of the hard transition.
+func TestGradientDuplicateOffsetHardTransitionSides(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="white"/><stop offset=".2" stop-color="red"/>
+		<stop offset=".2" stop-color="blue"/><stop offset="1" stop-color="black"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil { t.Fatal("gradient was not parsed") }
+	bounds := image.Rect(0, 0, 100, 1)
+	before := color.NRGBAModel.Convert(g.sample(19.999, 0.5, bounds, identity())).(color.NRGBA)
+	after := color.NRGBAModel.Convert(g.sample(20.001, 0.5, bounds, identity())).(color.NRGBA)
+	if before.R != 255 || before.B != 0 { t.Fatalf("pre-boundary sample = %#v, want red-side sample", before) }
+	if after.B != 255 || after.R == 255 { t.Fatalf("post-boundary sample = %#v, want blue-side sample", after) }
+}
