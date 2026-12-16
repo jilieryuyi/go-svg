@@ -3092,3 +3092,8 @@ The stylesheet rule model now retains named top-level cascade-layer identity and
 ### L554 — Marker overflow `revert-layer`
 
 Marker overflow now recognizes `revert-layer` and re-runs its candidate cascade after rolling back the winning stylesheet layer. Inline style rollback is handled separately so author stylesheet declarations remain eligible. Four raster regressions cover normal, important, no-lower-layer, and inline cases. This does not yet constitute full CSS Cascade Level 5 support; nested/anonymous layers and important inline corner cases remain open. Go execution and independent renderer comparison pending.
+
+
+### L555 — Layer identity across style elements
+
+Added Marker overflow regressions for layer-order statements spanning multiple style elements, reopening a named layer, and distinct anonymous layer blocks. The layer registry is shared for a complete SVG stylesheet walk; named layers retain their established order and anonymous blocks receive unique identities. Nested layer tree ordering, conditional group rules, and `@import layer()` are not claimed as supported. Go execution pending.
