@@ -5316,3 +5316,60 @@ func TestMarkerReferenceDepthIncludesMaskAndFilterStacks(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L519 — every Marker error path must remove its active reference-stack entry.
+func TestMarkerReferenceStackIsRestoredAfterEarlyErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+		usedPixels int64
+		want error
+	}{
+		{
+			name: "invalid viewBox",
+			attrs: map[string]string{
+				"markerUnits": "userSpaceOnUse", "markerWidth": "2", "markerHeight": "2",
+				"viewBox": "0 0 invalid 2",
+			},
+		},
+		{
+			name: "temporary surface allocation failure",
+			attrs: map[string]string{
+				"markerUnits": "userSpaceOnUse", "markerWidth": "2", "markerHeight": "2",
+			},
+			usedPixels: maxTemporarySurfacePixels,
+			want: ErrTemporaryPixelLimit,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{usedPixels: tc.usedPixels}
+			stack := make(map[string]bool)
+			marker := &svgNode{name: "marker", attrs: tc.attrs}
+			err := renderMarkers(
+				image.NewRGBA(image.Rect(0, 0, 4, 4)),
+				&svgNode{name: "path"},
+				[][]pathPoint{{{x: 1, y: 1}, {x: 2, y: 1}}},
+				[]bool{false}, [][]pathPoint{{}}, [][]pathPoint{{}},
+				svgStyle{markerEnd: "url(#marker)", strokeWidth: 1},
+				identity(), nil, nil, map[string]*svgNode{"marker": marker},
+				stack, make(map[string]bool), budget,
+			)
+			if err == nil {
+				t.Fatal("renderMarkers() error = nil, want an error")
+			}
+			if tc.want != nil && !errors.Is(err, tc.want) {
+				t.Fatalf("renderMarkers() error = %v, want %v", err, tc.want)
+			}
+			if stack["marker"] {
+				t.Errorf("Marker reference stack leaked active entry after error: %#v", stack)
+			}
+			if len(stack) != 0 {
+				t.Errorf("Marker reference stack after error = %#v, want empty", stack)
+			}
+			if budget.usedPixels != tc.usedPixels {
+				t.Errorf("temporary pixel budget after error = %d, want original %d", budget.usedPixels, tc.usedPixels)
+			}
+		})
+	}
+}
