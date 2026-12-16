@@ -1757,6 +1757,7 @@ func TestArcMarkerTangentsUseAnalyticEndpointDerivatives(t *testing.T) {
 	}{
 		{name: "quarter circle", d: "M0 0 A10 10 0 0 1 10 10", wantOut: pathPoint{10, 0}, wantIn: pathPoint{0, 10}},
 		{name: "negative radii normalize", d: "M0 0 A-10 -10 0 0 1 10 10", wantOut: pathPoint{10, 0}, wantIn: pathPoint{0, 10}},
+		{name: "reverse sweep", d: "M0 0 A10 10 0 0 0 10 10", wantOut: pathPoint{0, 10}, wantIn: pathPoint{10, 0}},
 		{name: "zero radius becomes line", d: "M0 0 A0 10 0 0 1 10 10", wantOut: pathPoint{10, 10}, wantIn: pathPoint{10, 10}},
 	}
 	for _, tt := range tests {
