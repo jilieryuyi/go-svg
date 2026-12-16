@@ -17141,3 +17141,42 @@ func TestPatternUseSymbolCustomPropertyInstanceBoundary(t *testing.T) {
 		}
 	}
 }
+
+
+// A nested use inside an instantiated symbol inherits through the symbol
+// root first, then may fall back to the outer use host without crossing the
+// symbol's original DOM ancestors.
+func TestPatternNestedUseInsideSymbolInstanceScopes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="outer-red"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient>
+			<linearGradient id="symbol-green"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<linearGradient id="host-blue"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g style="--paint:url(#outer-red)">
+				<g id="leaf"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+				<symbol id="symbol-with-paint" viewBox="0 0 4 4" style="--paint:url(#symbol-green)">
+					<use href="#leaf"/>
+				</symbol>
+				<symbol id="symbol-without-paint" viewBox="0 0 4 4">
+					<use href="#leaf"/>
+				</symbol>
+			</g>
+			<pattern id="symbol-local-scope" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#symbol-with-paint" width="4" height="4" style="--paint:url(#host-blue)"/>
+			</pattern>
+			<pattern id="symbol-host-fallback" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#symbol-without-paint" width="4" height="4" style="--paint:url(#host-blue)"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#symbol-local-scope)"/>
+		<rect x="4" width="4" height="4" fill="url(#symbol-host-fallback)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render nested use inside symbol instance: %v", err) }
+	if got := img.RGBAAt(1, 1); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("symbol-root custom property did not win in nested use: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("outer use-host custom property was not available through nested symbol use: %#v", got)
+	}
+}
