@@ -39,3 +39,13 @@ The following SVG feature families have not yet been systematically compared aga
 3. Use **partial** when a feature is implemented but known syntax or semantics remain untested or unsupported.
 4. Use **unsupported** only after checking the implementation, not merely because no test was found.
 5. Do not calculate a percentage from test count. Build a finite, referenced feature checklist first, then report both feature-level and test-level coverage.
+
+
+## Filter dependency and region analysis
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Filter/primitive region intersection and producer subregion propagation | Covered (targeted) | `filter_dependency_plan_test.go`, `filter_primitive_required_input_bounds_test.go` | Execute tests; compare nested viewport/transform behavior with renderer output |
+| Reverse input dependency bounds for offset, blur, morphology, convolution, displacement, and drop shadow | Covered (targeted) | `filter_primitive_required_input_bounds_test.go`, `filter_dependency_plan_test.go` | Complete unsupported/global dependency and secondary-input matrix; retain full-region fallback where unproven |
+| Enclosing plus target-local affine transform composition in region analysis | Covered (targeted) | `filter_dependency_plan_test.go` | Add nested SVG viewport, group, and use Render parity fixtures |
+| Global dependency fallback for feTile producer chains | Covered (targeted) | `filter_dependency_plan_test.go` | Audit all primitives and secondary input slots; do not integrate allocation until proven |
