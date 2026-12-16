@@ -706,3 +706,10 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Degenerate line/polyline/polygon/rect/circle/ellipse marker output matches equivalent degenerate Path geometry | Differential render regressions authored; unverified | `marker_test.go` — `TestRenderDegenerateSVGBasicShapeMarkersMatchEquivalentPath` | Execute focused/full Go tests; confirm normative degenerate geometry behavior and compare reference renderer |
+
+
+## L494 — Rounded-rectangle marker endpoint parity
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rounded rect marker-start/end parity for independent radii, inherited radii, and clamped radii | Cubic-path differential tests authored; unverified | `marker_test.go` — `TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath` | Execute focused tests; validate cubic control points and confirm behavior against a reference renderer |
