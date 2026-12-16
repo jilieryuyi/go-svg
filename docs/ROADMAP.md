@@ -6447,3 +6447,5 @@ Status: test source and L350 progress documentation are committed on `main`. gof
 ### L351 — radial-gradient coordinate-system parity
 
 Added grouped cases to `gradient_test.go` for non-square objectBoundingBox focal-circle mapping, userSpaceOnUse coordinates, gradientTransform translation, and template inheritance/override of gradientUnits and gradientTransform. No new test file was added. Commit is on `main`; formatting, Go tests, vet, and independent-renderer validation remain pending. Next: add public-SVG end-to-end cases for non-zero bounds and viewport percentages before closing the radial-gradient template matrix.
+
+L351 was extended with public-rendering regressions for non-zero/non-square objectBoundingBox targets and userSpaceOnUse radial gradients shifted by gradientTransform. Tests remain in `gradient_test.go`; no new test file. These are authored but unexecuted cases; do not treat them as passed until local or remote test execution and renderer comparison are available.
