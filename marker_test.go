@@ -6798,3 +6798,54 @@ func TestMarkerNonScalingStrokeIgnoresHostScale(t *testing.T) {
 		if a!=b {t.Fatalf("non-scaling marker differs at local (%d,%d): plain=%#v transformed=%#v",x,y,a,b)}
 	}}
 }
+
+
+// L536 — Marker overflow controls whether content outside its viewport is clipped.
+func TestMarkerOverflowVisibleVersusHidden(t *testing.T) {
+	render := func(overflow string) (image.Image, error) {
+		overflowAttribute := ""
+		if overflow != "" { overflowAttribute = ` overflow="` + overflow + `"` }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+			<defs><marker id="overflow-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0"` + overflowAttribute + `
+				><rect x="0" y="0" width="8" height="4" fill="red"/></marker></defs>
+			<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#overflow-marker)"/>
+		</svg>`)
+		return Render(src, Options{Width:24, Height:20})
+	}
+	hidden, err := render("hidden")
+	if err != nil { t.Fatalf("Render(overflow hidden): %v", err) }
+	visible, err := render("visible")
+	if err != nil { t.Fatalf("Render(overflow visible): %v", err) }
+	// The marker viewport spans x=[8,12); its 8-unit child extends to x=16.
+	for y := 8; y < 12; y++ {
+		for x := 12; x < 16; x++ {
+			clipped := color.NRGBAModel.Convert(hidden.At(x,y)).(color.NRGBA)
+			painted := color.NRGBAModel.Convert(visible.At(x,y)).(color.NRGBA)
+			if clipped != (color.NRGBA{}) { t.Fatalf("overflow=hidden painted outside Marker viewport at (%d,%d): %#v",x,y,clipped) }
+			if painted == (color.NRGBA{}) { t.Fatalf("overflow=visible failed to paint outside Marker viewport at (%d,%d)",x,y) }
+		}
+	}
+}
+
+// L536 — refX/refY percentages are resolved against the Marker viewBox dimensions.
+func TestMarkerReferencePercentagesUseViewBoxCoordinates(t *testing.T) {
+	render := func(refX, refY string) (image.Image,error) {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+			<defs><marker id="ref-percent" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 16 16" refX="`+refX+`" refY="`+refY+`" orient="0">
+				<rect width="16" height="16" fill="red"/></marker></defs>
+			<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#ref-percent)"/>
+		</svg>`)
+		return Render(src,Options{Width:24,Height:20})
+	}
+	percent,err:=render("50%","50%")
+	if err!=nil {t.Fatalf("Render(percent ref): %v",err)}
+	absolute,err:=render("8","8")
+	if err!=nil {t.Fatalf("Render(absolute ref): %v",err)}
+	for y:=0;y<20;y++ {for x:=0;x<24;x++ {
+		got:=color.NRGBAModel.Convert(percent.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(absolute.At(x,y)).(color.NRGBA)
+		if got!=want {t.Fatalf("percentage ref coordinates differ from equivalent viewBox coordinates at (%d,%d): got %#v want %#v",x,y,got,want)}
+	}}
+}
