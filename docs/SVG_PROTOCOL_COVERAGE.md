@@ -2544,3 +2544,10 @@ Added float-preserving `currentColor` resolution from inherited `color` declarat
 ### L375–L376 — CSS custom-property identity and stop-color inheritance (2026-12-16)
 
 Gradient `var()` lookup now preserves custom-property case sensitivity. A cyclic custom-property value can use the fallback at the consuming `var()` expression. Gradient stop-color now inherits when omitted or set to `unset`; `initial` remains opaque black. Regressions remain consolidated in gradient_test.go. Remaining work includes stylesheet selectors/cascade, full shared computed-style integration, escaped custom-property identifiers, CSS-wide revert semantics, and reference-browser validation. No local Go tests or gofmt were run.
+
+
+### L377 — ancestor custom-property and currentColor regression baseline (2026-12-16)
+
+The existing inline/presentation-attribute path now has grouped regression source in `gradient_test.go` for root and intermediate-ancestor custom-property inheritance, nearest-declaration precedence, stop-local overrides, and inherited root `currentColor` with fractional RGBA channels. This does not establish stylesheet cascade support. Tests remain unexecuted; gofmt, focused/full Go tests, vet, and independent renderer comparison are outstanding.
+
+Next protocol increment: integrate bounded `<style>` stylesheet rules into shared computed-style resolution, starting with type/class/ID selectors, specificity, source order, and `!important`. Keep gradient tests in `gradient_test.go`.
