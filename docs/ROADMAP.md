@@ -6604,3 +6604,8 @@ Investigate early 8-bit sRGB quantization in the gradient stop representation. B
 ## Phase L54 — Preserve source color precision before gradient stop storage (planned 2026-12-16)
 
 Audit the CSS/SVG color parsing pipeline so wide-gamut `color()` and Lab-family inputs can produce normalized float64 channels without first passing through `color.NRGBA`. Preserve unassociated alpha separately, apply stop-opacity once, and carry the source color-space conversion into the gradient's selected interpolation space. Keep ordinary solid paints behavior-compatible and quantize only at the final raster/compositing boundary. Add reference vectors for fractional CSS components, out-of-gamut colors, alpha, href inheritance, and sRGB/linearRGB interpolation. Keep gradient regressions grouped in gradient_test.go. Acceptance requires focused/full tests, vet, gofmt, and independent browser/reference-renderer comparisons.
+
+
+### L369 validation environment note
+
+GitHub Actions push run #7573 for commit `274f93fc738a40b482d0a547572daf0fffb28ec6` completed with failure before assigning a runner (`runner_id: 0`, empty runner name, and no job steps). This is the same runner-allocation infrastructure failure covered by the temporary waiver above; it does not provide a test result. No local Go toolchain execution was available through the repository connector in this session.
