@@ -9881,3 +9881,6 @@ SVG image sizing work (L713, 2026-12-17): ratio-aware min/max transfer is implem
 
 
 SVG sizing work (L713 continued, 2026-12-17): added explicit-width/auto-height image min/max coverage, nested SVG percentage min-width transfer through intrinsic ratio, and foreignObject positioning rectangle bounds with min/max sizing. foreignObject embedded HTML layout and paint remain unsupported. Embedded-SVG intrinsic sizing and preserveAspectRatio interactions remain open; no test or browser validation is claimed.
+
+
+PreserveAspectRatio update (L713, 2026-12-17): constrained image positioning rectangles are tested with default meet and preserveAspectRatio="none" using non-square intrinsic image data. The constraint result is shared by bounds and paint before preserveAspectRatio mapping. Slice/alignment/defer cases and embedded-SVG intrinsic dimensions remain open.
