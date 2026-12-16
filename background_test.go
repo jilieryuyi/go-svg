@@ -20,6 +20,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -13992,5 +13993,456 @@ func TestAccumulateBackgroundSurfacePublishesToNearestDisabledNewCanvas(t *testi
 	}
 	if got := outerSurface.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("outer background pixel = %#v, want transparent; child contribution crossed the nearest new canvas", got)
+	}
+}
+
+// Consolidated from background_shared_contextual_pattern_dual_inputs_sibling_test.go
+func TestSharedContextualPatternRefreshesBothBackdropInputsAcrossSiblings(t *testing.T) {
+	render := func(t *testing.T, reverse bool) *image.RGBA {
+		t.Helper()
+		left := `<g enable-background="new">
+			<rect x="0" width="2" height="2" fill="red" opacity="0.25"/>
+			<rect x="0" width="2" height="2" fill="url(#shared-dual-backdrop-pattern)"/>
+		</g>`
+		right := `<g enable-background="new">
+			<rect x="2" width="2" height="2" fill="lime" opacity="0.75"/>
+			<rect x="2" width="2" height="2" fill="url(#shared-dual-backdrop-pattern)"/>
+		</g>`
+		if reverse {
+			left, right = right, left
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="pattern-dual-backdrop-filter">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+					<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+				</filter>
+				<pattern id="shared-dual-backdrop-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="2" height="2">
+					<rect width="1" height="1" fill="white" filter="url(#pattern-dual-backdrop-filter)"/>
+				</pattern>
+			</defs>` + left + right + `</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render shared contextual Pattern with dual backdrop inputs (reverse=%t): %v", reverse, err)
+		}
+		return dst
+	}
+
+	forward := render(t, false)
+	reversed := render(t, true)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if got, want := forward.RGBAAt(x, y), reversed.RGBAAt(x, y); got != want {
+				t.Errorf("pixel (%d,%d) depends on sibling traversal order: forward=%#v reversed=%#v", x, y, got, want)
+			}
+		}
+	}
+	left, right := forward.RGBAAt(0, 0), forward.RGBAAt(2, 0)
+	if left == right {
+		t.Fatalf("shared Pattern did not distinguish sibling BackgroundImage/BackgroundAlpha snapshots: left=%#v right=%#v", left, right)
+	}
+	if left.A < 40 || left.A > 150 || right.A < 150 || right.A > 255 {
+		t.Fatalf("unexpected dual-input sibling alpha results: left=%d right=%d", left.A, right.A)
+	}
+}
+
+// Consolidated from background_shared_contextual_pattern_nested_scope_test.go
+func TestSharedContextualPatternUsesNearestNestedBackgroundSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			<filter id="nested-pattern-backdrop">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="screen"/>
+			</filter>
+			<pattern id="shared-nested-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="2" height="2">
+				<rect width="1" height="1" fill="white" filter="url(#nested-pattern-backdrop)"/>
+			</pattern>
+		</defs>
+		<g enable-background="new">
+			<rect width="4" height="2" fill="gray" opacity="0.25"/>
+			<rect width="2" height="2" fill="url(#shared-nested-context-pattern)"/>
+			<g enable-background="new">
+				<rect x="2" width="2" height="2" fill="lime" opacity="0.75"/>
+				<rect x="2" width="2" height="2" fill="url(#shared-nested-context-pattern)"/>
+			</g>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render shared contextual Pattern in nested Background scopes: %v", err)
+	}
+
+	outer := dst.RGBAAt(0, 0)
+	inner := dst.RGBAAt(2, 0)
+	if outer == inner {
+		t.Fatalf("shared Pattern reused identical backdrop result across nested scopes: outer=%#v inner=%#v", outer, inner)
+	}
+	if outer.A < 30 || inner.A < 150 {
+		t.Fatalf("Pattern did not observe each scope's BackgroundAlpha snapshot: outer alpha=%d inner alpha=%d", outer.A, inner.A)
+	}
+	if inner.G <= inner.R {
+		t.Fatalf("nested Pattern did not observe its lime BackgroundImage contribution: %#v", inner)
+	}
+}
+
+// Consolidated from background_shared_contextual_pattern_sibling_image_test.go
+func TestSharedContextualPatternReadsEachSiblingBackgroundImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			<filter id="pattern-backdrop-image">
+				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in"/>
+			</filter>
+			<pattern id="shared-contextual-image-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="2" height="2">
+				<rect width="1" height="1" fill="white" filter="url(#pattern-backdrop-image)"/>
+			</pattern>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="red"/>
+			<rect width="2" height="2" fill="url(#shared-contextual-image-pattern)"/>
+		</g>
+		<g enable-background="new">
+			<rect x="2" width="2" height="2" fill="lime"/>
+			<rect x="2" width="2" height="2" fill="url(#shared-contextual-image-pattern)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render shared contextual Pattern BackgroundImage in sibling scopes: %v", err)
+	}
+
+	left := dst.RGBAAt(0, 0)
+	right := dst.RGBAAt(2, 0)
+	if left.R <= left.G || right.G <= right.R {
+		t.Fatalf("shared Pattern did not observe each sibling's distinct BackgroundImage: left=%#v right=%#v", left, right)
+	}
+	if left.A < 240 || right.A < 240 {
+		t.Fatalf("sibling BackgroundImage results lost backdrop opacity: left alpha=%d right alpha=%d", left.A, right.A)
+	}
+}
+
+// Consolidated from background_shared_contextual_pattern_sibling_snapshot_test.go
+func TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			<filter id="pattern-backdrop-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<pattern id="shared-contextual-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="2" height="2">
+				<rect width="1" height="1" fill="blue" filter="url(#pattern-backdrop-alpha)"/>
+			</pattern>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="red" opacity="0.25"/>
+			<rect width="2" height="2" fill="url(#shared-contextual-pattern)"/>
+		</g>
+		<g enable-background="new">
+			<rect x="2" width="2" height="2" fill="red" opacity="0.75"/>
+			<rect x="2" width="2" height="2" fill="url(#shared-contextual-pattern)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render shared contextual Pattern in sibling Background scopes: %v", err)
+	}
+
+	// Both groups reuse the same Pattern definition and have identical target
+	// dimensions. Their only relevant difference is the alpha already present
+	// in their respective Background snapshots.
+	left := dst.RGBAAt(0, 0)
+	right := dst.RGBAAt(2, 0)
+	if left == right {
+		t.Fatalf("shared Pattern reused one sibling's BackgroundAlpha snapshot: left=%#v right=%#v", left, right)
+	}
+	if left.A < 40 || left.A > 90 {
+		t.Errorf("first sibling alpha=%d, want a value reflecting its 0.25 backdrop", left.A)
+	}
+	if right.A < 150 || right.A > 210 {
+		t.Errorf("second sibling alpha=%d, want a value reflecting its 0.75 backdrop", right.A)
+	}
+}
+
+// Consolidated from background_shared_filter_dual_inputs_sibling_scopes_test.go
+func TestSharedFilterRefreshesBothBackdropInputsAcrossSiblingScopes(t *testing.T) {
+	render := func(t *testing.T, reverse bool) *image.RGBA {
+		t.Helper()
+		low := `<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.25"/>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#shared-dual)"/>
+		</g>`
+		high := `<g enable-background="new">
+			<rect x="2" y="0" width="2" height="2" fill="lime" opacity="0.75"/>
+			<rect x="2" y="0" width="2" height="2" fill="blue" filter="url(#shared-dual)"/>
+		</g>`
+		if reverse {
+			low, high = high, low
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs><filter id="shared-dual">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+				<feBlend in="BackgroundImage" in2="alpha-gated" mode="screen"/>
+			</filter></defs>` + low + high + `</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render shared dual-input filter (reverse=%t): %v", reverse, err)
+		}
+		return dst
+	}
+
+	for _, reverse := range []bool{false, true} {
+		got := render(t, reverse)
+		for y := 0; y < 2; y++ {
+			lowAlpha := got.RGBAAt(0, y).A
+			highAlpha := got.RGBAAt(2, y).A
+			if lowAlpha < 110 || lowAlpha > 150 {
+				t.Errorf("reverse=%t low-backdrop alpha=%d, want a result reflecting the 25%% backdrop", reverse, lowAlpha)
+			}
+			if highAlpha < 225 || highAlpha > 255 {
+				t.Errorf("reverse=%t high-backdrop alpha=%d, want a result reflecting the 75%% backdrop", reverse, highAlpha)
+			}
+			if highAlpha <= lowAlpha+70 {
+				t.Errorf("reverse=%t shared filter did not refresh both backdrop inputs between sibling scopes: low=%d high=%d", reverse, lowAlpha, highAlpha)
+			}
+		}
+	}
+}
+
+// Consolidated from background_shared_filter_same_scope_refresh_test.go
+func TestSharedFilterRefreshesBackgroundAlphaBetweenSiblingEvaluations(t *testing.T) {
+	render := func(t *testing.T, insertBackdropMutation bool) uint8 {
+		t.Helper()
+		mutation := ""
+		if insertBackdropMutation {
+			mutation = `<rect x="0" y="0" width="2" height="2" fill="white" opacity="0.5"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="shared-alpha">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.25"/>
+				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#shared-alpha)"/>
+				` + mutation + `
+				<rect x="0" y="0" width="2" height="2" fill="lime" filter="url(#shared-alpha)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render shared filter with intermediate backdrop mutation=%t: %v", insertBackdropMutation, err)
+		}
+		return dst.RGBAAt(0, 0).A
+	}
+
+	withoutMutation := render(t, false)
+	withMutation := render(t, true)
+	if withMutation <= withoutMutation+40 {
+		t.Fatalf("second shared-filter evaluation did not observe updated same-scope backdrop alpha: without mutation=%d with mutation=%d", withoutMutation, withMutation)
+	}
+	if withMutation < 230 {
+		t.Fatalf("final alpha after same-scope backdrop mutation = %d, want >=230", withMutation)
+	}
+}
+
+// Consolidated from background_shared_filter_sibling_scope_cache_isolation_test.go
+func TestSharedFilterReevaluatesBackgroundAlphaForEachSiblingScope(t *testing.T) {
+	render := func(t *testing.T, reverse bool) *image.RGBA {
+		t.Helper()
+		left, right := `
+			<g enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.25"/>
+				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#shared-filter)"/>
+			</g>
+			<g enable-background="new">
+				<rect x="2" y="0" width="2" height="2" fill="red" opacity="0.75"/>
+				<rect x="2" y="0" width="2" height="2" fill="blue" filter="url(#shared-filter)"/>
+			</g>`
+		if reverse {
+			left, right = right, left
+			// Keep the two scopes at their original positions while reversing
+			// their paint order, so each result is checked independently.
+			left = strings.ReplaceAll(left, "x=\"0\"", "x=\"2\"")
+			right = strings.ReplaceAll(right, "x=\"2\"", "x=\"0\"")
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+			<defs>
+				<filter id="shared-filter">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+			</defs>` + left + right + `</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render shared-filter sibling scopes (reverse=%t): %v", reverse, err)
+		}
+		return dst
+	}
+
+	for _, reverse := range []bool{false, true} {
+		got := render(t, reverse)
+		for y := 0; y < 2; y++ {
+			for x, want := range []struct {
+				min, max int
+			}{{111, 113}, {237, 240}} {
+				pixel := got.RGBAAt(x*2, y)
+				if int(pixel.A) < want.min || int(pixel.A) > want.max {
+					t.Errorf("reverse=%t scope=%d pixel (%d,%d) alpha=%d, want [%d,%d]", reverse, x, x*2, y, pixel.A, want.min, want.max)
+				}
+			}
+		}
+	}
+}
+
+// Consolidated from background_sheared_nested_svg_feimage_dual_inputs_test.go
+func TestShearedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking(t *testing.T) {
+	render := func(t *testing.T, nestedFilter bool) *image.RGBA {
+		t.Helper()
+		innerFilter, innerReference := "", ""
+		if nestedFilter {
+			innerFilter = `<filter id="inner-dual-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="image-mixed"/>
+				<feComposite in="image-mixed" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			innerReference = `filter="url(#inner-dual-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			` + innerFilter + `
+			<filter id="outer-dual-background">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="screen" result="outer-mixed"/>
+				<feComposite in="outer-mixed" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<svg id="nested-target" x="1" y="1" width="4" height="4"
+				viewBox="0 0 2 2" transform="matrix(1 0 0.5 1 0 0)" overflow="visible">
+				<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5" ` + innerReference + `/>
+			</svg>
+		</defs>
+		<g enable-background="new">
+			<rect width="8" height="8" fill="red" opacity="0.5"/>
+			<rect width="8" height="8" fill="blue" filter="url(#outer-dual-background)"/>
+		</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render sheared nested SVG dual-background feImage fixture (nestedFilter=%t): %v", nestedFilter, err)
+		}
+		return dst
+	}
+
+	withNestedFilter := render(t, true)
+	withoutNestedFilter := render(t, false)
+	changedPixels, unchangedPixels := 0, 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got, plain := withNestedFilter.RGBAAt(x, y), withoutNestedFilter.RGBAAt(x, y)
+			if plain.A == 0 {
+				if got.A != 0 {
+					t.Errorf("pixel (%d,%d) outside outer filter output became visible: %#v", x, y, got)
+				}
+				continue
+			}
+			if got != plain {
+				changedPixels++
+			} else {
+				unchangedPixels++
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("nested dual-background Filter did not affect sheared feImage output")
+	}
+	if unchangedPixels == 0 {
+		t.Fatal("fixture did not retain any unchanged outer-filter pixels")
+	}
+}
+
+// Consolidated from background_sheared_nested_svg_fractional_region_integration_test.go
+func TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<defs>
+		<filter id="background-alpha-mask">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<svg x="0" y="0" width="4" height="3"
+		transform="matrix(1 0 1 1 0 0)" overflow="visible"
+		enable-background="new 0 0.5 2 1">
+		<rect x="0" y="0" width="4" height="3" fill="red" opacity="0.5"/>
+		<rect x="0" y="0" width="4" height="3" fill="blue" filter="url(#background-alpha-mask)"/>
+	</svg>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render sheared nested SVG fractional background region: %v", err)
+	}
+
+	// x'=x+y, y'=y. The explicit user-space region [0, 2) x
+	// [0.5, 1.5) includes device pixel centers (0.5, 0.5) and
+	// (1.5, 0.5), but excludes the right-edge center (2.5, 0.5)
+	// and every center on the exclusive bottom edge y'=1.5.
+	for _, sample := range []struct {
+		x, y int
+		want uint8
+	}{
+		{x: 0, y: 0, want: 192}, // inclusive top and left
+		{x: 1, y: 0, want: 192}, // interior
+		{x: 2, y: 0, want: 128}, // exclusive user-space right edge
+		{x: 0, y: 1, want: 128}, // exclusive user-space bottom edge
+		{x: 1, y: 1, want: 128}, // bottom edge remains excluded after shear
+	} {
+		if got := dst.RGBAAt(sample.x, sample.y).A; got != sample.want {
+			t.Errorf("sheared nested SVG pixel (%d,%d) alpha = %d, want %d", sample.x, sample.y, got, sample.want)
+		}
+	}
+}
+
+// Consolidated from background_sheared_nested_viewport_pattern_snapshot_test.go
+func TestBackgroundCapturePublishesShearedPatternInNestedViewBox(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+	<defs>
+		<pattern id="sheared-pattern" patternUnits="userSpaceOnUse"
+			patternContentUnits="userSpaceOnUse"
+			x="10" y="20" width="50%" height="100%">
+			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
+		</pattern>
+		<filter id="observe-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+		preserveAspectRatio="none" overflow="hidden" enable-background="new">
+		<rect x="10" y="20" width="4" height="2"
+			transform="matrix(1 0 0.5 1 -10 0)" fill="url(#sheared-pattern)"/>
+		<rect x="10" y="20" width="4" height="2" fill="red"
+			filter="url(#observe-background-alpha)"/>
+	</svg>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render sheared nested-viewBox Pattern backdrop fixture: %v", err)
+	}
+
+	// The target's x'=x+0.5*(y-20) shear shifts the first half-tile
+	// Pattern mark progressively rightward with y. The selected samples
+	// are away from transformed mark and viewport boundaries: they prove
+	// the Pattern's sheared contribution reaches BackgroundAlpha while
+	// the adjacent tile gaps remain transparent.
+	for _, point := range [][2]int{{0, 0}, {2, 3}, {6, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel in sheared Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{3, 0}, {4, 3}, {1, 3}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel in sheared Pattern gap (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
+		}
 	}
 }
