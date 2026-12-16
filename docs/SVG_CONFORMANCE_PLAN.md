@@ -5330,3 +5330,6 @@ L145 implementation progress (2026-12-17): added a grouped nested-viewBox marker
 
 
 L145 follow-up (2026-12-17): grouped tests now cover nested viewport percentages both with and without viewBox, transformed hosts, and `em`/`rem` marker reference coordinates. Remaining: independently derived absolute pixel probes; investigate `ex` metrics against actual font metrics (current half-em approximation remains a known limitation); run focused/full tests, vet, declaration audit, and named independent-renderer comparison.
+
+
+L145 progress (2026-12-17): direct helper cases now characterize negative and greater-than-100% reference coordinates and isolate the existing `ex` half-em approximation. Do not mark `ex` conformant from this characterization. Resolve whether font x-height metrics can be supplied consistently; otherwise document the approximation as a limitation. Remaining acceptance work: independent pixel probes, focused/full tests, vet, declaration audit, and comparison with a named independent renderer/version.
