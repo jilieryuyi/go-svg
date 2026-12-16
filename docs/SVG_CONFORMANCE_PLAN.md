@@ -5091,3 +5091,10 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam` to the existing `marker_test.go`. It exercises a closed path under `vector-effect="non-scaling-stroke"` and an affine matrix with both off-diagonal terms. The start-marker expected angle uses the seam bisector: transform the closing-segment incoming vector and first-segment outgoing vector, normalize both, sum them, and reverse the resulting angle by 180 degrees. Mid and end positions are compared against `auto`, checking that reversal is restricted to marker-start. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next extend closed-path seam coverage to nested transform lists and degenerate/zero-length seam segments.
+
+
+## L547 — zero-length segments at closed non-scaling marker seams (2026-12-16)
+
+Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to the existing `marker_test.go`. It compares full rendered output for an ordinary closed path against equivalent path data containing zero-length segments at the beginning, immediately before closure, and at the repeated seam vertex. A nested transform list and `vector-effect="non-scaling-stroke"` exercise the transformed tangent path. The marker-start geometry must remain unchanged when degenerate segments are introduced. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next cover nested subpaths and multiple closed subpath boundaries, including the distinction between shape-level marker-start/end and per-vertex marker-mid.
