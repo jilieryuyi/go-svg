@@ -527,3 +527,14 @@ This increment is test-only: no production mismatch has been established. The te
 ### Next increment L496
 
 Audit automatic SVG arc radii correction around the feasibility boundary. Add table-driven cases for endpoint chords just below, exactly at, and just above the diameter implied by the supplied radii, with rotated and eccentric ellipses. Verify corrected geometry remains finite and endpoint tangents agree with the selected sweep. Keep assertions in marker_test.go and path_parser_test.go.
+
+
+## L496 — Automatic arc radii-correction feasibility boundary (2026-12-17)
+
+Added TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary to marker_test.go and TestCorrectArcRadiiAtChordFeasibilityBoundary to path_parser_test.go. Cases place the endpoint half-chord just below, exactly at, and just above the supplied x-radius. The parser-level test verifies radii remain unchanged at/below the boundary and both radii scale together above it; the marker-level test checks finite, nonzero endpoint directions for both sweep directions on a rotated eccentric ellipse.
+
+These are authored regression tests only. No production change is claimed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+### Next increment L497
+
+Extend radii-correction tests to rotated chords with both local x and y components, including eccentric radii where only one normalized component dominates. Check the hypot-based feasibility calculation against an independent scaled reference and verify marker tangents remain finite after correction. Keep tests in existing marker_test.go and path_parser_test.go.
