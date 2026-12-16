@@ -8796,3 +8796,6 @@ L599 boundary matrix follow-up: added the missing one-below-limit (255) mixed fe
 Added two cross-mechanism reference regressions to the existing `mask_test.go`: a successful ClipPath + Mask + `<use>` + Filter/`feImage` composition, and a mixed Mask → `<use>` → Mask cycle that must terminate fail-closed. This broadens reference interaction coverage beyond the L599 feImage/use-only matrix. No new test file created.
 
 Status: **Implemented — unverified**. Next derive a mixed mask/clip/use/filter depth-boundary test from actual active-scope accounting, then test same-state recovery and compare successful output against an independent SVG renderer. GitHub CI remains non-blocking.
+
+
+L600 follow-up: added a nested Mask reference-chain builder and 255/256/257 boundary tests to the existing `mask_test.go`. This directly exercises the Mask reference stack against the shared depth limit. The cross-mechanism Mask/use/filter/feImage composition and mixed Mask/use cycle tests remain grouped in the same file. Tests are authored but not executed.
