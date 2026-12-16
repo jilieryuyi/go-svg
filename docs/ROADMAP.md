@@ -8641,3 +8641,6 @@ L587 follow-up (2026-12-16): expanded the existing grouped filter dependency tes
 
 
 L587 nested fan-in follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsUnionsNestedMergeAndBlendFanIn` to the existing `filter_test.go`. The graph routes one producer through an Offset→Merge chain while also feeding it directly into a Blend input. The expected source region unions the direct request with the translated upstream request. This extends L587 from flat fan-in to nested multi-input fan-in. No new test file; execution and renderer comparison remain pending.
+
+
+L587 fallback-region follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsFallbackForForwardAndMissingResults` in the existing `filter_test.go`. It checks that a forward reference on the first primitive propagates to the built-in SourceGraphic region, while an unresolved named input on a later primitive propagates to the preceding producer's clipped subregion. The dependency planner already modeled these execution fallbacks; this adds explicit subregion-aware assertions. Runtime execution remains pending.
