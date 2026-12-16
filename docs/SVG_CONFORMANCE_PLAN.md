@@ -4489,3 +4489,11 @@ Added a grouped rendering regression in `engine_viewport_test.go` for a nested S
 
 Implementation audit: `compositeNestedSVGViewport` inverse-maps destination pixel centers into the parent user coordinate system before testing the viewport rectangle, so the clipping test exercises the intended affine-space behavior. `nestedSVGParentViewportSize` still estimates dimensions from independent matrix-column magnitudes when viewport context is absent; that fallback is not a reliable reconstruction for rotated/skewed containing blocks and remains a known gap. Normal root rendering seeds viewport context in the render budget; do not treat the fallback as conformant under arbitrary affine transforms. The new test has not been executed.
 
+
+
+## L411 — `use` viewport-relative coordinate integration (2026-12-16)
+
+Source audit confirms the `use` rendering branch resolves `x` and `y` through `nestedSVGLength` using the active viewport dimensions from `temporarySurfaceBudget`, with a fallback derived from the current transform and destination bounds when context is unavailable. Added a consolidated integration regression to `engine_viewport_test.go` covering percentage coordinates, an absolute inch coordinate, and an element transform on the `use` node. This is a targeted integration check; it does not establish full `<use>` conformance.
+
+Known boundary: the fallback viewport reconstruction is still not reliable for arbitrary skewed affine transforms. The main render path normally seeds viewport dimensions from the root or nested SVG. Additional coverage is required for `use` inside nested viewports, symbol width/height overrides with viewBox, and percentage references after nested SVG transitions. The new test remains unexecuted.
+
