@@ -8502,3 +8502,25 @@ L582 follow-up — built-in SourceGraphic/SourceAlpha dependency union (2026-12-
 - Keep reverse analysis advisory: do not enable allocation cropping as part of this stage.
 
 Status: planned. Runtime Go tests, `go vet ./...`, and independent-renderer comparisons remain required before acceptance. GitHub Actions remains temporarily waived per user direction; this is not a passing test result.
+
+
+## L583 — Filter Effects DropShadow reverse-input boundary audit (completed 2026-12-16)
+
+- Added `TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndShadowInputs` to the existing `filter_test.go`.
+- The grouped table covers positive-X/negative-Y and negative-X/positive-Y offsets with anisotropic Gaussian support (`stdDeviation="1 2"`).
+- The expected upstream region includes both the direct source composited over the shadow and the offset/blurred source footprint, then clips the union to a non-zero producer primitive subregion.
+- No production change was justified: the existing reverse-bound calculation already unions the direct and shadow paths and applies producer clipping in the graph walk.
+- No new test file was created. Reverse dependency analysis remains advisory; allocation cropping is still disabled.
+
+Status: source-level regression authored on `main`; local Go tests, `go vet ./...`, and independent-renderer comparison remain unverified. GitHub Actions remains temporarily waived per user direction.
+
+## L584 — SVG Filter Effects non-local sampling dependencies (planned, 2026-12-16)
+
+- Audit `feTile` input dependency semantics: unlike local kernels, a requested output pixel may sample any part of the tiled source region. Determine the exact source region from the resolved producer subregion, not from the requested output rectangle.
+- Add grouped reverse-dependency tests for named, CURRENT/default, and built-in source inputs; include partially clipped and empty producer regions, non-zero origins, and multiple downstream consumers.
+- Keep image-generating primitives (`feImage`, `feTurbulence`) distinct from source-sampling primitives; do not invent finite local bounds for primitives whose output is independent of their input.
+- Keep all cases in `filter_test.go`; do not create a separate test file for this increment.
+- Implement a graph-specific dependency only when its source region is proven by the Filter Effects processing model. Keep unknown or cyclic cases on the conservative fallback path.
+- Do not enable allocation cropping until the dependency analysis is validated against actual rendering and an independent reference renderer.
+
+Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and reference-renderer comparisons are required before acceptance.
