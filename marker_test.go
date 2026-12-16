@@ -4451,7 +4451,7 @@ func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
 				viewBox="0 0 6 6" refX="3" refY="3" orient="0">
 				<rect width="6" height="6" fill="red"/>
 			</marker></defs>
-			<path d="M4 26 C8 2 30 2 36 26" fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
+			<path d="M4 26 C8 2 30 2 36 26" fill="none" stroke="none" ` + markerAttribute + `/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 40, Height: 32})
 		if err != nil {
