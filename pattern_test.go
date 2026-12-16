@@ -6,9 +6,11 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
 	"testing"
 )
 
+// Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
 func renderPatternFixture(t *testing.T, patternAttrs string) *image.RGBA {
@@ -3250,6 +3252,360 @@ func TestContextualPatternContentCanUseNestedContextualPattern(t *testing.T) {
 	for _, x := range []int{1, 2, 3, 5, 6, 7} {
 		if got := img.RGBAAt(x, 2); got.A != 0 {
 			t.Errorf("nested contextual Pattern should preserve target-local content and tile gaps at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_preserve_aspect_ratio_validation_test.go
+func TestPatternInvalidPreserveAspectRatioDoesNotPaint(t *testing.T) {
+	for _, value := range []string{
+		"xMidYMid meet extra",
+		"defer",
+		"xMidYMid stretch",
+	} {
+		t.Run(value, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+						viewBox="0 0 4 4" preserveAspectRatio="` + value + `">
+						<rect width="4" height="4" fill="red"/>
+					</pattern>
+				</defs>
+				<rect width="4" height="4" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := img.RGBAAt(2, 2); got.A != 0 {
+				t.Fatalf("malformed preserveAspectRatio %q must not paint: %#v", value, got)
+			}
+		})
+	}
+}
+
+func TestPatternPreserveAspectRatioAcceptsValidForms(t *testing.T) {
+	for _, value := range []string{
+		"xMidYMid",
+		"xMaxYMin slice",
+		"none",
+		"none meet",
+		"none slice",
+		"defer xMinYMax meet",
+	} {
+		t.Run(value, func(t *testing.T) {
+			if _, ok := patternViewBoxTransform("0 0 4 4", value, 16, 16); !ok {
+				t.Fatalf("valid preserveAspectRatio %q was rejected", value)
+			}
+		})
+	}
+}
+
+// Consolidated from pattern_css_transform_none_important_test.go
+func TestPatternCSSInlineTransformNoneImportantOverridesPresentationAttribute(t *testing.T) {
+	render := func(style string) []color.NRGBA {
+		t.Helper()
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+			<defs>
+				<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2"
+					patternTransform="translate(1 0)" style="STYLE">
+					<rect width="1" height="2" fill="red"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="4" fill="url(#p)"/>
+		</svg>`)
+		svg = []byte(strings.ReplaceAll(string(svg), "STYLE", style))
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 4
+		img, err := Render(svg, opts)
+		if err != nil {
+			t.Fatalf("Render(style=%q) error = %v", style, err)
+		}
+		pixels := make([]color.NRGBA, 0, 8*4)
+		for y := 0; y < 4; y++ {
+			for x := 0; x < 8; x++ {
+				pixels = append(pixels, color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA))
+			}
+		}
+		return pixels
+	}
+
+	want := render("transform:none")
+	got := render("transform:none ! IMPORTANT")
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("pixel %d differs with important transform:none: got %#v, want %#v", i, got[i], want[i])
+		}
+	}
+}
+
+// Consolidated from pattern_marker_viewbox_test.go
+func TestPatternPaintInMarkerRespectsMarkerViewBoxTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<pattern id="marker-paint" patternUnits="userSpaceOnUse" width="1" height="1">
+				<rect width="1" height="1" fill="red"/>
+			</pattern>
+			<marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				viewBox="0 0 2 2" preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="url(#marker-paint)"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="black" marker-end="url(#box)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("Pattern-painted marker pixel after viewBox mapping = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker viewport overflow pixel = %#v, want transparent", outside)
+	}
+}
+
+// Consolidated from pattern_stroke_closed_path_test.go
+func TestPatternStrokeClosedPathMatchesSolidPaintWithDash(t *testing.T) {
+	cases := []struct {
+		name string
+		dash string
+	}{
+		{name: "continuous", dash: "100 10"},
+		{name: "separated-runs", dash: "12 4"},
+		{name: "seam-near-gap", dash: "47.999999999 1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(stroke string) []byte {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+					<defs><pattern id="solid" patternUnits="userSpaceOnUse" width="2" height="2">
+						<rect width="2" height="2" fill="red"/>
+					</pattern></defs>
+					<path d="M4 4 H20 V20 H4 Z" fill="none" stroke="` + stroke + `"
+						stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+						stroke-dasharray="` + tc.dash + `"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 24, Height: 24})
+				if err != nil {
+					t.Fatalf("Render with stroke %q failed: %v", stroke, err)
+				}
+				return img.Pix
+			}
+			patternPixels := render("url(#solid)")
+			solidPixels := render("red")
+			if string(patternPixels) != string(solidPixels) {
+				t.Fatalf("closed-path Pattern stroke differs from solid paint for stroke-dasharray=%q", tc.dash)
+			}
+		})
+	}
+}
+
+// Consolidated from pattern_repeated_render_test.go
+func TestPatternRepeatedRendersRemainDeterministic(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect x="0" y="0" width="0.25" height="1" fill="#3366cc"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := Options{Width: 8, Height: 4}
+
+	baseline, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("baseline render failed: %v", err)
+	}
+	if got := baseline.RGBAAt(0, 2); got.B < 180 || got.A < 240 {
+		t.Fatalf("first contextual tile content missing: %#v", got)
+	}
+	if got := baseline.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("expected transparent first-tile gap, got %#v", got)
+	}
+	if got := baseline.RGBAAt(4, 2); got.B < 180 || got.A < 240 {
+		t.Fatalf("repeated contextual tile content missing: %#v", got)
+	}
+
+	want := append([]byte(nil), baseline.Pix...)
+	for i := 0; i < 16; i++ {
+		got, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("render %d failed: %v", i+2, err)
+		}
+		if !bytes.Equal(got.Pix, want) {
+			t.Fatalf("render %d differs from the baseline pixel buffer", i+2)
+		}
+	}
+}
+
+// Consolidated from pattern_object_bbox_skew_test.go
+// A skew changes both the tile basis and its content basis. Sampling at
+// points that differ only by the target-local y coordinate catches an
+// implementation that applies patternTransform to tile placement but not
+// to the objectBoundingBox content mapping (or vice versa).
+func TestPatternObjectBoundingBoxSkewTransformsTileAndContentTogether(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="skewX(45)">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="4" height="2" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, y := range []int{1, 2} {
+		for _, x := range []int{3, 5} {
+			if got := img.RGBAAt(x, y); got.R < 240 || got.A < 240 {
+				t.Fatalf("skewed objectBoundingBox Pattern content missing at (%d,%d): %#v", x, y, got)
+			}
+		}
+		if got := img.RGBAAt(4, y); got.A != 0 {
+			t.Fatalf("skewed objectBoundingBox Pattern tile/content basis mismatch at (%d,%d): %#v", 4, y, got)
+		}
+	}
+}
+
+// Consolidated from pattern_rotated_target_context_test.go
+func TestObjectBoundingBoxPatternRespectsRotatedTargetContext(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="50%" height="100%">
+				<rect width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<g transform="translate(8 1)">
+			<g transform="rotate(90)">
+				<rect width="4" height="2" fill="url(#p)"/>
+			</g>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Rotation maps the target's local X axis onto device Y. The pattern's
+	// half-width tile and quarter-width content must follow that local axis,
+	// rather than being rebuilt from the axis-aligned device-space bounds.
+	for _, point := range []image.Point{{7, 1}, {7, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("rotated target pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{7, 2}, {7, 4}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("rotated target pattern gap lost at %v: %#v", point, got)
+		}
+	}
+}
+
+// Consolidated from pattern_contextual_nested_pattern_href_test.go
+func TestContextualPatternContentCanUseHrefDerivedNestedPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="base-inner" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="blue"/>
+			</pattern>
+			<pattern id="derived-inner" href="#base-inner" width="4"/>
+			<pattern id="outer" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect width="0.5" height="1" fill="url(#derived-inner)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#outer)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("render contextual Pattern with href-derived nested Pattern: %v", err)
+	}
+
+	for _, x := range []int{0, 4} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Errorf("href-derived nested Pattern should inherit opaque blue content at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{1, 2, 3, 5, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("derived nested Pattern should preserve inherited content width and transparent tile gaps at x=%d, got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_contextual_gradient_href_test.go
+func TestContextualPatternResolvesGradientHrefContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<linearGradient id="base-gradient" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<linearGradient id="derived-gradient" href="#base-gradient"/>
+			<pattern id="context-gradient-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4">
+				<rect width="0.5" height="1" fill="url(#derived-gradient)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#context-gradient-pattern)"/>
+	</svg>`)
+
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	for _, x := range []int{0, 1, 4, 5} {
+		got := img.RGBAAt(x, 2)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("contextual Pattern child should paint opaque red through inherited Gradient at x=%d; got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Errorf("contextual Pattern tile gap should remain transparent at x=%d; got %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_shared_definition_same_size_different_origins_test.go
+func TestSharedPatternDefinitionSeparatesSameSizeTargetsAtDifferentOrigins(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="4" viewBox="0 0 20 4">
+		<defs>
+			<pattern id="shared-origin" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="25%" height="100%" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="url(#shared-origin)"/>
+		<rect x="12" y="0" width="8" height="4" fill="url(#shared-origin)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The targets have identical dimensions but distinct object-bounding-box
+	// origins. The shared Pattern must build/use the correct target context
+	// for each one rather than treating equal-sized bounds as interchangeable.
+	for _, x := range []int{0, 1, 4, 5, 12, 13, 16, 17} {
+		if got := img.RGBAAt(x, 1); got.R < 240 || got.A < 240 {
+			t.Errorf("expected target-relative Pattern content at x=%d, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7, 14, 15, 18, 19} {
+		if got := img.RGBAAt(x, 1); got.A != 0 {
+			t.Errorf("expected target-relative Pattern gap at x=%d, got %#v", x, got)
 		}
 	}
 }
