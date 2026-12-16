@@ -111,3 +111,53 @@ func TestPatternNegativeViewBoxExtentFallsBackToContextualContentUnits(t *testin
 	if err != nil { t.Fatalf("Render(negative viewBox extent): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternInvalidPreserveAspectRatioUsesInitialValue(t *testing.T) {
+	cases := []struct { name, preserve string }{
+		{name: "removed defer keyword", preserve: "defer xMaxYMax slice"},
+		{name: "invalid meet-or-slice keyword", preserve: "xMaxYMax stretch"},
+		{name: "too many tokens", preserve: "xMaxYMax slice extra"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			withInvalidPAR := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+					viewBox="0 0 2 4" preserveAspectRatio="` + tc.preserve + `">
+					<rect width="2" height="4" fill="red"/>
+				</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			defaultPAR := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+					viewBox="0 0 2 4">
+					<rect width="2" height="4" fill="red"/>
+				</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			want, err := Render(defaultPAR, Options{Width: 8, Height: 4})
+			if err != nil { t.Fatalf("Render(default preserveAspectRatio): %v", err) }
+			got, err := Render(withInvalidPAR, Options{Width: 8, Height: 4})
+			if err != nil { t.Fatalf("Render(invalid preserveAspectRatio): %v", err) }
+			assertUseContextPatternImagesEqual(t, want, got)
+		})
+	}
+}
+
+func TestPatternPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T) {
+	withSlice := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+			viewBox="0 0 2 4" preserveAspectRatio="none slice">
+			<rect width="2" height="4" fill="blue"/>
+		</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	withoutMode := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+			viewBox="0 0 2 4" preserveAspectRatio="none">
+			<rect width="2" height="4" fill="blue"/>
+		</pattern></defs><rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	want, err := Render(withoutMode, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render(none): %v", err) }
+	got, err := Render(withSlice, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render(none slice): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
