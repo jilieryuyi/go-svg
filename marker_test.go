@@ -6385,17 +6385,17 @@ func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
 func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	tests := []struct {
 		name, preserve string
-		leftBand, shiftedContent color.NRGBA
+		leadingBand, trailingBand color.NRGBA
 	}{
-		{name: "xMinYMin", preserve: "xMinYMin meet", leftBand: color.NRGBA{R: 255, A: 255}, shiftedContent: color.NRGBA{R: 255, A: 255}},
-		{name: "xMaxYMax", preserve: "xMaxYMax meet", leftBand: color.NRGBA{}, shiftedContent: color.NRGBA{R: 255, A: 255}},
+		{name: "xMinYMin", preserve: "xMinYMin meet", leadingBand: color.NRGBA{R: 255, A: 255}, trailingBand: color.NRGBA{}},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet", leadingBand: color.NRGBA{}, trailingBand: color.NRGBA{R: 255, A: 255}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
 				<defs>
 					<marker id="alignment-marker" markerUnits="userSpaceOnUse"
-						markerWidth="12" markerHeight="8" viewBox="0 0 4 2"
+						markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
 						preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0" orient="0">
 						<rect width="4" height="2" fill="red"/>
 					</marker>
@@ -6411,8 +6411,8 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 				x, y int
 				want color.NRGBA
 			}{
-				{"unshifted viewport corner", 13, 9, tt.leftBand},
-				{"shared painted region", 21, 11, tt.shiftedContent},
+				{"leading viewport band", 13, 9, tt.leadingBand},
+				{"trailing viewport band", 17, 9, tt.trailingBand},
 			} {
 				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
