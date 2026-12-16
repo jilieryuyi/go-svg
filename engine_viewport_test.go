@@ -2317,11 +2317,15 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 			rect#important { x: 20 !important }
 			rect#customNormal { --geometry-x: 20 }
 			rect#customImportant { --geometry-x: 20 !important }
+			rect#importantUnlayered { x: 20 !important }
+			rect#customImportantUnlayered { --geometry-x: 20 !important }
 		</style>
 		<rect id="normal" x="1" style="x: revert-layer"/>
 		<rect id="important" x="2" style="x: revert-layer !important"/>
 		<rect id="customNormal" style="--geometry-x: revert-layer; x: var(--geometry-x)"/>
 		<rect id="customImportant" style="--geometry-x: revert-layer !important; x: var(--geometry-x)"/>
+		<rect id="importantUnlayered" x="2" style="x: revert-layer !important"/>
+		<rect id="customImportantUnlayered" style="--geometry-x: revert-layer !important; x: var(--geometry-x)"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2341,6 +2345,8 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 		{"important", "10"},
 		{"customNormal", "20"},
 		{"customImportant", "10"},
+		{"importantUnlayered", "20"},
+		{"customImportantUnlayered", "20"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
