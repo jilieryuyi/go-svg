@@ -10164,3 +10164,28 @@ func TestComputedMarkerPropertyResolvesCSSCustomProperties(t *testing.T) {
  }
  for _,tc:=range tests {t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape","style":tc.style};n:=&svgNode{name:"path",parent:root,attrs:attrs};got:=computedMarkerProperty(n,"marker-start","url(#inherited-tip)",nil);if got!=tc.want{t.Fatalf("computed marker-start=%q want %q",got,tc.want)}})}
 }
+
+
+// CSS Cascade revert rolls an author declaration back to the user-agent origin.
+// marker-start is inherited, but the UA initial value is none; it must not
+// accidentally preserve an inherited marker from an ancestor.
+func TestMarkerCascadeRevertUsesUserAgentInitialValue(t *testing.T) {
+	t.Run("inline longhand", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+		parent := &svgNode{name: "g", parent: root, attrs: map[string]string{"marker-start": "url(#inherited)"}}
+		node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": "marker-start: revert"}}
+		if got := markerCascadeProperty(node, "marker-start", "url(#inherited)"); got != "none" {
+			t.Fatalf("marker-start after revert = %q, want none", got)
+		}
+	})
+
+	t.Run("stylesheet shorthand", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+		root.children = append(root.children, &svgNode{name: "style", parent: root, text: ".shape { marker: revert; }"})
+		parent := &svgNode{name: "g", parent: root, attrs: map[string]string{"marker-start": "url(#inherited)"}}
+		node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"class": "shape", "marker-start": "url(#hint)"}}
+		if got := markerCascadeProperty(node, "marker-start", "url(#inherited)"); got != "none" {
+			t.Fatalf("marker-start after shorthand revert = %q, want none", got)
+		}
+	})
+}
