@@ -4123,3 +4123,20 @@ Expanded coverage for `gradientTransform` across indirect href chains and nested
 ## L359 — descriptive children and gradient template stops (2026-12-16)
 
 Aligned gradient stop-content templating with SVG 2's descriptive-child rule. A current gradient whose child elements are exclusively `title`, `desc`, and/or `metadata` now inherits the template's child content (including stops). A non-descriptive child makes the current child content authoritative and suppresses inherited stops when it supplies no local stops. Local stop elements continue to replace the template stop list. Added parser regressions for title-only and desc/metadata-only cases, a non-descriptive animation child, and local-stop replacement; added an end-to-end render equivalence test. All cases are in existing `gradient_test.go`; no new test file. Runtime/browser validation and full shadow-tree style semantics remain pending.
+
+
+### L220 — gradient stop CSS-wide computed values (2026-12-16)
+
+Normative scope: SVG gradient stop properties stop-color and stop-opacity use CSS property computed-value semantics. Both are non-inherited by default; their initial values are black and 1 respectively. Explicit inherit takes the parent computed value, while initial and unset resolve to the initial value. Inline declarations override presentation attributes using the existing declaration priority/source-order rules. stop-color: currentColor resolves using the stop's computed color.
+
+Implementation in gradient.go:
+- Added definition-tree resolution for explicit inherit on stop-color and stop-opacity.
+- Applied the correct initial values for initial and unset; unspecified values remain black and 1.
+- Reused styleProperty for presentation-attribute versus inline-style selection, including duplicate declarations and !important.
+- Kept percentage opacity parsing and final [0,1] clamping.
+
+Added three grouped regressions to the existing gradient_test.go: explicit parent inheritance, initial/unset reset behavior, and inline-style cascade with percentage opacity. No test file was added.
+
+Status: source and test edits committed directly to main; local gofmt, focused/full Go tests, vet, and independent-renderer comparison have not been executed. revert and revert-layer remain outside the current inline-style/presentation-attribute cascade model.
+
+Next L221: audit color-interpolation on linear/radial gradients and stop interpolation against SVG 1.1 / SVG 2 computed-property rules. Establish whether the property is inherited from ancestors and/or overridden on the gradient definition, derive independent sRGB and linearRGB interpolation vectors (including partially transparent stops), then implement only after the normative alpha/interpolation model is pinned down. Keep all tests in gradient_test.go; do not claim full paint-server conformance from parser-only or source-only evidence.
