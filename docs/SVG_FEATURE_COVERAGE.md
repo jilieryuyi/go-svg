@@ -677,3 +677,11 @@ This slice does not claim complete closed-path marker conformance.
 | Marker endpoint derivatives account for ellipse-axis rotation | Regression added; unverified | marker_test.go — TestRotatedEllipticalArcMarkerTangentsRespectArcParameters | Execute tests and compare numerical tangent directions with an independent SVG implementation |
 | `large-arc-flag` selects the appropriate arc center and changes endpoint tangent orientation | Regression added; unverified | Same test: rotated small-arc and large-arc cases | Add exact reference vectors for both flags and both sweep values |
 | Sweep reversal and axis rotation produce distinct endpoint tangent directions | Regression added; unverified | Same test: reverse-sweep and unrotated comparison | Expand to endpoint radii-correction and near-degenerate ellipses |
+
+## L437 — independent ellipse derivative and radii-correction checks
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rotated small/large elliptical arc endpoint tangents match independently parameterized ellipse derivatives | Regression added; unverified | marker_test.go — TestArcMarkerTangentsMatchParameterizedEllipseDerivatives | Execute tests in Go environment and add implementation-level differential checks |
+| Reverse-sweep endpoint tangents match the negative parameter derivative | Regression added; unverified | Same test: rotated reverse small arc | Add additional rotations and endpoint angles near quadrant boundaries |
+| Automatic SVG radii correction preserves the corrected ellipse tangent directions | Regression added; unverified | marker_test.go — TestArcMarkerTangentsAfterAutomaticRadiiCorrection | Cover extreme radii ratios and nearly coincident endpoints |
