@@ -1677,4 +1677,14 @@ func TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal(t *testing.T)
 			}
 		})
 	}
+	paths, err := parsePath("M0 0 L1 0 L0 0.0000000000001")
+	if err != nil {
+		t.Fatalf("parsePath near-reversal geometry: %v", err)
+	}
+	sub := paths[0]
+	got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 1, false, 1)
+	if math.Abs(got-90) > 1e-9 {
+		t.Errorf("parsed near-reversal marker angle = %.15g, want 90", got)
+	}
 }
+
