@@ -17524,3 +17524,57 @@ func TestPatternCycleRemainsDistinctFromDepthOverflow(t *testing.T) {
 		t.Fatal("cyclic dependency chain poisoned the unrelated sibling Pattern")
 	}
 }
+
+
+func buildPatternDepthRetryFixture(useFrames int) (*svgNode, map[string]*svgNode) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	ids := make(map[string]*svgNode)
+	for i := 0; i < useFrames; i++ {
+		id := fmt.Sprintf("retry-use-%d", i)
+		var children []*svgNode
+		if i == useFrames-1 {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": "url(#retry-shared)",
+			}}}
+		} else {
+			children = []*svgNode{{name: "use", attrs: map[string]string{
+				"href": fmt.Sprintf("#retry-use-%d", i+1),
+			}}}
+		}
+		group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+		root.children = append(root.children, group)
+		ids[id] = group
+	}
+	deep := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "retry-deep-consumer", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#retry-use-0"}}}}
+	shared := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "retry-shared", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "red",
+	}}}}
+	shallow := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "retry-shallow-consumer", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "url(#retry-shared)",
+	}}}}
+	root.children = append(root.children, deep, shared, shallow)
+	ids["retry-deep-consumer"], ids["retry-shared"] = deep, shared
+	ids["retry-shallow-consumer"] = shallow
+	return root, ids
+}
+
+func TestPatternDepthLimitedDependencyCanBeRetriedShallow(t *testing.T) {
+	root, ids := buildPatternDepthRetryFixture(maxSVGReferenceDepth - 1)
+	patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+	defer release()
+	if patterns["retry-deep-consumer"] != nil {
+		t.Fatal("deep consumer should be rejected when its dependency exceeds the depth limit")
+	}
+	if patterns["retry-shared"] == nil {
+		t.Fatal("shared Pattern should be rebuilt successfully at its own shallow top-level depth")
+	}
+	if patterns["retry-shallow-consumer"] == nil {
+		t.Fatal("shallow consumer should remain usable after the earlier deep attempt failed")
+	}
+}
