@@ -424,3 +424,19 @@ The 180-degree reversal case is deliberately not asserted yet: its exact SVG 2 f
 ### Next increment L488
 
 Resolve the specification-defined orientation at exact 180-degree reversals and confirm the handling of repeated zero-length segments at closed-path seams. Add tests only after the expected tangent rule is grounded.
+
+
+## L488 — Reversal fallback and repeated zero-length vertices (2026-12-16)
+
+SVG 2's marker orientation rule specifies that the direction at a vertex is the normalized sum of incoming and outgoing unit directions; when that sum is zero, the incoming direction is used. The path directionality rules also move past zero-length segments at segment boundaries. See [SVG 2 Painting — Rendering Markers](https://www.w3.org/TR/SVG2/painting/#RenderingMarkers) and [SVG 2 Paths — Path directionality](https://www.w3.org/TR/SVG2/paths.html#PathDirectionality).
+
+Added two cases to the existing `marker_test.go`:
+
+- `TestRenderMarkerAutoReversalUsesIncomingDirection` compares an exact east-to-west reversal with explicit `0deg`, the incoming eastward direction.
+- `TestRenderMarkerAutoMultipleRepeatedVerticesKeepDirection` compares two consecutive zero-length vertices with a single repeated vertex, checking stable inherited direction.
+
+The implementation's existing zero-sum fallback already selects the incoming vector, so this increment adds regression coverage without changing production code. Tests are authored but not executed.
+
+### Next increment L489
+
+Cover direction inheritance at the first and last vertices of open subpaths containing leading/trailing zero-length segments, and verify that a fully degenerate subpath uses the SVG-defined positive X-axis fallback.
