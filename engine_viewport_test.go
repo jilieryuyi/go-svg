@@ -2300,3 +2300,94 @@ func TestGeometryCascadeLayerParentOwnDeclarations(t *testing.T) {
 		})
 	}
 }
+
+
+// L695: revert-layer on an element-attached declaration rolls back that
+// declaration without skipping the stylesheet's own layer cascade.
+func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer first {
+				rect#normal { x: 10 }
+				rect#important { x: 10 !important }
+				rect#customNormal { --geometry-x: 10 }
+				rect#customImportant { --geometry-x: 10 !important }
+			}
+			rect#normal { x: 20 }
+			rect#important { x: 20 !important }
+			rect#customNormal { --geometry-x: 20 }
+			rect#customImportant { --geometry-x: 20 !important }
+		</style>
+		<rect id="normal" x="1" style="x: revert-layer"/>
+		<rect id="important" x="2" style="x: revert-layer !important"/>
+		<rect id="customNormal" style="--geometry-x: revert-layer; x: var(--geometry-x)"/>
+		<rect id="customImportant" style="--geometry-x: revert-layer !important; x: var(--geometry-x)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"normal", "20"},
+		{"important", "10"},
+		{"customNormal", "20"},
+		{"customImportant", "10"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L695: CSS-wide keywords on custom properties inherit or become invalid at
+// the computed-value stage, and var() fallbacks observe that invalidity.
+func TestGeometryCustomPropertyCSSWideKeywordResolution(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<g style="--inherited: 17">
+			<rect id="inherit" style="--local: inherit; x: var(--local)"/>
+			<rect id="unset" style="--local: unset; x: var(--local)"/>
+			<rect id="revert" style="--local: revert; x: var(--local)"/>
+		</g>
+		<rect id="initial" style="--local: initial; x: var(--local, 29)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"inherit", "17"},
+		{"unset", "17"},
+		{"revert", "17"},
+		{"initial", "29"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
