@@ -2339,3 +2339,87 @@ func TestNestedUseSkewYKeepsFilterMaskClipAligned(t *testing.T) {
 		}
 	}
 }
+
+
+// L520 — a parent graphics transform, a nested SVG transform, and a
+// non-zero-origin viewBox must compose identically when flattened onto the
+// nested viewport. Exercise all three preserveAspectRatio modes.
+func TestNestedSVGViewportTransformChainMatchesFlattenedTransform(t *testing.T) {
+	tests := []struct {
+		name, aspect string
+	}{
+		{name: "none", aspect: "none"},
+		{name: "meet", aspect: "xMidYMid meet"},
+		{name: "slice", aspect: "xMaxYMin slice"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			nested := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="90" viewBox="0 0 100 90">
+				<rect width="100" height="90" fill="#eeeeee"/>
+				<g transform="translate(12 8) rotate(13)">
+					<svg x="10" y="12" width="36" height="24" viewBox="5 7 12 8" preserveAspectRatio="%s" transform="scale(1.1 0.9)">
+						<rect x="5" y="7" width="12" height="8" fill="#d02020"/>
+						<path d="M5 7 L17 15" fill="none" stroke="#1020d0" stroke-width="0.5"/>
+					</svg>
+				</g>
+			</svg>`, tc.aspect)
+			flattened := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="90" viewBox="0 0 100 90">
+				<rect width="100" height="90" fill="#eeeeee"/>
+				<svg x="10" y="12" width="36" height="24" viewBox="5 7 12 8" preserveAspectRatio="%s" transform="translate(12 8) rotate(13) scale(1.1 0.9)">
+					<rect x="5" y="7" width="12" height="8" fill="#d02020"/>
+					<path d="M5 7 L17 15" fill="none" stroke="#1020d0" stroke-width="0.5"/>
+				</svg>
+			</svg>`, tc.aspect)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 200, 180
+			got, err := Render([]byte(nested), opts)
+			if err != nil {
+				t.Fatalf("Render(nested): %v", err)
+			}
+			want, err := Render([]byte(flattened), opts)
+			if err != nil {
+				t.Fatalf("Render(flattened): %v", err)
+			}
+			if got.Bounds() != want.Bounds() {
+				t.Fatalf("bounds differ: nested=%v flattened=%v", got.Bounds(), want.Bounds())
+			}
+			painted := 0
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+						t.Fatalf("pixel (%d,%d) differs: nested=%#v flattened=%#v", x, y, a, b)
+					}
+					if got.RGBAAt(x, y).A != 0 {
+						painted++
+					}
+				}
+			}
+			if painted == 0 {
+				t.Fatal("comparison rendered no visible pixels")
+			}
+		})
+	}
+}
+
+// L520 — transforms on a nested viewport must not move or clip a sibling
+// graphics element outside that viewport.
+func TestNestedSVGViewportTransformDoesNotAffectSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+		<g transform="translate(9 4) rotate(8)">
+			<svg x="10" y="10" width="24" height="18" viewBox="3 4 12 9" preserveAspectRatio="none" transform="scale(1.2 0.8)">
+				<rect x="3" y="4" width="12" height="9" fill="#d02020"/>
+			</svg>
+		</g>
+		<rect x="60" y="10" width="10" height="10" fill="#1020d0"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	if got := img.RGBAAt(64, 14); got != (color.RGBA{B: 208, A: 255}) {
+		t.Fatalf("untransformed sibling pixel = %#v, want blue sibling", got)
+	}
+	if got := img.RGBAAt(55, 14); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside sibling and nested viewport = %#v, want transparent", got)
+	}
+}
