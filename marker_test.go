@@ -8071,3 +8071,41 @@ func TestMarkerReferenceFontRelativeCoordinatesUseCascadedFontSizes(t *testing.T
 		if got != want { t.Fatalf("cascaded font-relative marker refs differ from absolute lengths at (%d,%d): got %#v want %#v", x, y, got, want) }
 	} }
 }
+
+
+// L145 — gradients sampled inside Pattern tiles remain correct in Marker viewports.
+func TestMarkerPatternTileGradientComposesWithinViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+		<defs>
+			<linearGradient id="marker-tile-gradient" gradientUnits="userSpaceOnUse"
+				x1="0" y1="0" x2="8" y2="0">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<pattern id="marker-gradient-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" width="8" height="8">
+				<rect width="8" height="8" fill="url(#marker-tile-gradient)"/>
+			</pattern>
+			<marker id="marker-gradient-tile" markerUnits="userSpaceOnUse"
+				markerWidth="8" markerHeight="8" viewBox="0 0 8 8"
+				preserveAspectRatio="none" refX="0" refY="4" orient="0">
+				<rect width="8" height="8" fill="url(#marker-gradient-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#marker-gradient-tile)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 16})
+	if err != nil { t.Fatalf("Render(Marker Pattern gradient tile): %v", err) }
+	left := color.NRGBAModel.Convert(img.At(9, 8)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(14, 8)).(color.NRGBA)
+	if left.R <= left.B || left.A < 240 {
+		t.Fatalf("left marker tile gradient sample = %#v, want opaque red-dominant pixel", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Fatalf("right marker tile gradient sample = %#v, want opaque blue-dominant pixel", right)
+	}
+	outside := color.NRGBAModel.Convert(img.At(16, 8)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel beyond marker viewport = %#v, want transparent", outside)
+	}
+}
