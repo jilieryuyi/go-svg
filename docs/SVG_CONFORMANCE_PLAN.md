@@ -4902,3 +4902,19 @@ L516 implementation update (2026-12-16): source audit found marker descendants w
 - Check nested marker references, cycle/depth handling, and temporary-surface cleanup on errors.
 - Keep marker-specific cases in `marker_test.go` and shared paint semantics in `context_paint_test.go`.
 - Run focused/full Go tests and compare key fixtures against a named browser renderer before accepting the slice.
+
+ 
+## L521 — Marker nested-use Pattern context-stroke parity (2026-12-16)
+
+Added the complementary Pattern context-stroke regression to the existing marker_test.go: two sibling hosts provide distinct userSpaceOnUse Patterns, passed through two nested <use> instances inside Marker content. The test checks host-specific rendered pixels. This is authored evidence only; Go execution and independent renderer comparison remain pending.
+
+## L522 — Marker Pattern coordinate context under transformed hosts (2026-12-16)
+
+- Verify that host context-fill Pattern paints retain their paint-server coordinate context when the host is transformed and Marker content crosses nested <use> instances.
+- Include a transformed host group, a non-identity Pattern transform, and sibling hosts with distinguishable Pattern outputs.
+- Keep the regression in marker_test.go; do not create a new test file.
+- If the fixture demonstrates a coordinate-space defect, trace the context paint bounds/transforms through Marker and <use> before changing production code.
+- Follow with the matching context-stroke case, transformed Pattern clipping/tile-boundary cases, and failure/depth cleanup.
+- Acceptance requires focused/full Go tests and comparison with a named independent SVG renderer. Authored fixtures alone do not establish coverage acceptance.
+
+L522 implementation update (2026-12-16): added TestMarkerTransformedHostPreservesPatternContextFill to the existing marker_test.go. The fixture combines transformed sibling hosts, distinct userSpaceOnUse Patterns, a Pattern transform, and two nested <use> levels in Marker content. Pixel-region assertions require each marker instance to retain its own host Pattern color. No production change was made because the source-level test has not been executed and no implementation mismatch has yet been demonstrated. Runtime and independent-renderer verification remain pending.
