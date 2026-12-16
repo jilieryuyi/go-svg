@@ -5333,3 +5333,6 @@ L145 follow-up (2026-12-17): grouped tests now cover nested viewport percentages
 
 
 L145 progress (2026-12-17): direct helper cases now characterize negative and greater-than-100% reference coordinates and isolate the existing `ex` half-em approximation. Do not mark `ex` conformant from this characterization. Resolve whether font x-height metrics can be supplied consistently; otherwise document the approximation as a limitation. Remaining acceptance work: independent pixel probes, focused/full tests, vet, declaration audit, and comparison with a named independent renderer/version.
+
+
+L145 progress (2026-12-17): `marker_test.go` now contains absolute pixel probes for out-of-range `refX` percentages, with expected sample coordinates derived from the marker endpoint and viewBox extent. These probes reduce reliance on equivalence-only fixtures. Runtime execution and independent renderer/version comparison remain required.
