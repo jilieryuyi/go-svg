@@ -4313,3 +4313,23 @@ Acceptance: SVG image geometry properties resolve computed CSS custom-property v
 5. Keep tests consolidated in existing test files. No new per-case files; runtime and independent-renderer validation remain required.
 
 Acceptance: all existing SVG geometry call sites that use the shared property resolver agree on computed CSS custom-property values in both measurement and rendering.
+
+
+### L685 progress — cross-module CSS geometry custom-property audit (2026-12-17)
+
+- Completed the shared geometry-property call-site audit and found a remaining gap: `line` x1/y1/x2/y2 were still read directly from XML attributes in both the geometry-bounds prepass and raster renderer. Both paths now use `svgGeometryProperty`, including CSS cascade and `var()` substitution.
+- Fixed `<use>`-instantiated `symbol` viewport width/height overrides in both geometry measurement and painting. The use host's computed geometry values are now resolved through the same helper before validation and copying into the symbol viewport instance.
+- Added grouped tests in existing `engine_viewport_test.go` and `use_test.go` for inherited custom properties, line endpoints, use x/y placement, symbol viewport dimensions, geometry bounds, and raster pixel boundaries.
+- Updated the shared resolver comment to document its cross-module role. No new test file was created. Source commits: `6a1c470`, `58f04d0`, `c06655e`, `977ff7f`, and `ca84f35`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+## Next phase — L686: CSS geometry computed-value consistency and invalid-value regression matrix
+
+1. Add explicit invalid/missing/cyclic custom-property tests for line coordinates and `<use>` geometry, ensuring computed-value invalidation uses initial values and does not revive presentation attributes.
+2. Audit remaining geometry-property paths that may bypass `svgGeometryProperty`, including any legacy bounds helpers or special rendering branches; convert only genuine CSS geometry properties, not XML-only attributes such as `points` or path data.
+3. Add compact tests for stylesheet declarations, duplicate declarations/cascade priority, and custom-property fallback in the affected modules.
+4. Confirm the same resolved values are consumed by bounds measurement, clipping/effect prepasses, and final rendering; preserve viewport percentage bases and font-relative lengths.
+5. Keep tests grouped in existing module test files; no new test file. Runtime and independent-renderer validation remain required.
+
+Acceptance: supported SVG CSS geometry properties have a consistent computed-value path across every consumer, with no raw-attribute bypass in measurement or painting.
