@@ -3776,3 +3776,6 @@ L521 follow-up: userSpaceOnUse ClipPath geometry on a `<use>` host now follows t
 
 
 L521 validation expansion: added existing-file regressions for transformed-target `objectBoundingBox` clipping and combined `<use>` transform plus x/y positioning under `userSpaceOnUse`. Test commit: `6c99123`. **Implemented — unverified**; no runtime test result is claimed.
+
+
+L521 percentage-position follow-up: `userSpaceOnUse` clipping on `<use>` now resolves percentage x/y with the same parent viewport and computed font context as referenced-instance rendering. Added a regression in the existing `clip_test.go`. Commits: `b60020e`, `1c89e8a`. **Implemented — unverified**; no test execution is claimed.
