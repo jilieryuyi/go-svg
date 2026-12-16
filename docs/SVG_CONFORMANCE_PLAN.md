@@ -5835,3 +5835,22 @@ Added grouped tests in the existing `pattern_test.go` for: a Gradient dependency
 5. Keep regressions in the existing `pattern_test.go`; only touch production code where comparison with instance rendering reveals a concrete mismatch. Run focused/full Go tests, gofmt, vet, and independent renderer checks when available; CI failures do not block progress.
 
 Acceptance: dependency discovery sees the same effective paint-server references as a rendered use instance, while preserving href precedence, local-only policy, ID targeting, and reference limits.
+
+
+### L622 progress — use-instance custom properties and href precedence
+
+Added `resolveCSSCustomPropertiesWithFallback` in `gradient.go`. It resolves declarations in the referenced subtree's own ancestor chain first, then consults the inherited use-host chain, preserving nested `var()` fallback and cycle/depth handling. Pattern dependency discovery passes the use host when it descends into a local referenced target, so host-provided custom properties can expose paint-server dependencies before tile construction.
+
+Added grouped tests to existing `pattern_test.go`: `TestPatternUseSubtreeInheritsHostCustomProperties` covers a nested fallback resolving to a host-provided Gradient; `TestPatternUseHrefEmptyAndXLinkFallbackPrecedence` covers XLink-only href and explicit empty SVG 2 href suppressing XLink fallback. No new test file was created.
+
+**L622 implementation complete — unverified.** No Go test, gofmt, vet, or independent renderer run is claimed; CI runner failures remain waived.
+
+## Next phase — L623: nested use inheritance chains and custom-property invalidation
+
+1. Audit nested `<use>` inside a referenced target. Custom properties from each use host must remain available in correct nearest-scope order without allowing a farther host to override a declaration on a nearer host or referenced subtree.
+2. Cover multi-hop use chains where the final referenced node consumes a custom property declared on the outer use host, inner use host, or target's own ancestor; assert nearest declaration wins.
+3. Cover custom-property self/mutual cycles, missing values with and without fallback, nested fallback functions, and depth-limit termination in Pattern dependency discovery.
+4. Verify an invalid custom-property paint declaration does not create a false dependency or poison unrelated valid paint servers; preserve SVG paint fallback behavior at render time.
+5. Keep tests grouped in `pattern_test.go` and extend existing CSS tests only if a shared resolver contract needs direct unit coverage. Run focused/full Go tests, gofmt, vet, and independent renderer checks when available; CI runner failures do not block development.
+
+Acceptance: nested use inheritance matches nearest-scope cascade for dependency discovery; cyclic/invalid vars terminate deterministically; fallback and unrelated Pattern definitions remain correct.
