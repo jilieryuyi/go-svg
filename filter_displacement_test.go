@@ -1,12 +1,14 @@
 package svg2image
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
 	"testing"
 )
 
+// Source: filter_displacement_test.go
 // Source: filter_displacement_map_axis_test.go
 func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
 	bounds := image.Rect(0, 0, 3, 3)
@@ -317,5 +319,207 @@ func TestSVGDisplacementMapColorInterpolationAppliesToIn2(t *testing.T) {
 	}
 	if !different {
 		t.Fatal("mid-gray displacement map should produce different sampling under sRGB and linearRGB because only in2 is converted")
+	}
+}
+
+// Source: filter_displacement_map_diagonal_sampling_test.go
+func TestDisplacementMapFractionalDiagonalBlendsFourNeighbors(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	source.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(2, 1, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(1, 2, color.RGBA{B: 255, A: 255})
+	source.SetRGBA(2, 2, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 128, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	displacementMapRGBA(dst, source, mapImage, 1, 0, 1)
+
+	got := dst.RGBAAt(1, 1)
+	want := color.RGBA{R: 128, G: 128, B: 128, A: 255}
+	if got != want {
+		t.Fatalf("diagonal half-pixel sample = %#v, want %#v (equal four-neighbor blend)", got, want)
+	}
+}
+
+func TestDisplacementMapFractionalDiagonalBlendsTransparentCorner(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	source.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 128, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(image.Rect(1, 1, 2, 2))
+	displacementMapRGBA(dst, source, mapImage, 1, 0, 1)
+
+	got := dst.RGBAAt(1, 1)
+	want := color.RGBA{R: 64, A: 64}
+	if got != want {
+		t.Fatalf("diagonal transparent-corner sample = %#v, want %#v (one quarter opaque red)", got, want)
+	}
+}
+
+// Source: filter_displacement_map_first_primitive_omitted_in2_render_test.go
+func TestSVGDisplacementMapFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
+ render := func(in2 string) []byte {
+  second := ""
+  if in2 != "" { second = ` in2="` + in2 + `"` }
+  source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+   <defs><filter id="displacement-first" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" color-interpolation-filters="sRGB">
+    <feDisplacementMap in="SourceGraphic"` + second + ` scale="4" xChannelSelector="R" yChannelSelector="G"/>
+   </filter></defs>
+   <g filter="url(#displacement-first)">
+    <rect width="2" height="4" fill="red"/>
+    <rect x="2" width="2" height="4" fill="lime"/>
+    <rect x="4" width="2" height="4" fill="blue"/>
+    <rect x="6" width="2" height="4" fill="white"/>
+   </g>
+  </svg>`
+  img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+  if err != nil { t.Fatalf("Render() error = %v", err) }
+  return append([]byte(nil), img.Pix...)
+ }
+ implicit, explicit := render(""), render("SourceGraphic")
+ if !bytes.Equal(implicit, explicit) {
+  t.Fatal("first feDisplacementMap with omitted in2 must match explicit SourceGraphic input")
+ }
+}
+
+// Source: filter_displacement_map_fractional_render_test.go
+func TestSVGDisplacementMapHalfPixelUsesBilinearInterpolation(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="half-pixel" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#bf8080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#half-pixel)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(1, 0)
+	if got.R > 10 || got.G < 115 || got.G > 140 || got.B < 115 || got.B > 140 || got.A < 245 {
+		t.Fatalf("half-pixel sample = %#v, want opaque ~50%% green + ~50%% blue", got)
+	}
+}
+
+func TestSVGDisplacementMapFractionalSampleBlendsTransparentEdge(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="fractional-edge" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#bf8080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#fractional-edge)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(2, 0)
+	// Sampling at x=2.5 combines the last opaque blue pixel with transparent
+	// space outside the source bounds; premultiplied blue and alpha are halved.
+	if got.R > 10 || got.G > 10 || got.B < 115 || got.B > 140 || got.A < 115 || got.A > 140 {
+		t.Fatalf("fractional edge sample = %#v, want half-alpha blue", got)
+	}
+}
+
+// Source: filter_displacement_map_input_region_render_test.go
+func TestSVGDisplacementMapOmittedInputWithDisjointMapRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+		<defs>
+			<filter id="displacement-map-input-union" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="6" y="1" width="2" height="2" result="map"/>
+				<feFlood flood-color="blue" x="1" y="1" width="2" height="2"/>
+				<feDisplacementMap in2="map" scale="0"/>
+			</filter>
+		</defs>
+		<rect width="9" height="4" fill="white" filter="url(#displacement-map-input-union)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("displacement source at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside displacement source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_displacement_map_input_union_subregion_test.go
+func TestSVGFilterDisplacementMapDefaultSubregionUnionsBothInputs(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 6)
+	current := image.Rect(1, 1, 3, 3)
+	named := map[string]image.Rectangle{
+		"source": image.Rect(1, 1, 3, 3),
+		"map":    image.Rect(8, 2, 11, 5),
+	}
+	primitive := &svgNode{
+		name: "feDisplacementMap",
+		attrs: map[string]string{
+			"in":  "source",
+			"in2": "map",
+		},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(1, 1, 11, 5)
+	if got != want {
+		t.Fatalf("filterPrimitiveInputRegion() = %v, want union %v", got, want)
+	}
+}
+
+func TestSVGFilterDisplacementMapEmptyNamedInputKeepsOtherInputRegion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 6)
+	current := image.Rect(4, 1, 6, 3)
+	named := map[string]image.Rectangle{
+		"empty": image.Rectangle{},
+		"map":   image.Rect(8, 2, 11, 5),
+	}
+	primitive := &svgNode{
+		name: "feDisplacementMap",
+		attrs: map[string]string{
+			"in":  "empty",
+			"in2": "map",
+		},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(8, 2, 11, 5)
+	if got != want {
+		t.Fatalf("filterPrimitiveInputRegion() = %v, want non-empty input region %v", got, want)
 	}
 }
