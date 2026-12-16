@@ -319,6 +319,17 @@ func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight flo
 // to definitions outside the subtree. Local IDs shadow fallback IDs, allowing
 // nested gradients to inherit href templates declared by an enclosing SVG.
 func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode) map[string]*svgGradient {
+	return parseGradientsWithViewportAndFallbackAndIDs(root, viewportWidth, viewportHeight, fallback, nil)
+}
+
+// parseGradientsWithViewportAndIDs resolves local definitions against the
+// final document ID map, so a later element with a duplicate ID shadows an
+// earlier Gradient even when that ID is used as an href template.
+func parseGradientsWithViewportAndIDs(root *svgNode, viewportWidth, viewportHeight float64, ids map[string]*svgNode) map[string]*svgGradient {
+	return parseGradientsWithViewportAndFallbackAndIDs(root, viewportWidth, viewportHeight, nil, ids)
+}
+
+func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode, ids map[string]*svgNode) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode, len(fallback))
 	for id, node := range fallback {
 		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") { nodes[id]=node }
@@ -326,7 +337,8 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 	localIDs:=make(map[string]bool)
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
-		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" {
+		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" &&
+			(ids == nil || ids[n.attrs["id"]] == n) {
 			nodes[n.attrs["id"]]=n
 			localIDs[n.attrs["id"]]=true
 		}
