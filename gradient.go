@@ -24,8 +24,72 @@ type svgGradient struct {
 	x1,y1,x2,y2 float64
 	units string
 	spread string
+	colorInterpolation string
 	transform matrix
 	stops []gradientStop
+}
+
+// computedSVGColorInterpolation resolves the inherited SVG color-interpolation
+// property. SVG 2 specifies that a gradient uses the computed value on the
+// gradient element directly referenced by fill/stroke, not the href template.
+func computedSVGColorInterpolation(n *svgNode) string {
+	if n == nil {
+		return "sRGB"
+	}
+	parent := computedSVGColorInterpolation(n.parent)
+	value, specified := styleProperty(n, "color-interpolation")
+	if !specified {
+		return parent
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "inherit", "unset":
+		return parent
+	case "initial":
+		return "sRGB"
+	case "linearrgb":
+		return "linearRGB"
+	case "srgb", "auto":
+		// For auto, this deterministic renderer selects sRGB.
+		return "sRGB"
+	default:
+		// Invalid declarations do not replace the inherited computed value.
+		return parent
+	}
+}
+
+func srgb8ToLinear(value uint8) float64 {
+	v := float64(value) / 255
+	if v <= 0.04045 {
+		return v / 12.92
+	}
+	return math.Pow((v+0.055)/1.055, 2.4)
+}
+
+func linearToSRGB8(value float64) uint8 {
+	value = math.Max(0, math.Min(1, value))
+	if value <= 0.0031308 {
+		value *= 12.92
+	} else {
+		value = 1.055*math.Pow(value, 1/2.4) - 0.055
+	}
+	return uint8(math.Max(0, math.Min(255, math.Round(value*255))))
+}
+
+func interpolateGradientStopColor(a, b color.NRGBA, t float64, colorSpace string) color.NRGBA {
+	if colorSpace != "linearRGB" {
+		return color.NRGBA{
+			R: lerp8(a.R, b.R, t),
+			G: lerp8(a.G, b.G, t),
+			B: lerp8(a.B, b.B, t),
+			A: lerp8(a.A, b.A, t),
+		}
+	}
+	return color.NRGBA{
+		R: linearToSRGB8(srgb8ToLinear(a.R)+(srgb8ToLinear(b.R)-srgb8ToLinear(a.R))*t),
+		G: linearToSRGB8(srgb8ToLinear(a.G)+(srgb8ToLinear(b.G)-srgb8ToLinear(a.G))*t),
+		B: linearToSRGB8(srgb8ToLinear(a.B)+(srgb8ToLinear(b.B)-srgb8ToLinear(a.B))*t),
+		A: lerp8(a.A, b.A, t),
+	}
 }
 
 func parseGradientPercentageValue(raw string) (float64, bool) {
@@ -167,7 +231,7 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
-		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity(), coordinateValues: map[string]string{"x1":"0%","y1":"0%","x2":"100%","y2":"0%","cx":"50%","cy":"50%","r":"50%","fx":"50%","fy":"50%","fr":"0"} }
+		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",colorInterpolation:computedSVGColorInterpolation(n),transform:identity(), coordinateValues: map[string]string{"x1":"0%","y1":"0%","x2":"100%","y2":"0%","cx":"50%","cy":"50%","r":"50%","fx":"50%","fy":"50%","fr":"0"} }
 		if parent!=nil {
 			g.inheritanceDepth=parent.inheritanceDepth+1
 			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
@@ -330,7 +394,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
 	if t<=g.stops[0].offset{return g.stops[0].col}
-	for i:=1;i<len(g.stops);i++ {a,b:=g.stops[i-1],g.stops[i];if t<=b.offset {span:=b.offset-a.offset;u:=0.0;if span>0{u=(t-a.offset)/span};return color.NRGBA{lerp8(a.col.R,b.col.R,u),lerp8(a.col.G,b.col.G,u),lerp8(a.col.B,b.col.B,u),lerp8(a.col.A,b.col.A,u)}}}
+	for i:=1;i<len(g.stops);i++ {a,b:=g.stops[i-1],g.stops[i];if t<=b.offset {span:=b.offset-a.offset;u:=0.0;if span>0{u=(t-a.offset)/span};return interpolateGradientStopColor(a.col, b.col, u, g.colorInterpolation)}}
 	return g.stops[len(g.stops)-1].col
 }
 
