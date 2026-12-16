@@ -8564,3 +8564,6 @@ Status: source-level implementation and regression authored on `main`. Runtime G
 - Continue to keep reverse analysis advisory until Go tests and independent reference-renderer comparisons establish conservative bounds. Do not enable allocation cropping in this phase.
 
 Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and reference-renderer comparisons are required before acceptance.
+
+
+L586 progress (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsDropShadowShearedNegativeOrigin` to the existing `filter_test.go`. This extends the DropShadow reverse-bound matrix with a negative-origin output, non-zero offset, anisotropic blur, and sheared affine transform. The expected rectangle includes the direct source plus the transformed offset/blur footprint with outward rounding. The broader L586 matrix remains in progress; this single source-level regression is not runtime or reference-renderer acceptance.
