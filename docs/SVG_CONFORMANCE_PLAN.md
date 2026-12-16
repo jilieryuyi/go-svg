@@ -3544,3 +3544,12 @@ Added `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`. 
 This verifies one non-1:1 symbol viewport mapping with a translation transform; it does not cover rotation/skew, non-commuting transforms, `slice` alignment, symbol geometry overrides, or all mask/clip units. The test is committed but not executed. No production behavior change is claimed.
 
 Next: test non-commuting affine transforms on `use`, then `preserveAspectRatio="slice"` and symbol width/height overrides. Do not optimize Filter intermediate allocation based on unexecuted fixtures.
+
+
+### L278 — non-commuting affine transforms in direct/use parity (2026-12-16)
+
+Added `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` to the existing nested-SVG symbol parity test file. It compares direct nested SVG content with a symbol instantiated through `<use>` under a transform list combining rotation, skew, and translation. The non-1:1 viewBox mapping and Filter + user-space Mask + user-space clipPath stack remain in the fixture.
+
+The test source is committed but not executed. It is targeted coverage only and does not establish arbitrary affine transform origins, reflection, non-uniform scaling, `preserveAspectRatio="slice"`, or symbol geometry override behavior. No production rendering change is claimed.
+
+Next: add `slice` parity with edge alignments, then symbol width/height override cases. Execute the accumulated nested SVG/use tests before considering renderer optimizations.
