@@ -9,6 +9,7 @@ import (
 
 // Source: filter_blend_test.go
 // Source: filter_blend_test.go
+// Source: filter_blend_test.go
 // Source: filter_blend_color_interpolation_test.go
 func TestSVGFilterBlendHonorsColorInterpolation(t *testing.T) {
 	render := func(filterAttrs, primitiveAttrs string) []byte {
@@ -823,6 +824,274 @@ func TestSVGBlendNoCompositeRenderModes(t *testing.T) {
 					}
 					if got.A != 0 {
 						t.Errorf("pixel outside source region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_no_composite_region_edge_render_test.go
+func TestSVGBlendNoCompositeDisjointAndTransparentSourceRegions(t *testing.T) {
+	tests := []struct {
+		name         string
+		sourceX      string
+		sourceWidth  string
+		sourceAlpha  string
+		backdropX    string
+		backdropWidth string
+		check        func(t *testing.T, got [4]uint8)
+	}{
+		{
+			name: "disjoint inputs retain source-only pixels",
+			sourceX: "1", sourceWidth: "1", sourceAlpha: "0.5",
+			backdropX: "3", backdropWidth: "1",
+			check: func(t *testing.T, got [4]uint8) {
+				if got[0] < 124 || got[0] > 132 || got[1] > 3 || got[2] > 3 || got[3] < 124 || got[3] > 132 {
+					t.Errorf("source-only pixel = %v, want half-alpha red", got)
+				}
+			},
+		},
+		{
+			name: "transparent source suppresses opaque backdrop",
+			sourceX: "2", sourceWidth: "1", sourceAlpha: "0",
+			backdropX: "2", backdropWidth: "1",
+			check: func(t *testing.T, got [4]uint8) {
+				if got != [4]uint8{} {
+					t.Errorf("transparent-source overlap = %v, want transparent", got)
+				}
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
+				<defs>
+					<filter id="regions" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="` + tc.sourceAlpha + `" x="` + tc.sourceX + `" y="1" width="` + tc.sourceWidth + `" height="1" result="source"/>
+						<feFlood flood-color="blue" flood-opacity="1" x="` + tc.backdropX + `" y="1" width="` + tc.backdropWidth + `" height="1" result="backdrop"/>
+						<feBlend in="source" in2="backdrop" mode="normal" no-composite="no-composite"/>
+					</filter>
+				</defs>
+				<rect width="5" height="3" fill="white" filter="url(#regions)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 5, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			for y := 0; y < 3; y++ {
+				for x := 0; x < 5; x++ {
+					got := img.RGBAAt(x, y)
+					values := [4]uint8{got.R, got.G, got.B, got.A}
+					if y == 1 && x == 1 && tc.name == "disjoint inputs retain source-only pixels" {
+						tc.check(t, values)
+						continue
+					}
+					if y == 1 && x == 2 && tc.name == "transparent source suppresses opaque backdrop" {
+						tc.check(t, values)
+						continue
+					}
+					if got.A != 0 {
+						t.Errorf("unexpected non-transparent pixel (%d,%d) = %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_no_composite_test.go
+func TestBlendFilterSurfacesNoCompositeModes(t *testing.T) {
+	tests := []struct {
+		mode string
+		want [4]uint8
+	}{
+		{"normal", [4]uint8{64, 32, 16, 128}},
+		{"multiply", [4]uint8{40, 24, 14, 128}},
+		{"screen", [4]uint8{72, 56, 58, 128}},
+		{"darken", [4]uint8{48, 32, 16, 128}},
+		{"lighten", [4]uint8{64, 48, 56, 128}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			a.Pix = []uint8{64, 32, 16, 128}
+			b.Pix = []uint8{32, 64, 96, 128}
+
+			blendFilterSurfacesNoComposite(dst, a, b, tc.mode)
+			for channel, want := range tc.want {
+				if got := dst.Pix[channel]; got != want {
+					t.Errorf("%s channel %d = %d, want %d (pixel %v)", tc.mode, channel, got, want, dst.Pix)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGBlendNoCompositePreservesSourceAlphaAndRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<filter id="blend-no-composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="4" height="1" result="source"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" x="3" y="1" width="4" height="1" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="normal" no-composite="no-composite"/>
+			</filter>
+		</defs>
+		<rect width="8" height="3" fill="white" filter="url(#blend-no-composite)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if y == 1 && x >= 1 && x < 5 {
+				if got.R < 124 || got.R > 132 || got.G > 3 || got.B > 3 || got.A < 124 || got.A > 132 {
+					t.Errorf("source region at (%d,%d) = %#v, want premultiplied half-alpha red", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel outside no-composite source region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_blend_no_composite_transparent_opaque_boundary_test.go
+func TestSVGBlendNoCompositeTransparentAndOpaqueBoundaries(t *testing.T) {
+	tests := []struct {
+		name          string
+		sourceOpacity string
+		backOpacity   string
+		wantOverlapA  uint8
+		wantSourceA   uint8
+	}{
+		{name: "transparent source over opaque backdrop", sourceOpacity: "0", backOpacity: "1", wantOverlapA: 0, wantSourceA: 0},
+		{name: "opaque source over transparent backdrop", sourceOpacity: "1", backOpacity: "0", wantOverlapA: 255, wantSourceA: 255},
+	}
+	for _, tc := range tests {
+		for _, colorSpace := range []string{"sRGB", "linearRGB"} {
+			t.Run(tc.name+"/"+colorSpace, func(t *testing.T) {
+				source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="%s">
+						<feFlood flood-color="#40A0E0" flood-opacity="%s" x="1" y="1" width="3" height="1" result="source"/>
+						<feFlood flood-color="#E08020" flood-opacity="%s" x="2" y="1" width="3" height="1" result="backdrop"/>
+						<feBlend in="source" in2="backdrop" mode="screen" no-composite="no-composite"/>
+					</filter>
+				</defs>
+				<rect width="6" height="3" fill="white" filter="url(#f)"/>
+			</svg>`, colorSpace, tc.sourceOpacity, tc.backOpacity)
+				img, err := Render([]byte(source), Options{Width: 6, Height: 3})
+				if err != nil {
+					t.Fatalf("Render() error = %v", err)
+				}
+				sourceOnly := img.RGBAAt(1, 1)
+				overlap := img.RGBAAt(2, 1)
+				backdropOnly := img.RGBAAt(4, 1)
+				if sourceOnly.A != tc.wantSourceA {
+					t.Errorf("source-only alpha = %d, want %d (pixel %#v)", sourceOnly.A, tc.wantSourceA, sourceOnly)
+				}
+				if overlap.A != tc.wantOverlapA {
+					t.Errorf("overlap alpha = %d, want %d (pixel %#v)", overlap.A, tc.wantOverlapA, overlap)
+				}
+				if backdropOnly.A != 0 {
+					t.Errorf("backdrop-only alpha = %d, want 0 (pixel %#v)", backdropOnly.A, backdropOnly)
+				}
+				if tc.wantOverlapA == 255 && (overlap.R > overlap.A || overlap.G > overlap.A || overlap.B > overlap.A) {
+					t.Errorf("opaque overlap is not a valid premultiplied pixel: %#v", overlap)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_blend_no_composite_unequal_alpha_colorspace_test.go
+func TestSVGBlendNoCompositeUnequalAlphaAcrossFilterColorSpaces(t *testing.T) {
+	render := func(colorSpace string) [3][4]uint8 {
+		t.Helper()
+		source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="%s">
+				<feFlood flood-color="#80C040" flood-opacity="0.25" x="1" y="1" width="2" height="1" result="source"/>
+				<feFlood flood-color="#C080E0" flood-opacity="0.75" x="2" y="1" width="2" height="1" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="multiply" no-composite="no-composite"/>
+			</filter>
+		</defs>
+		<rect width="5" height="3" fill="white" filter="url(#f)"/>
+	</svg>`, colorSpace)
+		img, err := Render([]byte(source), Options{Width: 5, Height: 3})
+		if err != nil {
+			t.Fatalf("Render(%s) error = %v", colorSpace, err)
+		}
+		pixels := [3][4]uint8{}
+		for i, x := range []int{1, 2, 3} {
+			got := img.RGBAAt(x, 1)
+			pixels[i] = [4]uint8{got.R, got.G, got.B, got.A}
+		}
+		return pixels
+	}
+
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	for name, pixels := range map[string][3][4]uint8{"sRGB": srgb, "linearRGB": linear} {
+		if got := pixels[0][3]; got < 63 || got > 65 {
+			t.Errorf("%s source-only alpha = %d, want approximately 64", name, got)
+		}
+		if got := pixels[1][3]; got < 63 || got > 65 {
+			t.Errorf("%s overlap alpha = %d, want source alpha approximately 64 (no-composite)", name, got)
+		}
+		if pixels[2][3] != 0 {
+			t.Errorf("%s backdrop-only pixel = %v, want transparent output", name, pixels[2])
+		}
+		for _, index := range []int{0, 1} {
+			pixel := pixels[index]
+			if pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3] {
+				t.Errorf("%s pixel %d is not premultiplied: %v", name, index, pixel)
+			}
+		}
+	}
+	if srgb[1] == linear[1] {
+		t.Errorf("overlap pixel is identical in sRGB and linearRGB: %v", srgb[1])
+	}
+}
+
+// Source: filter_blend_nonpositive_subregion_test.go
+func TestSVGBlendNonPositivePrimitiveSubregionDisablesEffect(t *testing.T) {
+	tests := []struct {
+		name, width, height string
+	}{
+		{name: "zero-width", width: "0", height: "4"},
+		{name: "zero-height", width: "4", height: "0"},
+		{name: "negative-width", width: "-1", height: "4"},
+		{name: "negative-height", width: "4", height: "-1"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs>
+					<filter id="disabled-blend" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" result="source"/>
+						<feFlood flood-color="blue" result="backdrop"/>
+						<feBlend in="source" in2="backdrop" mode="normal" x="1" y="0" width="` + tc.width + `" height="` + tc.height + `"/>
+					</filter>
+				</defs>
+				<rect width="8" height="4" fill="white" filter="url(#disabled-blend)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Errorf("pixel at (%d,%d) = %#v, want transparent because feBlend subregion is disabled", x, y, got)
 					}
 				}
 			}
