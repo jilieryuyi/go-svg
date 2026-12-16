@@ -7072,3 +7072,8 @@ Additional cascade cases cover a comment between the bang and escaped `important
 - Corrected `feBlend`, `feComposite`, and `feDisplacementMap`: an omitted `in2` now resolves to `SourceGraphic` even when the primitive follows an input-independent primitive such as `feFlood`. The source-allocation preflight now accounts for this default on every primitive, not only the first one.
 - Corrected the consolidated render comparison so post-`feFlood` cases compare omitted `in2` with explicit `in2="SourceGraphic"`, while omitted `in` still resolves to the preceding result. This aligns execution with the existing dependency and primitive-region analysis.
 - Regression source is in the existing `filter_test.go`; no new test file. Runtime Go execution and independent-renderer comparison remain pending.
+
+
+## 2026-12-16 — L414 SVG path arc degeneracy
+
+Added one render-level conformance regression to the consolidated path_parser_test.go: all four SVG arc flag combinations are checked for zero-radius line fallback and coincident-endpoint no-op behavior by pixel-equivalence against canonical path fixtures. No new test file was created. This is authored evidence only; local Go execution and independent-renderer comparison remain pending. Continue S1 with arc endpoint-to-center numeric boundaries and path fill/stroke/marker interactions. Do not publish a global coverage percentage until the S0 denominator and exclusions are stable.
