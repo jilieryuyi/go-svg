@@ -2679,3 +2679,9 @@ Regression coverage now exercises quoted and nested semicolon/colon values, esca
 ### L394 — directionality pseudo-class
 
 The stylesheet matcher now supports :dir(ltr) and :dir(rtl) from explicit inherited dir attributes. It deliberately does not infer auto direction from text. Grouped regressions cover inherited and overridden values plus invalid forms.
+
+### L395 — functional pseudo-class list semantics
+
+The matcher now validates :is()/:where() using forgiving selector-list semantics and :not()/nth-child(... of ...) using strict semantics. :where() argument specificity is zero while argument validity is still checked. Grouped regression cases remain in color_test.go.
+
+Runtime validation remains pending.
