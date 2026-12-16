@@ -6631,3 +6631,16 @@ Extend the float stop parser to Lab, LCH, OKLab, OKLCH, HWB, rgb()/rgba(), and h
 - Added consolidated fractional-channel and alpha regressions in gradient_test.go.
 - Remaining L55 work: HWB, rgb()/rgba(), hsl()/hsla(), plus precision propagation for CSS-wide/inherited values and currentColor.
 - Validation remains pending: gofmt, focused/full Go tests, vet, and independent browser/reference comparison.
+
+
+### L372–L373 — RGB/HSL/HWB and inherited stop precision
+
+- Added float64 RGB(A), HSL(A), and HWB parsing for gradient stops, including slash alpha and legacy comma-separated RGB(A).
+- Added float HSL conversion and HWB mixing to avoid 8-bit intermediate channels.
+- Added explicit inherited `stop-color` precision resolution and consolidated tests in gradient_test.go.
+- Remaining gaps include currentColor precision, CSS variable substitution precision, and other computed-style/inheritance paths.
+- Validation remains pending: gofmt, focused/full Go tests, vet, and independent reference-browser comparison.
+
+## Phase L56 — computed color propagation for currentColor and CSS variables (planned 2026-12-16)
+
+Carry a structured float64 color value through computed SVG/CSS style resolution, including inherited `color`, `currentColor`, `stop-color`, CSS custom properties and `var()` fallback resolution. Avoid reparsing or quantizing at intermediate style boundaries. Preserve existing paint-server and fallback semantics. Add focused tests for inherited currentColor, variable substitution, nested fallback, alpha, and gradient href/template inheritance. Keep gradient-specific cases in gradient_test.go and validate with Go tests plus an independent browser renderer.
