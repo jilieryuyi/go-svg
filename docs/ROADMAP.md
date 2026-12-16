@@ -6729,3 +6729,9 @@ Next: audit namespace-qualified universal selectors and escaped names.
 Added tests for namespace-qualified universal type selectors and preserved escaped pipe characters in identifiers during namespace preprocessing.
 
 Next: audit escaped namespace prefixes and nested functional pseudo-class namespace resolution.
+
+## 2026-12-16 — nested CSS namespace resolution L399
+
+Extended default namespace processing into functional selector lists and nth-child filters. Added grouped tests for nested pseudo selectors, attribute selector preservation, escaped namespace names, and malformed escapes.
+
+Next: audit namespace declaration parsing and selector-list error isolation.
