@@ -413,3 +413,15 @@ No overall SVG coverage percentage is inferred from these bounded rows.
 
 Do not count new unexecuted regression cases as verified runtime conformance.
 
+
+
+## L410 — Nested SVG clipping integration
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Nested SVG viewport clipping under rotation | Regression added; unverified | `compositeNestedSVGViewport`; `engine_viewport_test.go` L410 | Test execution; skew/reflection and nested transform combinations |
+| `overflow="visible"` bypasses viewport clipping | Regression added; unverified | `renderNode` clipping condition; `engine_viewport_test.go` L410 | Verify all opacity/filter/layer paths |
+| Missing viewport-context fallback under affine parent | Partial / known gap | `nestedSVGParentViewportSize` | Reconstructing containing viewport from destination bounds is not reliable for rotation/skew; propagate viewport context instead |
+
+Do not count these unexecuted integration tests as verified conformance.
+
