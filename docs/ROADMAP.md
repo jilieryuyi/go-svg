@@ -6557,3 +6557,14 @@ Extend gradient tests to CSS Color alpha-bearing color syntaxes supported by par
 ## Phase L50 — Gradient stop color-space syntax and gamut handling (planned 2026-12-16)
 
 Audit all color syntaxes currently accepted by parseColor that can appear in stop-color, including color(srgb ...), color(srgb-linear ...), display-p3, Lab/OKLab families, HWB, and named/currentColor values. Determine the SVG 1.1/SVG 2 conformance boundary for each, then add tests for the conversion into the renderer's interpolation space, out-of-gamut clipping, and 8-bit sRGB output quantization. Explicitly distinguish unsupported CSS Color 4 extensions from SVG 2 required behavior. Keep all gradient tests in gradient_test.go. Acceptance requires focused/full Go tests, vet, formatting, and independent reference-renderer comparisons.
+
+
+### L366 — Stop color() spaces and sRGB gamut mapping
+
+- Added sRGB versus linear-sRGB CSS color() conversion vectors and a Display-P3-to-sRGB gamut mapping regression in gradient_test.go.
+- No production change or new test file. Existing stop storage quantizes to 8-bit NRGBA; precision preservation remains a known limitation.
+- Tests are committed on main but not executed; gofmt, tests, vet, and independent renderer parity remain outstanding.
+
+## Phase L51 — Advanced CSS color stop functions and gamut boundaries (planned 2026-12-16)
+
+Add grouped gradient tests for Lab/LCH, OKLab/OKLCH, HWB, XYZ and additional RGB color() spaces already accepted by parseColor. Use neutral and saturated reference vectors, alpha-bearing forms, and values near/outside sRGB gamut boundaries. Confirm that gamut mapping is applied exactly once and that color-interpolation then converts the mapped sRGB stop into its selected interpolation space. Record 8-bit quantization and any CSS Color 4 extensions separately from SVG 2 baseline requirements. Keep tests in gradient_test.go. Acceptance requires focused/full tests, vet, formatting, and independent reference-renderer checks.
