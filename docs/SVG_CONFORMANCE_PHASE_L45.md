@@ -368,3 +368,17 @@ The current index-selection logic agrees with the cited SVG 2 rule, so no produc
 ### Next increment L484
 
 Audit marker painting order and overlapping markers at closed-subpath vertices, especially the interaction between marker-mid and the global marker-start/marker-end positions. Add a raster fixture with distinguishable marker artwork/colors so ordering and coincident placement are observable.
+
+
+## L484 — Closed-subpath marker overlap and paint order (2026-12-16)
+
+Added two focused raster tests to the consolidated `marker_test.go`:
+
+- `TestRenderClosedSubpathStartAndEndMarkersPaintInDefinedOrder` uses red start, lime mid, and blue end marker artwork. At the coincident start/end vertex of a closed subpath, the expected topmost paint is blue; internal vertices must show lime.
+- `TestRenderMarkerMidPaintsAtClosedSubpathInteriorVerticesOnly` verifies mid markers at the closed subpath's interior vertices and excludes the global path endpoint.
+
+These tests make overlap and paint order observable through distinct colors. They are authored but not executed; expected pixels are unverified. No production change is made until the behavior can be confirmed against runtime output and SVG 2.
+  
+### Next increment L485
+
+Audit marker orientation at a closed path's coincident start/end vertex and at a sharp join, including `auto`, `auto-start-reverse`, and explicit angle behavior. Use asymmetric marker artwork so orientation differences are detectable.
