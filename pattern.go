@@ -1192,6 +1192,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
 			return nil
 		}
+		// A previous caller may have attempted this definition at a deeper
+		// stack and marked that attempt depth-limited. Re-evaluate it for the
+		// current caller instead of letting transient failure poison siblings.
+		delete(depthLimited, id)
 		if !canEnterPatternDependencyDepth(dependencyDepth) {
 			depthLimited[id] = true
 			return nil
