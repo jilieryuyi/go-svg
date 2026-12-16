@@ -3293,3 +3293,56 @@ func TestCorrectArcRadiiForTwoComponentRotatedChords(t *testing.T) {
 		})
 	}
 }
+
+
+// L503 — valid elliptical arcs remain tessellatable when shared-scale
+// normalization underflows the minor radius.
+func TestArcToPointsAcrossMinorRadiusRepresentabilityThresholds(t *testing.T) {
+	tests := []struct {
+		name string
+		rx, ry float64
+		wantRatio float64
+	}{
+		{name: "smallest normal ratio", rx: 2.2250738585072014e-148, ry: 1e160, wantRatio: 2.2250738585072014e-308},
+		{name: "subnormal ratio", rx: 1.1e-148, ry: 1e160, wantRatio: 1.1e-308},
+		{name: "deep subnormal ratio", rx: 1e-160, ry: 1e160, wantRatio: 1e-320},
+		{name: "least positive subnormal ratio", rx: 5e-164, ry: 1e160, wantRatio: math.SmallestNonzeroFloat64},
+		{name: "ratio rounds to zero", rx: 1e-165, ry: 1e160, wantRatio: 0},
+	}
+	const xRatio, yRatio = 0.5, 0.8
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if ratio := tc.rx / tc.ry; ratio != tc.wantRatio {
+				t.Fatalf("minor-radius ratio = %.17g, want %.17g", ratio, tc.wantRatio)
+			}
+			localX, localY := tc.rx*xRatio, tc.ry*yRatio
+			if localX == 0 || localY == 0 {
+				t.Fatalf("fixture lost endpoint chord component: local=(%.17g, %.17g)", localX, localY)
+			}
+			start := pathPoint{x: -localX, y: -localY}
+			end := pathPoint{x: localX, y: localY}
+			for _, largeArc := range []bool{false, true} {
+				for _, sweep := range []bool{false, true} {
+					points, err := arcToPoints(start, end, tc.rx, tc.ry, 0, largeArc, sweep, 1e159, 32)
+					if err != nil {
+						t.Fatalf("arcToPoints(largeArc=%v sweep=%v) error = %v", largeArc, sweep, err)
+					}
+					if len(points) < 2 {
+						t.Fatalf("arcToPoints returned %d point(s), want intermediate tessellation plus endpoint", len(points))
+					}
+					for i, point := range points {
+						if !finitePathPoint(point) {
+							t.Errorf("point %d is not finite: %#v", i, point)
+						}
+					}
+					if points[len(points)-1] != end {
+						t.Errorf("final point = %#v, want exact endpoint %#v", points[len(points)-1], end)
+					}
+					if _, err := arcToPoints(start, end, tc.rx, tc.ry, 0, largeArc, sweep, 1e159, 1); err != ErrDocumentTooComplex {
+						t.Errorf("one-point budget error = %v, want ErrDocumentTooComplex", err)
+					}
+				}
+			}
+		})
+	}
+}
