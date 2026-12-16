@@ -2901,9 +2901,14 @@ func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string)
 			prefix = decoded
 		}
 		uri := ""
-		if prefix == "*" {
+		switch {
+		case prefix == "*":
 			uri = "*"
-		} else {
+		case prefix == "":
+			// An empty namespace prefix explicitly selects no namespace; it
+			// does not depend on an @namespace default declaration.
+			uri = ""
+		default:
 			var exists bool
 			uri, exists = namespaces[prefix]
 			if !exists { return "", false }
