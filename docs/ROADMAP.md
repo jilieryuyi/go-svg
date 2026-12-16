@@ -5986,3 +5986,12 @@ Added `use_symbol_geometry_size_override_test.go` with `TestUseSymbolGeometrySiz
 This is authored targeted coverage and has not been executed. It does not yet cover one-axis-only overrides, percentages, zero/negative dimensions, CSS-versus-XML geometry handling, or viewBox alignment variants. No implementation conformance is claimed.
 
 Next: add independent width-only and height-only override cases, then inspect and update the symbol/use sizing path to match SVG 2 geometry-property precedence. Run the focused tests before marking behavior covered.
+
+
+### SVG protocol increment — L281 single-axis symbol size overrides
+
+Extended `use_symbol_geometry_size_override_test.go` with `TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension`. The symbol declares default dimensions 4×2; one use instance overrides only width (6×2 expected), while another overrides only height (4×4 expected). Pixel assertions check the expected blue regions and representative exterior points.
+
+The fixture is authored but unexecuted. It does not establish percentage resolution, zero/negative sizing behavior, CSS geometry-property interaction, or all viewBox alignment combinations. No production behavior change or conformance pass is claimed.
+
+Next: inspect the symbol instantiation sizing path and add percentage and zero-size cases, then execute the focused symbol/use suite when a runnable environment is available.
