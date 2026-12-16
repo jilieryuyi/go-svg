@@ -7333,3 +7333,9 @@ No new test file or production change. Status: authored, not executed. Next: ver
 Added `TestSVGPathFiniteCoordinateBoundaries` to the consolidated `path_parser_test.go`. It checks acceptance of the largest finite float64 coordinate and rejection of out-of-range exponents plus overflow from relative line and moveto coordinate addition.
 
 No new test file or production change. Status: authored, not executed. The tokenizer and parser already contain explicit finite-number and post-command coordinate checks; these tests lock down those boundaries. Next: cover finite but extreme curve controls and closed-curve marker tangent behavior with explicit geometric comparisons.
+
+## 2026-12-16 — L468 closed-subpath Marker tangent wrapping
+
+Added `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` to the existing `marker_test.go`. It checks the exact bisector angle at a closed subpath's initial/closing vertex for `auto`, and the 180-degree reversal for `auto-start-reverse`.
+
+No new test file or production change. Status: authored, not executed. The test supplies explicit incoming/outgoing vectors at the closure seam to isolate marker orientation semantics. Next: add degenerate closed-curve and zero-length segment cases, then inspect whether extreme finite curve flattening stays within point budgets.
