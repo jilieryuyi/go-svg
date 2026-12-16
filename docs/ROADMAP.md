@@ -6095,3 +6095,9 @@ No production change was made. The test is committed but unexecuted; next covera
 Added `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`. The outer use contributes its own translation and x/y placement; the referenced inner use contributes a rotate transform and its own x/y placement; the symbol contributes a 2×1 rectangle. Pixel assertions verify the resulting rotated footprint and nearby transparent pixels. Inspection shows transforms are accumulated through the use instance matrix before the referenced node's own transform and nested use translation; this increment adds a focused regression test without changing production code.
 
 The test is committed but unexecuted. Next: cover context-fill/context-stroke and inherited style through nested use instances.
+
+### SVG protocol increment — L296 nested-use context paint inheritance
+
+Added `TestNestedUseInheritsComputedPaintForContextFillAndContextStroke`. The outer `<use>` supplies blue fill and red stroke, references an inner `<use>`, and the inner instance renders a symbol rectangle using `context-fill` and `context-stroke`. Pixel assertions cover the inherited blue interior, red outline, and transparent exterior.
+
+The fixture is authored and committed but not executed. It is one nested-use inheritance case only; explicit inner-use paint overrides, paint-server inheritance, broader computed-style properties, and renderer parity remain open. Next: test nearest-use context override behavior and explicit inner paint values, then run the focused nested-use/context-paint tests.
