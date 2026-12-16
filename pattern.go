@@ -627,8 +627,8 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		}
 	}
 	if href != "" && needsTemplate {
-		if strings.HasPrefix(href, "#") && len(href) > 1 {
-			if target := ids[strings.TrimPrefix(href, "#")]; target != nil && target.name == "pattern" {
+		if ref := parseSVGLocalFragmentReference(href); ref != "" {
+			if target := ids[ref]; target != nil && target.name == "pattern" {
 				inherited, _ = resolvePatternDefinition(target, ids, visiting)
 			}
 		}
