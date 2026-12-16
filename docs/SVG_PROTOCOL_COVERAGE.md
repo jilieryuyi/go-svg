@@ -3788,3 +3788,6 @@ L521 symbol-instance follow-up: objectBoundingBox bounds for `<use>` now include
 
 
 L521 nested-use follow-up: objectBoundingBox geometry traversal now propagates viewport/font context into nested `<use>` references and uses a symbol's valid viewBox dimensions for nested percentage placement. Added `TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox` to the existing `clip_test.go`. Commits: `43df98c`, `de34ca1`, `aed1057`. **Implemented — unverified**; runtime and external renderer checks remain outstanding.
+
+
+L521 nested-SVG follow-up: geometry bounds for nested `<svg>` elements now include their viewport placement and viewBox/preserveAspectRatio mapping, while descendant percentages use the nested user-coordinate viewport. Added `TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport` in the existing `clip_test.go`. Commits: `98e55ed`, `d5b5c26`. **Implemented — unverified**; runtime tests and external renderer comparison remain outstanding.
