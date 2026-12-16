@@ -4037,6 +4037,18 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
 		if err != nil { return image.Rectangle{}, false, err }
 		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit") }
+		edgeMode := strings.TrimSpace(primitive.attrs["edgeMode"])
+		if edgeMode == "" { edgeMode = "none" }
+		if edgeMode != "none" && edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" {
+			return image.Rectangle{}, false, fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+		}
+		if edgeMode == "wrap" {
+			// Wrapping can read from the opposite edge of the complete input.
+			return image.Rectangle{}, false, nil
+		}
+		// none, duplicate, and mirror stay within the kernel's local support:
+		// transparent extension drops samples, duplicate clamps to the nearest
+		// edge, and mirror reflects samples back into the source extent.
 		// gaussianKernel uses ceil(3*sigma) taps on each side.
 		rx, ry := math.Ceil(3*sx), math.Ceil(3*sy)
 		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
@@ -4053,11 +4065,13 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 	case "feConvolveMatrix":
 		_, columns, rows, _, _, targetX, targetY, edgeMode, _, err := parseConvolveMatrix(primitive)
 		if err != nil { return image.Rectangle{}, false, err }
-		if edgeMode != "none" {
-			// wrap and duplicate can read from the opposite/far edge of the
-			// entire input surface, so they have no local finite dependency.
+		if edgeMode == "wrap" {
+			// Wrapping can read from the opposite edge of the complete input.
 			return image.Rectangle{}, false, nil
 		}
+		// none, duplicate, and mirror remain within the transformed kernel's
+		// local support. Duplicate clamps at the edge; mirror reflects samples
+		// into the source extent, so the kernel's maximum displacement is safe.
 		unitX, unitY, _, err := parseConvolveKernelUnitLength(primitive)
 		if err != nil { return image.Rectangle{}, false, err }
 		stepXX, stepXY := transform.a*unitX, transform.b*unitX
