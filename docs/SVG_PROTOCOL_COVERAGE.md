@@ -2685,3 +2685,9 @@ The stylesheet matcher now supports :dir(ltr) and :dir(rtl) from explicit inheri
 The matcher now validates :is()/:where() using forgiving selector-list semantics and :not()/nth-child(... of ...) using strict semantics. :where() argument specificity is zero while argument validity is still checked. Grouped regression cases remain in color_test.go.
 
 Runtime validation remains pending.
+
+### L396 — attribute selector coverage
+
+Attribute selector matching now handles empty quoted values, explicit case flags, and namespace wildcard candidates including wildcard local names. Wildcard namespace lookup checks every matching attribute, avoiding map iteration nondeterminism. Regressions remain grouped in color_test.go.
+
+Runtime validation remains pending.
