@@ -2970,3 +2970,94 @@ func TestSVGPathFiniteCoordinateBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L470 — finite extreme curve coordinates stay finite, and flattening budgets are hard limits.
+func TestSVGCurveFlatteningExtremeFiniteCoordinatesAndPointBudgets(t *testing.T) {
+	t.Run("quadratic collinear extreme coordinates", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenQuadratic(&out,
+			pathPoint{x: 1e300, y: 1e300},
+			pathPoint{x: 1.5e300, y: 1.5e300},
+			pathPoint{x: 2e300, y: 2e300},
+			1, 0, 1)
+		if err != nil {
+			t.Fatalf("flatten finite collinear quadratic: %v", err)
+		}
+		if len(out) != 1 || out[0] != (pathPoint{x: 2e300, y: 2e300}) {
+			t.Fatalf("quadratic output = %#v, want its single finite endpoint", out)
+		}
+		if !finitePathPoint(out[0]) {
+			t.Fatalf("quadratic emitted non-finite point: %#v", out[0])
+		}
+	})
+
+	t.Run("cubic collinear extreme coordinates", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenCubic(&out,
+			pathPoint{x: -1e300, y: -1e300},
+			pathPoint{x: -5e299, y: -5e299},
+			pathPoint{x: 5e299, y: 5e299},
+			pathPoint{x: 1e300, y: 1e300},
+			1, 0, 1)
+		if err != nil {
+			t.Fatalf("flatten finite collinear cubic: %v", err)
+		}
+		if len(out) != 1 || out[0] != (pathPoint{x: 1e300, y: 1e300}) {
+			t.Fatalf("cubic output = %#v, want its single finite endpoint", out)
+		}
+		if !finitePathPoint(out[0]) {
+			t.Fatalf("cubic emitted non-finite point: %#v", out[0])
+		}
+	})
+
+	t.Run("quadratic curvature cannot exceed output budget", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenQuadratic(&out,
+			pathPoint{x: -1e200, y: 0},
+			pathPoint{x: 0, y: 1e200},
+			pathPoint{x: 1e200, y: 0},
+			1e-200, 0, 4)
+		if err != ErrDocumentTooComplex {
+			t.Fatalf("quadratic budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if len(out) > 4 {
+			t.Fatalf("quadratic emitted %d points beyond budget 4", len(out))
+		}
+	})
+
+	t.Run("cubic curvature cannot exceed output budget", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenCubic(&out,
+			pathPoint{x: -1e200, y: 0},
+			pathPoint{x: -5e199, y: 1e200},
+			pathPoint{x: 5e199, y: -1e200},
+			pathPoint{x: 1e200, y: 0},
+			1e-200, 0, 4)
+		if err != ErrDocumentTooComplex {
+			t.Fatalf("cubic budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if len(out) > 4 {
+			t.Fatalf("cubic emitted %d points beyond budget 4", len(out))
+		}
+	})
+
+	t.Run("parser accepts finite extreme collinear curves", func(t *testing.T) {
+		for _, pathData := range []string{
+			"M1e300 1e300 Q1.5e300 1.5e300 2e300 2e300",
+			"M-1e300 -1e300 C-5e299 -5e299 5e299 5e299 1e300 1e300",
+		} {
+			paths, err := parsePath(pathData)
+			if err != nil {
+				t.Fatalf("parse finite curve %q: %v", pathData, err)
+			}
+			for _, subpath := range paths {
+				for _, point := range subpath.points {
+					if !finitePathPoint(point) {
+						t.Fatalf("parsePath(%q) emitted non-finite point %#v", pathData, point)
+					}
+				}
+			}
+		}
+	})
+}
