@@ -5152,7 +5152,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// this use instance (and so nested use elements can establish a new
 			// context from their own computed paint).
 			useContext := s
-			scope := cssCustomPropertyScope{host: n, targetRoot: target}
+			scope := cssCustomPropertyScope{host: n, targetRoot: target, instanceRoot: instance}
 			if len(s.customPropertyFallback) > 0 { scope.hostBoundary = s.customPropertyFallback[0].targetRoot }
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
