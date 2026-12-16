@@ -218,3 +218,13 @@ Grouped regressions were added to color_test.go for empty/missing values, all si
 ### Next increment L397
 
 Audit CSS selector matching semantics beyond attributes: XML element local-name/namespace handling, universal and namespace wildcard type selectors, `:nth-child(... of ...)` filtering, and sibling-position behavior when non-element nodes are present. Verify selector specificity and malformed-selector rejection. Continue grouped tests in color_test.go.
+
+## L397 — CSS structural pseudo-class and An+B parsing (2026-12-16)
+
+Hardened `An+B` formula whitespace handling: whitespace is accepted around the sign in the B term, but not inside integer tokens or between the coefficient and `n`. This prevents malformed forms such as `2 n` and `1 2` from being normalized into valid formulas. Hardened `nth-child(... of ...)` clause scanning to honor escaped identifiers/strings, balanced brackets and nested parentheses, and reject unmatched delimiters. Existing filtered sibling-position logic is now covered for selector lists and reverse positions. Added namespace-separated `:nth-of-type()` regressions for SVG and foreign elements.
+
+Grouped regressions were added to color_test.go. No new test file was created. Source and tests are committed on main; Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L398
+
+Audit selector-list parsing and compound matching for namespace-qualified universal selectors (`prefix|*`, `*|*`, `|*`), escaped namespace prefixes/local names, and default namespace application. Check that malformed selectors are rejected without matching a partial compound. Continue grouped tests in color_test.go.
