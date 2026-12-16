@@ -17404,3 +17404,123 @@ func TestPatternCachedTransitiveDepthAcrossUseChain(t *testing.T) {
 		})
 	}
 }
+
+
+func buildCachedPatternUseSubtreeFixture(useFrames int, innerFirst bool) (*svgNode, map[string]*svgNode) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	ids := make(map[string]*svgNode)
+	for i := 0; i < useFrames; i++ {
+		id := fmt.Sprintf("cached-use-subtree-%d", i)
+		var children []*svgNode
+		if i == useFrames-1 {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": "url(#cached-use-leaf)",
+			}}}
+		} else {
+			children = []*svgNode{{name: "use", attrs: map[string]string{
+				"href": fmt.Sprintf("#cached-use-subtree-%d", i+1),
+			}}}
+		}
+		group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+		root.children = append(root.children, group)
+		ids[id] = group
+	}
+	outer := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cached-use-outer", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "url(#cached-use-inner)",
+	}}}}
+	inner := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cached-use-inner", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#cached-use-subtree-0"}}}}
+	leaf := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cached-use-leaf", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "red",
+	}}}}
+	sibling := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cached-use-sibling", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "blue",
+	}}}}
+	if innerFirst {
+		root.children = append(root.children, leaf, inner, outer, sibling)
+	} else {
+		root.children = append(root.children, outer, inner, leaf, sibling)
+	}
+	ids["cached-use-outer"], ids["cached-use-inner"] = outer, inner
+	ids["cached-use-leaf"], ids["cached-use-sibling"] = leaf, sibling
+	return root, ids
+}
+
+func TestPatternCachedSubtreeContainingUseDepthBoundary(t *testing.T) {
+	for _, order := range []struct {
+		name       string
+		innerFirst bool
+	}{
+		{name: "inner cached before outer", innerFirst: true},
+		{name: "inner built during outer", innerFirst: false},
+	} {
+		t.Run(order.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name      string
+				useFrames int
+				wantOuter bool
+			}{
+				{name: "exact limit", useFrames: maxSVGReferenceDepth - 3, wantOuter: true},
+				{name: "one over", useFrames: maxSVGReferenceDepth - 2, wantOuter: false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					root, ids := buildCachedPatternUseSubtreeFixture(tc.useFrames, order.innerFirst)
+					patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+					defer release()
+					if got := patterns["cached-use-outer"] != nil; got != tc.wantOuter {
+						t.Fatalf("outer Pattern available = %v, want %v", got, tc.wantOuter)
+					}
+					for _, id := range []string{"cached-use-inner", "cached-use-leaf", "cached-use-sibling"} {
+						if patterns[id] == nil {
+							t.Errorf("independent Pattern %q was not built", id)
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestPatternCycleRemainsDistinctFromDepthOverflow(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cycle-first", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "url(#cycle-second)",
+	}}}}
+	second := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cycle-second", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "url(#cycle-first)",
+	}}}}
+	deep := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cycle-adjacent-deep", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "url(#cycle-first)",
+	}}}}
+	sibling := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "cycle-adjacent-sibling", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"width": "1", "height": "1", "fill": "blue",
+	}}}}
+	root.children = []*svgNode{first, second, deep, sibling}
+	ids := map[string]*svgNode{
+		"cycle-first": first, "cycle-second": second,
+		"cycle-adjacent-deep": deep, "cycle-adjacent-sibling": sibling,
+	}
+	patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+	defer release()
+	if patterns["cycle-first"] != nil || patterns["cycle-second"] != nil || patterns["cycle-adjacent-deep"] != nil {
+		t.Fatal("cyclic paint-server dependencies must fail closed independently of depth accounting")
+	}
+	if patterns["cycle-adjacent-sibling"] == nil {
+		t.Fatal("cyclic dependency chain poisoned the unrelated sibling Pattern")
+	}
+}
