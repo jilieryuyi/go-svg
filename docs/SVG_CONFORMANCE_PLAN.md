@@ -6652,3 +6652,23 @@ Acceptance: geometry properties affect only their SVG 2 host elements; XML geome
 6. Execute focused/full Go tests, vet, and independent browser comparisons when an executable environment is available; record evidence states separately.
 
 Acceptance: CSS geometry properties affect only the SVG 2-defined hosts; presentation attributes and XML-only viewport attributes retain their distinct host rules; painted pixels and analytical bounds agree for the covered geometry cases.
+
+
+### L708 progress — CSS geometry property host applicability
+
+- Added an explicit CSS geometry-property host predicate separate from XML presentation-attribute eligibility. CSS geometry consumers now ignore cx/cy outside circle/ellipse, r outside circle, rx/ry outside rect/ellipse, x/y outside svg/rect/image/foreignObject, and width/height outside rect/image/foreignObject/the outermost svg.
+- Kept the CSS gate at the shared geometry-property resolution boundary so paint and analytical bounds use the same computed geometry values. XML-only viewport dimensions on nested svg, use, and symbol continue through their dedicated XML layout paths.
+- Added a consolidated CSS host matrix plus regressions proving unsupported inline declarations do not affect geometry while supported circle declarations remain active. Tests stay in engine_viewport_test.go.
+- This slice addresses host applicability only. CSS cascade parsing is intentionally still shared; the renderer's geometry consumers enforce whether a winning declaration can produce geometry on a given element.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L709: CSS geometry computed values and render/bounds parity
+
+1. Add stylesheet-level as well as inline-style host applicability regressions, including invalid declarations mixed with valid declarations and CSS-wide keywords.
+2. Audit CSS rx/ry auto and negative values on both rect and ellipse, including percentages and viewport-relative lengths.
+3. Compare rendering and analytical bounds for CSS-driven geometry on each supported host; cover transforms and nested SVG viewports.
+4. Verify min-width/max-width/min-height/max-height constraints only where the SVG 2 sizing model applies; do not emulate HTML layout on unsupported SVG elements.
+5. Audit computed-value resolution for font-relative and viewport-relative units, documenting any units whose context is not yet modeled.
+6. Keep related regressions grouped in engine_viewport_test.go and run focused/full Go tests and vet when execution is available.
+
+Acceptance: unsupported CSS geometry declarations never affect geometry; applicable CSS declarations resolve identically for paint and bounds; XML-only attributes remain unaffected by CSS host filtering.
