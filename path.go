@@ -275,7 +275,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if arcErr!=nil { return nil,arcErr }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			current.points=append(current.points,arc...)
-			if len(arc)>0 {segmentOut=pathPoint{arc[0].x-x,arc[0].y-y};previous:=pathPoint{x,y};if len(arc)>1 {previous=arc[len(arc)-2]};segmentIn=pathPoint{end.x-previous.x,end.y-previous.y}} else {segmentOut=pathPoint{end.x-x,end.y-y};segmentIn=segmentOut}
+			segmentOut, segmentIn = arcEndpointTangents(pathPoint{x, y}, end, v[0], v[1], v[2], v[3] == 1, v[4] == 1)
 			x,y=end.x,end.y
 			lastWasC,lastWasQ=false,false
 		case 'Q','T':
@@ -452,6 +452,63 @@ func arcVectorAngle(ax, ay, bx, by float64) float64 {
 	sErr := math.FMA(ay, by, -s)
 	dot := (r + s) + (rErr + sErr)
 	return math.Atan2(cross, dot)
+}
+
+// arcEndpointTangents returns the analytic direction vectors at the start
+// and end of an SVG elliptical arc. Flattened chords are suitable for raster
+// geometry but are not the path tangents required for marker orientation.
+func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool) (pathPoint, pathPoint) {
+	if start == end {
+		return pathPoint{}, pathPoint{}
+	}
+	if rx == 0 || ry == 0 {
+		direction := pathPoint{end.x - start.x, end.y - start.y}
+		return direction, direction
+	}
+	phi := math.Mod(rotation, 360) * (math.Pi / 180)
+	cosPhi, sinPhi := math.Cos(phi), math.Sin(phi)
+	dx, dy := halfDifference(start.x, end.x), halfDifference(start.y, end.y)
+	xp := cosPhi*dx + sinPhi*dy
+	yp := -sinPhi*dx + cosPhi*dy
+	rx, ry = math.Abs(rx), math.Abs(ry)
+	rxCorrected, ryCorrected, err := correctArcRadii(xp, yp, rx, ry)
+	if err != nil {
+		return pathPoint{}, pathPoint{}
+	}
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
+	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+		return pathPoint{}, pathPoint{}
+	}
+	xpn, ypn := xp/scale, yp/scale
+	rxn, ryn := rxCorrected/scale, ryCorrected/scale
+	if rxn == 0 || ryn == 0 {
+		return pathPoint{}, pathPoint{}
+	}
+	cx, cy, ok := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
+	if !ok {
+		return pathPoint{}, pathPoint{}
+	}
+	ux, uy := (xpn-cx)/rxn, (ypn-cy)/ryn
+	vx, vy := (-xpn-cx)/rxn, (-ypn-cy)/ryn
+	delta := arcVectorAngle(ux, uy, vx, vy)
+	if !sweep && delta > 0 {
+		delta -= 2 * math.Pi
+	}
+	if sweep && delta < 0 {
+		delta += 2 * math.Pi
+	}
+	direction := 1.0
+	if delta < 0 {
+		direction = -1
+	}
+	tangent := func(cosTheta, sinTheta float64) pathPoint {
+		localX, localY := -rxn*sinTheta, ryn*cosTheta
+		return pathPoint{
+			x: direction * (cosPhi*localX - sinPhi*localY),
+			y: direction * (sinPhi*localX + cosPhi*localY),
+		}
+	}
+	return tangent(ux, uy), tangent(vx, vy)
 }
 
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
