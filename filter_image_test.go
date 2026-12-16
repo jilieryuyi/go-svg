@@ -426,7 +426,7 @@ func TestDecodeFilterImageDataURIRejectsRFC2397DefaultTextMediaType(t *testing.T
 	}
 }
 
-func TestDecodeFilterImageDataURIAcceptsMIMEParameters(t *testing.T) {
+func TestDecodeFilterImageDataURIAcceptsMIMEParameterHeaderVariants(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
 		t.Fatal(err)
