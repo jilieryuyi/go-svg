@@ -3770,3 +3770,6 @@ The renderer now composes a referencing element's transform into the ClipPath ba
 Added grouped cases in the existing `clip_test.go` for a transformed target and for combined ancestor/target transforms. No additional test file was introduced.
 
 Status: **Implemented — unverified**. Commits: `a3fc38d` (renderer) and `4ab5e8e` (tests). Continue L521 with `use`/symbol instantiation and nested reference transform propagation. Focused/full Go tests, gofmt, vet, and independent SVG 2 renderer comparison remain outstanding.
+
+
+L521 follow-up: userSpaceOnUse ClipPath geometry on a `<use>` host now follows the instance's `x`/`y` placement. The objectBoundingBox path does not receive a second offset because its measured target bounds already contain the use placement. Added one grouped regression to `clip_test.go`. Status: **Implemented — unverified**; runtime and independent renderer checks remain outstanding.
