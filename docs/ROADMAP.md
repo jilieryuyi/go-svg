@@ -8002,3 +8002,6 @@ L536 implementation update (2026-12-16, continued): added TestMarkerReferencePer
 
 
 L536 implementation update (2026-12-16, alignment matrix): added TestMarkerReferencePercentagesWithMeetAndSlice, exercising percentage refX/refY against equivalent absolute viewBox coordinates under both preserveAspectRatio meet and slice, with a non-zero viewBox origin. Production inspection confirms reference percentage extents are selected from viewBox dimensions when a valid viewBox is present. This is code-path inspection only; the new and prior L536 pixel assertions remain unexecuted and independent-renderer comparison is pending.
+
+
+L536 implementation update (2026-12-16, alignment and out-of-range references): added TestMarkerReferencePercentagesWithViewBoxAlignments to the consolidated marker_test.go. It compares 125%/-25% refX/refY with equivalent absolute coordinates (30/16) across xMinYMin meet, xMaxYMax meet, xMinYMax slice, and xMaxYMin slice. This probes alignment independence and reference coordinates outside the viewBox extent. No production changes or new test files. Tests remain unexecuted; focused/full Go tests, vet, and independent renderer comparison are pending.
