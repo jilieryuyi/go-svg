@@ -3166,3 +3166,10 @@ No production change was made because the audited dependency planner already mat
 Added TestParseComponentTransferChannelAndTypeDefaults to the existing filter_test.go. It verifies that feFuncR, feFuncG, feFuncB, and feFuncA map to their respective independent channels, and checks the omitted-parameter defaults for linear and gamma functions alongside identity and table function selection. Existing tests in the same file cover table/discrete boundaries, alpha-channel behavior, duplicate channel precedence, numeric-list grammar, invalid parameters, and public rendering.
 
 This is source-level regression coverage only. Runtime Go tests and independent-renderer validation remain pending; no protocol coverage percentage is inferred.
+
+
+## feMorphology radius grammar and zero-radius behavior (L567, 2026-12-16)
+
+Added TestParseFilterMorphologyRadiusGrammar in filter_test.go to cover one-value and two-value radii, comma/whitespace separators, zero and fractional values, plus malformed, negative, non-finite, and excess-value rejection. Added TestSVGFilterMorphologyZeroRadiusIsIdentity to verify that zero radius preserves the original rendered pixel and does not expand its transparent neighborhood. Existing grouped tests cover erosion/dilation, anisotropic radii, alpha/color propagation, edges, transparent gaps, linearRGB, subregions, and allocation cleanup.
+
+This increment adds source-level regression cases only; runtime Go tests and independent-renderer comparisons remain pending. No protocol coverage percentage is inferred.
