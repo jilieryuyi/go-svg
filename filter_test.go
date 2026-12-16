@@ -1,20 +1,21 @@
 package svg2image
 
 import (
-	"fmt"
 	"bytes"
 	"encoding/base64"
-	"image/png"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
+	"image/png"
 	"math"
 	"reflect"
-	"strings"
 	"strconv"
+	"strings"
 	"testing"
 )
 
+// Consolidated from filter_test.go
 func TestSVGFilterOffsetMovesSourceGraphic(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs><filter id="f"><feOffset dx="3" dy="2"/></filter></defs>
@@ -3468,5 +3469,248 @@ func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixel budget after rejected empty href = %d, want 0", budget.usedPixels)
+	}
+}
+
+// Consolidated from filter_primitive_empty_in2_region_test.go
+func TestFilterPrimitiveMultiInputEmptyNamedIn2KeepsCurrentRegion(t *testing.T) {
+	current := image.Rect(2, 3, 5, 7)
+	filterRegion := image.Rect(0, 0, 10, 10)
+	named := map[string]image.Rectangle{"empty": image.Rectangle{}}
+	for _, name := range []string{"feBlend", "feComposite", "feDisplacementMap"} {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{name: name, attrs: map[string]string{"in2": "empty"}}
+			if got := filterPrimitiveInputRegion(primitive, current, filterRegion, named); got != current {
+				t.Fatalf("region with empty named in2 = %v, want current region %v", got, current)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_convolve_named_result_chain_render_test.go
+func TestSVGConvolveMatrixNamedResultSurvivesInterveningPrimitive(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feConvolveMatrix order="1" kernelMatrix="1" result="convolved"/>
+			<feFlood flood-color="blue" result="intervening"/>
+			<feConvolveMatrix in="convolved" order="1" kernelMatrix="1"/>
+		</filter></defs>
+		<rect width="5" height="5" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 5})
+	if err != nil { t.Fatalf("Render(): %v", err) }
+	got := img.RGBAAt(2, 2)
+	if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+		t.Fatalf("named convolve result chain pixel = %#v, want opaque red from earlier named result", got)
+	}
+}
+
+// Consolidated from filter_composite_arithmetic_default_coefficients_render_test.go
+func TestSVGCompositeArithmeticOmittedCoefficientsDefaultToZero(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs><filter id="arithmetic-zero-defaults" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="blue" result="backdrop"/>
+			<feComposite operator="arithmetic"/>
+		</filter></defs>
+		<rect width="3" height="2" fill="red" filter="url(#arithmetic-zero-defaults)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 3, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent output when k1-k4 are omitted", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_composite_first_primitive_omitted_in2_render_test.go
+func TestSVGCompositeFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs><filter id="composite-first-default" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="2" color-interpolation-filters="sRGB">
+			<feComposite in="SourceGraphic" operator="in"/>
+		</filter></defs>
+		<rect width="3" height="2" fill="red" filter="url(#composite-first-default)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 2})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want opaque red from SourceGraphic used as default in2", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_morphology_2d_render_test.go
+func TestSVGFilterMorphologyDilateUsesIndependentHorizontalAndVerticalRadii(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<defs>
+			<filter id="morph" x="0" y="0" width="7" height="7" filterUnits="userSpaceOnUse">
+				<feMorphology operator="dilate" radius="1 2"/>
+			</filter>
+		</defs>
+		<rect x="3" y="3" width="1" height="1" fill="red" filter="url(#morph)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 7, 7
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 7; x++ {
+			wantAlpha := uint8(0)
+			if x >= 2 && x <= 4 && y >= 1 && y <= 5 { wantAlpha = 255 }
+			if got := img.RGBAAt(x, y); got.A != wantAlpha {
+				t.Errorf("dilate pixel at (%d,%d) = %#v, want alpha %d for radius 1 2", x, y, got, wantAlpha)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_convolve_target_render_test.go
+func TestSVGConvolveMatrixUsesTargetAndNoneEdgeMode(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="shift">
+				<feConvolveMatrix order="3 1" kernelMatrix="1 0 0"
+					targetX="1" targetY="0" edgeMode="none"/>
+			</filter>
+		</defs>
+		<g filter="url(#shift)">
+			<rect x="0" y="0" width="1" height="1" fill="#0a0a0a"/>
+			<rect x="1" y="0" width="1" height="1" fill="#141414"/>
+			<rect x="2" y="0" width="1" height="1" fill="#1e1e1e"/>
+		</g>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 3, 1
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for x, want := range []uint8{0, 10, 20} {
+		got := img.RGBAAt(x, 0)
+		if got.R != want || got.G != want || got.B != want {
+			t.Errorf("pixel at x=%d = %#v, want grayscale %d", x, got, want)
+		}
+	}
+}
+
+// Consolidated from filter_feimage_percent_encoded_fragment_render_test.go
+func TestSVGFilterFeImagePercentEncodedFragmentRenders(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<symbol id="source-shape" viewBox="0 0 4 4">
+				<rect width="4" height="4" fill="#ff0000"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<feImage href="#source%2Dshape" x="0" y="0" width="4" height="4"/>
+			</filter>
+		</defs>
+		<rect width="4" height="4" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 4, Height: 4})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A == 0 {
+		t.Fatalf("encoded feImage fragment pixel = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from filter_convolve_kernel_unit_length_viewport_render_test.go
+func TestSVGConvolveKernelUnitLengthFractionalSpacingAtViewportEdge(t *testing.T) {
+	render := func(edgeMode string) byte {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+			<defs><filter id="f">
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1"
+					targetX="0" targetY="0" kernelUnitLength="1.5"
+					edgeMode="` + edgeMode + `"/>
+			</filter></defs>
+			<rect width="5" height="1" fill="#646464" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 5, 1
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(edgeMode=%q): %v", edgeMode, err)
+		}
+		return img.RGBAAt(4, 0).A
+	}
+	if got := render("duplicate"); got != 255 {
+		t.Errorf("duplicate edge alpha = %d, want 255", got)
+	}
+	if got := render("none"); got != 0 {
+		t.Errorf("none edge alpha = %d, want 0", got)
+	}
+}
+
+// Consolidated from filter_offset_default_displacement_test.go
+func TestSVGOffsetDefaultsToZeroDisplacement(t *testing.T) {
+	render := func(offset string) []byte {
+		offsetAttributes := ""
+		if offset != "" {
+			offsetAttributes = " " + offset
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+			<defs>
+				<filter id="offset-default" x="0" y="0" width="6" height="4" filterUnits="userSpaceOnUse">
+					<feOffset` + offsetAttributes + `/>
+				</filter>
+			</defs>
+			<rect x="1" y="1" width="3" height="2" fill="#4080c0" filter="url(#offset-default)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 6, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(offset=%q): %v", offset, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	implicit := render("")
+	explicit := render(`dx="0" dy="0"`)
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feOffset without dx/dy must behave exactly like dx=0 and dy=0")
+	}
+}
+
+// Consolidated from filter_tile_primitive_region_render_test.go
+func TestSVGTilePrimitiveIsClippedToItsSubregion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs>
+			<filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6">
+				<feTile x="2" y="1" width="2" height="3"/>
+			</filter>
+		</defs>
+		<rect width="6" height="6" fill="red" filter="url(#tile)"/>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 4 && y >= 1 && y < 4
+			if inside {
+				if got.R < 240 || got.A < 240 {
+					t.Errorf("pixel inside feTile subregion at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside feTile subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
 	}
 }
