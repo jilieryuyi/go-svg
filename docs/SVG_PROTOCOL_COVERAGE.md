@@ -3291,3 +3291,6 @@ Filter dependency-analysis follow-up (2026-12-16): extended reverse input-region
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsDropShadowShearedNegativeOrigin` to the existing `filter_test.go`. It covers a negative-origin output under a sheared affine transform with non-zero offset and anisotropic blur, verifying the required source rectangle conservatively unions the direct and transformed shadow dependencies. Runtime Go execution and independent-renderer comparison remain pending.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added grouped sheared-transform reverse-bound cases for fractional `feMorphology`, `feDisplacementMap` (including its bilinear sampling fringe), and fractional `feOffset` at negative origins. These extend source-level test coverage in the existing `filter_test.go`; no runtime conformance result is claimed.
