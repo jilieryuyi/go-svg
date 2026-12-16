@@ -36972,3 +36972,56 @@ func TestSVGFilterNamedResultLifetimeAndAliasing(t *testing.T) {
 		}
 	})
 }
+
+
+// L578: a primitive may reuse its auxiliary conversion and blur surfaces,
+// but neither conversion nor a later blur may mutate an upstream input.
+func TestSVGFilterAuxiliaryScratchReusePreservesInputs(t *testing.T) {
+	bounds := image.Rect(-2, 3, 4, 7)
+	sources := []*image.RGBA{
+		image.NewRGBA(bounds),
+		image.NewRGBA(bounds),
+	}
+	for index, source := range sources {
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				alpha := uint8(96 + ((x-bounds.Min.X)*19+(y-bounds.Min.Y)*13+index*31)%160)
+				source.SetRGBA(x, y, color.RGBA{
+					R: alpha / 3,
+					G: alpha / 2,
+					B: alpha / 4,
+					A: alpha,
+				})
+			}
+		}
+	}
+
+	// Reuse the same pair of scratch surfaces for unrelated upstream inputs.
+	linearScratch := image.NewRGBA(bounds)
+	blurScratch := image.NewRGBA(bounds)
+	for index, source := range sources {
+		sourceBefore := append([]byte(nil), source.Pix...)
+		convertFilterSurfaceColorSpace(linearScratch, source, true)
+		if !bytes.Equal(source.Pix, sourceBefore) {
+			t.Fatalf("color-space conversion mutated upstream source %d", index)
+		}
+
+		got := image.NewRGBA(bounds)
+		gaussianBlurRGBA(got, blurScratch, linearScratch, 1.1, 0.7)
+
+		// A fresh-scratch execution is the oracle for reuse: every pixel in
+		// the intermediate and output surfaces must be overwritten, with no
+		// contribution from the preceding source's scratch contents.
+		freshLinear := image.NewRGBA(bounds)
+		convertFilterSurfaceColorSpace(freshLinear, source, true)
+		freshBlurScratch := image.NewRGBA(bounds)
+		want := image.NewRGBA(bounds)
+		gaussianBlurRGBA(want, freshBlurScratch, freshLinear, 1.1, 0.7)
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("reused conversion/blur scratch output for source %d differs from fresh scratch", index)
+		}
+		if !bytes.Equal(source.Pix, sourceBefore) {
+			t.Fatalf("blur pipeline mutated upstream source %d", index)
+		}
+	}
+}
