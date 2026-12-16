@@ -1391,3 +1391,62 @@ func TestCSSAttributeNamespaceWildcardsMatchAllCandidates(t *testing.T) {
 		}
 	}
 }
+
+
+func TestCSSNthExpressionWhitespaceAndAnBValidation(t *testing.T) {
+	valid := map[string][2]int{
+		"odd": {2, 1},
+		"even": {2, 0},
+		"2n + 1": {2, 1},
+		"-n - 3": {-1, -3},
+		"+ 4": {0, 4},
+		" 5 ": {0, 5},
+	}
+	for expression, want := range valid {
+		a, b, ok := parseCSSNthExpression(expression)
+		if !ok || a != want[0] || b != want[1] {
+			t.Errorf("parseCSSNthExpression(%q) = (%d,%d,%v), want (%d,%d,true)", expression, a, b, ok, want[0], want[1])
+		}
+	}
+	for _, expression := range []string{"2 n", "1 2", "n n", "2n +", "++n", "n+-1"} {
+		if _, _, ok := parseCSSNthExpression(expression); ok {
+			t.Errorf("parseCSSNthExpression(%q) unexpectedly accepted malformed formula", expression)
+		}
+	}
+}
+
+func TestCSSNthChildOfSelectorListFiltering(t *testing.T) {
+	parent := &svgNode{name: "g"}
+	children := []*svgNode{
+		{name: "circle"},
+		{name: "rect", attrs: map[string]string{"class": "pick"}},
+		{name: "rect"},
+		{name: "circle", attrs: map[string]string{"class": "pick"}},
+	}
+	for _, child := range children { child.parent = parent; parent.children = append(parent.children, child) }
+	if !cssPseudo(children[2], "nth-child", "2 of rect, .pick") {
+		t.Error("second element in filtered selector list did not match :nth-child(2 of ...)")
+	}
+	if cssPseudo(children[1], "nth-child", "2 of rect, .pick") {
+		t.Error("first element in filtered selector list incorrectly matched :nth-child(2 of ...)")
+	}
+	if !cssPseudo(children[3], "nth-last-child", "1 of rect, .pick") {
+		t.Error("last filtered element did not match :nth-last-child(1 of ...)")
+	}
+}
+
+func TestCSSNthOfTypeSeparatesForeignNamespaceElements(t *testing.T) {
+	parent := &svgNode{name: "svg"}
+	children := []*svgNode{
+		{name: "rect", namespaceURI: "http://www.w3.org/2000/svg"},
+		{name: "{urn:custom}rect", namespaceURI: "urn:custom"},
+		{name: "rect", namespaceURI: "http://www.w3.org/2000/svg"},
+	}
+	for _, child := range children { child.parent = parent; parent.children = append(parent.children, child) }
+	if !cssPseudo(children[2], "nth-of-type", "2") {
+		t.Error("second SVG rect did not match :nth-of-type(2)")
+	}
+	if !cssPseudo(children[1], "nth-of-type", "1") {
+		t.Error("foreign rect did not have an independent :nth-of-type position")
+	}
+}
