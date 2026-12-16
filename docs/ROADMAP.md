@@ -7746,3 +7746,22 @@ L518 implementation update (2026-12-16): added a consolidated regression matrix 
 
 
 L518 follow-up (2026-12-16): extended the same consolidated `marker_test.go` coverage to host Gradient and Pattern paints consumed through `context-stroke`, complementing the `context-fill` cases. The tests assert that marker samples remain painted and change when the host paint server changes. No production code or new test file. Both suites remain unexecuted; coordinate-system parity, reference-cycle/depth cleanup, and named reference-renderer comparison are still open.
+
+
+## Phase L519 — Marker reference-stack isolation and cycle cleanup (2026-12-16)
+
+**Status: focused regression authored; runtime execution and reference-renderer comparison pending.** Continue in the existing Marker module and marker_test.go; do not split these cases into new test files.
+
+Scope:
+- Verify self-referential Marker content terminates without recursive rendering or a leaked reference-stack entry.
+- Verify a two-Marker cycle terminates and a later independent host can still instantiate either Marker.
+- Verify nested Marker content using context-fill / context-stroke retains the correct immediate host paint and does not leak paint context between sibling host instances.
+- Exercise Marker references nested under <use> and ensure the shared reference-depth budget fails deterministically at the boundary, with cleanup on every error return.
+- Review whether sharing the existing useStack between <use> and Marker references matches the renderer's intended common reference-depth budget; change production code only if a focused regression demonstrates a defect.
+
+Acceptance:
+- Pixel-level tests distinguish both host instances and prove cycle termination.
+- Reference-stack state is clean after a cycle and after a failed/depth-limited nested render.
+- Focused Marker tests, go test ./..., and go vet ./... run locally when a Go environment is available; report unavailable checks as unverified.
+- Compare representative self-cycle, mutual-cycle, and nested-use fixtures with a named independent SVG renderer before claiming conformance.
+- Keep tests consolidated in marker_test.go; update this roadmap and the SVG conformance phase inventory with results.
