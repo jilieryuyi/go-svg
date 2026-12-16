@@ -1094,3 +1094,44 @@ func TestNestedSVGPreserveAspectRatioInitialValueAndSiblingIsolation(t *testing.
 	}
 	for _,tc:=range checks { if got:=img.RGBAAt(tc.x,tc.y); got!=tc.want { t.Errorf("pixel (%d,%d) = %#v, want %#v",tc.x,tc.y,got,tc.want) } }
 }
+
+
+// L426: CSS-wide keywords use the property's initial value unless inherit is
+// explicitly requested. Empty declarations do not mask a presentation attribute.
+func TestPreserveAspectRatioCSSWideKeywords(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attribute string
+		style string
+		painted [2]int
+		gutter [2]int
+	}{
+		{name:"initial overrides presentation attribute",attribute:"xMinYMin meet",style:` style="preserveAspectRatio: initial"`,painted:[2]int{60,40},gutter:[2]int{5,40}},
+		{name:"unset uses non-inherited initial value",attribute:"xMinYMin meet",style:` style="preserveAspectRatio: unset"`,painted:[2]int{60,40},gutter:[2]int{5,40}},
+		{name:"revert returns to initial value in current author-only cascade",attribute:"xMinYMin meet",style:` style="preserveAspectRatio: revert"`,painted:[2]int{60,40},gutter:[2]int{5,40}},
+		{name:"empty declaration leaves presentation attribute effective",attribute:"xMinYMin meet",style:` style="preserveAspectRatio: "`,painted:[2]int{5,40},gutter:[2]int{115,40}},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" preserveAspectRatio="`+tc.attribute+`"`+tc.style+`><rect width="100" height="100" fill="red"/></svg>`)
+			img,err:=Render(src,Options{Width:120,Height:80})
+			if err!=nil {t.Fatalf("Render() error = %v",err)}
+			if got:=img.RGBAAt(tc.painted[0],tc.painted[1]);got!=(color.RGBA{R:255,A:255}){t.Errorf("painted pixel = %#v",got)}
+			if got:=img.RGBAAt(tc.gutter[0],tc.gutter[1]);got!=(color.RGBA{}){t.Errorf("gutter pixel = %#v",got)}
+		})
+	}
+}
+
+func TestNestedPreserveAspectRatioExplicitInheritAndUnset(t *testing.T) {
+	for _,tc:=range []struct{name,keyword string; painted,gutter [2]int}{
+		{name:"inherit",keyword:"inherit",painted:[2]int{5,40},gutter:[2]int{115,40}},
+		{name:"unset",keyword:"unset",painted:[2]int{60,40},gutter:[2]int{5,40}},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" preserveAspectRatio="xMinYMin meet"><svg width="120" height="80" viewBox="0 0 100 100" style="preserveAspectRatio: `+tc.keyword+`"><rect width="100" height="100" fill="red"/></svg></svg>`)
+			img,err:=Render(src,Options{Width:120,Height:80})
+			if err!=nil {t.Fatalf("Render() error = %v",err)}
+			if got:=img.RGBAAt(tc.painted[0],tc.painted[1]);got!=(color.RGBA{R:255,A:255}){t.Errorf("painted pixel = %#v",got)}
+			if got:=img.RGBAAt(tc.gutter[0],tc.gutter[1]);got!=(color.RGBA{}){t.Errorf("gutter pixel = %#v",got)}
+		})
+	}
+}
