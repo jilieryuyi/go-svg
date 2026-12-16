@@ -234,3 +234,46 @@ func TestUseOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
 	if got.B < 200 || got.R > 30 { t.Fatalf("overlapping referenced child should remain blue: %#v", got) }
 }
+
+
+// SVG 2 lists a elements among containers to which group opacity applies.
+func TestAnchorOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<a opacity=".5">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</a>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, x := range []int{7, 17} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got.A < 126 || got.A > 129 {
+			t.Errorf("anchor pixel alpha at x=%d = %d, want about 128 from one group composite", x, got.A)
+		}
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 { t.Fatalf("overlapping anchor child should remain blue: %#v", got) }
+}
+
+// A symbol becomes the instance root when referenced by use. Its own opacity
+// and the host use opacity are separate group effects and therefore multiply.
+func TestSymbolAndUseOpacityComposeAsNestedGroups(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<defs><symbol id="icon" viewBox="0 0 20 10" opacity=".5">
+			<rect width="15" height="10" fill="red"/>
+			<rect x="5" width="15" height="10" fill="blue"/>
+		</symbol></defs>
+		<use href="#icon" width="20" height="10" opacity=".5"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, x := range []int{7, 17} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got.A < 62 || got.A > 66 {
+			t.Errorf("nested symbol/use alpha at x=%d = %d, want about 64", x, got.A)
+		}
+	}
+	got := color.NRGBAModel.Convert(img.At(7, 5)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 { t.Fatalf("overlapping symbol child should remain blue: %#v", got) }
+}
