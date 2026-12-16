@@ -6275,3 +6275,7 @@ Together with the Pattern href cleanup, 37 small files have been reduced to 6 co
 Fixed a validation/execution mismatch: feImage validation accepted the case-insensitive data: URI scheme, while execution recognized only lowercase data:. Execution now uses the shared isSVGDataURI helper. Added a public-render regression in the existing filter_image_test.go for lowercase, uppercase, and mixed-case scheme spellings.
 
 Evidence status: implementation and test source committed, not executed. Independent renderer comparison remains pending. This is a narrow URI-scheme correction, not complete feImage or image-resource URI conformance. Next audit scheme normalization and URI decoding consistently across ordinary image, feImage, and same-document references.
+
+### L321 follow-up — all duplicated feImage execution branches
+
+A whole-file audit found seven additional copies of the case-sensitive data: check in filter.go beyond the first L321 execution site. All seven now use isSVGDataURI, so the duplicated Filter execution variants share case-insensitive scheme handling. Regression coverage remains in filter_image_test.go. Source committed; Go tests not run and per-variant execution not independently verified. Continue with href/xlink precedence and local-fragment parsing across Gradient, Pattern, use, Marker, ClipPath, and Mask.
