@@ -7324,6 +7324,46 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 			t.Fatalf("cache close retained %d temporary pixels", budget.usedPixels)
 		}
 	})
+
+	t.Run("caller resource scopes at last permitted level", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{activeReferenceScopes: maxSVGReferenceDepth - 1}
+		tile := newPattern(budget).contextualTile(bounds, identity())
+		if tile == nil {
+			t.Fatal("contextual Pattern was rejected with one reference slot remaining")
+		}
+		if budget.activeReferenceScopes != maxSVGReferenceDepth-1 {
+			t.Fatalf("caller-owned reference scope count changed: got %d, want %d",
+				budget.activeReferenceScopes, maxSVGReferenceDepth-1)
+		}
+		if cache := budget.patternContexts; cache == nil ||
+			len(cache.buildingDefinitions) != 0 || len(cache.entries) != 1 {
+			t.Fatalf("last-slot build did not cleanly publish its tile: cache=%+v", cache)
+		}
+		budget.closePatternContextCache()
+		if budget.activeReferenceScopes != maxSVGReferenceDepth-1 || budget.usedPixels != 0 {
+			t.Fatalf("cache close changed caller scope or retained pixels: scopes=%d pixels=%d",
+				budget.activeReferenceScopes, budget.usedPixels)
+		}
+	})
+
+	t.Run("caller resource scopes already at limit", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{activeReferenceScopes: maxSVGReferenceDepth}
+		if tile := newPattern(budget).contextualTile(bounds, identity()); tile != nil {
+			t.Fatal("contextual Pattern bypassed the caller's active reference-depth limit")
+		}
+		if budget.activeReferenceScopes != maxSVGReferenceDepth {
+			t.Fatalf("rejected build changed caller-owned reference scopes: got %d, want %d",
+				budget.activeReferenceScopes, maxSVGReferenceDepth)
+		}
+		if cache := budget.patternContexts; cache != nil &&
+			(len(cache.buildingDefinitions) != 0 || len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0) {
+			t.Fatalf("over-limit build retained Pattern cache state: definitions=%d entries=%d pixels=%d releases=%d",
+				len(cache.buildingDefinitions), len(cache.entries), cache.pixels, len(cache.releases))
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("over-limit build reserved %d temporary pixels", budget.usedPixels)
+		}
+	})
 }
 
 // Source: pattern_context_failure_generation_retry_isolation_test.go
