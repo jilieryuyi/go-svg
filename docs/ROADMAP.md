@@ -7315,3 +7315,9 @@ No new test file or production change. Status: authored, not executed. Next: tes
 Added paired parser and Marker comparisons for `T`/`S` after horizontal/vertical lines, closepath, and a new moveto. The shorthand forms are compared with explicit curves starting with their first control point at the current point, including automatic Marker orientation.
 
 No new test file or production change. Status: authored, not executed. Next: inspect repeated mixed absolute/relative smooth-command groups and curve endpoint tangent handling, then attempt focused test execution if a working repository checkout is available.
+
+## 2026-12-16 — L465 mixed absolute/relative smooth commands
+
+Added parser comparisons for alternating `T`/`t` and `S`/`s` command sequences, including implicit repeated groups, against equivalent explicit `Q`/`C` segments. Added Marker raster comparisons for alternating quadratic and cubic smooth commands with automatic orientation.
+
+No new test file or production change. Status: authored, not executed. Next: cover endpoint-degenerate smooth curves and Marker tangent fallback, then test closepath joins and first/last vertex Marker behavior.
