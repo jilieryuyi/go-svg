@@ -2800,3 +2800,27 @@ func TestSVGCompactSmoothCommandRejectsMalformedArguments(t *testing.T) {
 		})
 	}
 }
+
+// L462 — SVG number grammar permits sign-delimited and exponent-form coordinates.
+func TestSVGPathNumberSeparatorsAndExponents(t *testing.T) {
+	tests := []struct {
+		name, compact, spaced string
+	}{
+		{name: "adjacent signed coordinates", compact: "M10-5L20-15", spaced: "M10 -5 L20 -15"},
+		{name: "fraction followed by signed fraction", compact: "M.5-.25L1.5-2.5", spaced: "M0.5 -0.25 L1.5 -2.5"},
+		{name: "exponent followed by signed exponent", compact: "M1e1-2e0L3E+1-4E-1", spaced: "M10 -2 L30 -0.4"},
+		{name: "comma-wsp coordinates", compact: "M1,2L3,4", spaced: "M1 2 L3 4"},
+		{name: "mixed relative and absolute smooth commands", compact: "M1 2 Q3 4 5 6t+7-8T2e1,3e1", spaced: "M1 2 Q3 4 5 6 t7 -8 T20 30"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil { t.Fatalf("parse compact %q: %v", tc.compact, err) }
+			want, err := parsePath(tc.spaced)
+			if err != nil { t.Fatalf("parse spaced %q: %v", tc.spaced, err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact numeric syntax parsed as %#v, want %#v", got, want)
+			}
+		})
+	}
+}
