@@ -7252,3 +7252,34 @@ func TestMarkerAutoStartReverseTransformedPathGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L544 — non-scaling-stroke derives automatic marker orientation from the
+// transformed tangent, while keeping marker artwork in device-space geometry.
+func TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent(t *testing.T) {
+	const pathData = "M4 4 L16 12"
+	const explicitDeviceAngle = "198.434948823deg" // atan2(8, 24) + 180 degrees.
+	render := func(orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+			<defs><marker id="fixed-arrow" markerWidth="10" markerHeight="8" refX="0" refY="4"
+				orient="` + orient + `">
+				<path d="M0 0 L9 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path transform="translate(8 8) scale(2 1)" d="` + pathData + `"
+				fill="none" stroke="none" stroke-width="2"
+				vector-effect="non-scaling-stroke" marker-start="url(#fixed-arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 64, Height: 48})
+	}
+	got, err := render("auto-start-reverse")
+	if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+	want, err := render(explicitDeviceAngle)
+	if err != nil { t.Fatalf("Render(%s): %v", explicitDeviceAngle, err) }
+	for y := 0; y < 48; y++ {
+		for x := 0; x < 64; x++ {
+			a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+			if a != b { t.Fatalf("non-scaling-stroke auto-start-reverse differs from transformed device-space tangent at (%d,%d): got %#v want %#v", x, y, a, b) }
+		}
+	}
+}
