@@ -4148,3 +4148,12 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - No new test file was introduced; production code was unchanged because this slice verifies the existing deferred cleanup path.
 
 **Status: test source committed, not executed.** The Filter path already has nested failure/retry coverage in `filter_test.go`; next compare its assertions against these resource-wide invariants and add any missing caller-stack preservation case.
+
+
+### L674 progress — Resource failure rollback parity (2026-12-17)
+
+- Strengthened the L672 Mask and L673 ClipPath retry tests to seed a caller-owned `useStack` scope and verify it survives both failure and success.
+- Confirmed existing Filter regressions in `filter_test.go` cover nested `feImage` failure phases, same-state retry, and caller-owned use-reference preservation at the shared depth boundary.
+- Mask, ClipPath, and Filter tests remain grouped in their existing module test files. No new test files or production changes were needed.
+
+**L629 source-level acceptance criteria covered — unverified.** Local Go execution, vet, race/fuzz checks, and independent renderer comparisons remain pending. Next audit mixed-kind reference cycles and depth accounting across `<use>`, ClipPath, Mask, Filter, Pattern, Marker, and `feImage`.
