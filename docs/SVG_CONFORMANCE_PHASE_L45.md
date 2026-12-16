@@ -166,3 +166,15 @@ Grouped regressions remain in color_test.go. Source and tests are committed on m
 ### Next increment L392
 
 Audit @namespace grammar and stylesheet at-rule boundaries: validate namespace URI/prefix forms and declaration ordering; explicitly handle or safely reject @import, @media, @supports, @layer, and unknown at-rules without accidentally applying nested declarations. Keep tests grouped in color_test.go.
+
+## L392 — CSS at-rule isolation and import skipping (2026-12-16)
+
+Added a bounded at-rule skipper for statement and block forms. Leading @import/@charset statements are skipped before @namespace parsing, allowing following namespace declarations to remain effective. Unsupported at-rules such as @media, @supports, @layer, and unknown statement/block forms are skipped as complete units; subsequent ordinary style rules continue to be parsed. This avoids accidentally applying nested conditional declarations or dropping the first rule after @import. Escaped delimiters, quoted strings, parentheses, and balanced blocks are considered while locating at-rule boundaries.
+
+Grouped regressions were added to color_test.go for @import followed by @namespace, unsupported nested @media blocks, and subsequent style rules. No new test file was created.
+
+Status: source and tests committed on main. Go tests, gofmt, vet, and independent browser comparison remain unexecuted.
+
+### Next increment L393
+
+Audit CSS declaration tokenization: ensure semicolons and colons inside strings/functions/custom-property values do not split declarations; handle escaped property identifiers and `!important` only at top level; reject malformed trailing tokens without poisoning neighboring declarations. Keep all regressions in color_test.go.
