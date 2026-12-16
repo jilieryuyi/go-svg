@@ -8942,3 +8942,12 @@ L620 completed the Pattern dependency-order audit in `pattern.go`. The dependenc
 Added two grouped regressions to the existing `pattern_test.go`: `TestPatternForwardDependenciesResolveTransitively` renders a consumer → middle → leaf chain with both forward and reverse declaration order; `TestPatternDependencyCycleFailsClosedWithoutPoisoningSiblings` checks that a cyclic pair uses the consuming paint fallback while an independent green Pattern remains available. No new test file was added.
 
 **Status: Implemented — unverified.** The source and test changes are committed, but Go tests, gofmt, vet, and independent browser/reference-renderer comparisons have not been run. GitHub CI runner failures remain waived. L621 will audit dependency discovery through `<use>` content inside a Pattern, including nested paint-server references, final-ID shadowing, and mixed use/Pattern cycles; keep tests in `pattern_test.go` and related existing `use_test.go` only if needed.
+
+
+## 2026-12-17 — L621 Pattern dependency discovery through local use subtrees
+
+L621 extends the Pattern paint-server dependency prepass through local `<use>` references. While scanning effective Pattern content, a `use` node now resolves its href (SVG 2 `href` takes precedence; XLink is consulted only when href is absent), parses only local fragment references, and follows the final document ID map target. The traversal uses a visited-ID stack and the existing maximum SVG reference depth, so recursive use graphs terminate. Paint-server references found inside the target subtree are prebuilt before the Pattern tile is rasterized.
+
+Added three regressions to the existing `pattern_test.go`: Gradient discovery through a referenced group; a mixed Pattern → use → Pattern cycle with an independent Pattern sibling; and duplicate-ID shadowing to ensure dependency discovery follows the final use target rather than a stale earlier paint-server element. No new test files were added.
+
+**Status: Implemented — unverified.** Go tests, gofmt, vet, and independent browser/reference-renderer comparisons have not been executed. L622 will audit CSS inheritance/custom-property resolution across the use instance boundary during dependency discovery, plus XLink fallback and href-empty precedence; keep related cases grouped in `pattern_test.go`.
