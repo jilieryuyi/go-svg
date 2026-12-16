@@ -4227,3 +4227,12 @@ Added grouped stop-color tests for Lab, LCH, OKLab, OKLCH, and HWB syntaxes alre
 Status: test source committed on main but not executed. This is implementation-syntax coverage, not a claim that every CSS Color 4 function is required by the SVG 2 baseline. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
 
 Next L228: audit coordinate-space conversions and clipping for color(srgb-linear), Display-P3, XYZ D50/D65, A98 RGB, Rec.2020, and ProPhoto RGB stops; add reference vectors for representative primaries and neutral axes, and verify gamut mapping/quantization at boundaries.
+
+
+### L228 — wide RGB/XYZ source-space endpoints and alpha preservation (2026-12-16)
+
+Added two grouped regression functions to gradient_test.go. The first checks black and reference-white endpoints for sRGB, linear-sRGB, Display-P3 (encoded and linear), A98 RGB, Rec.2020, ProPhoto RGB, XYZ D50, and XYZ D65. XYZ white vectors use their respective reference-white tristimulus coordinates rather than the invalid assumption that XYZ (1,1,1) is white. The second verifies independent alpha preservation for representative wide-gamut RGB and XYZ primaries while conversion/gamut mapping occurs.
+
+No production change and no new test file. These are parser/conversion boundary regressions, not yet independent reference-renderer evidence. Tests are committed on main but have not been executed; gofmt, focused/full tests, vet, and independent color-reference comparison remain outstanding.
+
+Next L229: examine whether the stop representation's early 8-bit sRGB quantization creates avoidable errors when color-interpolation=linearRGB; prototype a float/linear-light stop representation and compare reference vectors before changing architecture. Include alpha, href inheritance, and repeated/reflect sampling in precision tests.
