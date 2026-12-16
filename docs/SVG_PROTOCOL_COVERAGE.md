@@ -2343,3 +2343,9 @@ Evidence status: implementation and regression source committed, not executed. T
 Fixed ordinary image source selection: drawSVGImage previously treated an empty href as absent and incorrectly fell back to xlink:href. It now falls back only when the href attribute is not present. Added a public-render regression to the existing image_element_test.go; existing alternate-prefix XLink-only coverage preserves the valid fallback case.
 
 Evidence status: implementation and test source committed, not executed. This is a narrow href precedence correction, not full image resource URI conformance.
+
+### RFC 2397 data URI metadata case-insensitivity (2026-12-16)
+
+Added decoder-level coverage for lowercase, uppercase, and mixed-case `data:`, image MIME type, and `;base64` marker combinations. The current parser lowercases the complete metadata header before parsing, so this confirms intended case-insensitive behavior without a production code change. Test added to the existing filter_image_decode_formats_test.go; no new test file.
+
+Evidence status: source committed, test execution pending. Does not imply complete RFC 2397 or SVG image URI conformance.
