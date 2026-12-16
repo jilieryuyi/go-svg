@@ -3068,3 +3068,34 @@ func TestCompactNumericPathSyntaxMatchesSpacedMarkerRendering(t *testing.T) {
 		})
 	}
 }
+
+// L463 — curve-family transitions preserve the correct smooth Marker tangents.
+func TestCurveFamilyTransitionsMatchExplicitSmoothMarkerTangents(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48" viewBox="0 0 80 48">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+				<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#arrow)"
+				marker-mid="url(#arrow)" marker-end="url(#arrow)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 80, Height: 48})
+		if err != nil { t.Fatalf("Render(%q): %v", pathData, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	tests := []struct { name, shorthand, explicit string }{
+		{name:"cubic to quadratic to T", shorthand:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 T60 16", explicit:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q44 32 60 16"},
+		{name:"quadratic to cubic to S", shorthand:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 S60 8 68 24", explicit:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 C44 24 60 8 68 24"},
+		{name:"arc to quadratic to T", shorthand:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 T60 16", explicit:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q44 0 60 16"},
+		{name:"line to cubic to S", shorthand:"M4 8 L20 16 C28 32 36 32 44 16 S60 0 68 16", explicit:"M4 8 L20 16 C28 32 36 32 44 16 C52 0 60 0 68 16"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got,want:=render(tc.shorthand),render(tc.explicit); !bytes.Equal(got,want) {
+				t.Fatalf("curve-family transition changed smooth Marker tangent")
+			}
+		})
+	}
+}
