@@ -6386,3 +6386,10 @@ Status: test source and conformance-plan entry committed on main. Go tests and i
 Added regression coverage in the existing feimage_reference_target_type_test.go proving that failed nested rendering releases its temporary surface and active reference-stack entry, and that a successfully rendered fragment can be reused by a later feImage primitive in the same filter. The tests stay with the existing feImage target/URI test module; no new file was created.
 
 Status: tests and conformance-plan entry committed on main. Go tests, gofmt, and independent renderer comparison remain unverified. Continue auditing nested feImage/use/embedded-SVG resource interactions and budget cleanup. CI runner allocation remains waived, not passed.
+
+
+### Test suite file consolidation — 2026-12-16
+
+Reduced root-level Go test files by merging related cases into module-level files, without changing test bodies or creating one-file-per-case tests. Consolidated modules include filter, background, pattern, path, clip, mask, marker, XML, URL references, color, use, nested SVG/use, gradient, and paint. Source files were removed only after their test declarations and imports were incorporated into the destination module file. A duplicate-name audit found three already-present filter cases repeated by earlier consolidation; identical duplicate declarations were removed, leaving one copy of each.
+
+Repository tree after consolidation: 997 entries total, 955 root-level entries, and 928 root-level *_test.go files (down from 1,111). The directory now fits below the 1,000-entry listing cap. Go test execution and gofmt remain unverified in this workflow; no CI result is claimed. Continue consolidating remaining same-module tests carefully, checking for tests already embedded in aggregate files before moving source files.
