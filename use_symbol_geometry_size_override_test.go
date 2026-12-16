@@ -1,0 +1,55 @@
+package svg2image
+
+import (
+	"image/color"
+	"testing"
+)
+
+func TestUseSymbolGeometrySizeDefaultsAndUseOverrides(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="sized" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="red"/>
+			</symbol>
+		</defs>
+		<use href="#sized" x="1" y="1"/>
+		<use href="#sized" x="7" y="1" width="6" height="4"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(symbol geometry defaults and use overrides): %v", err)
+	}
+
+	assertRed := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("pixel (%d,%d) = %#v, want opaque red", x, y, got)
+		}
+	}
+	assertClear := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got)
+		}
+	}
+
+	// Without dimensions on <use>, the symbol's own geometry dimensions apply.
+	for _, p := range [][2]int{{1, 1}, {4, 2}} {
+		assertRed(p[0], p[1])
+	}
+	for _, p := range [][2]int{{5, 1}, {1, 3}, {6, 2}} {
+		assertClear(p[0], p[1])
+	}
+
+	// Explicit dimensions on <use> override the symbol's 4×2 defaults.
+	for _, p := range [][2]int{{7, 1}, {12, 4}} {
+		assertRed(p[0], p[1])
+	}
+	for _, p := range [][2]int{{13, 1}, {7, 5}, {6, 2}} {
+		assertClear(p[0], p[1])
+	}
+}
