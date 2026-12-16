@@ -5668,3 +5668,10 @@ Next increment: audit fragment URI percent-encoding separately from CSS escapes;
 Implemented `decodeSVGFragmentIdentifier` in the shared URL-reference layer. CSS escapes are decoded by the CSS URL tokenizer first; URI percent-encoded octets are then decoded as UTF-8. Literal plus signs are preserved (no form/query decoding), and malformed percent escapes or invalid UTF-8 are rejected. Wired the helper into gradient URL references and SVG 2 paint-server references, with parser and public-render regressions.
 
 Next: audit every other local URL-reference consumer (clipPath, mask, filter, marker, pattern, use, and gradient/pattern href chains) and route them through the same fragment decoder without changing external-IRI policy. Add wrong-target-type matrices after the lookup normalization is consistent. Validate percent-encoded reserved characters against the SVG/URL normative model before broadening the helper to additional attribute syntaxes.
+
+
+### Same-document href normalization — implementation slice
+
+Implemented a dedicated URI-attribute parser instead of reusing CSS `url()` grammar. The parser is now used by SVG `use` references, Gradient href inheritance, and Pattern href templating; both `use` geometry analysis and filter-background dependency traversal share the normalized ID. Added unit and render/inheritance regressions covering encoded hyphens, whitespace, quotes, literal plus, malformed percent sequences, and percent-encoded references.
+
+Next audit URI-bearing attributes by grammar: `feImage` `href`/ `xlink:href`, image `href`, and any other resource-bearing XML attributes. Keep external document URLs and fragment-only local references separate. Then complete wrong-target-type tests across paint servers, ClipPath, Mask, Filter, Marker, Pattern, and `use`, checking each element's defined invalid-reference behavior rather than imposing one generic failure policy.
