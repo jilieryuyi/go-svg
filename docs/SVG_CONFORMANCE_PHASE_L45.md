@@ -765,3 +765,6 @@ Status: committed, not executed. The implementation is scoped to the renderer's 
 3. Add stylesheet d: revert-layer / d: revert behavior tests, not only custom-property tests.
 4. Audit CSS-wide keyword behavior for the d property and presentation attributes.
 5. Run gofmt and focused/full Go tests when a local Go checkout is available.
+
+
+L511 semantic correction: author-origin revert on an inherited custom property now falls back to the parent's computed custom property value when no lower-origin declaration is represented. Added a regression for inherited parent value; no longer describes revert as unconditionally guaranteed-invalid.

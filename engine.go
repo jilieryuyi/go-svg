@@ -3373,8 +3373,8 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    candidates = kept
    continue
   case "revert":
-   // This renderer currently models author styles only.
-   return "", false
+   // Reverting the local author declaration exposes inherited computed value.
+   return cssCustomPropertyValue(n.parent, name)
   case "inherit", "unset":
    return cssCustomPropertyValue(n.parent, name)
   case "initial":

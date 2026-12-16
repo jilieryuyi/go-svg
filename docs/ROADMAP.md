@@ -9387,3 +9387,6 @@ Status: committed, not executed. Next implement layer-aware custom-property reve
 - Added grouped tests for named-layer rollback, unlayered rollback, and author-origin rollback.
 
 Status: committed, not executed. Next audit nested/anonymous layers and inline important precedence.
+
+
+L654 correction — custom-property revert now exposes the parent's inherited computed value when the current element has no lower-origin declaration. Added a parent-inheritance regression. Tests remain unexecuted.
