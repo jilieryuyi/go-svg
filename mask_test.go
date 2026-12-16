@@ -1648,7 +1648,7 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("renderNode() with invalid Mask descendant transform = %v, want ErrUnsupportedTransform", err)
 	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
-		len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		len(useStack) != 1 || !useStack["caller-scope"] || len(clipStack) != 0 || budget.usedPixels != 0 {
 		t.Fatalf("failed Mask render leaked state: mask=%v filter=%v use=%v clip=%v pixels=%d",
 			budget.maskStack, budget.filterStack, useStack, clipStack, budget.usedPixels)
 	}
@@ -1658,7 +1658,7 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("renderNode() retry with the same document and budget: %v", err)
 	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
-		len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		len(useStack) != 1 || !useStack["caller-scope"] || len(clipStack) != 0 || budget.usedPixels != 0 {
 		t.Fatalf("successful Mask retry leaked state: mask=%v filter=%v use=%v clip=%v pixels=%d",
 			budget.maskStack, budget.filterStack, useStack, clipStack, budget.usedPixels)
 	}
