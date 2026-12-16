@@ -2736,3 +2736,9 @@ Added grouped stylesheet-level coverage for exact SVG namespace selectors, wildc
 Evidence status: authored/committed, not executed. Full Go tests, vet, formatting, and independent browser comparison remain pending. This row is targeted namespace-selector evidence, not complete XML or CSS conformance.
 
 Next: L404 covers namespace-aware selectors nested in functional pseudo-classes and filtered structural selector lists, retaining forgiving versus strict selector-list semantics.
+
+### L404 — Nested CSS namespace selector lists (2026-12-16)
+
+Namespace resolution now descends into `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)` selector arguments. Invalid namespace members are discarded only for forgiving `:is()` / `:where()` lists; strict `:not()` and filtered structural selector lists reject unresolved members. An explicit empty namespace prefix (`|name`) selects no-namespace elements without requiring a default `@namespace` declaration. Regression cases are grouped in `color_test.go`.
+
+Evidence status: source and tests authored/committed, not executed. Full Go tests, vet, formatting, and independent renderer comparison remain pending.
