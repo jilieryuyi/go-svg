@@ -3797,3 +3797,5 @@ L521 nested viewport overflow follow-up: objectBoundingBox geometry for referenc
 
 
 L521 symbol-without-viewBox follow-up: objectBoundingBox geometry now resolves descendants against the instantiated `<use>` viewport for symbols without a `viewBox`, including percentage-sized nested SVG descendants. Regression coverage is grouped in `clip_test.go`. **Implemented — unverified**; runtime tests and independent renderer comparison remain outstanding.
+
+L521 symbol overflow coverage: symbol instances now pass through the same viewport-aware geometry path as nested SVG elements. The new regression exercises overflow clipping before objectBoundingBox clip-frame calculation. **Implemented — unverified**; Go test execution and external renderer comparison are still pending.
