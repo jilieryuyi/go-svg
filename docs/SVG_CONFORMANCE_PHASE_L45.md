@@ -278,3 +278,20 @@ Tests remain in color_test.go; no new test file was created. Go tests, gofmt, ve
 ### Next increment L403
 
 Audit expanded-name consistency for XML-parsed nodes: local-name normalization, namespace URI matching, no-namespace attributes, XML namespace attributes (`xml:lang`, `xml:space`), and the reserved `xmlns` namespace. Add full stylesheet-level matching tests for exact, wildcard, and empty namespaces.
+## L403 — XML expanded-name selector consistency (2026-12-16)
+
+Audited the stylesheet selector path against the XML parser's expanded-name representation. Parsed element names retain their namespace URI and local name; namespaced attributes are keyed by expanded name, while unqualified attributes remain in the no-namespace key space. The reserved `xml` prefix is available to CSS namespace resolution, and the `xmlns` prefix is deliberately not bindable.
+
+Added grouped end-to-end regressions to the existing `color_test.go` (no new test file):
+- exact SVG element namespace plus `xml|lang` attribute matching;
+- an alternate CSS prefix bound to the reserved XML namespace, matching `xml:space`;
+- wildcard element namespace matching against XML-namespaced attributes;
+- empty-namespace element and attribute selectors, including proof that the default XML namespace does not apply to unqualified attributes;
+- proof that unqualified `[lang]` does not match `xml:lang`, and that an `xmlns` CSS namespace prefix cannot be bound;
+- public `Render` pixel assertion confirming a namespace-selected declaration reaches raster output.
+
+Status: regression-authored and committed; execution, gofmt, `go test ./...`, `go vet ./...`, and independent browser comparison remain outstanding. This increment does not claim complete XML Namespaces or CSS Selectors conformance.
+
+### Next increment L404
+
+Audit namespace-aware selector behavior inside nested functional pseudo-classes and selector-list error handling. Cover exact, wildcard, and empty namespaces within `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)`; verify forgiving versus strict invalid-member behavior remains unchanged after namespace resolution. Keep all cases grouped in `color_test.go`.
