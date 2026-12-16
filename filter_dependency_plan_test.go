@@ -185,3 +185,65 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedEmptyOutput(t *testing.T) 
 	if !ok { t.Fatal("empty clipped output should be a valid no-work result") }
 	if !got[0].Empty() { t.Fatalf("clipped output = %v; want empty", got[0]) }
 }
+
+func TestSVGFilterRequiredPrimitiveInputRegionsClipsNamedProducerSubregion(t *testing.T) {
+	viewport := image.Rect(0, 0, 20, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "20", "height": "20",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "2", "y": "3", "width": "4", "height": "5", "result": "small"}},
+		{name: "feOffset", attrs: map[string]string{"in": "small", "dx": "1", "x": "0", "y": "0", "width": "12", "height": "12"}},
+	}}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(0, 0, 20, 20), viewport, target, filter, 1, identity(), nil, 20, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("named producer chain should have finite region dependencies") }
+	want := image.Rect(2, 3, 6, 8)
+	if got[0] != want { t.Fatalf("named producer input region = %v; want %v", got[0], want) }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsUnionsMergeProducerSubregions(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "20", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "30", "height": "20",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "1", "y": "2", "width": "3", "height": "4", "result": "left"}},
+		{name: "feFlood", attrs: map[string]string{"x": "10", "y": "5", "width": "4", "height": "3", "result": "right"}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "left"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "right"}},
+		}},
+	}}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(0, 0, 30, 20), viewport, target, filter, 2, identity(), nil, 30, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("merge producer graph should have finite region dependencies") }
+	if got[0] != image.Rect(1, 2, 4, 6) { t.Fatalf("left merge input = %v", got[0]) }
+	if got[1] != image.Rect(10, 5, 14, 8) { t.Fatalf("right merge input = %v", got[1]) }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsUnionsBlendInputs(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "20", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "30", "height": "20",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "1", "y": "2", "width": "3", "height": "4", "result": "left"}},
+		{name: "feFlood", attrs: map[string]string{"x": "10", "y": "5", "width": "4", "height": "3", "result": "right"}},
+		{name: "feBlend", attrs: map[string]string{"in": "left", "in2": "right"}},
+	}}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(0, 0, 30, 20), viewport, target, filter, 2, identity(), nil, 30, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("blend producer graph should have finite region dependencies") }
+	if got[0] != image.Rect(1, 2, 4, 6) { t.Fatalf("blend first input = %v", got[0]) }
+	if got[1] != image.Rect(10, 5, 14, 8) { t.Fatalf("blend second input = %v", got[1]) }
+}
