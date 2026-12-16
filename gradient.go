@@ -196,7 +196,10 @@ func gradientNodeColorRGBA(n *svgNode, depth int) ([4]float64, bool) {
 // CSS custom properties, unlike ordinary CSS property lookup.
 func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
 	if n == nil { return "", false }
-	value, found := n.attrs[name]
+	// Custom properties are CSS declarations, not SVG presentation
+	// attributes. Only stylesheet rules and the style attribute participate
+	// in their cascade; an XML attribute named "--name" is not a declaration.
+	value, found := "", false
 	sheet, sheetOK, sheetImportant, _, _, _, _ := stylesheetProperty(n, name)
 	if sheetOK { value, found = sheet, true }
 	declarations := cssDeclarations(n.attrs["style"])
