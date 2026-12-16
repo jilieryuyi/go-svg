@@ -862,3 +862,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - SVG 2 Rendering Model identifies use as a compositing group for its shadow content and lists use among elements to which opacity applies.
 
 **Status: source and regression test committed on main; test execution and browser/renderer differential validation remain pending.**
+
+
+## L666 — Verify marker-level opacity isolation (2026-12-17)
+
+- Audited renderMarkers: marker opacity is computed from the marker definition tree, reset in the marker content style context, and applied once after rendering the complete marker viewport. This is intentionally separate from the referencing shape's opacity.
+- Added TestMarkerOpacityCompositesOverlappingChildrenOnce to marker_test.go. Two overlapping opaque marker children distinguish a single marker composite from repeated per-child opacity.
+- No production change was needed in this increment; the existing marker isolation path is now covered by a focused render regression.
+
+**Status: regression test and documentation committed on main; execution and independent renderer comparison pending.**
