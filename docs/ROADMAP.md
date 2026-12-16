@@ -8423,3 +8423,23 @@ Status: source-level implementation and regressions committed on main. Go tests,
 - Keep allocation cropping disabled until independent evidence proves the analyzer conservative for every supported combination.
 
 Status: planned; no coverage percentage is inferred from source-only tests.
+
+
+## L581 — Filter source integrity and duplicate-definition repair (2026-12-16)
+
+A cross-check of the L580 implementation against the current main source found a higher-priority integrity problem: filter.go contains eight repeated copies of a large filter implementation region. A source scan finds 8 declarations for 79 helper functions and 16 declarations of filterPrimitiveRequiredInputBounds. The repeated regions are not byte-identical: the first copy contains the display:none SourceGraphic fix while later copies retain older logic, and the L580 edge-mode correction is not consistently present in the later copies. This prevents treating a local textual patch as proof that the effective implementation is correct and is consistent with a compile-breaking duplicate-declaration state.
+
+L581 is therefore re-scoped as a source-integrity recovery stage before continuing optimization or adding more protocol claims:
+
+- Map the exact repeated block boundaries and compare each copy against the earliest canonical implementation and Git history.
+- Identify any unique code added only in later copies; preserve it deliberately rather than deleting by line count.
+- Consolidate filter.go to one declaration per function, retaining the newest intended behavior for SourceGraphic visibility and Gaussian/convolution edge modes.
+- Run a repository-wide duplicate top-level declaration scan, then gofmt, go test ./..., and go vet ./... where a Go environment is available. Continue to waive GitHub Actions runner-allocation failures only; do not waive compiler or test failures.
+- Keep regression cases in filter_test.go; do not add a new test file for this repair.
+- Only after the source is structurally valid, resume transformed-bound L581 coverage and then re-evaluate whether L580 analyzer behavior is truly conservative.
+
+Status: integrity defect confirmed by remote source inspection; no destructive deduplication has been attempted because later copies may contain unique edits. SVG protocol coverage percentage remains unclaimed.
+
+## L582 — Resume transformed filter dependency-bound conformance (planned)
+
+After L581 restores a single authoritative implementation, continue fractional kernel, transform-rounding, non-zero-origin, one-pixel, and primitive-subregion boundary tests in the existing filter_test.go. Keep allocation cropping disabled until runtime and independent-renderer evidence is available.
