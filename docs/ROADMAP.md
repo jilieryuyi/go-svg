@@ -7168,3 +7168,7 @@ Fixed a closed-path marker direction gap for path data that continues drawing af
 ## 2026-12-16 — L431 implicit continuation curve tangents
 
 Extended the Marker regression matrix to cover cubic and quadratic continuation segments after closepath, including a zero-length quadratic before a usable cubic tangent. Added a chained-closed-subpath test to ensure each closed boundary inherits the first segment of its immediate continuation rather than a later subpath. Tests remain grouped in marker_test.go; no new test file or production-code change. Runtime Go tests and independent renderer comparison remain pending.
+
+## 2026-12-16 — L432 near-reversal Marker angle bisector
+
+Changed markerOrientation so the incoming-direction fallback is used only when the normalized incoming/outgoing vector sum is exactly zero, matching the SVG marker rule. The previous 1e-12 magnitude threshold incorrectly treated sufficiently small but non-zero bisectors as exact reversals. Added grouped positive/negative near-reversal cases and an exact-reversal control in marker_test.go. Runtime Go tests and reference-renderer comparisons remain pending.
