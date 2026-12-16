@@ -980,14 +980,14 @@ func TestSVGStylesheetNthChildOfSelectorList(t *testing.T) {
  if err!=nil{t.Fatal(err)}
  g:=root.children[1]
  cases:=[]struct{node *svgNode;property,want string}{
-  {g.children[2],"fill","red"},
+  {g.children[4],"fill","red"},
   {g.children[4],"stroke","blue"},
   {g.children[0],"opacity","0.5"},
-  {g.children[2],"opacity","0.5"},
   {g.children[3],"opacity","0.5"},
  }
  for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %s = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
  if _,ok:=styleProperty(g.children[1],"fill");ok{t.Error("non-matching sibling unexpectedly counted in nth-child of filter")}
+ if _,ok:=styleProperty(g.children[2],"opacity");ok{t.Error("even filtered position unexpectedly matched odd formula")}
 }
 func TestCSSNthChildOfSpecificityAndInvalidSyntax(t *testing.T) {
  cases:=[]struct{selector string;ids,classes,types int;valid bool}{
