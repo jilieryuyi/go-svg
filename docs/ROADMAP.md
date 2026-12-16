@@ -5868,3 +5868,15 @@ Next:
 2. Add negative consumer cases for malformed CSS escapes and malformed percent-encoded fragments, verifying invalid references do not resolve unintended IDs.
 3. Audit XML namespace handling for XLink by namespace URI, including prefix rebinding and undeclared prefixes.
 4. Start a traceable SVG 1.1/SVG 2 feature inventory with explicit supported/partial/unsupported status and linked tests.
+
+### Malformed URL consumer regressions and initial feature inventory — thirteenth slice
+
+Added `url_reference_malformed_consumer_render_test.go`. Its ClipPath rendering cases use malformed percent encoding, surrogate/out-of-range CSS escapes, and escaped-newline input alongside decoy IDs. The expected behavior is that invalid references do not resolve those IDs and therefore do not clip the painted rectangle.
+
+Started `docs/SVG_FEATURE_COVERAGE.md` as a traceable inventory. The first bounded section records XML namespace/QName behavior, XLink identity and href precedence, CSS URL tokenization/consumer resolution, URI fragment decoding, and feImage reference behavior, each with named test evidence. Broader SVG feature families are explicitly marked not yet inventoried. The inventory distinguishes targeted test coverage from full specification conformance and deliberately makes no percentage-complete claim.
+
+Next:
+1. Run the malformed ClipPath cases and all reference consumer/tokenizer tests; resolve any fixture or behavior failures.
+2. Extend malformed-reference rendering coverage to Marker, Mask, Filter, and paint-server consumers.
+3. Expand XLink prefix-rebinding and undeclared-prefix cases through use and feImage rendering consumers.
+4. Grow the feature inventory into bounded SVG 1.1/SVG 2 feature checklists, beginning with paths, shapes, coordinate systems, and painting.
