@@ -8806,3 +8806,6 @@ L600 follow-up: added a nested Mask reference-chain builder and 255/256/257 boun
 L600 now includes a Mask-only 255/256/257 reference-depth boundary matrix in the existing mask_test.go, in addition to cross-mechanism Mask/<use>/Filter/feImage composition and a Mask/<use> cycle regression. These are source-authored and remain unverified; no local Go, vet, formatting, or independent-renderer result is claimed.
 
 L601 is planned to trace actual shared reference-scope entry/exit behavior, add a mixed-mechanism boundary matrix (Mask with <use> and Filter/feImage, including ClipPath where applicable), and verify cleanup plus same-state retry after failure. Keep tests grouped in existing module test files. CI runner allocation remains non-blocking per the temporary development waiver.
+
+
+L601 progress (2026-12-17): added a grouped mixed-reference 255/256/257 boundary test to the existing mask_test.go. It composes two ClipPath scopes, nested Mask and <use> references, Filter, and a final feImage fragment. The expected depth is derived from the renderer's active stack entries, not XML element count. Source-authored and committed on main; not yet executed. Next add same-state recovery after a mixed-path failure and audit Marker/Gradient/Pattern reference participation.
