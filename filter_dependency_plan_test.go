@@ -149,3 +149,39 @@ func TestSVGFilterRequiredPrimitiveInputRegionsHandlesIndependentPrimitive(t *te
 	if !ok { t.Fatal("independent primitive should not require upstream input bounds") }
 	if len(got) != 1 || got[0] != output { t.Fatalf("required regions = %#v; want only output region", got) }
 }
+
+func TestSVGFilterRequiredPrimitiveInputRegionsClipsFilterAndPrimitiveRegions(t *testing.T) {
+	viewport := image.Rect(0, 0, 20, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "8", "height": "8",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "2", "y": "2", "width": "10", "height": "10"}},
+	}}
+	requested := image.Rect(0, 0, 20, 20)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, requested, viewport, target, filter, 0, identity(), nil, 20, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("independent flood should have a finite clipped region") }
+	want := image.Rect(2, 2, 8, 8)
+	if got[0] != want { t.Fatalf("clipped primitive output = %v; want %v", got[0], want) }
+}
+
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedEmptyOutput(t *testing.T) {
+	viewport := image.Rect(0, 0, 20, 20)
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "8", "height": "8",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"x": "12", "y": "12", "width": "2", "height": "2"}},
+	}}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, viewport, viewport, target, filter, 0, identity(), nil, 20, 20,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("empty clipped output should be a valid no-work result") }
+	if !got[0].Empty() { t.Fatalf("clipped output = %v; want empty", got[0]) }
+}
