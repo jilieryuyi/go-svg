@@ -775,3 +775,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Closed basic-shape seam: auto-start-reverse versus auto | Regression authored; unverified | `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Execute; compare against a reference renderer and inspect asymmetric marker direction |
 | Marker overflow inline CSS overrides presentation attribute in both directions | Regression authored; unverified | `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute; add stylesheet selector cascade coverage |
+
+
+## L505 — Marker seam normalization and stylesheet overflow
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rounded-rectangle closed seam does not duplicate an existing final cubic endpoint | Production fix committed; unverified | `engine.go` rect Marker point construction | Execute rounded-rectangle start/end/mid parity tests |
+| Stylesheet `marker { overflow }` overrides presentation attribute in both directions | Regression authored; unverified | `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute; add selector specificity and `!important` cases |
