@@ -1191,8 +1191,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// terminate as transparent references instead of recursing indefinitely.
 		cyclicDependency := false
 		useStack := make(map[string]bool)
-		var resolveDependencies func(*svgNode)
-		resolveDependencies = func(n *svgNode) {
+		var resolveDependencies func(*svgNode, *svgNode)
+		resolveDependencies = func(n, inheritedUseStyle *svgNode) {
 			if n == nil {
 				return
 			}
@@ -1209,14 +1209,14 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				if ref != "" && !useStack[ref] && len(useStack) < maxSVGReferenceDepth {
 					if target := ids[ref]; target != nil {
 						useStack[ref] = true
-						resolveDependencies(target)
+						resolveDependencies(target, n)
 						delete(useStack, ref)
 					}
 				}
 			}
 			for _, property := range []string{"fill", "stroke"} {
 				if raw, exists := styleProperty(n, property); exists {
-					if resolved, valid := resolveCSSCustomProperties(n, raw, 0); valid { raw = resolved } else { raw = "" }
+					if resolved, valid := resolveCSSCustomPropertiesWithFallback(n, inheritedUseStyle, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := parseGradientReference(raw); ref != "" {
 						if definitions[ref] != nil {
 							if building[ref] {
@@ -1233,11 +1233,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				}
 			}
 			for _, child := range n.children {
-				resolveDependencies(child)
+				resolveDependencies(child, inheritedUseStyle)
 			}
 		}
 		for _, child := range resolved.children {
-			resolveDependencies(child)
+			resolveDependencies(child, nil)
 		}
 		if cyclicDependency || cyclic[id] {
 			cyclic[id] = true
