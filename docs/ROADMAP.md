@@ -6838,3 +6838,16 @@ Acceptance: finite positive dimensions for recoverable transforms; exact recover
 
 
 L414 implementation update (2026-12-16): `nestedSVGParentViewportSize` now solves the two transformed axis-aligned extent equations using absolute affine coefficients, correctly accounting for skew and non-uniform scale when the system is non-singular and yields positive finite dimensions. Singular/near-singular or invalid solutions retain the deterministic column-scale fallback. Added table-driven cases for horizontal skew, combined skew/non-uniform scale, reflected axes, and a finite singular fallback in the existing `engine_viewport_test.go`; no new test file was created. The background-capture path passes the same render-scoped budget through nested rendering, so no speculative viewport-stack changes were made. Go tests, gofmt, vet, and independent renderer comparison have not been executed; treat this as authored source/test evidence only.
+
+
+## 2026-12-16 — L415 nested SVG default viewport and clipping conformance
+
+Plan before implementation:
+
+1. Audit the nested `<svg>` wrapper's clipping dimensions against the viewport dimensions resolved by `renderNodeContent`. A `viewBox` defines the user coordinate system, not the nested SVG viewport's CSS-pixel width/height.
+2. Remove any fallback that substitutes viewBox extents for omitted nested viewport dimensions when computing the clip rectangle. Omitted nested SVG width/height already resolve through `nestedSVGViewportSizeInParent` to the containing viewport dimensions.
+3. Audit the clipping predicate: nested SVG elements establish a viewport even when width/height and viewBox are omitted; default overflow behavior must still clip unless explicitly visible.
+4. Add grouped render regressions in existing `engine_viewport_test.go` for viewBox-only defaults and omitted-dimension default clipping, including visible overflow as a control where practical.
+5. Update the protocol matrix with precise Partial evidence. Keep tests in the existing module and do not add a new file.
+
+Acceptance: viewport clipping uses the same resolved width/height as the viewport transform; viewBox dimensions affect user-space mapping only; omitted nested dimensions use the containing viewport; `overflow=visible` continues to bypass clipping. Runtime tests and cross-renderer checks remain separately tracked.
