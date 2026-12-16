@@ -5922,3 +5922,10 @@ Next: exercise non-commuting parent/child transforms, then combine the nested vi
 Added a public-`Render` regression composing a parent-group rotation and child nested-SVG translation, with Filter output crossing the resulting viewport boundary. It checks default clipping and the `overflow="visible"` control. This is a targeted transform-order case; arbitrary affine stacks, skew, non-uniform scaling, and transformed `use` integration remain open. Test source is committed, not executed.
 
 Next: combine Filter, Mask, and clipPath at a transformed nested viewport boundary, then test direct-versus-`use` rendering parity.
+
+
+### SVG protocol increment — L273 Filter + Mask + clipPath at nested viewport
+
+Added a Render-level composition fixture with Filter output constrained by a user-space Mask, a user-space clipPath, and the nested SVG viewport. Assertions target the visible intersection and representative excluded pixels. This is axis-aligned and targeted; transformed Mask/clip mapping and direct-versus-`use` parity remain open. Test source is committed but not executed.
+
+Next: cover transformed ancestor/nested viewport composition, then test direct and `use`-instantiated rendering parity.
