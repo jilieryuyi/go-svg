@@ -8022,3 +8022,14 @@ L536 implementation update (2026-12-16, non-scaling host transform): added TestM
 - Acceptance still requires focused Marker tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison of representative rendered fixtures. GitHub Actions runner-allocation failures remain deferred.
 
 Status: regression authored on `main`; runtime execution and independent-renderer comparison are pending. L535/L536 remain unverified and this increment does not imply complete Marker or SVG conformance.
+
+
+## L538 — Rendered SVG 2 auto-start-reverse Marker geometry (2026-12-16)
+
+- Extend L537's helper-level contract with end-to-end SVG rendering comparisons.
+- For `marker-start`, compare `orient="auto-start-reverse"` against the equivalent explicit 180-degree orientation on a rightward host segment.
+- For `marker-mid` and `marker-end`, compare it against ordinary `orient="auto"`; the reversal must not leak to those positions.
+- Use one table-driven regression in the existing `marker_test.go`; do not create another test file.
+- Acceptance remains gated on focused/full Go execution, vet, and independent-renderer pixel comparison. CI runner-allocation errors remain deferred.
+
+Status: rendered regression authored on `main`; no production change. Runtime and reference-renderer evidence remain pending.
