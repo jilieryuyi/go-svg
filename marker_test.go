@@ -7587,3 +7587,25 @@ func TestMarkerOverflowCascadeLayers(t *testing.T) {
 		})
 	}
 }
+
+
+// L554 — revert-layer rolls marker overflow back to the preceding cascade layer.
+func TestMarkerOverflowRevertLayer(t *testing.T) {
+	tests := []struct { name, stylesheet string; markerStyle string; wantOutsideAlpha uint8 }{
+		{name: "normal declaration reverts to preceding layer", stylesheet: "@layer base, theme; @layer base { marker { overflow: hidden; } } @layer theme { marker { overflow: visible; } marker { overflow: revert-layer; } }", wantOutsideAlpha: 0},
+		{name: "important declaration reverts to preceding important layer", stylesheet: "@layer base, theme; @layer base { marker { overflow: hidden !important; } } @layer theme { marker { overflow: visible !important; } marker { overflow: revert-layer !important; } }", wantOutsideAlpha: 0},
+		{name: "no lower author layer falls back to marker UA rule", stylesheet: "@layer theme { marker { overflow: visible; } marker { overflow: revert-layer; } }", wantOutsideAlpha: 0},
+		{name: "inline revert-layer exposes author stylesheet", stylesheet: "marker { overflow: hidden; }", markerStyle: "overflow: revert-layer", wantOutsideAlpha: 0},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		inline := ""; if tt.markerStyle != "" { inline = " style=\"" + tt.markerStyle + "\"" }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6"><style>` + tt.stylesheet + `</style>
+		<defs><marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" opacity="0.5"` + inline + `>
+		<rect x="0" y="0" width="8" height="2" fill="red"/></marker></defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/></svg>`)
+		opts := DefaultOptions(); opts.Width, opts.Height = 12, 6
+		img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
+		outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
+	}) }
+}
