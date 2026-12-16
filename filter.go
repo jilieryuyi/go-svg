@@ -3749,6 +3749,34 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// +/- scale/2. Bilinear source sampling needs a one-pixel fringe.
 		radius := math.Ceil(math.Abs(scale)/2) + 1
 		return expand(radius, radius)
+	case "feDropShadow":
+		dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
+		if err != nil { return image.Rectangle{}, false, err }
+		dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
+		if err != nil { return image.Rectangle{}, false, err }
+		sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+		if err != nil { return image.Rectangle{}, false, err }
+		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow blur deviation exceeds limit") }
+		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow offset exceeds analysis limit") }
+		deviceX, deviceY := transform.a*dx+transform.c*dy, transform.b*dx+transform.d*dy
+		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) { return image.Rectangle{}, false, nil }
+		rx, ry := math.Ceil(3*sx), math.Ceil(3*sy)
+		blurX := math.Abs(transform.a)*rx + math.Abs(transform.c)*ry
+		blurY := math.Abs(transform.b)*rx + math.Abs(transform.d)*ry
+		minX := math.Floor(float64(output.Min.X)-deviceX-blurX)
+		minY := math.Floor(float64(output.Min.Y)-deviceY-blurY)
+		maxX := math.Ceil(float64(output.Max.X)-deviceX+blurX)
+		maxY := math.Ceil(float64(output.Max.Y)-deviceY+blurY)
+		limit := float64(int(^uint(0)>>1))
+		if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) || !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+			minX < -limit || minY < -limit || maxX > limit || maxY > limit {
+			return image.Rectangle{}, false, nil
+		}
+		shadowInput := image.Rect(int(minX), int(minY), int(maxX), int(maxY))
+		// feDropShadow composites the original input over its generated
+		// shadow, so both the direct input and the blurred/offset dependency
+		// are required.
+		return output.Union(shadowInput), true, nil
 	default:
 		// Multi-input, image-generating, and sampling primitives need
 		// dependency-graph-aware analysis; do not guess a finite bound.
