@@ -7113,12 +7113,12 @@ func TestMarkerAutoStartReverseBezierEndpointTangents(t *testing.T) {
 			got, err := render(tc.path, "auto-start-reverse")
 			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
 			want, err := render(tc.path, tc.explicit)
-			if err != nil { t.Fatalf("Render(270deg): %v", err) }
+			if err != nil { t.Fatalf("Render(%s): %v", tc.explicit, err) }
 			for y := 0; y < 32; y++ {
 				for x := 0; x < 36; x++ {
 					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
 					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
-					if a != b { t.Fatalf("Bezier auto-start-reverse differs from 270deg at (%d,%d): got %#v want %#v", x, y, a, b) }
+					if a != b { t.Fatalf("Bezier auto-start-reverse differs from %s at (%d,%d): got %#v want %#v", tc.explicit, x, y, a, b) }
 				}
 			}
 		})
