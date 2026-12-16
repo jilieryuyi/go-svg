@@ -2737,7 +2737,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	parseTarget:=func(key string,fallback,limit int)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{return fallback,nil};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
 	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	edge:=strings.TrimSpace(node.attrs["edgeMode"]);if edge==""{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
+	edge:=strings.TrimSpace(node.attrs["edgeMode"]);if edge==""{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="mirror"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
 	preserve:=strings.TrimSpace(node.attrs["preserveAlpha"]);if preserve!=""&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
 }
@@ -2753,6 +2753,24 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
 	return x, y, true, nil
+}
+
+// mirrorConvolveIndex extends an axis using the SVG 2 edge-inclusive
+// mirror rule: -1 maps to 0, -2 maps to 1, and extent maps to extent-1.
+func mirrorConvolveIndex(value, minValue, maxValue int) int {
+	extent := maxValue - minValue
+	if extent <= 1 {
+		return minValue
+	}
+	period := 2 * extent
+	offset := (value - minValue) % period
+	if offset < 0 {
+		offset += period
+	}
+	if offset >= extent {
+		offset = period - 1 - offset
+	}
+	return minValue + offset
 }
 
 // convolveSampleRGBA samples one kernel location with the primitive's edge mode.
@@ -2780,6 +2798,9 @@ func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string) [4]float
 			case "wrap":
 				sx = bounds.Min.X + ((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx()
 				sy = bounds.Min.Y + ((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy()
+			case "mirror":
+				sx = mirrorConvolveIndex(sx, bounds.Min.X, bounds.Max.X)
+				sy = mirrorConvolveIndex(sy, bounds.Min.Y, bounds.Max.Y)
 			case "duplicate":
 				sx = max(bounds.Min.X, min(bounds.Max.X-1, sx))
 				sy = max(bounds.Min.Y, min(bounds.Max.Y-1, sy))
@@ -2866,7 +2887,7 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 		di:=dst.PixOffset(x,y);var sums [4]float64
 		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
 			sx,sy:=x+kx-targetX,y+ky-targetY
-			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
+			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="mirror" { sx=mirrorConvolveIndex(sx,bounds.Min.X,bounds.Max.X);sy=mirrorConvolveIndex(sy,bounds.Min.Y,bounds.Max.Y) } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
 			si:=src.PixOffset(sx,sy);weight:=kernel[ky*columns+kx]
 			for ch:=0;ch<4;ch++ { sums[ch]+=float64(src.Pix[si+ch])*weight }
 		} }
