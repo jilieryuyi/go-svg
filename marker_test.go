@@ -8169,3 +8169,50 @@ func TestTransformedHostClipPathRestrictsMarkerPaint(t *testing.T) {
 		t.Fatalf("marker pixel outside transformed host clipPath = %#v, want transparent", outside)
 	}
 }
+
+// L147 — nested group transforms preserve host clipping for direct and use-instantiated marker hosts.
+func TestNestedGroupTransformClipsDirectAndUseMarkerHostsEqually(t *testing.T) {
+	render := func(useInstance bool) (image.Image, error) {
+		host := `<path d="M0 2 L0 2" fill="none" stroke="none" marker-end="url(#nested-group-marker)"/>`
+		if useInstance {
+			host = `<use href="#nested-group-host"/>`
+		}
+		definitions := `<path id="nested-group-host" d="M0 2 L0 2" fill="none" stroke="none" marker-end="url(#nested-group-marker)"/>
+			<clipPath id="nested-group-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="2" height="6"/>
+			</clipPath>
+			<marker id="nested-group-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+				preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect width="4" height="2" fill="red"/>
+			</marker>`
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs>` + definitions + `</defs>
+			<g transform="translate(2 1)">
+				<g transform="translate(1 1)" clip-path="url(#nested-group-clip)">` + host + `</g>
+			</g>
+		</svg>`)
+		return Render(src, Options{Width: 12, Height: 10})
+	}
+	direct, err := render(false)
+	if err != nil { t.Fatalf("Render(direct nested-group marker): %v", err) }
+	instanced, err := render(true)
+	if err != nil { t.Fatalf("Render(use nested-group marker): %v", err) }
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/use marker output differs at (%d,%d): direct=%#v use=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(direct.At(4, 4)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside nested transformed clip = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(direct.At(5, 4)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel outside nested transformed clip = %#v, want transparent", outside)
+	}
+}
