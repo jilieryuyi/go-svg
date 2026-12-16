@@ -2861,3 +2861,24 @@ func TestSVGCurveFamilyTransitionsResetSmoothControlPoints(t *testing.T) {
 		})
 	}
 }
+
+// L464 — closepath, axis-aligned lines, and moveto reset smooth reflection.
+func TestSVGNonCurveCommandsResetSmoothControlPoints(t *testing.T) {
+	tests := []struct { name, shorthand, explicit string }{
+		{name:"horizontal line before T", shorthand:"M4 8 Q12 32 20 16 H36 T52 16", explicit:"M4 8 Q12 32 20 16 H36 Q36 16 52 16"},
+		{name:"vertical line before S", shorthand:"M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit:"M4 8 C12 32 20 32 28 16 V36 C36 36 44 20 52 36"},
+		{name:"closepath before T", shorthand:"M4 8 Q12 32 20 16 Z T36 8", explicit:"M4 8 Q12 32 20 16 Z Q20 16 36 8"},
+		{name:"absolute moveto before S", shorthand:"M4 8 C12 32 20 32 28 16 M44 36 S60 20 68 36", explicit:"M4 8 C12 32 20 32 28 16 M44 36 C44 36 60 20 68 36"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.shorthand)
+			if err != nil { t.Fatalf("parse shorthand: %v", err) }
+			want, err := parsePath(tc.explicit)
+			if err != nil { t.Fatalf("parse explicit: %v", err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("non-curve command retained smooth control state: got %#v, want %#v", got, want)
+			}
+		})
+	}
+}
