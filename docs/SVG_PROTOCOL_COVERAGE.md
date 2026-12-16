@@ -4392,3 +4392,22 @@ Acceptance: geometry CSS-wide keywords roll back to the correct modeled cascade 
 5. Document unsupported user-origin/UA-origin behavior and unsupported CSS syntax rather than claiming complete CSS cascade conformance.
 
 Acceptance: all implemented geometry consumers use the same cascade rollback semantics, with unsupported cascade origins and syntax explicitly identified.
+
+
+### L689 progress — geometry cascade layer coverage (2026-12-17)
+
+- Extended the stylesheet winner metadata with its effective cascade-layer rank. Inline declarations now correctly lose to important declarations in named cascade layers, while inline important declarations still win over unlayered stylesheet important declarations by specificity.
+- Added grouped tests in the existing `engine_viewport_test.go` covering inline `revert-layer` across rect, image, use, and line geometry properties, plus important declarations in ordered layers outranking inline `!important`.
+- Source commits: `62fdd2f`, `d1166c1`, `0c5c9d5`, `9ba724b`.
+
+**Status: source committed, not executed.** No Go test, vet, or independent renderer run has been performed. The new cases verify shared geometry-property resolution paths, but they do not establish full paint/bounds behavior for every element family. Nested layer rollback, anonymous layers, and mixed important/normal layer rollback remain to be audited.
+
+## Next phase — L690: nested and anonymous cascade-layer rollback
+
+1. Test named nested layers and anonymous layers with `revert-layer`, including rollback through multiple consecutive layers.
+2. Test important layer order in nested layers and confirm the first declared layer wins among important declarations.
+3. Verify unlayered normal and important declarations interact correctly with layered declarations and inline styles.
+4. Extend rollback behavior to geometry properties consumed by nested SVG viewports and `use` symbol viewport sizing.
+5. Record unsupported cascade syntax and origins precisely; run focused Go tests and full suite when execution is available.
+
+Acceptance: layer rollback follows the implemented CSS cascade ordering for named, nested, anonymous, important, and unlayered declarations, with geometry consumers sharing one resolver.
