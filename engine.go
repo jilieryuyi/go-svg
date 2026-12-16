@@ -5521,7 +5521,7 @@ func isASCIIAlnumString(s string) bool {
 // It validates syntax without attempting registry-based canonicalization.
 func isGrandfatheredLanguageTag(tag string) bool {
 	switch tag {
-	case "art-lojban":true,"cel-gaulish":true,"en-gb-oed":true,"i-ami":true,"i-bnn":true,"i-default":true,"i-enochian":true,"i-hak":true,"i-klingon":true,"i-lux":true,"i-mingo":true,"i-navajo":true,"i-pwn":true,"i-tao":true,"i-tay":true,"i-tsu":true,"no-bok":true,"no-nyn":true,"sgn-be-fr":true,"sgn-be-nl":true,"sgn-ch-de":true,"zh-guoyu":true,"zh-hakka":true,"zh-min":true,"zh-min-nan":true,"zh-xiang":true,:
+	case "art-lojban", "cel-gaulish", "en-gb-oed", "i-ami", "i-bnn", "i-default", "i-enochian", "i-hak", "i-klingon", "i-lux", "i-mingo", "i-navajo", "i-pwn", "i-tao", "i-tay", "i-tsu", "no-bok", "no-nyn", "sgn-be-fr", "sgn-be-nl", "sgn-ch-de", "zh-guoyu", "zh-hakka", "zh-min", "zh-min-nan", "zh-xiang":
 		return true
 	default:
 		return false
@@ -5531,7 +5531,6 @@ func validLanguageTag(value string) bool {
 	if value == "" || len(value) > 255 { return false }
 	tag := strings.ToLower(value)
 	if isGrandfatheredLanguageTag(tag) { return true }
-	if grandfathered[tag] { return true }
 	parts := strings.Split(tag, "-")
 	for _, part := range parts { if part == "" || len(part) > 8 || !isASCIIAlnumString(part) { return false } }
 	i := 0
