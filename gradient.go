@@ -156,8 +156,13 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
 		if g.r < 0 || g.fr < 0 { return nil }
-		// SVG defines a zero-radius radial gradient as the final stop color.
-		if g.r == 0 { return g.stops[len(g.stops)-1].col }
+		// SVG defines a zero-radius radial gradient as the final stop color
+		// when the focal circle is also zero; a larger focal circle contains
+		// the end circle and therefore produces no gradient.
+		if g.r == 0 {
+			if g.fr > 0 { return nil }
+			return g.stops[len(g.stops)-1].col
+		}
 	}
 	// A zero-length linear gradient is also a solid final-stop paint.
 	// Resolve it before matrix inversion: no coordinate mapping is needed.
@@ -181,17 +186,11 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	} 
 	t:=0.0
 	if g.kind=="radialGradient" {
-		dx,dy:=lx-g.fx,ly-g.fy
-		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
-		if g.fr > 0 {
-			if parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr); ok {
-				t = parameter
-			} else {
-				return nil
-			}
-		} else if hit, ok := radialGradientRayHit(dx, dy, fcx, fcy, g.r); ok {
-			t = 1 / hit
+		parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr)
+		if !ok {
+			return nil
 		}
+		t = parameter
 	} else {
 		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
