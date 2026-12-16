@@ -36644,25 +36644,34 @@ func TestSVGFilterPrimitiveUserSpacePercentagesTransformAllFourCorners(t *testin
 	}
 	viewport := image.Rect(0, 0, 100, 80)
 	tests := []struct {
-		name      string
-		transform matrix
-		want      image.Rectangle
+		name         string
+		transform    matrix
+		filterRegion image.Rectangle
+		want         image.Rectangle
 	}{
 		{
 			name:      "quarter-turn with translation",
 			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 100},
+			filterRegion: viewport,
 			want:      image.Rect(52, 10, 84, 40),
 		},
 		{
 			name:      "skew and non-uniform scale",
 			transform: matrix{a: 2, b: 0.5, c: 0.25, d: 1, e: 3, f: -2},
+			filterRegion: viewport,
 			want:      image.Rect(27, 19, 95, 66),
+		},
+		{
+			name:      "transformed bounds clipped by filter region",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 100},
+			filterRegion: image.Rect(60, 20, 80, 35),
+			want:      image.Rect(60, 20, 80, 35),
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := svgFilterPrimitiveRegion(
-				viewport, viewport, viewport, target, filter, primitive,
+				viewport, tc.filterRegion, viewport, target, filter, primitive,
 				tc.transform, nil, 100, 80,
 			)
 			if err != nil {
