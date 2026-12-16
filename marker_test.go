@@ -6421,3 +6421,43 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 		})
 	}
 }
+
+// L533 — refX/refY are expressed in Marker content coordinates and must
+// pass through the viewBox transform before anchoring the Marker viewport.
+func TestMarkerViewBoxReferenceCoordinates(t *testing.T) {
+	tests := []struct {
+		name, refX, refY string
+		endpoint int
+	}{
+		{name: "percentage center", refX: "50%", refY: "50%", endpoint: 8},
+		{name: "numeric center", refX: "2", refY: "2", endpoint: 20},
+		{name: "keyword center", refX: "center", refY: "center", endpoint: 32},
+	}
+	var src strings.Builder
+	src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><defs>`)
+	for i, tt := range tests {
+		fmt.Fprintf(&src, `<marker id="reference-%d" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8" viewBox="0 0 4 4" refX="%s" refY="%s" orient="0"><rect x="2" y="2" width="1" height="1" fill="red"/></marker>`, i, tt.refX, tt.refY)
+	}
+	src.WriteString(`</defs>`)
+	for i, tt := range tests {
+		fmt.Fprintf(&src, `<path d="M%d 12 H%d" fill="none" stroke="none" marker-end="url(#reference-%d)"/>`, tt.endpoint-4, tt.endpoint, i)
+	}
+	src.WriteString(`</svg>`)
+
+	img, err := Render([]byte(src.String()), Options{Width: 48, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker viewBox reference coordinates): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	transparent := color.NRGBA{}
+	for _, tt := range tests {
+		// The rect's top-left corner coincides with the reference point.
+		// It therefore begins at the path endpoint after viewBox mapping.
+		if got := color.NRGBAModel.Convert(img.At(tt.endpoint+1, 13)).(color.NRGBA); got != red {
+			t.Errorf("%s: anchored content at (%d,13): got %#v, want %#v", tt.name, tt.endpoint+1, got, red)
+		}
+		if got := color.NRGBAModel.Convert(img.At(tt.endpoint-1, 13)).(color.NRGBA); got != transparent {
+			t.Errorf("%s: content unexpectedly precedes reference point at (%d,13): %#v", tt.name, tt.endpoint-1, got)
+		}
+	}
+}
