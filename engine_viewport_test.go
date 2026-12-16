@@ -1567,3 +1567,72 @@ func TestLegacyGeometryBoundsUseCSSShapeProperties(t *testing.T) {
 		t.Fatalf("percentage circle bounds = %#v, want radius %g around (50,30)",bounds,r)
 	}
 }
+
+
+// L681: preserveAspectRatio accepts CSS custom-property substitution on both
+// root and nested SVG viewports, including inherited values and var() fallback.
+func TestPreserveAspectRatioResolvesCSSCustomProperties(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		painted, transparent image.Point
+	}{
+		{
+			name: "root custom property",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100"
+				style="--viewport-fit: xMinYMin meet; preserveAspectRatio: var(--viewport-fit)">
+				<rect width="100" height="100" fill="red"/>
+			</svg>`,
+			painted: image.Pt(10, 50), transparent: image.Pt(150, 50),
+		},
+		{
+			name: "root nested fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100"
+				style="preserveAspectRatio: var(--missing, xMinYMin meet)">
+				<rect width="100" height="100" fill="red"/>
+			</svg>`,
+			painted: image.Pt(10, 50), transparent: image.Pt(150, 50),
+		},
+		{
+			name: "nested viewport inherited custom property",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+				<g style="--viewport-fit: xMaxYMax meet">
+					<svg width="200" height="100" viewBox="0 0 100 100"
+						style="preserveAspectRatio: var(--viewport-fit)">
+						<rect width="100" height="100" fill="red"/>
+					</svg>
+				</g>
+			</svg>`,
+			painted: image.Pt(150, 50), transparent: image.Pt(50, 50),
+		},
+		{
+			name: "cyclic variable uses initial value",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100"
+				style="--fit-a: var(--fit-b); --fit-b: var(--fit-a); preserveAspectRatio: var(--fit-a, xMinYMin meet)">
+				<rect width="100" height="100" fill="red"/>
+			</svg>`,
+			painted: image.Pt(100, 50), transparent: image.Pt(10, 50),
+		},
+		{
+			name: "unresolved variable uses initial value",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100"
+				style="preserveAspectRatio: var(--missing)">
+				<rect width="100" height="100" fill="red"/>
+			</svg>`,
+			painted: image.Pt(100, 50), transparent: image.Pt(10, 50),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.markup), Options{Width: 200, Height: 100})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			painted := color.NRGBAModel.Convert(img.At(tt.painted.X, tt.painted.Y)).(color.NRGBA)
+			if painted.R < 200 || painted.G > 30 || painted.B > 30 || painted.A < 240 {
+				t.Fatalf("painted pixel at %v = %#v, want opaque red", tt.painted, painted)
+			}
+			transparent := color.NRGBAModel.Convert(img.At(tt.transparent.X, tt.transparent.Y)).(color.NRGBA)
+			if transparent.A != 0 {
+				t.Fatalf("transparent pixel at %v = %#v, want transparent", tt.transparent, transparent)
+			}
+		})
+	}
+}
