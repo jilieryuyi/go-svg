@@ -5188,3 +5188,16 @@ The prior flat registration index could incorrectly allow a nested layer first e
 - Add regressions for late-discovered nested layers and parent/child normal and important precedence.
 
 Remaining limitations: conditional grouping rules, full CSS layer-name tokenization/escaped identifiers, `@import layer()`, and browser-level conformance are not implemented. Go execution pending.
+
+
+## L557 — Nested layer identity and implicit sublayers (2026-12-16)
+
+A review of the L556 regression matrix found one expected pixel value inconsistent with the CSS layer ordering rule: for normal declarations, the nested child layer follows its parent's implicit sublayer and therefore wins. Corrected that expectation before extending coverage.
+
+- Verify repeated child names merge inside one anonymous parent.
+- Verify identical child names under distinct anonymous parents remain separate layers.
+- Verify dotted nested names alias equivalent nested block declarations.
+- Verify parent implicit sublayer ordering against child layers for normal and important declarations.
+- Keep all cases in the existing Marker test module.
+
+The implementation uses unique anonymous path segments and a tree-order pass. This stage adds targeted regressions; full CSS tokenization, conditional group handling, `@import layer()`, and broader property coverage remain open. Go execution and independent renderer comparison pending.
