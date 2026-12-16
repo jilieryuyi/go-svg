@@ -3102,3 +3102,8 @@ Added Marker overflow regressions for layer-order statements spanning multiple s
 ### L556 — Hierarchical cascade layer ordering
 
 Replaced the flat global layer index with a tree-aware ordering pass. Dotted layer names create missing ancestor identities; top-level and nested siblings retain first-declaration order; nested layers remain grouped under their parent even if discovered after a later top-level sibling. The parent's own implicit sublayer is ordered after nested children, yielding the expected normal/important reversal. Added three Marker raster regressions. Conditional grouping, escaped layer identifiers, `@import layer()`, and independent renderer verification remain unsupported/pending.
+
+
+### L557 — Nested layer identity and implicit sublayers
+
+Corrected an L556 test expectation: a nested child layer has later normal precedence than its parent's implicit sublayer. Added regressions for reopening a named child within one anonymous parent, isolating equal child names under distinct anonymous parents, dotted-name/block equivalence, and parent-versus-child normal/important ordering. No claim of complete CSS Cascade Level 5 support; Go execution pending.
