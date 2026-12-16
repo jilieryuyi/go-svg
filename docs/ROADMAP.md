@@ -7981,3 +7981,18 @@ L535 test-oracle refinement (2026-12-16): corrected the markerUnits equivalence 
 
 
 L535 implementation update (2026-12-16, dimension edge cases): expanded the existing percentage/zero-dimension test with zero markerHeight suppression, malformed markerWidth fallback equivalence to the default 3-unit width, and negative markerHeight rejection. Tests remain source-authored and unexecuted; no production behavior change is claimed.
+
+
+## L536 — Marker overflow and reference-coordinate semantics (2026-12-16)
+
+- Verify default/hidden overflow clips Marker descendants to the viewport while overflow="visible" paints beyond it.
+- Verify percentage refX/refY values resolve in Marker viewBox coordinate space and match equivalent absolute coordinates.
+- Extend coverage to marker viewport clipping with viewBox preserveAspectRatio and non-zero reference coordinates where a stable pixel oracle can be constructed.
+- Keep all tests in marker_test.go; avoid additional Marker test files.
+- Inspect production behavior and change it only when a reproducible test demonstrates a mismatch.
+- Acceptance: focused Marker tests, go test ./..., go vet ./..., and independent SVG renderer pixel comparison. Record unexecuted tests as pending; defer CI runner-allocation issues.
+
+Status: planned after L535 dimension/markerUnits source coverage. L535 and L536 do not imply full Marker or SVG protocol conformance.
+
+
+L536 implementation update (2026-12-16): added two consolidated tests in marker_test.go. TestMarkerOverflowVisibleVersusHidden checks pixels beyond a 4×4 Marker viewport for hidden versus visible overflow. TestMarkerReferencePercentagesUseViewBoxCoordinates compares refX/refY=50% against the equivalent absolute 8/8 coordinates in a 16×16 viewBox. No production code change and no new test file. Focused Go execution, full suite, vet, and independent-renderer comparison remain pending.
