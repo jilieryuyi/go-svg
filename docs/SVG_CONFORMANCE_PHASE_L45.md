@@ -505,3 +505,14 @@ No production change was justified by this audit. Existing tests also cover rota
 ### Next increment L494
 
 Inspect arc tangent stability near semicircle boundaries and extreme but finite ellipse eccentricities. Add scale-aware derivative assertions for values close to 180° and for very small/large radii, ensuring finite nonzero endpoint directions and agreement with independent parameterized derivatives. Keep tests in marker_test.go and path_parser_test.go.
+
+
+## L494 — Semicircle-boundary and scale-stability arc tangents (2026-12-17)
+
+Added TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales to the existing marker_test.go. The table probes arcs immediately below and above 180 degrees for both sweep directions, with the corresponding large-arc flags. Each case compares analytic endpoint tangents with independently computed rotated-ellipse derivatives using normalized cross/dot checks. The same geometry is tested at radii scaled by 1e-150, 1, and 1e150 to expose underflow/overflow or scale-dependent direction errors while keeping coordinates finite.
+
+No production change was made because this source-level audit has not demonstrated a concrete mismatch. Test execution, gofmt, full Go tests, vet, and independent renderer comparison remain outstanding.
+
+### Next increment L495
+
+Extend the numerical oracle to highly eccentric ellipses (very small minor radius relative to major radius), including endpoint angles near extrema where one derivative component approaches zero. Verify finite, nonzero, correctly oriented endpoint tangents and test the radii-correction boundary when the endpoint chord is just above, equal to, and just below the nominal ellipse diameter. Keep tests in marker_test.go and path_parser_test.go.
