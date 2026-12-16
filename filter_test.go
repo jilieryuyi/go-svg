@@ -36170,3 +36170,162 @@ func TestSVGFilterObjectBoundingBoxPercentagesRemainTargetRelative(t *testing.T)
 		t.Fatalf("objectBoundingBox filter region = %v, want %v", got, want)
 	}
 }
+
+
+// L568: keep feConvolveMatrix lexical/default coverage beside the existing
+// convolution parser and raster regressions in this file.
+func TestParseConvolveMatrixKernelListSVGNumberGrammar(t *testing.T) {
+	tests := []struct {
+		name   string
+		order  string
+		kernel string
+		want   []float64
+		wantErr bool
+	}{
+		{
+			name: "comma-wsp with optional surrounding whitespace",
+			order: "2 2", kernel: "1, 0 0 ,1",
+			want: []float64{1, 0, 0, 1},
+		},
+		{
+			name: "sign-delimited values",
+			order: "2 2", kernel: "1-1+2-2",
+			want: []float64{1, -1, 2, -2},
+		},
+		{
+			name: "exponent signs are not number separators",
+			order: "2 2", kernel: "1e-2+3e-2-4e-2+5e-2",
+			want: []float64{0.01, 0.03, -0.04, 0.05},
+		},
+		{name: "leading comma", order: "2 2", kernel: ",1 0 0 1", wantErr: true},
+		{name: "trailing comma", order: "2 2", kernel: "1 0 0 1,", wantErr: true},
+		{name: "repeated comma", order: "2 2", kernel: "1,,0 0 1", wantErr: true},
+		{name: "comma without following number", order: "2 2", kernel: "1, ,0 0 1", wantErr: true},
+		{name: "adjacent unsigned numbers", order: "2 2", kernel: "10 0 0", wantErr: true},
+		{name: "malformed numeric suffix", order: "2 2", kernel: "1px 0 0 1", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": tc.order, "kernelMatrix": tc.kernel,
+			}}
+			got, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("parseConvolveMatrix() error = nil, want error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if len(got) != len(tc.want) {
+				t.Fatalf("kernel = %v, want %v", got, tc.want)
+			}
+			for i := range tc.want {
+				if math.Abs(got[i]-tc.want[i]) > 1e-14 {
+					t.Errorf("kernel[%d] = %.17g, want %.17g", i, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixDefaultsAndExplicitValues(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		wantColumns, wantRows int
+		wantDivisor, wantBias float64
+		wantTargetX, wantTargetY int
+		wantEdge string
+		wantPreserveAlpha bool
+	}{
+		{
+			name: "SVG defaults with omitted order and zero-sum divisor fallback",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 0 0 0 0 0"},
+			wantColumns: 3, wantRows: 3, wantDivisor: 1, wantBias: 0,
+			wantTargetX: 1, wantTargetY: 1, wantEdge: "duplicate",
+		},
+		{
+			name: "defaults divisor from kernel sum and center asymmetric kernel",
+			attrs: map[string]string{"order": "4 3", "kernelMatrix": "1 2 0 0 3 0 0 0 0 0 0 0"},
+			wantColumns: 4, wantRows: 3, wantDivisor: 6, wantBias: 0,
+			wantTargetX: 2, wantTargetY: 1, wantEdge: "duplicate",
+		},
+		{
+			name: "explicit values override defaults",
+			attrs: map[string]string{
+				"order": "2+3", "kernelMatrix": "1 1 1 1 1 1",
+				"divisor": "-2.5", "bias": "0.125", "targetX": "0", "targetY": "2",
+				"edgeMode": "wrap", "preserveAlpha": "true",
+			},
+			wantColumns: 2, wantRows: 3, wantDivisor: -2.5, wantBias: 0.125,
+			wantTargetX: 0, wantTargetY: 2, wantEdge: "wrap", wantPreserveAlpha: true,
+		},
+		{
+			name: "explicit zero divisor falls back to one",
+			attrs: map[string]string{"order": "1", "kernelMatrix": "0", "divisor": "0", "edgeMode": "none", "preserveAlpha": "false"},
+			wantColumns: 1, wantRows: 1, wantDivisor: 1, wantBias: 0,
+			wantTargetX: 0, wantTargetY: 0, wantEdge: "none",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserveAlpha, err :=
+				parseConvolveMatrix(&svgNode{name: "feConvolveMatrix", attrs: tc.attrs})
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if len(kernel) != columns*rows || columns != tc.wantColumns || rows != tc.wantRows {
+				t.Fatalf("kernel dimensions = %dx%d (%d values), want %dx%d", columns, rows, len(kernel), tc.wantColumns, tc.wantRows)
+			}
+			if divisor != tc.wantDivisor || bias != tc.wantBias {
+				t.Errorf("divisor/bias = (%v,%v), want (%v,%v)", divisor, bias, tc.wantDivisor, tc.wantBias)
+			}
+			if targetX != tc.wantTargetX || targetY != tc.wantTargetY {
+				t.Errorf("target = (%d,%d), want (%d,%d)", targetX, targetY, tc.wantTargetX, tc.wantTargetY)
+			}
+			if edge != tc.wantEdge || preserveAlpha != tc.wantPreserveAlpha {
+				t.Errorf("edgeMode/preserveAlpha = (%q,%v), want (%q,%v)", edge, preserveAlpha, tc.wantEdge, tc.wantPreserveAlpha)
+			}
+		})
+	}
+}
+
+func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
+	tests := []struct {
+		raw string
+		wantColumns, wantRows int
+		wantErr bool
+	}{
+		{raw: "2+3", wantColumns: 2, wantRows: 3},
+		{raw: "2 -3", wantErr: true},
+		{raw: "2++3", wantErr: true},
+		{raw: "2 3 4", wantErr: true},
+		{raw: "0 3", wantErr: true},
+		{raw: "2 10", wantErr: true},
+		{raw: "2e0 3", wantErr: true},
+		{raw: "2px 3", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.raw, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": tc.raw, "kernelMatrix": strings.Repeat("1 ", tc.wantColumns*tc.wantRows-1) + "1",
+			}}
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("order %q should be rejected", tc.raw)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix(order=%q): %v", tc.raw, err)
+			}
+			if columns != tc.wantColumns || rows != tc.wantRows {
+				t.Fatalf("order = %dx%d, want %dx%d", columns, rows, tc.wantColumns, tc.wantRows)
+			}
+		})
+	}
+}
