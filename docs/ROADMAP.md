@@ -8672,3 +8672,20 @@ Added `TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads` to the existing
 ## 2026-12-16 — SVG conformance L594
 
 Added `TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry` to the existing `filter_test.go`. It exercises both BackgroundImage and BackgroundAlpha reads in a nested feImage Filter that subsequently fails, checks backdrop/context immutability and resource/recursion cleanup, then repairs the nested primitive and retries with the same graph and state. No new test file was created. Runtime and independent renderer validation remain pending. L595 will test backdrop snapshot behavior when the nested reference fails before reaching its Filter (for example, an unresolved or cyclic feImage reference), distinguishing reference-resolution unwind from nested primitive failure.
+
+
+## 2026-12-17 — SVG conformance L144 follow-up
+
+Added a consolidated non-square marker viewBox reference-coordinate matrix to the existing `marker_test.go`. It compares percentage and SVG 2 keyword `refX/refY` values against equivalent absolute coordinates in marker-content/viewBox space across meet, slice, alignment, and non-uniform (`none`) mappings. This closes a test-design gap left by the earlier square-viewBox fixtures; it does not establish runtime acceptance. Keep all marker tests in `marker_test.go` and avoid new per-case files.
+
+Validation status: source-authored only; focused Go execution, full `go test ./...`, `go vet ./...`, and independent renderer pixel comparison remain pending. GitHub Actions failures remain intentionally deferred.
+
+## Next phase — L145: Marker reference-coordinate and viewport semantics
+
+1. Audit percentage `refX/refY` against the SVG 2 distinction between viewBox dimensions and marker viewport dimensions, including negative and greater-than-100% values.
+2. Add rendered-output assertions for markerWidth/markerHeight percentages against the referencing element's normalized viewport, with nested SVG and transformed hosts.
+3. Verify ref coordinate lengths with font-relative units under inherited/computed font sizes; isolate the current `ex` approximation as an explicit conformance gap rather than silently treating it as exact.
+4. Add at least one independently derived marker-only sample per alignment to prevent equivalent-but-wrong fixture pairs from passing.
+5. Keep tests in `marker_test.go`; update the coverage matrix only when the exact clause and validation evidence are recorded.
+
+Acceptance gate: focused tests, full package tests, `go vet ./...`, declaration uniqueness scan, and comparison with a named independent SVG renderer/version. Until then, mark L144/L145 as implemented or authored but unverified, never accepted.
