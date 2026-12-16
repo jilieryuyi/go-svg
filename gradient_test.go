@@ -2203,7 +2203,7 @@ func TestGradientLinearRGBInterpolationReturnsHighPrecisionColor(t *testing.T) {
 			{offset: 1, col: color.NRGBA{B: 255, A: 255}, rgba: [4]float64{0, 0, 1, 1}},
 		},
 	}
-	got := g.sample(0.5, 0.5, image.Rect(0, 0, 100, 100), identity())
+	got := g.sample(50, 50, image.Rect(0, 0, 100, 100), identity())
 	nrgba, ok := got.(color.NRGBA64)
 	if !ok { t.Fatalf("sample type = %T, want color.NRGBA64", got) }
 	// Linear-light midpoint is 0.735356... in encoded sRGB, retained at
