@@ -5675,3 +5675,10 @@ Next: audit every other local URL-reference consumer (clipPath, mask, filter, ma
 Implemented a dedicated URI-attribute parser instead of reusing CSS `url()` grammar. The parser is now used by SVG `use` references, Gradient href inheritance, and Pattern href templating; both `use` geometry analysis and filter-background dependency traversal share the normalized ID. Added unit and render/inheritance regressions covering encoded hyphens, whitespace, quotes, literal plus, malformed percent sequences, and percent-encoded references.
 
 Next audit URI-bearing attributes by grammar: `feImage` `href`/ `xlink:href`, image `href`, and any other resource-bearing XML attributes. Keep external document URLs and fragment-only local references separate. Then complete wrong-target-type tests across paint servers, ClipPath, Mask, Filter, Marker, Pattern, and `use`, checking each element's defined invalid-reference behavior rather than imposing one generic failure policy.
+
+
+### feImage URI decoding consolidation
+
+Reused the shared strict percent-decoder in `svgSameDocumentFragmentID`, so `feImage` fragment references now reject invalid UTF-8 consistently with Gradient/Pattern/`use`/paint-server references. Added an end-to-end render test for `feImage href="#source%2Dshape"` and expanded malformed-reference tests. Tightened the XML href parser so it does not remove quote characters from already-parsed attribute values.
+
+The regular `image` element remains on its dedicated embedded-image resource path; do not treat arbitrary image href values as same-document element references. Next: inspect SVG image fragment semantics and external resource policy separately, then proceed to wrong-target-type behavior matrices and run targeted Go tests when an execution environment is available.
