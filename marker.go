@@ -181,6 +181,20 @@ func computedMarkerProperty(n *svgNode, key, inherited string) string {
 	return markerCascadeProperty(n, key, inherited)
 }
 
+func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, fallback float64) float64 {
+	raw,ok:=styleProperty(marker,key)
+	if !ok { return fallback }
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial","unset":
+		return fallback
+	case "inherit":
+		if marker.parent==nil { return fallback }
+		return computedMarkerReferenceCoordinate(marker.parent,key,extent,fallback)
+	}
+	style:=inheritedSVGStyleForNode(marker)
+	return markerReferenceCoordinateWithFontMetrics(raw,extent,fallback,style.fontSize,rootComputedFontSize(marker))
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
@@ -204,7 +218,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
 		markerStyle:=styleFor(marker,style)
-		refX,refY:=markerReferenceCoordinateWithFontMetrics(nodeProperty(marker,"refX"),refWidth,0,markerStyle.fontSize,rootComputedFontSize(marker)),markerReferenceCoordinateWithFontMetrics(nodeProperty(marker,"refY"),refHeight,0,markerStyle.fontSize,rootComputedFontSize(marker))
+		refX,refY:=computedMarkerReferenceCoordinate(marker,"refX",refWidth,0),computedMarkerReferenceCoordinate(marker,"refY",refHeight,0)
 		orient:=marker.attrs["orient"]
 		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
 markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
