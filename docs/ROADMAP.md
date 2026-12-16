@@ -8290,19 +8290,6 @@ Status: production and source-level regression changes committed on main. Local 
 Next: L570 — audit and implement the editor-draft `mirror` edge mode for `feGaussianBlur`, whose edge extension is separately specified and defaults to `none`; add grouped pixel/parser regressions in the existing filter test file, preserving the current default blur behavior.
 
 
-## L570 — SVG 2 feGaussianBlur mirror edge mode (2026-12-16)
-
-- Add the Filter Effects Level 1 editor-draft `feGaussianBlur edgeMode` grammar: `duplicate | wrap | mirror | none`, with the primitive's initial value `none`.
-- Preserve SVG 1.1 behavior for its established values and the existing default (transparent/zero extension).
-- Implement edge-inclusive mirror sampling for the separable horizontal/vertical Gaussian passes, including one-axis blur, non-zero image origins, repeated reflections, and one-pixel dimensions.
-- Keep blur kernel truncation/normalization semantics and premultiplied-alpha writes unchanged; ensure `linearRGB` and `sRGB` paths share the same edge sampling.
-- Validate unsupported values even when the primitive region is empty; retain the current temporary-surface budget and release behavior.
-- Add grouped parser/validation, direct pixel, one-axis, two-axis, alpha, color-space, and public Render regressions to existing `filter_test.go`; no new test file.
-- Scope: `mirror` is in the current Filter Effects Level 1 editor's draft (14 Dec 2026); the published 2018 Filter Effects Level 1 Recommendation lists only `duplicate | wrap | none`. Mark this explicitly as draft coverage.
-
-Status: plan recorded on main; production changes and tests next.
-
-
 ## L570 — feGaussianBlur edgeMode (2026-12-16)
 
 - Added validation for `feGaussianBlur edgeMode`: `duplicate`, `wrap`, `mirror`, and `none`; omitted values retain the SVG default `none`.
