@@ -1153,3 +1153,40 @@ func TestRenderUserSpaceRadialGradientPercentagesWithNonZeroViewBoxOrigin(t *tes
 		t.Fatalf("outside normalized-diagonal radius should be blue-dominant: %#v", farEdge)
 	}
 }
+
+// L353: linear userSpaceOnUse percentage endpoints resolve against the
+// viewport's corresponding axis, while numeric coordinates remain user units.
+func TestUserSpaceLinearGradientPercentagesUseViewportAxes(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 200 100">
+		<defs><linearGradient id="g" gradientUnits="userSpaceOnUse"
+			x1="10%" y1="20%" x2="90%" y2="80%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := parseGradientsWithViewport(root, 200, 100)["g"]
+	want := []float64{20, 20, 180, 80}
+	got := []float64{g.x1, g.y1, g.x2, g.y2}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-9 {
+			t.Errorf("linear coordinate %d = %.12g, want %.12g", i, got[i], want[i])
+		}
+	}
+}
+
+// L353: the SVG initial x2=100% value resolves to the viewport width in
+// userSpaceOnUse, rather than remaining the object-box unit value 1.
+func TestUserSpaceLinearGradientDefaultEndpointUsesViewportWidth(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 90">
+		<defs><linearGradient id="g" gradientUnits="userSpaceOnUse">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := parseGradientsWithViewport(root, 320, 90)["g"]
+	if g.x1 != 0 || g.y1 != 0 || g.x2 != 320 || g.y2 != 0 {
+		t.Fatalf("default linear endpoints = (%g,%g)-(%g,%g), want (0,0)-(320,0)", g.x1, g.y1, g.x2, g.y2)
+	}
+}
