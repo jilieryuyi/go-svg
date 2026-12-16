@@ -9056,3 +9056,14 @@ L631 added per-definition transitive dependency-depth metadata to the Pattern pr
 ## 2026-12-17 — L632 plan: audit depth arithmetic and failure isolation
 
 L632 will verify the shared depth model against adversarial combinations: multiple nested `<use>` frames around cached Pattern subtrees, cached subtrees that themselves contain `<use>`, and cyclic dependencies adjacent to depth-limited paths. Ensure exact-limit acceptance and one-over rejection are consistent regardless of definition order; a failed deep attempt must not leave stale depth metadata or poison later shallow builds; cycles must remain classified as cycles rather than depth overflow. Keep related cases consolidated in `pattern_test.go`. Do not expand scope into unrelated rendering features until this protocol-coverage slice is complete.
+
+
+## 2026-12-17 — L632 depth arithmetic and failure-isolation regressions
+
+L632 added `buildCachedPatternUseSubtreeFixture` and `TestPatternCachedSubtreeContainingUseDepthBoundary` to cover a cached nested Pattern whose own subtree contains a long local-`<use>` chain and then references a leaf Pattern. The test checks exact-limit acceptance and one-over rejection in both dependency-first (inner cached) and outer-first (inner built recursively) definition orders, while requiring the inner, leaf, and unrelated sibling Patterns to remain independently available. Added `TestPatternCycleRemainsDistinctFromDepthOverflow` for a cyclic paint-server pair, a dependent Pattern, and an unrelated sibling; cyclic dependencies must fail closed without poisoning the sibling. All cases remain in `pattern_test.go`.
+
+**Status: Regression code added — not executed.** Source arithmetic for the cached-subtree fixture is: outer Pattern frame + inner Pattern frame + N `<use>` frames + leaf Pattern frame = N+3 active frames. Therefore N=`maxSVGReferenceDepth-3` is the exact boundary and N=`maxSVGReferenceDepth-2` is one over. No Go tests, gofmt, vet, or renderer comparisons have been run. Review also confirms depth metadata is written only after successful tile construction; failed/cyclic attempts do not publish a cache entry or a depth value.
+
+## 2026-12-17 — L633 plan: Pattern dependency scanner hardening
+
+L633 will consolidate the depth/cycle scanner invariants and test state transitions that have not yet been exercised: retrying a definition after a depth-limited attempt at a deeper stack, cycles encountered through nested `<use>` targets, and multiple independent consumers of one cached Pattern at different caller depths. Ensure depth-limit state is scoped to the current failed build attempt, cached depth metadata is immutable after successful construction, and a shallow consumer remains usable even if a deeper consumer is rejected. Keep tests in `pattern_test.go`; do not create a separate test file. If local Go execution is unavailable, clearly report tests as unexecuted and do not claim protocol coverage verification.
