@@ -2709,3 +2709,5 @@ Runtime validation remains pending.
 Default namespace transformation now traverses selector-list functional pseudo-class arguments and nth-child filters while preserving non-type selectors. Added escaped namespace identifier and malformed escape regressions in color_test.go.
 
 Runtime validation remains pending.
+
+L399 follow-up: selector-list namespace expansion now discards invalid forgiving-list members but rejects invalid strict `:not()` members.
