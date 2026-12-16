@@ -1624,3 +1624,92 @@ func TestGradientStopInlineStyleCascadeAndPercentageOpacity(t *testing.T) {
 		t.Fatalf("gradient stop cascade pixel = %#v, want blue with 30%% alpha", got)
 	}
 }
+
+
+// L361: color-interpolation selects the working space for RGB stop channels;
+// alpha remains linearly interpolated and the final pixel is encoded as sRGB.
+func TestGradientColorInterpolationSRGBVersusLinearRGB(t *testing.T) {
+	render := func(property string) color.NRGBA {
+		t.Helper()
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+			<defs><linearGradient id="g" ` + property + `>
+				<stop offset="0" stop-color="black" stop-opacity="0.25"/>
+				<stop offset="1" stop-color="white" stop-opacity="0.75"/>
+			</linearGradient></defs>
+			<rect width="3" height="1" fill="url(#g)"/>
+		</svg>`)
+		img, err := Render(svg, Options{Width: 3, Height: 1})
+		if err != nil { t.Fatalf("Render(%q): %v", property, err) }
+		return color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	}
+	srgb := render(`color-interpolation="sRGB"`)
+	linear := render(`color-interpolation="linearRGB"`)
+	if srgb.R != 128 || srgb.G != 128 || srgb.B != 128 || srgb.A != 128 {
+		t.Fatalf("sRGB midpoint = %#v, want (128,128,128,128)", srgb)
+	}
+	if linear.R != 188 || linear.G != 188 || linear.B != 188 || linear.A != 128 {
+		t.Fatalf("linearRGB midpoint = %#v, want (188,188,188,128)", linear)
+	}
+}
+
+// L361: color-interpolation is inherited by the gradient definition, but the
+// referencing graphics element's value does not select gradient stop space.
+func TestGradientColorInterpolationInheritanceAndReferenceBoundary(t *testing.T) {
+	render := func(svg string) color.NRGBA {
+		t.Helper()
+		img, err := Render([]byte(svg), Options{Width: 3, Height: 1})
+		if err != nil { t.Fatal(err) }
+		return color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	}
+	inherited := render(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<g color-interpolation="linearRGB"><defs><linearGradient id="g">
+			<stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+		</linearGradient></defs><rect width="3" height="1" fill="url(#g)"/></g>
+	</svg>`)
+	if inherited.R != 188 { t.Fatalf("ancestor-inherited gradient midpoint = %#v, want linearRGB 188", inherited) }
+
+	referencingElement := render(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><linearGradient id="g"><stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/></linearGradient></defs>
+		<rect width="3" height="1" color-interpolation="linearRGB" fill="url(#g)"/>
+	</svg>`)
+	if referencingElement.R != 128 { t.Fatalf("referencing element changed gradient interpolation: %#v, want sRGB 128", referencingElement) }
+}
+
+// L361: SVG 2 selects color-interpolation from the gradient directly
+// referenced by fill/stroke; it is not copied from an href template.
+func TestGradientColorInterpolationDoesNotInheritFromHrefTemplate(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<linearGradient id="template" color-interpolation="linearRGB">
+				<stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+			</linearGradient>
+			<linearGradient id="derived" href="#template"/>
+		</defs>
+		<rect width="3" height="1" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 3, Height: 1})
+	if err != nil { t.Fatal(err) }
+	got := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+	if got.R != 128 { t.Fatalf("derived gradient midpoint = %#v, want sRGB 128 (not template linearRGB)", got) }
+}
+
+// L361: inherited CSS-wide values and inline declarations are resolved on the
+// gradient element itself; auto deterministically selects this renderer's sRGB path.
+func TestGradientColorInterpolationCSSWideAndInlineStyle(t *testing.T) {
+	render := func(attrs string) uint8 {
+		t.Helper()
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+			<g color-interpolation="linearRGB"><defs><linearGradient id="g" ` + attrs + `>
+				<stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+			</linearGradient></defs><rect width="3" height="1" fill="url(#g)"/></g>
+		</svg>`)
+		img, err := Render(svg, Options{Width: 3, Height: 1})
+		if err != nil { t.Fatalf("Render(%q): %v", attrs, err) }
+		return color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA).R
+	}
+	if got := render(`color-interpolation="inherit"`); got != 188 { t.Fatalf("inherit midpoint = %d, want 188", got) }
+	if got := render(`color-interpolation="unset"`); got != 188 { t.Fatalf("unset midpoint = %d, want inherited 188", got) }
+	if got := render(`color-interpolation="initial"`); got != 128 { t.Fatalf("initial midpoint = %d, want sRGB 128", got) }
+	if got := render(`style="color-interpolation: linearRGB !important; color-interpolation: sRGB"`); got != 188 { t.Fatalf("inline !important midpoint = %d, want 188", got) }
+	if got := render(`color-interpolation="auto"`); got != 128 { t.Fatalf("auto midpoint = %d, want deterministic sRGB 128", got) }
+}
