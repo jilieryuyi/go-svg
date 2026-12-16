@@ -38397,3 +38397,74 @@ func TestSVGFilterRequiredPrimitiveInputRegionsFallbackForForwardAndMissingResul
 		})
 	}
 }
+
+// L588: feMergeNode fallback references must follow execution order and
+// preserve the resolved producer's subregion when propagating dependencies.
+func TestSVGFilterRequiredPrimitiveInputRegionsMergeFallbackMatrix(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	requested := image.Rect(7, 6, 19, 17)
+	producerRegion := image.Rect(4, 5, 14, 15)
+	tests := []struct {
+		name     string
+		children []*svgNode
+		output   int
+		regions  map[int]image.Rectangle
+		want     map[int]image.Rectangle
+	}{
+		{
+			name: "first merge forward reference falls back to SourceGraphic",
+			children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "later"}},
+				}},
+				{name: "feFlood", attrs: map[string]string{"result": "later"}},
+			},
+			output:  0,
+			regions: map[int]image.Rectangle{0: filterRegion, 1: filterRegion},
+			want:    map[int]image.Rectangle{-1: requested},
+		},
+		{
+			name: "later merge unresolved name falls back to CURRENT",
+			children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "base"}},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "missing"}},
+				}},
+			},
+			output:  1,
+			regions: map[int]image.Rectangle{0: producerRegion, 1: filterRegion},
+			want:    map[int]image.Rectangle{0: requested.Intersect(producerRegion)},
+		},
+		{
+			name: "later merge omitted input defaults to CURRENT",
+			children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "base"}},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode"},
+				}},
+			},
+			output:  1,
+			regions: map[int]image.Rectangle{0: producerRegion, 1: filterRegion},
+			want:    map[int]image.Rectangle{0: requested.Intersect(producerRegion)},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: tc.children}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, tc.output, requested, identity(), filterRegion, tc.regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("MergeNode fallback dependency graph should be analyzable")
+			}
+			for index, want := range tc.want {
+				if got[index] != want {
+					t.Errorf("MergeNode fallback input %d region = %v; want %v", index, got[index], want)
+				}
+			}
+		})
+	}
+}
