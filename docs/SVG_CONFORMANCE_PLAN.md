@@ -5919,3 +5919,20 @@ Tests added:
 5. Keep regressions grouped in `pattern_test.go` and existing CSS/gradient tests; do not add per-case test files.
 
 Acceptance: CSS declaration origin and importance determine each node's custom-property value before instance inheritance; nested symbol/use scopes resolve identically in dependency discovery and rendering; reference limits fail closed consistently.
+
+
+### L626 progress — custom-property declaration origins
+
+Removed raw XML-attribute lookup from `cssCustomPropertyValue`. A CSS custom property must come from a CSS declaration; an arbitrary XML attribute cannot create a computed custom property. Stylesheet declarations and the element's `style` attribute remain in the cascade, including the existing `!important` comparison. Added `TestCSSCustomPropertyIgnoresNonCSSXMLAttribute` to the existing `gradient_test.go` (no new test file).
+
+**L626 implementation complete — unverified.** No Go tests, gofmt, vet, or independent renderer comparison is claimed.
+
+## Next phase — L627: custom-property parsing and mixed reference accounting
+
+1. Audit stylesheet cascade ordering for custom properties, including equal-importance source order, selector specificity, and inline priority; verify custom property names remain case-sensitive.
+2. Cover nested use inside a symbol instance with values inherited from symbol root, use host, and outer host, ensuring original-DOM ancestors do not leak.
+3. Compare Pattern dependency discovery with rendered paint resolution for stylesheet-defined variables and nested fallback functions.
+4. Align dependency scanner behavior at the reference-depth limit with renderer failure semantics; ensure a skipped traversal cannot silently produce a partially resolved Pattern tile.
+5. Keep tests in existing `pattern_test.go` and `gradient_test.go`; no per-case test files.
+
+Acceptance: only CSS declarations define custom properties; cascade order is correct within each scope; mixed symbol/use chains resolve identically in dependency discovery and rendering; reference-limit exhaustion fails closed.
