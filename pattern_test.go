@@ -7386,6 +7386,15 @@ func TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds(t *testing.T) {
 	if failedGeneration == 0 {
 		t.Fatal("failed Pattern build did not advance the failure generation")
 	}
+	failedCache := budget.patternContextCacheForRender()
+	if len(failedCache.entries) != 0 || failedCache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed Pattern tile was published or retained its reservation: entries=%d cachePixels=%d reserved=%d",
+			len(failedCache.entries), failedCache.pixels, budget.usedPixels)
+	}
+	if len(failedCache.buildingDefinitions) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("failed Pattern tile retained active build scopes: definitions=%v referenceScopes=%d",
+			failedCache.buildingDefinitions, budget.activeReferenceScopes)
+	}
 
 	// The counter is a snapshot token, not a sticky error flag. An unrelated
 	// successful Pattern build must compare against its own starting value.
@@ -7399,8 +7408,16 @@ func TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds(t *testing.T) {
 		}}},
 		budget: budget,
 	}
-	if tile := healthy.contextualTile(bounds, identity()); tile == nil {
+	healthyTile := healthy.contextualTile(bounds, identity())
+	if healthyTile == nil {
 		t.Fatal("an earlier unrelated failure poisoned a healthy Pattern build")
+	}
+	if got := color.NRGBAModel.Convert(healthyTile.At(0, 0)).(color.NRGBA); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("independent healthy Pattern tile pixel = %#v, want opaque green", got)
+	}
+	if len(failedCache.buildingDefinitions) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("healthy sibling build retained active scopes: definitions=%v referenceScopes=%d",
+			failedCache.buildingDefinitions, budget.activeReferenceScopes)
 	}
 	if budget.patternContextFailureGeneration != failedGeneration {
 		t.Fatalf("healthy build changed failure generation: got %d, want %d",
@@ -7412,8 +7429,16 @@ func TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds(t *testing.T) {
 	broken.content = []*svgNode{{name: "rect", attrs: map[string]string{
 		"width": "1", "height": "1", "fill": "blue",
 	}}}
-	if tile := broken.contextualTile(bounds, identity()); tile == nil {
+	retriedTile := broken.contextualTile(bounds, identity())
+	if retriedTile == nil {
 		t.Fatal("Pattern did not recover after repairing its failed content")
+	}
+	if got := color.NRGBAModel.Convert(retriedTile.At(0, 0)).(color.NRGBA); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("repaired Pattern retry pixel = %#v, want opaque blue", got)
+	}
+	if len(cache.buildingDefinitions) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("repaired Pattern retry retained active scopes: definitions=%v referenceScopes=%d",
+			cache.buildingDefinitions, budget.activeReferenceScopes)
 	}
 	if budget.patternContextFailureGeneration != failedGeneration {
 		t.Fatalf("successful retry changed failure generation: got %d, want %d",
