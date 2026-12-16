@@ -361,7 +361,7 @@ The six rows immediately above this heading record independent href override reg
 | `pattern_href_transforms_test.go` | 3 | CSS and multi-level transforms |
 | `pattern_href_multilevel_viewbox_render_test.go` | 1 absorbed | viewBox, preserveAspectRatio, content units and recent edge cases |
 
-Twenty original small files are reduced to four cohesive test files. Test cases were moved, not intentionally deleted. Compilation and test execution remain pending.
+Twenty-one original small files are reduced to four cohesive test files. Test cases were moved, not intentionally deleted. Compilation and test execution remain pending.
 
 
 ### Test organization — Pattern viewBox slice files
@@ -371,4 +371,4 @@ Twenty original small files are reduced to four cohesive test files. Test cases 
 | `pattern_viewbox_slice_geometry_test.go` | 8 | Alignment, clipping, mask/filter/clipPath composition, nested content transform |
 | `pattern_viewbox_slice_render_test.go` | 8 | Slice rendering, tile geometry, scale, nested transforms, rotated/skewed targets |
 
-Pattern href + viewBox slice cleanup now groups 36 formerly fragmented files into 6 cohesive files. Tests remain unexecuted.
+Pattern href + viewBox slice cleanup now groups 37 formerly fragmented files into 6 cohesive files. Tests remain unexecuted.
