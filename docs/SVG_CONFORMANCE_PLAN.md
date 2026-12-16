@@ -4878,3 +4878,16 @@ L514 implementation update: `rem` now resolves against the computed root font si
 ## L515 — Marker viewport validation and context paint
 
 Validate marker viewport dimensions and markerUnits invalid values; inspect nested context-fill/context-stroke/currentColor inheritance through marker and use trees. Preserve consolidated tests and defer CI runner failures.
+
+
+## L515 implementation update — Marker viewport dimensions (2026-12-16)
+
+Implemented SVG 2 marker viewport dimension handling in `marker.go`: omitted and malformed lexical values resolve to the initial value 3; numeric, percentage, and CSS absolute length units (`px`, `in`, `cm`, `mm`, `pt`, `pc`) are resolved; zero disables marker painting; negative values return a rendering error. Added consolidated helper and rendered regressions to `marker_test.go`. The implementation reuses the renderer's CSS absolute-length conversion and does not introduce a test file. Tests are authored but not executed; independent browser comparison remains outstanding. Context paint/currentColor inheritance and the `ex` font-metric limitation remain open.
+
+## L516 — Marker content style isolation and context paint audit
+
+- Verify SVG 2 marker-content style ancestry: properties on the referencing shape must not leak into marker descendants except through the explicit context-fill/context-stroke mechanism and other defined context properties.
+- Add tests for context-fill/context-stroke with solid paint, `none`, URL paint servers, nested marker/use content, and currentColor inheritance from the marker's own ancestry.
+- Confirm `<use>` shadow-tree inheritance does not accidentally cross the marker content boundary.
+- Keep tests in `marker_test.go` and `context_paint_test.go` only; do not create more Marker test files.
+- Execute focused/full Go tests and compare representative cases with a browser/reference renderer before acceptance.
